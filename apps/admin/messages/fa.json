@@ -3446,7 +3446,8 @@
             "createdAt": "عضو از",
             "tags": "تگ‌ها",
             "status": "وضعیت حساب",
-            "actions": "عملیات"
+            "actions": "عملیات",
+            "channel": "کانال جذب"
         },
         "statusBadge": {
             "active": "فعال",
@@ -3560,7 +3561,8 @@
                 "email": "ایمیل",
                 "nationalId": "کد ملی",
                 "company": "شرکت",
-                "createdAt": "تاریخ عضویت"
+                "createdAt": "تاریخ عضویت",
+                "channel": "کانال جذب"
             },
             "convertDialog": {
                 "hint": "برای ساخت حساب کاربری مرتبط، یک ایمیل و رمز عبور وارد کنید.",

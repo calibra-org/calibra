@@ -16,7 +16,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatCountry, formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminCustomer } from "#/lib/types";
 
@@ -131,7 +131,12 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "country",
             header: t("table.country"),
-            cell: ({ row }) => <span className="text-xs">{row.original.acquisitionChannel ?? ""}</span>,
+            cell: ({ row }) => <span className="text-xs">{formatCountry(row.original.countryDefault, locale) ?? "—"}</span>,
+        },
+        {
+            id: "channel",
+            header: t("table.channel"),
+            cell: ({ row }) => <span className="text-xs">{row.original.acquisitionChannel ?? "—"}</span>,
         },
         {
             id: "ordersCount",

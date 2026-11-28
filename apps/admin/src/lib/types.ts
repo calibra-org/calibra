@@ -327,6 +327,9 @@ export interface AdminCustomer {
     hasAccount: boolean;
     /** Driven from the linked auth user (`User.emailVerifiedAt`); proxied here for the list page status pill. */
     emailVerified: boolean;
+    /** ISO-3166-1 alpha-2 home country (`customers.country_default`), uppercase; `null` when the API omits it. */
+    countryDefault: string | null;
+    /** Free-text marketing attribution (`instagram`, `organic`, …) — not a location. */
     acquisitionChannel: string | null;
     lastSeenAt: string | null;
     tags: string[];

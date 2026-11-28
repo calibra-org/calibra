@@ -101,6 +101,7 @@ export function CustomersListClient() {
         defaultColumnVisibility: {
             nationalId: false,
             country: false,
+            channel: false,
             aov: false,
             createdAt: false,
         },
@@ -294,6 +295,7 @@ export function CustomersListClient() {
             { id: "nationalId", label: t("table.nationalId"), canHide: true },
             { id: "phone", label: t("table.phone"), canHide: true },
             { id: "country", label: t("table.country"), canHide: true },
+            { id: "channel", label: t("table.channel"), canHide: true },
             { id: "ordersCount", label: t("table.orders"), canHide: true },
             { id: "totalSpent", label: t("table.spent"), canHide: true },
             { id: "aov", label: t("table.aov"), canHide: true },

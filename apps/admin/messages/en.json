@@ -3446,7 +3446,8 @@
             "createdAt": "Joined",
             "tags": "Tags",
             "status": "Status",
-            "actions": "Actions"
+            "actions": "Actions",
+            "channel": "Channel"
         },
         "statusBadge": {
             "active": "Active",
@@ -3560,7 +3561,8 @@
                 "email": "Email",
                 "nationalId": "National ID",
                 "company": "Company",
-                "createdAt": "Joined"
+                "createdAt": "Joined",
+                "channel": "Acquisition channel"
             },
             "convertDialog": {
                 "hint": "Provide an email and password to create the linked auth account.",
