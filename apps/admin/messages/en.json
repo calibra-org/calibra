@@ -3374,7 +3374,7 @@
                 "excludeSaleItemsHint": "When on, items already on sale don't benefit from this coupon.",
                 "freeShipping": "Free shipping",
                 "freeShippingHint": "Adds free shipping on top of any monetary discount.",
-                "limitUsageToXItems": "Limit discount to first N items",
+                "limitUsageToXItems": "Apply the discount to only the first few cart items",
                 "allItems": "All items",
                 "usageLimitGlobal": "Total usage limit",
                 "usageLimitPerUser": "Per-user limit",
@@ -3395,7 +3395,8 @@
                 "create": "Create and save",
                 "cancel": "Cancel",
                 "dirty": "{count} unsaved changes",
-                "clean": "All changes saved"
+                "clean": "All changes saved",
+                "unsaved": "Not saved yet"
             },
             "saved": "Coupon saved",
             "notFound": {

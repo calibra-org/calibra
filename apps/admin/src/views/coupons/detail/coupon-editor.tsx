@@ -55,6 +55,7 @@ import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
 import { BrandPicker } from "#/views/coupons/shared/brand-picker";
 import { CategoryPicker } from "#/views/coupons/shared/category-picker";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
+import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 import { ProductPicker } from "#/views/coupons/shared/product-picker";
 
 interface CouponEditorProps {
@@ -391,9 +392,8 @@ export function CouponEditor({ id }: CouponEditorProps) {
         );
     }
 
-    const codeAvailable = isNew
-        ? codeCheck.data?.available !== false
-        : codeCheck.data?.available !== false || form.code === committed.code;
+    /** Only claim "available" for a code that was actually checked — never for the coupon's own saved code. */
+    const codeAvailable = (isNew || form.code !== committed.code) && codeCheck.data?.available === true;
     const codeBlocking =
         codeCheck.data !== undefined && codeCheck.data.available === false && (isNew || form.code !== committed.code);
 
@@ -536,7 +536,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                         save: isNew ? t("dirtyBar.create") : t("dirtyBar.save"),
                         cancel: t("dirtyBar.cancel"),
                         dirty: (n) => t("dirtyBar.dirty", { count: n }),
-                        clean: t("dirtyBar.clean"),
+                        clean: isNew ? t("dirtyBar.unsaved") : t("dirtyBar.clean"),
                         delete: t("actions.delete"),
                     }}
                 />
@@ -945,26 +945,14 @@ function TimeSection({ form, update, t, errors }: SectionShellProps) {
     return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-                <Label htmlFor="starts-at">{t("fields.startsAt")}</Label>
-                <Input
-                    id="starts-at"
-                    aria-invalid={errors.startsAt !== undefined || undefined}
-                    aria-describedby={errors.startsAt !== undefined ? "starts-at-error" : undefined}
-                    type="date"
-                    value={form.startsAt}
-                    onChange={(e) => update("startsAt", e.target.value)}
-                />
+                <IsoDateField label={t("fields.startsAt")} value={form.startsAt} onChange={(next) => update("startsAt", next)} />
                 <FieldError id="starts-at-error" message={errors.startsAt} />
             </div>
             <div className="flex flex-col gap-1.5">
-                <Label htmlFor="expires-at">{t("fields.expiresAt")}</Label>
-                <Input
-                    id="expires-at"
-                    aria-invalid={errors.expiresAt !== undefined || undefined}
-                    aria-describedby={errors.expiresAt !== undefined ? "expires-at-error" : undefined}
-                    type="date"
+                <IsoDateField
+                    label={t("fields.expiresAt")}
                     value={form.expiresAt}
-                    onChange={(e) => update("expiresAt", e.target.value)}
+                    onChange={(next) => update("expiresAt", next)}
                 />
                 <FieldError id="expires-at-error" message={errors.expiresAt} />
             </div>
