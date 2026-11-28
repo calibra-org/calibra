@@ -463,8 +463,8 @@
             "tab": "Tab"
         },
         "step1": {
-            "title": "Import products from a CSV file",
-            "subtitle": "Import store products from a CSV or XLSX file, or update existing records.",
+            "title": "Upload file",
+            "subtitle": "Upload a CSV or XLSX file; you'll match its columns in the next step.",
             "downloadTemplate": "Download template",
             "history": "Import history",
             "dropOrClick": "Drop the file here or click to browse",

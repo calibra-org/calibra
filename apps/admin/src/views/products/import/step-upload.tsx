@@ -1,13 +1,15 @@
 "use client";
 
 import { ChevronDown, Download, FileText, History, Upload as UploadIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import type { Locale } from "@calibra/shared/i18n";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Label } from "#/components/ui/label";
+import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { importTemplateUrl } from "#/lib/imports/api";
 import { cn } from "#/lib/utils";
@@ -39,6 +41,7 @@ export interface StepUploadProps {
 export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }: StepUploadProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.step1");
     const tCommon = useTranslations("ProductsImport.common");
+    const locale = useLocale() as Locale;
 
     const [updateExisting, setUpdateExisting] = useState(false);
     const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -134,7 +137,7 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     <UploadIcon className="size-10 text-muted-foreground" aria-hidden />
                     <p className="font-medium">{isDragActive ? t("dropHere") : t("dropOrClick")}</p>
                     <p className="text-muted-foreground text-sm">{t("pasteHint")}</p>
-                    <p className="text-muted-foreground text-xs">{t("accepted", { mb: 100 })}</p>
+                    <p className="text-muted-foreground text-xs">{t("accepted", { mb: formatNumber(100, locale) })}</p>
                     {pickedName !== null ? (
                         <div className="mt-2 flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm">
                             <FileText className="size-4 text-muted-foreground" aria-hidden />
