@@ -13,6 +13,7 @@ import type { AdminRegionalCounty, AdminRegionalProvinceDetail } from "#/lib/typ
 import { CountyList } from "./county-list";
 import { countyKey, countyLabel } from "./county-names";
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
+import { useMapPalette } from "./map-theme";
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
 import { MapTooltip } from "./map-tooltip";
@@ -50,11 +51,12 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
         return () => window.removeEventListener("keydown", onKey);
     }, [onBack]);
 
+    const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric);
+        if (!data) return buildHeatmapScale([], metric, palette.zero);
         const values = data.counties.map((c) => metricValue(c, metric));
-        return buildHeatmapScale(values, metric);
-    }, [data, metric]);
+        return buildHeatmapScale(values, metric, palette.zero);
+    }, [data, metric, palette.zero]);
 
     const [hoveredCounty, setHoveredCounty] = useState<AdminRegionalCounty | null>(null);
     const pointerStore = usePointerStore();

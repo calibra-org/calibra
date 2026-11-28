@@ -11,6 +11,7 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import type { AdminRegionalCountry } from "#/lib/types";
 
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
+import { useMapPalette } from "./map-theme";
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
 import { MapSvg } from "./map-svg";
@@ -52,11 +53,12 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
         return map;
     }, [data]);
 
+    const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric);
+        if (!data) return buildHeatmapScale([], metric, palette.zero);
         const values = data.rows.map((r) => metricValue(r, metric));
-        return buildHeatmapScale(values, metric);
-    }, [data, metric]);
+        return buildHeatmapScale(values, metric, palette.zero);
+    }, [data, metric, palette.zero]);
 
     /**
      * Stable per data/metric: it is the only dependency of `MapSvg`'s label-contrast pass

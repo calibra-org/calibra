@@ -7,9 +7,9 @@ import { memo, useEffect, useRef } from "react";
 import { IRAN_COUNTRY_PROVINCES, IRAN_COUNTRY_VIEWBOX, type IranProvincePath } from "#/vendor/iran-map";
 
 import { contrastTextColor } from "./contrast";
-import { ZERO_COLOR } from "./heatmap-scale";
 import { ProvinceLabels } from "./province-labels";
-import { SEA_FILL, SeaDecorations } from "./sea-decorations";
+import { useMapPalette } from "./map-theme";
+import { SeaDecorations } from "./sea-decorations";
 
 interface MapSvgProps {
     fillForCode: (code: string) => string;
@@ -46,6 +46,7 @@ export const MapSvg = memo(function MapSvg({
 }: MapSvgProps) {
     const reduce = useReducedMotion();
     const svgRef = useRef<SVGSVGElement | null>(null);
+    const palette = useMapPalette();
 
     useEffect(() => {
         /**
@@ -100,7 +101,7 @@ export const MapSvg = memo(function MapSvg({
 
             for (const sea of seaPaths) {
                 if (sea.isPointInFill(point)) {
-                    bg = SEA_FILL;
+                    bg = palette.sea;
                     break;
                 }
             }
@@ -118,7 +119,7 @@ export const MapSvg = memo(function MapSvg({
                 label.setAttribute("fill", contrastTextColor(bg));
             }
         }
-    }, [fillForCode]);
+    }, [fillForCode, palette.sea]);
 
     return (
         <svg
@@ -138,7 +139,7 @@ export const MapSvg = memo(function MapSvg({
                     <ProvincePath
                         key={province.code}
                         province={province}
-                        fill={dimmed ? ZERO_COLOR : fillForCode(province.code)}
+                        fill={dimmed ? palette.zero : fillForCode(province.code)}
                         isHovered={hoveredCode === province.code}
                         dimmed={dimmed}
                         reduce={reduce === true}

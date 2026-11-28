@@ -11,7 +11,8 @@ import { loadProvinceGeometry, type ProvinceGeometry } from "#/vendor/iran-map/p
 import { contrastTextColor } from "./contrast";
 import { countyLabel } from "./county-names";
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
-import { ProvinceSea, SEA_FILL } from "./sea-decorations";
+import { useMapPalette } from "./map-theme";
+import { ProvinceSea } from "./sea-decorations";
 
 export interface CountyMarker {
     name: string;
@@ -59,6 +60,7 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
     const [geometry, setGeometry] = useState<ProvinceGeometry | null>(null);
     const [hoveredName, setHoveredName] = useState<string | null>(null);
     const [centers, setCenters] = useState<CountyCenter[]>([]);
+    const palette = useMapPalette();
 
     useEffect(() => {
         let cancelled = false;
@@ -87,14 +89,14 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
      * scale's empty colour.
      */
     const scale = useMemo(() => {
-        if (!geometry) return buildHeatmapScale([], metric);
+        if (!geometry) return buildHeatmapScale([], metric, palette.zero);
         const values = geometry.counties.map((county) => {
             const matched = countiesByNormalized.get(normalizeIranText(county.fa));
             if (!matched) return 0;
             return metricValue(matched, metric);
         });
-        return buildHeatmapScale(values, metric);
-    }, [geometry, countiesByNormalized, metric]);
+        return buildHeatmapScale(values, metric, palette.zero);
+    }, [geometry, countiesByNormalized, metric, palette.zero]);
 
     const fillForName = useCallback(
         (countyName: string) => {
@@ -145,7 +147,7 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
             let bg: string | null = null;
             for (const sea of seaPaths) {
                 if (sea.isPointInFill(point)) {
-                    bg = SEA_FILL;
+                    bg = palette.sea;
                     break;
                 }
             }
@@ -162,7 +164,7 @@ export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onP
                 label.setAttribute("fill", contrastTextColor(bg));
             }
         }
-    }, [fillForName, centers]);
+    }, [fillForName, centers, palette.sea]);
 
     const setPathRef = useCallback((fa: string) => {
         return (el: SVGPathElement | null) => {

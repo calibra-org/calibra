@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { formatMoney, formatNumber } from "#/lib/format";
 
-import { type HeatmapMetric, type HeatmapScale, ZERO_COLOR } from "./heatmap-scale";
+import type { HeatmapMetric, HeatmapScale } from "./heatmap-scale";
+import { useMapPalette } from "./map-theme";
 
 interface MapLegendProps {
     scale: HeatmapScale;
@@ -19,6 +20,7 @@ interface MapLegendProps {
  */
 export function MapLegend({ scale, metric, locale }: MapLegendProps) {
     const t = useTranslations("Dashboard.regional");
+    const { zero } = useMapPalette();
     const formatValue = metric === "revenue" ? (v: number) => formatMoney(v, locale) : (v: number) => formatNumber(v, locale);
 
     return (
@@ -26,7 +28,7 @@ export function MapLegend({ scale, metric, locale }: MapLegendProps) {
             <h4 className="font-medium text-xs">{t("legendTitle")}</h4>
             {scale.bands.length === 0 ? (
                 <div className="flex items-center gap-2">
-                    <span className="block size-4 rounded-sm" style={{ backgroundColor: ZERO_COLOR }} />
+                    <span className="block size-4 rounded-sm" style={{ backgroundColor: zero }} />
                     <span className="text-muted-foreground text-xs">{t("empty")}</span>
                 </div>
             ) : (
@@ -42,7 +44,7 @@ export function MapLegend({ scale, metric, locale }: MapLegendProps) {
                         </li>
                     ))}
                     <li className="mt-1 flex items-center gap-2 text-xs">
-                        <span className="block size-4 rounded-sm" style={{ backgroundColor: ZERO_COLOR }} />
+                        <span className="block size-4 rounded-sm" style={{ backgroundColor: zero }} />
                         <span className="text-muted-foreground">{t("emptyProvince")}</span>
                     </li>
                 </ul>

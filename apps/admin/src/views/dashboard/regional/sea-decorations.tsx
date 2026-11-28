@@ -4,6 +4,8 @@ import type { Locale } from "@calibra/shared/i18n";
 
 import { COUNTRY_WATER_PATHS, PROVINCE_WATER_PATHS } from "#/vendor/iran-map/water";
 
+import { useMapPalette } from "./map-theme";
+
 /**
  * Decorative water bodies for the country and province maps. Geometry vendored from
  * `react-iran-map` (country-level) and `react-iran-provinces-map` (per-province) — see
@@ -12,14 +14,12 @@ import { COUNTRY_WATER_PATHS, PROVINCE_WATER_PATHS } from "#/vendor/iran-map/wat
  * heatmap chrome on smaller widths.
  */
 
-const SEA_FILL = "#7bdaff";
-const SEA_STROKE = "#4cb6e0";
-
 interface SeaDecorationsProps {
     locale: Locale;
 }
 
 export function SeaDecorations({ locale: _locale }: SeaDecorationsProps) {
+    const palette = useMapPalette();
     return (
         <g>
             {COUNTRY_WATER_PATHS.map((d, i) => (
@@ -27,8 +27,8 @@ export function SeaDecorations({ locale: _locale }: SeaDecorationsProps) {
                     key={`country-water-${i.toString()}`}
                     data-region-sea=""
                     d={d}
-                    fill={SEA_FILL}
-                    stroke={SEA_STROKE}
+                    fill={palette.sea}
+                    stroke={palette.seaStroke}
                     strokeWidth={0.6}
                 />
             ))}
@@ -36,7 +36,6 @@ export function SeaDecorations({ locale: _locale }: SeaDecorationsProps) {
     );
 }
 
-export { SEA_FILL };
 
 interface ProvinceSeaProps {
     code: string;
@@ -45,6 +44,7 @@ interface ProvinceSeaProps {
 /** Renders the water polygon(s) for a single province if upstream ships one. */
 export function ProvinceSea({ code }: ProvinceSeaProps) {
     const paths = PROVINCE_WATER_PATHS[code];
+    const palette = useMapPalette();
     if (!paths || paths.length === 0) return null;
     return (
         <g>
@@ -52,8 +52,8 @@ export function ProvinceSea({ code }: ProvinceSeaProps) {
                 <path
                     key={`province-water-${code}-${i.toString()}`}
                     d={d}
-                    fill={SEA_FILL}
-                    stroke={SEA_STROKE}
+                    fill={palette.sea}
+                    stroke={palette.seaStroke}
                     strokeWidth={0.6}
                 />
             ))}
