@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import type { ColumnDef } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
@@ -125,9 +125,9 @@ export function buildVersionColumns(ctx: VersionColumnContext): ColumnDef<Variat
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={(props) => (
-                            <Button {...props} type="button" variant="ghost" size="icon" className="size-7">
+                            <IconButton {...props} type="button" variant="ghost" size="xs" aria-label={ctx.t("columns.actions")}>
                                 <MoreHorizontal className="size-3.5" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         )}
                     />
                     <DropdownMenuContent align="end">

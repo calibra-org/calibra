@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
     DropdownMenu,
@@ -692,12 +692,12 @@ function GeneralSection({
                         onChange={(e) => update("code", e.target.value.toUpperCase())}
                         className="font-mono"
                     />
-                    <Button type="button" variant="outline" size="icon" onClick={generateCode} aria-label={t("fields.generate")}>
+                    <IconButton type="button" variant="outline" onClick={generateCode} aria-label={t("fields.generate")}>
                         <RefreshCw className="size-4" aria-hidden="true" />
-                    </Button>
-                    <Button type="button" variant="outline" size="icon" onClick={copyCode} aria-label={t("fields.copy")}>
+                    </IconButton>
+                    <IconButton type="button" variant="outline" onClick={copyCode} aria-label={t("fields.copy")}>
                         <Copy className="size-4" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
                 {form.code.length >= 2 && (
                     <p

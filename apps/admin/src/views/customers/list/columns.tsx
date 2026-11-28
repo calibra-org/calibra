@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { ArrowUpRight, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
@@ -212,29 +212,27 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                 const c = row.original;
                 return (
                     <div className="flex items-center justify-end">
-                        <Button
+                        <IconButton
                             type="button"
                             variant="ghost"
-                            size="icon"
-                            className="size-8"
+                            size="sm"
                             onClick={() => onOpenPreview(c)}
                             aria-label={t("rowActions.quickPreview")}
                         >
                             <ArrowUpRight className="size-4" aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={(props) => (
-                                    <Button
+                                    <IconButton
                                         {...props}
                                         type="button"
                                         variant="ghost"
-                                        size="icon"
-                                        className="size-8"
+                                        size="sm"
                                         aria-label={t("table.actions")}
                                     >
                                         <MoreHorizontal className="size-4" aria-hidden="true" />
-                                    </Button>
+                                    </IconButton>
                                 )}
                             />
                             <DropdownMenuContent align="end" className="w-56">

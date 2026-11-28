@@ -5,7 +5,7 @@ import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
@@ -70,15 +70,9 @@ export function ShippingCard({ order, locale }: ShippingCardProps) {
                             onChange={(event) => setTracking(event.target.value)}
                             placeholder={t("trackingPlaceholder")}
                         />
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={copy}
-                            disabled={!tracking}
-                            aria-label={t("trackingCopied")}
-                        >
+                        <IconButton variant="outline" onClick={copy} disabled={!tracking} aria-label={t("copyTracking")}>
                             <Copy className="size-4" aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     </div>
                 </div>
                 <div className="flex flex-col gap-1.5">

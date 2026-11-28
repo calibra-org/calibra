@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Pencil, Trash2
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -71,28 +71,26 @@ export function MediaDetailsModal({
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
             <DialogContent className="max-w-5xl">
                 <div className="flex items-center gap-2">
-                    <Button
+                    <IconButton
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="size-8"
+                        size="sm"
                         onClick={onPrev}
                         disabled={!canPrev}
                         aria-label={t("previousAria")}
                     >
                         <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
-                    </Button>
-                    <Button
+                    </IconButton>
+                    <IconButton
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="size-8"
+                        size="sm"
                         onClick={onNext}
                         disabled={!canNext}
                         aria-label={t("nextAria")}
                     >
                         <ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                     <DialogTitle className="text-base">{t("title")}</DialogTitle>
                 </div>
 
@@ -279,16 +277,15 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                     <FormField label={tFields("url")}>
                         <div className="flex items-center gap-1.5">
                             <Input value={row.url} readOnly dir="ltr" className="font-mono text-xs" />
-                            <Button
+                            <IconButton
                                 type="button"
                                 variant="outline"
-                                size="icon"
-                                className="size-9 shrink-0"
+                                className="shrink-0"
                                 aria-label={tButtons("copyUrl")}
                                 onClick={handleCopyUrl}
                             >
                                 <Copy className="size-3.5" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         </div>
                     </FormField>
 

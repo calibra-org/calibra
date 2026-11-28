@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
@@ -153,15 +153,15 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                                             className="h-8 w-16"
                                             aria-label={t("quantity")}
                                         />
-                                        <Button
+                                        <IconButton
                                             type="button"
                                             variant="ghost"
-                                            size="icon"
+                                            tone="danger"
                                             onClick={() => removeItem(row.productId)}
                                             aria-label={t("removeItem")}
                                         >
                                             <Trash2 className="size-4" aria-hidden="true" />
-                                        </Button>
+                                        </IconButton>
                                     </div>
                                 ))}
                             </div>

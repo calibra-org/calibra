@@ -5,7 +5,7 @@ import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { InfoRow } from "#/components/InfoRow";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { formatDate } from "#/lib/format";
@@ -81,16 +81,16 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
 
     return (
         <section className="group/summary relative flex flex-col gap-1 text-sm">
-            <Button
+            <IconButton
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="absolute end-0 top-0 size-7 opacity-0 transition-opacity group-focus-within/summary:opacity-100 group-hover/summary:opacity-100"
+                size="xs"
+                className="absolute end-0 top-0 opacity-0 transition-opacity group-focus-within/summary:opacity-100 group-hover/summary:opacity-100"
                 onClick={() => setEditing(true)}
                 aria-label={t("edit")}
             >
                 <Pencil className="size-3.5" aria-hidden="true" />
-            </Button>
+            </IconButton>
             <InfoRow label={t("summary.firstName")} value={customer.firstName} />
             <InfoRow label={t("summary.lastName")} value={customer.lastName} />
             <InfoRow label={t("summary.phone")} value={customer.phone ? <span dir="ltr">{customer.phone}</span> : "—"} />

@@ -210,7 +210,10 @@
             "countiesHeading": "شهرستان‌ها",
             "unmatchedCounty": "شهرستان شناسایی‌نشده",
             "dateRangeLabel": "بازهٔ زمانی",
-            "dateRangeAddLabel": "افزودن بازهٔ زمانی"
+            "dateRangeAddLabel": "افزودن بازهٔ زمانی",
+            "zoomIn": "بزرگ‌نمایی",
+            "zoomOut": "کوچک‌نمایی",
+            "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
         }
     },
     "ProductsExport": {
@@ -1746,7 +1749,8 @@
             "menu": {
                 "createSibling": "ساخت دستهٔ هم‌سطح",
                 "createChild": "افزودن زیرشاخه",
-                "delete": "حذف دسته"
+                "delete": "حذف دسته",
+                "more": "اقدامات بیشتر"
             },
             "fields": {
                 "name": {
@@ -2954,7 +2958,10 @@
                 "cancelAll": "انصراف از همه",
                 "savedAll": "همه تغییرات ذخیره شد",
                 "saveAllPartial": "ذخیره {failed} ردیف با خطا مواجه شد",
-                "lockedNotice": "این سفارش قفل است؛ ابتدا قفل را بشکنید."
+                "lockedNotice": "این سفارش قفل است؛ ابتدا قفل را بشکنید.",
+                "decreaseQuantity": "کاهش تعداد",
+                "increaseQuantity": "افزایش تعداد",
+                "removeLine": "حذف آیتم"
             },
             "refunds": "بازگشت وجه",
             "addRefund": "ثبت بازگشت وجه",
@@ -2997,7 +3004,8 @@
                 "save": "ثبت ارسال",
                 "saved": "اطلاعات ارسال ذخیره شد",
                 "saveFailed": "ذخیره اطلاعات ارسال با خطا مواجه شد",
-                "trackingCopied": "کد رهگیری کپی شد"
+                "trackingCopied": "کد رهگیری کپی شد",
+                "copyTracking": "کپی کد رهگیری"
             },
             "customerCard": {
                 "title": "مشتری",

@@ -5,7 +5,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
@@ -182,6 +182,7 @@ interface LineRowProps {
 }
 
 function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowProps) {
+    const tItems = useTranslations("Orders.detail.itemsEditor");
     const quantity = dirty?.quantity ?? line.quantity;
     const priceMinor = dirty?.priceMinor ?? line.unitPrice;
     const lineTotal = quantity * priceMinor;
@@ -206,17 +207,16 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
             </TableCell>
             <TableCell className="text-end">
                 <div className="inline-flex items-center gap-1">
-                    <Button
+                    <IconButton
                         type="button"
-                        size="icon"
                         variant="ghost"
-                        className="size-6"
+                        size="xs"
                         disabled={readOnly || quantity <= 1}
                         onClick={() => onPatch({ quantity: quantity - 1 })}
-                        aria-label="-"
+                        aria-label={tItems("decreaseQuantity")}
                     >
                         <Minus className="size-3" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                     <Input
                         type="number"
                         inputMode="numeric"
@@ -228,17 +228,16 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
                             if (Number.isFinite(next) && next > 0) onPatch({ quantity: next });
                         }}
                     />
-                    <Button
+                    <IconButton
                         type="button"
-                        size="icon"
                         variant="ghost"
-                        className="size-6"
+                        size="xs"
                         disabled={readOnly}
                         onClick={() => onPatch({ quantity: quantity + 1 })}
-                        aria-label="+"
+                        aria-label={tItems("increaseQuantity")}
                     >
                         <Plus className="size-3" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
             </TableCell>
             <TableCell className="text-end">
@@ -256,17 +255,17 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
             </TableCell>
             <TableCell className="px-2 text-end font-medium tabular-nums">{formatMoney(lineTotal, locale)}</TableCell>
             <TableCell className="px-2 text-end">
-                <Button
+                <IconButton
                     type="button"
-                    size="icon"
                     variant="ghost"
-                    className="size-7 text-danger hover:bg-danger/10 hover:text-danger"
+                    size="xs"
+                    tone="danger"
                     disabled={readOnly}
                     onClick={onRemove}
-                    aria-label="remove"
+                    aria-label={tItems("removeLine")}
                 >
                     <Trash2 className="size-4" aria-hidden="true" />
-                </Button>
+                </IconButton>
             </TableCell>
         </TableRow>
     );

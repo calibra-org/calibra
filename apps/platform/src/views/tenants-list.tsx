@@ -9,7 +9,7 @@ import { bandLabel } from "#/components/shop/HealthTab";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { Sparkline } from "#/components/Sparkline";
 import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -532,14 +532,9 @@ function ShopRow({
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                data-row-actions
-                                aria-label={t("rowActions", { name: shop.name })}
-                            >
+                            <IconButton variant="ghost" data-row-actions aria-label={t("rowActions", { name: shop.name })}>
                                 <MoreHorizontal className="size-4" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         }
                     />
                     <DropdownMenuContent>

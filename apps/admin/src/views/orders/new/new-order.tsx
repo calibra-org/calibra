@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -230,16 +230,15 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                                             }
                                         />
                                     </div>
-                                    <Button
+                                    <IconButton
                                         variant="ghost"
-                                        size="icon"
-                                        className="text-danger hover:text-danger"
+                                        tone="danger"
                                         onClick={() => setLines((current) => current.filter((_, idx) => idx !== index))}
                                         aria-label={t("remove")}
                                         disabled={lines.length === 1}
                                     >
                                         <Trash2 className="size-4" aria-hidden="true" />
-                                    </Button>
+                                    </IconButton>
                                 </div>
                             ))}
                         </CardContent>

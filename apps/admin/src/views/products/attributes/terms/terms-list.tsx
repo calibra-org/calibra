@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
 import { formatNumber } from "#/lib/format";
@@ -179,30 +179,29 @@ export function TermsList({
                                                     isActive && "opacity-100",
                                                 )}
                                             >
-                                                <Button
+                                                <IconButton
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon"
+                                                    size="sm"
                                                     aria-label={tTable("editAria", {
                                                         name: row.name[locale] || tTable("untitled"),
                                                     })}
                                                     onClick={() => onEdit(row.id)}
-                                                    className="size-8 text-muted-foreground hover:text-foreground"
                                                 >
                                                     <Pencil className="size-3.5" aria-hidden="true" />
-                                                </Button>
-                                                <Button
+                                                </IconButton>
+                                                <IconButton
                                                     type="button"
                                                     variant="ghost"
-                                                    size="icon"
+                                                    size="sm"
+                                                    tone="danger"
                                                     aria-label={tTable("deleteAria", {
                                                         name: row.name[locale] || tTable("untitled"),
                                                     })}
                                                     onClick={() => onDelete(row.id)}
-                                                    className="size-8 text-muted-foreground hover:text-destructive"
                                                 >
                                                     <Trash2 className="size-3.5" aria-hidden="true" />
-                                                </Button>
+                                                </IconButton>
                                             </div>
                                         </td>
                                     </tr>

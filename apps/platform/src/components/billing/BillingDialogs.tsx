@@ -8,7 +8,7 @@ import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { MoneyInput } from "#/components/MoneyInput";
 import { Segmented } from "#/components/Segmented";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
@@ -531,15 +531,15 @@ function NewInvoiceSheet({
                                     )}
                                 </div>
                                 <div className="col-span-2 flex justify-end sm:col-span-1">
-                                    <Button
+                                    <IconButton
                                         variant="ghost"
-                                        size="icon"
+                                        tone="danger"
                                         aria-label={t("removeLine")}
                                         disabled={lines.length <= 1}
                                         onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
                                     >
                                         <Trash2 className="size-4" aria-hidden="true" />
-                                    </Button>
+                                    </IconButton>
                                 </div>
                             </div>
                         ))}

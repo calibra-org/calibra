@@ -5,7 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, GripVertical } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
 
 interface SectionCardProps {
@@ -107,11 +107,10 @@ export function SectionCard({
                 </div>
                 {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
                 {isCollapsible && (
-                    <Button
+                    <IconButton
                         type="button"
-                        size="icon"
                         variant="ghost"
-                        className="size-7 text-muted-foreground hover:text-foreground"
+                        size="xs"
                         aria-expanded={isOpen}
                         aria-controls={bodyId}
                         aria-label={isOpen ? collapseLabel : expandLabel}
@@ -121,7 +120,7 @@ export function SectionCard({
                             className={cn("size-4 transition-transform duration-200", isOpen ? "rotate-180" : "rotate-0")}
                             aria-hidden="true"
                         />
-                    </Button>
+                    </IconButton>
                 )}
             </header>
             {isOpen && !renderAsPlaceholder && (

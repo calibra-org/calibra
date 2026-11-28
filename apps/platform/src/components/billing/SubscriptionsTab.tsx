@@ -7,7 +7,7 @@ import { useCallback, useState } from "react";
 import { DebouncedSearch, Pager, SubTabs } from "#/components/billing/ListParts";
 import { subscriptionStatusTone } from "#/components/billing/SubscriptionCard";
 import { StatusPill } from "#/components/StatusPill";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -70,14 +70,9 @@ export function SubscriptionsTab() {
                     <Button size="sm" variant="outline" onClick={() => void setUrl({ review: true, stab: null, spage: null })}>
                         {t("backfillReview")}
                     </Button>
-                    <button
-                        type="button"
-                        className="ms-auto text-muted-foreground hover:text-foreground"
-                        aria-label={tc("dismiss")}
-                        onClick={dismiss}
-                    >
+                    <IconButton variant="ghost" size="xs" className="ms-auto" aria-label={tc("dismiss")} onClick={dismiss}>
                         <X className="size-4" aria-hidden="true" />
-                    </button>
+                    </IconButton>
                 </div>
             ) : null}
 
@@ -187,9 +182,9 @@ export function SubscriptionsTab() {
                                               <DropdownMenu>
                                                   <DropdownMenuTrigger
                                                       render={
-                                                          <Button variant="ghost" size="icon" aria-label={t("colActions")}>
+                                                          <IconButton variant="ghost" aria-label={t("colActions")}>
                                                               <MoreHorizontal className="size-4" aria-hidden="true" />
-                                                          </Button>
+                                                          </IconButton>
                                                       }
                                                   />
                                                   <DropdownMenuContent>

@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { DateFilterChip } from "#/components/ui/date-picker";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 
@@ -89,16 +89,14 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
                     options={intervalOptions}
                     onChange={setInterval}
                 />
-                <Button
+                <IconButton
                     variant="ghost"
-                    size="icon"
-                    className="size-8"
+                    size="sm"
                     onClick={() => queryClient.invalidateQueries({ queryKey: ["analytics"] })}
                     aria-label={t("refresh")}
-                    title={t("refresh")}
                 >
                     <RefreshCw className="size-3.5" aria-hidden="true" />
-                </Button>
+                </IconButton>
             </div>
         </div>
     );

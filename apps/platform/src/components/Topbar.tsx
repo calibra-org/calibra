@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import { useCommandPalette } from "#/components/CommandPalette";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ThemeToggle } from "#/components/ThemeToggle";
+import { IconButton } from "#/components/ui/button";
 import { UserMenu } from "#/components/UserMenu";
 import { ChevronEnd, Search } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
@@ -77,14 +78,9 @@ export function Topbar({ name, email }: { name: string; email: string }) {
             </button>
 
             <div className="ms-auto flex items-center gap-2 md:ms-0">
-                <button
-                    type="button"
-                    onClick={palette.open}
-                    aria-label={t("placeholder")}
-                    className="grid size-9 place-items-center rounded-md border border-border text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
-                >
+                <IconButton variant="outline" onClick={palette.open} aria-label={t("placeholder")} className="md:hidden">
                     <Search className="size-4" aria-hidden="true" />
-                </button>
+                </IconButton>
                 <ThemeToggle />
                 <LocaleSwitch />
                 <UserMenu name={name} email={email} />

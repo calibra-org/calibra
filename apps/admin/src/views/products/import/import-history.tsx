@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
@@ -141,22 +141,21 @@ export function ImportHistory(): React.JSX.Element {
                                     <td className="px-3 py-2">
                                         <div className="flex items-center justify-end gap-1">
                                             {row.has_error_report ? (
-                                                <Button asChild size="icon" variant="ghost" aria-label={t("col.download")}>
+                                                <IconButton asChild variant="ghost" aria-label={t("col.download")}>
                                                     <a href={importErrorReportUrl(row.id)} download>
                                                         <Download className="size-4" aria-hidden />
                                                     </a>
-                                                </Button>
+                                                </IconButton>
                                             ) : null}
                                             {row.is_rollback_eligible ? (
-                                                <Button
-                                                    size="icon"
+                                                <IconButton
                                                     variant="ghost"
                                                     aria-label={t("col.rollback")}
                                                     onClick={() => handleRollback(row)}
                                                     disabled={rollbackingId === row.id}
                                                 >
                                                     <RotateCcw className="size-4" aria-hidden />
-                                                </Button>
+                                                </IconButton>
                                             ) : null}
                                         </div>
                                     </td>

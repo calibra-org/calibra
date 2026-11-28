@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useState } from "react";
 
 import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -190,39 +190,37 @@ export function AttributesList({
                                                         isActive && "opacity-100",
                                                     )}
                                                 >
-                                                    <Button
+                                                    <IconButton
                                                         asChild
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon"
+                                                        size="sm"
                                                         aria-label={tTable("termsAria", { name: rowName })}
-                                                        className="size-8 text-muted-foreground hover:text-foreground"
                                                     >
                                                         {/* oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware */}
                                                         <Link href={`/products/attributes/${row.id}` as any}>
                                                             <Settings2 className="size-3.5" aria-hidden="true" />
                                                         </Link>
-                                                    </Button>
-                                                    <Button
+                                                    </IconButton>
+                                                    <IconButton
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon"
+                                                        size="sm"
                                                         aria-label={tTable("editAria", { name: rowName })}
                                                         onClick={() => onEdit(row.id)}
-                                                        className="size-8 text-muted-foreground hover:text-foreground"
                                                     >
                                                         <Pencil className="size-3.5" aria-hidden="true" />
-                                                    </Button>
-                                                    <Button
+                                                    </IconButton>
+                                                    <IconButton
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon"
+                                                        size="sm"
+                                                        tone="danger"
                                                         aria-label={tTable("deleteAria", { name: rowName })}
                                                         onClick={() => onDelete(row.id)}
-                                                        className="size-8 text-muted-foreground hover:text-destructive"
                                                     >
                                                         <Trash2 className="size-3.5" aria-hidden="true" />
-                                                    </Button>
+                                                    </IconButton>
                                                 </div>
                                             </td>
                                         </tr>

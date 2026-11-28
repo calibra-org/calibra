@@ -21,7 +21,7 @@ import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
 import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
     DropdownMenu,
@@ -325,9 +325,9 @@ function Header({
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={
-                                    <Button variant="outline" size="icon" aria-label={t("actions")}>
+                                    <IconButton variant="outline" aria-label={t("actions")}>
                                         <MoreHorizontal className="size-4" aria-hidden="true" />
-                                    </Button>
+                                    </IconButton>
                                 }
                             />
                             <DropdownMenuContent>

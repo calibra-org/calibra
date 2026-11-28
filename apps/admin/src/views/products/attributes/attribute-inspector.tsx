@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
@@ -186,27 +186,20 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                 </div>
                 <div className="flex items-center gap-1">
                     {!isNew && (
-                        <Button
+                        <IconButton
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="sm"
+                            tone="danger"
                             aria-label={t("deleteAria")}
                             onClick={() => onDelete(draft.id)}
-                            className="size-8 text-muted-foreground hover:text-destructive"
                         >
                             <Trash2 className="size-4" aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     )}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("close")}
-                        onClick={onClose}
-                        className="size-8"
-                    >
+                    <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={onClose}>
                         <X className="size-4" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
             </header>
 
