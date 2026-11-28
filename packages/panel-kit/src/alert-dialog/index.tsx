@@ -2,7 +2,7 @@
 
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
 import { cn } from "@calibra/shared";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { Button } from "../button";
 import { MODAL_BACKDROP_CLASS, MODAL_POPUP_CLASS } from "../dialog/dialog.parts";
@@ -120,11 +120,31 @@ export interface ConfirmDialogProps {
     confirmLabel: ReactNode;
     /** Cancel-button label. Renders an outline button beside the confirm action. */
     cancelLabel?: ReactNode;
-    /** Tone for the confirm button. Defaults to `default` (primary); use `danger` for destructive actions. */
-    tone?: "default" | "danger" | "warning";
+    /**
+     * Tone for the confirm button: `default` (primary), `danger` for destructive actions, `warning`,
+     * or `neutral` (secondary surface) for confirmations that aren't a call to action.
+     */
+    tone?: "default" | "danger" | "warning" | "neutral";
+    /** External pending flag (e.g. `mutation.isPending`). Locks the dialog like an async `onConfirm`. */
     isConfirming?: boolean;
-    onConfirm: () => void;
+    /**
+     * Confirm handler. Return a promise to make the dialog async: it stays open with a loading confirm
+     * button and locks (no Cancel, no Esc) until the promise settles, closes on resolve, and stays open
+     * on reject so the caller can surface the error.
+     */
+    onConfirm: () => void | Promise<unknown>;
     onCancel?: () => void;
+}
+
+function confirmButtonProps(tone: NonNullable<ConfirmDialogProps["tone"]>) {
+    if (tone === "danger") return { variant: "default" as const, tone: "danger" as const };
+    if (tone === "warning") return { variant: "default" as const, tone: "warning" as const };
+    if (tone === "neutral") return { variant: "secondary" as const };
+    return { variant: "default" as const };
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+    return typeof value === "object" && value !== null && typeof (value as { then?: unknown }).then === "function";
 }
 
 /**
@@ -132,8 +152,10 @@ export interface ConfirmDialogProps {
  * for the compound subparts ({@link AlertDialogRoot} / {@link AlertDialogContent} / …) when you
  * need richer body content (forms, lists) than a single description string can carry.
  *
- * While `isConfirming` is true the dialog is locked: Cancel is disabled and Esc can't dismiss it, so an
- * operator can't walk away from a half-finished destructive request.
+ * Pending state comes from either `isConfirming` or an async `onConfirm`. While pending the dialog
+ * is locked: the confirm button shows a spinner, Cancel is disabled and Esc can't dismiss it, so an
+ * operator can't walk away from a half-finished destructive request. Like every alert dialog it never
+ * closes on an outside click.
  *
  * Named `ConfirmDialog` so it doesn't collide with the existing `AlertDialog` root passthrough.
  *
@@ -146,8 +168,7 @@ export interface ConfirmDialogProps {
  *   confirmLabel={t("orders.confirmCancel")}
  *   cancelLabel={t("common.keepEditing")}
  *   tone="danger"
- *   isConfirming={cancel.isPending}
- *   onConfirm={() => cancel.mutate(orderId)}
+ *   onConfirm={() => cancel.mutateAsync(orderId)}
  * />
  * ```
  */
@@ -165,23 +186,39 @@ export function ConfirmDialog({
     onConfirm,
     onCancel,
 }: ConfirmDialogProps) {
-    const confirmToneProps =
-        tone === "danger"
-            ? { variant: "default" as const, tone: "danger" as const }
-            : tone === "warning"
-              ? { variant: "default" as const, tone: "warning" as const }
-              : { variant: "default" as const };
+    const [innerOpen, setInnerOpen] = useState(defaultOpen ?? false);
+    const [pending, setPending] = useState(false);
+    const isOpen = open ?? innerOpen;
+    const locked = pending || isConfirming === true;
+
+    const setOpen = (next: boolean) => {
+        if (open === undefined) setInnerOpen(next);
+        onOpenChange?.(next);
+    };
+
+    const confirm = () => {
+        const result = onConfirm();
+        if (!isThenable(result)) return;
+        setPending(true);
+        result.then(
+            () => {
+                setPending(false);
+                setOpen(false);
+            },
+            () => setPending(false),
+        );
+    };
+
     return (
         <AlertDialogRoot
-            open={open}
-            defaultOpen={defaultOpen}
+            open={isOpen}
             onOpenChange={(next, details) => {
                 /** A confirm in flight can't be abandoned — Esc / close presses are swallowed until it settles. */
-                if (!next && isConfirming === true) {
+                if (!next && locked) {
                     details.cancel();
                     return;
                 }
-                onOpenChange?.(next);
+                setOpen(next);
             }}
         >
             {trigger !== undefined && <AlertDialogTrigger render={trigger as never} />}
@@ -193,20 +230,24 @@ export function ConfirmDialog({
                 <AlertDialogFooter>
                     {cancelLabel !== undefined && (
                         <AlertDialogClose
+                            disabled={locked}
                             render={(props) => (
                                 <Button
                                     {...props}
                                     type="button"
                                     variant="outline"
-                                    disabled={isConfirming === true}
-                                    onClick={onCancel}
+                                    disabled={locked}
+                                    onClick={(event) => {
+                                        onCancel?.();
+                                        props.onClick?.(event);
+                                    }}
                                 >
                                     {cancelLabel}
                                 </Button>
                             )}
                         />
                     )}
-                    <Button {...confirmToneProps} type="button" isLoading={isConfirming} onClick={onConfirm}>
+                    <Button {...confirmButtonProps(tone)} type="button" isLoading={locked} onClick={confirm}>
                         {confirmLabel}
                     </Button>
                 </AlertDialogFooter>
