@@ -119,7 +119,8 @@
         "filterHealth": "Health",
         "maintenanceOnly": "Maintenance only",
         "columns": "Columns",
-        "pageRange": "{from}–{to} of {total}"
+        "pageRange": "{from}–{to} of {total}",
+        "subtitle": "Every shop on the platform — status, plan, health and balance."
     },
     "NewShop": {
         "title": "Provision a shop",

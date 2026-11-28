@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
+import { Pager } from "#/components/billing/ListParts";
 import { Code } from "#/components/Code";
 import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
@@ -30,8 +31,6 @@ import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import {
     ChevronDown,
-    ChevronEnd,
-    ChevronStart,
     ChevronsUpDown,
     Columns3,
     ChevronUp,
@@ -46,7 +45,7 @@ import {
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
 import { useColumnPrefs } from "#/lib/column-prefs";
-import { formatBytes, formatNumber, pageRange } from "#/lib/format";
+import { formatBytes, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
@@ -218,6 +217,7 @@ export function TenantsListView() {
         <Page>
             <PageHeader
                 title={t("title")}
+                description={t("subtitle")}
                 actions={
                     <Button onClick={() => router.push("/tenants/new")}>
                         <Store className="size-4" aria-hidden="true" />
@@ -382,31 +382,14 @@ export function TenantsListView() {
                 </div>
             )}
 
-            {tenants.data && tenants.data.meta.total > 0 ? (
-                <div className="flex items-center justify-end gap-2 text-sm">
-                    <span className="me-2 text-muted-foreground tabular-nums">
-                        {t("pageRange", {
-                            ...pageRange(tenants.data.meta.page, tenants.data.meta.limit, tenants.data.meta.total, locale),
-                        })}
-                    </span>
-                    {tenants.data.meta.lastPage > 1 ? (
-                        <>
-                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                                <ChevronStart className="size-4" aria-hidden="true" />
-                                {tc("previous")}
-                            </Button>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={page >= tenants.data.meta.lastPage}
-                                onClick={() => setPage(page + 1)}
-                            >
-                                {tc("next")}
-                                <ChevronEnd className="size-4" aria-hidden="true" />
-                            </Button>
-                        </>
-                    ) : null}
-                </div>
+            {tenants.data ? (
+                <Pager
+                    page={tenants.data.meta.page}
+                    limit={tenants.data.meta.limit}
+                    total={tenants.data.meta.total}
+                    lastPage={tenants.data.meta.lastPage}
+                    onPage={setPage}
+                />
             ) : null}
 
             <ShopActionDialogs request={action} onClose={() => setAction(null)} />

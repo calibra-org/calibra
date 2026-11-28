@@ -119,7 +119,8 @@
         "filterHealth": "سلامت",
         "maintenanceOnly": "فقط حالت تعمیرات",
         "columns": "ستون‌ها",
-        "pageRange": "{from}–{to} از {total}"
+        "pageRange": "{from}–{to} از {total}",
+        "subtitle": "همهٔ فروشگاه‌های پلتفرم — وضعیت، پلن، سلامت و مانده‌حساب."
     },
     "NewShop": {
         "title": "ایجاد فروشگاه",
