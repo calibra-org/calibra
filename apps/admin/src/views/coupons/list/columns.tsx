@@ -117,7 +117,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "value",
             header: sortableHeader("amount_percent", t("table.value")),
-            size: 130,
+            size: 150,
             cell: ({ row }) => {
                 if (row.original.discountType === "free_shipping") return <span className="text-muted-foreground">—</span>;
                 if (row.original.discountType === "percent") {
@@ -125,7 +125,12 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                         <span className="font-medium tabular-nums">{formatPercent(row.original.amountPercent ?? 0, locale)}</span>
                     );
                 }
-                return <span className="font-medium tabular-nums">{formatMoney(row.original.amountMinor ?? 0, locale)}</span>;
+                const money = formatMoney(row.original.amountMinor ?? 0, locale);
+                return (
+                    <span className="block truncate font-medium tabular-nums" title={money}>
+                        {money}
+                    </span>
+                );
             },
         },
         {
@@ -149,7 +154,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "usage",
             header: sortableHeader("usage", t("table.usage")),
-            size: 110,
+            size: 120,
             cell: ({ row }) => <UsageCell coupon={row.original} locale={locale} t={t} />,
         },
         {
