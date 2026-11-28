@@ -119,7 +119,20 @@ export function ProductsList() {
 
     const ui = useColumnState({
         id: TABLE_ID,
-        defaultColumnVisibility: { tags: false, views: false, inventory: false, salePeriod: false, createdAt: false },
+        /**
+         * Visibility, brand and categories start hidden so the default column set fits a 1440px
+         * viewport without horizontal scrolling; operators can bring them back from "View".
+         */
+        defaultColumnVisibility: {
+            tags: false,
+            views: false,
+            inventory: false,
+            salePeriod: false,
+            createdAt: false,
+            visibility: false,
+            brand: false,
+            categories: false,
+        },
         /**
          * Pin select / favorite / image / name to the inline-start edge so the operator's primary
          * anchors (selection + the product itself) stay visible while the row scrolls

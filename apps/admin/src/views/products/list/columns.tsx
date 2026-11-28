@@ -142,7 +142,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         {
             id: "name",
             header: sortableHeader("name", ctx.t("columns.name")),
-            size: 280,
+            size: 240,
             cell: ({ row }) => {
                 const product = row.original;
                 return (
@@ -204,12 +204,12 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     </div>
                 );
             },
-            size: 150,
+            size: 140,
         },
         {
             id: "sku",
             header: sortableHeader("sku", ctx.t("columns.sku")),
-            size: 150,
+            size: 140,
             cell: ({ row }) => (
                 <button
                     type="button"
@@ -240,7 +240,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     t={ctx.t}
                 />
             ),
-            size: 150,
+            size: 130,
         },
         {
             id: "visibility",
@@ -382,7 +382,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     </div>
                 );
             },
-            size: 130,
+            size: 150,
         },
         {
             id: "views",
