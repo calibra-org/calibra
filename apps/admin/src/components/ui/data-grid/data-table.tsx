@@ -40,12 +40,14 @@ import { DataTableSkeleton } from "./data-table-skeleton";
 import { dataGridFeatures } from "./features";
 import {
     buildStickyPlan,
+    DEFAULT_STICKY_CONFIG,
     type PlannableColumn,
     resolveStickyCell,
     resolveStickyHeader,
     type StickyConfig,
     type StickyPlan,
 } from "./sticky-columns";
+import { fitPinning, resolveColumnOrder } from "./table-layout";
 import type { ColumnDef, Header, Row, Table as TableInstance } from "./types";
 import {
     type BulkActionsRenderer,
@@ -67,8 +69,6 @@ const COLUMN_DRAG_MODIFIERS = [restrictToHorizontalAxis];
  * keeps the arithmetic identical under RTL. A logical `start-0` would flip the anchor and break it.
  */
 const DROP_INDICATOR_STYLE: CSSProperties = { left: 0 };
-
-const DEFAULT_STICKY_CONFIG: StickyConfig = { start: ["select", "favorite"], end: ["actions"] };
 
 /**
  * Sticky-column wiring lives in `./sticky-columns.ts`. The data-table builds a plan once per
@@ -178,7 +178,10 @@ export interface DataTableProps<TData extends RowData> {
     columnVisibility: Record<string, boolean>;
     onColumnVisibilityChange: (next: Record<string, boolean>) => void;
 
-    /** Persisted column order. Empty array means "follow column definition order". */
+    /**
+     * Persisted column order (any subset of ids; reconciled against the live columns on every
+     * render). Empty array means "follow column definition order". Wire to {@link useColumnState}.
+     */
     columnOrder?: string[];
     onColumnOrderChange?: (next: string[]) => void;
 
@@ -276,6 +279,13 @@ export interface DataTableProps<TData extends RowData> {
      * existing consumers keep working without touching every call site.
      */
     stickyColumns?: StickyConfig;
+
+    /**
+     * Called when the operator pins or unpins a column (header menu / view menu). Pass
+     * {@link useColumnState}'s `setColumnPinning` and its `columnPinning` as `stickyColumns` to
+     * persist the choice; omit it and pinning stays fixed to `stickyColumns`.
+     */
+    onColumnPinningChange?: (next: Required<StickyConfig>) => void;
 
     /**
      * Accessible name of the table, rendered as a visually hidden `<caption>` (usually the page
@@ -389,33 +399,38 @@ export function DataTable<TData extends RowData>({
     }, [columnVisibility]);
 
     /**
-     * Reconcile the persisted column order against the live column set:
-     *  - Pinned columns (`select`, `actions`) are forced to the start / end regardless of what's
-     *    in localStorage. This protects against stale persisted orders dropping the checkbox
-     *    column off-viewport or pushing the row-actions menu out of its sticky cell.
-     *  - Among the unpinned middle columns the user's persisted order wins; ids that no longer
-     *    exist drop out; newly-added columns slot in at the tail.
-     *  - An empty persisted order falls back to TanStack's natural definition order.
+     * Pinning: the operator's saved pins when the page wires `columnPinning` through
+     * {@link useColumnState}, else the page's `stickyColumns`, else select/favorite + actions.
+     * Columns flagged `meta.sticky` join their side's cluster. Everything is fitted to the live
+     * column set, so a stale saved id can never strand a cluster.
      */
-    const resolvedStickyConfig = stickyColumns ?? DEFAULT_STICKY_CONFIG;
-    const PINNED_START_IDS = useMemo(() => new Set(resolvedStickyConfig.start ?? []), [resolvedStickyConfig.start]);
-    const PINNED_END_IDS = useMemo(() => new Set(resolvedStickyConfig.end ?? []), [resolvedStickyConfig.end]);
+    const allColumnIds = useMemo(
+        () => columns.map((column) => column.id).filter((id): id is string => typeof id === "string"),
+        [columns],
+    );
+    const requestedPins = stickyColumns ?? DEFAULT_STICKY_CONFIG;
+    const resolvedStickyConfig = useMemo<Required<StickyConfig>>(() => {
+        const metaSide = (side: "start" | "end") =>
+            columns
+                .filter((def) => (def.meta as { sticky?: "start" | "end" } | undefined)?.sticky === side)
+                .map((def) => def.id)
+                .filter((id): id is string => typeof id === "string");
+        return fitPinning(allColumnIds, {
+            start: [...(requestedPins.start ?? []), ...metaSide("start")],
+            end: [...(requestedPins.end ?? []), ...metaSide("end")],
+        });
+    }, [allColumnIds, columns, requestedPins.start, requestedPins.end]);
+    const PINNED_START_IDS = useMemo(() => new Set(resolvedStickyConfig.start), [resolvedStickyConfig.start]);
+    const PINNED_END_IDS = useMemo(() => new Set(resolvedStickyConfig.end), [resolvedStickyConfig.end]);
 
-    const effectiveColumnOrder = useMemo<ColumnOrderState>(() => {
-        const allIds = columns.map((column) => column.id).filter((id): id is string => typeof id === "string");
-        const startIds = allIds.filter((id) => PINNED_START_IDS.has(id));
-        const endIds = allIds.filter((id) => PINNED_END_IDS.has(id));
-        const middleIds = allIds.filter((id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id));
-
-        if (columnOrder === undefined || columnOrder.length === 0) {
-            return [...startIds, ...middleIds, ...endIds];
-        }
-        const known = new Set(middleIds);
-        const ordered = columnOrder.filter((id) => known.has(id));
-        const seen = new Set(ordered);
-        const appended = middleIds.filter((id) => !seen.has(id));
-        return [...startIds, ...ordered, ...appended, ...endIds];
-    }, [columns, columnOrder, PINNED_START_IDS, PINNED_END_IDS]);
+    /**
+     * Display order: start pins, then the saved order fitted to the live columns (unknown ids drop,
+     * new columns slot in after the column they follow in the definition), then end pins.
+     */
+    const effectiveColumnOrder = useMemo<ColumnOrderState>(
+        () => resolveColumnOrder(allColumnIds, columnOrder ?? [], resolvedStickyConfig),
+        [allColumnIds, columnOrder, resolvedStickyConfig],
+    );
 
     const table = useTable({
         features: dataGridFeatures,
@@ -459,10 +474,7 @@ export function DataTable<TData extends RowData>({
         },
         onColumnOrderChange: (updater) => {
             if (onColumnOrderChange === undefined) return;
-            const next = typeof updater === "function" ? updater(effectiveColumnOrder) : updater;
-            /** Persist only the middle columns — pinned ids are recomputed on every read. */
-            const middleOnly = next.filter((id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id));
-            onColumnOrderChange(middleOnly);
+            onColumnOrderChange(typeof updater === "function" ? updater(effectiveColumnOrder) : updater);
         },
         onExpandedChange: setExpanded,
         getRowCanExpand: () => renderSubComponent !== undefined,
@@ -492,12 +504,7 @@ export function DataTable<TData extends RowData>({
     } = useColumnReorder({
         order: effectiveColumnOrder,
         movable: movableIds,
-        onOrderChange:
-            onColumnOrderChange === undefined
-                ? undefined
-                : (next) =>
-                      /** Persist only the middle columns — pinned ids are recomputed on every read. */
-                      onColumnOrderChange(next.filter((id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id))),
+        onOrderChange: onColumnOrderChange,
         scrollRef,
     });
     const canReorder = onColumnOrderChange !== undefined && movableIds.length > 1;
@@ -512,10 +519,12 @@ export function DataTable<TData extends RowData>({
             .filter((id) => visibilityState[id] !== false)
             .map<PlannableColumn>((id) => {
                 const def = columns.find((c) => c.id === id);
-                const metaSticky = (def?.meta as { sticky?: "start" | "end" } | undefined)?.sticky;
-                /** Use the live (possibly resized) width so the pinned-cluster offsets stay aligned. */
+                /**
+                 * Use the live (possibly resized) width so the pinned-cluster offsets stay aligned.
+                 * `meta.sticky` is already folded into the resolved pins, so no `metaSticky` here.
+                 */
                 const size = sizingState[id] ?? def?.size;
-                return { id, size, metaSticky };
+                return { id, size };
             });
         return buildStickyPlan(visible, resolvedStickyConfig);
     }, [effectiveColumnOrder, visibilityState, columns, resolvedStickyConfig, sizingState]);

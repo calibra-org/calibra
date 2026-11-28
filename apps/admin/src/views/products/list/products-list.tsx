@@ -108,6 +108,12 @@ export function ProductsList() {
     const ui = useColumnState({
         id: TABLE_ID,
         defaultColumnVisibility: { tags: false, views: false, inventory: false, salePeriod: false, createdAt: false },
+        /**
+         * Pin select / favorite / image / name to the inline-start edge so the operator's primary
+         * anchors (selection + the product itself) stay visible while the row scrolls
+         * horizontally. Operators can re-pin from the header menu; this is the default.
+         */
+        defaultPinning: { start: ["select", "favorite", "image", "name"], end: ["actions"] },
     });
 
     const filterPanelLabels = useFilterPanelLabels();
@@ -595,7 +601,7 @@ export function ProductsList() {
                                     onDensityChange={ui.setDensity}
                                     columnOrder={ui.columnOrder}
                                     onColumnOrderChange={ui.setColumnOrder}
-                                    pinnedIds={["select", "favorite", "image", "name", "actions"]}
+                                    pinnedIds={ui.pinnedIds}
                                     onReset={ui.reset}
                                     labels={{
                                         trigger: t("viewOptions"),
@@ -638,13 +644,8 @@ export function ProductsList() {
                     },
                 }}
                 formatNumber={(value) => formatNumber(value, locale)}
-                /**
-                 * Pin select / favorite / image / name to the inline-start edge so the operator's
-                 * primary anchors (selection + the product itself) stay visible while the row
-                 * scrolls horizontally. Only `name` — the last column in the cluster — paints the
-                 * scroll shadow; interior pinned columns sit flat behind it.
-                 */
-                stickyColumns={{ start: ["select", "favorite", "image", "name"], end: ["actions"] }}
+                stickyColumns={ui.columnPinning}
+                onColumnPinningChange={ui.setColumnPinning}
                 skeletonColumnWidths={[2, 1, 2, 6, 3, 3, 3, 3, 2, 3, 1]}
                 bulkActions={(bulk) => (
                     <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} onTrashTab={onlyTrashed} />

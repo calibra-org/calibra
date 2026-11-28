@@ -456,6 +456,8 @@ export function ReviewsList() {
                 onColumnVisibilityChange={ui.setColumnVisibility}
                 columnOrder={ui.columnOrder}
                 onColumnOrderChange={ui.setColumnOrder}
+                stickyColumns={ui.columnPinning}
+                onColumnPinningChange={ui.setColumnPinning}
                 columnSizing={ui.columnSizing}
                 onColumnSizingChange={ui.setColumnSizing}
                 density={ui.density}
@@ -517,7 +519,7 @@ export function ReviewsList() {
                                     onDensityChange={ui.setDensity}
                                     columnOrder={ui.columnOrder}
                                     onColumnOrderChange={ui.setColumnOrder}
-                                    pinnedIds={["select", "favorite", "actions"]}
+                                    pinnedIds={ui.pinnedIds}
                                     onReset={ui.reset}
                                     labels={{
                                         trigger: t("viewOptions"),

@@ -51,6 +51,9 @@ export interface StickyPlacement {
 
 export type StickyPlan = ReadonlyMap<string, StickyPlacement>;
 
+/** Pinning a table gets when its page sets none: selection + favourite at the start, actions at the end. */
+export const DEFAULT_STICKY_CONFIG: Required<StickyConfig> = { start: ["select", "favorite"], end: ["actions"] };
+
 /** Minimum column descriptor needed to plan stickiness. */
 export interface PlannableColumn {
     id: string;

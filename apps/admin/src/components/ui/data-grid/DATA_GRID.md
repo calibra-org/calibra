@@ -144,3 +144,11 @@ Dragging a header's grip moves the **whole column** — header and every body ce
 - Keyboard: focus a header control and press `Alt+Shift+←/→` (physical, so RTL-correct) or `Alt+Shift+Home/End` (reading order). Each move is announced in a polite live region.
 - All positions are physical `getBoundingClientRect()` pixels relative to a wrapper that scrolls with the table, so the same arithmetic holds under `dir="rtl"` and while auto-scroll moves the table under the pointer.
 - Custom header renderers keep pointer dragging by rendering `DataTableColumnHeader` (it hosts the grip). Keyboard moves work on any focusable control inside the header.
+
+## Persisted layout
+
+`useColumnState({ id, defaultColumnVisibility, defaultDensity, defaultPinning })` keeps one `TableLayout` (`order`, `widths`, `visible`, `pinStart`, `pinEnd`, `density`) under a single key, `admin.dataTable.<id>.layout`. The first load on a browser that still holds the legacy per-concern keys (`.cols`, `.order`, `.sizing`, `.density`) folds them in and deletes them.
+
+- **Never trust stored ids.** `table-layout.ts` reconciles on every read: unknown ids drop, a new column slots in right after the column it follows in the definition, and a column pinned to both edges keeps its start pin.
+- **Pinning defaults to the page.** `defaultPinning` is what `stickyColumns` used to hard-code; it applies until the operator pins or unpins a column, and again after a reset. Wire `stickyColumns={ui.columnPinning}`, `onColumnPinningChange={ui.setColumnPinning}` and the view menu's `pinnedIds={ui.pinnedIds}`.
+- `setColumnOrder` accepts a subset (the view menu only lists hideable columns) and writes it back into the slots those ids already hold, so partial reorders never scramble the rest.
