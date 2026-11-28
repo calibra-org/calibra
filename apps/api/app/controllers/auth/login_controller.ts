@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 
 import User from "#models/user";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
+import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
 import { loginValidator } from "#validators/auth/login_validator";
@@ -42,6 +43,7 @@ export default class LoginController {
 
         const token = await User.accessTokens.create(user);
         recordAuthEvent("login_success");
+        if (user.role === "admin") tenantRequestStats.recordAdminLogin(Number(user.tenantId));
 
         return {
             user: new UserTransformer(user).toObject(),

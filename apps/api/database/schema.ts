@@ -2922,10 +2922,18 @@ export class TaxRateSchema extends BaseModel {
 }
 
 export class TenantDomainSchema extends BaseModel {
-  static $columns = ['createdAt', 'domain', 'id', 'isPrimary', 'kind', 'tenantId', 'tlsStatus', 'updatedAt', 'verifiedAt'] as const
+  static $columns = ['certExpiresAt', 'certIssuer', 'createdAt', 'dnsCheckedAt', 'dnsStatus', 'domain', 'id', 'isPrimary', 'kind', 'lastCheckError', 'lastCheckedAt', 'tenantId', 'tlsStatus', 'updatedAt', 'verifiedAt'] as const
   $columns = TenantDomainSchema.$columns
+  @column.dateTime()
+  declare certExpiresAt: DateTime | null
+  @column()
+  declare certIssuer: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column.dateTime()
+  declare dnsCheckedAt: DateTime | null
+  @column()
+  declare dnsStatus: string
   @column()
   declare domain: any
   @column({ isPrimary: true })
@@ -2934,6 +2942,10 @@ export class TenantDomainSchema extends BaseModel {
   declare isPrimary: boolean
   @column()
   declare kind: string
+  @column()
+  declare lastCheckError: string | null
+  @column.dateTime()
+  declare lastCheckedAt: DateTime | null
   @column()
   declare tenantId: bigint | number
   @column()
@@ -3025,7 +3037,7 @@ export class TenantUsageDailySchema extends BaseModel {
 }
 
 export class TenantSchema extends BaseModel {
-  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
   @column.dateTime()
   declare archivedAt: DateTime | null
@@ -3049,6 +3061,8 @@ export class TenantSchema extends BaseModel {
   declare deletedAt: DateTime | null
   @column({ isPrimary: true })
   declare id: bigint | number
+  @column.dateTime()
+  declare lastAdminActivityAt: DateTime | null
   @column()
   declare maintenanceMessage: string | null
   @column()

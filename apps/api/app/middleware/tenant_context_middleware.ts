@@ -3,6 +3,7 @@ import type { NextFn } from "@adonisjs/core/types/http";
 import db from "@adonisjs/lucid/services/db";
 
 import { resolveTenantConnection } from "#config/database";
+import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { runWithTenant } from "#services/tenant_context";
 import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#services/tenant_resolver";
 
@@ -118,6 +119,7 @@ export default class TenantContextMiddleware {
          * authoritative commit/rollback signal. Any 4xx/5xx rolls back the per-request transaction,
          * guaranteeing a failed request never persists a partial write.
          */
+        tenantRequestStats.record(Number(tenant.id), ctx.response.getStatus(), path);
         if (trx.isCompleted) {
             return;
         }

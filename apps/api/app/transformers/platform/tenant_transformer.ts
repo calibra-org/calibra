@@ -26,6 +26,12 @@ export function toTenantDomain(domain: TenantDomain, cnameTarget?: string | null
         is_primary: domain.isPrimary,
         tls_status: domain.tlsStatus,
         verified_at: domain.verifiedAt?.toISO() ?? null,
+        dns_status: domain.dnsStatus,
+        dns_checked_at: domain.dnsCheckedAt?.toISO() ?? null,
+        cert_expires_at: domain.certExpiresAt?.toISO() ?? null,
+        cert_issuer: domain.certIssuer ?? null,
+        last_check_error: domain.lastCheckError ?? null,
+        last_checked_at: domain.lastCheckedAt?.toISO() ?? null,
         created_at: domain.createdAt.toISO(),
         ...(cnameTarget !== undefined ? { cname_target: cnameTarget } : {}),
     };

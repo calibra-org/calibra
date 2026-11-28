@@ -1,7 +1,8 @@
 operationId: platformTenantDomainsRecheck
-summary: Re-probe a domain's TLS/verification status
-description: Re-reads the domain's current verification + TLS status. Phase 6 flips pending → active
-    once the edge issues a certificate; in Phase 5 this reflects the stored status.
+summary: Re-probe a domain's DNS and TLS status
+description: Runs the real probe for a custom domain — DNS against the CNAME target, then a TLS
+    handshake for the certificate's validity, expiry and issuer — and persists the verdict. Bounded
+    by an 8-second budget (504 `E_PROBE_TIMEOUT` on overrun). Subdomain rows are returned unchanged.
 tags: [Platform Domains]
 security:
     - PlatformAuth: []
@@ -28,3 +29,14 @@ responses:
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"
+    "504":
+        description: The probe exceeded its 8-second budget (`E_PROBE_TIMEOUT`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }

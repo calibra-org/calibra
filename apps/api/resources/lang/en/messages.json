@@ -95,7 +95,8 @@
             "E_BUSY": "Another change is in progress. Try again in a moment.",
             "E_REMINDER_RATE_LIMITED": "A reminder was sent for this invoice within the last hour.",
             "E_NO_RECIPIENT": "This shop has no billing email.",
-            "E_DUE_BEFORE_ISSUE": "The due date can't be before today."
+            "E_DUE_BEFORE_ISSUE": "The due date can't be before today.",
+            "E_PROBE_TIMEOUT": "The domain check timed out. Try again shortly."
         }
     },
     "order": {
