@@ -176,7 +176,10 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 const isApproved = r.status === "approved";
                 return (
                     <div className="flex min-w-0 flex-col gap-2">
-                        <p dir="auto" className="line-clamp-3 whitespace-pre-line text-start text-foreground text-sm leading-relaxed">
+                        <p
+                            dir="auto"
+                            className="line-clamp-3 whitespace-pre-line text-start text-foreground text-sm leading-relaxed"
+                        >
                             {r.body}
                         </p>
                         {r.reply !== null && r.reply.length > 0 && (

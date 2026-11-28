@@ -175,10 +175,7 @@ export function BrandsList({
                                             </div>
                                         </td>
                                         <td className="px-3 py-2">
-                                            <span
-                                                dir="ltr"
-                                                className="block max-w-full truncate text-muted-foreground text-xs"
-                                            >
+                                            <span dir="ltr" className="block max-w-full truncate text-muted-foreground text-xs">
                                                 {row.slug[locale]}
                                             </span>
                                         </td>

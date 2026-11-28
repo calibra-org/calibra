@@ -415,33 +415,33 @@ function GeneralBody({
 
             {showIdentifiers ? (
                 <>
-            <Field
-                id="sku"
-                label={tField("sku")}
-                span="col-span-12 md:col-span-3"
-                helper={<HelperTooltip>{tTip("sku")}</HelperTooltip>}
-            >
-                <Input
-                    id="sku"
-                    dir="ltr"
-                    className="font-mono"
-                    {...register("sku", { setValueAs: (v) => (v === "" ? null : v) })}
-                />
-            </Field>
+                    <Field
+                        id="sku"
+                        label={tField("sku")}
+                        span="col-span-12 md:col-span-3"
+                        helper={<HelperTooltip>{tTip("sku")}</HelperTooltip>}
+                    >
+                        <Input
+                            id="sku"
+                            dir="ltr"
+                            className="font-mono"
+                            {...register("sku", { setValueAs: (v) => (v === "" ? null : v) })}
+                        />
+                    </Field>
 
-            <Field
-                id="gtin"
-                label={tField("gtin")}
-                span="col-span-12 md:col-span-3"
-                helper={<HelperTooltip>{tTip("gtin")}</HelperTooltip>}
-            >
-                <Input
-                    id="gtin"
-                    dir="ltr"
-                    className="font-mono"
-                    {...register("gtin", { setValueAs: (v) => (v === "" ? null : v) })}
-                />
-            </Field>
+                    <Field
+                        id="gtin"
+                        label={tField("gtin")}
+                        span="col-span-12 md:col-span-3"
+                        helper={<HelperTooltip>{tTip("gtin")}</HelperTooltip>}
+                    >
+                        <Input
+                            id="gtin"
+                            dir="ltr"
+                            className="font-mono"
+                            {...register("gtin", { setValueAs: (v) => (v === "" ? null : v) })}
+                        />
+                    </Field>
                 </>
             ) : null}
 

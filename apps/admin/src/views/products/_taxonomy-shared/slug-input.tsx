@@ -26,14 +26,7 @@ export function SlugInput({ id, value, onChange, placeholder }: SlugInputProps) 
                 className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
             />
-            <Input
-                id={id}
-                value={value}
-                onChange={onChange}
-                placeholder={placeholder}
-                autoComplete="off"
-                className="ps-9"
-            />
+            <Input id={id} value={value} onChange={onChange} placeholder={placeholder} autoComplete="off" className="ps-9" />
         </div>
     );
 }

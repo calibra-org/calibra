@@ -439,7 +439,15 @@ interface StockCellProps {
  * status-only chip without a quantity, since the number would always be `0` and read as out of
  * stock by mistake.
  */
-export function StockCell({ quantity, stockStatus: _stockStatus, lowStock, lowStockThreshold, locale, stockT, t }: StockCellProps) {
+export function StockCell({
+    quantity,
+    stockStatus: _stockStatus,
+    lowStock,
+    lowStockThreshold,
+    locale,
+    stockT,
+    t,
+}: StockCellProps) {
     const tracked = quantity !== null;
     const isOut = tracked && quantity <= 0;
     const isLow = !isOut && tracked && (lowStock || (quantity ?? 0) <= lowStockThreshold);

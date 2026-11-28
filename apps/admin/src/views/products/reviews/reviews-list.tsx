@@ -35,6 +35,7 @@ import {
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 
 import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
+
 import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns } from "./columns";
 import { useReviewFiltersConfig } from "./filters";

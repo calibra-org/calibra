@@ -158,7 +158,9 @@ export function DataTableFilterPanel({
                             ))}
                             {toggles.map((toggle) => (
                                 <Filters.RailItem key={toggle.paramKey} facet={toggle.paramKey}>
-                                    {railHasIcons ? <Filters.RailItem.Icon className="size-3.5">{toggle.icon}</Filters.RailItem.Icon> : null}
+                                    {railHasIcons ? (
+                                        <Filters.RailItem.Icon className="size-3.5">{toggle.icon}</Filters.RailItem.Icon>
+                                    ) : null}
                                     <Filters.RailItem.Label>{toggle.label}</Filters.RailItem.Label>
                                     <Filters.RailItem.Count label={labels.selectedCount} />
                                     <Filters.RailItem.Chevron />

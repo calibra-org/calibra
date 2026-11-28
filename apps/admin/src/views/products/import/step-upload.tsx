@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, Download, FileText, History, Upload as UploadIcon } from "lucide-react";
 import type { Locale } from "@calibra/shared/i18n";
+import { ChevronDown, Download, FileText, History, Upload as UploadIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";

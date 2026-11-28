@@ -52,17 +52,22 @@ export function Stepper({ current, farthest, onStepClick }: StepperProps): React
                                     status === "upcoming" && "bg-background text-muted-foreground",
                                 )}
                             >
-                                {status === "complete" ? <Check className="size-3.5" aria-hidden /> : formatNumber(idx + 1, locale)}
+                                {status === "complete" ? (
+                                    <Check className="size-3.5" aria-hidden />
+                                ) : (
+                                    formatNumber(idx + 1, locale)
+                                )}
                             </span>
                             {/** Below `xl` only the current step keeps its label so five steps fit on one row. */}
-                            <span className={cn("font-medium", status !== "current" && "sr-only xl:not-sr-only")}>
-                                {t(step)}
-                            </span>
+                            <span className={cn("font-medium", status !== "current" && "sr-only xl:not-sr-only")}>{t(step)}</span>
                         </button>
                         {idx < ORDER.length - 1 ? (
                             <span
                                 aria-hidden
-                                className={cn("h-px w-4 transition-colors xl:w-8", idx < currentIdx ? "bg-primary/40" : "bg-border")}
+                                className={cn(
+                                    "h-px w-4 transition-colors xl:w-8",
+                                    idx < currentIdx ? "bg-primary/40" : "bg-border",
+                                )}
                             />
                         ) : null}
                     </li>
