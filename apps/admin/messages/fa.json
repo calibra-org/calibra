@@ -4321,7 +4321,7 @@
             "aov": "میانگین مقدار سفارش",
             "avgItems": "میانگین موارد هر سفارش",
             "discountedOrders": "سفارش‌های تخفیف‌دار",
-            "amount": "مقدار"
+            "amount": "مبلغ تخفیف"
         },
         "table": {
             "date": "تاریخ",
@@ -4336,8 +4336,8 @@
             "productsCount": "محصولات",
             "couponCode": "کد تخفیف",
             "amountDiscounted": "مبلغ با تخفیف",
-            "created": "ایجاد شد",
-            "expires": "انقضا",
+            "created": "تاریخ ایجاد",
+            "expires": "تاریخ انقضا",
             "type": "نوع",
             "taxCode": "کد مالیات",
             "rate": "نرخ",

@@ -40,7 +40,7 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState }: DataTable
     }
 
     return (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-sm">
                 <thead>
                     <tr className="border-border border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">

@@ -4321,7 +4321,7 @@
             "aov": "Average order value",
             "avgItems": "Avg items per order",
             "discountedOrders": "Discounted orders",
-            "amount": "Amount"
+            "amount": "Discount amount"
         },
         "table": {
             "date": "Date",
@@ -4336,8 +4336,8 @@
             "productsCount": "Products",
             "couponCode": "Coupon code",
             "amountDiscounted": "Amount discounted",
-            "created": "Created",
-            "expires": "Expires",
+            "created": "Created on",
+            "expires": "Expires on",
             "type": "Type",
             "taxCode": "Tax code",
             "rate": "Rate",

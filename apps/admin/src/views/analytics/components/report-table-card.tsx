@@ -41,6 +41,8 @@ interface ReportTableCardProps<T> extends ReportErrorProps {
     onExport?: () => void;
     /** Footer row rendered under the table (e.g. window totals). */
     footer?: ReactNode;
+    /** Extra header controls (e.g. a search field), rendered beside the export action. */
+    actions?: ReactNode;
 }
 
 /**
@@ -58,6 +60,7 @@ export function ReportTableCard<T>({
     onPageChange,
     onExport,
     footer,
+    actions,
     isError = false,
     onRetry,
     isRetrying,
@@ -71,12 +74,15 @@ export function ReportTableCard<T>({
         <CardRoot>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardTitle className="text-base">{title}</CardTitle>
-                {onExport !== undefined && (
-                    <Button variant="outline" size="sm" onClick={onExport}>
-                        <Download className="size-3.5" aria-hidden="true" />
-                        {t("export")}
-                    </Button>
-                )}
+                <div className="flex items-center gap-2">
+                    {actions}
+                    {onExport !== undefined && (
+                        <Button variant="outline" size="sm" onClick={onExport}>
+                            <Download className="size-3.5" aria-hidden="true" />
+                            {t("export")}
+                        </Button>
+                    )}
+                </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
                 {isLoading ? (
