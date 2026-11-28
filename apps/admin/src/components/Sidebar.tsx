@@ -22,6 +22,7 @@ import {
 import { useTranslations } from "next-intl";
 import type { ComponentType, SVGProps } from "react";
 
+import { ScrollArea } from "#/components/ui/scroll-area";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -109,42 +110,51 @@ export function Sidebar() {
     const pathname = usePathname();
 
     return (
-        <aside className="hidden w-64 shrink-0 flex-col gap-1 border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
-            <div className="flex h-14 items-center gap-2 border-sidebar-border border-b px-5">
+        <aside className="hidden h-full w-64 shrink-0 flex-col gap-1 border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
+            <div className="flex h-14 shrink-0 items-center gap-2 border-sidebar-border border-b px-5">
                 <div className="grid size-7 place-items-center rounded-md bg-sidebar-primary font-bold text-sidebar-primary-foreground text-sm">
                     <Box className="size-4" aria-hidden="true" />
                 </div>
                 <span className="font-semibold text-sm tracking-tight">{siteT("name")}</span>
             </div>
 
-            <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4 text-sm">
-                {groups.map((group) => (
-                    <div key={group.titleKey} className="flex flex-col gap-1">
-                        <div className="px-3 pb-1 font-medium text-[0.65rem] text-sidebar-foreground/50 uppercase tracking-wider">
-                            {navT(group.titleKey)}
+            {/**
+             * The rail outgrew the viewport, so it needs its own scroll container rather than pushing
+             * the shell taller. `min-h-0` is what lets this flex child shrink below its content height
+             * — without it the nav keeps its intrinsic size and nothing ever overflows. `<ScrollArea>`
+             * over a bare `overflow-y-auto` for the slim auto-hiding bar, so a rail that only just
+             * overflows doesn't permanently carve a native scrollbar out of a 16rem column.
+             */}
+            <ScrollArea className="min-h-0 flex-1">
+                <nav className="flex flex-col gap-5 px-3 py-4 text-sm">
+                    {groups.map((group) => (
+                        <div key={group.titleKey} className="flex flex-col gap-1">
+                            <div className="px-3 pb-1 font-medium text-[0.65rem] text-sidebar-foreground/50 uppercase tracking-wider">
+                                {navT(group.titleKey)}
+                            </div>
+                            {group.items.map(({ href, labelKey, icon: Icon }) => {
+                                const active = isActive(pathname, href);
+                                return (
+                                    <Link
+                                        key={href}
+                                        /** next-intl `Link` accepts `string` when typed pathnames aren't configured (the default here). */
+                                        href={href as never}
+                                        className={cn(
+                                            "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
+                                            active
+                                                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                                                : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                                        )}
+                                    >
+                                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                                        <span>{navT(labelKey as Parameters<typeof navT>[0])}</span>
+                                    </Link>
+                                );
+                            })}
                         </div>
-                        {group.items.map(({ href, labelKey, icon: Icon }) => {
-                            const active = isActive(pathname, href);
-                            return (
-                                <Link
-                                    key={href}
-                                    /** next-intl `Link` accepts `string` when typed pathnames aren't configured (the default here). */
-                                    href={href as never}
-                                    className={cn(
-                                        "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
-                                        active
-                                            ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                                            : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-                                    )}
-                                >
-                                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                                    <span>{navT(labelKey as Parameters<typeof navT>[0])}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                ))}
-            </nav>
+                    ))}
+                </nav>
+            </ScrollArea>
         </aside>
     );
 }
