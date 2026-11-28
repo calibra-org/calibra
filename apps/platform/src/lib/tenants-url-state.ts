@@ -1,12 +1,16 @@
-import { parseAsInteger, parseAsString } from "nuqs";
+import { parseAsInteger, parseAsString, parseAsStringLiteral } from "nuqs";
 
 /** Active sort on the fleet list; only `name` + `status` are server-orderable. */
 export type Sort = { field: "name" | "status"; dir: "asc" | "desc" } | null;
 
 /** URL-synced toolbar state for the fleet list (nuqs parsers; defaults are omitted from the URL). */
+/** Lifecycle tabs above the fleet list; `live` (active + suspended) is the default. */
+export const TENANT_TABS = ["live", "active", "suspended", "archived", "all"] as const;
+export type TenantTab = (typeof TENANT_TABS)[number];
+
 export const tenantsUrlState = {
     q: parseAsString.withDefault(""),
-    status: parseAsString.withDefault(""),
+    tab: parseAsStringLiteral(TENANT_TABS).withDefault("live"),
     plan: parseAsInteger,
     sort: parseAsString,
     page: parseAsInteger.withDefault(1),

@@ -18,14 +18,15 @@ describe("tenants URL state", () => {
 
     it("omits defaults and round-trips filters through the query string", () => {
         const serialize = createSerializer(tenantsUrlState);
-        expect(serialize({ q: "", status: "", plan: null, sort: null, page: 1 })).toBe("");
-        const qs = serialize({ q: "aurora", status: "active", plan: 3, sort: "name:asc", page: 2 });
+        expect(serialize({ q: "", tab: "live", plan: null, sort: null, page: 1 })).toBe("");
+        const qs = serialize({ q: "aurora", tab: "archived", plan: 3, sort: "name:asc", page: 2 });
         const params = new URLSearchParams(qs);
         expect(params.get("q")).toBe("aurora");
-        expect(params.get("status")).toBe("active");
+        expect(params.get("tab")).toBe("archived");
         expect(params.get("plan")).toBe("3");
         expect(params.get("sort")).toBe("name:asc");
         expect(params.get("page")).toBe("2");
         expect(tenantsUrlState.page.parse(params.get("page") ?? "")).toBe(2);
+        expect(tenantsUrlState.tab.parse("bogus")).toBeNull();
     });
 });

@@ -5,20 +5,42 @@ import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { Sparkline } from "#/components/Sparkline";
 import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { ChevronDown, ChevronsUpDown, ChevronUp, ExternalLink, Store, TriangleAlert, UserCheck } from "#/icons";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import {
+    ChevronDown,
+    ChevronsUpDown,
+    ChevronUp,
+    Copy,
+    ExternalLink,
+    MoreHorizontal,
+    Power,
+    Store,
+    TriangleAlert,
+    UserCheck,
+    Wrench,
+} from "#/icons";
+import { copyText } from "#/lib/clipboard";
 import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
-import { openImpersonationTab, useImpersonateTenant, usePlans, useTenants } from "#/lib/queries";
-import { parseSort, type Sort, tenantsUrlState } from "#/lib/tenants-url-state";
+import { usePlans, useTenants } from "#/lib/queries";
+import { parseSort, type Sort, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
 import type { TenantListItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -98,7 +120,8 @@ export function TenantsListView() {
      * are shareable. The search box keeps a local draft and writes `q` debounced (250ms).
      */
     const [url, setUrl] = useQueryStates(tenantsUrlState, { history: "replace" });
-    const { status, page } = url;
+    const { tab, page } = url;
+    const [action, setAction] = useState<ShopActionRequest | null>(null);
     const planId = url.plan ? String(url.plan) : "";
     const q = url.q;
     const sort = parseSort(url.sort);
@@ -116,7 +139,7 @@ export function TenantsListView() {
     const tenants = useTenants({
         page,
         q: q || undefined,
-        status: status || undefined,
+        tab,
         planId: planId ? Number(planId) : undefined,
         sort: sort ? `${sort.field}:${sort.dir}` : undefined,
     });
@@ -177,22 +200,40 @@ export function TenantsListView() {
                 }
             />
 
+            <div className="flex gap-1 overflow-x-auto border-border border-b" role="tablist" aria-label={t("tabsLabel")}>
+                {TENANT_TABS.map((key) => {
+                    const count = tenants.data?.meta.tab_counts?.[key];
+                    return (
+                        <button
+                            key={key}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === key}
+                            onClick={() => void setUrl({ tab: key === "live" ? null : key, page: null })}
+                            className={cn(
+                                "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
+                                tab === key
+                                    ? "border-primary font-medium text-foreground"
+                                    : "border-transparent text-muted-foreground hover:text-foreground",
+                            )}
+                        >
+                            {t(`tab_${key}`)}
+                            {count !== undefined ? (
+                                <span className="rounded bg-muted px-1.5 text-[11px] tabular-nums">
+                                    {formatNumber(count, locale)}
+                                </span>
+                            ) : null}
+                        </button>
+                    );
+                })}
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
                 <Input
                     value={qDraft}
                     onChange={(event) => setQDraft(event.target.value)}
                     placeholder={t("searchPlaceholder")}
                     className="max-w-xs"
-                />
-                <FilterSelect
-                    label={t("filterStatus")}
-                    value={status}
-                    onChange={(next) => void setUrl({ status: next || null, page: null })}
-                    options={[
-                        { value: "active", label: t("statusActive") },
-                        { value: "suspended", label: t("statusSuspended") },
-                        { value: "archived", label: t("statusArchived") },
-                    ]}
                 />
                 <FilterSelect
                     label={t("filterPlan")}
@@ -250,6 +291,7 @@ export function TenantsListView() {
                                 : rows.map((shop, index) => (
                                       <ShopRow
                                           key={shop.id}
+                                          onAction={setAction}
                                           shop={shop}
                                           index={index}
                                           selected={index === selected}
@@ -280,6 +322,8 @@ export function TenantsListView() {
                     </Button>
                 </div>
             ) : null}
+
+            <ShopActionDialogs request={action} onClose={() => setAction(null)} />
         </div>
     );
 }
@@ -290,18 +334,18 @@ function ShopRow({
     selected,
     locale,
     t,
+    onAction,
 }: {
     shop: TenantListItem;
+    onAction: (request: ShopActionRequest) => void;
     index: number;
     selected: boolean;
     locale: string;
     t: ReturnType<typeof useTranslations<"Tenants">>;
 }) {
-    const impersonate = useImpersonateTenant();
-
-    function onImpersonate() {
-        impersonate.mutate({ id: shop.id }, { onSuccess: openImpersonationTab });
-    }
+    const tl = useTranslations("Lifecycle");
+    const th = useTranslations("Handoff");
+    const statusAction = lifecycleActionFor(shop.status);
 
     return (
         <TableRow
@@ -315,7 +359,19 @@ function ShopRow({
                 <div className="font-mono text-muted-foreground text-xs">{shop.slug}</div>
             </TableCell>
             <TableCell>
-                <StatusPill tone={tenantStatusTone(shop.status)}>{t(`status${cap(shop.status)}` as "statusActive")}</StatusPill>
+                <span className="inline-flex items-center gap-1.5">
+                    <StatusPill tone={tenantStatusTone(shop.status)}>
+                        {t(`status${cap(shop.status)}` as "statusActive")}
+                    </StatusPill>
+                    {shop.maintenance_mode ? (
+                        <Tooltip>
+                            <TooltipTrigger render={<span className="inline-flex text-warning" />}>
+                                <Wrench className="size-3.5" aria-label={tl("maintenancePill")} />
+                            </TooltipTrigger>
+                            <TooltipContent>{shop.maintenance_message || tl("maintenancePill")}</TooltipContent>
+                        </Tooltip>
+                    ) : null}
+                </span>
             </TableCell>
             <TableCell className="text-muted-foreground text-sm">{shop.plan.name}</TableCell>
             <TableCell className="max-w-44 truncate font-mono text-muted-foreground text-xs" dir="ltr">
@@ -335,23 +391,57 @@ function ShopRow({
                     )}
                 </div>
             </TableCell>
-            <TableCell>
-                <div className="flex items-center justify-end gap-1">
-                    <Button asChild variant="ghost" size="icon" aria-label={t("open")}>
-                        <Link href={`/tenants/${shop.id}`}>
+            <TableCell className="text-end">
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                data-row-actions
+                                aria-label={t("rowActions", { name: shop.name })}
+                            >
+                                <MoreHorizontal className="size-4" aria-hidden="true" />
+                            </Button>
+                        }
+                    />
+                    <DropdownMenuContent>
+                        <DropdownMenuItem render={<Link href={`/tenants/${shop.id}`} />}>
                             <ExternalLink className="size-4" aria-hidden="true" />
-                        </Link>
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("impersonate")}
-                        disabled={impersonate.isPending}
-                        onClick={onImpersonate}
-                    >
-                        <UserCheck className="size-4" aria-hidden="true" />
-                    </Button>
-                </div>
+                            {t("open")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={shop.status !== "active"}
+                            onClick={() => onAction({ action: "impersonate", shop })}
+                        >
+                            <UserCheck className="size-4" aria-hidden="true" />
+                            {t("impersonate")}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            variant={statusAction === "suspend" ? "danger" : "default"}
+                            onClick={() => onAction({ action: statusAction, shop })}
+                        >
+                            <Power className="size-4" aria-hidden="true" />
+                            {tl(`menu_${statusAction}`)}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={shop.status !== "active"}
+                            onClick={() => onAction({ action: "maintenance", shop })}
+                        >
+                            <Wrench className="size-4" aria-hidden="true" />
+                            {tl("menu_maintenance")}
+                        </DropdownMenuItem>
+                        {shop.primary_domain ? (
+                            <DropdownMenuItem
+                                onClick={() => void copyText(`https://${shop.primary_domain}`, th("copied"), th("copyFailed"))}
+                            >
+                                <Copy className="size-4" aria-hidden="true" />
+                                {t("copyUrl")}
+                            </DropdownMenuItem>
+                        ) : null}
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </TableCell>
         </TableRow>
     );
