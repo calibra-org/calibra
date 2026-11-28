@@ -18,6 +18,11 @@ export function formatNumber(n: number, locale: string): string {
     return formatGrouped(n, locale);
 }
 
+/** Percent sign for the locale: the Arabic-script `٪` (U+066A) beside Persian digits, `%` otherwise. */
+export function percentSign(locale: string): string {
+    return locale === "fa" ? "٪" : "%";
+}
+
 /**
  * A count for a KPI readout: {@link formatNumber}, except zero is spelled out under `fa` (`صفر`)
  * because a lone Persian zero (`۰`) is a dot-sized glyph that reads as a blank or a stray mark.
