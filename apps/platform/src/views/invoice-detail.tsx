@@ -7,17 +7,37 @@ import { BillingDialogs, type BillingDialogState } from "#/components/billing/Bi
 import { InvoiceStatePill, invoicePrintUrl, Ltr } from "#/components/billing/invoice-ui";
 import { reminderToast } from "#/components/billing/InvoicesTable";
 import { PaymentsTable } from "#/components/billing/PaymentsTable";
+import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
+import { InlineEmpty } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { ArrowStart, CircleSlash, FileText, Mail, Printer, RotateCcw, Trash2, TriangleAlert, Wallet } from "#/icons";
+import {
+    ArrowStart,
+    CircleSlash,
+    FileText,
+    Mail,
+    MoreHorizontal,
+    Printer,
+    RotateCcw,
+    Trash2,
+    TriangleAlert,
+    Wallet,
+} from "#/icons";
 import { serverMessage } from "#/lib/errors";
 import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
@@ -68,118 +88,139 @@ export function InvoiceDetailView({ id }: { id: string }) {
         );
 
     return (
-        <Reveal>
-            <Button variant="ghost" size="sm" className="mb-2" onClick={() => router.push("/billing")}>
-                <ArrowStart className="size-4" aria-hidden="true" />
-                {t("back")}
-            </Button>
-            <PageHeader
-                title={
-                    <span className="flex flex-wrap items-center gap-2">
-                        <Ltr>{inv.number ?? t("draftNumber")}</Ltr>
-                        <InvoiceStatePill state={inv.derived_state} />
-                    </span>
-                }
-                description={
-                    <span className="flex flex-wrap items-center gap-x-2">
-                        <Link href={`/tenants/${inv.tenant.id}?tab=billing`} className="hover:underline">
-                            {inv.tenant.name}
-                        </Link>
-                        <span aria-hidden="true">·</span>
-                        {t(`kind_${inv.kind}`)}
-                        {inv.days_overdue > 0 ? (
-                            <span className="text-warning">
-                                · {t("daysOverdue", { n: formatNumber(inv.days_overdue, locale) })}
-                            </span>
-                        ) : null}
-                    </span>
-                }
-                actions={
-                    <>
-                        {inv.can.record_payment ? (
-                            <Button onClick={() => setDialog({ kind: "pay", invoiceId: inv.id })}>
-                                <Wallet className="size-4" aria-hidden="true" />
-                                {t("recordPayment")}
-                            </Button>
-                        ) : null}
-                        {inv.can.send_reminder ? (
-                            <Button
-                                variant="outline"
-                                isLoading={remind.isPending}
-                                onClick={() =>
-                                    remind.mutate(
-                                        { id: inv.id, tenantId: inv.tenant.id },
-                                        {
-                                            onSuccess: (res) =>
-                                                toast.add({
-                                                    title: reminderToast(res.reminders[0]?.status, t),
-                                                    data: { tone: "success" },
-                                                }),
-                                        },
-                                    )
-                                }
-                            >
-                                <Mail className="size-4" aria-hidden="true" />
-                                {t("sendReminder")}
-                            </Button>
-                        ) : null}
-                        {inv.can.issue ? (
-                            <Button onClick={() => setConfirm("issue")}>
-                                <FileText className="size-4" aria-hidden="true" />
-                                {t("issue")}
-                            </Button>
-                        ) : null}
-                        {inv.status !== "draft" ? (
-                            <Button
-                                variant="outline"
-                                onClick={() => window.open(invoicePrintUrl(locale, inv.id), "_blank", "noopener")}
-                            >
-                                <Printer className="size-4" aria-hidden="true" />
-                                {t("print")}
-                            </Button>
-                        ) : null}
-                        {inv.can.reopen ? (
-                            <Button variant="outline" onClick={() => setConfirm("reopen")}>
-                                <RotateCcw className="size-4" aria-hidden="true" />
-                                {t("reopen")}
-                            </Button>
-                        ) : null}
-                        {inv.can.mark_uncollectible ? (
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    setDialog({
-                                        kind: "uncollectible",
-                                        invoiceId: inv.id,
-                                        tenantId: inv.tenant.id,
-                                        number: inv.number,
-                                    })
-                                }
-                            >
-                                {t("markUncollectible")}
-                            </Button>
-                        ) : null}
-                        {inv.can.void ? (
-                            <Button
-                                variant="outline"
-                                tone="danger"
-                                onClick={() =>
-                                    setDialog({ kind: "void", invoiceId: inv.id, tenantId: inv.tenant.id, number: inv.number })
-                                }
-                            >
-                                <CircleSlash className="size-4" aria-hidden="true" />
-                                {t("void")}
-                            </Button>
-                        ) : null}
-                        {inv.can.delete ? (
-                            <Button variant="outline" tone="danger" onClick={() => setConfirm("delete")}>
-                                <Trash2 className="size-4" aria-hidden="true" />
-                                {t("delete")}
-                            </Button>
-                        ) : null}
-                    </>
-                }
-            />
+        <Reveal className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    className="-ms-2 w-fit text-muted-foreground"
+                    onClick={() => router.push("/billing")}
+                >
+                    <ArrowStart className="size-3.5" aria-hidden="true" />
+                    {t("back")}
+                </Button>
+                <PageHeader
+                    title={inv.number ? <Ltr bare>{inv.number}</Ltr> : t("draftNumber")}
+                    badges={<InvoiceStatePill state={inv.derived_state} />}
+                    description={
+                        <span className="flex flex-wrap items-center gap-x-2">
+                            <Link href={`/tenants/${inv.tenant.id}?tab=billing`} className="hover:underline">
+                                {inv.tenant.name}
+                            </Link>
+                            <span aria-hidden="true">·</span>
+                            {t(`kind_${inv.kind}`)}
+                            {inv.days_overdue > 0 ? (
+                                <span className="text-warning">
+                                    · {t("daysOverdue", { n: formatNumber(inv.days_overdue, locale) })}
+                                </span>
+                            ) : null}
+                        </span>
+                    }
+                    actions={
+                        <>
+                            {inv.can.record_payment ? (
+                                <Button onClick={() => setDialog({ kind: "pay", invoiceId: inv.id })}>
+                                    <Wallet className="size-4" aria-hidden="true" />
+                                    {t("recordPayment")}
+                                </Button>
+                            ) : null}
+                            {inv.can.send_reminder ? (
+                                <Button
+                                    variant="outline"
+                                    isLoading={remind.isPending}
+                                    onClick={() =>
+                                        remind.mutate(
+                                            { id: inv.id, tenantId: inv.tenant.id },
+                                            {
+                                                onSuccess: (res) =>
+                                                    toast.add({
+                                                        title: reminderToast(res.reminders[0]?.status, t),
+                                                        data: { tone: "success" },
+                                                    }),
+                                            },
+                                        )
+                                    }
+                                >
+                                    <Mail className="size-4" aria-hidden="true" />
+                                    {t("sendReminder")}
+                                </Button>
+                            ) : null}
+                            {inv.can.issue ? (
+                                <Button onClick={() => setConfirm("issue")}>
+                                    <FileText className="size-4" aria-hidden="true" />
+                                    {t("issue")}
+                                </Button>
+                            ) : null}
+                            {inv.status !== "draft" ? (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => window.open(invoicePrintUrl(locale, inv.id), "_blank", "noopener")}
+                                >
+                                    <Printer className="size-4" aria-hidden="true" />
+                                    {t("print")}
+                                </Button>
+                            ) : null}
+                            {inv.can.reopen || inv.can.mark_uncollectible || inv.can.void || inv.can.delete ? (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button variant="outline" size="icon" aria-label={t("moreActions")}>
+                                                <MoreHorizontal className="size-4" aria-hidden="true" />
+                                            </Button>
+                                        }
+                                    />
+                                    <DropdownMenuContent align="end">
+                                        {inv.can.reopen ? (
+                                            <DropdownMenuItem onClick={() => setConfirm("reopen")}>
+                                                <RotateCcw className="size-4" aria-hidden="true" />
+                                                {t("reopen")}
+                                            </DropdownMenuItem>
+                                        ) : null}
+                                        {inv.can.mark_uncollectible ? (
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    setDialog({
+                                                        kind: "uncollectible",
+                                                        invoiceId: inv.id,
+                                                        tenantId: inv.tenant.id,
+                                                        number: inv.number,
+                                                    })
+                                                }
+                                            >
+                                                <TriangleAlert className="size-4" aria-hidden="true" />
+                                                {t("markUncollectible")}
+                                            </DropdownMenuItem>
+                                        ) : null}
+                                        {inv.can.void || inv.can.delete ? <DropdownMenuSeparator /> : null}
+                                        {inv.can.void ? (
+                                            <DropdownMenuItem
+                                                variant="danger"
+                                                onClick={() =>
+                                                    setDialog({
+                                                        kind: "void",
+                                                        invoiceId: inv.id,
+                                                        tenantId: inv.tenant.id,
+                                                        number: inv.number,
+                                                    })
+                                                }
+                                            >
+                                                <CircleSlash className="size-4" aria-hidden="true" />
+                                                {t("void")}
+                                            </DropdownMenuItem>
+                                        ) : null}
+                                        {inv.can.delete ? (
+                                            <DropdownMenuItem variant="danger" onClick={() => setConfirm("delete")}>
+                                                <Trash2 className="size-4" aria-hidden="true" />
+                                                {t("delete")}
+                                            </DropdownMenuItem>
+                                        ) : null}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            ) : null}
+                        </>
+                    }
+                />
+            </div>
 
             <div className="grid gap-5 lg:grid-cols-3">
                 <div className="flex flex-col gap-5 lg:col-span-2">
@@ -188,14 +229,14 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     </Card>
                     <Card title={t("payments")}>
                         {inv.payments.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">{t("noPayments")}</p>
+                            <InlineEmpty icon={Wallet}>{t("noPayments")}</InlineEmpty>
                         ) : (
                             <PaymentsTable rows={inv.payments} loading={false} showShop={false} onDialog={setDialog} />
                         )}
                     </Card>
                     <Card title={t("reminders")}>
                         {inv.reminders.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">{t("noReminders")}</p>
+                            <InlineEmpty icon={Mail}>{t("noReminders")}</InlineEmpty>
                         ) : (
                             <ul className="flex flex-col gap-1.5 text-sm">
                                 {inv.reminders.map((r) => (
@@ -208,7 +249,11 @@ export function InvoiceDetailView({ id }: { id: string }) {
                                                 ? t("reminderManual")
                                                 : t("reminderOffset", { n: formatNumber(r.offset_days, locale) })}
                                         </span>
-                                        {r.recipient ? <Ltr className="text-xs">{r.recipient}</Ltr> : null}
+                                        {r.recipient ? (
+                                            <Ltr bare className="text-muted-foreground text-xs">
+                                                {r.recipient}
+                                            </Ltr>
+                                        ) : null}
                                         <span className={r.status === "queued" ? "text-success text-xs" : "text-warning text-xs"}>
                                             {t(`reminder_${r.status}`)}
                                             {r.skip_reason ? ` · ${t(`skip_${r.skip_reason}` as "skip_no_recipient")}` : ""}
@@ -229,10 +274,14 @@ export function InvoiceDetailView({ id }: { id: string }) {
                                     {formatCalendarDate(inv.period_start, locale)} – {formatCalendarDate(inv.period_end, locale)}
                                 </Row>
                             ) : null}
-                            <Row label={t("total")}>{formatMoneyExact(inv.total, locale)}</Row>
-                            <Row label={t("paid")}>{formatMoneyExact(inv.amount_paid, locale)}</Row>
+                            <Row label={t("total")}>
+                                <Money value={inv.total} />
+                            </Row>
+                            <Row label={t("paid")}>
+                                <Money value={inv.amount_paid} />
+                            </Row>
                             <Row label={t("colDue")}>
-                                <strong>{formatMoneyExact(inv.amount_due, locale)}</strong>
+                                <Money value={inv.amount_due} className="font-semibold" />
                             </Row>
                             {inv.void_reason ? <Row label={t("reason")}>{inv.void_reason}</Row> : null}
                         </dl>
@@ -240,7 +289,9 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     <Card title={t("billingContact")}>
                         <p className="text-sm">{inv.billing_contact.name ?? inv.tenant.name}</p>
                         {inv.billing_contact.email ? (
-                            <Ltr className="text-xs">{inv.billing_contact.email}</Ltr>
+                            <Ltr bare className="text-muted-foreground text-xs">
+                                {inv.billing_contact.email}
+                            </Ltr>
                         ) : (
                             <p className="text-warning text-xs">{t("noEmail")}</p>
                         )}
