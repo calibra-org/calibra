@@ -1,4 +1,3 @@
-import { Globe2, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -7,6 +6,7 @@ import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { LoginForm } from "#/components/LoginForm";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { Globe2, ShieldCheck, Sparkles } from "#/icons";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -37,8 +37,7 @@ export default async function LoginPage({ params }: PageProps) {
                 <div
                     className="absolute inset-0 bg-size-[24px_24px] opacity-[0.35]"
                     style={{
-                        backgroundImage:
-                            "radial-gradient(circle at 1px 1px, hsl(var(--foreground) / 0.18) 1px, transparent 0)",
+                        backgroundImage: "radial-gradient(circle at 1px 1px, hsl(var(--foreground) / 0.18) 1px, transparent 0)",
                     }}
                 />
             </div>

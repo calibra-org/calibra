@@ -1,5 +1,6 @@
-import { Box } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import { Box } from "#/icons";
 
 /** Brand mark + shop name that heads the public auth screens (sign-in, set / reset password). */
 export function AuthBrand() {

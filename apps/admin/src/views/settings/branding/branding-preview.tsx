@@ -56,7 +56,9 @@ export function BrandingPreview({ palette, name, tagline, logo, font }: Branding
                             {monogram(name)}
                         </span>
                     )}
-                    <span className="font-semibold text-sm" dir="auto">{name || t("nav")}</span>
+                    <span className="font-semibold text-sm" dir="auto">
+                        {name || t("nav")}
+                    </span>
                 </div>
                 <nav className="flex items-center gap-3 text-xs" style={{ color: palette.muted_foreground }}>
                     <span style={{ color: palette.foreground }}>{t("navProducts")}</span>
