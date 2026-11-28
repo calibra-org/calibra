@@ -3,6 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { BadgeCheck, CornerDownRight, Star } from "lucide-react";
 import type { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
@@ -174,7 +175,6 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             cell: ({ row }) => {
                 const r = row.original;
                 const isTrashed = r.status === "trash";
-                const isSpam = r.status === "spam";
                 const isApproved = r.status === "approved";
                 return (
                     <div className="flex min-w-0 flex-col gap-2">
@@ -192,60 +192,43 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                                 </p>
                             </div>
                         )}
-                        <div className="invisible flex flex-wrap items-center gap-x-1.5 gap-y-1 whitespace-nowrap text-xs opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
-                            {!isTrashed && !isApproved && ctx.onApprove !== undefined && (
-                                <>
-                                    <InlineAction onClick={() => ctx.onApprove?.(r)} tone="success">
-                                        {ctx.t("actions.approve")}
-                                    </InlineAction>
-                                    <InlineSep />
-                                </>
-                            )}
-                            {!isTrashed && isApproved && ctx.onUnapprove !== undefined && (
-                                <>
-                                    <InlineAction onClick={() => ctx.onUnapprove?.(r)}>{ctx.t("actions.unapprove")}</InlineAction>
-                                    <InlineSep />
-                                </>
-                            )}
-                            {!isTrashed && ctx.onReply !== undefined && (
-                                <>
-                                    <InlineAction onClick={() => ctx.onReply?.(r)}>{ctx.t("actions.reply")}</InlineAction>
-                                    <InlineSep />
-                                </>
-                            )}
-                            {!isTrashed && ctx.onQuickEdit !== undefined && (
-                                <>
-                                    <InlineAction onClick={() => ctx.onQuickEdit?.(r)}>{ctx.t("actions.quickEdit")}</InlineAction>
-                                    <InlineSep />
-                                </>
-                            )}
-                            {!isTrashed && !isSpam && ctx.onMarkSpam !== undefined && (
-                                <>
-                                    <InlineAction onClick={() => ctx.onMarkSpam?.(r)} tone="danger">
-                                        {ctx.t("actions.spam")}
-                                    </InlineAction>
-                                    <InlineSep />
-                                </>
-                            )}
-                            {!isTrashed && ctx.onTrash !== undefined && (
-                                <InlineAction onClick={() => ctx.onTrash?.(r)} tone="danger">
-                                    {ctx.t("actions.trash")}
-                                </InlineAction>
-                            )}
-                            {isTrashed && ctx.onRestore !== undefined && (
-                                <>
-                                    <InlineAction onClick={() => ctx.onRestore?.(r)} tone="success">
-                                        {ctx.t("actions.restore")}
-                                    </InlineAction>
-                                    {ctx.onDelete !== undefined && (
-                                        <>
-                                            <InlineSep />
-                                            <InlineAction onClick={() => ctx.onDelete?.(r)} tone="danger">
-                                                {ctx.t("actions.delete")}
-                                            </InlineAction>
-                                        </>
-                                    )}
-                                </>
+                        <div className="invisible flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
+                            {joinInline(
+                                isTrashed
+                                    ? [
+                                          ctx.onRestore !== undefined && (
+                                              <InlineAction key="restore" onClick={() => ctx.onRestore?.(r)} tone="success">
+                                                  {ctx.t("actions.restore")}
+                                              </InlineAction>
+                                          ),
+                                          ctx.onDelete !== undefined && (
+                                              <InlineAction key="delete" onClick={() => ctx.onDelete?.(r)} tone="danger">
+                                                  {ctx.t("actions.delete")}
+                                              </InlineAction>
+                                          ),
+                                      ]
+                                    : [
+                                          !isApproved && ctx.onApprove !== undefined && (
+                                              <InlineAction key="approve" onClick={() => ctx.onApprove?.(r)} tone="success">
+                                                  {ctx.t("actions.approve")}
+                                              </InlineAction>
+                                          ),
+                                          isApproved && ctx.onUnapprove !== undefined && (
+                                              <InlineAction key="unapprove" onClick={() => ctx.onUnapprove?.(r)}>
+                                                  {ctx.t("actions.unapprove")}
+                                              </InlineAction>
+                                          ),
+                                          ctx.onReply !== undefined && (
+                                              <InlineAction key="reply" onClick={() => ctx.onReply?.(r)}>
+                                                  {ctx.t("actions.reply")}
+                                              </InlineAction>
+                                          ),
+                                          ctx.onQuickEdit !== undefined && (
+                                              <InlineAction key="quickEdit" onClick={() => ctx.onQuickEdit?.(r)}>
+                                                  {ctx.t("actions.quickEdit")}
+                                              </InlineAction>
+                                          ),
+                                      ],
                             )}
                         </div>
                     </div>
@@ -353,4 +336,14 @@ function InlineAction({ onClick, tone = "default", children }: InlineActionProps
 
 function InlineSep() {
     return <span className="size-1 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden="true" />;
+}
+
+/**
+ * Lays the hover strip's actions out on one line with a dot between each pair. The strip holds
+ * only the primary moderation actions; Spam and Trash stay in the row's ⋯ menu so the strip never
+ * wraps inside the body cell.
+ */
+function joinInline(items: (ReactNode | false)[]): ReactNode[] {
+    const present = items.filter((item): item is ReactNode => item !== false);
+    return present.flatMap((item, index) => (index === 0 ? [item] : [<InlineSep key={`sep-${index}`} />, item]));
 }
