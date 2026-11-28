@@ -8,14 +8,12 @@ requestBody:
     content:
         application/json:
             schema:
-                type: object
-                required: [key, name]
-                properties:
-                    key: { type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", minLength: 2, maxLength: 48 }
-                    name: { type: string, minLength: 1, maxLength: 120 }
-                    db_tier: { type: string, enum: [shared, dedicated] }
-                    is_default: { type: boolean }
-                    limits: { type: object, additionalProperties: { type: number } }
+                allOf:
+                    - $ref: "../../components/schemas/PlatformPlanInput.yaml"
+                    - type: object
+                      required: [key, name]
+                      properties:
+                          key: { type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", minLength: 2, maxLength: 48 }
 responses:
     "201":
         description: Plan created.

@@ -1,16 +1,29 @@
 title: PlatformPlan
-description: A subscription plan tier. `limits` is a free-form numeric bag (`max_products`,
-    `max_storage_bytes`, `max_orders_per_month`, `max_staff`, …); `db_tier` decides dedicated-database
-    eligibility.
+description: A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored
+    explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either
+    price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`,
+    `max_orders_per_month`, `max_staff`, plus custom keys); an absent key means unlimited. Archived
+    plans are hidden from pickers and can't be the default.
 type: object
 properties:
     id: { type: integer }
     key: { type: string, examples: ["starter"] }
     name: { type: string, examples: ["Starter"] }
+    description: { type: [string, "null"] }
+    monthly_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    yearly_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    yearly_discount_pct: { type: [integer, "null"], examples: [17] }
+    setup_fee: { $ref: "../../../common/components/schemas/Money.yaml" }
+    trial_days: { type: integer, minimum: 0, maximum: 90 }
     db_tier: { type: string, enum: [shared, dedicated] }
     is_default: { type: boolean }
     limits:
         type: object
         additionalProperties: { type: number }
         examples: [{ max_products: 1000, max_storage_bytes: 5368709120 }]
-required: [id, key, name, db_tier, is_default, limits]
+    sort_order: { type: integer }
+    archived_at: { type: [string, "null"], format: date-time }
+    tenant_count: { type: integer, description: Non-deleted shops on this plan. }
+    active_subscription_count: { type: integer }
+required:
+    [id, key, name, description, monthly_price, yearly_price, yearly_discount_pct, setup_fee, trial_days, db_tier, is_default, limits, sort_order, archived_at, tenant_count, active_subscription_count]

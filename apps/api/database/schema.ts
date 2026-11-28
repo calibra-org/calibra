@@ -1365,12 +1365,16 @@ export class PaymentLinkSchema extends BaseModel {
 }
 
 export class PlanSchema extends BaseModel {
-  static $columns = ['createdAt', 'dbTier', 'id', 'isDefault', 'key', 'limits', 'name', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'createdAt', 'dbTier', 'description', 'id', 'isDefault', 'key', 'limits', 'monthlyPrice', 'name', 'setupFee', 'sortOrder', 'trialDays', 'updatedAt', 'yearlyPrice'] as const
   $columns = PlanSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare dbTier: string
+  @column()
+  declare description: string | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -1380,9 +1384,19 @@ export class PlanSchema extends BaseModel {
   @column()
   declare limits: any
   @column()
+  declare monthlyPrice: bigint | number
+  @column()
   declare name: string
+  @column()
+  declare setupFee: bigint | number
+  @column()
+  declare sortOrder: number
+  @column()
+  declare trialDays: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare yearlyPrice: bigint | number
 }
 
 export class PlatformAccessTokenSchema extends BaseModel {
@@ -1408,6 +1422,29 @@ export class PlatformAccessTokenSchema extends BaseModel {
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class PlatformAuditLogSchema extends BaseModel {
+  static $columns = ['action', 'actorPlatformUserId', 'entityId', 'entityKind', 'id', 'ipAddress', 'occurredAt', 'payload', 'tenantId'] as const
+  $columns = PlatformAuditLogSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorPlatformUserId: bigint | number | null
+  @column()
+  declare entityId: bigint | number | null
+  @column()
+  declare entityKind: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ipAddress: string | null
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare payload: any
+  @column()
+  declare tenantId: bigint | number | null
 }
 
 export class PlatformUserSchema extends BaseModel {

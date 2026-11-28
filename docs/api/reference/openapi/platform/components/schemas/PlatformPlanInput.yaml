@@ -1,0 +1,14 @@
+title: PlatformPlanInput
+description: Editable plan fields (all optional on update; `key` is set only on create).
+type: object
+properties:
+    name: { type: string, minLength: 1, maxLength: 120 }
+    description: { type: [string, "null"], maxLength: 300 }
+    monthly_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    yearly_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    setup_fee: { $ref: "../../../common/components/schemas/Money.yaml" }
+    trial_days: { type: integer, minimum: 0, maximum: 90 }
+    db_tier: { type: string, enum: [shared, dedicated] }
+    is_default: { type: boolean }
+    sort_order: { type: integer }
+    limits: { type: object, additionalProperties: { type: integer, minimum: 0 } }

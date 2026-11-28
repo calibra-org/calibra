@@ -1,0 +1,27 @@
+operationId: platformPlansArchive
+summary: Archive a plan
+description: Hides the plan from pickers; shops already on it keep it. 409 `E_PLAN_IS_DEFAULT` for the default plan.
+tags: [Platform Plans]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: Updated plan.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformPlan.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"

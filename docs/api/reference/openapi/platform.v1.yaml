@@ -108,3 +108,11 @@ paths:
     /api/v1/platform/plans/{id}:
         patch:
             $ref: "./platform/paths/plans/plans-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/plans/plans-id.delete.yaml"
+    /api/v1/platform/plans/{id}/archive:
+        post:
+            $ref: "./platform/paths/plans/plans-id-archive.post.yaml"
+    /api/v1/platform/plans/{id}/unarchive:
+        post:
+            $ref: "./platform/paths/plans/plans-id-unarchive.post.yaml"
