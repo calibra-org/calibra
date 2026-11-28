@@ -54,7 +54,7 @@ export default async function LoginPage({ params }: PageProps) {
                 </div>
 
                 <Card className="border-border/70 shadow-md backdrop-blur-sm">
-                    <CardHeader className="items-center pb-2 text-center">
+                    <CardHeader className="items-center pb-5 text-center">
                         <CardTitle className="text-xl">{t("title")}</CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>
@@ -71,8 +71,6 @@ export default async function LoginPage({ params }: PageProps) {
                         </li>
                     ))}
                 </ul>
-
-                <p className="text-center text-muted-foreground text-xs">{t("footerCopyright")}</p>
             </div>
         </main>
     );
