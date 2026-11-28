@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 
 import { CommandProvider } from "#/components/CommandPalette";
@@ -23,16 +24,18 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
     const session = await requireSession(locale);
 
     return (
-        <QueryProvider>
-            <CommandProvider>
-                <div className="flex min-h-dvh">
-                    <Sidebar operatorName={session.name} />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                        <Topbar name={session.name} email={session.email} />
-                        <main className="min-w-0 flex-1 overflow-x-hidden p-6">{children}</main>
+        <NuqsAdapter>
+            <QueryProvider>
+                <CommandProvider>
+                    <div className="flex min-h-dvh">
+                        <Sidebar operatorName={session.name} />
+                        <div className="flex min-w-0 flex-1 flex-col">
+                            <Topbar name={session.name} email={session.email} />
+                            <main className="min-w-0 flex-1 overflow-x-hidden p-6">{children}</main>
+                        </div>
                     </div>
-                </div>
-            </CommandProvider>
-        </QueryProvider>
+                </CommandProvider>
+            </QueryProvider>
+        </NuqsAdapter>
     );
 }

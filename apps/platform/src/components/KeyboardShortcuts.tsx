@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { Dialog } from "#/components/ui/dialog";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
+import { useModKeyLabel } from "#/lib/platform";
 
 interface KeyboardShortcutsProps {
     onOpenPalette: () => void;
@@ -26,6 +27,7 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
     const t = useTranslations("Shortcuts");
     const router = useRouter();
     const pendingChord = useRef<{ key: string; at: number } | null>(null);
+    const modKey = useModKeyLabel();
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -69,7 +71,7 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
     }, [onOpenPalette, onHelpOpenChange, router]);
 
     const rows: { keys: string[]; label: string }[] = [
-        { keys: ["⌘", "K"], label: t("palette") },
+        { keys: [modKey, "K"], label: t("palette") },
         { keys: ["/"], label: t("search") },
         { keys: ["g", "o"], label: t("goOverview") },
         { keys: ["g", "s"], label: t("goShops") },

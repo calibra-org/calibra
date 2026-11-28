@@ -5,8 +5,9 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useCommandPalette } from "#/components/CommandPalette";
-import { Command, Layers, LayoutDashboard, PanelLeft, Search, Store, Zap } from "#/icons";
+import { Layers, LayoutDashboard, PanelLeft, Search, Store, Zap } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
+import { useModKeyLabel } from "#/lib/platform";
 import { cn } from "#/lib/utils";
 
 const NAV = [
@@ -29,6 +30,7 @@ export function Sidebar({ operatorName }: { operatorName: string }) {
     const tc = useTranslations("Command");
     const pathname = usePathname();
     const palette = useCommandPalette();
+    const modKey = useModKeyLabel();
     const reduce = useReducedMotion();
     const [collapsed, setCollapsed] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -120,7 +122,8 @@ export function Sidebar({ operatorName }: { operatorName: string }) {
                         <>
                             <span className="truncate">{tc("searchLabel")}</span>
                             <kbd className="ms-auto inline-flex items-center gap-0.5 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                                <Command className="size-2.5" aria-hidden="true" />K
+                                {modKey}
+                                {modKey === "⌘" ? "" : "+"}K
                             </kbd>
                         </>
                     ) : null}
