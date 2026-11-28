@@ -231,8 +231,8 @@ export function InvoiceDetailView({ id }: { id: string }) {
                 />
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-3">
-                <div className="flex flex-col gap-5 lg:col-span-2">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+                <div className="flex min-w-0 flex-col gap-5 xl:col-span-2">
                     <Card title={t("lines")}>
                         <LinesTable inv={inv} />
                     </Card>
@@ -273,7 +273,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
                         )}
                     </Card>
                 </div>
-                <div className="flex flex-col gap-5">
+                <div className="grid min-w-0 content-start gap-5 md:grid-cols-2 xl:grid-cols-1">
                     <Card title={t("summary")}>
                         <dl className="grid grid-cols-2 gap-y-2 text-sm">
                             <Row label={t("colIssued")}>{formatDateTime(inv.issued_at, locale)}</Row>
@@ -373,7 +373,7 @@ export function LinesTable({ inv }: { inv: Invoice }) {
                     ))}
                 </TableBody>
             </Table>
-            <dl className="ms-auto mt-3 grid max-w-xs grid-cols-2 gap-1 text-sm tabular-nums">
+            <dl className="ms-auto mt-3 grid max-w-[16rem] grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 text-sm tabular-nums [&_dd]:whitespace-nowrap">
                 <dt className="text-muted-foreground">{t("subtotal")}</dt>
                 <dd className="text-end">{formatMoneyExact(inv.subtotal, locale)}</dd>
                 {inv.discount_total > 0 ? (

@@ -10,6 +10,7 @@ import { MoneyInput } from "#/components/MoneyInput";
 import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
 import { FormSection, Page } from "#/components/Panel";
+import { useCurrencyOptions } from "#/components/shop/currency-options";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -18,7 +19,7 @@ import { NumberField } from "#/components/ui/number-field";
 import { Switch } from "#/components/ui/switch";
 import { ArrowStart, CheckCircle2, Store } from "#/icons";
 import { fieldErrors, serverMessage } from "#/lib/errors";
-import { formatMoneyExact } from "#/lib/format";
+import { formatMoneyExact, formatMoneyZero } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { type ProvisionInput, usePlans, useProvisionTenant } from "#/lib/queries";
 import type { ProvisionedTenant } from "#/lib/types";
@@ -43,7 +44,11 @@ type FormState = Required<Pick<ProvisionInput, "slug" | "name" | "currency_code"
 export function NewShopView() {
     const t = useTranslations("NewShop");
     const tc = useTranslations("Common");
+    const tp = useTranslations("Plans");
+    const currencyOptions = useCurrencyOptions();
     const locale = useLocale();
+    /** A zero list price reads "free", the way the plans catalogue shows it — never `۰ تومان`. */
+    const planPrice = (minor: number) => (minor > 0 ? formatMoneyExact(minor, locale) : tp("free"));
     const router = useRouter();
     const plans = usePlans();
     const provision = useProvisionTenant();
@@ -233,10 +238,7 @@ export function NewShopView() {
                                     ariaLabel={t("currency")}
                                     value={form.currency_code}
                                     onValueChange={(v) => set("currency_code", v)}
-                                    options={[
-                                        { value: "IRR", label: t("currencyIrr") },
-                                        { value: "IRT", label: t("currencyIrt") },
-                                    ]}
+                                    options={currencyOptions}
                                 />
                             </Field>
                             <Field id="locale" label={t("locale")}>
@@ -304,8 +306,8 @@ export function NewShopView() {
                         description={
                             plan
                                 ? t("planPrices", {
-                                      monthly: formatMoneyExact(plan.monthly_price, locale),
-                                      yearly: formatMoneyExact(plan.yearly_price, locale),
+                                      monthly: planPrice(plan.monthly_price),
+                                      yearly: planPrice(plan.yearly_price),
                                   })
                                 : undefined
                         }
@@ -370,7 +372,9 @@ export function NewShopView() {
                                     />
                                 ) : (
                                     <span className="text-muted-foreground text-xs">
-                                        {t("listPrice", { price: formatMoneyExact(listPrice, locale) })}
+                                        {t("listPrice", {
+                                            price: listPrice > 0 ? formatMoneyExact(listPrice, locale) : formatMoneyZero(locale),
+                                        })}
                                     </span>
                                 )}
                             </div>

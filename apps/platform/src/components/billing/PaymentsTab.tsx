@@ -60,7 +60,19 @@ export function PaymentsTab() {
                     }
                 />
             ) : !list.isPending && rows.length === 0 ? (
-                <EmptyState icon={Wallet} title={t("empty")} />
+                pq || pmethod ? (
+                    <EmptyState
+                        icon={Wallet}
+                        title={t("empty")}
+                        action={
+                            <Button variant="outline" onClick={() => void setUrl({ pq: null, pmethod: null, ppage: null })}>
+                                {t("clearFilters")}
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <EmptyState icon={Wallet} title={t("emptyAll")} />
+                )
             ) : (
                 <PaymentsTable rows={rows} loading={list.isPending} showShop onDialog={setDialog} />
             )}

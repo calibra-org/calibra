@@ -502,7 +502,7 @@ function NewInvoiceSheet({
                                 key={line.key}
                                 className="grid grid-cols-12 items-start gap-2 rounded-md border border-border p-2"
                             >
-                                <div className="col-span-12 sm:col-span-3">
+                                <div className="col-span-12 sm:col-span-4">
                                     <ConsoleSelect
                                         ariaLabel={t("lineKind")}
                                         value={line.kind}
@@ -510,7 +510,7 @@ function NewInvoiceSheet({
                                         options={LINE_KINDS.map((k) => ({ value: k, label: t(`line_${k}`) }))}
                                     />
                                 </div>
-                                <div className="col-span-12 sm:col-span-9">
+                                <div className="col-span-12 sm:col-span-8">
                                     <Input
                                         value={line.description}
                                         maxLength={300}

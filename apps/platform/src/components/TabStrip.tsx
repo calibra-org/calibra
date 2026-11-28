@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { formatChipCount, formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
@@ -19,7 +19,8 @@ export interface TabStripItem<T extends string> {
  * clips vertical overflow, so the strip can scroll horizontally on narrow screens without ever
  * growing a stray vertical scrollbar. Arrow keys / Home / End move between tabs (mirrored under
  * RTL). `hints` shows each tab's number-key shortcut as a quiet kbd, in Persian digits under `fa`,
- * only while the strip is hovered or focused.
+ * only while the strip is hovered or focused. When the tabs overflow, the edge with more tabs beyond
+ * it fades (`.console-tabs-scroller`) and the active tab is scrolled into view.
  *
  * `variant="pills"` is the secondary level (state filters inside a hub tab — all / open / overdue…):
  * compact rounded chips with counts, so two strips never stack as competing underlines.
@@ -44,6 +45,17 @@ export function TabStrip<T extends string>({
     const locale = useLocale();
     const listRef = useRef<HTMLDivElement>(null);
 
+    /** Keep the active tab in view when the strip scrolls (deep link to a late tab on a phone). */
+    useEffect(() => {
+        const list = listRef.current;
+        const active = list?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+        if (!list || !active || list.scrollWidth <= list.clientWidth) return;
+        const listBox = list.getBoundingClientRect();
+        const tabBox = active.getBoundingClientRect();
+        if (tabBox.left < listBox.left) list.scrollLeft -= listBox.left - tabBox.left + 24;
+        else if (tabBox.right > listBox.right) list.scrollLeft += tabBox.right - listBox.right + 24;
+    }, [value]);
+
     function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
         const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
         const forward = rtl ? "ArrowLeft" : "ArrowRight";
@@ -66,7 +78,7 @@ export function TabStrip<T extends string>({
                 role="tablist"
                 aria-label={label}
                 className={cn(
-                    "-mx-1 flex overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                    "console-tabs-scroller -mx-1 flex overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
                     variant === "pills" && "gap-1 py-0.5",
                 )}
             >

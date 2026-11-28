@@ -9,6 +9,7 @@ import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { oldestOpenInvoice, ShopBillingTab } from "#/components/billing/ShopBillingTab";
 import { Code } from "#/components/Code";
 import { GrafanaEmbed } from "#/components/GrafanaEmbed";
+import { Kbd } from "#/components/Kbd";
 import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
 import { Panel } from "#/components/Panel";
@@ -382,7 +383,9 @@ function Header({
                                 >
                                     <Power className="size-4" aria-hidden="true" />
                                     {tl(`menu_${statusAction}`)}
-                                    <DropdownMenuShortcut>S</DropdownMenuShortcut>
+                                    <DropdownMenuShortcut>
+                                        <Kbd>S</Kbd>
+                                    </DropdownMenuShortcut>
                                 </DropdownMenuItem>
                                 {shop.status !== "archived" ? (
                                     <DropdownMenuItem variant="danger" onClick={() => onAction({ action: "archive", shop })}>

@@ -201,7 +201,7 @@
     --background-base: var(--color-gray-50);
     --background-layer-1: var(--color-gray-100);
     --background-layer-2: var(--color-gray-150);
-    --background-subdued: var(--color-gray-100);
+    --background-subdued: var(--color-gray-150);
     --background-elevated: var(--color-gray-200);
 
     --foreground-base: var(--color-gray-900);
@@ -368,7 +368,7 @@
 }
 
 .dark {
-    --overlay: 236 30% 5% / 0.5;
+    --overlay: 236 30% 5% / 0.65;
 
     --shadow-popover-value: 0 1px 2px hsl(236 30% 5% / 0.3), 0 6px 16px -4px hsl(236 30% 5% / 0.4);
     --shadow-modal-value: 0 2px 6px hsl(236 30% 5% / 0.3), 0 16px 40px -8px hsl(236 30% 5% / 0.5);
@@ -575,6 +575,56 @@ html[lang="fa"] {
 }
 [dir="rtl"] [data-slot="table-container"]:has(> .console-table):not(:has(.console-sticky-end)) {
     mask-image: linear-gradient(to left, #000 calc(100% - var(--console-table-edge)), transparent);
+}
+
+/*
+ * Overflow cue for the scrolling tab strip (`TabStrip`): whichever edge still has tabs beyond it
+ * fades out over 24px, so a clipped last tab reads as "more this way" instead of a cut word. Same
+ * scroll-timeline trick as the tables — the fades go to 0 at each end and never show when the strip
+ * fits.
+ */
+@property --tabs-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+@property --tabs-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+@keyframes console-tabs-fade {
+    from {
+        --tabs-fade-start: 0px;
+        --tabs-fade-end: 1.5rem;
+    }
+    to {
+        --tabs-fade-start: 1.5rem;
+        --tabs-fade-end: 0px;
+    }
+}
+/* Without scroll timelines the animation would freeze on its end frame and fade the first tab forever. */
+@supports (animation-timeline: scroll()) {
+    .console-tabs-scroller {
+        animation: console-tabs-fade linear both;
+        animation-timeline: scroll(self inline);
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--tabs-fade-start),
+            #000 calc(100% - var(--tabs-fade-end)),
+            transparent
+        );
+    }
+    [dir="rtl"] .console-tabs-scroller {
+        mask-image: linear-gradient(
+            to left,
+            transparent,
+            #000 var(--tabs-fade-start),
+            #000 calc(100% - var(--tabs-fade-end)),
+            transparent
+        );
+    }
 }
 
 /* -------------------------------------------------------------------------- */

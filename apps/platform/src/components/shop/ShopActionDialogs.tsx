@@ -2,7 +2,7 @@
 
 import { useDialogTarget } from "@calibra/panel-kit";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 
 import {
     AlertDialog,
@@ -95,6 +95,7 @@ function DialogShell({
     footer,
     onClose,
     locked,
+    initialFocus,
 }: {
     open: boolean;
     title: ReactNode;
@@ -103,6 +104,8 @@ function DialogShell({
     footer: ReactNode;
     onClose: () => void;
     locked: boolean;
+    /** Field to focus on open — otherwise the first radio takes focus and its ring reads as pre-selected. */
+    initialFocus?: RefObject<HTMLElement | null>;
 }) {
     return (
         <AlertDialog
@@ -115,7 +118,7 @@ function DialogShell({
                 if (!next) onClose();
             }}
         >
-            <AlertDialogContent>
+            <AlertDialogContent initialFocus={initialFocus}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
@@ -145,6 +148,7 @@ function LifecycleDialog({
     const transition = useLifecycleTransition();
     const [reasonCode, setReasonCode] = useState<ReasonCode | null>(null);
     const [reason, setReason] = useState(defaultReason ?? "");
+    const reasonRef = useRef<HTMLTextAreaElement>(null);
     const [slug, setSlug] = useState("");
     const [voidInvoices, setVoidInvoices] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -191,6 +195,7 @@ function LifecycleDialog({
             description={t(`body_${action}`)}
             onClose={onClose}
             locked={transition.isPending}
+            initialFocus={reasonRef}
             footer={
                 <>
                     <Button variant="outline" disabled={transition.isPending} onClick={onClose}>
@@ -227,6 +232,7 @@ function LifecycleDialog({
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="lifecycle-reason">{t("reason")}</Label>
                 <Textarea
+                    ref={reasonRef}
                     id="lifecycle-reason"
                     rows={3}
                     maxLength={500}
