@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
@@ -16,7 +17,8 @@ import { ChevronDown, ChevronsUpDown, ChevronUp, ExternalLink, Store, TriangleAl
 import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
-import { openImpersonationTab, useImpersonate, usePlans, useTenants } from "#/lib/queries";
+import { openImpersonationTab, useImpersonateTenant, usePlans, useTenants } from "#/lib/queries";
+import { parseSort, type Sort, tenantsUrlState } from "#/lib/tenants-url-state";
 import type { TenantListItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -56,8 +58,6 @@ function FilterSelect({
     );
 }
 
-type Sort = { field: "name" | "status"; dir: "asc" | "desc" } | null;
-
 /** Sortable column header — caret reflects the active direction; only `name` + `status` are server-orderable. */
 function SortHeader({
     field,
@@ -93,12 +93,23 @@ export function TenantsListView() {
     const tc = useTranslations("Common");
     const locale = useLocale();
     const router = useRouter();
-    const [q, setQ] = useState("");
-    const [status, setStatus] = useState("");
-    const [planId, setPlanId] = useState("");
-    const [page, setPage] = useState(1);
-    const [sort, setSort] = useState<Sort>(null);
+    /**
+     * Toolbar state lives in the URL (C12) so filters, sort and page survive reload / back and views
+     * are shareable. The search box keeps a local draft and writes `q` debounced (250ms).
+     */
+    const [url, setUrl] = useQueryStates(tenantsUrlState, { history: "replace" });
+    const { status, page } = url;
+    const planId = url.plan ? String(url.plan) : "";
+    const q = url.q;
+    const sort = parseSort(url.sort);
+    const [qDraft, setQDraft] = useState(q);
     const [selected, setSelected] = useState(-1);
+
+    useEffect(() => {
+        if (qDraft === q) return;
+        const id = window.setTimeout(() => void setUrl({ q: qDraft || null, page: null }), 250);
+        return () => window.clearTimeout(id);
+    }, [qDraft, q, setUrl]);
     const bodyRef = useRef<HTMLTableSectionElement>(null);
 
     const plans = usePlans();
@@ -112,10 +123,12 @@ export function TenantsListView() {
     const rows = tenants.data?.data ?? [];
 
     function onSort(field: "name" | "status") {
-        setSort((current) =>
-            current?.field === field ? { field, dir: current.dir === "asc" ? "desc" : "asc" } : { field, dir: "asc" },
-        );
-        setPage(1);
+        const next = sort?.field === field ? { field, dir: sort.dir === "asc" ? "desc" : "asc" } : { field, dir: "asc" };
+        void setUrl({ sort: `${next.field}:${next.dir}`, page: null });
+    }
+
+    function setPage(next: number) {
+        void setUrl({ page: next <= 1 ? null : next });
     }
 
     /** Reset the keyboard selection whenever the result set changes. */
@@ -166,21 +179,15 @@ export function TenantsListView() {
 
             <div className="flex flex-wrap items-center gap-2">
                 <Input
-                    value={q}
-                    onChange={(event) => {
-                        setQ(event.target.value);
-                        setPage(1);
-                    }}
+                    value={qDraft}
+                    onChange={(event) => setQDraft(event.target.value)}
                     placeholder={t("searchPlaceholder")}
                     className="max-w-xs"
                 />
                 <FilterSelect
                     label={t("filterStatus")}
                     value={status}
-                    onChange={(next) => {
-                        setStatus(next);
-                        setPage(1);
-                    }}
+                    onChange={(next) => void setUrl({ status: next || null, page: null })}
                     options={[
                         { value: "active", label: t("statusActive") },
                         { value: "suspended", label: t("statusSuspended") },
@@ -190,10 +197,7 @@ export function TenantsListView() {
                 <FilterSelect
                     label={t("filterPlan")}
                     value={planId}
-                    onChange={(next) => {
-                        setPlanId(next);
-                        setPage(1);
-                    }}
+                    onChange={(next) => void setUrl({ plan: next ? Number(next) : null, page: null })}
                     loading={plans.isPending}
                     options={(plans.data ?? []).map((plan) => ({ value: String(plan.id), label: plan.name }))}
                 />
@@ -229,7 +233,9 @@ export function TenantsListView() {
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
                                 <TableHead className="text-end">{t("colStorage")}</TableHead>
                                 <TableHead className="text-end">{t("colTrend")}</TableHead>
-                                <TableHead />
+                                <TableHead>
+                                    <span className="sr-only">{t("colActions")}</span>
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody ref={bodyRef}>
@@ -258,7 +264,7 @@ export function TenantsListView() {
 
             {tenants.data && tenants.data.meta.lastPage > 1 ? (
                 <div className="flex items-center justify-end gap-2 text-sm">
-                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                         ‹
                     </Button>
                     <span className="text-muted-foreground tabular-nums">
@@ -268,7 +274,7 @@ export function TenantsListView() {
                         variant="outline"
                         size="sm"
                         disabled={page >= tenants.data.meta.lastPage}
-                        onClick={() => setPage((p) => p + 1)}
+                        onClick={() => setPage(page + 1)}
                     >
                         ›
                     </Button>
@@ -291,10 +297,10 @@ function ShopRow({
     locale: string;
     t: ReturnType<typeof useTranslations<"Tenants">>;
 }) {
-    const impersonate = useImpersonate(shop.id);
+    const impersonate = useImpersonateTenant();
 
-    async function onImpersonate() {
-        openImpersonationTab(await impersonate.mutateAsync());
+    function onImpersonate() {
+        impersonate.mutate({ id: shop.id }, { onSuccess: openImpersonationTab });
     }
 
     return (

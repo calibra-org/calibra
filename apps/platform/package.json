@@ -7,7 +7,7 @@
         "build": "next build",
         "dev": "next dev -p 3002",
         "start": "next start -p 3002",
-        "test": "echo 'no unit tests' && exit 0",
+        "test": "vitest --run --passWithNoTests",
         "test:e2e": "playwright test",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:report": "playwright show-report",
