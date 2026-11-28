@@ -69,10 +69,10 @@ describe("stickyInset", () => {
 describe("edge shadow", () => {
     const plan = buildStickyPlan(columns, { start: ["select", "name"], end: ["actions"] });
 
-    it("is drawn only by edge columns, from the container's scroll variables", () => {
-        expect(resolveStickyCell(plan.get("name")!)?.className).toContain("--dt-shadow-start");
-        expect(resolveStickyCell(plan.get("actions")!)?.className).toContain("--dt-shadow-end");
-        expect(resolveStickyCell(plan.get("select")!)?.className).not.toContain("--dt-shadow");
+    it("is drawn only by edge columns, from the container's scroll attributes", () => {
+        expect(resolveStickyCell(plan.get("name")!)?.className).toContain("[[data-x-scroll-start]_&]:after:opacity-100");
+        expect(resolveStickyCell(plan.get("actions")!)?.className).toContain("[[data-x-scroll-end]_&]:after:opacity-100");
+        expect(resolveStickyCell(plan.get("select")!)?.className).not.toContain("x-scroll");
     });
 
     it("keeps the edge data attribute", () => {

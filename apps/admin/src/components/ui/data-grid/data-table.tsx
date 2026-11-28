@@ -89,16 +89,15 @@ const DROP_INDICATOR_STYLE: CSSProperties = { left: 0 };
 
 /**
  * Watches a scroll container's `scrollLeft` (or its RTL equivalent) and publishes whether content
- * is hidden behind each inline edge: `data-x-scroll-start` / `data-x-scroll-end` attributes plus
- * the `--dt-shadow-start` / `--dt-shadow-end` variables (0 or 1) the pinned edge cells' shadows
- * read (see `./sticky-columns.ts`). Browsers disagree on what `scrollLeft` means under
- * `dir="rtl"` — Firefox / WebKit use negative values, Chromium uses positive starting from 0 at
- * the start edge. We normalize by reading `Math.abs(scrollLeft)` and comparing against
+ * is hidden behind each inline edge as `data-x-scroll-start` / `data-x-scroll-end` attributes,
+ * which the pinned edge cells' shadows read (see `./sticky-columns.ts`). Browsers disagree on
+ * what `scrollLeft` means under `dir="rtl"` — Firefox / WebKit use negative values, Chromium uses
+ * positive starting from 0 at the start edge. We normalize by reading `Math.abs(scrollLeft)` and comparing against
  * `scrollWidth - clientWidth`.
  *
  * Vertical scrolling is the hot path, so a scroll frame that moved neither `scrollLeft` nor the
  * viewport width returns before reading `scrollWidth`, and nothing is written unless it changed —
- * newly windowed rows pick their shadow up from the inherited variables with no JS at all.
+ * newly windowed rows pick their shadow up from the container attributes with no JS at all.
  * `contentRef` is observed too, so a column resize or visibility change re-evaluates the edges.
  */
 function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, contentRef: RefObject<HTMLElement | null>) {
@@ -122,12 +121,10 @@ function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, conte
             const hasEnd = maxScroll - offset > 1;
             if (hasStart !== lastStart) {
                 el.toggleAttribute("data-x-scroll-start", hasStart);
-                el.style.setProperty("--dt-shadow-start", hasStart ? "1" : "0");
                 lastStart = hasStart;
             }
             if (hasEnd !== lastEnd) {
                 el.toggleAttribute("data-x-scroll-end", hasEnd);
-                el.style.setProperty("--dt-shadow-end", hasEnd ? "1" : "0");
                 lastEnd = hasEnd;
             }
             /**

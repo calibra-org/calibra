@@ -181,21 +181,23 @@ const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
 
 /**
  * Inline-axis shadow that paints *only* when the cell is the edge AND the scroll container
- * has content hidden in the corresponding direction. The container publishes that as
- * `--dt-shadow-start` / `--dt-shadow-end` (0 or 1, written by the data-table's scroll-edge
- * watcher only when they flip), and the shadow's opacity reads it — so a row windowed in mid-scroll
- * gets the right shadow from CSS alone, and no per-cell attribute is rewritten on scroll. Each
- * grid writes both variables, so a grid nested inside another never inherits the outer one's.
+ * has content hidden in the corresponding direction. The scroll container carries
+ * `data-x-scroll-start` / `data-x-scroll-end`, toggled by the data-table's scroll-edge watcher only
+ * when they flip, and a plain descendant selector keys the shadow's opacity off them —
+ * so a row windowed in mid-scroll gets the right shadow from CSS alone, and no per-cell attribute
+ * is rewritten on scroll. An attribute selector restyles only the edge cells when it flips; an
+ * inherited custom property on the container restyled every element of the grid instead. (A grid
+ * nested in another grid's scroll container would also see the outer attributes; none is today.)
  *
  * Both clusters cast one: the start edge column when content is scrolled away behind the start
  * cluster, the end edge column when more content waits behind the end cluster. Each tells the
  * operator there is more to scroll toward that side, so the shadow only shows while there is.
  */
 const SHADOW_START_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-foreground/8 after:to-transparent after:opacity-[var(--dt-shadow-start,0)] after:transition-opacity after:rtl:bg-gradient-to-r";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-foreground/8 after:to-transparent after:opacity-0 [[data-x-scroll-start]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-r";
 
 const SHADOW_END_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-foreground/8 after:to-transparent after:opacity-[var(--dt-shadow-end,0)] after:transition-opacity after:rtl:bg-gradient-to-l";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-foreground/8 after:to-transparent after:opacity-0 [[data-x-scroll-end]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-l";
 
 /** Only the edge column of a cluster casts the shadow; interior pinned columns sit flat behind it. */
 function shadowFor(placement: StickyPlacement): string | undefined {
