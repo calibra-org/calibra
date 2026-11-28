@@ -2699,7 +2699,6 @@
             "bulkStatusChanged": "وضعیت ردیف‌های انتخاب‌شده به‌روزرسانی شد",
             "bulkTrashed": "ردیف‌های انتخاب‌شده حذف شدند",
             "bulkFailed": "اجرای عملیات گروهی با خطا مواجه شد",
-            "bulkEmailTodo": "ارسال گروهی ایمیل به‌زودی فعال می‌شود",
             "bulkTrashTitle": "حذف گروهی؟",
             "bulkTrashDescription": "{count} سفارش به حذف‌شده‌ها منتقل می‌شود. ادامه می‌دهید؟",
             "trashTitle": "حذف سفارش؟",
@@ -2768,6 +2767,12 @@
                 "openHelp": "نمایش این راهنما",
                 "navigatePreview": "حرکت بین سفارش‌ها در پیش‌نمایش",
                 "closePreview": "بستن پیش‌نمایش"
+            },
+            "bulkResend": {
+                "progress": "در حال ارسال دوبارهٔ تأییدیه… {done}/{total}",
+                "done": "{count} تأییدیه در صف ارسال قرار گرفت",
+                "partial": "{sent} در صف قرار گرفت، {failed} ناموفق",
+                "failedIds": "ناموفق: {ids}"
             }
         },
         "detail": {

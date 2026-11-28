@@ -2699,7 +2699,6 @@
             "bulkStatusChanged": "Status updated for selected orders",
             "bulkTrashed": "Selected orders moved to trash",
             "bulkFailed": "Bulk action failed",
-            "bulkEmailTodo": "Bulk email is coming soon",
             "bulkTrashTitle": "Move to trash?",
             "bulkTrashDescription": "{count} orders will be moved to trash. Continue?",
             "trashTitle": "Move order to trash?",
@@ -2768,6 +2767,12 @@
                 "openHelp": "Show this help",
                 "navigatePreview": "Step between orders in the preview",
                 "closePreview": "Close the preview"
+            },
+            "bulkResend": {
+                "progress": "Resending confirmations… {done}/{total}",
+                "done": "{count, plural, one {# confirmation queued} other {# confirmations queued}}",
+                "partial": "{sent} queued, {failed} failed",
+                "failedIds": "Failed: {ids}"
             }
         },
         "detail": {
