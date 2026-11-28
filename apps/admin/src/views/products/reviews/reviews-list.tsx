@@ -34,6 +34,7 @@ import {
 } from "#/lib/table-view";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 
+import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
 import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
@@ -420,24 +421,26 @@ export function ReviewsList() {
                 </div>
             </header>
 
-            <Tabs value={status} onValueChange={onTabChange} variant="line" aria-label={t("title")}>
-                <TabsList className="h-10 gap-6 px-0">
-                    {STATUS_TABS.map((value) => {
-                        const count = statusCounts?.[value];
-                        const label = value === "any" ? statusT("any") : statusT(value as ReviewStatus);
-                        return (
-                            <TabsTrigger key={value} value={value} className="px-0">
-                                <span>{label}</span>
-                                {count !== undefined && (
-                                    <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                        ({formatNumber(count, locale)})
-                                    </span>
-                                )}
-                            </TabsTrigger>
-                        );
-                    })}
-                </TabsList>
-            </Tabs>
+            <div className={tabStripClass}>
+                <Tabs value={status} onValueChange={onTabChange} variant="line" aria-label={t("title")}>
+                    <TabsList className={tabStripListClass}>
+                        {STATUS_TABS.map((value) => {
+                            const count = statusCounts?.[value];
+                            const label = value === "any" ? statusT("any") : statusT(value as ReviewStatus);
+                            return (
+                                <TabsTrigger key={value} value={value} className="px-0">
+                                    <span>{label}</span>
+                                    {count !== undefined && (
+                                        <span className="ms-1 text-muted-foreground/80 tabular-nums">
+                                            ({formatNumber(count, locale)})
+                                        </span>
+                                    )}
+                                </TabsTrigger>
+                            );
+                        })}
+                    </TabsList>
+                </Tabs>
+            </div>
 
             <DataTable<AdminReview>
                 caption={t("title")}

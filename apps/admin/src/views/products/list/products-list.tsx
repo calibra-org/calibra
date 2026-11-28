@@ -40,6 +40,7 @@ import {
 } from "#/lib/table-view";
 import type { AdminProduct, ProductStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 
+import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
 import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-definition";
 import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 
@@ -491,32 +492,34 @@ export function ProductsList() {
              * underline that slides between active selections. Each tab label inlines the
              * parenthetical count exactly like the Positions / Open Orders bar in the reference.
              */}
-            <Tabs value={activeTab} onValueChange={onTabChange} variant="line" aria-label={t("title")}>
-                <TabsList className="h-10 gap-6 px-0">
-                    {STATUS_TABS.map((value) => {
-                        const count = statusCounts?.[value];
-                        const label = value === "any" ? t("status.any") : statusT(value as ProductStatus);
-                        return (
-                            <TabsTrigger key={value} value={value} className="px-0">
-                                <span>{label}</span>
-                                {count !== undefined && (
-                                    <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                        ({formatNumber(count, locale)})
-                                    </span>
-                                )}
-                            </TabsTrigger>
-                        );
-                    })}
-                    <TabsTrigger value={TRASH_TAB} className="px-0">
-                        <span>{t("status.trash")}</span>
-                        {statusCounts?.trash !== undefined && (
-                            <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                ({formatNumber(statusCounts.trash, locale)})
-                            </span>
-                        )}
-                    </TabsTrigger>
-                </TabsList>
-            </Tabs>
+            <div className={tabStripClass}>
+                <Tabs value={activeTab} onValueChange={onTabChange} variant="line" aria-label={t("title")}>
+                    <TabsList className={tabStripListClass}>
+                        {STATUS_TABS.map((value) => {
+                            const count = statusCounts?.[value];
+                            const label = value === "any" ? t("status.any") : statusT(value as ProductStatus);
+                            return (
+                                <TabsTrigger key={value} value={value} className="px-0">
+                                    <span>{label}</span>
+                                    {count !== undefined && (
+                                        <span className="ms-1 text-muted-foreground/80 tabular-nums">
+                                            ({formatNumber(count, locale)})
+                                        </span>
+                                    )}
+                                </TabsTrigger>
+                            );
+                        })}
+                        <TabsTrigger value={TRASH_TAB} className="px-0">
+                            <span>{t("status.trash")}</span>
+                            {statusCounts?.trash !== undefined && (
+                                <span className="ms-1 text-muted-foreground/80 tabular-nums">
+                                    ({formatNumber(statusCounts.trash, locale)})
+                                </span>
+                            )}
+                        </TabsTrigger>
+                    </TabsList>
+                </Tabs>
+            </div>
 
             {showOnboardingHint && (
                 <OnboardingHint
@@ -576,10 +579,10 @@ export function ProductsList() {
                     <ProductCard
                         row={row.original}
                         isFavorite={row.original.isFavorite}
+                        locale={locale}
                         onQuickEdit={(product) => onToggleQuickEdit(String(product.id))}
                         onOpenDetail={onOpenDetail}
                     />
-                        locale={locale}
                 )}
                 toolbar={
                     <div className="flex flex-col gap-2">
@@ -700,6 +703,7 @@ function csvToArray(value: string): string[] {
 interface ProductCardProps {
     row: AdminProduct;
     isFavorite: boolean;
+    locale: Locale;
     onQuickEdit: (row: AdminProduct) => void;
     onOpenDetail: (row: AdminProduct) => void;
 }
@@ -717,17 +721,19 @@ function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: Pro
         <article className="flex items-start gap-3">
             {row.imageUrl !== null ? (
                 // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
-                <img src={row.imageUrl} alt={row.name.fa} className="size-12 rounded-md object-cover" loading="lazy" />
+                <img src={row.imageUrl} alt={name} className="size-12 rounded-md object-cover" loading="lazy" />
             ) : (
-                <div className="size-12 rounded-md bg-muted" aria-hidden="true" />
+                <div className="size-12 shrink-0 rounded-md bg-muted" aria-hidden="true" />
             )}
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <button
                     type="button"
                     onClick={() => onOpenDetail(row)}
+                    dir="auto"
+                    title={name}
                     className="truncate text-start font-medium text-foreground hover:underline"
                 >
-                    {row.name.fa || `#${row.id}`}
+                    {name}
                 </button>
                 <p className="truncate font-mono text-muted-foreground text-xs" dir="ltr">
                     {row.sku || "—"}
@@ -750,6 +756,9 @@ function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: Pro
                     </button>
                 </div>
             </div>
+            {isFavorite ? (
+                <Star className="size-4 shrink-0 fill-warning text-warning" aria-label={t("columns.favorite")} />
+            ) : null}
         </article>
     );
 }
