@@ -568,11 +568,7 @@ function DescriptionBody({ locale }: { locale: Locale }) {
             name="description"
             render={({ field }) => (
                 <Field id="description" label={tField("description")}>
-                    <RichTextEditor
-                        value={field.value ?? ""}
-                        onChange={field.onChange}
-                        dir={contentDir(locale) ?? "rtl"}
-                    />
+                    <RichTextEditor value={field.value ?? ""} onChange={field.onChange} dir={contentDir(locale) ?? "rtl"} />
                 </Field>
             )}
         />
