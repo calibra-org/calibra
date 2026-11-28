@@ -44,7 +44,6 @@
         "shipping": "Shipping",
         "payments": "Payments",
         "settings": "Settings",
-        "reports": "Reports",
         "analytics": "Analytics",
         "analyticsOverview": "Overview",
         "analyticsRevenue": "Revenue",
@@ -4010,42 +4009,6 @@
                 }
             }
         }
-    },
-    "Reports": {
-        "title": "Reports",
-        "subtitle": "Sales trends and product performance.",
-        "tabs": {
-            "sales": "Sales",
-            "topSellers": "Top sellers"
-        },
-        "sales": {
-            "title": "Sales report",
-            "subtitle": "Revenue and refunds for the last 30 days.",
-            "totalRevenue": "Gross revenue",
-            "netRevenue": "Net revenue",
-            "refundedAmount": "Refunded",
-            "averageOrder": "Average order value",
-            "orderCount": "Orders",
-            "chartTitle": "Revenue and refunds"
-        },
-        "topSellers": {
-            "title": "Top-selling products",
-            "subtitle": "Range: {start} to {end}",
-            "table": {
-                "product": "Product",
-                "sku": "SKU",
-                "units": "Units",
-                "revenue": "Revenue"
-            },
-            "chartTitle": "Top 10 by revenue",
-            "range": "Last {days} days",
-            "rangeLabel": "Report range",
-            "empty": "No completed sales in this range."
-        }
-    },
-    "ReportsLegend": {
-        "revenue": "Revenue",
-        "refunded": "Refunded"
     },
     "Address": {
         "country": "Country",

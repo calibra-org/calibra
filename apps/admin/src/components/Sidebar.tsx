@@ -81,10 +81,7 @@ export const NAV_GROUPS: NavGroup[] = [
     },
     {
         titleKey: "configuration",
-        items: [
-            { href: "/settings/general", labelKey: "settings", icon: Settings },
-            { href: "/reports", labelKey: "reports", icon: BarChart3 },
-        ],
+        items: [{ href: "/settings/general", labelKey: "settings", icon: Settings }],
     },
 ];
 

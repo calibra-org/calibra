@@ -44,7 +44,6 @@
         "shipping": "ارسال",
         "payments": "روش‌های پرداخت",
         "settings": "تنظیمات",
-        "reports": "گزارش‌ها",
         "analytics": "تحلیل و گزارش",
         "analyticsOverview": "بررسی اجمالی",
         "analyticsRevenue": "درآمد",
@@ -4010,42 +4009,6 @@
                 }
             }
         }
-    },
-    "Reports": {
-        "title": "گزارش‌ها",
-        "subtitle": "روند فروش و عملکرد محصولات.",
-        "tabs": {
-            "sales": "فروش",
-            "topSellers": "پرفروش‌ترین‌ها"
-        },
-        "sales": {
-            "title": "گزارش فروش",
-            "subtitle": "خلاصه درآمد و بازگشت‌ها در ۳۰ روز اخیر.",
-            "totalRevenue": "درآمد ناخالص",
-            "netRevenue": "درآمد خالص",
-            "refundedAmount": "بازگشت‌ها",
-            "averageOrder": "میانگین مبلغ سفارش",
-            "orderCount": "تعداد سفارش",
-            "chartTitle": "روند درآمد و بازگشت‌ها"
-        },
-        "topSellers": {
-            "title": "پرفروش‌ترین محصولات",
-            "subtitle": "بازه: {start} تا {end}",
-            "table": {
-                "product": "محصول",
-                "sku": "کد",
-                "units": "تعداد",
-                "revenue": "درآمد"
-            },
-            "chartTitle": "ده محصول برتر بر اساس درآمد",
-            "range": "{days} روز گذشته",
-            "rangeLabel": "بازهٔ گزارش",
-            "empty": "در این بازه هیچ فروش تکمیل‌شده‌ای ثبت نشده است."
-        }
-    },
-    "ReportsLegend": {
-        "revenue": "درآمد",
-        "refunded": "بازگشت‌ها"
     },
     "Address": {
         "country": "کشور",

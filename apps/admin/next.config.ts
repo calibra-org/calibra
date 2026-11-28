@@ -51,6 +51,18 @@ const nextConfig: NextConfig = {
      * under the main repo), Turbopack picks the outer workspace and starts serving stale
      * files from the wrong tree.
      */
+    /**
+     * The standalone `/reports` pages were dropped in favour of the `/analytics` section, which
+     * covers the same sales / top-product views. Old bookmarks land on analytics instead of a 404.
+     */
+    async redirects() {
+        return [
+            { source: "/reports/:path*", destination: "/analytics", permanent: true },
+            { source: "/:locale(en|fa)/reports/:path*", destination: "/:locale/analytics", permanent: true },
+            { source: "/reports", destination: "/analytics", permanent: true },
+            { source: "/:locale(en|fa)/reports", destination: "/:locale/analytics", permanent: true },
+        ];
+    },
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),
     },
