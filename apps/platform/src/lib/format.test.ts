@@ -8,6 +8,7 @@ import {
     formatMoneyCompact,
     formatMoneyExact,
     formatMoneyIn,
+    formatMoneyZero,
     formatNumber,
     rialToToman,
     tomanToRial,
@@ -39,6 +40,14 @@ describe("money formatting", () => {
         expect(formatMoneyCompact(47_500_000_000, "fa")).toBe("۴٫۸\u00a0میلیارد تومان");
         expect(formatMoneyCompact(47_500_000_000, "en")).toBe("4.8B Toman");
         expect(formatMoneyCompact(0, "en")).toBe("0 Toman");
+    });
+
+    it("spells a zero amount out under fa so it never reads as a dot", () => {
+        expect(formatMoneyCompact(0, "fa")).toBe("صفر تومان");
+        expect(formatMoneyZero("fa")).toBe("صفر تومان");
+        expect(formatMoneyZero("en", "IRT")).toBe("0 Toman");
+        expect(formatMoneyZero("fa", "USD")).toBe("صفر USD");
+        expect(formatMoneyExact(0, "fa")).toBe("۰ تومان");
     });
 
     it("keeps an unknown currency's own code instead of mislabelling it toman", () => {

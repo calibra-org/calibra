@@ -79,9 +79,20 @@ export function currencyWord(locale: string, display: "IRT" | "IRR" = "IRT"): st
  * currency (Rial by default); a currency the console can't convert keeps its own code.
  */
 export function formatMoneyCompact(minor: number, locale: string, currency = "IRR"): string {
+    if (minor === 0) return formatMoneyZero(locale, currency);
     if (!(currency in MINOR_PER_MAJOR)) return `${formatCompact(minor, locale)} ${currency}`;
     const rial = minor * (MINOR_PER_MAJOR[currency] ?? 1);
     return `${formatCompact(Math.round(rial / MINOR_PER_MAJOR.IRT), locale)} ${currencyWord(locale)}`;
+}
+
+/**
+ * A zero amount for display surfaces (KPI tiles, compact columns, the `Money` component): `صفر تومان`
+ * under `fa`, because a lone Persian zero (`۰`) is a small dot that reads as a blank or a stray mark;
+ * `0 Toman` under `en`. Exact billing formatters keep the digit.
+ */
+export function formatMoneyZero(locale: string, currency = "IRR"): string {
+    const unit = currency in MINOR_PER_MAJOR ? currencyWord(locale) : currency;
+    return `${locale === "fa" ? "صفر" : "0"} ${unit}`;
 }
 
 /** Exact money in toman from any stored currency the console knows (see {@link formatMoneyCompact}). */

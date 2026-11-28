@@ -47,7 +47,7 @@ export interface StatTileProps {
     /** Inline sparkline series (oldest → newest); sits beside the value so it never changes height. */
     spark?: number[];
     tone?: StatTone;
-    /** Zero / no data: the value drops to a muted weight so an all-zero row doesn't shout. */
+    /** Zero / no data: the value drops to a smaller, muted, regular-weight line so an all-zero row doesn't shout. */
     empty?: boolean;
     /** Makes the whole tile a link (filtered list behind the number). */
     href?: string;
@@ -111,7 +111,9 @@ export function StatTile({
                 <span
                     className={cn(
                         "min-w-0 truncate tabular-nums leading-none",
-                        empty ? "font-medium text-muted-foreground text-xl" : cn("font-semibold text-2xl", VALUE[effectiveTone]),
+                        empty
+                            ? "font-normal text-base text-muted-foreground"
+                            : cn("font-semibold text-2xl", VALUE[effectiveTone]),
                     )}
                 >
                     {countUp ? <CountUpValue to={countUp.to} format={countUp.format} /> : value}
