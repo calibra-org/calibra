@@ -3,6 +3,8 @@
 import { cn } from "@calibra/shared";
 import { type ReactNode, useEffect } from "react";
 
+import { useEnterAnimatedOpen } from "../lib/motion";
+
 export interface StickyActionBarProps {
     /** When true, the bar slides up into view from below the viewport edge. */
     open: boolean;
@@ -20,16 +22,56 @@ export interface StickyActionBarProps {
 }
 
 const SCROLL_CONTAINER_SELECTOR = "main";
-const EXTRA_PADDING_REM = 5;
+const RESERVED_SPACE = "5rem";
+const COUNT_ATTRIBUTE = "data-sticky-action-bars";
+
+/**
+ * Reserve room for a floating bar at the end of the page's scroll container for as long as a bar is
+ * mounted — not only while it is open. Toggling the padding with `open` changed the scroll height on
+ * every show / hide, so content near the bottom jumped (or crawled, while the padding tweened). A
+ * counter on the element lets several bars on one page share one reservation.
+ */
+export function useReservedScrollSpace() {
+    useEffect(() => {
+        const main = document.querySelector(SCROLL_CONTAINER_SELECTOR);
+        if (!(main instanceof HTMLElement)) return;
+        const count = Number(main.getAttribute(COUNT_ATTRIBUTE) ?? "0") + 1;
+        main.setAttribute(COUNT_ATTRIBUTE, String(count));
+        if (count === 1) main.style.paddingBottom = RESERVED_SPACE;
+        return () => {
+            const remaining = Number(main.getAttribute(COUNT_ATTRIBUTE) ?? "1") - 1;
+            if (remaining > 0) {
+                main.setAttribute(COUNT_ATTRIBUTE, String(remaining));
+                return;
+            }
+            main.removeAttribute(COUNT_ATTRIBUTE);
+            main.style.paddingBottom = "";
+        };
+    }, []);
+}
+
+/**
+ * Show / hide motion shared by the floating bottom bars (this one and the admin data-table bulk bar),
+ * driven by `data-state="open|closed"`. Slides + fades on the individual `translate` property —
+ * Tailwind v4's `translate-y-*` writes `translate`, not `transform`, so a `transition-[…transform]`
+ * list would snap the slide and leave only the fade. Exit is quicker than enter; being a plain CSS
+ * transition, a re-open mid-exit reverses from where it is. Reduced motion drops it.
+ */
+export const FLOATING_BAR_MOTION_CLASS = cn(
+    "transition-[opacity,translate] duration-(--duration-regular) ease-out motion-reduce:transition-none",
+    "data-[state=open]:translate-y-0 data-[state=open]:opacity-100",
+    "data-[state=closed]:pointer-events-none data-[state=closed]:translate-y-4 data-[state=closed]:opacity-0 data-[state=closed]:duration-(--duration-quick)",
+);
 
 /**
  * Tier-3 floating action surface. Pins to the bottom-center of the viewport, slides up + fades
  * in when `open` flips to true, and stays out of the page's normal flow so the underlying scroll
  * position never jumps when it appears.
  *
- * The bar injects bottom padding onto the page's scroll container (the `<main>` element mounted
- * by the authenticated layout) while open, so the last row of the page's content stays reachable
- * above the floating pill. The padding tweens smoothly via inline `transition`.
+ * The bar stays mounted while closed so its exit animation plays, but turns `inert`, so its hidden
+ * buttons leave the tab order. While mounted it reserves bottom padding on the page's scroll
+ * container (the `<main>` element of the authenticated layout), so the last row of content stays
+ * reachable above the pill without the page shifting on show / hide.
  *
  * For the standard "X selected / Cancel / Delete" pattern use {@link BulkSelectionBar} which
  * wraps this with the shared count badge + button cluster.
@@ -41,38 +83,21 @@ export function StickyActionBar({
     className,
     z = "z-(--z-sticky)",
 }: StickyActionBarProps) {
-    useEffect(() => {
-        if (typeof document === "undefined") return;
-        const main = document.querySelector(SCROLL_CONTAINER_SELECTOR);
-        if (!(main instanceof HTMLElement)) return;
-        main.style.transition = "padding-bottom 200ms ease-out";
-        main.style.paddingBottom = open ? `${EXTRA_PADDING_REM}rem` : "";
-    }, [open]);
-
-    useEffect(() => {
-        return () => {
-            if (typeof document === "undefined") return;
-            const main = document.querySelector(SCROLL_CONTAINER_SELECTOR);
-            if (!(main instanceof HTMLElement)) return;
-            main.style.paddingBottom = "";
-            main.style.transition = "";
-        };
-    }, []);
+    useReservedScrollSpace();
+    /** A bar that mounts already open starts closed for one frame so it still slides in. */
+    const visible = useEnterAnimatedOpen(open) === true;
 
     return (
         <div
             data-slot="sticky-action-bar"
             aria-hidden={!open}
-            className={cn("pointer-events-none fixed inset-x-0 bottom-0 flex justify-center pb-6", z)}
+            inert={!open}
+            className={cn("pointer-events-none fixed inset-x-0 bottom-0 flex justify-center px-4 pb-6", z)}
         >
             <section
                 aria-label={ariaLabel}
-                data-state={open ? "open" : "closed"}
-                className={cn(
-                    "transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
-                    "data-[state=open]:pointer-events-auto data-[state=open]:translate-y-0 data-[state=open]:opacity-100",
-                    "data-[state=closed]:pointer-events-none data-[state=closed]:translate-y-4 data-[state=closed]:opacity-0",
-                )}
+                data-state={visible ? "open" : "closed"}
+                className={cn("max-w-full data-[state=open]:pointer-events-auto", FLOATING_BAR_MOTION_CLASS)}
             >
                 <div
                     className={cn(
