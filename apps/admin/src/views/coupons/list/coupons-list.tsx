@@ -17,6 +17,7 @@ import {
     type Row,
     type ToggleFilterDef,
     useColumnState,
+    useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { Download, Plus, Tag } from "#/icons";
@@ -290,6 +291,8 @@ export function CouponsListClient() {
         [locale, t, sort, setSort, ui.columnVisibility, ui.setColumnVisibility, copyCode, runRowUpdate],
     );
 
+    const filterPanelLabels = useFilterPanelLabels();
+
     const renderCard = useCallback((row: Row<AdminCoupon>) => <CouponCard coupon={row.original} locale={locale} />, [locale]);
 
     const meta = result?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
@@ -429,6 +432,7 @@ export function CouponsListClient() {
                         onDensityChange={ui.setDensity}
                         onRefresh={() => refetch()}
                         labels={buildDataGridToolbarLabels(t, t("search"))}
+                        filterPanel={filterPanelLabels}
                     />
                 }
                 labels={{

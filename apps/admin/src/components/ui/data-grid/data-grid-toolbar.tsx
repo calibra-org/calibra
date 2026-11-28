@@ -3,6 +3,7 @@
 import { type ReactNode, useMemo } from "react";
 
 import { ActiveFilterChips, DataTableToolbar } from "#/components/ui/data-grid/data-table-toolbar";
+import type { FilterPanelLabels } from "#/components/ui/data-grid/data-table-filter-panel";
 import { DataTableViewOptions } from "#/components/ui/data-grid/data-table-view-options";
 import type { DataTableDensity, FacetedFilterDef, ToggleFilterDef } from "#/components/ui/data-grid/types";
 
@@ -67,6 +68,9 @@ export interface DataGridToolbarProps {
 
     /** Optional callback fired by the chip-row's `×` next to each individual filter pill. */
     onClearFacetValue?: (paramKey: string, value: string) => void;
+
+    /** Collapses the facets + toggles into the shared "Filter" popover (see `DataTableToolbar`). */
+    filterPanel?: FilterPanelLabels;
 }
 
 /**
@@ -102,6 +106,7 @@ export function DataGridToolbar({
     labels,
     leadingRightSlot,
     onClearFacetValue,
+    filterPanel,
 }: DataGridToolbarProps) {
     const hasActiveFilters =
         q.length > 0 ||
@@ -152,6 +157,7 @@ export function DataGridToolbar({
                 hasActiveFilters={hasActiveFilters}
                 onClearAll={clearAll}
                 onRefresh={onRefresh}
+                filterPanel={filterPanel}
                 labels={{
                     clearAll: labels.clearAll,
                     refresh: labels.refresh,
