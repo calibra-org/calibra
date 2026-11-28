@@ -15,8 +15,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /**
  * Thin server shell: resolves the locale for next-intl's static optimization and renders the client
- * view. The top-sellers report is a static fixture today, so the view renders instantly without a
- * server fetch.
+ * view, which owns the top-sellers React Query subscription and its date-range control.
  */
 export default async function TopSellersPage({ params }: PageProps) {
     const { locale } = await params;

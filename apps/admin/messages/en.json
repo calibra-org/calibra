@@ -3858,7 +3858,10 @@
                 "units": "Units",
                 "revenue": "Revenue"
             },
-            "chartTitle": "Top 10 by revenue"
+            "chartTitle": "Top 10 by revenue",
+            "range": "Last {days} days",
+            "rangeLabel": "Report range",
+            "empty": "No completed sales in this range."
         }
     },
     "ReportsLegend": {

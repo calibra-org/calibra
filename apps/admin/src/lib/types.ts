@@ -578,11 +578,6 @@ export interface SalesReport {
     series: { date: string; revenue: MoneyMinor; orders: number; refunded: MoneyMinor }[];
 }
 
-export interface TopSellersReport {
-    range: { startDate: string; endDate: string };
-    rows: { productId: number; name: LocalizedString; sku: string; units: number; revenue: MoneyMinor }[];
-}
-
 /**
  * Coarse media kind, mirroring the API. `image` covers anything with an `image/*` MIME; everything
  * else lives under `file` and is further classified by inspecting the MIME string client-side

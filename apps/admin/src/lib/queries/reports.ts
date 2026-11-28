@@ -64,3 +64,46 @@ export function useSalesReport() {
         staleTime: 5 * 60 * 1000,
     });
 }
+
+interface TopProductsEnvelope {
+    data: Array<{ product_id: number; name: string; sku?: string | null; units: number; revenue: number }>;
+    range: { start_date: string; end_date: string; days: number };
+}
+
+/** One ranked product in the top-sellers report, revenue in BASE minor units. */
+export interface TopSellerRow {
+    productId: number;
+    name: string;
+    sku: string;
+    units: number;
+    revenue: MoneyMinor;
+}
+
+export interface TopSellersResult {
+    range: { startDate: string; endDate: string; days: number };
+    rows: TopSellerRow[];
+}
+
+/**
+ * Top sellers over a trailing `days` window from `GET /admin/reports/top-products` (counts only
+ * `processing` + `completed` orders; names resolve in the request locale). The previous window's
+ * rows stay on screen while a new range loads so the chart doesn't collapse to a skeleton.
+ */
+export function useTopSellers(days: number, limit = 20) {
+    const locale = useLocale() as Locale;
+    return useQuery<TopProductsEnvelope, Error, TopSellersResult>({
+        queryKey: ["admin", "reports", "top-sellers", { locale, days, limit }],
+        queryFn: ({ signal }) => apiGet<TopProductsEnvelope>("reports/top-products", { locale, query: { days, limit }, signal }),
+        select: (payload) => ({
+            range: { startDate: payload.range.start_date, endDate: payload.range.end_date, days: payload.range.days },
+            rows: (payload.data ?? []).map((row) => ({
+                productId: row.product_id,
+                name: row.name,
+                sku: row.sku ?? "",
+                units: row.units,
+                revenue: row.revenue as MoneyMinor,
+            })),
+        }),
+        placeholderData: (previous) => previous,
+    });
+}
