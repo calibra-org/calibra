@@ -32,7 +32,7 @@ export function RegionalMapCard() {
 
     const apiFilters = useMemo(() => dateFilterToApi(dateFilter), [dateFilter]);
 
-    const country = useRegionalProvinces({ ...apiFilters, metric });
+    const country = useRegionalProvinces(apiFilters);
     const province = useRegionalProvinceDetail(selectedCode, { ...apiFilters, topProducts: topX });
 
     return (
