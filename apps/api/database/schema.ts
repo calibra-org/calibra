@@ -1264,7 +1264,7 @@ export class OtpCodeSchema extends BaseModel {
 }
 
 export class PasswordResetTokenSchema extends BaseModel {
-  static $columns = ['createdAt', 'expiresAt', 'id', 'tokenHash', 'updatedAt', 'usedAt', 'userId'] as const
+  static $columns = ['createdAt', 'expiresAt', 'id', 'purpose', 'tokenHash', 'updatedAt', 'usedAt', 'userId'] as const
   $columns = PasswordResetTokenSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1272,6 +1272,8 @@ export class PasswordResetTokenSchema extends BaseModel {
   declare expiresAt: DateTime
   @column({ isPrimary: true })
   declare id: bigint | number
+  @column()
+  declare purpose: string
   @column()
   declare tokenHash: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1392,12 +1394,16 @@ export class PaymentLinkSchema extends BaseModel {
 }
 
 export class PlanSchema extends BaseModel {
-  static $columns = ['createdAt', 'dbTier', 'id', 'isDefault', 'key', 'limits', 'name', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'createdAt', 'dbTier', 'description', 'id', 'isDefault', 'key', 'limits', 'monthlyPrice', 'name', 'setupFee', 'sortOrder', 'trialDays', 'updatedAt', 'yearlyPrice'] as const
   $columns = PlanSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare dbTier: string
+  @column()
+  declare description: string | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -1407,9 +1413,19 @@ export class PlanSchema extends BaseModel {
   @column()
   declare limits: any
   @column()
+  declare monthlyPrice: bigint | number
+  @column()
   declare name: string
+  @column()
+  declare setupFee: bigint | number
+  @column()
+  declare sortOrder: number
+  @column()
+  declare trialDays: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare yearlyPrice: bigint | number
 }
 
 export class PlatformAccessTokenSchema extends BaseModel {
@@ -1435,6 +1451,29 @@ export class PlatformAccessTokenSchema extends BaseModel {
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class PlatformAuditLogSchema extends BaseModel {
+  static $columns = ['action', 'actorPlatformUserId', 'entityId', 'entityKind', 'id', 'ipAddress', 'occurredAt', 'payload', 'tenantId'] as const
+  $columns = PlatformAuditLogSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorPlatformUserId: bigint | number | null
+  @column()
+  declare entityId: bigint | number | null
+  @column()
+  declare entityKind: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ipAddress: string | null
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare payload: any
+  @column()
+  declare tenantId: bigint | number | null
 }
 
 export class PlatformUserSchema extends BaseModel {
@@ -2698,6 +2737,31 @@ export class TenantImpersonationEventSchema extends BaseModel {
   declare tenantId: bigint | number
 }
 
+export class TenantLifecycleEventSchema extends BaseModel {
+  static $columns = ['actorPlatformUserId', 'fromStatus', 'id', 'kind', 'metadata', 'occurredAt', 'reason', 'reasonCode', 'tenantId', 'toStatus'] as const
+  $columns = TenantLifecycleEventSchema.$columns
+  @column()
+  declare actorPlatformUserId: bigint | number | null
+  @column()
+  declare fromStatus: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare reason: string | null
+  @column()
+  declare reasonCode: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare toStatus: string | null
+}
+
 export class TenantNumberCounterSchema extends BaseModel {
   static $columns = ['createdAt', 'kind', 'nextValue', 'tenantId', 'updatedAt'] as const
   $columns = TenantNumberCounterSchema.$columns
@@ -2733,8 +2797,10 @@ export class TenantUsageDailySchema extends BaseModel {
 }
 
 export class TenantSchema extends BaseModel {
-  static $columns = ['attributes', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'templateKey', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'attributes', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
   @column()
   declare attributes: any
   @column()
@@ -2750,6 +2816,12 @@ export class TenantSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
+  declare maintenanceMessage: string | null
+  @column()
+  declare maintenanceMode: boolean
+  @column.dateTime()
+  declare maintenanceUntil: DateTime | null
+  @column()
   declare name: string
   @column()
   declare planId: bigint | number
@@ -2759,6 +2831,10 @@ export class TenantSchema extends BaseModel {
   declare slug: any
   @column()
   declare status: string
+  @column()
+  declare statusReason: string | null
+  @column.dateTime()
+  declare suspendedAt: DateTime | null
   @column()
   declare templateKey: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

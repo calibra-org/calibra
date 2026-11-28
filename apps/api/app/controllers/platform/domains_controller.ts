@@ -4,6 +4,8 @@ import { DateTime } from "luxon";
 
 import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
+import { PlatformAudit } from "#services/platform/platform_audit";
+import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { toTenantDomain } from "#transformers/platform/tenant_transformer";
 import { attachDomainValidator } from "#validators/platform/domain_validator";
 
@@ -57,6 +59,14 @@ export default class PlatformDomainsController {
             })
             .returning(["id"]);
         const created = await TenantDomain.query({ client: admin() }).where("id", Number(rows[0].id)).firstOrFail();
+        await PlatformAudit.record(ctx, {
+            action: "domain.attach",
+            entityKind: "domain",
+            entityId: Number(created.id),
+            tenantId: Number(tenant.id),
+            payload: { domain },
+        });
+        await invalidateTenantResolution();
 
         ctx.response.status(201);
         return { data: toTenantDomain(created, cnameTargetOf(tenant)) };
@@ -78,6 +88,14 @@ export default class PlatformDomainsController {
                 .send({ errors: [{ message: "Can't detach the primary domain", code: "E_PRIMARY_DOMAIN" }] });
         }
         await admin().from("tenant_domains").where("id", ctx.params.domainId).delete();
+        await PlatformAudit.record(ctx, {
+            action: "domain.detach",
+            entityKind: "domain",
+            entityId: Number(domain.id),
+            tenantId: Number(domain.tenant_id),
+            payload: { domain: domain.domain },
+        });
+        await invalidateTenantResolution();
         return { data: { detached: true } };
     }
 
@@ -97,6 +115,13 @@ export default class PlatformDomainsController {
         if (!domain) {
             return ctx.response.status(404).send({ errors: [{ message: "Domain not found", code: "E_DOMAIN_NOT_FOUND" }] });
         }
+        await PlatformAudit.record(ctx, {
+            action: "domain.recheck",
+            entityKind: "domain",
+            entityId: Number(domain.id),
+            tenantId: Number(tenant.id),
+            payload: { domain: String(domain.domain) },
+        });
         return { data: toTenantDomain(domain, cnameTargetOf(tenant)) };
     }
 }

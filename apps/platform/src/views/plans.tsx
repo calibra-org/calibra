@@ -1,162 +1,338 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
+import { useState } from "react";
 
-import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { PageHeader } from "#/components/PageHeader";
+import { PlanEditorSheet } from "#/components/plans/PlanEditorSheet";
 import { StatusPill } from "#/components/StatusPill";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import { EmptyState } from "#/components/ui/empty-state";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { Plus } from "#/icons";
-import { formatNumber } from "#/lib/format";
-import { usePlans, useSavePlan } from "#/lib/queries";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
+import { Archive, ArchiveRestore, Copy, Layers, MoreHorizontal, Pencil, Plus, Star, Trash2, TriangleAlert } from "#/icons";
+import { formatBytes, formatGrouped, formatMoneyExact } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
+import { usePlanAction, usePlans } from "#/lib/queries";
+import type { Plan } from "#/lib/types";
+import { cn } from "#/lib/utils";
+
+const KNOWN = ["max_products", "max_orders_per_month", "max_staff", "max_storage_bytes"];
+
+/** `?sheet=plan:new` · `plan:12` · `plan:dup:12` — the editor is URL-synced so reload / back work. */
+function parseSheet(raw: string | null): { mode: "new" | "edit" | "dup"; id: number | null } | null {
+    if (!raw?.startsWith("plan:")) return null;
+    const rest = raw.slice(5);
+    if (rest === "new") return { mode: "new", id: null };
+    if (rest.startsWith("dup:")) return { mode: "dup", id: Number(rest.slice(4)) || null };
+    return Number(rest) ? { mode: "edit", id: Number(rest) } : null;
+}
 
 export function PlansView() {
     const t = useTranslations("Plans");
-    const locale = useLocale();
-    const plans = usePlans();
-    const save = useSavePlan();
-    const [creating, setCreating] = useState(false);
-    const [key, setKey] = useState("");
-    const [name, setName] = useState("");
-    const [dbTier, setDbTier] = useState("shared");
+    const tc = useTranslations("Common");
+    const [url, setUrl] = useQueryStates(
+        { sheet: parseAsString, archived: parseAsBoolean.withDefault(false) },
+        { history: "push" },
+    );
+    const plans = usePlans(url.archived);
+    const action = usePlanAction();
+    const [pendingDelete, setPendingDelete] = useState<Plan | null>(null);
 
-    async function onCreate(e: FormEvent) {
-        e.preventDefault();
-        await save.mutateAsync({ input: { key, name, db_tier: dbTier } });
-        setKey("");
-        setName("");
-        setDbTier("shared");
-        setCreating(false);
+    const sheet = parseSheet(url.sheet);
+    const sheetPlan = sheet?.id ? (plans.data?.find((p) => p.id === sheet.id) ?? null) : null;
+    /** Wait for the list before mounting an edit/dup sheet so its draft seeds from real data. */
+    const sheetReady = sheet !== null && (sheet.mode === "new" || sheetPlan !== null);
+
+    function openSheet(value: string | null) {
+        void setUrl({ sheet: value });
     }
 
     return (
-        <div>
+        <div className="flex flex-col gap-4">
             <PageHeader
                 title={t("title")}
                 actions={
-                    <Button onClick={() => setCreating((c) => !c)}>
-                        <Plus className="size-4" aria-hidden="true" />
-                        {t("newPlan")}
-                    </Button>
+                    <>
+                        <label className="flex items-center gap-2 text-muted-foreground text-sm">
+                            <Switch checked={url.archived} onCheckedChange={(v) => void setUrl({ archived: v || null })} />
+                            {t("showArchived")}
+                        </label>
+                        <Button onClick={() => openSheet("plan:new")}>
+                            <Plus className="size-4" aria-hidden="true" />
+                            {t("newPlan")}
+                        </Button>
+                    </>
                 }
             />
 
-            {creating ? (
-                <form onSubmit={onCreate} className="mission-panel mb-4 flex flex-wrap items-end gap-3 p-3">
-                    <div className="flex flex-col gap-1.5">
-                        <Label>{t("key")}</Label>
-                        <Input
-                            dir="ltr"
-                            value={key}
-                            onChange={(e) => setKey(e.target.value.toLowerCase())}
-                            placeholder="growth"
-                            required
-                        />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                        <Label>{t("name")}</Label>
-                        <Input value={name} onChange={(e) => setName(e.target.value)} required />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                        <Label>{t("dbTier")}</Label>
-                        <ConsoleSelect
-                            ariaLabel={t("dbTier")}
-                            value={dbTier}
-                            onValueChange={setDbTier}
-                            options={[
-                                { value: "shared", label: t("shared") },
-                                { value: "dedicated", label: t("dedicated") },
-                            ]}
-                        />
-                    </div>
-                    <Button type="submit" disabled={save.isPending}>
-                        {t("newPlan")}
-                    </Button>
-                </form>
+            {plans.isError ? (
+                <EmptyState
+                    icon={TriangleAlert}
+                    title={tc("errorTitle")}
+                    description={tc("error")}
+                    action={
+                        <Button variant="outline" onClick={() => plans.refetch()}>
+                            {tc("retry")}
+                        </Button>
+                    }
+                />
+            ) : !plans.isPending && (plans.data ?? []).length === 0 ? (
+                <EmptyState
+                    icon={Layers}
+                    title={t("empty")}
+                    action={<Button onClick={() => openSheet("plan:new")}>{t("newPlan")}</Button>}
+                />
+            ) : (
+                <div className="mission-panel overflow-x-auto">
+                    <Table className="console-table">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t("colPlan")}</TableHead>
+                                <TableHead className="text-end">{t("monthly")}</TableHead>
+                                <TableHead className="text-end">{t("yearly")}</TableHead>
+                                <TableHead className="text-end">{t("setupFee")}</TableHead>
+                                <TableHead>{t("dbTier")}</TableHead>
+                                <TableHead>{t("limits")}</TableHead>
+                                <TableHead className="text-end">{t("colShops")}</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">{t("colActions")}</span>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {plans.isPending
+                                ? ["r1", "r2", "r3"].map((k) => (
+                                      <TableRow key={k}>
+                                          {Array.from({ length: 8 }, (_, i) => (
+                                              <TableCell key={i}>
+                                                  <Skeleton className="h-5 w-full" />
+                                              </TableCell>
+                                          ))}
+                                      </TableRow>
+                                  ))
+                                : (plans.data ?? []).map((plan) => (
+                                      <PlanRow
+                                          key={plan.id}
+                                          plan={plan}
+                                          onEdit={() => openSheet(`plan:${plan.id}`)}
+                                          onDuplicate={() => openSheet(`plan:dup:${plan.id}`)}
+                                          onAction={(a) => action.mutate({ id: plan.id, action: a })}
+                                          onDelete={() => setPendingDelete(plan)}
+                                      />
+                                  ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            )}
+
+            {sheetReady ? (
+                <PlanEditorSheet
+                    key={url.sheet ?? "closed"}
+                    open
+                    onOpenChange={(next) => {
+                        if (!next) openSheet(null);
+                    }}
+                    plan={sheet?.mode === "new" ? null : sheetPlan}
+                    duplicate={sheet?.mode === "dup"}
+                />
             ) : null}
 
-            <div className="mission-panel overflow-hidden">
-                <Table className="console-table">
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>{t("key")}</TableHead>
-                            <TableHead>{t("name")}</TableHead>
-                            <TableHead>{t("dbTier")}</TableHead>
-                            <TableHead>{t("limits")}</TableHead>
-                            <TableHead />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {plans.isPending ? (
-                            <TableRow>
-                                <TableCell colSpan={5}>
-                                    <Skeleton className="h-5 w-full" />
-                                </TableCell>
-                            </TableRow>
-                        ) : plans.data && plans.data.length > 0 ? (
-                            plans.data.map((p) => <PlanRow key={p.id} plan={p} locale={locale} />)
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={5} className="py-8 text-center text-muted-foreground text-sm">
-                                    {t("empty")}
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(next) => {
+                    if (!next) setPendingDelete(null);
+                }}
+                title={t("deleteTitle", { name: pendingDelete?.name ?? "" })}
+                description={t("deleteBody")}
+                confirmLabel={t("delete")}
+                cancelLabel={tc("cancel")}
+                tone="danger"
+                onConfirm={() => (pendingDelete ? action.mutateAsync({ id: pendingDelete.id, action: "delete" }) : undefined)}
+            />
         </div>
     );
 }
 
-function PlanRow({ plan, locale }: { plan: import("#/lib/types").Plan; locale: string }) {
+function PlanRow({
+    plan,
+    onEdit,
+    onDuplicate,
+    onAction,
+    onDelete,
+}: {
+    plan: Plan;
+    onEdit: () => void;
+    onDuplicate: () => void;
+    onAction: (action: "default" | "archive" | "unarchive") => void;
+    onDelete: () => void;
+}) {
     const t = useTranslations("Plans");
-    const save = useSavePlan();
-    const limitCount = Object.keys(plan.limits ?? {}).length;
+    const locale = useLocale();
+    const archived = Boolean(plan.archived_at);
+    const deleteBlocked = plan.tenant_count > 0 || plan.is_default;
 
     return (
-        <TableRow className="transition-colors hover:bg-accent/40">
-            <TableCell dir="ltr" className="font-medium font-mono">
-                {plan.key}
-            </TableCell>
+        <TableRow
+            className={cn("cursor-pointer transition-colors hover:bg-accent/40", archived && "opacity-60")}
+            onClick={onEdit}
+        >
             <TableCell>
-                {plan.name}
-                {plan.is_default ? (
-                    <StatusPill tone="info">
-                        <span className="ms-1">{t("default")}</span>
-                    </StatusPill>
+                <div className="flex flex-col gap-0.5">
+                    <span className="flex items-center gap-1.5 font-medium">
+                        {plan.is_default ? (
+                            <Tooltip>
+                                <TooltipTrigger render={<span className="inline-flex" />}>
+                                    <Star className="size-3.5 fill-warning text-warning" aria-label={t("default")} />
+                                </TooltipTrigger>
+                                <TooltipContent>{t("default")}</TooltipContent>
+                            </Tooltip>
+                        ) : null}
+                        {plan.name}
+                    </span>
+                    <span dir="ltr" className="text-start font-mono text-muted-foreground text-xs">
+                        {plan.key}
+                    </span>
+                    {archived ? (
+                        <span className="w-fit">
+                            <StatusPill tone="neutral">{t("archived")}</StatusPill>
+                        </span>
+                    ) : null}
+                </div>
+            </TableCell>
+            <TableCell className="text-end tabular-nums">
+                {plan.monthly_price > 0 ? formatMoneyExact(plan.monthly_price, locale) : t("free")}
+            </TableCell>
+            <TableCell className="text-end tabular-nums">
+                {plan.yearly_price > 0 ? formatMoneyExact(plan.yearly_price, locale) : t("free")}
+                {plan.yearly_discount_pct !== null && plan.yearly_discount_pct > 0 ? (
+                    <div className="text-muted-foreground text-xs">
+                        {t("discount", { pct: formatGrouped(plan.yearly_discount_pct, locale) })}
+                    </div>
                 ) : null}
             </TableCell>
-            <TableCell>
-                <ConsoleSelect
-                    ariaLabel={t("dbTier")}
-                    className="w-36"
-                    value={plan.db_tier}
-                    onValueChange={(v) => save.mutate({ id: plan.id, input: { db_tier: v } })}
-                    options={[
-                        { value: "shared", label: t("shared") },
-                        { value: "dedicated", label: t("dedicated") },
-                    ]}
-                />
+            <TableCell className="text-end tabular-nums">
+                {plan.setup_fee > 0 ? formatMoneyExact(plan.setup_fee, locale) : "—"}
             </TableCell>
-            <TableCell className="text-muted-foreground text-sm">{formatNumber(limitCount, locale)}</TableCell>
-            <TableCell className="text-end">
-                {!plan.is_default ? (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={save.isPending}
-                        onClick={() => save.mutate({ id: plan.id, input: { is_default: true } })}
-                    >
-                        {t("default")}
-                    </Button>
-                ) : null}
+            <TableCell>
+                <StatusPill tone={plan.db_tier === "dedicated" ? "info" : "neutral"}>
+                    {plan.db_tier === "dedicated" ? t("dedicated") : t("shared")}
+                </StatusPill>
+            </TableCell>
+            <TableCell>
+                <LimitChips limits={plan.limits as Record<string, number>} />
+            </TableCell>
+            <TableCell className="text-end tabular-nums">
+                <Link href={`/tenants?plan=${plan.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                    {formatGrouped(plan.tenant_count, locale)}
+                </Link>
+            </TableCell>
+            <TableCell className="text-end" onClick={(e) => e.stopPropagation()}>
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button variant="ghost" size="icon" aria-label={t("rowActions", { name: plan.name })}>
+                                <MoreHorizontal className="size-4" aria-hidden="true" />
+                            </Button>
+                        }
+                    />
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={onEdit}>
+                            <Pencil className="size-4" aria-hidden="true" />
+                            {t("edit")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={archived || plan.is_default} onClick={() => onAction("default")}>
+                            <Star className="size-4" aria-hidden="true" />
+                            {t("setDefault")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={onDuplicate}>
+                            <Copy className="size-4" aria-hidden="true" />
+                            {t("duplicate")}
+                        </DropdownMenuItem>
+                        {archived ? (
+                            <DropdownMenuItem onClick={() => onAction("unarchive")}>
+                                <ArchiveRestore className="size-4" aria-hidden="true" />
+                                {t("unarchive")}
+                            </DropdownMenuItem>
+                        ) : (
+                            <DropdownMenuItem disabled={plan.is_default} onClick={() => onAction("archive")}>
+                                <Archive className="size-4" aria-hidden="true" />
+                                {t("archive")}
+                            </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="danger" disabled={deleteBlocked} onClick={onDelete}>
+                            <Trash2 className="size-4" aria-hidden="true" />
+                            {deleteBlocked
+                                ? plan.is_default
+                                    ? t("deleteBlockedDefault")
+                                    : t("deleteBlocked", { count: formatGrouped(plan.tenant_count, locale) })
+                                : t("delete")}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </TableCell>
         </TableRow>
+    );
+}
+
+/** Real caps as chips (`۵۰۰ محصول · …`), `∞` for an absent known cap, and a "+N" hover card for custom keys. */
+function LimitChips({ limits }: { limits: Record<string, number> }) {
+    const t = useTranslations("Plans");
+    const locale = useLocale();
+    const chip = (key: string) => {
+        const v = limits[key];
+        if (key === "max_storage_bytes") return typeof v === "number" ? formatBytes(v, locale) : `∞ ${t("chip_storage")}`;
+        const value = typeof v === "number" ? formatGrouped(v, locale) : "∞";
+        return t(`chip_${key}`, { value });
+    };
+    const custom = Object.entries(limits).filter(([k]) => !KNOWN.includes(k));
+    return (
+        <div className="flex flex-wrap items-center gap-1">
+            {KNOWN.map((key) => (
+                <span key={key} className="rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums">
+                    {chip(key)}
+                </span>
+            ))}
+            {custom.length > 0 ? (
+                <HoverCard>
+                    <HoverCardTrigger
+                        render={
+                            <button
+                                type="button"
+                                aria-label={t("customLimits")}
+                                className="rounded bg-muted px-1.5 py-0.5 text-xs"
+                            />
+                        }
+                    >
+                        +{formatGrouped(custom.length, locale)}
+                    </HoverCardTrigger>
+                    <HoverCardContent className="w-56">
+                        <ul className="flex flex-col gap-1 text-xs">
+                            {custom.map(([k, v]) => (
+                                <li key={k} className="flex justify-between gap-2">
+                                    <span dir="ltr" className="font-mono">
+                                        {k}
+                                    </span>
+                                    <span className="tabular-nums">{formatGrouped(v, locale)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </HoverCardContent>
+                </HoverCard>
+            ) : null}
+        </div>
     );
 }

@@ -1,0 +1,22 @@
+title: PlatformLifecycleEvent
+description: One entry of a shop's lifecycle timeline. `actor` null means the system (dunning,
+    backfill) or a removed operator.
+type: object
+properties:
+    id: { type: integer }
+    kind:
+        type: string
+        enum: [provisioned, suspended, restored, archived, unarchived, maintenance_on, maintenance_off, flagged_for_suspension, flag_cleared]
+    from_status: { type: [string, "null"] }
+    to_status: { type: [string, "null"] }
+    reason_code: { type: [string, "null"], description: "non_payment | client_request | abuse | migration | technical | other" }
+    reason: { type: [string, "null"] }
+    metadata: { type: object, additionalProperties: true }
+    actor:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            name: { type: string }
+        required: [id, name]
+    occurred_at: { type: string, format: date-time }
+required: [id, kind, from_status, to_status, reason_code, reason, metadata, actor, occurred_at]

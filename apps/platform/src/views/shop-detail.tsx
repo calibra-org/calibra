@@ -1,38 +1,71 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { GrafanaEmbed } from "#/components/GrafanaEmbed";
 import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
+import { AccessTab } from "#/components/shop/AccessTab";
+import { EditShopSheet } from "#/components/shop/EditShopSheet";
+import { LifecycleTab } from "#/components/shop/LifecycleTab";
+import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
+import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
+import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
 import { StatusPill, tenantStatusTone, tlsStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuShortcut,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { ArrowStart, Plus, RefreshCw, Trash2, TriangleAlert, UserCheck } from "#/icons";
+import { toast } from "#/components/ui/toast";
+import {
+    Archive,
+    ArrowStart,
+    ChevronDown,
+    Copy,
+    ExternalLink,
+    KeyRound,
+    Mail,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Power,
+    RefreshCw,
+    Trash2,
+    TriangleAlert,
+    UserCheck,
+    Wrench,
+} from "#/icons";
+import { copyText } from "#/lib/clipboard";
 import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { isEditableTarget } from "#/lib/keyboard";
 import {
-    openImpersonationTab,
     useAttachDomain,
     useDetachDomain,
-    useImpersonate,
     useRecheckDomain,
+    useSendOwnerInvite,
     useTenant,
     useTenantMetrics,
-    useUpdateTenant,
 } from "#/lib/queries";
 import type { MetricsRange, TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-type Tab = "metrics" | "domains" | "plan";
+const TABS = ["overview", "domains", "lifecycle", "access"] as const;
 
 /** Percent change between the first and last point of a series, rounded. Null when undefined. */
 function trendPct(series: number[]): number | null {
@@ -48,10 +81,30 @@ export function ShopDetailView({ id }: { id: string }) {
     const tc = useTranslations("Common");
     const tenant = useTenant(id);
     const router = useRouter();
-    const [tab, setTab] = useState<Tab>("metrics");
+    /** Tab lives in the URL (`?tab=`) so reload, back and shared links land on the same view. */
+    const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("overview"));
+    const [action, setAction] = useState<ShopActionRequest | null>(null);
+    const shop = tenant.data;
+
+    /** `1`–`4` switch tabs; `S` opens suspend / restore / unarchive for the current status. */
+    useEffect(() => {
+        function onKey(event: KeyboardEvent) {
+            if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
+            const index = Number(event.key) - 1;
+            if (index >= 0 && index < TABS.length) {
+                event.preventDefault();
+                void setTab(TABS[index]);
+            } else if (event.key === "s" || event.key === "S") {
+                event.preventDefault();
+                setAction({ action: lifecycleActionFor(shop.status), shop });
+            }
+        }
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [shop, setTab]);
 
     if (tenant.isPending) return <Skeleton className="h-72 w-full rounded-lg" />;
-    if (tenant.isError || !tenant.data) {
+    if (tenant.isError || !shop) {
         return (
             <EmptyState
                 icon={TriangleAlert}
@@ -65,7 +118,6 @@ export function ShopDetailView({ id }: { id: string }) {
             />
         );
     }
-    const shop = tenant.data;
 
     return (
         <Reveal>
@@ -74,20 +126,23 @@ export function ShopDetailView({ id }: { id: string }) {
                 {t("back")}
             </Button>
 
-            <Header shop={shop} id={id} />
+            <Header shop={shop} id={id} onAction={setAction} />
 
-            <div className="mt-6 flex gap-1 border-border border-b">
-                {(["metrics", "domains", "plan"] as const).map((key) => (
+            <div className="mt-6 flex gap-1 overflow-x-auto border-border border-b" role="tablist">
+                {TABS.map((key, index) => (
                     <button
                         key={key}
                         type="button"
-                        onClick={() => setTab(key)}
+                        role="tab"
+                        aria-selected={tab === key}
+                        onClick={() => void setTab(key)}
                         className={cn(
-                            "relative px-3 py-2 text-sm transition-colors",
+                            "relative flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-sm transition-colors",
                             tab === key ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        {t(key === "metrics" ? "tabMetrics" : key === "domains" ? "tabDomains" : "tabPlan")}
+                        {t(`tab_${key}`)}
+                        <kbd className="hidden font-mono text-[10px] text-muted-foreground/60 md:inline">{index + 1}</kbd>
                         {tab === key ? (
                             <motion.span
                                 layoutId="tab-underline"
@@ -100,57 +155,151 @@ export function ShopDetailView({ id }: { id: string }) {
             </div>
 
             <div className="mt-5">
-                {tab === "metrics" ? <MetricsTab id={id} currencyCode={shop.currency_code} /> : null}
+                {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
-                {tab === "plan" ? <PlanTab shop={shop} /> : null}
+                {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
+                {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}
             </div>
+
+            <ShopActionDialogs request={action} onClose={() => setAction(null)} />
         </Reveal>
     );
 }
 
-function Header({ shop, id }: { shop: TenantDetail; id: string }) {
+function Header({ shop, id, onAction }: { shop: TenantDetail; id: string; onAction: (request: ShopActionRequest) => void }) {
     const t = useTranslations("ShopDetail");
     const tt = useTranslations("Tenants");
-    const update = useUpdateTenant(id);
-    const impersonate = useImpersonate(id);
+    const tl = useTranslations("Lifecycle");
+    const th = useTranslations("Handoff");
+    const invite = useSendOwnerInvite(id);
+    const [editOpen, setEditOpen] = useState(false);
+    const [resetOpen, setResetOpen] = useState(false);
+    /** Bumped on every open so the sheet / dialog remount with fresh state (no seeding effects). */
+    const [openCount, setOpenCount] = useState(0);
 
-    async function onImpersonate() {
-        openImpersonationTab(await impersonate.mutateAsync());
-    }
-
-    const nextStatus = shop.status === "active" ? "suspended" : "active";
+    const primaryDomain = (shop.domains.find((d) => d.is_primary) ?? shop.domains[0])?.domain ?? null;
+    const shopUrl = primaryDomain ? `https://${primaryDomain}` : null;
+    const statusAction = lifecycleActionFor(shop.status);
 
     return (
-        <PageHeader
-            title={
-                <span className="flex items-center gap-3">
-                    {shop.name}
-                    <StatusPill tone={tenantStatusTone(shop.status)}>
-                        {tt(`status${cap(shop.status)}` as "statusActive")}
-                    </StatusPill>
-                </span>
-            }
-            description={
-                <span dir="ltr" className="font-mono text-muted-foreground">
-                    {(shop.domains.find((d) => d.is_primary) ?? shop.domains[0])?.domain ?? shop.slug} · {shop.plan.name}
-                </span>
-            }
-            actions={
-                <>
-                    <Button variant="outline" disabled={update.isPending} onClick={() => update.mutate({ status: nextStatus })}>
-                        {shop.status === "active" ? t("suspend") : t("activate")}
-                    </Button>
-                    <Button disabled={impersonate.isPending} onClick={onImpersonate}>
-                        <UserCheck className="size-4" aria-hidden="true" />
-                        {t("impersonate")}
-                    </Button>
-                </>
-            }
-        />
+        <>
+            <PageHeader
+                title={
+                    <span className="flex flex-wrap items-center gap-2">
+                        {shop.name}
+                        <StatusPill tone={tenantStatusTone(shop.status)}>
+                            {tt(`status${cap(shop.status)}` as "statusActive")}
+                        </StatusPill>
+                        {shop.maintenance_mode ? (
+                            <StatusPill tone="warning">
+                                <span className="inline-flex items-center gap-1">
+                                    <Wrench className="size-3" aria-hidden="true" />
+                                    {tl("maintenancePill")}
+                                </span>
+                            </StatusPill>
+                        ) : null}
+                    </span>
+                }
+                description={
+                    <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+                        <span dir="ltr" className="font-mono">
+                            {primaryDomain ?? shop.slug}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{shop.plan.name}</span>
+                    </span>
+                }
+                actions={
+                    <>
+                        <Button disabled={shop.status !== "active"} onClick={() => onAction({ action: "impersonate", shop })}>
+                            <UserCheck className="size-4" aria-hidden="true" />
+                            {t("impersonate")}
+                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                render={
+                                    <Button variant="outline" size="icon" aria-label={t("actions")}>
+                                        <MoreHorizontal className="size-4" aria-hidden="true" />
+                                    </Button>
+                                }
+                            />
+                            <DropdownMenuContent>
+                                <DropdownMenuItem
+                                    variant={statusAction === "suspend" ? "danger" : "default"}
+                                    onClick={() => onAction({ action: statusAction, shop })}
+                                >
+                                    <Power className="size-4" aria-hidden="true" />
+                                    {tl(`menu_${statusAction}`)}
+                                    <DropdownMenuShortcut>S</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    disabled={shop.status !== "active"}
+                                    onClick={() => onAction({ action: "maintenance", shop })}
+                                >
+                                    <Wrench className="size-4" aria-hidden="true" />
+                                    {tl("menu_maintenance")}
+                                </DropdownMenuItem>
+                                {shop.status !== "archived" ? (
+                                    <DropdownMenuItem variant="danger" onClick={() => onAction({ action: "archive", shop })}>
+                                        <Archive className="size-4" aria-hidden="true" />
+                                        {tl("menu_archive")}
+                                    </DropdownMenuItem>
+                                ) : null}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    onClick={() => {
+                                        setOpenCount((n) => n + 1);
+                                        setEditOpen(true);
+                                    }}
+                                >
+                                    <Pencil className="size-4" aria-hidden="true" />
+                                    {t("editShop")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() => invite.mutate(undefined, { onSuccess: (r) => toastInvite(r.sent) })}
+                                >
+                                    <Mail className="size-4" aria-hidden="true" />
+                                    {t("sendInvite")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() => {
+                                        setOpenCount((n) => n + 1);
+                                        setResetOpen(true);
+                                    }}
+                                >
+                                    <KeyRound className="size-4" aria-hidden="true" />
+                                    {t("resetCredentials")}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {shopUrl ? (
+                                    <DropdownMenuItem onClick={() => void copyText(shopUrl, th("copied"), th("copyFailed"))}>
+                                        <Copy className="size-4" aria-hidden="true" />
+                                        {t("copyUrl")}
+                                    </DropdownMenuItem>
+                                ) : null}
+                                {shopUrl ? (
+                                    <DropdownMenuItem onClick={() => window.open(shopUrl, "_blank", "noopener")}>
+                                        <ExternalLink className="size-4" aria-hidden="true" />
+                                        {t("openStorefront")}
+                                    </DropdownMenuItem>
+                                ) : null}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </>
+                }
+            />
+            <EditShopSheet key={`edit-${openCount}`} shop={shop} open={editOpen} onOpenChange={setEditOpen} />
+            <ResetCredentialsDialog key={`reset-${openCount}`} shop={shop} open={resetOpen} onOpenChange={setResetOpen} />
+        </>
     );
+
+    function toastInvite(sent: boolean) {
+        toast.add({ title: sent ? t("inviteSent") : t("inviteQueuedNoMail"), data: { tone: sent ? "success" : "warning" } });
+    }
 }
 
-function MetricsTab({ id, currencyCode }: { id: string; currencyCode: string }) {
+function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
+    const currencyCode = shop.currency_code;
     const t = useTranslations("Metrics");
     const tc = useTranslations("Common");
     const locale = useLocale();
@@ -221,13 +370,23 @@ function MetricsTab({ id, currencyCode }: { id: string; currencyCode: string }) 
                 </CardContent>
             </Card>
 
-            <section>
-                <div className="mb-2">
-                    <h3 className="font-medium text-sm">{t("opsPanel")}</h3>
-                    <p className="text-muted-foreground text-xs">{t("opsPanelHint")}</p>
+            <PlanUsageCard shop={shop} />
+
+            <details className="mission-panel group p-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm">
+                    <span>
+                        <span className="font-medium">{t("opsPanel")}</span>
+                        <span className="ms-2 text-muted-foreground text-xs">{t("opsPanelHint")}</span>
+                    </span>
+                    <ChevronDown
+                        className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+                        aria-hidden="true"
+                    />
+                </summary>
+                <div className="mt-3">
+                    <GrafanaEmbed tenantId={Number(id)} />
                 </div>
-                <GrafanaEmbed tenantId={Number(id)} />
-            </section>
+            </details>
         </div>
     );
 }
@@ -240,11 +399,14 @@ function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
     const [domain, setDomain] = useState("");
     const [cname, setCname] = useState<string | null>(null);
 
-    async function onAttach(e: FormEvent) {
+    function onAttach(e: FormEvent) {
         e.preventDefault();
-        const res = (await attach.mutateAsync(domain)) as { data: { cname_target?: string } };
-        setCname(res.data.cname_target ?? null);
-        setDomain("");
+        attach.mutate(domain, {
+            onSuccess: (res) => {
+                setCname(res.cname_target ?? null);
+                setDomain("");
+            },
+        });
     }
 
     return (
@@ -321,73 +483,6 @@ function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                     </Table>
                 </div>
             )}
-        </div>
-    );
-}
-
-function PlanTab({ shop }: { shop: TenantDetail }) {
-    const t = useTranslations("PlanLimits");
-    const locale = useLocale();
-    const reduce = useReducedMotion();
-    const limits = shop.plan.limits as Record<string, number>;
-    const rows: { label: string; used: number; limitKey: string; fmt: (n: number) => string }[] = [
-        { label: t("products"), used: shop.usage.products, limitKey: "max_products", fmt: (n) => formatNumber(n, locale) },
-        {
-            label: t("orders"),
-            used: shop.usage.orders_total,
-            limitKey: "max_orders_per_month",
-            fmt: (n) => formatNumber(n, locale),
-        },
-        {
-            label: t("customers"),
-            used: shop.usage.customers_total,
-            limitKey: "max_customers",
-            fmt: (n) => formatNumber(n, locale),
-        },
-        {
-            label: t("storage"),
-            used: shop.usage.storage_bytes,
-            limitKey: "max_storage_bytes",
-            fmt: (n) => formatBytes(n, locale),
-        },
-    ];
-
-    return (
-        <div className="flex max-w-2xl flex-col gap-4">
-            <div className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground">{t("tier")}</span>
-                <span className="font-medium">{shop.plan.name}</span>
-                <StatusPill tone="info">{shop.plan.db_tier}</StatusPill>
-            </div>
-            <div className="flex flex-col gap-3">
-                {rows.map((row) => {
-                    const limit = limits?.[row.limitKey];
-                    const pct =
-                        typeof limit === "number" && limit > 0 ? Math.min(100, Math.round((row.used / limit) * 100)) : null;
-                    const danger = pct !== null && pct >= 90;
-                    return (
-                        <div key={row.label} className="mission-panel p-3">
-                            <div className="flex items-center justify-between text-sm">
-                                <span>{row.label}</span>
-                                <span className="text-muted-foreground tabular-nums">
-                                    {row.fmt(row.used)} / {typeof limit === "number" ? row.fmt(limit) : t("unlimited")}
-                                </span>
-                            </div>
-                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                                <motion.div
-                                    className={cn(
-                                        "h-full rounded-full bg-gradient-to-r",
-                                        danger ? "from-danger to-danger/70" : "from-primary to-primary/60",
-                                    )}
-                                    initial={reduce ? false : { width: 0 }}
-                                    animate={{ width: `${pct ?? 2}%` }}
-                                    transition={reduce ? { duration: 0 } : { duration: 0.5, ease: "easeOut" }}
-                                />
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
         </div>
     );
 }

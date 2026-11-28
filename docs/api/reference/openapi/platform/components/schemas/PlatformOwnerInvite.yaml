@@ -1,0 +1,8 @@
+title: PlatformOwnerInvite
+description: Result of issuing an owner invite. `sent` is false when outbound mail is disabled;
+    the single-use token (7-day TTL) exists either way.
+type: object
+properties:
+    sent: { type: boolean }
+    expires_at: { type: string, format: date-time }
+required: [sent, expires_at]

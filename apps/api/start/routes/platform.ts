@@ -16,6 +16,8 @@ const MetricsController = () => import("#controllers/platform/metrics_controller
 const DomainsController = () => import("#controllers/platform/domains_controller");
 const PlansController = () => import("#controllers/platform/plans_controller");
 const ImpersonationController = () => import("#controllers/platform/impersonation_controller");
+const LifecycleController = () => import("#controllers/platform/lifecycle_controller");
+const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
 
 router
     .group(() => {
@@ -31,6 +33,23 @@ router
                 router.patch("/tenants/:id", [TenantsController, "update"]).as("platform.tenants.update");
                 router.post("/tenants/:id/impersonate", [ImpersonationController, "start"]).as("platform.tenants.impersonate");
                 router.get("/tenants/:id/metrics", [MetricsController, "show"]).as("platform.tenants.metrics");
+                router.post("/tenants/:id/suspend", [LifecycleController, "suspend"]).as("platform.tenants.suspend");
+                router.post("/tenants/:id/restore", [LifecycleController, "restore"]).as("platform.tenants.restore");
+                router.post("/tenants/:id/archive", [LifecycleController, "archive"]).as("platform.tenants.archive");
+                router.post("/tenants/:id/unarchive", [LifecycleController, "unarchive"]).as("platform.tenants.unarchive");
+                router.post("/tenants/:id/maintenance", [LifecycleController, "maintenance"]).as("platform.tenants.maintenance");
+                router
+                    .get("/tenants/:id/lifecycle-events", [LifecycleController, "events"])
+                    .as("platform.tenants.lifecycle_events");
+                router
+                    .get("/tenants/:id/impersonations", [LifecycleController, "impersonations"])
+                    .as("platform.tenants.impersonations");
+                router
+                    .post("/tenants/:id/owner/invite", [OwnerCredentialsController, "invite"])
+                    .as("platform.tenants.owner.invite");
+                router
+                    .post("/tenants/:id/owner/reset-credentials", [OwnerCredentialsController, "resetCredentials"])
+                    .as("platform.tenants.owner.reset_credentials");
 
                 router.post("/tenants/:id/domains", [DomainsController, "store"]).as("platform.tenants.domains.store");
                 router
@@ -43,6 +62,9 @@ router
                 router.get("/plans", [PlansController, "index"]).as("platform.plans.index");
                 router.post("/plans", [PlansController, "store"]).as("platform.plans.store");
                 router.patch("/plans/:id", [PlansController, "update"]).as("platform.plans.update");
+                router.delete("/plans/:id", [PlansController, "destroy"]).as("platform.plans.destroy");
+                router.post("/plans/:id/archive", [PlansController, "archive"]).as("platform.plans.archive");
+                router.post("/plans/:id/unarchive", [PlansController, "unarchive"]).as("platform.plans.unarchive");
             })
             .use(middleware.platformAuth());
     })

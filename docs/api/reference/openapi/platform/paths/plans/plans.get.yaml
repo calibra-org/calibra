@@ -1,8 +1,15 @@
 operationId: platformPlansIndex
 summary: List plan tiers
+description: Plans ordered by `sort_order, id`, each with shop counts. Archived plans are excluded
+    unless `include_archived=1`.
 tags: [Platform Plans]
 security:
     - PlatformAuth: []
+parameters:
+    - name: include_archived
+      in: query
+      required: false
+      schema: { type: boolean }
 responses:
     "200":
         description: All plan tiers.

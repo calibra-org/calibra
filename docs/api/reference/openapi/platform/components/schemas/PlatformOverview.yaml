@@ -22,4 +22,7 @@ properties:
     orders_30d: { type: integer }
     customers_total: { type: integer }
     storage_bytes: { type: integer, format: int64 }
-required: [shops, revenue_30d, orders_30d, customers_total, storage_bytes]
+    revenue_series:
+        type: array
+        items: { $ref: "./PlatformRevenueSeries.yaml" }
+required: [shops, revenue_30d, orders_30d, customers_total, storage_bytes, revenue_series]

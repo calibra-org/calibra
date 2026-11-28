@@ -3,15 +3,9 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import User from "#models/user";
-import env from "#start/env";
-
-/**
- * Per-tenant admin URL template. `{slug}` is replaced with the tenant slug. Defaults to the
- * production per-tenant admin host; dev/spin sets `ADMIN_URL_TEMPLATE` to the local admin host
- * (`http://{slug}.admin.localhost:<port>`) so "log in to the customer panel" opens the right origin
- * instead of `calibra.app`.
- */
-const DEFAULT_ADMIN_URL_TEMPLATE = "https://{slug}.admin.calibra.app";
+import { adminUrlFor } from "#services/platform/admin_url";
+import { PlatformAudit } from "#services/platform/platform_audit";
+import { impersonateValidator } from "#validators/platform/tenant_validator";
 
 /**
  * Platform → shop-staff impersonation ("log in as"). Guarded by the `platform` guard. Mints a
@@ -33,7 +27,7 @@ export default class ImpersonationController {
         }
 
         const targetId = ctx.request.input("target_user_id");
-        const reason = ctx.request.input("reason") ?? null;
+        const { reason } = await ctx.request.validateUsing(impersonateValidator);
 
         const query = User.query({ client: db.connection("postgres_admin") })
             .where("tenant_id", tenantId)
@@ -61,6 +55,14 @@ export default class ImpersonationController {
                 started_at: DateTime.utc().toSQL()!,
             });
 
+        await PlatformAudit.record(ctx, {
+            action: "tenant.impersonate",
+            entityKind: "tenant",
+            entityId: Number(tenantId),
+            tenantId: Number(tenantId),
+            payload: { target_user_id: Number(target.id), reason },
+        });
+
         return {
             data: {
                 token: {
@@ -68,7 +70,7 @@ export default class ImpersonationController {
                     value: token.value!.release(),
                     expires_at: token.expiresAt?.toISOString() ?? null,
                 },
-                admin_url: (env.get("ADMIN_URL_TEMPLATE") ?? DEFAULT_ADMIN_URL_TEMPLATE).replace("{slug}", String(tenant.slug)),
+                admin_url: adminUrlFor(String(tenant.slug)),
             },
         };
     }

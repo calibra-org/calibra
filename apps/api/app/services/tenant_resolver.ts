@@ -18,6 +18,10 @@ export interface ResolvedTenant {
     primaryLocale: string;
     /** Which storefront codebase renders this tenant; `apps/web` serves `"default"` (see RULE C). */
     templateKey: string;
+    /** Maintenance gate (only meaningful while `active`); see `tenant_context_middleware`. */
+    maintenanceMode: boolean;
+    maintenanceMessage: string | null;
+    maintenanceUntil: string | Date | null;
 }
 
 const ADMIN_CONNECTION = "postgres_admin";
@@ -32,6 +36,9 @@ const COLUMNS = {
     currencyCode: "tenants.currency_code",
     primaryLocale: "tenants.primary_locale",
     templateKey: "tenants.template_key",
+    maintenanceMode: "tenants.maintenance_mode",
+    maintenanceMessage: "tenants.maintenance_message",
+    maintenanceUntil: "tenants.maintenance_until",
 };
 
 /**

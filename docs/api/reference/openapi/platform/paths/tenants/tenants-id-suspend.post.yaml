@@ -1,0 +1,39 @@
+operationId: platformTenantsSuspend
+summary: Suspend a shop
+description: active → suspended. Storefront + admin return 503 `reason=suspended` immediately. Clears maintenance mode. 409 `E_INVALID_TRANSITION` (meta from/to) from any other status.
+tags: [Platform Lifecycle]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [reason_code, reason]
+                properties:
+                    reason_code: { type: string, enum: [non_payment, client_request, abuse, migration, technical, other] }
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+responses:
+    "200":
+        description: The shop after the transition.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformTenantDetail.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

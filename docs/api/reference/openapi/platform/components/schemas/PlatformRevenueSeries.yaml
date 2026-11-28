@@ -1,0 +1,14 @@
+title: PlatformRevenueSeries
+description: Fleet GMV for one currency over the trailing 14 Tehran days, zero-filled, oldest first.
+type: object
+properties:
+    currency_code: { type: string, examples: ["IRR"] }
+    points:
+        type: array
+        items:
+            type: object
+            properties:
+                day: { type: string, format: date }
+                amount: { $ref: "../../../common/components/schemas/Money.yaml" }
+            required: [day, amount]
+required: [currency_code, points]

@@ -1,0 +1,6 @@
+title: PlatformDeleted
+description: Acknowledgement for a hard delete.
+type: object
+properties:
+    deleted: { type: boolean, enum: [true] }
+required: [deleted]

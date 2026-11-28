@@ -20,6 +20,9 @@ const COUNTED_SQL = "('processing','completed','refunded')";
 /** Trailing-day count for the fleet-list revenue sparkline. */
 const SPARK_DAYS = 14;
 
+/** Billing/ops calendar zone — "this month" and day buckets on the console are Tehran days. */
+const OPS_TZ = "Asia/Tehran";
+
 export type SeriesUnit = "day" | "week" | "month";
 
 export interface HeadlineKpis {
@@ -38,12 +41,31 @@ export interface RevenueByCurrency {
     amount: number;
 }
 
+export interface RevenueSeries {
+    currencyCode: string;
+    /** One point per Tehran day, oldest → newest, zero-filled to {@link SPARK_DAYS}. */
+    points: Array<{ day: string; amount: number }>;
+}
+
 export interface FleetOverview {
     shops: { total: number; active: number; suspended: number; archived: number };
     /** GMV is reported per currency — the fleet spans currencies, so a single sum would be wrong. */
     revenue30d: RevenueByCurrency[];
     orders30d: number;
     customersTotal: number;
+    storageBytes: number;
+    /** Fleet GMV per currency for the trailing 14 days (server-side, not page-1 of the shop list). */
+    revenueSeries: RevenueSeries[];
+}
+
+export interface TenantUsage {
+    products: number;
+    ordersTotal: number;
+    /** Orders placed since the start of the current Tehran calendar month (matches `max_orders_per_month`). */
+    ordersThisMonth: number;
+    customersTotal: number;
+    /** Non-deleted shop-admin accounts (matches `max_staff`). */
+    staff: number;
     storageBytes: number;
 }
 
@@ -110,7 +132,43 @@ export class FleetMetricsService {
             (await admin().rawQuery(`SELECT COALESCE(SUM(size_bytes), 0)::bigint AS n FROM media`)).rows[0].n,
         );
 
-        return { shops, revenue30d, orders30d, customersTotal, storageBytes };
+        const revenueSeries = await this.revenueSeries();
+
+        return { shops, revenue30d, orders30d, customersTotal, storageBytes, revenueSeries };
+    }
+
+    /**
+     * Fleet GMV per currency per Tehran day over the trailing {@link SPARK_DAYS} days, zero-filled so
+     * each currency has a dense series. One grouped query; currencies with no orders in the window
+     * are omitted entirely.
+     */
+    async revenueSeries(): Promise<RevenueSeries[]> {
+        const today = DateTime.now().setZone(OPS_TZ).startOf("day");
+        const start = today.minus({ days: SPARK_DAYS - 1 });
+        const rows = (
+            await admin().rawQuery(
+                `SELECT currency, (created_at AT TIME ZONE '${OPS_TZ}')::date AS day, COALESCE(SUM(grand_total), 0)::bigint AS amount
+                 FROM orders
+                 WHERE deleted_at IS NULL AND status IN ${COUNTED_SQL} AND created_at >= :from
+                 GROUP BY 1, 2`,
+                { from: start.toUTC().toISO()! },
+            )
+        ).rows as Array<{ currency: string; day: string | Date; amount: string }>;
+
+        const days = Array.from({ length: SPARK_DAYS }, (_, i) => start.plus({ days: i }).toISODate()!);
+        const byCurrency = new Map<string, Map<string, number>>();
+        for (const row of rows) {
+            const day = typeof row.day === "string" ? row.day.slice(0, 10) : DateTime.fromJSDate(row.day).toISODate()!;
+            const bucket = byCurrency.get(row.currency) ?? new Map<string, number>();
+            bucket.set(day, Number(row.amount));
+            byCurrency.set(row.currency, bucket);
+        }
+        return [...byCurrency.entries()]
+            .map(([currencyCode, bucket]) => ({
+                currencyCode,
+                points: days.map((day) => ({ day, amount: bucket.get(day) ?? 0 })),
+            }))
+            .sort((a, b) => sumPoints(b.points) - sumPoints(a.points));
     }
 
     /**
@@ -189,9 +247,7 @@ export class FleetMetricsService {
      * Lifetime usage counters for a single tenant — the numbers shown against the plan limits on
      * the tenant detail screen. Counts exclude soft-deleted rows; storage is the live media sum.
      */
-    async tenantUsageCounters(
-        tenantId: number,
-    ): Promise<{ products: number; ordersTotal: number; customersTotal: number; storageBytes: number }> {
+    async tenantUsageCounters(tenantId: number): Promise<TenantUsage> {
         const count = async (sql: string) => Number((await admin().rawQuery(sql, { id: tenantId })).rows[0].n);
         const products = await count(`SELECT COUNT(*)::bigint AS n FROM products WHERE tenant_id = :id AND deleted_at IS NULL`);
         const ordersTotal = await count(`SELECT COUNT(*)::bigint AS n FROM orders WHERE tenant_id = :id AND deleted_at IS NULL`);
@@ -199,7 +255,19 @@ export class FleetMetricsService {
             `SELECT COUNT(*)::bigint AS n FROM customers WHERE tenant_id = :id AND deleted_at IS NULL`,
         );
         const storageBytes = await count(`SELECT COALESCE(SUM(size_bytes), 0)::bigint AS n FROM media WHERE tenant_id = :id`);
-        return { products, ordersTotal, customersTotal, storageBytes };
+        const monthStart = DateTime.now().setZone(OPS_TZ).startOf("month").toUTC().toISO()!;
+        const ordersThisMonth = Number(
+            (
+                await admin().rawQuery(
+                    `SELECT COUNT(*)::bigint AS n FROM orders WHERE tenant_id = :id AND deleted_at IS NULL AND created_at >= :from`,
+                    { id: tenantId, from: monthStart },
+                )
+            ).rows[0].n,
+        );
+        const staff = await count(
+            `SELECT COUNT(*)::bigint AS n FROM users WHERE tenant_id = :id AND role = 'admin' AND deleted_at IS NULL`,
+        );
+        return { products, ordersTotal, ordersThisMonth, customersTotal, staff, storageBytes };
     }
 
     /**
@@ -313,6 +381,10 @@ export class FleetMetricsService {
             series,
         };
     }
+}
+
+function sumPoints(points: Array<{ amount: number }>): number {
+    return points.reduce((total, point) => total + point.amount, 0);
 }
 
 export default FleetMetricsService;

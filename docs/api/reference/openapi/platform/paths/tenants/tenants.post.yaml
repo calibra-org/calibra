@@ -2,7 +2,8 @@ operationId: platformTenantsStore
 summary: Provision a new shop
 description: Creates a tenant end-to-end via the provisioning service (tenant row + primary
     subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new
-    tenant plus its `<slug>.shops.calibra.app` URL.
+    tenant plus its `<slug>.shops.calibra.app` URL and a one-time owner hand-off (random temporary
+    password, shown once, never stored in plaintext).
 tags: [Platform Tenants]
 security:
     - PlatformAuth: []
@@ -22,6 +23,7 @@ requestBody:
                     template_key: { type: string, examples: ["default"] }
                     owner_email: { type: string, format: email }
                     owner_phone: { type: string, examples: ["+989121234567"] }
+                    send_invite: { type: boolean, description: Email the owner a set-password invite (default true when owner_email is set). }
 responses:
     "201":
         description: Shop provisioned.
@@ -35,10 +37,13 @@ responses:
                             allOf:
                                 - $ref: "../../components/schemas/PlatformTenantDetail.yaml"
                                 - type: object
-                                  required: [shop_url]
+                                  required: [shop_url, owner_credentials]
                                   properties:
                                       shop_url: { type: string, format: uri, examples: ["https://aurora.shops.calibra.app"] }
+                                      owner_credentials: { $ref: "../../components/schemas/PlatformProvisionedOwner.yaml" }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"

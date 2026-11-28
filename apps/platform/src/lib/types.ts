@@ -1,12 +1,23 @@
 import type { PlatformSchemas } from "@calibra/sdk";
 
+type S = PlatformSchemas["schemas"];
+
 /** Friendly aliases for the generated control-plane response shapes (from `platform.v1.yaml`). */
-export type Overview = PlatformSchemas["schemas"]["PlatformOverview"];
-export type TenantListItem = PlatformSchemas["schemas"]["PlatformTenantListItem"];
-export type TenantDetail = PlatformSchemas["schemas"]["PlatformTenantDetail"];
-export type TenantDomain = PlatformSchemas["schemas"]["PlatformTenantDomain"];
-export type Plan = PlatformSchemas["schemas"]["PlatformPlan"];
-export type TenantMetrics = PlatformSchemas["schemas"]["PlatformTenantMetrics"];
+export type Overview = S["PlatformOverview"];
+export type RevenueSeries = S["PlatformRevenueSeries"];
+export type TenantListItem = S["PlatformTenantListItem"];
+export type TenantDetail = S["PlatformTenantDetail"];
+export type TenantDomain = S["PlatformTenantDomain"];
+export type Plan = S["PlatformPlan"];
+export type TenantMetrics = S["PlatformTenantMetrics"];
+export type OwnerCredentials = S["PlatformOwnerCredentials"];
+export type ProvisionedOwner = S["PlatformProvisionedOwner"];
+export type OwnerInvite = S["PlatformOwnerInvite"];
+export type LifecycleEvent = S["PlatformLifecycleEvent"];
+export type ImpersonationEvent = S["PlatformImpersonationEvent"];
+export type TenantListMeta = S["PlatformTenantListMeta"];
+/** The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off. */
+export type ProvisionedTenant = TenantDetail & { shop_url: string; owner_credentials: ProvisionedOwner };
 
 export type TenantStatus = "active" | "suspended" | "archived";
 export type DbTier = "shared" | "dedicated";

@@ -77,7 +77,7 @@ export interface paths {
         put?: never;
         /**
          * Provision a new shop
-         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL.
+         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
          */
         post: operations["platformTenantsStore"];
         delete?: never;
@@ -141,7 +141,7 @@ export interface paths {
         };
         /**
          * Update a shop
-         * @description Update name / plan / lifecycle status (suspend/activate/archive) / template / currency. Changing the plan also updates the tenant's db_tier.
+         * @description Update name / plan / template / currency. Changing the plan also updates the tenant's db_tier. Lifecycle status moved to the reason-carrying `/suspend`, `/restore`, `/archive` and `/unarchive` endpoints — sending `status` returns 422 `E_USE_LIFECYCLE_ENDPOINT`.
          */
         patch: operations["platformTenantsUpdate"];
         trace?: never;
@@ -201,6 +201,222 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a shop
+         * @description active → suspended. Storefront + admin return 503 `reason=suspended` immediately. Clears maintenance mode. 409 `E_INVALID_TRANSITION` (meta from/to) from any other status.
+         */
+        post: operations["platformTenantsSuspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a suspended shop
+         * @description suspended → active.
+         */
+        post: operations["platformTenantsRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a shop
+         * @description active | suspended → archived. Requires `confirm_slug` to equal the shop slug (422 `E_CONFIRM_MISMATCH`). Clears maintenance mode. `void_open_invoices` is reserved for the billing milestone.
+         */
+        post: operations["platformTenantsArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unarchive a shop
+         * @description archived → suspended (a restore is still a separate, deliberate step).
+         */
+        post: operations["platformTenantsUnarchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Toggle maintenance mode
+         * @description Active shops only (409 `E_INVALID_TRANSITION` otherwise). While on, storefront paths return 503 `reason=maintenance` (+ `Retry-After` when `until` is in the future); `/api/v1/admin`, `/api/v1/auth` and `/uploads` keep working. Never auto-cleared.
+         */
+        post: operations["platformTenantsMaintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/lifecycle-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop lifecycle timeline
+         * @description Status + maintenance transitions with reason, reason code and actor.
+         */
+        get: operations["platformTenantsLifecycleEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/impersonations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop impersonation history
+         * @description Every "log in as" grant for the shop (operator, target, reason, IP).
+         */
+        get: operations["platformTenantsImpersonations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/owner/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email the shop owner a set-password invite
+         * @description Issues a single-use invite token (SHA-256 at rest, 7-day TTL, `purpose=invite`) and queues an email linking to the shop admin's `/reset-password?token=…&invite=1`. Older unused invites are revoked. At most 3 invites per shop per hour.
+         */
+        post: operations["platformTenantsOwnerInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/owner/reset-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate the shop owner's password
+         * @description Sets a fresh random password on the owner account, revokes every bearer token and pending reset/invite token for it, and returns the new password exactly once.
+         */
+        post: operations["platformTenantsOwnerResetCredentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -271,7 +487,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List plan tiers */
+        /**
+         * List plan tiers
+         * @description Plans ordered by `sort_order, id`, each with shop counts. Archived plans are excluded unless `include_archived=1`.
+         */
         get: operations["platformPlansIndex"];
         put?: never;
         /** Create a plan tier */
@@ -310,11 +529,58 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * Delete a plan
+         * @description Hard-deletes a plan nothing references. 409 `E_PLAN_IN_USE` (meta `tenant_count`) while any shop uses it; 409 `E_PLAN_IS_DEFAULT` for the default plan.
+         */
+        delete: operations["platformPlansDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a plan tier
+         * @description Any field except `key`. Changing `db_tier` on a plan that shops use returns 409 `E_DB_TIER_CONFIRM_REQUIRED` (meta `tenant_count`) unless `confirm_db_tier_change` is true; existing shops always keep their current tier. Setting an archived plan as default is 422 `E_PLAN_ARCHIVED`.
+         */
+        patch: operations["platformPlansUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/plans/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a plan
+         * @description Hides the plan from pickers; shops already on it keep it. 409 `E_PLAN_IS_DEFAULT` for the default plan.
+         */
+        post: operations["platformPlansArchive"];
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a plan tier */
-        patch: operations["platformPlansUpdate"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/plans/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unarchive a plan
+         * @description Makes an archived plan selectable again.
+         */
+        post: operations["platformPlansUnarchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -425,6 +691,19 @@ export interface components {
          */
         Money: number;
         /**
+         * PlatformRevenueSeries
+         * @description Fleet GMV for one currency over the trailing 14 Tehran days, zero-filled, oldest first.
+         */
+        PlatformRevenueSeries: {
+            /** @example IRR */
+            currency_code: string;
+            points: {
+                /** Format: date */
+                day: string;
+                amount: components["schemas"]["Money"];
+            }[];
+        };
+        /**
          * PlatformOverview
          * @description Fleet rollup for the console home — shop status counts, 30-day GMV (per currency, since the fleet spans currencies), 30-day orders, total customers, and total stored bytes.
          */
@@ -444,6 +723,7 @@ export interface components {
             customers_total: number;
             /** Format: int64 */
             storage_bytes: number;
+            revenue_series: components["schemas"]["PlatformRevenueSeries"][];
         };
         /**
          * PlatformTenantListItem
@@ -456,6 +736,16 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "active" | "suspended" | "archived";
+            /** @description Reason recorded with the latest lifecycle transition. */
+            status_reason: string | null;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            archived_at: string | null;
+            maintenance_mode: boolean;
+            maintenance_message: string | null;
+            /** Format: date-time */
+            maintenance_until: string | null;
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             /** @example IRR */
@@ -502,6 +792,19 @@ export interface components {
             lastPage: number;
         };
         /**
+         * PlatformTenantListMeta
+         * @description Pagination meta for the fleet list plus per-lifecycle-tab counts (honouring `q`).
+         */
+        PlatformTenantListMeta: components["schemas"]["PaginationMeta"] & {
+            tab_counts: {
+                live: number;
+                active: number;
+                suspended: number;
+                archived: number;
+                all: number;
+            };
+        };
+        /**
          * PlatformTenantDomain
          * @description A hostname mapped to a tenant. `subdomain` rows are auto-provisioned (one primary per tenant); `custom` rows are operator-attached and start `tls_status=pending` until the edge issues a certificate (Phase 6). `cname_target` is present on attach/recheck responses — the CNAME the operator must create.
          */
@@ -534,6 +837,16 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "active" | "suspended" | "archived";
+            /** @description Reason recorded with the latest lifecycle transition. */
+            status_reason: string | null;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            archived_at: string | null;
+            maintenance_mode: boolean;
+            maintenance_message: string | null;
+            /** Format: date-time */
+            maintenance_until: string | null;
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             currency_code: string;
@@ -559,10 +872,39 @@ export interface components {
             usage: {
                 products: number;
                 orders_total: number;
+                /** @description Orders since the start of the current Tehran calendar month. */
+                orders_this_month: number;
                 customers_total: number;
+                /** @description Non-deleted shop-admin accounts. */
+                staff: number;
                 /** Format: int64 */
                 storage_bytes: number;
             };
+        };
+        /**
+         * PlatformOwnerCredentials
+         * @description One-time owner login hand-off. `temporary_password` is returned exactly once (at provisioning or after a credentials reset) and is never stored in plaintext or logged.
+         */
+        PlatformOwnerCredentials: {
+            /**
+             * @description Owner email, else phone.
+             * @example owner@aurora.test
+             */
+            login: string;
+            /** @example q3J9xT0bZr8mVw1KcL5a */
+            temporary_password: string;
+            /**
+             * Format: uri
+             * @example https://aurora.admin.calibra.app
+             */
+            admin_url: string;
+        };
+        /**
+         * PlatformProvisionedOwner
+         * @description Owner hand-off returned by provisioning — the one-time credentials plus whether the set-password invite email was queued.
+         */
+        PlatformProvisionedOwner: components["schemas"]["PlatformOwnerCredentials"] & {
+            invite_sent: boolean;
         };
         /**
          * ImpersonationGrant
@@ -608,8 +950,61 @@ export interface components {
             }[];
         };
         /**
+         * PlatformLifecycleEvent
+         * @description One entry of a shop's lifecycle timeline. `actor` null means the system (dunning, backfill) or a removed operator.
+         */
+        PlatformLifecycleEvent: {
+            id: number;
+            /** @enum {string} */
+            kind: "provisioned" | "suspended" | "restored" | "archived" | "unarchived" | "maintenance_on" | "maintenance_off" | "flagged_for_suspension" | "flag_cleared";
+            from_status: string | null;
+            to_status: string | null;
+            /** @description non_payment | client_request | abuse | migration | technical | other */
+            reason_code: string | null;
+            reason: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+            actor: {
+                id: number;
+                name: string;
+            } | null;
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        /**
+         * PlatformImpersonationEvent
+         * @description One "log in as" grant for a shop — operator, target staff account, audited reason and IP.
+         */
+        PlatformImpersonationEvent: {
+            id: number;
+            operator: {
+                id: number;
+                name: string;
+            } | null;
+            target_user: {
+                id: number;
+                email: string | null;
+            } | null;
+            reason: string | null;
+            ip_address: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        /**
+         * PlatformOwnerInvite
+         * @description Result of issuing an owner invite. `sent` is false when outbound mail is disabled; the single-use token (7-day TTL) exists either way.
+         */
+        PlatformOwnerInvite: {
+            sent: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /**
          * PlatformPlan
-         * @description A subscription plan tier. `limits` is a free-form numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, `max_staff`, …); `db_tier` decides dedicated-database eligibility.
+         * @description A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, `max_staff`, plus custom keys); an absent key means unlimited. Archived plans are hidden from pickers and can't be the default.
          */
         PlatformPlan: {
             id: number;
@@ -617,6 +1012,13 @@ export interface components {
             key: string;
             /** @example Starter */
             name: string;
+            description: string | null;
+            monthly_price: components["schemas"]["Money"];
+            yearly_price: components["schemas"]["Money"];
+            /** @example 17 */
+            yearly_discount_pct: number | null;
+            setup_fee: components["schemas"]["Money"];
+            trial_days: number;
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             is_default: boolean;
@@ -629,6 +1031,39 @@ export interface components {
             limits: {
                 [key: string]: number;
             };
+            sort_order: number;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** @description Non-deleted shops on this plan. */
+            tenant_count: number;
+            active_subscription_count: number;
+        };
+        /**
+         * PlatformPlanInput
+         * @description Editable plan fields (all optional on update; `key` is set only on create).
+         */
+        PlatformPlanInput: {
+            name?: string;
+            description?: string | null;
+            monthly_price?: components["schemas"]["Money"];
+            yearly_price?: components["schemas"]["Money"];
+            setup_fee?: components["schemas"]["Money"];
+            trial_days?: number;
+            /** @enum {string} */
+            db_tier?: "shared" | "dedicated";
+            is_default?: boolean;
+            sort_order?: number;
+            limits?: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * PlatformDeleted
+         * @description Acknowledgement for a hard delete.
+         */
+        PlatformDeleted: {
+            /** @enum {boolean} */
+            deleted: true;
         };
     };
     responses: {
@@ -654,8 +1089,8 @@ export interface components {
                 };
             };
         };
-        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
-        NotFound: {
+        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -665,8 +1100,8 @@ export interface components {
                 };
             };
         };
-        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
-        Conflict: {
+        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -769,6 +1204,8 @@ export interface operations {
                 "sort[]"?: components["parameters"]["Sort"];
                 /** @description Free-text search across slug + name. */
                 q?: string;
+                /** @description Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops. */
+                tab?: "live" | "active" | "suspended" | "archived" | "all";
             };
             header?: never;
             path?: never;
@@ -784,7 +1221,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformTenantListItem"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["PlatformTenantListMeta"];
                     };
                 };
             };
@@ -817,6 +1254,8 @@ export interface operations {
                     owner_email?: string;
                     /** @example +989121234567 */
                     owner_phone?: string;
+                    /** @description Email the owner a set-password invite (default true when owner_email is set). */
+                    send_invite?: boolean;
                 };
             };
         };
@@ -834,11 +1273,13 @@ export interface operations {
                              * @example https://aurora.shops.calibra.app
                              */
                             shop_url: string;
+                            owner_credentials: components["schemas"]["PlatformProvisionedOwner"];
                         };
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -882,8 +1323,6 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     plan_key?: string;
-                    /** @enum {string} */
-                    status?: "active" | "suspended" | "archived";
                     template_key?: string;
                     currency_code?: string;
                 };
@@ -916,13 +1355,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": {
                     /** @description Specific shop admin to impersonate; defaults to the tenant's first admin. */
                     target_user_id?: number;
-                    /** @description Optional audit reason recorded on the impersonation event. */
-                    reason?: string | null;
+                    /** @description Required audit reason recorded on the impersonation event. */
+                    reason: string;
                 };
             };
         };
@@ -940,6 +1379,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformTenantMetrics: {
@@ -965,6 +1405,310 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformTenantMetrics"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsSuspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    reason_code: "non_payment" | "client_request" | "abuse" | "migration" | "technical" | "other";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    reason_code: "non_payment" | "client_request" | "abuse" | "migration" | "technical" | "other";
+                    reason: string;
+                    confirm_slug: string;
+                    void_open_invoices?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsUnarchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                    message?: string | null;
+                    /** Format: date-time */
+                    until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsLifecycleEvents: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformLifecycleEvent"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsImpersonations: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformImpersonationEvent"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsOwnerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite issued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOwnerInvite"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsOwnerResetCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Credentials rotated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOwnerCredentials"];
                     };
                 };
             };
@@ -1067,7 +1811,9 @@ export interface operations {
     };
     platformPlansIndex: {
         parameters: {
-            query?: never;
+            query?: {
+                include_archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1097,15 +1843,8 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
+                "application/json": components["schemas"]["PlatformPlanInput"] & {
                     key: string;
-                    name: string;
-                    /** @enum {string} */
-                    db_tier?: "shared" | "dedicated";
-                    is_default?: boolean;
-                    limits?: {
-                        [key: string]: number;
-                    };
                 };
             };
         };
@@ -1126,6 +1865,33 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    platformPlansDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plan deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformDeleted"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     platformPlansUpdate: {
         parameters: {
             query?: never;
@@ -1137,14 +1903,8 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    name?: string;
-                    /** @enum {string} */
-                    db_tier?: "shared" | "dedicated";
-                    is_default?: boolean;
-                    limits?: {
-                        [key: string]: number;
-                    };
+                "application/json": components["schemas"]["PlatformPlanInput"] & {
+                    confirm_db_tier_change?: boolean;
                 };
             };
         };
@@ -1162,7 +1922,61 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformPlansArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformPlansUnarchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

@@ -2,7 +2,6 @@ import vine from "@vinejs/vine";
 
 /** Tenant slug: lowercase alphanumerics joined by single dashes (matches `TenantProvisioningService`). */
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const TENANT_STATUSES = ["active", "suspended", "archived"] as const;
 
 /**
  * Provision a new shop. The control-plane form is a thin wrapper over
@@ -20,16 +19,32 @@ export const createTenantValidator = vine.compile(
         template_key: vine.string().trim().minLength(1).maxLength(48).optional(),
         owner_email: vine.string().trim().email().maxLength(254).optional(),
         owner_phone: vine.string().trim().maxLength(32).optional(),
+        /** Email the owner a set-password invite. Defaults to true when an owner email is present. */
+        send_invite: vine.boolean().optional(),
     }),
 );
 
-/** Update a shop's profile / lifecycle. All optional — the controller writes only surfaced keys. */
+/** Reason-gated owner credential rotation (audited; the reason never includes the secret). */
+export const resetOwnerCredentialsValidator = vine.compile(
+    vine.object({
+        reason: vine.string().trim().minLength(3).maxLength(500),
+    }),
+);
+
+/** Update a shop's profile. All optional — the controller writes only surfaced keys; `status` is rejected upstream. */
 export const updateTenantValidator = vine.compile(
     vine.object({
         name: vine.string().trim().minLength(1).maxLength(120).optional(),
         plan_key: vine.string().trim().minLength(1).maxLength(48).optional(),
-        status: vine.enum(TENANT_STATUSES).optional(),
         template_key: vine.string().trim().minLength(1).maxLength(48).optional(),
         currency_code: vine.string().trim().minLength(3).maxLength(8).optional(),
+    }),
+);
+
+/** Impersonation must say why (audited on `tenant_impersonation_events` + `platform_audit_log`). */
+export const impersonateValidator = vine.compile(
+    vine.object({
+        reason: vine.string().trim().minLength(3).maxLength(300),
+        target_user_id: vine.number().withoutDecimals().optional(),
     }),
 );

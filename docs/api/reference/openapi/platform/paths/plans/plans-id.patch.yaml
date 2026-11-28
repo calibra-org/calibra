@@ -1,5 +1,9 @@
 operationId: platformPlansUpdate
 summary: Update a plan tier
+description: Any field except `key`. Changing `db_tier` on a plan that shops use returns 409
+    `E_DB_TIER_CONFIRM_REQUIRED` (meta `tenant_count`) unless `confirm_db_tier_change` is true;
+    existing shops always keep their current tier. Setting an archived plan as default is 422
+    `E_PLAN_ARCHIVED`.
 tags: [Platform Plans]
 security:
     - PlatformAuth: []
@@ -13,12 +17,11 @@ requestBody:
     content:
         application/json:
             schema:
-                type: object
-                properties:
-                    name: { type: string, minLength: 1, maxLength: 120 }
-                    db_tier: { type: string, enum: [shared, dedicated] }
-                    is_default: { type: boolean }
-                    limits: { type: object, additionalProperties: { type: number } }
+                allOf:
+                    - $ref: "../../components/schemas/PlatformPlanInput.yaml"
+                    - type: object
+                      properties:
+                          confirm_db_tier_change: { type: boolean }
 responses:
     "200":
         description: Plan updated.
@@ -33,5 +36,7 @@ responses:
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"

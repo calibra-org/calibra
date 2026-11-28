@@ -1,0 +1,69 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useActionState, useEffect } from "react";
+
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { resetPasswordAction, type ResetPasswordState } from "#/lib/reset-password-action";
+
+const initialState: ResetPasswordState = { ok: false, error: null };
+
+/**
+ * New-password form for both the forgot-password and the owner-invite links. On success it does a
+ * full browser navigation to the login page so the shop's `Host` (and thus the tenant) is kept.
+ */
+export function ResetPasswordForm({ locale, token }: { locale: string; token: string }) {
+    const t = useTranslations("ResetPassword");
+    const [state, formAction, pending] = useActionState(resetPasswordAction, initialState);
+
+    useEffect(() => {
+        if (state.ok && state.redirectTo) window.location.assign(state.redirectTo);
+    }, [state.ok, state.redirectTo]);
+
+    return (
+        <form action={formAction} className="flex flex-col gap-5">
+            <input type="hidden" name="__locale" value={locale} />
+            <input type="hidden" name="token" value={token} />
+
+            <div className="flex flex-col gap-1.5 text-sm">
+                <Label htmlFor="reset-password">{t("password")}</Label>
+                <Input
+                    id="reset-password"
+                    type="password"
+                    name="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    aria-invalid={state.error !== null}
+                />
+                <span className="text-muted-foreground text-xs">{t("passwordHint")}</span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 text-sm">
+                <Label htmlFor="reset-confirm">{t("confirm")}</Label>
+                <Input
+                    id="reset-confirm"
+                    type="password"
+                    name="confirm"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    aria-invalid={state.error !== null}
+                />
+            </div>
+
+            {state.error !== null && (
+                <p role="alert" className="text-danger text-sm">
+                    {state.error}
+                </p>
+            )}
+            {state.ok && <output className="text-success text-sm">{t("success")}</output>}
+
+            <Button type="submit" className="mt-1" disabled={pending || state.ok}>
+                {pending || state.ok ? "…" : t("submit")}
+            </Button>
+        </form>
+    );
+}

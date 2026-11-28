@@ -1,0 +1,41 @@
+operationId: platformTenantsArchive
+summary: Archive a shop
+description: active | suspended → archived. Requires `confirm_slug` to equal the shop slug (422 `E_CONFIRM_MISMATCH`). Clears maintenance mode. `void_open_invoices` is reserved for the billing milestone.
+tags: [Platform Lifecycle]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [reason_code, reason, confirm_slug]
+                properties:
+                    reason_code: { type: string, enum: [non_payment, client_request, abuse, migration, technical, other] }
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+                    confirm_slug: { type: string }
+                    void_open_invoices: { type: boolean }
+responses:
+    "200":
+        description: The shop after the transition.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformTenantDetail.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

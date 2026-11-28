@@ -1,0 +1,16 @@
+title: PlatformTenantListMeta
+description: Pagination meta for the fleet list plus per-lifecycle-tab counts (honouring `q`).
+allOf:
+    - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+    - type: object
+      properties:
+          tab_counts:
+              type: object
+              properties:
+                  live: { type: integer }
+                  active: { type: integer }
+                  suspended: { type: integer }
+                  archived: { type: integer }
+                  all: { type: integer }
+              required: [live, active, suspended, archived, all]
+      required: [tab_counts]

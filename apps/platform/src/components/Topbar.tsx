@@ -7,8 +7,9 @@ import { useCommandPalette } from "#/components/CommandPalette";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { UserMenu } from "#/components/UserMenu";
-import { ChevronEnd, Command, Search } from "#/icons";
+import { ChevronEnd, Search } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
+import { useModKeyLabel } from "#/lib/platform";
 
 interface Crumb {
     label: string;
@@ -37,6 +38,7 @@ function useCrumbs(): Crumb[] {
 export function Topbar({ name, email }: { name: string; email: string }) {
     const t = useTranslations("Command");
     const palette = useCommandPalette();
+    const modKey = useModKeyLabel();
     const crumbs = useCrumbs();
 
     return (
@@ -69,7 +71,8 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t("placeholder")}</span>
                 <kbd className="ms-auto inline-flex items-center gap-0.5 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                    <Command className="size-2.5" aria-hidden="true" />K
+                    {modKey}
+                    {modKey === "⌘" ? "" : "+"}K
                 </kbd>
             </button>
 

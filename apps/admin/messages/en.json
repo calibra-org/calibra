@@ -4431,5 +4431,21 @@
             "today": "Today",
             "earlier": "Earlier"
         }
+    },
+    "ResetPassword": {
+        "title": "Reset your password",
+        "subtitle": "Choose a new password for your admin account.",
+        "inviteTitle": "Set your shop password",
+        "inviteSubtitle": "Welcome! Choose the password you'll use to sign in to your shop admin.",
+        "password": "New password",
+        "passwordHint": "At least 8 characters, with a letter and a number.",
+        "confirm": "Repeat password",
+        "submit": "Save password",
+        "success": "Password saved. Taking you to sign-in…",
+        "mismatch": "The passwords don't match.",
+        "weakPassword": "Use at least 8 characters with a letter and a number.",
+        "invalidLink": "This link is invalid or has expired. Ask for a new one.",
+        "failed": "Couldn't save the password. Please try again.",
+        "backToLogin": "Back to sign-in"
     }
 }

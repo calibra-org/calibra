@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { KeyboardShortcuts } from "#/components/KeyboardShortcuts";
+import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { DialogContent, DialogRoot } from "#/components/ui/dialog";
 import {
-    Command,
     CornerDownLeft,
     Layers,
     LayoutDashboard,
@@ -17,10 +17,12 @@ import {
     Spinner,
     Store,
     UserCheck,
+    Wrench,
 } from "#/icons";
 import { fuzzyScore } from "#/lib/fuzzy";
 import { useRouter } from "#/lib/i18n/navigation";
-import { openImpersonationTab, useImpersonateTenant, useSetTenantStatus, useTenants } from "#/lib/queries";
+import { useModKeyLabel } from "#/lib/platform";
+import { useTenants } from "#/lib/queries";
 import { cn } from "#/lib/utils";
 
 interface PaletteApi {
@@ -79,8 +81,10 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
 
-    const impersonate = useImpersonateTenant();
-    const setStatus = useSetTenantStatus();
+    const modKey = useModKeyLabel();
+    const tl = useTranslations("Lifecycle");
+    /** Lifecycle + impersonation never fire straight from the palette (C10) — each opens its reason dialog. */
+    const [action, setAction] = useState<ShopActionRequest | null>(null);
     const shopsQuery = useTenants({ page: 1, q: deferredQuery.trim() || undefined });
     const shops = shopsQuery.data?.data ?? [];
 
@@ -106,11 +110,6 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
     function runEntry(entry: CommandEntry) {
         close();
         void entry.run();
-    }
-
-    async function doImpersonate(id: number | string) {
-        const grant = await impersonate.mutateAsync(id);
-        openImpersonationTab(grant);
     }
 
     const quickActions: CommandEntry[] = useMemo(
@@ -153,7 +152,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
         q.length === 0
             ? []
             : shops.slice(0, 4).flatMap<CommandEntry>((shop) => {
-                  const isActive = shop.status === "active";
+                  const statusAction = lifecycleActionFor(shop.status);
                   return [
                       {
                           id: `imp-${shop.id}`,
@@ -161,16 +160,28 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
                           label: `${t("impersonate")} · ${shop.name}`,
                           keywords: "impersonate login as",
                           icon: UserCheck,
-                          run: () => doImpersonate(shop.id),
+                          run: () => setAction({ action: "impersonate", shop }),
                       },
                       {
                           id: `status-${shop.id}`,
                           group: "shopActions",
-                          label: `${isActive ? t("suspend") : t("activate")} · ${shop.name}`,
-                          keywords: "suspend activate status",
+                          label: `${tl(`menu_${statusAction}`)} · ${shop.name}`,
+                          keywords: "suspend restore unarchive status",
                           icon: Power,
-                          run: () => setStatus.mutate({ id: shop.id, status: isActive ? "suspended" : "active" }),
+                          run: () => setAction({ action: statusAction, shop }),
                       },
+                      ...(shop.status === "active"
+                          ? [
+                                {
+                                    id: `maint-${shop.id}`,
+                                    group: "shopActions" as const,
+                                    label: `${tl("menu_maintenance")} · ${shop.name}`,
+                                    keywords: "maintenance",
+                                    icon: Wrench,
+                                    run: () => setAction({ action: "maintenance", shop }),
+                                },
+                            ]
+                          : []),
                   ];
               });
 
@@ -208,93 +219,97 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
     ];
 
     return (
-        <DialogRoot open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                size="lg"
-                hideClose
-                aria-label={t("placeholder")}
-                /**
-                 * Anchor toward the top third while staying horizontally centered. Overriding the
-                 * single `transform` (translateX only) keeps the base Dialog's enter/exit animation
-                 * — the `data-[starting|ending-style]` transforms below add a subtle vertical slide,
-                 * and `left-1/2` + `translateX(-50%)` are physical, so it centers in LTR and RTL alike.
-                 */
-                className={cn(
-                    "top-[12vh] gap-0 overflow-hidden p-0",
-                    "[transform:translateX(-50%)]",
-                    "data-[starting-style]:[transform:translateX(-50%)_translateY(-0.75rem)]",
-                    "data-[ending-style]:[transform:translateX(-50%)_translateY(-0.75rem)]",
-                )}
-            >
-                <div className="flex items-center gap-2.5 border-border border-b px-4">
-                    <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <input
-                        ref={inputRef}
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        onKeyDown={onKeyDown}
-                        placeholder={t("placeholder")}
-                        className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-                        aria-label={t("placeholder")}
-                    />
-                    {shopsQuery.isFetching ? <Spinner className="size-4 shrink-0 text-muted-foreground" /> : null}
-                </div>
-
-                <div ref={listRef} className="custom-scrollbar max-h-[min(56vh,420px)] overflow-y-auto p-2">
-                    {entries.length === 0 ? (
-                        <p className="px-2 py-8 text-center text-muted-foreground text-sm">{t("noResults")}</p>
-                    ) : (
-                        groups.map((group) =>
-                            group.items.length === 0 ? null : (
-                                <div key={group.key} className="mb-1">
-                                    <p className="px-2 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-                                        {group.label}
-                                    </p>
-                                    {group.items.map((entry) => {
-                                        const index = entries.indexOf(entry);
-                                        const isActive = index === active;
-                                        return (
-                                            <button
-                                                key={entry.id}
-                                                type="button"
-                                                data-index={index}
-                                                onMouseMove={() => setActive(index)}
-                                                onClick={() => runEntry(entry)}
-                                                className={cn(
-                                                    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm outline-none",
-                                                    isActive ? "bg-accent text-accent-foreground" : "text-foreground",
-                                                )}
-                                            >
-                                                <entry.icon
-                                                    className="size-4 shrink-0 text-muted-foreground"
-                                                    aria-hidden="true"
-                                                />
-                                                <span className="truncate">{entry.label}</span>
-                                                {entry.hint ? (
-                                                    <span className="ms-auto truncate font-mono text-muted-foreground text-xs">
-                                                        {entry.hint}
-                                                    </span>
-                                                ) : null}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            ),
-                        )
+        <>
+            <DialogRoot open={open} onOpenChange={onOpenChange}>
+                <DialogContent
+                    size="lg"
+                    hideClose
+                    aria-label={t("placeholder")}
+                    /**
+                     * Anchor toward the top third while staying horizontally centered. Overriding the
+                     * single `transform` (translateX only) keeps the base Dialog's enter/exit animation
+                     * — the `data-[starting|ending-style]` transforms below add a subtle vertical slide,
+                     * and `left-1/2` + `translateX(-50%)` are physical, so it centers in LTR and RTL alike.
+                     */
+                    className={cn(
+                        "top-[12vh] gap-0 overflow-hidden p-0",
+                        "[transform:translateX(-50%)]",
+                        "data-[starting-style]:[transform:translateX(-50%)_translateY(-0.75rem)]",
+                        "data-[ending-style]:[transform:translateX(-50%)_translateY(-0.75rem)]",
                     )}
-                </div>
+                >
+                    <div className="flex items-center gap-2.5 border-border border-b px-4">
+                        <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <input
+                            ref={inputRef}
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            onKeyDown={onKeyDown}
+                            placeholder={t("placeholder")}
+                            className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                            aria-label={t("placeholder")}
+                        />
+                        {shopsQuery.isFetching ? <Spinner className="size-4 shrink-0 text-muted-foreground" /> : null}
+                    </div>
 
-                <div className="flex items-center gap-4 border-border border-t px-4 py-2 text-muted-foreground text-xs">
-                    <span className="inline-flex items-center gap-1">
-                        <Command className="size-3" aria-hidden="true" />K
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                        <CornerDownLeft className="size-3" aria-hidden="true" />
-                        {t("hintOpen")}
-                    </span>
-                    <span className="ms-auto truncate">{tt("title")}</span>
-                </div>
-            </DialogContent>
-        </DialogRoot>
+                    <div ref={listRef} className="custom-scrollbar max-h-[min(56vh,420px)] overflow-y-auto p-2">
+                        {entries.length === 0 ? (
+                            <p className="px-2 py-8 text-center text-muted-foreground text-sm">{t("noResults")}</p>
+                        ) : (
+                            groups.map((group) =>
+                                group.items.length === 0 ? null : (
+                                    <div key={group.key} className="mb-1">
+                                        <p className="px-2 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                                            {group.label}
+                                        </p>
+                                        {group.items.map((entry) => {
+                                            const index = entries.indexOf(entry);
+                                            const isActive = index === active;
+                                            return (
+                                                <button
+                                                    key={entry.id}
+                                                    type="button"
+                                                    data-index={index}
+                                                    onMouseMove={() => setActive(index)}
+                                                    onClick={() => runEntry(entry)}
+                                                    className={cn(
+                                                        "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm outline-none",
+                                                        isActive ? "bg-accent text-accent-foreground" : "text-foreground",
+                                                    )}
+                                                >
+                                                    <entry.icon
+                                                        className="size-4 shrink-0 text-muted-foreground"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span className="truncate">{entry.label}</span>
+                                                    {entry.hint ? (
+                                                        <span className="ms-auto truncate font-mono text-muted-foreground text-xs">
+                                                            {entry.hint}
+                                                        </span>
+                                                    ) : null}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                ),
+                            )
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-4 border-border border-t px-4 py-2 text-muted-foreground text-xs">
+                        <span className="inline-flex items-center gap-1 font-mono">
+                            {modKey}
+                            {modKey === "⌘" ? "" : "+"}K
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                            <CornerDownLeft className="size-3" aria-hidden="true" />
+                            {t("hintOpen")}
+                        </span>
+                        <span className="ms-auto truncate">{tt("title")}</span>
+                    </div>
+                </DialogContent>
+            </DialogRoot>
+            <ShopActionDialogs request={action} onClose={() => setAction(null)} />
+        </>
     );
 }

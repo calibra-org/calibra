@@ -1,7 +1,7 @@
 import type Plan from "#models/plan";
 import type Tenant from "#models/tenant";
 import type TenantDomain from "#models/tenant_domain";
-import type { HeadlineKpis } from "#services/platform/fleet_metrics_service";
+import type { HeadlineKpis, TenantUsage } from "#services/platform/fleet_metrics_service";
 
 /**
  * Wire shapes for the control-plane tenant endpoints. Plain functions (no Adonis transformer
@@ -11,12 +11,7 @@ import type { HeadlineKpis } from "#services/platform/fleet_metrics_service";
  */
 
 /** The current-usage counters shown against a plan's limits on the tenant detail screen. */
-export interface TenantUsageCounters {
-    products: number;
-    ordersTotal: number;
-    customersTotal: number;
-    storageBytes: number;
-}
+export type TenantUsageCounters = TenantUsage;
 
 function planSummary(plan: Plan) {
     return { id: Number(plan.id), key: plan.key, name: plan.name };
@@ -35,12 +30,25 @@ export function toTenantDomain(domain: TenantDomain, cnameTarget?: string | null
     };
 }
 
+/** Denormalized lifecycle state shared by the list row and the detail view. */
+function lifecycleOf(tenant: Tenant) {
+    return {
+        status_reason: tenant.statusReason ?? null,
+        suspended_at: tenant.suspendedAt?.toISO() ?? null,
+        archived_at: tenant.archivedAt?.toISO() ?? null,
+        maintenance_mode: tenant.maintenanceMode,
+        maintenance_message: tenant.maintenanceMessage ?? null,
+        maintenance_until: tenant.maintenanceUntil?.toISO() ?? null,
+    };
+}
+
 export function toTenantListItem(tenant: Tenant, primaryDomain: string | null, kpis: HeadlineKpis) {
     return {
         id: Number(tenant.id),
         slug: String(tenant.slug),
         name: tenant.name,
         status: tenant.status,
+        ...lifecycleOf(tenant),
         db_tier: tenant.dbTier,
         currency_code: tenant.currencyCode,
         primary_domain: primaryDomain,
@@ -64,6 +72,7 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
         status: tenant.status,
         db_tier: tenant.dbTier,
         currency_code: tenant.currencyCode,
+        ...lifecycleOf(tenant),
         primary_locale: tenant.primaryLocale,
         template_key: tenant.templateKey,
         created_at: tenant.createdAt.toISO(),
@@ -79,7 +88,9 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
         usage: {
             products: usage.products,
             orders_total: usage.ordersTotal,
+            orders_this_month: usage.ordersThisMonth,
             customers_total: usage.customersTotal,
+            staff: usage.staff,
             storage_bytes: usage.storageBytes,
         },
     };

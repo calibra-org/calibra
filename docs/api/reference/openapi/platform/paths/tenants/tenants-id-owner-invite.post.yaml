@@ -1,0 +1,31 @@
+operationId: platformTenantsOwnerInvite
+summary: Email the shop owner a set-password invite
+description: Issues a single-use invite token (SHA-256 at rest, 7-day TTL, `purpose=invite`) and
+    queues an email linking to the shop admin's `/reset-password?token=…&invite=1`. Older unused
+    invites are revoked. At most 3 invites per shop per hour.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: Invite issued.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformOwnerInvite.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

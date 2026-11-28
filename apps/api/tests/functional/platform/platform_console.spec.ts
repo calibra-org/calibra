@@ -153,17 +153,27 @@ test.group("Platform console", (group) => {
         res.assertStatus(422);
     });
 
-    test("update changes a shop's name and status", async ({ client, assert }) => {
+    test("update changes a shop's name", async ({ client, assert }) => {
+        const pat = await operatorToken(client);
+        const id = await provision(client, pat, uid());
+        const res = await client
+            .patch(`/api/v1/platform/tenants/${id}`)
+            .header("Authorization", `Bearer ${pat}`)
+            .json({ name: "Renamed" });
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.name, "Renamed");
+    });
+
+    test("update rejects a status change (422 E_USE_LIFECYCLE_ENDPOINT)", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const id = await provision(client, pat, uid());
         const res = await client
             .patch(`/api/v1/platform/tenants/${id}`)
             .header("Authorization", `Bearer ${pat}`)
             .json({ name: "Renamed", status: "suspended" });
-        res.assertStatus(200);
-        res.assertAgainstApiSpec();
-        assert.equal(res.body().data.name, "Renamed");
-        assert.equal(res.body().data.status, "suspended");
+        res.assertStatus(422);
+        assert.equal(res.body().errors[0].code, "E_USE_LIFECYCLE_ENDPOINT");
     });
 
     test("metrics returns KPIs + a dense series", async ({ client, assert }) => {
