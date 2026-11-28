@@ -65,6 +65,13 @@ interface ReportSeriesChartProps extends ReportErrorProps {
  * so charts on the same dashboard read as distinct categories at a glance. Empty windows show an
  * explicit message rather than a stranded axis; a failed load shows an error with Retry instead.
  */
+/**
+ * The plot is drawn left-to-right in every locale: under an inherited `direction: rtl` the SVG
+ * `<text>` flips recharts' `text-anchor="end"` to start, pushing the Y-axis ticks into the plot.
+ * Only the SVG is pinned, so the HTML tooltip and legend keep the page direction.
+ */
+const CHART_SVG_LTR = "[&_svg]:[direction:ltr]";
+
 export function ReportSeriesChart({
     title,
     data,
@@ -119,7 +126,7 @@ export function ReportSeriesChart({
                 ) : isError ? (
                     <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />
                 ) : hasData ? (
-                    <ResponsiveContainer width="100%" height={height}>
+                    <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR}>
                         <AreaChart data={data} margin={CHART_MARGIN}>
                             <defs>
                                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -134,6 +141,7 @@ export function ReportSeriesChart({
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={6}
+                                minTickGap={12}
                                 tick={AXIS_TICK}
                             />
                             <YAxis
