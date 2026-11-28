@@ -1,24 +1,14 @@
 import "server-only";
 import { cookies } from "next/headers";
 
-/**
- * Cookie holding the resolved admin theme preference. Set by `ThemeToggle` on the client
- * (`document.cookie`) so server renders pick up the latest selection without a round-trip.
- * Storing the resolved value here (rather than the user's "system" intent) means SSR can write
- * the matching `.dark` class on `<html>` directly — no inline boot script, no React 19 warning,
- * no FOUC.
- */
-export const THEME_COOKIE = "calibra-admin-theme";
-
-export type ResolvedTheme = "light" | "dark";
+import { LEGACY_THEME_COOKIE, parseThemePreference, THEME_PREF_COOKIE, type ThemePreference } from "./theme-preference";
 
 /**
- * Reads the resolved theme from the cookie. Returns `"light"` when the cookie is absent or
- * holds an unrecognised value — a "system" preference resolves to its current value at write
- * time on the client and is persisted as `"light"` / `"dark"` here.
+ * Reads the operator's theme preference from the cookies `ThemeToggle` writes, so the server can
+ * render `<html>` in the right palette (see `theme-preference.ts`). Defaults to `system` when no
+ * cookie is set, which the stylesheet resolves through `prefers-color-scheme`.
  */
-export async function getResolvedTheme(): Promise<ResolvedTheme> {
+export async function getThemePreference(): Promise<ThemePreference> {
     const store = await cookies();
-    const value = store.get(THEME_COOKIE)?.value;
-    return value === "dark" ? "dark" : "light";
+    return parseThemePreference(store.get(THEME_PREF_COOKIE)?.value, store.get(LEGACY_THEME_COOKIE)?.value);
 }

@@ -49,7 +49,7 @@ apps/admin/
 - **Add components via the CLI**: `npx shadcn@latest add <name>` (e.g. `add dialog`, `add sheet`, `add dropdown-menu`). The CLI writes into `src/components/ui/` and resolves `cn` from `#/lib/utils`. The first run may ask about Tailwind v4 — accept the v4 setup.
 - **`cn` is centralised**: `src/lib/utils.ts` re-exports `cn` from `@calibra/shared` so workspace tailwind-merge config stays single-sourced. Never let the CLI redefine `cn` locally.
 - **HSL CSS variables**: `globals.css` uses the canonical shadcn HSL token set (`--background`, `--foreground`, `--card`, `--primary`, …) plus the sidebar group. Don't add OKLCH or oklch-style tokens — shadcn components assume HSL.
-- **Dark mode is opt-in**: toggle `.dark` on `<html>` (no `prefers-color-scheme` auto-detect — admins want to control the chrome explicitly). Wire a theme toggle when needed.
+- **Dark mode**: `ThemeToggle` offers Light / Dark / System (the default). Explicit choices set `.dark` on `<html>`; System renders `data-theme="system"`, which `globals.css` resolves via `prefers-color-scheme` so first paint is right with no boot script. Use `dark:` utilities and `@variant theme-dark` for token blocks — never a bare `.dark` selector, which misses the System branch.
 
 ## App conventions
 

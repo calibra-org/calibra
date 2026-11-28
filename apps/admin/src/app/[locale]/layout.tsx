@@ -9,7 +9,8 @@ import type { ReactNode } from "react";
 
 import { TooltipProvider } from "#/components/ui/tooltip";
 import { routing } from "#/lib/i18n/routing";
-import { getResolvedTheme } from "#/lib/theme";
+import { getThemePreference } from "#/lib/theme";
+import { htmlThemeAttributes } from "#/lib/theme-preference";
 import { cn } from "#/lib/utils";
 import "#/styles/globals.css";
 
@@ -56,14 +57,15 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     if (!hasLocale(routing.locales, locale)) notFound();
     setRequestLocale(locale);
 
-    const theme = await getResolvedTheme();
+    const theme = htmlThemeAttributes(await getThemePreference());
 
     return (
         <html
             lang={locale}
             dir={directionFor(locale)}
-            className={cn(inter.variable, vazirmatn.variable, theme === "dark" && "dark")}
-            style={{ colorScheme: theme }}
+            className={cn(inter.variable, vazirmatn.variable, theme.dark && "dark")}
+            data-theme={theme.dataTheme}
+            style={{ colorScheme: theme.colorScheme }}
             suppressHydrationWarning
         >
             <body className="min-h-dvh bg-background text-foreground antialiased">
