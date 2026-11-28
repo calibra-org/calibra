@@ -653,13 +653,12 @@ export function DataTable<TData extends RowData>({
     }, [columns, sizingState]);
 
     /**
-     * Long pages render windowed. Off while a Quick Edit or a row override is on screen: those
-     * rows host forms and undo strips whose height changes as the operator works, and a windowed
-     * list would have to re-measure under their feet — a page with one open is short work anyway.
+     * Long pages render windowed — including while a Quick Edit or a row override is open: every
+     * windowed row is measured with a `ResizeObserver`, so a form or undo strip that grows as the
+     * operator works re-measures in place, and the open row is kept mounted when scrolled away.
      */
-    const hasRowOverride = renderRowOverride !== undefined && visibleRows.some((row) => renderRowOverride(row) !== undefined);
-    const hasExpandedRow = renderSubComponent !== undefined && visibleRows.some((row) => expandedIds[row.id] === true);
-    const virtualize = visibleRows.length > VIRTUALIZE_MIN_ROWS && !hasRowOverride && !hasExpandedRow;
+    const virtualize = visibleRows.length > VIRTUALIZE_MIN_ROWS;
+    const expandedIndex = renderSubComponent === undefined ? -1 : visibleRows.findIndex((row) => expandedIds[row.id] === true);
     /**
      * Rows render through a memo boundary (see {@link DataTableBodyRow}); `onRowOpen` is read
      * through a ref so a page passing an inline handler doesn't re-render every row.
@@ -978,6 +977,7 @@ export function DataTable<TData extends RowData>({
                                                 estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
                                                 scrollMargin={headerHeight}
                                                 keepIndex={lastFocusedIndex}
+                                                expandedIndex={expandedIndex}
                                                 onVirtualizer={onVirtualizer}
                                             />
                                         ) : (
@@ -1426,6 +1426,8 @@ interface VirtualRowListProps<TData extends RowData> extends RowListProps<TData>
     scrollMargin: number;
     /** The focused row stays mounted even when scrolled out of the window, so `j` / `k` never lose it. */
     keepIndex: RefObject<number>;
+    /** The open Quick Edit row (or -1) stays mounted too, so its form never unmounts mid-edit. */
+    expandedIndex: number;
     /** Receives the virtualizer so keyboard navigation can scroll an unmounted row into the window. */
     onVirtualizer: (virtualizer: Virtualizer<HTMLDivElement, Element> | null) => void;
 }
@@ -1433,7 +1435,8 @@ interface VirtualRowListProps<TData extends RowData> extends RowListProps<TData>
 /**
  * Windowed body for long pages: only the rows near the viewport (plus overscan) are in the DOM,
  * with spacer rows standing in for the rest so the scrollbar and sticky columns behave as if every
- * row were there. Rows are measured as they mount, so mixed row heights scroll without jumps.
+ * row were there. Rows are measured as they mount (and re-measured by a `ResizeObserver` when an
+ * open Quick Edit or undo strip changes height), so mixed row heights scroll without jumps.
  * Each rendered row carries `aria-rowindex` and the table `aria-rowcount`, so assistive tech still
  * reports "row 57 of 100".
  *
@@ -1446,6 +1449,7 @@ function VirtualRowList<TData extends RowData>({
     estimateRowHeight,
     scrollMargin,
     keepIndex,
+    expandedIndex,
     onVirtualizer,
     selectedIds,
     expandedIds,
@@ -1465,7 +1469,8 @@ function VirtualRowList<TData extends RowData>({
          * event; the overscan covers the frame it takes.
          */
         useFlushSync: false,
-        rangeExtractor: (range) => keepInRange(defaultRangeExtractor(range), keepIndex.current, range.count),
+        rangeExtractor: (range) =>
+            keepInRange(keepInRange(defaultRangeExtractor(range), keepIndex.current, range.count), expandedIndex, range.count),
     });
     useEffect(() => {
         onVirtualizer(virtualizer);
