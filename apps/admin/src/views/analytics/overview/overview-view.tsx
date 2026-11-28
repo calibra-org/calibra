@@ -112,19 +112,27 @@ export function OverviewView() {
                     title={t("leaderboards.topProducts")}
                     isLoading={topProducts.isPending}
                     {...reportQueryError(topProducts)}
-                    rows={(topProducts.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
+                    rows={byUnits(topProducts.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
                     valueLabel={t("leaderboards.units")}
                 />
                 <Leaderboard
                     title={t("leaderboards.topCategories")}
                     isLoading={topCategories.isPending}
                     {...reportQueryError(topCategories)}
-                    rows={(topCategories.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
+                    rows={byUnits(topCategories.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
                     valueLabel={t("leaderboards.units")}
                 />
             </div>
         </div>
     );
+}
+
+/**
+ * The API ranks leaderboards by revenue, but the card shows unit counts only — re-rank by the
+ * displayed metric so the list reads as sorted.
+ */
+function byUnits<T extends { units: number }>(rows: readonly T[]): T[] {
+    return rows.toSorted((a, b) => b.units - a.units);
 }
 
 /** Placeholder rows while a leaderboard loads — matches the default `limit` of 5. */
