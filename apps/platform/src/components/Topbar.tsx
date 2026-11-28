@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 
 import { useCommandPalette } from "#/components/command/command-provider";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
-import { SidebarNav } from "#/components/Sidebar";
+import { SidebarBrand, SidebarNav } from "#/components/Sidebar";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { IconButton } from "#/components/ui/button";
 import { Sheet } from "#/components/ui/sheet";
@@ -57,15 +57,15 @@ function useCrumbs(): Crumb[] {
  */
 function MobileNav() {
     const t = useTranslations("Command");
-    const site = useTranslations("Site");
     const [open, setOpen] = useState(false);
     return (
         <>
             <IconButton variant="outline" onClick={() => setOpen(true)} aria-label={t("openNav")} className="md:hidden">
                 <Menu className="size-4" aria-hidden="true" />
             </IconButton>
-            <Sheet open={open} onOpenChange={setOpen} side="start" size="sm" title={site("name")}>
-                <SidebarNav pillId="nav-active-drawer" onNavigate={() => setOpen(false)} />
+            <Sheet open={open} onOpenChange={setOpen} side="start" size="sm" title={<SidebarBrand />}>
+                {/** No inline padding of its own: the active pill lines up with the brand block above it. */}
+                <SidebarNav pillId="nav-active-drawer" className="px-0" onNavigate={() => setOpen(false)} />
             </Sheet>
         </>
     );
