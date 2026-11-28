@@ -532,7 +532,7 @@ interface CouponCardProps {
 const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps) {
     const t = useTranslations("Coupons");
     return (
-        <Link href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-1">
+        <Link prefetch={false} href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
                 <span className="font-medium font-mono">{coupon.code}</span>
                 <span className="text-muted-foreground text-xs">

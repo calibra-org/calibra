@@ -99,7 +99,11 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
             id: "code",
             header: sortableHeader("code", t("table.code")),
             cell: ({ row }) => (
-                <Link href={`/coupons/${row.original.id}` as never} className="font-medium font-mono hover:underline">
+                <Link
+                    prefetch={false}
+                    href={`/coupons/${row.original.id}` as never}
+                    className="font-medium font-mono hover:underline"
+                >
                     {row.original.code}
                 </Link>
             ),
@@ -210,7 +214,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                         <DropdownMenuContent align="end" className="w-56">
                             <DropdownMenuItem
                                 render={(props) => (
-                                    <Link {...props} href={`/coupons/${row.original.id}` as never}>
+                                    <Link prefetch={false} {...props} href={`/coupons/${row.original.id}` as never}>
                                         <Pencil className="size-3.5" aria-hidden="true" />
                                         {t("rowActions.edit")}
                                     </Link>

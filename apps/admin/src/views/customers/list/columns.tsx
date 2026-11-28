@@ -97,6 +97,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                         <div className="flex min-w-0 flex-col">
                             {/** `dir="auto"` + `text-align: match-parent` keep a Latin name or email truncating at its end, not its start. */}
                             <Link
+                                prefetch={false}
                                 href={`/customers/${c.id}` as never}
                                 dir="auto"
                                 title={`${c.firstName} ${c.lastName}`.trim()}
@@ -259,14 +260,14 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                             <DropdownMenuContent align="end" className="w-56">
                                 <DropdownMenuItem
                                     render={(props) => (
-                                        <Link {...props} href={`/customers/${c.id}` as never}>
+                                        <Link prefetch={false} {...props} href={`/customers/${c.id}` as never}>
                                             {t("rowActions.viewProfile")}
                                         </Link>
                                     )}
                                 />
                                 <DropdownMenuItem
                                     render={(props) => (
-                                        <Link {...props} href={`/orders?customer_id=${c.id}` as never}>
+                                        <Link prefetch={false} {...props} href={`/orders?customer_id=${c.id}` as never}>
                                             {t("rowActions.viewOrders")}
                                         </Link>
                                     )}

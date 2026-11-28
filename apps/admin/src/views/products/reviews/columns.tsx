@@ -155,6 +155,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 const label = name.length > 0 ? name : `#${r.productId}`;
                 return (
                     <Link
+                        prefetch={false}
                         href={`/products/${r.productId}` as never}
                         dir="auto"
                         title={label}
