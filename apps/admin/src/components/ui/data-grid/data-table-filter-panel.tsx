@@ -121,6 +121,22 @@ export function DataTableFilterPanel({
         [toggleKeys, onFacetValuesChange, onToggleChange, onClearAll],
     );
 
+    /**
+     * When any rail row carries an icon, every row reserves the same fixed slot so the labels
+     * share one start edge instead of a ragged column.
+     */
+    const railHasIcons = toggles.some((toggle) => toggle.icon !== undefined);
+    /**
+     * Size the panel to its tallest column (rail rows vs. the longest option list, ~2.25rem per
+     * row) instead of a fixed 24rem, so a filter set with three facets doesn't open mostly blank.
+     */
+    const panelRows = Math.max(
+        facets.length + toggles.length,
+        ...facets.map((facet) => facet.options.length + (facet.options.length > 8 ? 1.5 : 0)),
+        1,
+    );
+    const panelHeight = `min(${Math.min(24, panelRows * 2.25 + 1)}rem, 60dvh)`;
+
     return (
         <Filters.Root value={value} onValueChange={onValueChange}>
             <Filters.Menu>
@@ -130,10 +146,11 @@ export function DataTableFilterPanel({
                     <Filters.Count label={labels.appliedCount} />
                 </Filters.MenuTrigger>
                 <Filters.MenuPanel label={labels.panel}>
-                    <div className="flex h-[min(24rem,60dvh)] min-h-0">
+                    <div className="flex min-h-0" style={{ height: panelHeight }}>
                         <Filters.Rail label={labels.categories}>
                             {facets.map((facet) => (
                                 <Filters.RailItem key={facet.paramKey} facet={facet.paramKey}>
+                                    {railHasIcons ? <Filters.RailItem.Icon className="size-3.5" /> : null}
                                     <Filters.RailItem.Label>{facet.label}</Filters.RailItem.Label>
                                     <Filters.RailItem.Count label={labels.selectedCount} />
                                     <Filters.RailItem.Chevron />
@@ -141,7 +158,7 @@ export function DataTableFilterPanel({
                             ))}
                             {toggles.map((toggle) => (
                                 <Filters.RailItem key={toggle.paramKey} facet={toggle.paramKey}>
-                                    <Filters.RailItem.Icon>{toggle.icon}</Filters.RailItem.Icon>
+                                    {railHasIcons ? <Filters.RailItem.Icon className="size-3.5">{toggle.icon}</Filters.RailItem.Icon> : null}
                                     <Filters.RailItem.Label>{toggle.label}</Filters.RailItem.Label>
                                     <Filters.RailItem.Count label={labels.selectedCount} />
                                     <Filters.RailItem.Chevron />
