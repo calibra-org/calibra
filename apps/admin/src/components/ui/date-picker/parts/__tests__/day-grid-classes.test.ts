@@ -4,6 +4,7 @@ import {
     DAY_GRID_CLASS_NAMES,
     DAY_GRID_DIMENSIONS,
     DAY_GRID_MODIFIER_CLASS_NAMES,
+    DAY_GRID_PREVIEW_CLASS_NAMES,
     TWO_MONTH_MIN_WIDTH_PX,
 } from "../day-grid-classes";
 
@@ -19,6 +20,19 @@ const SELECTED_STATES = ["selected", "range_start", "range_end", "range_middle"]
 function classList(s: string): string[] {
     return s.split(/\s+/).filter((c) => c.length > 0);
 }
+
+/** Strips the `data-[…]:` variant so the preview classes can be checked like plain modifier strings. */
+function unvariant(s: string): string {
+    return classList(s)
+        .map((c) => c.replace(/^data-\[[^\]]+\]:/, ""))
+        .join(" ");
+}
+
+const PREVIEW = {
+    previewStart: unvariant(DAY_GRID_PREVIEW_CLASS_NAMES.start),
+    previewEnd: unvariant(DAY_GRID_PREVIEW_CLASS_NAMES.end),
+    previewMiddle: unvariant(DAY_GRID_PREVIEW_CLASS_NAMES.middle),
+};
 
 describe("DAY_GRID_DIMENSIONS — derived layout constants", () => {
     it("matches the day cell's Tailwind size (h-9 w-9 → 36 px)", () => {
@@ -147,28 +161,37 @@ describe("DAY_GRID_MODIFIER_CLASS_NAMES — overlay modifiers", () => {
     });
 
     it("preview is split into start/middle/end so the pill caps render at the chronological boundaries, not as flat row-spanning rectangles", () => {
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.previewStart).toMatch(/\brounded-s-full\b/);
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.previewEnd).toMatch(/\brounded-e-full\b/);
-        const middleClasses = classList(DAY_GRID_MODIFIER_CLASS_NAMES.previewMiddle);
+        expect(PREVIEW.previewStart).toMatch(/\brounded-s-full\b/);
+        expect(PREVIEW.previewEnd).toMatch(/\brounded-e-full\b/);
+        const middleClasses = classList(PREVIEW.previewMiddle);
         expect(middleClasses.filter((c) => c.startsWith("rounded-"))).toEqual([]);
     });
 
     it("every preview slot paints a translucent band, never solid `bg-primary` — keeps preview visually distinct from committed", () => {
         for (const slot of ["previewStart", "previewEnd", "previewMiddle"] as const) {
-            expect(DAY_GRID_MODIFIER_CLASS_NAMES[slot]).toMatch(/\bbg-primary\/\d+/);
-            expect(DAY_GRID_MODIFIER_CLASS_NAMES[slot]).not.toMatch(/\bbg-primary\b(?!\/)/);
+            expect(PREVIEW[slot]).toMatch(/\bbg-primary\/\d+/);
+            expect(PREVIEW[slot]).not.toMatch(/\bbg-primary\b(?!\/)/);
         }
     });
 
     it("preview cells use `text-primary-foreground` so day numbers read at WCAG-AA on the translucent primary band", () => {
         for (const slot of ["previewStart", "previewEnd", "previewMiddle"] as const) {
-            expect(DAY_GRID_MODIFIER_CLASS_NAMES[slot]).toMatch(/\btext-primary-foreground\b/);
+            expect(PREVIEW[slot]).toMatch(/\btext-primary-foreground\b/);
+        }
+    });
+
+    it("every preview class is gated on its own data attribute, so a cell without the attribute paints nothing", () => {
+        const attrs = { start: "preview-start", end: "preview-end", middle: "preview-middle" } as const;
+        for (const slot of ["start", "end", "middle"] as const) {
+            for (const c of classList(DAY_GRID_PREVIEW_CLASS_NAMES[slot])) {
+                expect(c.startsWith(`data-[${attrs[slot]}]:`)).toBe(true);
+            }
         }
     });
 
     it("previewStart does NOT round the end side, and vice versa — caps go on the outer edge only", () => {
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.previewStart).not.toMatch(/\brounded-e-/);
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.previewEnd).not.toMatch(/\brounded-s-/);
+        expect(PREVIEW.previewStart).not.toMatch(/\brounded-e-/);
+        expect(PREVIEW.previewEnd).not.toMatch(/\brounded-s-/);
     });
 });
 
@@ -191,8 +214,8 @@ describe("modifier composition — overlap invariants", () => {
          * previewEnd). The anchor class uses `!bg-primary` and `!rounded-full` so the solid
          * circle wins over the translucent half-cap on the same cell. */
         expect(DAY_GRID_MODIFIER_CLASS_NAMES.anchor).toMatch(/!bg-primary\b/);
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.previewStart).toMatch(/\bbg-primary\/\d+/);
-        expect(DAY_GRID_MODIFIER_CLASS_NAMES.previewEnd).toMatch(/\bbg-primary\/\d+/);
+        expect(PREVIEW.previewStart).toMatch(/\bbg-primary\/\d+/);
+        expect(PREVIEW.previewEnd).toMatch(/\bbg-primary\/\d+/);
     });
 
     it("disabled never paints a coloured bg and forces `!bg-transparent` so co-fired range modifiers can't leak the band onto it", () => {

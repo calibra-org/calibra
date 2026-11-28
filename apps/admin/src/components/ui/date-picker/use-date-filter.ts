@@ -71,14 +71,12 @@ export interface UseDateFilterReturn {
     /** True when the staged selection can be committed via Apply (input is dirty, OR a range is staged in within-mode). */
     canApply: boolean;
     parseError: "empty" | "invalid" | "ambiguous" | null;
-    hoveredDay: Date | null;
 
     setOperator: (op: Operator) => void;
     setGranularity: (g: Granularity) => void;
     setInputValue: (s: string) => void;
 
     handleDayClick: (date: Date) => void;
-    handleDayHover: (date: Date | null) => void;
     handleMonthClick: (year: number, monthZero: number) => void;
     handleQuarterClick: (year: number, quarter: 1 | 2 | 3 | 4) => void;
     handleHalfYearClick: (year: number, half: 1 | 2) => void;
@@ -94,8 +92,8 @@ export interface UseDateFilterReturn {
 
 /**
  * Headless state machine for the date filter dialog. Owns every piece of mutable state (operator,
- * granularity, staged selection, input string, hover preview); the dialog + parts read from it and
- * call back into the mutators.
+ * granularity, staged selection, input string); the dialog + parts read from it and call back into
+ * the mutators. The day grid's hover preview is painted by the grid itself, outside React state.
  *
  * The hook stages selections internally and only writes to `onChange` from {@link commit} or
  * direct grid clicks. Cancel reverts; clear writes `null`.
@@ -143,7 +141,6 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
     );
     const [isInputDirty, setIsInputDirty] = useState(false);
     const [parseError, setParseError] = useState<"empty" | "invalid" | "ambiguous" | null>(null);
-    const [hoveredDay, setHoveredDay] = useState<Date | null>(null);
     const [ariaLiveAnnouncement, setAriaLiveAnnouncement] = useState<string>("");
 
     const inputDebounceRef = useRef<number | null>(null);
@@ -303,8 +300,6 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         [calendar, commitFromSelection, operator, selection],
     );
 
-    const handleDayHover = useCallback((date: Date | null) => setHoveredDay(date), []);
-
     const handleMonthClick = useCallback(
         (year: number, monthZero: number) => {
             commitFromSelection({
@@ -396,12 +391,10 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         isInputDirty,
         canApply,
         parseError,
-        hoveredDay,
         setOperator,
         setGranularity,
         setInputValue,
         handleDayClick,
-        handleDayHover,
         handleMonthClick,
         handleQuarterClick,
         handleHalfYearClick,

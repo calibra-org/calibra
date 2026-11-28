@@ -87,9 +87,7 @@ function ActiveGrid({ state, numberOfMonths }: { state: UseDateFilterReturn; num
                     locale={state.locale}
                     operator={state.operator}
                     selection={state.selection}
-                    hoveredDay={state.hoveredDay}
                     onDayClick={state.handleDayClick}
-                    onDayHover={state.handleDayHover}
                     numberOfMonths={numberOfMonths}
                 />
             </div>

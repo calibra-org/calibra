@@ -2,13 +2,14 @@
 
 import { toPersianDigits } from "@calibra/shared/digits";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { type ChevronProps, DayPicker, type DayPickerProps, type Formatters } from "react-day-picker";
 
 import { getDateLib, valueStringToDate } from "../date-lib";
 import type { Calendar, Operator } from "../types";
 
-import { DAY_GRID_CLASS_NAMES, DAY_GRID_MODIFIER_CLASS_NAMES } from "./day-grid-classes";
+import { DAY_GRID_CLASS_NAMES, DAY_GRID_MODIFIER_CLASS_NAMES, DAY_GRID_PREVIEW_CLASS_NAMES } from "./day-grid-classes";
+import { createFrameScheduler, paintPreview } from "./day-preview";
 
 /**
  * NOTE: We deliberately do NOT import `react-day-picker/style.css`. Its default styles paint
@@ -38,6 +39,25 @@ function PickerChevron({ orientation }: ChevronProps) {
     );
 }
 
+/**
+ * RDP slot + class configs, hoisted so every render hands RDP the same references. Fresh objects
+ * per render invalidated RDP's own memoised class/component lookups and re-rendered every cell.
+ */
+const DAY_PICKER_COMPONENTS = { Chevron: PickerChevron };
+const DAY_PICKER_CLASS_NAMES = {
+    ...DAY_GRID_CLASS_NAMES,
+    day: [
+        DAY_GRID_CLASS_NAMES.day,
+        DAY_GRID_PREVIEW_CLASS_NAMES.start,
+        DAY_GRID_PREVIEW_CLASS_NAMES.middle,
+        DAY_GRID_PREVIEW_CLASS_NAMES.end,
+    ].join(" "),
+};
+const DAY_PICKER_MODIFIER_CLASS_NAMES = { ...DAY_GRID_MODIFIER_CLASS_NAMES };
+
+/** RDP's `data-day` key format: the active calendar's date with zero-padded ASCII digits. */
+const DAY_KEY_FORMAT = "yyyy-MM-dd";
+
 interface DayGridProps {
     calendar: Calendar;
     locale: "fa" | "en";
@@ -51,9 +71,7 @@ interface DayGridProps {
         | { kind: "none" }
         | { kind: "period"; granularity: import("../types").Granularity; value: string }
         | { kind: "range"; start: string; end: string };
-    hoveredDay: Date | null;
     onDayClick: (date: Date) => void;
-    onDayHover: (date: Date | null) => void;
     /** Two-up on ≥ 640 px viewports; the consumer passes the resolved count. */
     numberOfMonths: number;
 }
@@ -63,14 +81,12 @@ interface DayGridProps {
  * same component renders Gregorian (Sunday-first) or Jalali (Saturday-first, Persian names)
  * depending on which lib instance we hand it.
  */
-export function DayGrid({
+export const DayGrid = memo(function DayGrid({
     calendar,
     locale,
     operator,
     selection,
-    hoveredDay,
     onDayClick,
-    onDayHover,
     numberOfMonths,
 }: DayGridProps) {
     const dateLib = getDateLib(calendar);
@@ -130,45 +146,48 @@ export function DayGrid({
         return valueStringToDate(selection.value, "day", dateLib) ?? undefined;
     }, [dateLib, operator, selection]);
 
-    const previewRange = useMemo(() => {
-        if (operator !== "within") return undefined;
-        if (selection.kind !== "period" || selection.granularity !== "day") return undefined;
-        const anchor = valueStringToDate(selection.value, "day", dateLib);
-        if (anchor === null || hoveredDay === null) return undefined;
-        return anchor <= hoveredDay ? { from: anchor, to: hoveredDay } : { from: hoveredDay, to: anchor };
-    }, [dateLib, hoveredDay, operator, selection]);
+    const modifiers = useMemo(() => ({ anchor: anchorDate ?? [] }), [anchorDate]);
 
     /**
-     * Split the preview range into three matchers so the cells at each end can paint a
-     * `rounded-s-full` / `rounded-e-full` cap (the pill ends), while everything between
-     * stays square and joins into one continuous strip. Same geometry as the committed
-     * range — RDP already handles cross-row breaks for us by only matching cells
-     * chronologically in the range.
+     * Hover preview (anchor → hovered day) is painted onto the cells as data attributes rather
+     * than held in React state: a state update per mouse move re-rendered the picker and made
+     * RDP re-evaluate every cell's modifiers through the Jalali date lib, which dropped the hover
+     * sweep to ~10 fps. Pointer events only record the hovered day and schedule one paint per
+     * frame; the anchor changing repaints synchronously so the band never lags a click. Class
+     * orchestration (including the preview's `data-[…]:` variants) lives in
+     * `day-grid-classes.ts` with paired unit tests.
      */
-    const previewStartDate = previewRange?.from;
-    const previewEndDate = previewRange?.to;
-    const previewMiddleRange = useMemo(() => {
-        if (previewRange === undefined) return undefined;
-        if (previewRange.from.getTime() === previewRange.to.getTime()) return undefined;
-        return { from: dateLib.addDays(previewRange.from, 1), to: dateLib.addDays(previewRange.to, -1) };
-    }, [dateLib, previewRange]);
+    const gridRef = useRef<HTMLDivElement>(null);
+    const hoveredKeyRef = useRef<string | null>(null);
+    const anchorKey = anchorDate === undefined ? null : dateLib.format(anchorDate, DAY_KEY_FORMAT);
+    const anchorKeyRef = useRef(anchorKey);
+    const schedulerRef = useRef<ReturnType<typeof createFrameScheduler> | null>(null);
 
-    const modifiers = useMemo(
-        () => ({
-            previewStart: previewStartDate ?? [],
-            previewEnd: previewEndDate ?? [],
-            previewMiddle: previewMiddleRange ?? [],
-            anchor: anchorDate ?? [],
-        }),
-        [anchorDate, previewEndDate, previewMiddleRange, previewStartDate],
+    const paint = useCallback(() => {
+        if (gridRef.current !== null) paintPreview(gridRef.current, anchorKeyRef.current, hoveredKeyRef.current);
+    }, []);
+
+    const handleDayMouseEnter = useCallback(
+        (date: Date) => {
+            hoveredKeyRef.current = dateLib.format(date, DAY_KEY_FORMAT);
+            schedulerRef.current ??= createFrameScheduler();
+            schedulerRef.current.schedule(paint);
+        },
+        [dateLib, paint],
     );
 
-    /**
-     * Class orchestration lives in `day-grid-classes.ts` with paired unit tests so the
-     * modifier-overlap invariants (today + selected, previewRange + anchor, etc.) are encoded
-     * once and don't drift the next time someone tweaks the visual.
-     */
-    const modifiersClassNames = useMemo(() => ({ ...DAY_GRID_MODIFIER_CLASS_NAMES }), []);
+    const handleDayMouseLeave = useCallback(() => {
+        hoveredKeyRef.current = null;
+        schedulerRef.current ??= createFrameScheduler();
+        schedulerRef.current.schedule(paint);
+    }, [paint]);
+
+    useLayoutEffect(() => {
+        anchorKeyRef.current = anchorKey;
+        paint();
+    }, [anchorKey, paint]);
+
+    useEffect(() => () => schedulerRef.current?.cancel(), []);
 
     /**
      * The DayPicker discriminated-union types refuse to narrow when `mode` is computed at render
@@ -181,33 +200,35 @@ export function DayGrid({
         : { mode: "single", selected }) as unknown as DayPickerProps;
 
     return (
-        <DayPicker
-            /**
-             * Keying RDP on the mode forces a full remount when the operator flips between
-             * single and range — without this, RDP's internal modifier cache still paints
-             * `range_*` cells from the previous range even after `selected` becomes a single
-             * Date in single-mode.
-             */
-            key={operator === "within" ? "range" : "single"}
-            {...dayPickerProps}
-            onDayClick={onDayClick}
-            onDayMouseEnter={(d) => onDayHover(d)}
-            onDayMouseLeave={() => onDayHover(null)}
-            numberOfMonths={numberOfMonths}
-            dateLib={dateLib}
-            dir={locale === "fa" ? "rtl" : "ltr"}
-            modifiers={modifiers}
-            modifiersClassNames={modifiersClassNames}
-            /**
-             * Hiding outside days keeps the range band from leaking into the visually-greyed
-             * leading / trailing cells of the next/previous month. With them on, a wide range
-             * paints muted text on a primary band — which fails WCAG contrast in dark theme
-             * and reads as "this entire month is in the range" when it isn't.
-             */
-            showOutsideDays={false}
-            formatters={formatters}
-            components={{ Chevron: PickerChevron }}
-            classNames={{ ...DAY_GRID_CLASS_NAMES }}
-        />
+        <div ref={gridRef} className="contents">
+            <DayPicker
+                /**
+                 * Keying RDP on the mode forces a full remount when the operator flips between
+                 * single and range — without this, RDP's internal modifier cache still paints
+                 * `range_*` cells from the previous range even after `selected` becomes a single
+                 * Date in single-mode.
+                 */
+                key={operator === "within" ? "range" : "single"}
+                {...dayPickerProps}
+                onDayClick={onDayClick}
+                onDayMouseEnter={handleDayMouseEnter}
+                onDayMouseLeave={handleDayMouseLeave}
+                numberOfMonths={numberOfMonths}
+                dateLib={dateLib}
+                dir={locale === "fa" ? "rtl" : "ltr"}
+                modifiers={modifiers}
+                modifiersClassNames={DAY_PICKER_MODIFIER_CLASS_NAMES}
+                /**
+                 * Hiding outside days keeps the range band from leaking into the visually-greyed
+                 * leading / trailing cells of the next/previous month. With them on, a wide range
+                 * paints muted text on a primary band — which fails WCAG contrast in dark theme
+                 * and reads as "this entire month is in the range" when it isn't.
+                 */
+                showOutsideDays={false}
+                formatters={formatters}
+                components={DAY_PICKER_COMPONENTS}
+                classNames={DAY_PICKER_CLASS_NAMES}
+            />
+        </div>
     );
-}
+});
