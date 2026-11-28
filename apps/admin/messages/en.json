@@ -3479,7 +3479,15 @@
             "cancel": "Cancel",
             "apply": "Apply",
             "confirmDeleteTitle": "Move customers to trash?",
-            "confirmDeleteBody": "{count} customer(s) will be moved. You can restore them later from the Trashed tab."
+            "confirmDeleteBody": "{count} customer(s) will be moved. You can restore them later from the Trashed tab.",
+            "partial": "{done} done, {failed} failed",
+            "activated": "{count, plural, one {# customer activated} other {# customers activated}}",
+            "suspended": "{count, plural, one {# customer suspended} other {# customers suspended}}",
+            "statusFailed": "Couldn't change the status of the selected customers",
+            "tagsDone": "{count, plural, one {Tags updated on # customer} other {Tags updated on # customers}}",
+            "tagsFailed": "Couldn't update tags on the selected customers",
+            "deleted": "{count, plural, one {# customer moved to trash} other {# customers moved to trash}}",
+            "deleteFailed": "Couldn't move the selected customers to trash"
         },
         "new": {
             "title": "New customer",
@@ -3634,7 +3642,12 @@
             "resetFailed": "Couldn't send the password reset email",
             "impersonateFailed": "Couldn't sign in as this customer",
             "converted": "Account created for this customer",
-            "convertFailed": "Couldn't convert this customer to an account"
+            "convertFailed": "Couldn't convert this customer to an account",
+            "deleted": "Customer moved to trash",
+            "deleteFailed": "Couldn't move the customer to trash",
+            "deleteBody": "You can restore it later from the Trashed tab.",
+            "restored": "Customer restored",
+            "restoreFailed": "Couldn't restore the customer"
         }
     },
     "Tax": {
