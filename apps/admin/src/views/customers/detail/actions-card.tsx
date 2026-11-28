@@ -3,11 +3,14 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { useState } from "react";
 
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { toast } from "#/components/ui/toast";
+import { runWithToast } from "#/lib/mutation-toast";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
 import {
     useConvertCustomerToAccount,
     useImpersonateCustomer,
@@ -48,6 +51,7 @@ function resolveStorefrontOrigin(): string | null {
 
 export function ActionsCard({ customer, t }: ActionsCardProps) {
     const [convertOpen, setConvertOpen] = useState(false);
+    const [forceSuspendOpen, setForceSuspendOpen] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const status = useUpdateCustomerStatus(customer.id);
@@ -55,21 +59,32 @@ export function ActionsCard({ customer, t }: ActionsCardProps) {
     const impersonate = useImpersonateCustomer(customer.id);
     const convert = useConvertCustomerToAccount(customer.id);
 
+    const suspendCopy = { success: t("feedback.suspended"), error: t("feedback.suspendFailed") };
+
+    /** A 409 means the customer has active orders: ask before forcing instead of failing silently. */
     const onSuspend = async () => {
         try {
-            await status.mutateAsync({ status: "suspended" });
-        } catch (err) {
-            const s = (err as { status?: number }).status;
-            if (s === 409 && confirm(t("rowActions.suspendActiveOrdersConfirm"))) {
-                await status.mutateAsync({ status: "suspended", force: true });
-            }
+            await runWithToast(() => status.mutateAsync({ status: "suspended" }), suspendCopy, { passthroughStatuses: [409] });
+        } catch (error) {
+            if (proxyErrorStatus(error) === 409) setForceSuspendOpen(true);
         }
     };
 
-    const onActivate = () => status.mutate({ status: "active" });
-    const onReset = () => reset.mutate();
+    const onForceSuspend = () =>
+        runWithToast(() => status.mutateAsync({ status: "suspended", force: true }), suspendCopy, { rethrow: true });
+
+    const onActivate = () =>
+        runWithToast(() => status.mutateAsync({ status: "active" }), {
+            success: t("feedback.activated"),
+            error: t("feedback.activateFailed"),
+        });
+
+    const onReset = () =>
+        runWithToast(() => reset.mutateAsync(), { success: t("feedback.resetSent"), error: t("feedback.resetFailed") });
+
     const onImpersonate = async () => {
-        const res = await impersonate.mutateAsync();
+        const res = await runWithToast(() => impersonate.mutateAsync(), { error: t("feedback.impersonateFailed") });
+        if (res === undefined) return;
         const storefront = resolveStorefrontOrigin();
         if (storefront === null) {
             try {
@@ -87,8 +102,18 @@ export function ActionsCard({ customer, t }: ActionsCardProps) {
         const params = new URLSearchParams({ [res.data.token_query_param]: res.data.token });
         window.open(`${storefront}/?${params.toString()}`, "_blank", "noopener,noreferrer");
     };
+
+    /** The dialog stays open with the typed values on failure so the operator can fix and retry. */
     const onSubmitConvert = async () => {
-        await convert.mutateAsync({ email, password: password.length > 0 ? password : undefined });
+        try {
+            await runWithToast(
+                () => convert.mutateAsync({ email, password: password.length > 0 ? password : undefined }),
+                { success: t("feedback.converted"), error: t("feedback.convertFailed") },
+                { rethrow: true },
+            );
+        } catch {
+            return;
+        }
         setConvertOpen(false);
         setEmail("");
         setPassword("");
@@ -158,6 +183,16 @@ export function ActionsCard({ customer, t }: ActionsCardProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={forceSuspendOpen}
+                onOpenChange={setForceSuspendOpen}
+                title={t("rowActions.suspendActiveOrdersConfirm")}
+                confirmLabel={t("feedback.suspendAnyway")}
+                cancelLabel={t("cancel")}
+                tone="warning"
+                onConfirm={onForceSuspend}
+            />
         </>
     );
 }

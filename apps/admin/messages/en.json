@@ -3623,6 +3623,18 @@
                 "downloadsUsed": "Used",
                 "limit": "Limit"
             }
+        },
+        "feedback": {
+            "suspended": "Customer suspended",
+            "suspendFailed": "Couldn't suspend the customer",
+            "suspendAnyway": "Suspend anyway",
+            "activated": "Customer activated",
+            "activateFailed": "Couldn't activate the customer",
+            "resetSent": "Password reset email sent",
+            "resetFailed": "Couldn't send the password reset email",
+            "impersonateFailed": "Couldn't sign in as this customer",
+            "converted": "Account created for this customer",
+            "convertFailed": "Couldn't convert this customer to an account"
         }
     },
     "Tax": {
