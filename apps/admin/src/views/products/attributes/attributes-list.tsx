@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Pencil, Search, Settings2, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useState } from "react";
 
@@ -10,12 +9,14 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
+import { ChevronDown, ChevronRight, Pencil, Search, Settings2, Trash2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAttributeTerms } from "#/lib/queries/attributes";
 import type { AdminAttribute } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { SortHeader } from "../_shared/sort-header";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 
 import type { AttributeSortKey } from "./attributes-view";
@@ -273,33 +274,6 @@ function Toolbar({ search, onSearchChange }: ToolbarProps) {
                 )}
             </div>
         </div>
-    );
-}
-
-interface SortHeaderProps {
-    label: string;
-    active: boolean;
-    direction: "asc" | "desc";
-    onClick: () => void;
-    className?: string;
-}
-
-function SortHeader({ label, active, direction, onClick, className }: SortHeaderProps) {
-    const Icon = active ? (direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-    return (
-        <th className={cn("px-3 py-2 text-start font-medium", className)}>
-            <button
-                type="button"
-                onClick={onClick}
-                className={cn(
-                    "inline-flex items-center gap-1 hover:text-foreground",
-                    active ? "text-foreground" : "text-muted-foreground",
-                )}
-            >
-                <span>{label}</span>
-                <Icon className="size-3" aria-hidden="true" />
-            </button>
-        </th>
     );
 }
 

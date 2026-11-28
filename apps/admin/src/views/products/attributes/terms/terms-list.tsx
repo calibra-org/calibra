@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Search, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -9,10 +8,12 @@ import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
+import { Pencil, Search, Trash2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminAttributeTerm } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { SortHeader } from "../../_shared/sort-header";
 import { SlugChip } from "../../_taxonomy-shared/slug-chip";
 
 import type { TermSortKey } from "./attribute-terms-view";
@@ -211,33 +212,6 @@ export function TermsList({
 
             <FooterCount visible={visibleRows.length} total={rows.length} locale={locale} t={t} />
         </div>
-    );
-}
-
-interface SortHeaderProps {
-    label: string;
-    active: boolean;
-    direction: "asc" | "desc";
-    onClick: () => void;
-    className?: string;
-}
-
-function SortHeader({ label, active, direction, onClick, className }: SortHeaderProps) {
-    const Icon = active ? (direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-    return (
-        <th className={cn("px-3 py-2 text-start font-medium", className)}>
-            <button
-                type="button"
-                onClick={onClick}
-                className={cn(
-                    "inline-flex items-center gap-1 hover:text-foreground",
-                    active ? "text-foreground" : "text-muted-foreground",
-                )}
-            >
-                <span>{label}</span>
-                <Icon className="size-3" aria-hidden="true" />
-            </button>
-        </th>
     );
 }
 
