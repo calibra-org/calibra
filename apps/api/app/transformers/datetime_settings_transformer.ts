@@ -13,7 +13,7 @@ export interface FormatPreset {
 /** Date-format presets offered in the Date & Time tab (mirrors the WP date-structure choices). */
 export const DATE_PRESETS: readonly FormatPreset[] = [
     { pattern: "d MMMM yyyy", label_key: "dMonthY" },
-    { pattern: "MMMM d، yyyy", label_key: "monthDY" },
+    { pattern: "MMMM d, yyyy", label_key: "monthDY" },
     { pattern: "yyyy/MM/dd", label_key: "ymdSlash" },
     { pattern: "yyyy-MM-dd", label_key: "ymdDash" },
     { pattern: "dd/MM/yyyy", label_key: "dmy" },
