@@ -3,14 +3,13 @@
 import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     type ColumnDef,
     DataTable,
@@ -24,6 +23,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
+import { Keyboard, Plus } from "#/icons";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
@@ -401,9 +401,14 @@ export function OrdersList() {
                             onDismiss={trackedExport.dismiss}
                         />
                     )}
-                    <Button variant="ghost" size="sm" onClick={() => setHelpOpen(true)}>
-                        {t("keyboardShortcuts")}
-                    </Button>
+                    <IconButton
+                        variant="outline"
+                        className="max-md:hidden"
+                        aria-label={t("keyboardShortcuts")}
+                        onClick={() => setHelpOpen(true)}
+                    >
+                        <Keyboard className="size-4" aria-hidden="true" />
+                    </IconButton>
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (

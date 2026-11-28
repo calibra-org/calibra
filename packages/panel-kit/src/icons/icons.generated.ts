@@ -96,6 +96,7 @@ export {
     Inbox,
     Info,
     Italic,
+    Keyboard,
     KeyRound,
     Languages,
     Layers,
