@@ -483,14 +483,6 @@ export interface AdminCouponCounts {
 
 export type CouponTabKey = "any" | "active" | "disabled" | "expired" | "scheduled" | "used" | "trashed";
 
-export interface AdminShippingZone {
-    id: number;
-    name: LocalizedString;
-    isFallback: boolean;
-    countries: string[];
-    methodCount: number;
-}
-
 export type PaymentGatewayCode = "zarinpal" | "idpay" | "nextpay" | "payir" | "zibal" | "cod" | "bank_transfer";
 
 export type PaymentGatewayImplementationStatus = "stub" | "live";

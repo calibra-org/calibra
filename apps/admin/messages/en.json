@@ -3656,10 +3656,35 @@
                 "name": "Name",
                 "countries": "Countries",
                 "methodCount": "Methods",
-                "isFallback": "Fallback"
+                "isFallback": "Fallback",
+                "locations": "Regions"
             },
             "fallback": "Fallback zone",
-            "noCountries": "All other locations"
+            "noCountries": "All other locations",
+            "add": "Add zone",
+            "addTitle": "New shipping zone",
+            "editTitle": "Edit shipping zone",
+            "manageMethods": "Manage shipping methods",
+            "noLocations": "No regions — this zone matches no address",
+            "more": "+{count} more",
+            "empty": "No shipping zones yet.",
+            "nameRequired": "Zone name is required.",
+            "fallbackHelp": "Addresses no other zone matches use this zone. Turning it on demotes the current fallback.",
+            "fallbackLocked": "To change this, make another zone the fallback.",
+            "locationsHelp": "The most specific match wins: postcode, then province, then country.",
+            "locationType": "Region type",
+            "locationTypes": {
+                "country": "Country",
+                "state": "Province",
+                "postcode": "Postcode"
+            },
+            "postcodeInvalid": "Invalid postcode.",
+            "saved": "Shipping zone saved.",
+            "saveError": "Couldn't save the shipping zone.",
+            "deleted": "Shipping zone deleted.",
+            "deleteError": "Couldn't delete the shipping zone.",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteBody": "Its regions and methods are removed too, and its addresses fall through to the fallback zone."
         },
         "methods": {
             "title": "Shipping methods",
@@ -3686,6 +3711,31 @@
             "deleteError": "Couldn't delete the shipping method.",
             "deleteTitle": "Delete “{name}”?",
             "deleteBody": "A method still offered in a zone can't be deleted. Placed orders are unaffected."
+        },
+        "zoneMethods": {
+            "title": "Shipping methods in “{zone}”",
+            "subtitle": "Enabled methods appear at checkout in this order, at these prices.",
+            "empty": "This zone offers no shipping methods yet.",
+            "addLabel": "Add a method to this zone",
+            "addPlaceholder": "Choose a shipping method",
+            "allAdded": "Every method is already added",
+            "add": "Add",
+            "moveUp": "Move up",
+            "moveDown": "Move down",
+            "untaxed": "Untaxed",
+            "noCost": "Free",
+            "freeOver": "Free for orders over {amount}",
+            "confirmRemove": "Remove from zone",
+            "titleOverride": "Checkout title",
+            "cost": "Shipping cost",
+            "costHelp": "Flat amount per order.",
+            "minAmount": "Minimum order amount",
+            "minAmountHelp": "Free shipping is offered from this amount up.",
+            "minAmountStep": "The amount must be a multiple of {step}.",
+            "taxable": "Taxable",
+            "taxableHelp": "Tax rates marked “applies to shipping” are charged on this cost.",
+            "saved": "Zone method saved.",
+            "saveError": "Couldn't save the change."
         }
     },
     "Payments": {
