@@ -37,3 +37,48 @@ export function formatDate(iso: string | null | undefined, locale: string): stri
     const d = new Date(iso);
     return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { dateStyle: "medium" }).format(d);
 }
+
+/** Minor units per major unit for the currencies the console displays (mirrors `currencies.minor_per_major`). */
+const MINOR_PER_MAJOR: Record<string, number> = { IRR: 1, IRT: 10 };
+
+/** Group digits with the locale separator: `1,500,000` (en) / `۱٬۵۰۰٬۰۰۰` (fa). */
+export function formatGrouped(n: number, locale: string): string {
+    const grouped = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
+    return locale === "fa" ? localizeDigits(grouped, locale).replace(/,/g, "٬") : grouped;
+}
+
+/**
+ * Exact money for billing surfaces: stored Rial minor units → the display currency (toman by
+ * default), grouped, Persian digits under `fa`, with a currency word. Fleet GMV keeps the compact
+ * {@link formatMoney}; anything an operator reconciles uses this.
+ */
+export function formatMoneyExact(minorRial: number, locale: string, display: "IRT" | "IRR" = "IRT"): string {
+    const major = Math.round(minorRial / (MINOR_PER_MAJOR[display] ?? 1));
+    const suffix = locale === "fa" ? (display === "IRT" ? "تومان" : "ریال") : display === "IRT" ? "Toman" : "IRR";
+    return `${formatGrouped(major, locale)} ${suffix}`;
+}
+
+/** Toman (what operators type) → stored Rial minor units. */
+export function tomanToRial(toman: number): number {
+    return Math.round(toman * MINOR_PER_MAJOR.IRT);
+}
+
+/** Stored Rial minor units → toman. */
+export function rialToToman(rial: number): number {
+    return rial / MINOR_PER_MAJOR.IRT;
+}
+
+/** "3 days ago" / "in 3 days" (Persian digits under `fa`). */
+export function formatRelativeDays(iso: string | null | undefined, locale: string, now: Date = new Date()): string {
+    if (!iso) return "—";
+    const days = Math.round((new Date(iso).getTime() - now.getTime()) / 86_400_000);
+    return new Intl.RelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" }).format(days, "day");
+}
+
+/** Date + time (Jalali under `fa`). */
+export function formatDateTime(iso: string | null | undefined, locale: string): string {
+    if (!iso) return "—";
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(
+        new Date(iso),
+    );
+}
