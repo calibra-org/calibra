@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { DateInput } from "#/components/DateInput";
 import { Money } from "#/components/Money";
 import { MoneyInput } from "#/components/MoneyInput";
 import { type PillTone, StatusPill } from "#/components/StatusPill";
@@ -514,7 +515,6 @@ function ExtendTrialDialog({
 }) {
     const t = useTranslations("Subscriptions");
     const tc = useTranslations("Common");
-    const locale = useLocale();
     const action = useSubscriptionAction(tenantId);
     const today = billingTodayIso();
     const min = addCalendarDays(today, 1);
@@ -553,19 +553,15 @@ function ExtendTrialDialog({
         >
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="trial-until">{t("trialUntil")}</Label>
-                <div className="flex items-center gap-3">
-                    <Input
-                        id="trial-until"
-                        type="date"
-                        dir="ltr"
-                        className="w-44"
-                        min={min}
-                        max={max}
-                        value={until}
-                        onChange={(e) => setUntil(e.target.value)}
-                    />
-                    <span className="text-muted-foreground text-sm">{formatCalendarDate(until, locale)}</span>
-                </div>
+                <DateInput
+                    id="trial-until"
+                    className="w-52"
+                    clearable={false}
+                    min={min}
+                    max={max}
+                    value={until}
+                    onChange={setUntil}
+                />
                 <span className="text-muted-foreground text-xs">{t("trialRange")}</span>
                 {error ? (
                     <p role="alert" className="text-danger text-sm">

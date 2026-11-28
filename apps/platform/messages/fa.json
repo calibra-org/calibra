@@ -968,5 +968,12 @@
         "in_jobs": "import/export در ۷ روز اخیر: {failed} ناموفق، {partial} ناقص",
         "in_limit": "{limit}: {used} از {cap}",
         "in_noCaps": "این پلن سقفی ندارد."
+    },
+    "DateInput": {
+        "placeholder": "انتخاب تاریخ",
+        "previousMonth": "ماه قبل",
+        "nextMonth": "ماه بعد",
+        "today": "امروز",
+        "clear": "پاک کردن تاریخ"
     }
 }

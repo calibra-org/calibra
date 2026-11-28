@@ -968,5 +968,12 @@
         "in_jobs": "Imports/exports last 7 days: {failed} failed, {partial} with errors",
         "in_limit": "{limit}: {used} of {cap}",
         "in_noCaps": "The plan has no caps."
+    },
+    "DateInput": {
+        "placeholder": "Pick a date",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "today": "Today",
+        "clear": "Clear date"
     }
 }
