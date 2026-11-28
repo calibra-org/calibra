@@ -68,10 +68,19 @@ describe("money formatting", () => {
         expect(formatNumber(1234567, "fa")).toBe(formatGrouped(1234567, "fa"));
     });
 
-    it("isolates byte sizes so the English unit stays after the number in RTL", () => {
-        expect(formatBytes(10_000_000_000, "fa")).toBe("\u2066۹٫۳ GB\u2069");
-        expect(formatBytes(10_000_000_000, "en")).toBe("9.3 GB");
+    it("shows byte sizes in decimal units so plan caps read as round numbers", () => {
+        expect(formatBytes(1_000_000_000, "en")).toBe("1 GB");
+        expect(formatBytes(10_000_000_000, "en")).toBe("10 GB");
+        expect(formatBytes(200_000_000_000, "en")).toBe("200 GB");
+        expect(formatBytes(9_300_000_000, "en")).toBe("9.3 GB");
         expect(formatBytes(0, "en")).toBe("0 B");
+    });
+
+    it("uses Persian digits and unit names under fa, spelling zero out", () => {
+        expect(formatBytes(1_000_000_000, "fa")).toBe("۱ گیگابایت");
+        expect(formatBytes(9_300_000_000, "fa")).toBe("۹٫۳ گیگابایت");
+        expect(formatBytes(512, "fa")).toBe("۵۱۲ بایت");
+        expect(formatBytes(0, "fa")).toBe("صفر");
     });
 });
 
