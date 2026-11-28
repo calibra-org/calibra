@@ -10,7 +10,7 @@
             "panel": "فیلترها",
             "categories": "دسته‌های فیلتر",
             "options": "گزینه‌های فیلتر",
-            "searchPlaceholder": "جستجو…",
+            "searchPlaceholder": "جست‌وجو…",
             "empty": "گزینه‌ای موجود نیست",
             "clearAll": "پاک کردن همه",
             "summaryNone": "بدون فیلتر",
@@ -79,7 +79,7 @@
         "analyticsStock": "انبار"
     },
     "Topbar": {
-        "search": "جستجو…",
+        "search": "جست‌وجو…",
         "openNavigation": "باز کردن منو",
         "notifications": "اعلان‌ها",
         "signOut": "خروج",
@@ -95,7 +95,7 @@
     },
     "Common": {
         "switchLocale": "English",
-        "search": "جستجو",
+        "search": "جست‌وجو",
         "filter": "فیلتر",
         "all": "همه",
         "actions": "عملیات",
@@ -114,7 +114,7 @@
         "disabled": "غیرفعال",
         "loading": "در حال بارگذاری…",
         "noResults": "نتیجه‌ای یافت نشد",
-        "refresh": "بروزرسانی",
+        "refresh": "به‌روزرسانی",
         "retry": "تلاش مجدد",
         "errorLoading": "بارگذاری اطلاعات با خطا مواجه شد.",
         "saveFailed": "ذخیره با خطا مواجه شد.",
@@ -150,7 +150,7 @@
         },
         "shortcuts": {
             "title": "میانبرها",
-            "search": "تمرکز روی جستجو",
+            "search": "تمرکز روی جست‌وجو",
             "new": "محصول جدید",
             "refresh": "بازخوانی",
             "edit": "ویرایش",
@@ -324,7 +324,7 @@
             "max": "حداکثر",
             "skuPattern": "الگوی SKU",
             "skuPatternPlaceholder": "مثال: nut-*",
-            "search": "جستجو",
+            "search": "جست‌وجو",
             "searchPlaceholder": "نام محصول، توضیحات یا SKU",
             "createdAfter": "ساخته‌شده پس از",
             "createdBefore": "ساخته‌شده پیش از"
@@ -336,10 +336,10 @@
             "private": "خصوصی"
         },
         "typeLabels": {
-            "simple": "ساده",
-            "variable": "متغیر",
+            "simple": "یک نسخه",
+            "variable": "چند نسخه",
             "grouped": "گروهی",
-            "external": "خارجی"
+            "external": "بیرونی"
         },
         "stockLabels": {
             "instock": "موجود",
@@ -498,7 +498,7 @@
             "samplesLabel": "نمونه‌ها",
             "samplesEmpty": "(همه مقادیر خالی)",
             "dontImport": "وارد نکن",
-            "searchField": "جستجوی فیلد…",
+            "searchField": "جست‌وجوی فیلد…",
             "noResults": "موردی یافت نشد.",
             "preview": "پیش‌نمایش",
             "rePreview": "پیش‌نمایش مجدد",
@@ -833,7 +833,7 @@
         "title": "محصولات",
         "subtitle": "مدیریت کاتالوگ محصولات.",
         "addProduct": "افزودن محصول",
-        "search": "جستجوی محصول…",
+        "search": "جست‌وجوی محصول…",
         "empty": "هنوز محصولی اضافه نکرده‌اید.",
         "filterStatus": "وضعیت",
         "table": {
@@ -843,7 +843,7 @@
             "stock": "موجودی",
             "status": "وضعیت",
             "category": "دسته‌بندی",
-            "updated": "بروزرسانی",
+            "updated": "به‌روزرسانی",
             "actions": "عملیات"
         },
         "form": {
@@ -872,10 +872,10 @@
             "loadingTotal": "در حال بارگذاری…",
             "addProduct": "افزودن محصول جدید",
             "secondaryActions": "بیشتر",
-            "import": "ورود فایل CSV",
-            "export": "خروجی CSV",
-            "refresh": "بروزرسانی",
-            "searchPlaceholder": "جستجوی محصول، شناسه یا برچسب…",
+            "import": "درون‌ریزی از CSV",
+            "export": "برون‌بری به CSV",
+            "refresh": "به‌روزرسانی",
+            "searchPlaceholder": "جست‌وجوی محصول، شناسه یا برچسب…",
             "viewOptions": "نمایش",
             "columnsHeading": "ستون‌ها",
             "densityHeading": "تراکم",
@@ -916,7 +916,7 @@
                 "visibilityOption": {
                     "visible": "همه‌جا",
                     "catalog": "فقط فروشگاه",
-                    "search": "فقط جستجو",
+                    "search": "فقط جست‌وجو",
                     "hidden": "مخفی"
                 }
             },
@@ -980,7 +980,7 @@
             "removeFromFavorites": "حذف از علاقه‌مندی‌ها",
             "favoriteAdded": "به علاقه‌مندی‌ها اضافه شد",
             "favoriteRemoved": "از علاقه‌مندی‌ها حذف شد",
-            "favoriteFailed": "بروزرسانی علاقه‌مندی با خطا مواجه شد",
+            "favoriteFailed": "به‌روزرسانی علاقه‌مندی با خطا مواجه شد",
             "idCopied": "شناسه کپی شد",
             "linkCopied": "پیوند کپی شد",
             "duplicated": "محصول تکثیر شد",
@@ -1033,7 +1033,7 @@
                 "assignTags": "تخصیص برچسب",
                 "exportSelected": "خروجی موارد انتخابی"
             },
-            "bulkStatusChanged": "وضعیت بروزرسانی شد",
+            "bulkStatusChanged": "وضعیت به‌روزرسانی شد",
             "bulkDuplicated": "محصولات انتخاب‌شده تکثیر شدند",
             "bulkTrashed": "به زباله‌دان منتقل شدند",
             "bulkRestored": "بازگردانده شدند",
@@ -1057,7 +1057,7 @@
                 "slug": "نامک",
                 "sku": "شناسه (SKU)",
                 "gtin": "GTIN/UPC/EAN",
-                "gtinHint": "شناسه‌ی جهانی محصول؛ برای جستجوی گوگل شاپینگ مفید است.",
+                "gtinHint": "شناسه‌ی جهانی محصول؛ برای جست‌وجوی گوگل شاپینگ مفید است.",
                 "shortDescription": "توضیح کوتاه",
                 "status": "وضعیت",
                 "visibility": "قابلیت دیدن",
@@ -1127,7 +1127,7 @@
             },
             "shortcuts": {
                 "title": "میانبرهای صفحه‌کلید",
-                "search": "تمرکز روی جستجو",
+                "search": "تمرکز روی جست‌وجو",
                 "new": "محصول جدید",
                 "refresh": "بازخوانی",
                 "open": "باز کردن میانبرها",
@@ -1223,9 +1223,9 @@
                 "stockStatus": "وضعیت موجودی",
                 "soldIndividually": "فقط یک عدد در سفارش",
                 "weight": "وزن (گرم)",
-                "length": "طول (mm)",
-                "width": "عرض (mm)",
-                "height": "ارتفاع (mm)",
+                "length": "طول (میلی‌متر)",
+                "width": "عرض (میلی‌متر)",
+                "height": "ارتفاع (میلی‌متر)",
                 "shippingClass": "کلاس ارسال",
                 "isDigital": "مجازی / دانلودی",
                 "upsells": "Up-sell",
@@ -1242,7 +1242,7 @@
             },
             "tooltips": {
                 "type": "ساده = یک محصول مستقل. متغیر = دارای تنوع (مثلاً سایز + رنگ). گروهی = بستهٔ چند محصول. بیرونی = پیوند به سایت دیگر.",
-                "name": "در فروشگاه، جستجو، سبد خرید و ایمیل سفارش نمایش داده می‌شود.",
+                "name": "در فروشگاه، جست‌وجو، سبد خرید و ایمیل سفارش نمایش داده می‌شود.",
                 "slug": "شناسهٔ URL. حروف کوچک و خط تیره. در صورت خالی بودن از روی نام ساخته می‌شود.",
                 "shortDescription": "خلاصهٔ بالای صفحه و در لیست‌ها.",
                 "description": "متن کامل صفحهٔ محصول.",
@@ -1273,7 +1273,7 @@
             "visibility": {
                 "visible": "همه‌جا",
                 "catalog": "فقط در دسته‌ها",
-                "search": "فقط در جستجو",
+                "search": "فقط در جست‌وجو",
                 "hidden": "پنهان"
             },
             "actions": {
@@ -1323,7 +1323,7 @@
                     "all": "همه دسته‌ها",
                     "mostUsed": "پر استفاده‌ها"
                 },
-                "searchPlaceholder": "جستجو در دسته‌ها",
+                "searchPlaceholder": "جست‌وجو در دسته‌ها",
                 "treeLabel": "دسته‌بندی‌های محصول",
                 "expandAll": "گسترش همه",
                 "collapseAll": "جمع کردن همه",
@@ -1340,7 +1340,7 @@
                     "all": "همه برندها",
                     "mostUsed": "پر استفاده‌ها"
                 },
-                "searchPlaceholder": "جستجو در برندها",
+                "searchPlaceholder": "جست‌وجو در برندها",
                 "treeLabel": "برندهای محصول",
                 "clearSelection": "حذف انتخاب",
                 "addNew": "افزودن برند جدید",
@@ -1355,7 +1355,7 @@
                     "all": "همه برچسب‌ها",
                     "mostUsed": "پر استفاده‌ها"
                 },
-                "searchPlaceholder": "جستجو در برچسب‌ها",
+                "searchPlaceholder": "جست‌وجو در برچسب‌ها",
                 "treeLabel": "برچسب‌های محصول",
                 "addNew": "افزودن برچسب جدید",
                 "addNewPlaceholder": "نام برچسب",
@@ -2321,9 +2321,9 @@
             "totalReviews": "{count} دیدگاه",
             "loadingTotal": "در حال بارگذاری…",
             "secondaryActions": "بیشتر",
-            "export": "خروجی CSV",
-            "refresh": "بروزرسانی",
-            "searchPlaceholder": "جستجو در دیدگاه‌ها، بازنگر، محصول…",
+            "export": "برون‌بری به CSV",
+            "refresh": "به‌روزرسانی",
+            "searchPlaceholder": "جست‌وجو در دیدگاه‌ها، بازنگر، محصول…",
             "viewOptions": "نمایش",
             "columnsHeading": "ستون‌ها",
             "densityHeading": "تراکم",
@@ -2464,7 +2464,7 @@
         "pending": "در انتظار",
         "approved": "تأییدشده",
         "spam": "هرزنامه",
-        "trash": "سطل زباله",
+        "trash": "زباله‌دان",
         "any": "همه"
     },
     "Media": {
@@ -2523,7 +2523,7 @@
             }
         },
         "modal": {
-            "title": "جزئیات پیوست",
+            "title": "جزئیات رسانه",
             "previousAria": "مورد قبلی",
             "nextAria": "مورد بعدی",
             "closeAria": "بستن",
@@ -2543,7 +2543,7 @@
             },
             "fields": {
                 "alt": "متن جایگزین",
-                "altHelper": "توضیح کوتاه برای نمایش‌گرهای صفحه — اولین جمله را گویا انتخاب کنید.",
+                "altHelper": "توضیح کوتاه برای صفحه‌خوان‌ها — اولین جمله را گویا انتخاب کنید.",
                 "title": "عنوان",
                 "caption": "توضیح مختصر",
                 "description": "توضیح",
@@ -4418,7 +4418,7 @@
         "rowsTotal": "{total} ردیف",
         "prev": "قبلی",
         "next": "بعدی",
-        "searchProducts": "جستجوی محصول",
+        "searchProducts": "جست‌وجوی محصول",
         "stockUnknown": "نامعلوم",
         "totalsLabel": "جمع کل"
     },
@@ -4430,19 +4430,19 @@
     "Command": {
         "title": "پالت فرمان",
         "open": "باز کردن پالت فرمان",
-        "trigger": "جستجو یا رفتن به…",
+        "trigger": "جست‌وجو یا رفتن به…",
         "trail": "صفحه‌های پالت",
         "close": "بستن",
-        "placeholder": "جستجوی صفحه، عملیات، سفارش، محصول، مشتری…",
+        "placeholder": "جست‌وجوی صفحه، عملیات، سفارش، محصول، مشتری…",
         "results": "{count, plural, =0 {نتیجه‌ای نیست} other {# نتیجه}}",
-        "searching": "در حال جستجو…",
+        "searching": "در حال جست‌وجو…",
         "failed": "انجام نشد. دوباره تلاش کنید.",
-        "error": "جستجو ناموفق بود",
+        "error": "جست‌وجو ناموفق بود",
         "retry": "تلاش دوباره",
         "empty": {
             "title": "نتیجه‌ای برای «{query}» پیدا نشد",
             "hint": "شمارهٔ سفارش، نام یا SKU محصول، یا ایمیل مشتری را امتحان کنید.",
-            "idle": "برای جستجو تایپ کنید"
+            "idle": "برای جست‌وجو تایپ کنید"
         },
         "groups": {
             "recent": "اخیر",
