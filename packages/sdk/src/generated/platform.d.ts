@@ -508,8 +508,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Re-probe a domain's TLS/verification status
-         * @description Re-reads the domain's current verification + TLS status. Phase 6 flips pending → active once the edge issues a certificate; in Phase 5 this reflects the stored status.
+         * Re-probe a domain's DNS and TLS status
+         * @description Runs the real probe for a custom domain — DNS against the CNAME target, then a TLS handshake for the certificate's validity, expiry and issuer — and persists the verdict. Bounded by an 8-second budget (504 `E_PROBE_TIMEOUT` on overrun). Subdomain rows are returned unchanged.
          */
         post: operations["platformTenantDomainsRecheck"];
         delete?: never;
@@ -1412,7 +1412,7 @@ export interface components {
         };
         /**
          * PlatformTenantDomain
-         * @description A hostname mapped to a tenant. `subdomain` rows are auto-provisioned (one primary per tenant); `custom` rows are operator-attached and start `tls_status=pending` until the edge issues a certificate (Phase 6). `cname_target` is present on attach/recheck responses — the CNAME the operator must create.
+         * @description A hostname mapped to a tenant. `subdomain` rows are auto-provisioned (one primary per tenant); `custom` rows are operator-attached and start `tls_status=pending` until the probe sees a valid certificate. `dns_status` / `cert_*` / `last_check*` are written by the domain probe (recheck and the nightly sweep); subdomain rows keep `dns_status=unknown`. `cname_target` is present on attach/recheck responses — the CNAME the operator must create.
          */
         PlatformTenantDomain: {
             id: number;
@@ -1425,6 +1425,16 @@ export interface components {
             tls_status: "pending" | "active" | "failed";
             /** Format: date-time */
             verified_at: string | null;
+            /** @enum {string} */
+            dns_status: "unknown" | "ok" | "mismatch" | "nxdomain" | "error";
+            /** Format: date-time */
+            dns_checked_at: string | null;
+            /** Format: date-time */
+            cert_expires_at: string | null;
+            cert_issuer: string | null;
+            last_check_error: string | null;
+            /** Format: date-time */
+            last_checked_at: string | null;
             /** Format: date-time */
             created_at: string;
             /**
@@ -2798,6 +2808,17 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            /** @description The probe exceeded its 8-second budget (`E_PROBE_TIMEOUT`). */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
         };
     };
     platformTenantsSubscriptionShow: {
