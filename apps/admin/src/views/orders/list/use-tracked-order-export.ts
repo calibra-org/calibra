@@ -5,13 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { toast } from "#/components/ui/toast";
 import {
+    downloadOrderExport,
     getOrderExport,
     isTerminalOrderExport,
     type OrderExportRow,
     type OrderExportStreamEvent,
-    orderExportDownloadUrl,
     streamOrderExport,
-    triggerDownload,
 } from "#/lib/order-exports/api";
 
 /** Per-viewer convenience: the export being tracked survives a reload of the orders list. */
@@ -39,8 +38,8 @@ function writeStoredId(id: number | null): void {
 
 export interface TrackedOrderExport {
     row: OrderExportRow | null;
-    /** Signed download token once the file is ready. */
-    token: string | null;
+    /** The file is ready: either the row says so or the stream announced `complete` with a token. */
+    canDownload: boolean;
     /** Start tracking a freshly queued (or re-returned in-flight) export. */
     track: (row: OrderExportRow) => void;
     dismiss: () => void;
@@ -60,6 +59,11 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
     const [token, setToken] = useState<string | null>(null);
     const [polling, setPolling] = useState(false);
     const announcedRef = useRef<number | null>(null);
+    const rowRef = useRef<OrderExportRow | null>(null);
+
+    useEffect(() => {
+        rowRef.current = row;
+    }, [row]);
 
     const announce = useCallback(
         (finished: OrderExportRow, downloadToken: string | null) => {
@@ -79,12 +83,12 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
                             ? undefined
                             : {
                                   label: t("exportDownload"),
-                                  onAction: () => triggerDownload(orderExportDownloadUrl(finished.id, downloadToken)),
+                                  onAction: () => void downloadOrderExport(finished.id, locale, downloadToken),
                               },
                 },
             });
         },
-        [t],
+        [t, locale],
     );
 
     const track = useCallback(
@@ -115,8 +119,8 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
     }, []);
 
     const download = useCallback(() => {
-        if (row !== null && token !== null) triggerDownload(orderExportDownloadUrl(row.id, token));
-    }, [row, token]);
+        if (row !== null) void downloadOrderExport(row.id, locale, token);
+    }, [row, token, locale]);
 
     /** Restore the export tracked before a reload. */
     useEffect(() => {
@@ -125,7 +129,8 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
         const controller = new AbortController();
         getOrderExport(id, locale, controller.signal)
             .then((response) => {
-                announcedRef.current = response.data.id;
+                /** Only an export that already finished is "announced"; a running one still toasts when it lands. */
+                if (isTerminalOrderExport(response.data.status)) announcedRef.current = response.data.id;
                 setRow(response.data);
                 setToken(response.download_token);
             })
@@ -163,11 +168,35 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
                 );
                 return;
             }
-            /** Terminal: re-read the row for the final counts; prefer the token the event carried. */
+            /**
+             * Terminal. The job publishes before its transaction commits, so a re-read can still see
+             * the row unfinished — then the event itself is the truth. A committed re-read mints a
+             * new token (rotating the hash), so its token wins over the streamed one.
+             */
             const streamed = event.payload?.token ?? null;
+            const fromEvent = (): void => {
+                const current = rowRef.current;
+                if (cancelled || current === null) return;
+                const completed = event.type === "complete";
+                settle({
+                    data: {
+                        ...current,
+                        status: completed ? "completed" : "failed",
+                        processed_rows: event.payload?.row_count ?? current.processed_rows,
+                        is_downloadable: completed && streamed !== null,
+                    },
+                    download_token: streamed,
+                });
+            };
             getOrderExport(rowId, locale)
-                .then((response) => settle({ data: response.data, download_token: streamed ?? response.download_token }))
-                .catch(() => undefined);
+                .then((response) => {
+                    if (!isTerminalOrderExport(response.data.status)) {
+                        fromEvent();
+                        return;
+                    }
+                    settle({ data: response.data, download_token: response.download_token ?? streamed });
+                })
+                .catch(fromEvent);
         };
 
         getOrderExport(rowId, locale)
@@ -205,5 +234,6 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
         return () => clearInterval(interval);
     }, [polling, rowId, terminal, locale, announce]);
 
-    return { row, token, track, dismiss, download };
+    const canDownload = row !== null && row.status === "completed" && (token !== null || row.is_downloadable);
+    return { row, canDownload, track, dismiss, download };
 }

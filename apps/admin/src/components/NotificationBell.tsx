@@ -10,7 +10,7 @@ import { ScrollArea } from "#/components/ui/scroll-area";
 import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, Upload } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
-import { getOrderExport, orderExportDownloadUrl, triggerDownload } from "#/lib/order-exports/api";
+import { downloadOrderExport } from "#/lib/order-exports/api";
 import {
     type AdminNotification,
     useMarkAllNotificationsRead,
@@ -70,15 +70,7 @@ export function NotificationBell() {
      * when the file has expired or the run failed, the orders list is the next best place.
      */
     const downloadOrderExportOrOpenList = async (id: number) => {
-        try {
-            const response = await getOrderExport(id, locale);
-            if (response.download_token !== null) {
-                triggerDownload(orderExportDownloadUrl(id, response.download_token));
-                return;
-            }
-        } catch {
-            /** Fall through to the list. */
-        }
+        if (await downloadOrderExport(id, locale)) return;
         router.push("/orders" as never);
     };
 

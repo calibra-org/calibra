@@ -46,6 +46,26 @@ export function triggerDownload(href: string): void {
 }
 
 /**
+ * Downloads a finished export with a freshly minted token. The api keeps one rolling token hash per
+ * export and every `GET /orders/exports/:id` rotates it, so a token captured earlier (the stream's
+ * `complete` event, another tab, the bell) may already be dead. `fallbackToken` covers the window
+ * where the job has published `complete` but its transaction has not committed yet, so the row
+ * still reads as unfinished. Resolves `false` when there was nothing to download.
+ */
+export async function downloadOrderExport(id: number, locale: string, fallbackToken: string | null = null): Promise<boolean> {
+    let token = fallbackToken;
+    try {
+        const response = await getOrderExport(id, locale);
+        token = response.download_token ?? fallbackToken;
+    } catch {
+        /** Keep the fallback token, if any. */
+    }
+    if (token === null) return false;
+    triggerDownload(orderExportDownloadUrl(id, token));
+    return true;
+}
+
+/**
  * Subscribes to an order export's progress over the shared Transmit connection — the same shape
  * as the product exporter's `streamExport`. Returns an unsubscriber the caller MUST invoke.
  */

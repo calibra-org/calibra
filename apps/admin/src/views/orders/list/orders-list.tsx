@@ -362,7 +362,7 @@ export function OrdersList() {
                     {trackedExport.row !== null && (
                         <OrderExportPill
                             row={trackedExport.row}
-                            token={trackedExport.token}
+                            canDownload={trackedExport.canDownload}
                             locale={locale}
                             onDownload={trackedExport.download}
                             onDismiss={trackedExport.dismiss}

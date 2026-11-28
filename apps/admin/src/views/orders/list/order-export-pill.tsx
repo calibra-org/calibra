@@ -12,7 +12,7 @@ import { cn } from "#/lib/utils";
 
 export interface OrderExportPillProps {
     row: OrderExportRow;
-    token: string | null;
+    canDownload: boolean;
     locale: Locale;
     onDownload: () => void;
     onDismiss: () => void;
@@ -23,7 +23,7 @@ export interface OrderExportPillProps {
  * then a download button once the file is ready, or an error state if the run failed. Dismissible
  * once finished; the bell notification keeps the download reachable afterwards.
  */
-export function OrderExportPill({ row, token, locale, onDownload, onDismiss }: OrderExportPillProps): React.JSX.Element {
+export function OrderExportPill({ row, canDownload, locale, onDownload, onDismiss }: OrderExportPillProps): React.JSX.Element {
     const t = useTranslations("Orders.list");
     const finished = row.status === "completed" || row.status === "failed";
     const percent = row.total_rows > 0 ? Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100)) : null;
@@ -44,13 +44,7 @@ export function OrderExportPill({ row, token, locale, onDownload, onDismiss }: O
             ) : row.status === "completed" ? (
                 <>
                     <span className="text-muted-foreground">{t("exportReady", { count: row.processed_rows })}</span>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 rounded-full"
-                        onClick={onDownload}
-                        disabled={token === null}
-                    >
+                    <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={onDownload} disabled={!canDownload}>
                         <Download className="size-3.5" aria-hidden="true" />
                         {t("exportDownload")}
                     </Button>
