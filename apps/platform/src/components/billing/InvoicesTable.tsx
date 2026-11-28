@@ -91,17 +91,19 @@ export function InvoicesTable({
                                       <TableCell className="font-medium">{row.tenant.name}</TableCell>
                                   ) : (
                                       <TableCell className="text-xs">
-                                          {row.period_start
-                                              ? `${formatCalendarDate(row.period_start, locale)} – ${formatCalendarDate(row.period_end, locale)}`
-                                              : "—"}
+                                          {row.period_start ? (
+                                              `${formatCalendarDate(row.period_start, locale)} – ${formatCalendarDate(row.period_end, locale)}`
+                                          ) : (
+                                              <EmptyCell />
+                                          )}
                                       </TableCell>
                                   )}
                                   <TableCell>{t(`kind_${row.kind}`)}</TableCell>
                                   <TableCell className="hidden text-xs xl:table-cell">
-                                      {formatDate(row.issued_at, locale)}
+                                      {row.issued_at ? formatDate(row.issued_at, locale) : <EmptyCell />}
                                   </TableCell>
                                   <TableCell className="text-xs">
-                                      <div>{formatCalendarDate(row.due_at, locale)}</div>
+                                      <div>{row.due_at ? formatCalendarDate(row.due_at, locale) : <EmptyCell />}</div>
                                       {row.days_overdue > 0 ? (
                                           <div className="text-warning">
                                               {t("daysOverdue", { n: formatNumber(row.days_overdue, locale) })}
@@ -200,4 +202,9 @@ export function InvoicesTable({
 /** Toast copy for a manual reminder outcome (sent, or recorded as skipped when mail is off). */
 export function reminderToast(status: string | undefined, t: (key: "reminderSent" | "reminderSkipped") => string): string {
     return status === "queued" ? t("reminderSent") : t("reminderSkipped");
+}
+
+/** The one placeholder for an empty cell (no number, period, issue or due date yet): a muted dash. */
+function EmptyCell() {
+    return <span className="text-muted-foreground/60">—</span>;
 }
