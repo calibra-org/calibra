@@ -32,6 +32,7 @@ import type { AdminCoupon, CouponTabKey } from "#/lib/types";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
 import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
+import { buildDuplicatePayload } from "#/views/coupons/shared/duplicate-payload";
 
 import { CouponBulkActions } from "./bulk-actions";
 import { buildCouponColumns } from "./columns";
@@ -458,50 +459,6 @@ export function CouponsListClient() {
 
 function relativeDays(iso: string): number {
     return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
-}
-
-/**
- * Project a list-row `AdminCoupon` into the `CouponWritePayload` shape the duplicate dialog
- * expects. The list payload already carries every field the backend coupon validator accepts
- * (constraints, email restrictions, etc.) thanks to the forAdmin transformer running on
- * `/coupons/:id`, but on the list we only have the `forList` projection — so this helper
- * fills in the basics and the editor will full-load the duplicate after redirect.
- */
-function buildDuplicatePayload(coupon: AdminCoupon): import("#/lib/queries/coupons").CouponWritePayload {
-    return {
-        code: coupon.code,
-        discount_type: coupon.discountType,
-        amount_percent: coupon.amountPercent,
-        amount_minor: coupon.amountMinor,
-        starts_at: coupon.startsAt,
-        expires_at: coupon.expiresAt,
-        individual_use: coupon.individualUse,
-        exclude_sale_items: coupon.excludeSaleItems,
-        minimum_amount: coupon.minimumAmount,
-        maximum_amount: coupon.maximumAmount,
-        usage_limit_global: coupon.usageLimitGlobal,
-        usage_limit_per_user: coupon.usageLimitPerUser,
-        limit_usage_to_x_items: coupon.limitUsageToXItems,
-        free_shipping: coupon.freeShipping,
-        status: coupon.status,
-        translations: [
-            { locale: "fa", description: coupon.description.fa || null },
-            { locale: "en", description: coupon.description.en || null },
-        ],
-        email_restrictions: coupon.emailRestrictions,
-        product_constraints: [
-            ...coupon.productConstraints.include.map((id) => ({ product_id: id, mode: "include" as const })),
-            ...coupon.productConstraints.exclude.map((id) => ({ product_id: id, mode: "exclude" as const })),
-        ],
-        category_constraints: [
-            ...coupon.categoryConstraints.include.map((id) => ({ category_id: id, mode: "include" as const })),
-            ...coupon.categoryConstraints.exclude.map((id) => ({ category_id: id, mode: "exclude" as const })),
-        ],
-        brand_constraints: [
-            ...coupon.brandConstraints.include.map((id) => ({ brand_id: id, mode: "include" as const })),
-            ...coupon.brandConstraints.exclude.map((id) => ({ brand_id: id, mode: "exclude" as const })),
-        ],
-    };
 }
 
 /**

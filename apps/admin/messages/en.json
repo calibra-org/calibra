@@ -3181,12 +3181,20 @@
             "apply": "Apply",
             "cancel": "Cancel",
             "delete": "Move to trash",
-            "duplicateHint": "Bulk duplicate coming soon",
             "restore": "Restore",
             "finalDelete": "Final delete",
             "confirmFinalDeleteTitle": "Permanently delete coupons",
             "confirmFinalDeleteBody": "{count} coupons will be permanently deleted. Type \"{keyword}\" to confirm.",
-            "confirmDeleteKeyword": "delete"
+            "confirmDeleteKeyword": "delete",
+            "duplicate": "Duplicate",
+            "duplicateTitle": "Duplicate coupons",
+            "duplicateDescription": "{count, plural, one {Creates a disabled copy of # coupon with a new code.} other {Creates disabled copies of # coupons, each with a new code.}}",
+            "duplicatePrefix": "Code prefix",
+            "duplicatePrefixPlaceholder": "Leave empty to reuse each coupon's code",
+            "duplicateExample": "New codes look like",
+            "duplicateExampleSource": "CODE",
+            "duplicateDone": "{count, plural, one {# coupon duplicated as disabled} other {# coupons duplicated as disabled}}",
+            "duplicateFailed": "Couldn't duplicate the selected coupons"
         },
         "sort": {
             "asc": "Ascending",

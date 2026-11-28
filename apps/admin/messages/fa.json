@@ -3181,12 +3181,20 @@
             "apply": "اعمال",
             "cancel": "انصراف",
             "delete": "انتقال به سطل زباله",
-            "duplicateHint": "تکثیر دسته‌جمعی به‌زودی فعال می‌شود",
             "restore": "بازیابی",
             "finalDelete": "حذف نهایی",
             "confirmFinalDeleteTitle": "حذف نهایی کدهای تخفیف",
             "confirmFinalDeleteBody": "این {count} کد به‌صورت نهایی حذف خواهد شد. برای تأیید عبارت «{keyword}» را تایپ کنید.",
-            "confirmDeleteKeyword": "حذف"
+            "confirmDeleteKeyword": "حذف",
+            "duplicate": "تکثیر",
+            "duplicateTitle": "تکثیر کوپن‌ها",
+            "duplicateDescription": "از {count} کوپن انتخاب‌شده یک نسخهٔ غیرفعال با کد جدید ساخته می‌شود.",
+            "duplicatePrefix": "پیشوند کد",
+            "duplicatePrefixPlaceholder": "خالی بگذارید تا کد هر کوپن استفاده شود",
+            "duplicateExample": "نمونهٔ کد جدید:",
+            "duplicateExampleSource": "CODE",
+            "duplicateDone": "{count} کوپن به‌صورت غیرفعال تکثیر شد",
+            "duplicateFailed": "تکثیر کوپن‌های انتخاب‌شده ناموفق بود"
         },
         "sort": {
             "asc": "صعودی",

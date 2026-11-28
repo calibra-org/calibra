@@ -1,6 +1,5 @@
 "use client";
 
-import { Calendar, CircleSlash, CopyPlus, Power, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
@@ -15,7 +14,10 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { Calendar, CircleSlash, CopyPlus, Power, Trash2 } from "#/icons";
 import { useBulkUpdateCoupons } from "#/lib/queries/coupons";
+
+import { BulkDuplicateDialog } from "./bulk-duplicate-dialog";
 
 interface BulkActionsProps {
     selectedIds: ReadonlySet<string>;
@@ -39,6 +41,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
     const [expiryDate, setExpiryDate] = useState("");
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [confirmText, setConfirmText] = useState("");
+    const [duplicateOpen, setDuplicateOpen] = useState(false);
 
     if (selectedIds.size === 0) return null;
 
@@ -196,13 +199,15 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                             {t("bulk.delete")}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem disabled className="text-muted-foreground">
+                        <DropdownMenuItem onClick={() => setDuplicateOpen(true)} disabled={bulk.isPending}>
                             <CopyPlus className="me-2 size-3.5" aria-hidden="true" />
-                            {t("bulk.duplicateHint")}
+                            {t("bulk.duplicate")}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </DataTableBulkBar>
+
+            <BulkDuplicateDialog open={duplicateOpen} onOpenChange={setDuplicateOpen} ids={ids} onDone={onClear} t={t} />
 
             <Dialog open={expiryOpen} onOpenChange={setExpiryOpen}>
                 <DialogContent>
