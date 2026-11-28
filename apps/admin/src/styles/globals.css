@@ -225,7 +225,7 @@
 
         --background: var(--background-base);
         --foreground: var(--foreground-base);
-        --card: var(--background-layer-1);
+        --card: var(--background-layer-2);
         --card-foreground: var(--foreground-base);
         --popover: var(--background-layer-2);
         --popover-foreground: var(--foreground-base);

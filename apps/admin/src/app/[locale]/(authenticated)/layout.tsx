@@ -67,7 +67,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                     <Sidebar />
                                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                                         <Topbar user={{ email: session.email, displayName: session.displayName }} />
-                                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6">
+                                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6 dark:bg-transparent">
                                             {children}
                                         </main>
                                     </div>

@@ -5,14 +5,16 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "#/components/DataTable";
 import { StatusBadge } from "#/components/StatusBadge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
-import { ArrowUpRight, Info } from "#/icons";
+import { Info, Pencil } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { usePaymentGateways } from "#/lib/queries/payments";
 import type { AdminPaymentGateway } from "#/lib/types";
+
+import { BooleanMark, CodeChip } from "../table-cells";
 
 /**
  * Payment-gateways table — the store-config screen listing every PSP the platform recognises for the
@@ -58,9 +60,15 @@ export function PaymentsView() {
                     {
                         id: "title",
                         header: cols.title,
+                        card: "title",
                         cell: (row) => (
                             <div className="flex flex-col">
-                                <span className="font-medium">{row.title[locale]}</span>
+                                <Link
+                                    href={`/payments/${row.code}` as never}
+                                    className="w-fit font-medium hover:underline focus-visible:underline"
+                                >
+                                    {row.title[locale]}
+                                </Link>
                                 <span className="text-muted-foreground text-xs">{row.description[locale]}</span>
                             </div>
                         ),
@@ -68,7 +76,7 @@ export function PaymentsView() {
                     {
                         id: "code",
                         header: cols.code,
-                        cell: (row) => <span className="font-mono text-muted-foreground text-xs">{row.code}</span>,
+                        cell: (row) => <CodeChip>{row.code}</CodeChip>,
                     },
                     {
                         id: "status",
@@ -94,7 +102,7 @@ export function PaymentsView() {
                     {
                         id: "refunds",
                         header: cols.supportsRefunds,
-                        cell: (row) => (row.supportsRefunds ? commonT("yes") : commonT("no")),
+                        cell: (row) => <BooleanMark value={row.supportsRefunds} />,
                     },
                     {
                         id: "ordering",
@@ -104,18 +112,22 @@ export function PaymentsView() {
                     },
                     {
                         id: "actions",
-                        header: cols.actions,
+                        header: <span className="sr-only">{cols.actions}</span>,
                         cell: (row) => (
-                            <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
-                                <Link href={`/payments/${row.code}` as never}>
-                                    {commonT("view")}
-                                    <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                                </Link>
-                            </Button>
+                            <div className="flex justify-end">
+                                <IconButton asChild variant="ghost" size="sm" aria-label={commonT("edit")}>
+                                    <Link href={`/payments/${row.code}` as never}>
+                                        <Pencil aria-hidden="true" />
+                                    </Link>
+                                </IconButton>
+                            </div>
                         ),
-                        className: "text-end",
+                        className: "w-16 text-end",
+                        pinned: "end",
+                        card: "actions",
                     },
                 ]}
+                stackOnMobile
                 rows={data}
                 getRowKey={(row) => row.id}
                 emptyState="—"

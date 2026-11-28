@@ -110,7 +110,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                     <CardTitle className="text-base">{t(`${group}.title`)}</CardTitle>
                     <CardDescription>{t(`${group}.subtitle`)}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-6 pt-6">
+                <CardContent className="flex flex-col gap-6 pt-2">
                     {fields.map((field) => {
                         const id = `${group}-${field.key}`;
                         const isToggle = field.kind === "switch";
@@ -169,7 +169,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
 
             <StickyActionBar open={formState.isDirty}>
                 <div className="flex items-center gap-4">
-                    <span className={cn("text-sm", update.isError ? "text-destructive" : "text-muted-foreground")}>
+                    <span className={cn("text-sm", update.isError ? "text-destructive" : "font-medium text-foreground")}>
                         {update.isError ? t("saveError") : t("unsaved")}
                     </span>
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>

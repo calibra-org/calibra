@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@calibra/shared";
-import { type ReactNode, useEffect } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import { useEnterAnimatedOpen } from "../lib/motion";
 
@@ -51,6 +51,32 @@ export function useReservedScrollSpace() {
 }
 
 /**
+ * Horizontal insets that line a viewport-fixed shell up with the page's scroll container, so a bar
+ * centres on the content column rather than on the viewport (which includes the app sidebar). Tracks
+ * container resizes (sidebar collapse, window resize); stays full-width when there is no container.
+ */
+export function useScrollContainerInsets(): CSSProperties | undefined {
+    const [insets, setInsets] = useState<CSSProperties>();
+    useEffect(() => {
+        const main = document.querySelector(SCROLL_CONTAINER_SELECTOR);
+        if (!(main instanceof HTMLElement)) return;
+        const measure = () => {
+            const box = main.getBoundingClientRect();
+            setInsets({ left: box.left, right: Math.max(0, document.documentElement.clientWidth - box.right) });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(main);
+        window.addEventListener("resize", measure);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", measure);
+        };
+    }, []);
+    return insets;
+}
+
+/**
  * Show / hide motion shared by the floating bottom bars (this one and the admin data-table bulk bar),
  * driven by `data-state="open|closed"`. Slides + fades on the individual `translate` property —
  * Tailwind v4's `translate-y-*` writes `translate`, not `transform`, so a `transition-[…transform]`
@@ -64,7 +90,8 @@ export const FLOATING_BAR_MOTION_CLASS = cn(
 );
 
 /**
- * Tier-3 floating action surface. Pins to the bottom-center of the viewport, slides up + fades
+ * Tier-3 floating action surface. Pins to the bottom-center of the page's content column (the scroll
+ * container, so the app sidebar never pulls it off-centre), slides up + fades
  * in when `open` flips to true, and stays out of the page's normal flow so the underlying scroll
  * position never jumps when it appears.
  *
@@ -86,12 +113,14 @@ export function StickyActionBar({
     useReservedScrollSpace();
     /** A bar that mounts already open starts closed for one frame so it still slides in. */
     const visible = useEnterAnimatedOpen(open) === true;
+    const insets = useScrollContainerInsets();
 
     return (
         <div
             data-slot="sticky-action-bar"
             aria-hidden={!open}
             inert={!open}
+            style={insets}
             className={cn("pointer-events-none fixed inset-x-0 bottom-0 flex justify-center px-4 pb-6", z)}
         >
             <section

@@ -124,7 +124,7 @@ export function PaymentGatewayDetailView({ code }: { code: string }) {
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center">
                     <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
                     <h1 className="font-semibold text-lg">{t("notFoundTitle")}</h1>
-                    <p className="max-w-sm text-muted-foreground text-sm">{t("notFoundBody")}</p>
+                    <p className="max-w-md text-balance text-muted-foreground text-sm">{t("notFoundBody")}</p>
                     <Button asChild variant="outline" size="sm" className="mt-1">
                         <Link href="/payments">{t("backToList")}</Link>
                     </Button>
@@ -206,11 +206,14 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                         <CardTitle className="text-base">{t("configuration")}</CardTitle>
                         <CardDescription>{t("configurationHelp")}</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
-                        <div className="flex items-center justify-between md:col-span-2">
-                            <Label htmlFor={`enabled-${gateway.code}`} className="text-sm">
-                                {commonT("enabled")}
-                            </Label>
+                    <CardContent className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
+                        <div className="flex items-center justify-between gap-4 md:col-span-2">
+                            <div className="flex flex-col gap-1">
+                                <Label htmlFor={`enabled-${gateway.code}`} className="text-sm">
+                                    {commonT("enabled")}
+                                </Label>
+                                {isStub ? <p className="text-muted-foreground text-xs">{stubTooltip}</p> : null}
+                            </div>
                             {isStub ? (
                                 <TooltipProvider>
                                     <Tooltip>
@@ -281,14 +284,14 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                                 <CardTitle className="text-base">{labelFor(key)}</CardTitle>
                                 <CardDescription>{t("customerInstructionsHelp")}</CardDescription>
                             </CardHeader>
-                            <CardContent className="pt-5">
+                            <CardContent className="pt-2">
                                 <Textarea rows={6} aria-label={labelFor(key)} {...register(`settings.${key}`)} />
                             </CardContent>
                         </Card>
                     ))}
 
                     <Card>
-                        <CardContent className="flex flex-col gap-2 pt-6 text-sm">
+                        <CardContent className="flex flex-col gap-2 text-sm">
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground">{paymentsT("table.status")}</span>
                                 {isStub ? (
@@ -310,7 +313,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
 
             <StickyActionBar open={formState.isDirty}>
                 <div className="flex items-center gap-4">
-                    <span className="text-muted-foreground text-sm">{t("unsaved")}</span>
+                    <span className="font-medium text-foreground text-sm">{t("unsaved")}</span>
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>

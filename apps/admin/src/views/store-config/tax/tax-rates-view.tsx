@@ -13,8 +13,8 @@ import { DataTable } from "#/components/DataTable";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import { Dialog } from "#/components/ui/dialog";
+import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
@@ -38,6 +38,8 @@ import {
     useUpdateTaxRate,
 } from "#/lib/queries/tax";
 import { cn } from "#/lib/utils";
+
+import { BooleanMark } from "../table-cells";
 
 import { TAX_TABS } from "./tax-tabs";
 
@@ -106,7 +108,7 @@ export function TaxRatesView() {
                         value={classId === null ? ANY : String(classId)}
                         onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
                     >
-                        <SelectTrigger className="w-48" aria-label={t("classFilter")}>
+                        <SelectTrigger className="h-8 w-48" aria-label={t("classFilter")}>
                             <SelectValue>
                                 {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
                             </SelectValue>
@@ -151,6 +153,7 @@ export function TaxRatesView() {
                         {
                             id: "label",
                             header: cols.label,
+                            card: "title",
                             cell: (row) => (
                                 <div className="flex flex-col">
                                     <span className="font-medium">{row.label}</span>
@@ -184,14 +187,12 @@ export function TaxRatesView() {
                         {
                             id: "compound",
                             header: cols.compound,
-                            cell: (row) => <Checkbox checked={row.compound} disabled aria-label={cols.compound} />,
+                            cell: (row) => <BooleanMark value={row.compound} />,
                         },
                         {
                             id: "shipping",
                             header: cols.appliesToShipping,
-                            cell: (row) => (
-                                <Checkbox checked={row.applies_to_shipping} disabled aria-label={cols.appliesToShipping} />
-                            ),
+                            cell: (row) => <BooleanMark value={row.applies_to_shipping} />,
                         },
                         {
                             id: "actions",
@@ -218,8 +219,11 @@ export function TaxRatesView() {
                                 </div>
                             ),
                             className: "w-24 text-end",
+                            pinned: "end",
+                            card: "actions",
                         },
                     ]}
+                    stackOnMobile
                     rows={rates.data}
                     getRowKey={(row) => row.id}
                     emptyState={(classes.data ?? []).length === 0 ? t("noClasses") : t("empty")}
@@ -464,10 +468,10 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                     />
                 </Field>
                 <Field label={t("postcodes")} htmlFor="tax-rate-postcodes" hint={t("listHelp")}>
-                    <Textarea id="tax-rate-postcodes" rows={3} dir="ltr" {...register("postcodes")} />
+                    <Textarea id="tax-rate-postcodes" rows={3} dir="ltr" className="resize-none" {...register("postcodes")} />
                 </Field>
                 <Field label={t("cities")} htmlFor="tax-rate-cities" hint={t("listHelp")}>
-                    <Textarea id="tax-rate-cities" rows={3} {...register("cities")} />
+                    <Textarea id="tax-rate-cities" rows={3} className="resize-none" {...register("cities")} />
                 </Field>
                 <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
                     <Field label={cols.rate} htmlFor="tax-rate-rate" error={formState.errors.rate?.message}>
@@ -482,13 +486,13 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                                     min={0}
                                     max={100}
                                     step={0.25}
-                                    suffix="%"
+                                    suffix={locale === "fa" ? "٪" : "%"}
                                     format={{ maximumFractionDigits: 4 }}
                                 />
                             )}
                         />
                     </Field>
-                    <Field label={cols.priority} htmlFor="tax-rate-priority" hint={t("priorityHelp")}>
+                    <Field label={cols.priority} htmlFor="tax-rate-priority" help={t("priorityHelp")}>
                         <Controller
                             control={control}
                             name="priority"
@@ -502,7 +506,7 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                             )}
                         />
                     </Field>
-                    <Field label={t("ordering")} htmlFor="tax-rate-ordering" hint={t("orderingHelp")}>
+                    <Field label={t("ordering")} htmlFor="tax-rate-ordering" help={t("orderingHelp")}>
                         <Controller
                             control={control}
                             name="ordering"
@@ -550,6 +554,7 @@ function Field({
     label,
     htmlFor,
     hint,
+    help,
     error,
     className,
     children,
@@ -557,13 +562,18 @@ function Field({
     label: string;
     htmlFor: string;
     hint?: string;
+    /** Longer guidance shown in a tooltip beside the label, so a row of fields keeps an even baseline. */
+    help?: string;
     error?: string;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div className={cn("flex flex-col gap-1.5", className)}>
-            <Label htmlFor={htmlFor}>{label}</Label>
+            <div className="flex items-center gap-1">
+                <Label htmlFor={htmlFor}>{label}</Label>
+                {help ? <HelperTooltip>{help}</HelperTooltip> : null}
+            </div>
             {children}
             {error ? (
                 <p className="text-destructive text-xs">{error}</p>

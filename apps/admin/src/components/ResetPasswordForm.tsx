@@ -32,6 +32,7 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
                 <Input
                     id="reset-password"
                     type="password"
+                    dir="ltr"
                     name="password"
                     autoComplete="new-password"
                     required
@@ -46,6 +47,7 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
                 <Input
                     id="reset-confirm"
                     type="password"
+                    dir="ltr"
                     name="confirm"
                     autoComplete="new-password"
                     required

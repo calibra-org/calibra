@@ -31,6 +31,8 @@ import {
     useUpdateShippingMethod,
 } from "#/lib/queries/shipping";
 
+import { CodeChip } from "../table-cells";
+
 const CODE_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
 /**
@@ -94,6 +96,7 @@ export function ShippingMethodsView() {
                         {
                             id: "title",
                             header: cols.title,
+                            card: "title",
                             cell: (row) => (
                                 <div className="flex items-center gap-2">
                                     <span className="font-medium">{row.title_default}</span>
@@ -106,7 +109,7 @@ export function ShippingMethodsView() {
                         {
                             id: "code",
                             header: cols.code,
-                            cell: (row) => <span className="font-mono text-muted-foreground text-xs">{row.code}</span>,
+                            cell: (row) => <CodeChip>{row.code}</CodeChip>,
                         },
                         {
                             id: "description",
@@ -146,8 +149,11 @@ export function ShippingMethodsView() {
                                 </div>
                             ),
                             className: "w-24 text-end",
+                            pinned: "end",
+                            card: "actions",
                         },
                     ]}
+                    stackOnMobile
                     rows={data}
                     getRowKey={(row) => row.id}
                     emptyState={t("empty")}
@@ -198,7 +204,7 @@ function ShippingMethodDialog({
     const pending = create.isPending || update.isPending;
 
     const schema = z.object({
-        code: z.string().trim().toLowerCase().max(64).regex(CODE_RE, t("codeInvalid")),
+        code: z.string().trim().toLowerCase().min(1, t("codeRequired")).max(64).regex(CODE_RE, t("codeInvalid")),
         title: z.string().trim().min(1, t("titleRequired")).max(200),
         description: z.string().trim().max(500),
     });

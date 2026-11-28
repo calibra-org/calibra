@@ -93,6 +93,7 @@ export function ShippingZonesView() {
                         {
                             id: "name",
                             header: cols.name,
+                            card: "title",
                             cell: (row) => (
                                 <div className="flex items-center gap-2">
                                     <span className="font-medium">{row.name}</span>
@@ -166,8 +167,11 @@ export function ShippingZonesView() {
                                 </div>
                             ),
                             className: "w-32 text-end",
+                            pinned: "end",
+                            card: "actions",
                         },
                     ]}
+                    stackOnMobile
                     rows={data}
                     getRowKey={(row) => row.id}
                     emptyState={t("empty")}
