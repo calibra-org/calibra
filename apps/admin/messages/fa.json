@@ -1087,7 +1087,13 @@
                 "trash": "انتقال به زباله‌دان",
                 "selectAll": "انتخاب همه",
                 "clearSelection": "لغو انتخاب",
-                "navigate": "ناوبری ردیف‌ها"
+                "navigate": "ناوبری ردیف‌ها",
+                "page": "صفحه",
+                "nextRow": "ردیف بعدی",
+                "previousRow": "ردیف قبلی",
+                "openRow": "باز کردن محصول",
+                "toggleSelect": "انتخاب / لغو انتخاب ردیف",
+                "selection": "انتخاب"
             },
             "errors": {
                 "nameRequired": "نام محصول الزامی است",

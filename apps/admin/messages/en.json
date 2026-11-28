@@ -1087,7 +1087,13 @@
                 "trash": "Move to trash",
                 "selectAll": "Select all on page",
                 "clearSelection": "Clear selection",
-                "navigate": "Navigate rows"
+                "navigate": "Navigate rows",
+                "page": "Page",
+                "nextRow": "Next row",
+                "previousRow": "Previous row",
+                "openRow": "Open product",
+                "toggleSelect": "Select / deselect row",
+                "selection": "Selection"
             },
             "errors": {
                 "nameRequired": "Product name is required",
