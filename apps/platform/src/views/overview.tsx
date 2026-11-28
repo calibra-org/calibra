@@ -111,6 +111,30 @@ function FleetPanel({
     );
 }
 
+/** Same frame as {@link FleetPanel} (title + two labelled distributions) so its arrival never shifts the page. */
+function FleetPanelSkeleton() {
+    const t = useTranslations("Overview");
+    return (
+        <Panel title={t("fleetTitle")}>
+            <div className="flex flex-col gap-5" aria-hidden="true">
+                {["health", "status"].map((k, index) => (
+                    <div key={k} className={cn("flex flex-col gap-2", index > 0 && "border-border/60 border-t pt-4")}>
+                        <Skeleton className="h-4 w-28" />
+                        <div className="flex flex-col gap-3">
+                            <Skeleton className="h-2 w-full rounded-full" />
+                            <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+                                {["a", "b", "c"].map((c) => (
+                                    <Skeleton key={c} className="h-7 w-24" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </Panel>
+    );
+}
+
 export function OverviewView() {
     const t = useTranslations("Overview");
     const tt = useTranslations("Tenants");
@@ -206,14 +230,18 @@ export function OverviewView() {
                 </Reveal>
             )}
 
-            {overview.data ? (
+            {overview.isError ? null : (
                 <Reveal delay={0.05}>
                     <div className="grid items-start gap-3 lg:grid-cols-2">
                         <AttentionCard onSuspend={(shop) => setAction({ action: "suspend", shop })} />
-                        <FleetPanel health={overview.data.health} shops={overview.data.shops} />
+                        {overview.data ? (
+                            <FleetPanel health={overview.data.health} shops={overview.data.shops} />
+                        ) : (
+                            <FleetPanelSkeleton />
+                        )}
                     </div>
                 </Reveal>
-            ) : null}
+            )}
 
             <Reveal delay={0.1}>
                 <section className="flex flex-col gap-3">
@@ -251,6 +279,17 @@ export function OverviewView() {
                                             </TableCell>
                                         </TableRow>
                                     ))
+                                ) : tenants.isError ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="py-8 text-center">
+                                            <div role="alert" className="flex flex-col items-center gap-3">
+                                                <span className="text-muted-foreground text-sm">{tc("error")}</span>
+                                                <Button size="sm" variant="outline" onClick={() => tenants.refetch()}>
+                                                    {tc("retry")}
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
                                 ) : tenants.data && tenants.data.data.length > 0 ? (
                                     tenants.data.data.slice(0, 8).map((shop) => (
                                         <TableRow key={shop.id} className="transition-colors hover:bg-accent/40">
