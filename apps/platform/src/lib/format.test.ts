@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
     formatBytes,
     formatChartTick,
+    formatCount,
     formatGrouped,
     formatMoneyCompact,
     formatMoneyExact,
@@ -54,6 +55,12 @@ describe("money formatting", () => {
         expect(formatMoneyCompact(2_500_000, "en", "USD")).toBe("2.5M USD");
         expect(formatMoneyIn(1500, "en", "USD")).toBe("1,500 USD");
         expect(formatMoneyIn(15_000_000, "en", "IRR")).toBe("1,500,000 Toman");
+    });
+
+    it("spells a zero count out under fa only", () => {
+        expect(formatCount(0, "fa")).toBe("صفر");
+        expect(formatCount(0, "en")).toBe("0");
+        expect(formatCount(1500, "fa")).toBe("۱٬۵۰۰");
     });
 
     it("uses one grouping style for counts and money", () => {

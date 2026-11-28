@@ -18,7 +18,7 @@ import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ChevronEnd, Store, TriangleAlert, Wallet } from "#/icons";
-import { formatMoneyCompact, formatNumber } from "#/lib/format";
+import { formatCount, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverview, useTenants } from "#/lib/queries";
 import type { OverviewHealth } from "#/lib/types";
@@ -186,7 +186,7 @@ export function OverviewView() {
                                     href="/tenants?tab=active"
                                     label={t("shopsActive")}
                                     icon={Store}
-                                    countUp={{ to: overview.data.shops.active, format: (n) => formatNumber(n, locale) }}
+                                    countUp={{ to: overview.data.shops.active, format: (n) => formatCount(n, locale) }}
                                     empty={overview.data.shops.active === 0}
                                     sub={ta("trialing", { count: overview.data.billing.trialing_count })}
                                 />

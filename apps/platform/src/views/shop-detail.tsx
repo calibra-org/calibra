@@ -56,7 +56,7 @@ import {
     Wrench,
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { formatBytes, formatMoneyCompact, formatNumber } from "#/lib/format";
+import { formatBytes, formatCount, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/lib/queries";
@@ -111,8 +111,7 @@ export function ShopDetailView({ id }: { id: string }) {
      */
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
-            if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
-            const index = Number(event.key) - 1;
+            if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;            const index = Number(event.key) - 1;
             if (index >= 0 && index < TABS.length) {
                 event.preventDefault();
                 void setTab(TABS[index]);
@@ -456,7 +455,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("orders")}
                                 icon={ShoppingBag}
-                                countUp={{ to: metrics.data.kpis.orders, format: (n: number) => formatNumber(n, locale) }}
+                                countUp={{ to: metrics.data.kpis.orders, format: (n: number) => formatCount(n, locale) }}
                                 empty={metrics.data.kpis.orders === 0}
                                 spark={ordersSeries}
                                 trend={trendOf(ordersSeries, locale, t("trendRange"))}
@@ -464,7 +463,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("customersNew")}
                                 icon={UserPlus}
-                                countUp={{ to: metrics.data.kpis.customers_new, format: (n: number) => formatNumber(n, locale) }}
+                                countUp={{ to: metrics.data.kpis.customers_new, format: (n: number) => formatCount(n, locale) }}
                                 empty={metrics.data.kpis.customers_new === 0}
                             />
                             <StatTile

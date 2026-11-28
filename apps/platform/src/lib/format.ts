@@ -23,6 +23,15 @@ export function formatNumber(n: number, locale: string): string {
     return formatGrouped(n, locale);
 }
 
+/**
+ * A count for a KPI readout: {@link formatNumber}, except zero is spelled out under `fa` (`صفر`)
+ * because a lone Persian zero (`۰`) is a dot-sized glyph that reads as a blank or a stray mark.
+ */
+export function formatCount(n: number, locale: string): string {
+    if (n === 0 && locale === "fa") return "صفر";
+    return formatNumber(n, locale);
+}
+
 /** Compact magnitude: `47.5B` (en) / `۴۷٫۵ میلیارد` (fa). */
 export function formatCompact(n: number, locale: string): string {
     return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(

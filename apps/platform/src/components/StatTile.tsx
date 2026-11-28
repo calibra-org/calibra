@@ -22,6 +22,13 @@ function CountUpValue({ to, format }: { to: number; format: (n: number) => strin
     return <motion.span>{display}</motion.span>;
 }
 
+/** The tile's readout: the static value, or the count-up (a zero target renders statically — nothing to count). */
+function TileValue({ value, countUp }: Pick<StatTileProps, "value" | "countUp">) {
+    if (!countUp) return <>{value}</>;
+    if (countUp.to === 0) return <>{countUp.format(0)}</>;
+    return <CountUpValue to={countUp.to} format={countUp.format} />;
+}
+
 interface TrendDelta {
     /** Signed percentage change. Positive renders ▲ + success, negative ▼ + danger, zero is neutral. */
     value: number;
@@ -116,7 +123,7 @@ export function StatTile({
                             : cn("font-semibold text-2xl", VALUE[effectiveTone]),
                     )}
                 >
-                    {countUp ? <CountUpValue to={countUp.to} format={countUp.format} /> : value}
+                    <TileValue value={value} countUp={countUp} />
                 </span>
                 {spark && spark.length > 1 && spark.some((v) => v > 0) ? (
                     <Sparkline
