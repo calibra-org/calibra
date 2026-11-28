@@ -2,7 +2,7 @@
 
 import { useLocale } from "next-intl";
 
-import { formatNumber } from "#/lib/format";
+import { formatChipCount } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -72,7 +72,7 @@ export function DistributionBar({ segments, label }: { segments: Segment[]; labe
                                     zero ? "bg-muted text-muted-foreground" : "bg-accent/60 text-foreground",
                                 )}
                             >
-                                {formatNumber(segment.value, locale)}
+                                {formatChipCount(segment.value, locale)}
                             </span>
                         </>
                     );

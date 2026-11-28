@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
     formatBytes,
     formatChartTick,
+    formatChipCount,
     formatCount,
     formatGrouped,
     formatMoneyCompact,
@@ -88,5 +89,17 @@ describe("chart ticks", () => {
 
     it("ignores a time suffix and never shifts the day by timezone", () => {
         expect(formatChartTick("2026-11-05T23:30:00-05:00", "en")).toBe("Nov 5");
+    });
+});
+
+describe("chip counts", () => {
+    it("shows zero as an en dash in both locales", () => {
+        expect(formatChipCount(0, "fa")).toBe("–");
+        expect(formatChipCount(0, "en")).toBe("–");
+    });
+
+    it("groups non-zero counts with locale digits", () => {
+        expect(formatChipCount(1200, "fa")).toBe("۱٬۲۰۰");
+        expect(formatChipCount(3, "en")).toBe("3");
     });
 });

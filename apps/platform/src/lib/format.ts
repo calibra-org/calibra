@@ -32,6 +32,16 @@ export function formatCount(n: number, locale: string): string {
     return formatNumber(n, locale);
 }
 
+/**
+ * A count inside a small chip (tab counts, legend counts, filter pills). Zero renders as an en dash
+ * in both locales: a lone Persian zero (`۰`) in a chip reads as an empty dot, and spelling it out
+ * (`صفر`, as KPI tiles do) is too long for a chip. Pair it with muted chip styling.
+ */
+export function formatChipCount(n: number, locale: string): string {
+    if (n === 0) return "–";
+    return formatNumber(n, locale);
+}
+
 /** Compact magnitude: `47.5B` (en) / `۴۷٫۵ میلیارد` (fa). */
 export function formatCompact(n: number, locale: string): string {
     return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
