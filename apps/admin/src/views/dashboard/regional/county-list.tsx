@@ -8,6 +8,7 @@ import { ScrollArea } from "#/components/ui/scroll-area";
 import { formatMoney, formatNumber } from "#/lib/format";
 import type { AdminRegionalCounty } from "#/lib/types";
 
+import { countyLabel } from "./county-names";
 import { type HeatmapMetric, metricValue } from "./heatmap-scale";
 import { itemVariants, listVariants } from "./motion-variants";
 
@@ -61,7 +62,7 @@ export function CountyList({ counties, metric, locale }: CountyListProps) {
                                                 : "truncate font-medium text-muted-foreground italic"
                                         }
                                     >
-                                        {county.name.fa}
+                                        {countyLabel(county.name, locale)}
                                         {!county.matched ? (
                                             <span className="ms-1 text-[10px] text-muted-foreground">{t("unmatchedCounty")}</span>
                                         ) : null}

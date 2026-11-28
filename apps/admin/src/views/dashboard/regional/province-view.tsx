@@ -11,6 +11,7 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import type { AdminRegionalCounty, AdminRegionalProvinceDetail } from "#/lib/types";
 
 import { CountyList } from "./county-list";
+import { countyKey, countyLabel } from "./county-names";
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
@@ -144,12 +145,13 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                                 code={code}
                                 counties={childCounties}
                                 metric={metric}
+                                locale={locale}
                                 onCountyHover={(marker) => {
                                     if (marker === null) {
                                         setHoveredCounty(null);
                                         return;
                                     }
-                                    const original = data?.counties.find((c) => c.name.fa === marker.name);
+                                    const original = data?.counties.find((c) => countyKey(c.name.fa) === countyKey(marker.name));
                                     setHoveredCounty(original ?? null);
                                 }}
                                 onPointerMove={(event) => setPointerThrottled(event.clientX, event.clientY)}
@@ -175,7 +177,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                     {hoveredCounty !== null && pointer !== null ? (
                         <MapTooltip position={pointer}>
                             <div className="flex flex-col gap-0.5">
-                                <span className="font-medium">{hoveredCounty.name.fa}</span>
+                                <span className="font-medium">{countyLabel(hoveredCounty.name, locale)}</span>
                                 <span className="text-muted-foreground">
                                     {t("totalOrders")}: {formatNumber(hoveredCounty.ordersCount, locale)}
                                 </span>
