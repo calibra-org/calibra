@@ -77,7 +77,7 @@ export interface paths {
         put?: never;
         /**
          * Provision a new shop
-         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
+         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL (and creates its subscription) and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
          */
         post: operations["platformTenantsStore"];
         delete?: never;
@@ -478,6 +478,188 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shop's subscription
+         * @description Subscription detail with the latest 20 events.
+         */
+        get: operations["platformTenantsSubscriptionShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Edit a shop's subscription
+         * @description Plan / cycle change applied `now` (no proration; `hint=consider_manual_invoice` when the price went up) or scheduled for the `next_period` (default). A PATCH that changes nothing is a no-op. 422 `E_PLAN_ARCHIVED`.
+         */
+        patch: operations["platformTenantsSubscriptionUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a subscription
+         * @description Now, or at the end of the current period. 409 `E_ALREADY_CANCELED`.
+         */
+        post: operations["platformTenantsSubscriptionCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/subscription/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate a subscription
+         * @description Canceled → active with a new period from today (its invoice is issued when the price is > 0). Also withdraws a pending cancel-at-period-end. 409 `E_NOT_CANCELED`.
+         */
+        post: operations["platformTenantsSubscriptionReactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/subscription/extend-trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend a trial
+         * @description Only while trialing (409 `E_NOT_TRIALING`). `until` must be after today and within 90 days (422 `E_TRIAL_RANGE`).
+         */
+        post: operations["platformTenantsSubscriptionExtendTrial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List subscriptions
+         * @description Billing hub list. TableView grammar over `status`, `plan_id`, `billing_cycle`, `current_period_end`, `trial_ends_at`, `auto_invoice`, plus `q` (shop name / slug) and `tab`.
+         */
+        get: operations["platformSubscriptionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Billing settings
+         * @description The billing rules, numbering and seller profile singleton.
+         */
+        get: operations["platformBillingSettingsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update billing settings
+         * @description Partial update. 422 `E_SEQ_DECREASE` when `next_invoice_seq` would go down, `E_THRESHOLD_BELOW_GRACE` when the suspension threshold is shorter than the grace period, `E_DUPLICATE_OFFSET` for repeated reminder offsets.
+         */
+        patch: operations["platformBillingSettingsUpdate"];
         trace?: never;
     };
     "/api/v1/platform/plans": {
@@ -1003,6 +1185,172 @@ export interface components {
             expires_at: string;
         };
         /**
+         * PlatformSubscriptionPlan
+         * @description The plan summary embedded in a subscription (list prices in Rial minor units).
+         */
+        PlatformSubscriptionPlan: {
+            id: number;
+            key: string;
+            name: string;
+            monthly_price: components["schemas"]["Money"];
+            yearly_price: components["schemas"]["Money"];
+            /** Format: date-time */
+            archived_at: string | null;
+        };
+        /**
+         * PlatformSubscriptionCore
+         * @description A shop's subscription. Money is Rial minor units; dates are calendar dates in the billing timezone and `current_period_end` is exclusive. `effective_price` is the custom price or the plan's list price for the cycle; `mrr_contribution` is that price normalized to a month (0 unless active / past due). `next_invoice_on` is when the renewal job will bill next, or null when nothing will be billed (canceled, canceling, auto-invoicing off, free).
+         */
+        PlatformSubscriptionCore: {
+            id: number;
+            tenant_id: number;
+            /** @enum {string} */
+            status: "trialing" | "active" | "past_due" | "canceled";
+            /** @enum {string} */
+            billing_cycle: "monthly" | "yearly";
+            plan: components["schemas"]["PlatformSubscriptionPlan"];
+            pending_plan: components["schemas"]["PlatformSubscriptionPlan"] | null;
+            /** @enum {string|null} */
+            pending_billing_cycle: "monthly" | "yearly" | null;
+            /** Format: int64 */
+            price_override: number | null;
+            effective_price: components["schemas"]["Money"];
+            mrr_contribution: components["schemas"]["Money"];
+            /** Format: date */
+            trial_ends_at: string | null;
+            /** Format: date */
+            current_period_start: string;
+            /** Format: date */
+            current_period_end: string;
+            /** Format: date */
+            next_invoice_on: string | null;
+            cancel_at_period_end: boolean;
+            /** Format: date-time */
+            canceled_at: string | null;
+            auto_invoice: boolean;
+            billing_name: string | null;
+            /** Format: email */
+            billing_email: string | null;
+            billing_phone: string | null;
+            notes: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * PlatformSubscriptionEvent
+         * @description One entry of a subscription's history. `from` / `to` carry only the changed fields. `actor` null means the system (renewal / dunning jobs, backfill).
+         */
+        PlatformSubscriptionEvent: {
+            id: number;
+            /** @enum {string} */
+            kind: "created" | "plan_changed" | "plan_change_scheduled" | "cycle_changed" | "price_changed" | "trial_extended" | "trial_converted" | "canceled" | "reactivated" | "status_changed" | "period_renewed";
+            from: {
+                [key: string]: unknown;
+            } | null;
+            to: {
+                [key: string]: unknown;
+            } | null;
+            note: string | null;
+            actor: {
+                id: number;
+                name: string;
+            } | null;
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        /**
+         * PlatformSubscription
+         * @description Subscription detail for one shop, with its latest 20 history events (newest first).
+         */
+        PlatformSubscription: components["schemas"]["PlatformSubscriptionCore"] & {
+            events: components["schemas"]["PlatformSubscriptionEvent"][];
+        };
+        /**
+         * PlatformTenantRef
+         * @description Minimal shop reference embedded in billing rows.
+         */
+        PlatformTenantRef: {
+            id: number;
+            name: string;
+            slug: string;
+            /** @enum {string} */
+            status: "active" | "suspended" | "archived";
+        };
+        /**
+         * PlatformSubscriptionListItem
+         * @description One row of the billing hub's subscriptions list — the subscription plus a shop summary.
+         */
+        PlatformSubscriptionListItem: components["schemas"]["PlatformSubscriptionCore"] & {
+            tenant: components["schemas"]["PlatformTenantRef"];
+        };
+        /**
+         * PlatformSubscriptionListMeta
+         * @description Pagination meta for the subscriptions list, per-tab counts (honouring `q`), and how many live subscriptions still have auto-invoicing off (migrated rows awaiting review).
+         */
+        PlatformSubscriptionListMeta: components["schemas"]["PaginationMeta"] & {
+            tab_counts: {
+                all: number;
+                trialing: number;
+                past_due: number;
+                trial_ending: number;
+                canceled: number;
+            };
+            auto_invoice_off: number;
+        };
+        /**
+         * PlatformBillingSettings
+         * @description Global billing rules, invoice numbering and the seller / bank profile printed on invoices and reminder mail (a singleton). Billing dates are calendar dates in `timezone`. `tax_rate_bp` is basis points; 0 means no tax line (the v1 default).
+         */
+        PlatformBillingSettings: {
+            /** @example Asia/Tehran */
+            timezone: string;
+            /**
+             * @description Console display unit; storage stays Rial minor units.
+             * @example IRT
+             */
+            display_currency: string;
+            /** @example CAL */
+            invoice_prefix: string;
+            /** @example 1001 */
+            next_invoice_seq: number;
+            /** @description Net days from issue to due. */
+            invoice_due_days: number;
+            /** @description Days before a period starts that its invoice is issued. */
+            renewal_lead_days: number;
+            grace_days: number;
+            suspension_threshold_days: number;
+            /**
+             * @description Reminder days relative to `due_at` (negative = before due).
+             * @example [
+             *       -3,
+             *       0,
+             *       3,
+             *       7,
+             *       14
+             *     ]
+             */
+            reminder_offsets: number[];
+            reminders_enabled: boolean;
+            tax_rate_bp: number;
+            seller_legal_name: string | null;
+            seller_national_id: string | null;
+            seller_economic_code: string | null;
+            seller_address: string | null;
+            seller_phone: string | null;
+            /** @example 6037991234567890 */
+            bank_card_number: string | null;
+            /** @example IR120170000000123456789012 */
+            bank_iban: string | null;
+            bank_account_holder: string | null;
+            bank_name: string | null;
+            /** Format: email */
+            reply_to_email: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
          * PlatformPlan
          * @description A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, `max_staff`, plus custom keys); an absent key means unlimited. Archived plans are hidden from pickers and can't be the default.
          */
@@ -1256,6 +1604,22 @@ export interface operations {
                     owner_phone?: string;
                     /** @description Email the owner a set-password invite (default true when owner_email is set). */
                     send_invite?: boolean;
+                    /**
+                     * @description Default monthly.
+                     * @enum {string}
+                     */
+                    billing_cycle?: "monthly" | "yearly";
+                    /** @description Default the plan's trial days. */
+                    trial_days?: number;
+                    /** @description Custom per-cycle price (Rial minor units). */
+                    price_override?: number | null;
+                    /**
+                     * Format: email
+                     * @description Reminder recipient; defaults to owner_email.
+                     */
+                    billing_email?: string | null;
+                    billing_name?: string | null;
+                    billing_phone?: string | null;
                 };
             };
         };
@@ -1807,6 +2171,297 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsSubscriptionShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSubscription"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsSubscriptionUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan_id?: number;
+                    /** @enum {string} */
+                    billing_cycle?: "monthly" | "yearly";
+                    /** @enum {string} */
+                    effective?: "now" | "next_period";
+                    price_override?: number | null;
+                    auto_invoice?: boolean;
+                    billing_name?: string | null;
+                    /** Format: email */
+                    billing_email?: string | null;
+                    billing_phone?: string | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The subscription after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSubscription"];
+                        /** @enum {string|null} */
+                        hint: "consider_manual_invoice" | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsSubscriptionCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    at_period_end: boolean;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The subscription after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSubscription"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsSubscriptionReactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    billing_cycle?: "monthly" | "yearly";
+                };
+            };
+        };
+        responses: {
+            /** @description The subscription after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSubscription"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsSubscriptionExtendTrial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    until: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The subscription after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSubscription"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformSubscriptionsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+                /** @description `trial_ending` = trialing with the trial ending within 7 days. */
+                tab?: "all" | "trialing" | "past_due" | "trial_ending" | "canceled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated subscriptions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformSubscriptionListItem"][];
+                        meta: components["schemas"]["PlatformSubscriptionListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformBillingSettingsShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformBillingSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformBillingSettingsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    timezone?: string;
+                    invoice_prefix?: string;
+                    next_invoice_seq?: number;
+                    invoice_due_days?: number;
+                    renewal_lead_days?: number;
+                    grace_days?: number;
+                    suspension_threshold_days?: number;
+                    reminder_offsets?: number[];
+                    reminders_enabled?: boolean;
+                    tax_rate_bp?: number;
+                    seller_legal_name?: string | null;
+                    seller_national_id?: string | null;
+                    seller_economic_code?: string | null;
+                    seller_address?: string | null;
+                    seller_phone?: string | null;
+                    /** @description 16 digits; spaces or dashes allowed. */
+                    bank_card_number?: string | null;
+                    /** @description IR + 24 digits. */
+                    bank_iban?: string | null;
+                    bank_account_holder?: string | null;
+                    bank_name?: string | null;
+                    /** Format: email */
+                    reply_to_email?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformBillingSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformPlansIndex: {
