@@ -49,6 +49,9 @@ import { CouponBulkActions } from "./bulk-actions";
 import { buildCouponColumns } from "./columns";
 
 const TABLE_ID = "admin.coupons.list";
+
+/** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
+const COUPONS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
 const TAB_VALUES: CouponTabKey[] = ["any", "active", "scheduled", "used", "disabled", "expired", "trashed"];
 
 /**
@@ -104,7 +107,9 @@ export function CouponsListClient() {
             startsAt: false,
             minimumAmount: false,
             individualUse: false,
+            freeShipping: false,
         },
+        defaultPinning: COUPONS_DEFAULT_PINNING,
     });
     const selection = useSelectionState();
 

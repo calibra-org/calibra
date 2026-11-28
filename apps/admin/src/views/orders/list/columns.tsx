@@ -56,10 +56,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
     return [
         {
             id: "select",
-            meta: {
-                headerClassName: "!px-2 sticky start-0 z-20 bg-muted",
-                cellClassName: "!px-2 sticky start-0 z-10 bg-card",
-            },
+            meta: { headerClassName: "!px-2", cellClassName: "!px-2" },
             header: ({ table }) => {
                 const all = table.getIsAllRowsSelected();
                 const some = table.getIsSomeRowsSelected();
@@ -87,7 +84,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "number",
             header: sortableHeader("order_number", ctx.t("columns.number")),
-            size: 168,
+            size: 140,
             cell: ({ row }) => {
                 const order = row.original;
                 return (
@@ -107,7 +104,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "date",
             header: sortableHeader("created_at", ctx.t("columns.date")),
-            size: 160,
+            size: 130,
             cell: ({ row }) => {
                 const order = row.original;
                 return (
@@ -124,7 +121,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         {
             id: "status",
             header: sortableHeader("status", ctx.t("columns.status")),
-            size: 160,
+            size: 150,
             cell: ({ row }) => {
                 const order = row.original;
                 return (
@@ -147,7 +144,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
-            size: 240,
+            size: 220,
             cell: ({ row }) => {
                 const order = row.original;
                 /** The list adapter falls back to the email for `customerName`; never print the email twice. */
@@ -234,7 +231,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             id: "total",
             header: sortableHeader("grand_total", ctx.t("columns.total")),
             meta: { cellClassName: "text-start" },
-            size: 180,
+            size: 170,
             cell: ({ row }) => {
                 const order = row.original;
                 return (
@@ -261,7 +258,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
-            size: 160,
+            size: 140,
             cell: ({ row }) => {
                 const order = row.original;
                 const title = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa || "—";
@@ -361,7 +358,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
         },
         {
             id: "actions",
-            meta: { headerClassName: "!px-2", cellClassName: "!px-2 sticky end-0 bg-card" },
+            meta: { headerClassName: "!px-2", cellClassName: "!px-2" },
             header: () => (
                 <span className="sr-only" aria-hidden="true">
                     {ctx.t("columns.actions")}
@@ -410,7 +407,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             },
             enableSorting: false,
             enableHiding: false,
-            size: 116,
+            size: 96,
         },
     ];
 }

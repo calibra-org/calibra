@@ -56,6 +56,9 @@ import { CustomerStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.customers.list";
 
+/** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
+const CUSTOMERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
+
 const COUNTRY_FACET_CODES = ["IR", "US", "DE", "GB"] as const;
 
 const SUSPENSION_FACET_OPTIONS = ["active", "suspended"] as const;
@@ -122,7 +125,9 @@ export function CustomersListClient() {
             channel: false,
             aov: false,
             createdAt: false,
+            tags: false,
         },
+        defaultPinning: CUSTOMERS_DEFAULT_PINNING,
     });
 
     const selection = useSelectionState();

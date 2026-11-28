@@ -56,6 +56,9 @@ import { TrashOrderDialog } from "./trash-order-dialog";
 
 const TABLE_ID = "orders.list";
 
+/** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
+const ORDERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
+
 /** Stable empty row list, so the preview-rows store isn't re-published every render while loading. */
 const NO_ROWS: readonly AdminOrder[] = [];
 
@@ -125,6 +128,7 @@ export function OrdersList() {
     const ui = useColumnState({
         id: TABLE_ID,
         defaultColumnVisibility: { shipTo: false, items: false, coupon: false, source: false },
+        defaultPinning: ORDERS_DEFAULT_PINNING,
     });
 
     const selection = useSelectionState();

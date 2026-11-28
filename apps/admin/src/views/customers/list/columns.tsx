@@ -131,6 +131,8 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "customer",
             header: sortableHeader("last_name", t("table.customer")),
+            size: 260,
+            minSize: 200,
             cell: ({ row }) => {
                 const c = row.original;
                 return (
@@ -178,6 +180,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "phone",
             header: t("table.phone"),
+            size: 140,
             cell: ({ row }) =>
                 row.original.phone ? (
                     <a href={`tel:${row.original.phone}`} dir="ltr" className="text-xs hover:underline">
@@ -200,6 +203,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "ordersCount",
             header: t("table.orders"),
+            size: 90,
             cell: ({ row }) => <span className="font-medium">{formatNumber(row.original.ordersCount, locale)}</span>,
         },
         {
@@ -215,6 +219,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "lastOrder",
             header: t("table.lastOrder"),
+            size: 130,
             cell: ({ row }) =>
                 row.original.lastOrderAt !== null ? (
                     <span title={formatDate(row.original.lastOrderAt, locale)} className="text-muted-foreground text-xs">
@@ -259,6 +264,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "status",
             header: t("table.status"),
+            size: 110,
             cell: ({ row }) => {
                 const status = row.original.status;
                 const tone = status === "active" ? "secondary" : status === "suspended" ? "destructive" : "outline";
