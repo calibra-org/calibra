@@ -4,7 +4,6 @@ import type { Locale } from "@calibra/shared/i18n";
 import { Mail, Phone } from "lucide-react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
 import { formatRelativeTime } from "#/lib/format";
 import type { AdminCustomer } from "#/lib/types";
 
@@ -13,7 +12,6 @@ interface DetailHeaderProps {
     locale: Locale;
     t: (key: string, values?: Record<string, string | number>) => string;
     statusT: (key: string) => string;
-    onSendReset?: () => void;
 }
 
 function Initials({ first, last }: { first: string; last: string }) {
@@ -30,7 +28,7 @@ function Initials({ first, last }: { first: string; last: string }) {
  * slot here is a flex row of badges + contact chips — wrapping that in PageHeader's `<p>` would
  * nest a `<div>` inside a `<p>` and trip Next.js hydration.
  */
-export function DetailHeader({ customer, locale, t, statusT, onSendReset }: DetailHeaderProps) {
+export function DetailHeader({ customer, locale, t, statusT }: DetailHeaderProps) {
     const memberSince = formatRelativeTime(customer.createdAt, locale);
     return (
         <header className="flex flex-wrap items-start justify-between gap-4">
@@ -57,8 +55,9 @@ export function DetailHeader({ customer, locale, t, statusT, onSendReset }: Deta
                         {customer.hasAccount ? statusT(customer.status) : t("guest")}
                     </Badge>
                     {customer.nationalId !== null && (
-                        <Badge variant="outline" dir="ltr">
-                            {customer.nationalId}
+                        <Badge variant="outline" className="gap-1.5">
+                            <span className="text-muted-foreground">{t("table.nationalId")}</span>
+                            <bdi dir="ltr">{customer.nationalId}</bdi>
                         </Badge>
                     )}
                     {customer.email && (
@@ -82,13 +81,6 @@ export function DetailHeader({ customer, locale, t, statusT, onSendReset }: Deta
                     )}
                 </div>
             </div>
-            {onSendReset && customer.hasAccount && (
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" onClick={onSendReset}>
-                        {t("detail.sendPasswordReset")}
-                    </Button>
-                </div>
-            )}
         </header>
     );
 }
