@@ -114,6 +114,7 @@ export {
     PackagePlus,
     Palette,
     PanelLeft,
+    Pause,
     Pencil,
     Percent,
     Phone,
