@@ -191,7 +191,7 @@ export function TaxRatesView() {
                         },
                         {
                             id: "shipping",
-                            header: cols.appliesToShipping,
+                            header: cols.shipping,
                             cell: (row) => <BooleanMark value={row.applies_to_shipping} />,
                         },
                         {

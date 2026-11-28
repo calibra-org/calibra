@@ -3826,7 +3826,8 @@
                 "priority": "Priority",
                 "compound": "Compound",
                 "appliesToShipping": "Applies to shipping",
-                "postcodes": "Postcodes / cities"
+                "postcodes": "Postcodes / cities",
+                "shipping": "Shipping"
             },
             "anywhere": "Any",
             "more": "+{count} more",

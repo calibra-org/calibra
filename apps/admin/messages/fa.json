@@ -3826,7 +3826,8 @@
                 "priority": "اولویت",
                 "compound": "ترکیبی",
                 "appliesToShipping": "شامل ارسال",
-                "postcodes": "کدپستی / شهر"
+                "postcodes": "کدپستی / شهر",
+                "shipping": "شامل ارسال"
             },
             "anywhere": "همه",
             "more": "و {count} مورد دیگر",
