@@ -13,11 +13,13 @@ import {
     useTable,
     type ColumnVisibilityState,
 } from "@tanstack/react-table";
+import { defaultRangeExtractor, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { useTranslations } from "next-intl";
 import {
     type CSSProperties,
     type KeyboardEvent,
     memo,
+    type ReactElement,
     type ReactNode,
     type RefObject,
     useCallback,
@@ -40,6 +42,7 @@ import { DataTableEmpty } from "./data-table-empty";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableSkeleton } from "./data-table-skeleton";
 import { dataGridFeatures } from "./features";
+import { keepInRange } from "./row-window";
 import {
     buildStickyPlan,
     DEFAULT_STICKY_CONFIG,
@@ -604,6 +607,31 @@ export function DataTable<TData extends RowData>({
     const isResizing = Boolean(table.state.columnResizing.isResizingColumn);
     const RowsComponent = isResizing ? FrozenRowList : DataTableRowList;
 
+    /**
+     * Long pages render windowed. Off while a Quick Edit or a row override is on screen: those
+     * rows host forms and undo strips whose height changes as the operator works, and a windowed
+     * list would have to re-measure under their feet — a page with one open is short work anyway.
+     */
+    const hasRowOverride = renderRowOverride !== undefined && visibleRows.some((row) => renderRowOverride(row) !== undefined);
+    const hasExpandedRow = renderSubComponent !== undefined && visibleRows.some((row) => row.getIsExpanded());
+    const virtualize = visibleRows.length > VIRTUALIZE_MIN_ROWS && !hasRowOverride && !hasExpandedRow;
+    const VirtualRows = isResizing ? FrozenVirtualRowList : VirtualRowList;
+    const virtualizerRef = useRef<Virtualizer<HTMLDivElement, Element> | null>(null);
+    const onVirtualizer = useCallback((next: Virtualizer<HTMLDivElement, Element> | null) => {
+        virtualizerRef.current = next;
+    }, []);
+    const headerRef = useRef<HTMLTableSectionElement>(null);
+    const [headerHeight, setHeaderHeight] = useState(0);
+    useLayoutEffect(() => {
+        const el = headerRef.current;
+        if (el === null) return;
+        const update = () => setHeaderHeight(el.offsetHeight);
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
     const lastFocusedIndex = useRef<number>(0);
     useStickyEdgeShadows(scrollRef);
 
@@ -625,11 +653,18 @@ export function DataTable<TData extends RowData>({
         const focusedIndex = Number(target.closest<HTMLElement>("[data-row-index]")?.dataset.rowIndex);
         if (Number.isInteger(focusedIndex) && focusedIndex < visibleRows.length) lastFocusedIndex.current = focusedIndex;
 
+        const container = event.currentTarget;
         const move = (delta: number) => {
             const next = (lastFocusedIndex.current + delta + visibleRows.length) % visibleRows.length;
             lastFocusedIndex.current = next;
-            const targetRow = event.currentTarget.querySelector<HTMLElement>(`[data-row-index="${next}"]`);
-            targetRow?.focus();
+            const targetRow = container.querySelector<HTMLElement>(`[data-row-index="${next}"]`);
+            if (targetRow !== null) {
+                targetRow.focus();
+                return;
+            }
+            /** Windowed body: bring the row into the window first, then focus it once it mounts. */
+            virtualizerRef.current?.scrollToIndex(next, { align: "auto" });
+            requestAnimationFrame(() => container.querySelector<HTMLElement>(`[data-row-index="${next}"]`)?.focus());
         };
 
         switch (event.key) {
@@ -738,9 +773,10 @@ export function DataTable<TData extends RowData>({
                                     className="min-w-full table-fixed border-collapse"
                                     style={{ ...columnSizeVars, width: table.getTotalSize() }}
                                     aria-busy={isLoading || undefined}
+                                    aria-rowcount={virtualize ? visibleRows.length + 1 : undefined}
                                 >
                                     {caption !== undefined && <caption className="sr-only">{caption}</caption>}
-                                    <TableHeader>
+                                    <TableHeader ref={headerRef}>
                                         {table.getHeaderGroups().map((headerGroup) => (
                                             <TableRow key={headerGroup.id} className="border-border border-b">
                                                 {headerGroup.headers.map((header) => (
@@ -839,6 +875,21 @@ export function DataTable<TData extends RowData>({
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
+                                        ) : virtualize ? (
+                                            <VirtualRows
+                                                rows={visibleRows}
+                                                cellClass={cellClass}
+                                                rowHeightClass={rowHeightClass}
+                                                renderSubComponent={renderSubComponent}
+                                                onRowOpen={onRowOpen}
+                                                stickyPlan={stickyPlan}
+                                                scrollRef={scrollRef}
+                                                estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
+                                                scrollMargin={headerHeight}
+                                                keepIndex={lastFocusedIndex}
+                                                onVirtualizer={onVirtualizer}
+                                                renderToken={{}}
+                                            />
                                         ) : (
                                             <RowsComponent
                                                 rows={visibleRows}
@@ -931,6 +982,12 @@ interface GridColumnActions {
 }
 
 const DEFAULT_MIN_WIDTH = 80;
+
+/** Pages longer than this render windowed (the 100-row page size; 50 and below render in full). */
+const VIRTUALIZE_MIN_ROWS = 60;
+
+/** px twins of `DENSITY_CLASSES[*].row` — the virtualizer's first guess before it measures. */
+const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 56, cozy: 48, compact: 40 };
 const DEFAULT_MAX_WIDTH = 640;
 
 /** Clicks on these open their own thing, never the row. */
@@ -1155,9 +1212,114 @@ function DataTableRowList<TData extends RowData>({
  */
 const FrozenRowList = memo(DataTableRowList, () => true) as typeof DataTableRowList;
 
+interface VirtualRowListProps<TData extends RowData> extends RowListProps<TData> {
+    scrollRef: RefObject<HTMLDivElement | null>;
+    /** First-guess row height (the density's); real heights are measured as rows mount. */
+    estimateRowHeight: number;
+    /** Offset of the first body row inside the scroll content (the sticky header's height). */
+    scrollMargin: number;
+    /** The focused row stays mounted even when scrolled out of the window, so `j` / `k` never lose it. */
+    keepIndex: RefObject<number>;
+    /** Receives the virtualizer so keyboard navigation can scroll an unmounted row into the window. */
+    onVirtualizer: (virtualizer: Virtualizer<HTMLDivElement, Element> | null) => void;
+    /** A new object on every table render — see the element cache in {@link VirtualRowList}. */
+    renderToken: object;
+}
+
+/**
+ * Windowed body for long pages: only the rows near the viewport (plus overscan) are in the DOM,
+ * with spacer rows standing in for the rest so the scrollbar and sticky columns behave as if every
+ * row were there. Rows are measured as they mount, so mixed row heights scroll without jumps.
+ * Each rendered row carries `aria-rowindex` and the table `aria-rowcount`, so assistive tech still
+ * reports "row 57 of 100".
+ */
+function VirtualRowList<TData extends RowData>({
+    rows,
+    scrollRef,
+    estimateRowHeight,
+    scrollMargin,
+    keepIndex,
+    onVirtualizer,
+    renderToken,
+    ...rowProps
+}: VirtualRowListProps<TData>) {
+    // oxlint-disable-next-line react/incompatible-library -- the window is read fresh from the virtualizer on every render; nothing here memoizes its getters
+    const virtualizer = useVirtualizer<HTMLDivElement, Element>({
+        count: rows.length,
+        getScrollElement: () => scrollRef.current,
+        estimateSize: () => estimateRowHeight,
+        getItemKey: (index) => rows[index]?.id ?? index,
+        overscan: 8,
+        scrollMargin,
+        rangeExtractor: (range) => keepInRange(defaultRangeExtractor(range), keepIndex.current, range.count),
+    });
+    useEffect(() => {
+        onVirtualizer(virtualizer);
+        return () => onVirtualizer(null);
+    }, [virtualizer, onVirtualizer]);
+
+    /**
+     * Row elements are reused across renders the virtualizer triggers on scroll: the cache is keyed
+     * by `renderToken`, a fresh object on every parent render, so anything the table renders anew
+     * (selection, data, columns, density) invalidates it, while a scroll tick hands React the very
+     * same element for every row still in the window and React skips them. Only rows entering the
+     * window render.
+     */
+    const { elements: elementCache } = useMemo(
+        () => ({ token: renderToken, elements: new Map<string, ReactElement>() }),
+        [renderToken],
+    );
+    const renderRow = (index: number) => {
+        const row = rows[index];
+        const cached = elementCache.get(row.id);
+        if (cached !== undefined) return cached;
+        const element = (
+            <DataTableBodyRow
+                key={row.id}
+                row={row}
+                rowIndex={index}
+                virtualIndex={index}
+                measureRef={virtualizer.measureElement}
+                rowOverride={undefined}
+                {...rowProps}
+            />
+        );
+        elementCache.set(row.id, element);
+        return element;
+    };
+
+    const items = virtualizer.getVirtualItems();
+    const colSpan = rows[0]?.getVisibleCells().length ?? 1;
+    const out: ReactNode[] = [];
+    /** Spacers fill every gap — including the one a kept-focused row opens far from the window. */
+    let cursor = scrollMargin;
+    for (const item of items) {
+        if (item.start > cursor) out.push(<SpacerRow key={`gap-${item.index}`} height={item.start - cursor} colSpan={colSpan} />);
+        out.push(renderRow(item.index));
+        cursor = item.end;
+    }
+    const tail = virtualizer.getTotalSize() + scrollMargin - cursor;
+    if (tail > 0) out.push(<SpacerRow key="gap-end" height={tail} colSpan={colSpan} />);
+    return <>{out}</>;
+}
+
+/** Frozen windowed body for resize drags — same contract as {@link FrozenRowList}. */
+const FrozenVirtualRowList = memo(VirtualRowList, () => true) as typeof VirtualRowList;
+
+function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
+    return (
+        <tr aria-hidden="true" className="border-0" style={{ height }}>
+            <td colSpan={colSpan} className="p-0" />
+        </tr>
+    );
+}
+
 interface BodyRowProps<TData extends RowData> {
     row: Row<TData>;
     rowIndex: number;
+    /** Set when the body is windowed: the row's index for the virtualizer + `aria-rowindex`. */
+    virtualIndex?: number;
+    measureRef?: (element: Element | null) => void;
     cellClass: string;
     rowHeightClass: string;
     renderSubComponent?: SubRowRenderer<TData>;
@@ -1170,6 +1332,8 @@ interface BodyRowProps<TData extends RowData> {
 function DataTableBodyRow<TData extends RowData>({
     row,
     rowIndex,
+    virtualIndex,
+    measureRef,
     cellClass,
     rowHeightClass,
     renderSubComponent,
@@ -1217,6 +1381,9 @@ function DataTableBodyRow<TData extends RowData>({
 
     return (
         <TableRow
+            ref={measureRef}
+            data-index={virtualIndex}
+            aria-rowindex={virtualIndex === undefined ? undefined : virtualIndex + 2}
             tabIndex={0}
             data-row-index={rowIndex}
             data-state={row.getIsSelected() ? "selected" : undefined}

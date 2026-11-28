@@ -152,3 +152,7 @@ Dragging a header's grip moves the **whole column** — header and every body ce
 - **Never trust stored ids.** `table-layout.ts` reconciles on every read: unknown ids drop, a new column slots in right after the column it follows in the definition, and a column pinned to both edges keeps its start pin.
 - **Pinning defaults to the page.** `defaultPinning` is what `stickyColumns` used to hard-code; it applies until the operator pins or unpins a column, and again after a reset. Wire `stickyColumns={ui.columnPinning}`, `onColumnPinningChange={ui.setColumnPinning}` and the view menu's `pinnedIds={ui.pinnedIds}`.
 - `setColumnOrder` accepts a subset (the view menu only lists hideable columns) and writes it back into the slots those ids already hold, so partial reorders never scramble the rest.
+
+## Long pages render windowed
+
+Pages over 60 rows (the 100-row page size) keep only the rows near the viewport in the DOM, with spacer rows standing in for the rest; rows are measured as they mount, so mixed heights scroll without jumps. The table gets `aria-rowcount` and each row `aria-rowindex`. The focused row stays mounted when scrolled away, and `j` / `k` scroll an unmounted row into the window before focusing it. Windowing switches off while a Quick Edit or a row override is open — those rows change height as the operator works. Scroll ticks reuse the rendered row elements; any table render (selection, data, columns) invalidates them.
