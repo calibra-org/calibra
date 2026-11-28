@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { InlineEmpty, Panel } from "#/components/Panel";
+import { Segmented } from "#/components/Segmented";
 import { lifecycleActionFor, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
@@ -26,7 +28,6 @@ import {
 import { formatDate, formatDateTime } from "#/lib/format";
 import { useLifecycleEvents, useSubscription } from "#/lib/queries";
 import type { LifecycleEvent, SubscriptionEvent, TenantDetail } from "#/lib/types";
-import { cn } from "#/lib/utils";
 
 const SUB_ICON: Record<string, LucideIcon> = {
     created: Receipt,
@@ -146,27 +147,19 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
                 </div>
             </section>
 
-            <section className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-medium text-sm">{t("timeline")}</h3>
-                    <fieldset className="flex gap-1">
-                        <legend className="sr-only">{t("sourceFilter")}</legend>
-                        {SOURCES.map((key) => (
-                            <button
-                                key={key}
-                                type="button"
-                                aria-pressed={source === key}
-                                onClick={() => setSource(key)}
-                                className={cn(
-                                    "rounded-full px-2.5 py-0.5 text-xs ring-1 ring-border ring-inset",
-                                    source === key ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
-                                )}
-                            >
-                                {t(`source_${key}`)}
-                            </button>
-                        ))}
-                    </fieldset>
-                </div>
+            <Panel
+                title={t("timeline")}
+                action={
+                    <Segmented
+                        ariaLabel={t("sourceFilter")}
+                        size="sm"
+                        value={source}
+                        onValueChange={setSource}
+                        options={SOURCES.map((key) => ({ value: key, label: t(`source_${key}`) }))}
+                    />
+                }
+                bodyClassName="flex flex-col gap-3"
+            >
                 {events.isError ? (
                     <EmptyState
                         icon={TriangleAlert}
@@ -180,9 +173,9 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
                 ) : events.isPending ? (
                     ["e1", "e2", "e3"].map((k) => <Skeleton key={k} className="h-14 w-full rounded-lg" />)
                 ) : entries.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">{t("timelineEmpty")}</p>
+                    <InlineEmpty>{t("timelineEmpty")}</InlineEmpty>
                 ) : (
-                    <ol className="relative flex flex-col gap-3 border-border border-s ps-5">
+                    <ol className="relative ms-3 flex flex-col gap-4 border-border border-s ps-5 pt-1">
                         {entries.map((entry) =>
                             entry.source === "lifecycle" ? (
                                 <TimelineItem key={`l-${entry.event.id}`} event={entry.event} />
@@ -192,7 +185,7 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
                         )}
                     </ol>
                 )}
-            </section>
+            </Panel>
         </div>
     );
 }
@@ -208,9 +201,7 @@ function TimelineItem({ event }: { event: LifecycleEvent }) {
             </span>
             <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium">{t(`kind_${event.kind}`)}</span>
-                {event.reason_code ? (
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-xs">{t(`code_${event.reason_code}`)}</span>
-                ) : null}
+                {event.reason_code ? <StatusPill tone="neutral">{t(`code_${event.reason_code}`)}</StatusPill> : null}
                 <span className="ms-auto text-muted-foreground text-xs">{formatDateTime(event.occurred_at, locale)}</span>
             </div>
             {event.reason ? <p className="mt-0.5 text-sm">{event.reason}</p> : null}
@@ -230,7 +221,7 @@ function SubscriptionItem({ event }: { event: SubscriptionEvent }) {
             </span>
             <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium">{t(`sub_${event.kind}`)}</span>
-                <span className="rounded bg-info/12 px-1.5 py-0.5 text-info text-xs">{t("source_subscription")}</span>
+                <StatusPill tone="info">{t("source_subscription")}</StatusPill>
                 <span className="ms-auto text-muted-foreground text-xs">{formatDateTime(event.occurred_at, locale)}</span>
             </div>
             {event.note ? (

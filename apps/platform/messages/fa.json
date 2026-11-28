@@ -204,7 +204,7 @@
         "kind": "نوع",
         "tls": "TLS",
         "cname": "مقصد CNAME",
-        "cnameHint": "یک رکورد CNAME بسازید که دامنه شما را به مقصد زیر اشاره دهد، سپس دوباره بررسی کنید.",
+        "cnameHint": "برای دامنه یک رکورد CNAME به مقصد زیر بسازید، بعد آن را اضافه کنید؛ وضعیت DNS و TLS خودکار بررسی می‌شود.",
         "recheck": "بررسی دوباره",
         "detach": "حذف",
         "tlsPending": "در انتظار",
@@ -212,12 +212,12 @@
         "tlsFailed": "ناموفق",
         "empty": "هنوز دامنه‌ای نیست.",
         "placeholder": "shop.example.com",
-        "cnameHintShort": "دامنه‌های اختصاصی را به این نشانی ارجاع دهید:",
+        "cnameHintShort": "مقصد CNAME:",
         "copyCname": "کپی CNAME",
         "dns": "DNS",
         "certExpiry": "گواهی",
         "lastChecked": "آخرین بررسی",
-        "neverChecked": "هرگز",
+        "neverChecked": "هنوز بررسی نشده",
         "certExpired": "منقضی شده",
         "kindCustom": "دامنه اختصاصی",
         "kindSubdomain": "زیردامنه",
@@ -225,12 +225,16 @@
         "dnsUnknown": "بررسی‌نشده",
         "dnsOk": "درست",
         "dnsMismatch": "نادرست",
-        "dnsNxdomain": "یافت نشد",
+        "dnsNxdomain": "NXDOMAIN",
         "dnsError": "خطا",
         "detachEllipsis": "جدا کردن…",
         "detachTitle": "این دامنه جدا شود؟",
         "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید.",
-        "tlsWildcard": "گواهی سراسری لبه"
+        "tlsWildcard": "Wildcard (Edge)",
+        "attachTitle": "اتصال دامنهٔ اختصاصی",
+        "dnsManaged": "مدیریت‌شده",
+        "certExpires": "انقضا {when}",
+        "notProbed": "بی‌نیاز از بررسی"
     },
     "PlanLimits": {
         "title": "مصرف پلن",
@@ -245,7 +249,8 @@
         "unlimited": "نامحدود",
         "ordersMonth": "سفارش‌های این ماه",
         "staff": "کارمندان",
-        "overCap": "بیش از سقف"
+        "overCap": "بیش از سقف",
+        "usedOf": "{used} از {cap}"
     },
     "Metrics": {
         "title": "سنجه‌ها",

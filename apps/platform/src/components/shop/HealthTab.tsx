@@ -95,10 +95,7 @@ function FlagChips({ flags, t }: { flags: string[]; t: Translate }) {
     return (
         <div className="flex flex-wrap gap-1">
             {flags.map((flag) => (
-                <span
-                    key={flag}
-                    className="rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                >
+                <span key={flag} className="rounded bg-warning/12 px-1.5 py-0.5 text-[11px] text-warning">
                     {flagLabel(t, flag)}
                 </span>
             ))}
@@ -108,7 +105,7 @@ function FlagChips({ flags, t }: { flags: string[]; t: Translate }) {
 
 function SignalCard({ signal, t, locale }: { signal: HealthSignal; t: Translate; locale: string }) {
     return (
-        <div className="mission-panel flex flex-col gap-2 p-3">
+        <div className="mission-panel flex flex-col gap-2.5 p-4">
             <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-medium text-sm">{t(`signal_${signal.key}`)}</h3>
                 <span className="text-muted-foreground text-xs tabular-nums">

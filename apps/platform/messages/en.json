@@ -204,7 +204,7 @@
         "kind": "Kind",
         "tls": "TLS",
         "cname": "CNAME target",
-        "cnameHint": "Create a CNAME record pointing your domain at the target below, then re-check.",
+        "cnameHint": "Create a CNAME record pointing the domain at the target below, then add it — DNS and TLS are checked automatically.",
         "recheck": "Re-check",
         "detach": "Detach",
         "tlsPending": "Pending",
@@ -217,7 +217,7 @@
         "dns": "DNS",
         "certExpiry": "Certificate",
         "lastChecked": "Last checked",
-        "neverChecked": "Never",
+        "neverChecked": "Not checked yet",
         "certExpired": "Expired",
         "kindCustom": "Custom domain",
         "kindSubdomain": "Subdomain",
@@ -225,12 +225,16 @@
         "dnsUnknown": "Unchecked",
         "dnsOk": "OK",
         "dnsMismatch": "Mismatch",
-        "dnsNxdomain": "Not found",
+        "dnsNxdomain": "NXDOMAIN",
         "dnsError": "Error",
         "detachEllipsis": "Detach…",
         "detachTitle": "Detach this domain?",
         "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later.",
-        "tlsWildcard": "Edge wildcard"
+        "tlsWildcard": "Wildcard (Edge)",
+        "attachTitle": "Connect a custom domain",
+        "dnsManaged": "Managed",
+        "certExpires": "expires {when}",
+        "notProbed": "No probe needed"
     },
     "PlanLimits": {
         "title": "Plan usage",
@@ -245,7 +249,8 @@
         "unlimited": "Unlimited",
         "ordersMonth": "Orders this month",
         "staff": "Staff",
-        "overCap": "Over the cap"
+        "overCap": "Over the cap",
+        "usedOf": "{used} / {cap}"
     },
     "Metrics": {
         "title": "Metrics",

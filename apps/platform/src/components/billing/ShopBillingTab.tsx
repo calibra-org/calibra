@@ -7,9 +7,12 @@ import { BillingDialogs, type BillingDialogState } from "#/components/billing/Bi
 import { InvoicesTable } from "#/components/billing/InvoicesTable";
 import { PaymentsTable } from "#/components/billing/PaymentsTable";
 import { SubscriptionCard } from "#/components/billing/SubscriptionCard";
+import { Kbd } from "#/components/Kbd";
+import { Money } from "#/components/Money";
+import { Field, InlineEmpty, SectionHeader } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
-import { Plus, Wallet } from "#/icons";
-import { formatCalendarDate, formatMoneyExact } from "#/lib/format";
+import { Plus, Receipt, Wallet } from "#/icons";
+import { formatCalendarDate } from "#/lib/format";
 import { useInvoices, usePayments } from "#/lib/queries";
 import type { InvoiceListItem, TenantDetail } from "#/lib/types";
 
@@ -47,49 +50,50 @@ export function ShopBillingTab({
         <div className="flex flex-col gap-5">
             <SubscriptionCard tenantId={shop.id} shopArchived={shop.status === "archived"} />
 
-            <div className="mission-panel flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 text-sm">
-                <span>
-                    <span className="text-muted-foreground">{t("balanceDue")}: </span>
-                    <strong className={overdue ? "text-danger tabular-nums" : "tabular-nums"}>
-                        {formatMoneyExact(shop.billing.balance_due, locale)}
-                    </strong>
-                </span>
-                <span>
-                    <span className="text-muted-foreground">{t("overdueSince")}: </span>
-                    {shop.billing.overdue_since ? formatCalendarDate(shop.billing.overdue_since, locale) : "—"}
-                </span>
-                <span>
-                    <span className="text-muted-foreground">{t("lastPayment")}: </span>
-                    {lastPayment
-                        ? `${formatMoneyExact(lastPayment.amount, locale)} · ${formatCalendarDate(lastPayment.paid_on, locale)}`
-                        : "—"}
-                </span>
+            <div className="mission-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
+                <dl className="flex flex-wrap gap-x-8 gap-y-3">
+                    <Field label={t("balanceDue")}>
+                        <Money
+                            value={shop.billing.balance_due}
+                            className={overdue ? "font-semibold text-danger" : "font-semibold"}
+                        />
+                    </Field>
+                    <Field label={t("overdueSince")}>
+                        {shop.billing.overdue_since ? (
+                            <span className="text-danger">{formatCalendarDate(shop.billing.overdue_since, locale)}</span>
+                        ) : (
+                            <span className="text-muted-foreground/70">—</span>
+                        )}
+                    </Field>
+                    <Field label={t("lastPayment")}>
+                        {lastPayment ? (
+                            <span className="inline-flex items-center gap-1.5">
+                                <Money value={lastPayment.amount} />
+                                <span className="text-muted-foreground">· {formatCalendarDate(lastPayment.paid_on, locale)}</span>
+                            </span>
+                        ) : (
+                            <span className="text-muted-foreground/70">—</span>
+                        )}
+                    </Field>
+                </dl>
                 <span className="ms-auto flex gap-2">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onDialog({ kind: "new", tenantId: shop.id, tenantName: shop.name })}
-                    >
-                        <Plus className="size-3.5" aria-hidden="true" />
+                    <Button variant="outline" onClick={() => onDialog({ kind: "new", tenantId: shop.id, tenantName: shop.name })}>
+                        <Plus className="size-4" aria-hidden="true" />
                         {t("newInvoice")}
-                        <kbd className="hidden font-mono text-[10px] text-muted-foreground md:inline">I</kbd>
+                        <Kbd>I</Kbd>
                     </Button>
-                    <Button
-                        size="sm"
-                        disabled={!oldest}
-                        onClick={() => oldest && onDialog({ kind: "pay", invoiceId: oldest.id })}
-                    >
-                        <Wallet className="size-3.5" aria-hidden="true" />
+                    <Button disabled={!oldest} onClick={() => oldest && onDialog({ kind: "pay", invoiceId: oldest.id })}>
+                        <Wallet className="size-4" aria-hidden="true" />
                         {t("recordPayment")}
-                        <kbd className="hidden font-mono text-[10px] opacity-70 md:inline">P</kbd>
+                        <Kbd>P</Kbd>
                     </Button>
                 </span>
             </div>
 
-            <section className="flex flex-col gap-2">
-                <h3 className="font-medium text-sm">{t("invoices")}</h3>
+            <section className="flex flex-col gap-3">
+                <SectionHeader title={t("invoices")} />
                 {!invoices.isPending && (invoices.data?.data.length ?? 0) === 0 ? (
-                    <p className="text-muted-foreground text-sm">{t("noInvoices")}</p>
+                    <InlineEmpty icon={Receipt}>{t("noInvoices")}</InlineEmpty>
                 ) : (
                     <InvoicesTable
                         rows={invoices.data?.data ?? []}
@@ -115,10 +119,10 @@ export function ShopBillingTab({
                 ) : null}
             </section>
 
-            <section className="flex flex-col gap-2">
-                <h3 className="font-medium text-sm">{t("recentPayments")}</h3>
+            <section className="flex flex-col gap-3">
+                <SectionHeader title={t("recentPayments")} />
                 {!payments.isPending && (payments.data?.data.length ?? 0) === 0 ? (
-                    <p className="text-muted-foreground text-sm">{t("noPayments")}</p>
+                    <InlineEmpty icon={Wallet}>{t("noPayments")}</InlineEmpty>
                 ) : (
                     <PaymentsTable
                         rows={payments.data?.data ?? []}

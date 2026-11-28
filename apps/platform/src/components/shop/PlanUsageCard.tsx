@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Panel } from "#/components/Panel";
 import { formatBytes, formatNumber } from "#/lib/format";
 import type { TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -38,11 +39,11 @@ export function PlanUsageCard({ shop }: { shop: TenantDetail }) {
     ];
 
     return (
-        <section className="mission-panel flex flex-col gap-3 p-4">
-            <div className="flex items-center justify-between">
-                <h3 className="font-medium text-sm">{t("title")}</h3>
-                <span className="text-muted-foreground text-xs">{shop.plan.name}</span>
-            </div>
+        <Panel
+            title={t("title")}
+            action={<span className="text-muted-foreground text-xs">{shop.plan.name}</span>}
+            bodyClassName="grid gap-x-8 gap-y-4 sm:grid-cols-2"
+        >
             {rows.map((row) => {
                 const hasCap = typeof row.cap === "number";
                 const ratio = hasCap && (row.cap as number) > 0 ? row.used / (row.cap as number) : hasCap ? 1 : 0;
@@ -54,7 +55,10 @@ export function PlanUsageCard({ shop }: { shop: TenantDetail }) {
                             <span>{row.label}</span>
                             <span className="flex items-center gap-2 text-muted-foreground tabular-nums">
                                 {over ? <span className="font-medium text-danger text-xs">{t("overCap")}</span> : null}
-                                {row.fmt(row.used)} / {hasCap ? row.fmt(row.cap as number) : t("unlimited")}
+                                {t("usedOf", {
+                                    used: row.fmt(row.used),
+                                    cap: hasCap ? row.fmt(row.cap as number) : t("unlimited"),
+                                })}
                             </span>
                         </div>
                         {hasCap ? (
@@ -70,6 +74,6 @@ export function PlanUsageCard({ shop }: { shop: TenantDetail }) {
                     </div>
                 );
             })}
-        </section>
+        </Panel>
     );
 }
