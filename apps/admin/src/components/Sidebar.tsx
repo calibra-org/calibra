@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { ComponentType, SVGProps } from "react";
 
+import { isSettingsPath } from "#/components/SettingsNav";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import {
     BadgePercent,
@@ -94,8 +95,8 @@ function isActive(pathname: string, href: string): boolean {
         if (pathname === "/products/new") return true;
         return /^\/products\/\d+(?:\/|$)/.test(pathname);
     }
-    /** Settings links straight to the General tab; keep the parent active across every settings tab. */
-    if (href === "/settings/general") return pathname === "/settings" || pathname.startsWith("/settings/");
+    /** Settings links straight to the General tab; keep the parent active across every settings-rail section. */
+    if (href === "/settings/general") return isSettingsPath(pathname);
     /** Analytics overview is the section root — only active on the exact path so it doesn't stay lit
      * on every `/analytics/<report>` sub-page (each has its own nav entry). */
     if (href === "/analytics") return pathname === "/analytics";
