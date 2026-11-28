@@ -107,7 +107,7 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
     const dirtyCount = Object.keys(dirty).length;
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="@container flex flex-col gap-4">
             <ItemsToolbar
                 orderId={order.id}
                 readOnly={readOnly}
@@ -130,19 +130,11 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
             {order.lineItems.length === 0 ? (
                 <p className="text-muted-foreground text-sm">{tItems("empty")}</p>
             ) : (
-                <Table>
-                    <TableHeader>
-                        <TableRow className="border-border/40 border-b bg-muted/30">
-                            <TableHead className="px-2">{t("items")}</TableHead>
-                            <TableHead className="text-end">{tItems("quantity")}</TableHead>
-                            <TableHead className="text-end">{tItems("price")}</TableHead>
-                            <TableHead className="px-2 text-end">{tItems("total")}</TableHead>
-                            <TableHead className="w-12 px-2" />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                <>
+                    {/** Below a 42rem card the five columns can't fit, so each line stacks as a card instead of a sideways-scrolling table. */}
+                    <ul className="flex flex-col divide-y divide-border/40 @2xl:hidden">
                         {order.lineItems.map((line) => (
-                            <LineRow
+                            <LineCard
                                 key={line.id}
                                 line={line}
                                 locale={locale}
@@ -152,8 +144,32 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
                                 onRemove={() => onRemove(line)}
                             />
                         ))}
-                    </TableBody>
-                </Table>
+                    </ul>
+                    <Table className="hidden @2xl:table">
+                        <TableHeader>
+                            <TableRow className="border-border/40 border-b bg-muted/30">
+                                <TableHead className="px-2">{t("items")}</TableHead>
+                                <TableHead className="text-end">{tItems("quantity")}</TableHead>
+                                <TableHead className="text-end">{tItems("price")}</TableHead>
+                                <TableHead className="px-2 text-end">{tItems("total")}</TableHead>
+                                <TableHead className="w-12 px-2" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {order.lineItems.map((line) => (
+                                <LineRow
+                                    key={line.id}
+                                    line={line}
+                                    locale={locale}
+                                    readOnly={readOnly}
+                                    dirty={dirty[line.id]}
+                                    onPatch={(patch) => onPatchRow(line.id, patch)}
+                                    onRemove={() => onRemove(line)}
+                                />
+                            ))}
+                        </TableBody>
+                    </Table>
+                </>
             )}
 
             {dirtyCount > 0 && (
@@ -250,6 +266,69 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
     );
 }
 
+/** Stacked line item for narrow cards: name + SKU, then quantity + unit price, then line total + delete. */
+function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowProps) {
+    const tItems = useTranslations("Orders.detail.itemsEditor");
+    const quantity = dirty?.quantity ?? line.quantity;
+    const priceMinor = dirty?.priceMinor ?? line.unitPrice;
+    return (
+        <li className={`flex flex-col gap-3 py-3 ${dirty !== undefined ? "bg-warning/40" : ""}`}>
+            <div className="flex items-center gap-3">
+                {line.imageUrl !== null ? (
+                    // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
+                    <img src={line.imageUrl} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+                ) : (
+                    <div className="size-10 shrink-0 rounded-md bg-muted" aria-hidden="true" />
+                )}
+                <div className="flex min-w-0 flex-col">
+                    <Link href={`/products/${line.productId}` as never} className="font-medium text-sm hover:underline">
+                        {line.name[locale]}
+                    </Link>
+                    <span className="font-mono text-muted-foreground text-xs">{line.sku || "—"}</span>
+                </div>
+            </div>
+            <div className="flex items-center gap-2">
+                <NumberField
+                    value={quantity}
+                    min={1}
+                    disabled={readOnly}
+                    onValueChange={(next) => {
+                        if (next !== null && next > 0) onPatch({ quantity: next });
+                    }}
+                    className="w-24 shrink-0"
+                    aria-label={tItems("quantity")}
+                    incrementLabel={tItems("increaseQuantity")}
+                    decrementLabel={tItems("decreaseQuantity")}
+                />
+                <MoneyInput
+                    valueMinor={priceMinor}
+                    disabled={readOnly}
+                    onChangeMinor={(next) => {
+                        if (next !== null && next >= 0) onPatch({ priceMinor: next });
+                    }}
+                    className="min-w-0 flex-1"
+                    aria-label={tItems("price")}
+                    aria-invalid={false}
+                />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-sm tabular-nums">{formatMoney(quantity * priceMinor, locale)}</span>
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    tone="danger"
+                    disabled={readOnly}
+                    onClick={onRemove}
+                    aria-label={tItems("removeLine")}
+                >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                </IconButton>
+            </div>
+        </li>
+    );
+}
+
 interface ItemsToolbarProps {
     orderId: number;
     readOnly: boolean;
@@ -332,7 +411,7 @@ function ItemsToolbar({
 
     return (
         <div className="flex flex-col gap-2 rounded-md border border-border/60 border-dashed bg-muted/30 p-3">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]" data-detail-action="add-item">
+            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_auto]" data-detail-action="add-item">
                 <ProductPicker
                     selectedIds={[]}
                     onSelectionChange={() => undefined}
@@ -351,14 +430,14 @@ function ItemsToolbar({
                     {tItems("recalculate")}
                 </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_180px_auto]">
+            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_180px_auto]">
                 <Input value={feeTitle} onChange={(event) => setFeeTitle(event.target.value)} placeholder={tItems("feeTitle")} />
                 <MoneyInput valueMinor={feeAmount} onChangeMinor={setFeeAmount} nullable placeholder={tItems("feeAmount")} />
                 <Button variant="outline" onClick={addFeeRow} disabled={feeTitle.trim().length === 0 || feeAmount === null}>
                     {tItems("addFee")}
                 </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[120px_1fr_180px_auto]">
+            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[120px_1fr_180px_auto]">
                 <Input
                     value={shipMethod}
                     onChange={(event) => setShipMethod(event.target.value)}
@@ -374,7 +453,7 @@ function ItemsToolbar({
                     {tItems("addShipping")}
                 </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-[1fr_auto]">
                 <Input value={coupon} onChange={(event) => setCoupon(event.target.value)} placeholder={tItems("couponCode")} />
                 <Button variant="outline" onClick={apply} disabled={coupon.trim().length === 0}>
                     {tItems("applyCoupon")}
