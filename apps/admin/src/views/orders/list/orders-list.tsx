@@ -23,7 +23,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { formatDateTime, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
 import {
@@ -561,7 +561,7 @@ function OrderCard({ order, locale, onOpenPreview }: OrderCardProps) {
             className="flex w-full cursor-pointer flex-col items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             <div className="flex w-full items-center justify-between">
-                <span className="font-medium text-sm">#{formatNumber(order.orderNumber, locale)}</span>
+                <span className="font-medium text-sm">#{formatOrderNumber(order.orderNumber, locale)}</span>
                 <span className="font-medium text-sm tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
             </div>
             <div className="flex w-full items-center justify-between text-xs">

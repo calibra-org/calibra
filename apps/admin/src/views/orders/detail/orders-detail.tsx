@@ -17,7 +17,7 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
-import { formatDateTime } from "#/lib/format";
+import { formatDateTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDeleteOrder, useMarkShipped, useOrder, useResendConfirmation } from "#/lib/queries/orders";
 
@@ -194,7 +194,7 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
             <PageHeader
                 title={
                     <span className="flex items-center gap-3">
-                        {t("titleEditable", { number: order.orderNumber })}
+                        {t("titleEditable", { number: formatOrderNumber(order.orderNumber, locale) })}
                         <OrderStatusBadge status={order.status} />
                     </span>
                 }

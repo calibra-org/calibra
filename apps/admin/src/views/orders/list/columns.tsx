@@ -12,7 +12,7 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
-import { formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDate, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
 
@@ -96,7 +96,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             href={`/orders/${order.id}` as never}
                             className="font-medium text-foreground hover:text-primary hover:underline"
                         >
-                            #{formatNumber(order.orderNumber, ctx.locale)}
+                            #{formatOrderNumber(order.orderNumber, ctx.locale)}
                         </Link>
                         <span className="text-muted-foreground text-xs">{ctx.t(`source.${order.createdVia}` as never)}</span>
                     </div>

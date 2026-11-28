@@ -5,8 +5,8 @@ import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button, IconButton } from "#/components/ui/button";
 import { ProductPicker } from "#/components/business/product-picker";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { MoneyInput } from "#/components/ui/money-input";
 import { NumberField } from "#/components/ui/number-field";

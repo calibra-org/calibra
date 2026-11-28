@@ -15,7 +15,7 @@ import { Progress } from "#/components/ui/progress";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ArrowUpRight, PiggyBank, ReceiptText, RefreshCw, Truck, UserPlus } from "#/icons";
-import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import {
     useNewCustomersTodayStats,
@@ -286,7 +286,7 @@ function RecentOrdersTable({ locale, headerLabel }: { locale: Locale; headerLabe
                         <TableRow key={order.id}>
                             <TableCell className="px-5 py-3 font-medium">
                                 <Link href={`/orders/${order.id}` as never} className="hover:underline">
-                                    #{formatNumber(order.orderNumber, locale)}
+                                    #{formatOrderNumber(order.orderNumber, locale)}
                                 </Link>
                             </TableCell>
                             <TableCell className="text-muted-foreground">{order.customerName}</TableCell>

@@ -8,8 +8,8 @@ import { useState } from "react";
 import { IconButton } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { useUpdateOrderAddress } from "#/lib/queries/orders";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder, AdminOrderAddress } from "#/lib/types";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 
 import { AddressForm, type AddressFormSubmit } from "./address-form";
 

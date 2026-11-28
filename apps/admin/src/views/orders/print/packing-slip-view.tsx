@@ -6,7 +6,7 @@ import { useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { formatDateTime, formatNumber } from "#/lib/format";
+import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 
@@ -57,7 +57,7 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                     </p>
                 </div>
                 <div className="text-end">
-                    <p className="font-semibold text-lg">#{formatNumber(order.orderNumber, locale)}</p>
+                    <p className="font-semibold text-lg">#{formatOrderNumber(order.orderNumber, locale)}</p>
                     <p className="text-black/60 text-sm">{formatDateTime(order.createdAt, locale)}</p>
                 </div>
             </header>

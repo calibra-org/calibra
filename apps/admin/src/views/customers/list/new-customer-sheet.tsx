@@ -152,7 +152,9 @@ export function NewCustomerSheet() {
                         <Label htmlFor="country_default">{t("new.country")}</Label>
                         <Select value={countryDefault} onValueChange={(v) => setValue("country_default", String(v))}>
                             <SelectTrigger id="country_default">
-                                <SelectValue>{(value) => (typeof value === "string" ? formatCountry(value, locale) : null)}</SelectValue>
+                                <SelectValue>
+                                    {(value) => (typeof value === "string" ? formatCountry(value, locale) : null)}
+                                </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {["IR", "US", "DE", "GB"].map((code) => (

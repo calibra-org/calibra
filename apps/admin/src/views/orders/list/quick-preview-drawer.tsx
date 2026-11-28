@@ -13,12 +13,12 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, X } from "#/icons";
-import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrder, useUpdateOrderStatus } from "#/lib/queries/orders";
 import { useOpenSheet, useSheetEntity, useSheetLayer, useSheetStack } from "#/lib/sheets";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder, AdminOrderStatusHistoryEntry, OrderStatus } from "#/lib/types";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 
 import { legalNextStatuses } from "../shared/status-machine";
 
@@ -101,7 +101,7 @@ export function QuickPreviewDrawer() {
                             <div className="flex min-w-0 flex-col gap-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <SheetTitle render={<span />} className="font-semibold text-xl tabular-nums">
-                                        #{formatNumber(view.orderNumber, locale)}
+                                        #{formatOrderNumber(view.orderNumber, locale)}
                                     </SheetTitle>
                                     <OrderStatusBadge status={view.status} />
                                 </div>

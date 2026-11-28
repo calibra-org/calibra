@@ -91,7 +91,9 @@ export function ActionsCard({ order }: ActionsCardProps) {
                     <SelectTrigger id="order-action">
                         <SelectValue placeholder={t("placeholder")}>
                             {(value) =>
-                                typeof value === "string" && value !== "" ? t(`options.${value as Exclude<ActionKey, "">}`) : t("placeholder")
+                                typeof value === "string" && value !== ""
+                                    ? t(`options.${value as Exclude<ActionKey, "">}`)
+                                    : t("placeholder")
                             }
                         </SelectValue>
                     </SelectTrigger>

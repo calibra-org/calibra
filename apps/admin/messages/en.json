@@ -3680,7 +3680,7 @@
                     "impersonation": "Impersonation"
                 },
                 "order": {
-                    "summary": "Order #{number} — {status} — {total}"
+                    "summary": "Order #{number}"
                 },
                 "status": {
                     "summary": "{from} → {to}",

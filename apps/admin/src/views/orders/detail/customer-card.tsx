@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "#/components/ui/button";
 import { Link } from "#/lib/i18n/navigation";
-import { LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder } from "#/lib/types";
+import { LtrValue } from "#/views/orders/shared/address-parts";
 
 interface CustomerCardProps {
     order: AdminOrder;

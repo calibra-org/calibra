@@ -3680,7 +3680,7 @@
                     "impersonation": "ورود ادمین"
                 },
                 "order": {
-                    "summary": "سفارش #{number} — {status} — {total}"
+                    "summary": "سفارش #{number}"
                 },
                 "status": {
                     "summary": "{from} ← {to}",

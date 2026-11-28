@@ -5,19 +5,19 @@ import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { ProductPicker } from "#/components/business/product-picker";
 import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
-import { NumberField } from "#/components/ui/number-field";
-import { ProductPicker } from "#/components/business/product-picker";
-import { formatCountry } from "#/lib/format";
 import { Label } from "#/components/ui/label";
+import { NumberField } from "#/components/ui/number-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
+import { formatCountry } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { type CreateOrderInput, useCreateOrder } from "#/lib/queries/orders";
 import { usePaymentGateways } from "#/lib/queries/payments";
@@ -195,7 +195,9 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                         <CardContent className="flex flex-col gap-3 pt-4">
                             <ProductPicker
                                 selectedIds={lines.map((line) => line.productId)}
-                                onSelectionChange={(next) => setLines((current) => current.filter((line) => next.includes(line.productId)))}
+                                onSelectionChange={(next) =>
+                                    setLines((current) => current.filter((line) => next.includes(line.productId)))
+                                }
                                 onAdd={(option) =>
                                     setLines((current) =>
                                         current.some((line) => line.productId === Number(option.id))
@@ -248,7 +250,9 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                                                 variant="ghost"
                                                 tone="danger"
                                                 onClick={() =>
-                                                    setLines((current) => current.filter((row) => row.productId !== line.productId))
+                                                    setLines((current) =>
+                                                        current.filter((row) => row.productId !== line.productId),
+                                                    )
                                                 }
                                                 aria-label={t("remove")}
                                             >

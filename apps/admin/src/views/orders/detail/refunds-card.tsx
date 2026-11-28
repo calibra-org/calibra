@@ -6,8 +6,8 @@ import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
-import { MoneyInput } from "#/components/ui/money-input";
 import { Label } from "#/components/ui/label";
+import { MoneyInput } from "#/components/ui/money-input";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
@@ -63,7 +63,12 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
         <div className="flex flex-col gap-3">
             {(refunds.length > 0 || open) && (
                 <div className="flex justify-end">
-                    <Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)} data-detail-action="open-refund">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setOpen((value) => !value)}
+                        data-detail-action="open-refund"
+                    >
                         {t("addRefund")}
                     </Button>
                 </div>

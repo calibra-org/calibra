@@ -6,10 +6,10 @@ import { useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
+import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder } from "#/lib/types";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 
 interface InvoiceViewProps {
     orderId: number;
@@ -60,7 +60,7 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                     </p>
                 </div>
                 <div className="text-end">
-                    <p className="font-semibold text-lg">#{formatNumber(order.orderNumber, locale)}</p>
+                    <p className="font-semibold text-lg">#{formatOrderNumber(order.orderNumber, locale)}</p>
                     <p className="text-black/60 text-sm">{formatDateTime(order.createdAt, locale)}</p>
                 </div>
             </header>
