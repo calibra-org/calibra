@@ -4154,7 +4154,8 @@
     "NotFound": {
         "title": "Page not found",
         "description": "This URL does not exist or has been removed.",
-        "back": "Back to dashboard"
+        "back": "Back to dashboard",
+        "code": "404"
     },
     "UnknownShop": {
         "title": "Unknown shop",

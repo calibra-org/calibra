@@ -1,13 +1,18 @@
+import { useTranslations } from "next-intl";
+
 import { Link } from "#/lib/i18n/navigation";
 
+/** Locale-level 404 — translated copy, centred so it reads the same under RTL and LTR. */
 export default function NotFound() {
+    const t = useTranslations("NotFound");
     return (
         <main className="grid min-h-dvh place-items-center px-6">
-            <section className="flex max-w-md flex-col items-start gap-4">
-                <h1 className="font-bold text-5xl tracking-tight">404</h1>
-                <p className="text-muted-foreground">The page you were looking for does not exist.</p>
+            <section className="flex max-w-md flex-col items-center gap-4 text-center">
+                <p className="font-bold text-5xl text-muted-foreground tracking-tight">{t("code")}</p>
+                <h1 className="font-semibold text-xl">{t("title")}</h1>
+                <p className="text-muted-foreground">{t("description")}</p>
                 <Link href="/dashboard" className="rounded-md border border-border px-4 py-2 text-sm transition hover:bg-muted">
-                    Back to dashboard
+                    {t("back")}
                 </Link>
             </section>
         </main>
