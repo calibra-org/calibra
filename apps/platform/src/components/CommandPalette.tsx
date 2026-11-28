@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { KeyboardShortcuts } from "#/components/KeyboardShortcuts";
-import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { DialogContent, DialogRoot } from "#/components/ui/dialog";
 import {
     CornerDownLeft,
@@ -17,11 +17,12 @@ import {
     Spinner,
     Store,
     UserCheck,
+    Wrench,
 } from "#/icons";
 import { fuzzyScore } from "#/lib/fuzzy";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useModKeyLabel } from "#/lib/platform";
-import { openImpersonationTab, useImpersonateTenant, useSetTenantStatus, useTenants } from "#/lib/queries";
+import { useTenants } from "#/lib/queries";
 import { cn } from "#/lib/utils";
 
 interface PaletteApi {
@@ -80,11 +81,10 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
 
-    const tc = useTranslations("Common");
     const modKey = useModKeyLabel();
-    const impersonate = useImpersonateTenant();
-    const setStatus = useSetTenantStatus();
-    const [pendingStatus, setPendingStatus] = useState<{ id: number; name: string; next: "active" | "suspended" } | null>(null);
+    const tl = useTranslations("Lifecycle");
+    /** Lifecycle + impersonation never fire straight from the palette (C10) — each opens its reason dialog. */
+    const [action, setAction] = useState<ShopActionRequest | null>(null);
     const shopsQuery = useTenants({ page: 1, q: deferredQuery.trim() || undefined });
     const shops = shopsQuery.data?.data ?? [];
 
@@ -110,10 +110,6 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
     function runEntry(entry: CommandEntry) {
         close();
         void entry.run();
-    }
-
-    function doImpersonate(id: number | string) {
-        impersonate.mutate({ id }, { onSuccess: openImpersonationTab });
     }
 
     const quickActions: CommandEntry[] = useMemo(
@@ -156,7 +152,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
         q.length === 0
             ? []
             : shops.slice(0, 4).flatMap<CommandEntry>((shop) => {
-                  const isActive = shop.status === "active";
+                  const statusAction = lifecycleActionFor(shop.status);
                   return [
                       {
                           id: `imp-${shop.id}`,
@@ -164,17 +160,28 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
                           label: `${t("impersonate")} · ${shop.name}`,
                           keywords: "impersonate login as",
                           icon: UserCheck,
-                          run: () => doImpersonate(shop.id),
+                          run: () => setAction({ action: "impersonate", shop }),
                       },
                       {
                           id: `status-${shop.id}`,
                           group: "shopActions",
-                          label: `${isActive ? t("suspend") : t("activate")} · ${shop.name}`,
-                          keywords: "suspend activate status",
+                          label: `${tl(`menu_${statusAction}`)} · ${shop.name}`,
+                          keywords: "suspend restore unarchive status",
                           icon: Power,
-                          /** Never fire a lifecycle change straight from the palette (C10) — confirm first. */
-                          run: () => setPendingStatus({ id: shop.id, name: shop.name, next: isActive ? "suspended" : "active" }),
+                          run: () => setAction({ action: statusAction, shop }),
                       },
+                      ...(shop.status === "active"
+                          ? [
+                                {
+                                    id: `maint-${shop.id}`,
+                                    group: "shopActions" as const,
+                                    label: `${tl("menu_maintenance")} · ${shop.name}`,
+                                    keywords: "maintenance",
+                                    icon: Wrench,
+                                    run: () => setAction({ action: "maintenance", shop }),
+                                },
+                            ]
+                          : []),
                   ];
               });
 
@@ -302,24 +309,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
                     </div>
                 </DialogContent>
             </DialogRoot>
-            <ConfirmDialog
-                open={pendingStatus !== null}
-                onOpenChange={(next) => {
-                    if (!next) setPendingStatus(null);
-                }}
-                title={
-                    pendingStatus?.next === "suspended"
-                        ? t("suspendTitle", { name: pendingStatus?.name ?? "" })
-                        : t("activateTitle", { name: pendingStatus?.name ?? "" })
-                }
-                description={pendingStatus?.next === "suspended" ? t("suspendBody") : t("activateBody")}
-                confirmLabel={pendingStatus?.next === "suspended" ? t("suspend") : t("activate")}
-                cancelLabel={tc("cancel")}
-                tone={pendingStatus?.next === "suspended" ? "danger" : "default"}
-                onConfirm={() =>
-                    pendingStatus ? setStatus.mutateAsync({ id: pendingStatus.id, status: pendingStatus.next }) : undefined
-                }
-            />
+            <ShopActionDialogs request={action} onClose={() => setAction(null)} />
         </>
     );
 }

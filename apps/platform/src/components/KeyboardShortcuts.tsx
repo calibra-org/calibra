@@ -78,6 +78,8 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
         { keys: ["g", "p"], label: t("goPlans") },
         { keys: ["j", "k"], label: t("rowNav") },
         { keys: ["↵"], label: t("rowOpen") },
+        { keys: ["1", "4"], label: t("shopTabs") },
+        { keys: ["S"], label: t("shopStatus") },
         { keys: ["?"], label: t("help") },
     ];
 

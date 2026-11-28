@@ -13,6 +13,9 @@ export type TenantMetrics = S["PlatformTenantMetrics"];
 export type OwnerCredentials = S["PlatformOwnerCredentials"];
 export type ProvisionedOwner = S["PlatformProvisionedOwner"];
 export type OwnerInvite = S["PlatformOwnerInvite"];
+export type LifecycleEvent = S["PlatformLifecycleEvent"];
+export type ImpersonationEvent = S["PlatformImpersonationEvent"];
+export type TenantListMeta = S["PlatformTenantListMeta"];
 /** The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off. */
 export type ProvisionedTenant = TenantDetail & { shop_url: string; owner_credentials: ProvisionedOwner };
 

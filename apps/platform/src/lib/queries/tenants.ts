@@ -9,10 +9,10 @@ import type {
     OwnerCredentials,
     OwnerInvite,
     Overview,
-    Paginated,
     ProvisionedTenant,
     TenantDetail,
     TenantListItem,
+    TenantListMeta,
     TenantMetrics,
 } from "#/lib/types";
 
@@ -60,7 +60,7 @@ export function useOverview() {
 export function useTenants(query: TenantsQuery) {
     return useQuery({
         queryKey: ["tenants", query],
-        queryFn: () => platformGet<Paginated<TenantListItem>>(`tenants?${tenantsQueryString(query)}`),
+        queryFn: () => platformGet<{ data: TenantListItem[]; meta: TenantListMeta }>(`tenants?${tenantsQueryString(query)}`),
     });
 }
 
@@ -113,18 +113,6 @@ export function useUpdateTenant(id: number | string) {
         mutationFn: (patch: Record<string, unknown>) =>
             platformSend<Envelope<TenantDetail>>("PATCH", `tenants/${id}`, patch).then((r) => r.data),
         onSuccess: () => invalidateTenant(qc, id),
-    });
-}
-
-/** Suspend / activate any tenant by id (palette + detail). Replaced by the lifecycle endpoints in M2. */
-export function useSetTenantStatus() {
-    const qc = useQueryClient();
-    const t = useTranslations("Toasts");
-    return useMutation({
-        meta: { successMessage: t("statusChanged") },
-        mutationFn: ({ id, status }: { id: number | string; status: string }) =>
-            platformSend<Envelope<TenantDetail>>("PATCH", `tenants/${id}`, { status }).then((r) => r.data),
-        onSuccess: (_data, { id }) => invalidateTenant(qc, id),
     });
 }
 
