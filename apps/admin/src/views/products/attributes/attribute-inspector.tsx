@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Hash, Plus, Save, Settings2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useState } from "react";
 
@@ -12,10 +11,12 @@ import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
+import { Plus, Save, Settings2, Sparkles, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useAttributeTermCount } from "#/lib/queries/attributes";
 import type { AdminAttribute, LocalizedString } from "#/lib/types";
 
+import { SlugInput } from "../_taxonomy-shared/slug-input";
 import { slugifyAscii } from "../_taxonomy-shared/slugify";
 
 /**
@@ -242,22 +243,13 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                             </button>
                         )}
                     </div>
-                    <div className="relative">
-                        <Hash
-                            className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                            aria-hidden="true"
-                        />
-                        <Input
-                            id="attr-slug"
-                            value={draft.code}
-                            onChange={handleSlugChange}
-                            placeholder={t("fields.slug.placeholder")}
-                            dir="ltr"
-                            autoComplete="off"
-                            disabled={!isNew}
-                            className="ps-9"
-                        />
-                    </div>
+                    <SlugInput
+                        id="attr-slug"
+                        value={draft.code}
+                        onChange={handleSlugChange}
+                        placeholder={t("fields.slug.placeholder")}
+                        disabled={!isNew}
+                    />
                     <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
                 </div>
 

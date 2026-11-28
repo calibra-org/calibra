@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Hash, Plus, Save, Sparkles, Tag as TagIcon, Trash2, Wand2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
@@ -10,9 +9,11 @@ import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
+import { Plus, Save, Sparkles, Tag as TagIcon, Trash2, Wand2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminAttributeTerm, LocalizedString } from "#/lib/types";
 
+import { SlugInput } from "../../_taxonomy-shared/slug-input";
 import { slugify } from "../../_taxonomy-shared/slugify";
 
 /**
@@ -205,21 +206,12 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                             </button>
                         )}
                     </div>
-                    <div className="relative">
-                        <Hash
-                            className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                            aria-hidden="true"
-                        />
-                        <Input
-                            id="term-slug"
-                            value={draft.slug}
-                            onChange={handleSlugChange}
-                            placeholder={t("fields.slug.placeholder")}
-                            dir="ltr"
-                            autoComplete="off"
-                            className="ps-9"
-                        />
-                    </div>
+                    <SlugInput
+                        id="term-slug"
+                        value={draft.slug}
+                        onChange={handleSlugChange}
+                        placeholder={t("fields.slug.placeholder")}
+                    />
                     <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>
                 </div>
 
@@ -242,20 +234,18 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                 )}
             </div>
 
-            <footer className="mt-auto flex items-center justify-between gap-2 pt-2">
-                <div className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                    <Sparkles className="size-3" aria-hidden="true" />
-                    {isNew ? t("footer.newHint") : t("footer.editHint")}
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                        {t("buttons.cancel")}
-                    </Button>
-                    <Button type="submit" disabled={submitting || draft.name[locale]?.trim().length === 0}>
-                        <Save className="size-4" aria-hidden="true" />
-                        {isNew ? t("buttons.create") : t("buttons.save")}
-                    </Button>
-                </div>
+            <p className="inline-flex items-center gap-1 text-muted-foreground text-xs">
+                <Sparkles className="size-3" aria-hidden="true" />
+                {isNew ? t("footer.newHint") : t("footer.editHint")}
+            </p>
+            <footer className="mt-auto flex items-center justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+                    {t("buttons.cancel")}
+                </Button>
+                <Button type="submit" disabled={submitting || draft.name[locale]?.trim().length === 0}>
+                    <Save className="size-4" aria-hidden="true" />
+                    {isNew ? t("buttons.create") : t("buttons.save")}
+                </Button>
             </footer>
         </form>
     );
