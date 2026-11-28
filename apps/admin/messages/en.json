@@ -4006,7 +4006,6 @@
     },
     "Settings": {
         "title": "Settings",
-        "subtitle": "Grouped store settings.",
         "save": "Save changes",
         "groupsNav": "Settings group",
         "groups": {
@@ -4193,6 +4192,13 @@
                     "help": "Line used to send verification codes. Empty uses the platform default."
                 }
             }
+        },
+        "groupSubtitles": {
+            "general": "Store address, selling and shipping locations, taxes and currency.",
+            "datetime": "How dates and times are displayed across the store.",
+            "media": "Image sizes and how uploaded files are stored.",
+            "products": "Inventory defaults for products.",
+            "advanced": "Payment return addresses and the SMS sender."
         }
     },
     "Address": {
