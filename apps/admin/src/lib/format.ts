@@ -49,8 +49,40 @@ export function formatMoney(minor: number, locale: Locale, options: FormatMoneyO
     });
 }
 
+/**
+ * `Intl` formatter constructors are expensive (locale negotiation + ICU data lookup), and the
+ * formatters below run per chart tick, per table row, and per animation frame. Build each distinct
+ * formatter once and reuse it — `Intl` formatters are immutable, so sharing them is safe.
+ */
+const groupedNumberFormat = new Intl.NumberFormat("en-US");
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>();
+const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
+
+/** Memoised `Intl.NumberFormat` keyed on the locale tag plus the serialised options. */
+function cachedNumberFormat(tag: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+    const key = `${tag}|${JSON.stringify(options)}`;
+    let formatter = numberFormatCache.get(key);
+    if (formatter === undefined) {
+        formatter = new Intl.NumberFormat(tag, options);
+        numberFormatCache.set(key, formatter);
+    }
+    return formatter;
+}
+
+/** Memoised `Intl.DateTimeFormat` keyed on the locale tag plus the serialised options. */
+function cachedDateTimeFormat(tag: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+    const key = `${tag}|${JSON.stringify(options)}`;
+    let formatter = dateTimeFormatCache.get(key);
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat(tag, options);
+        dateTimeFormatCache.set(key, formatter);
+    }
+    return formatter;
+}
+
 export function formatNumber(value: number, locale: Locale): string {
-    return toLocaleDigits(new Intl.NumberFormat("en-US").format(value), locale);
+    return toLocaleDigits(groupedNumberFormat.format(value), locale);
 }
 
 /**
@@ -91,9 +123,9 @@ export function roundDelta(value: number, unit: "percent" | "absolute"): number 
 export function formatSignedDelta(value: number, locale: Locale, unit: "percent" | "absolute" = "percent"): string {
     const intlLocale = locale === "fa" ? "fa-IR" : "en-US";
     if (unit === "absolute") {
-        return new Intl.NumberFormat(intlLocale, { signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(value);
+        return cachedNumberFormat(intlLocale, { signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(value);
     }
-    return new Intl.NumberFormat(intlLocale, {
+    return cachedNumberFormat(intlLocale, {
         style: "percent",
         signDisplay: "exceptZero",
         minimumFractionDigits: 1,
@@ -150,8 +182,7 @@ export function formatWithPattern(value: string | Date, pattern: string, locale:
  */
 export function formatDate(iso: string, locale: Locale, options?: Intl.DateTimeFormatOptions): string {
     if (options !== undefined) {
-        const formatter = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", options);
-        return formatter.format(new Date(iso));
+        return cachedDateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", options).format(new Date(iso));
     }
     return formatWithPattern(iso, activeDateTimeConfig.dateFormat, locale);
 }
@@ -168,7 +199,12 @@ export function formatDateTime(iso: string, locale: Locale): string {
 export function formatRelativeTime(iso: string, locale: Locale, reference: Date = new Date()): string {
     const target = new Date(iso);
     const diffMs = target.getTime() - reference.getTime();
-    const formatter = new Intl.RelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" });
+    const tag = locale === "fa" ? "fa-IR" : "en-US";
+    let formatter = relativeTimeFormatCache.get(tag);
+    if (formatter === undefined) {
+        formatter = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
+        relativeTimeFormatCache.set(tag, formatter);
+    }
     const units: { unit: Intl.RelativeTimeFormatUnit; ms: number }[] = [
         { unit: "year", ms: 365 * 24 * 60 * 60 * 1000 },
         { unit: "month", ms: 30 * 24 * 60 * 60 * 1000 },
