@@ -3926,7 +3926,8 @@
             "deleted": "Shipping method deleted.",
             "deleteError": "Couldn't delete the shipping method.",
             "deleteTitle": "Delete “{name}”?",
-            "deleteBody": "A method still offered in a zone can't be deleted. Placed orders are unaffected."
+            "deleteBody": "This can't be undone. Placed orders are unaffected.",
+            "deleteBlocked": "Remove this method from its zones first."
         },
         "zoneMethods": {
             "title": "Shipping methods in “{zone}”",
