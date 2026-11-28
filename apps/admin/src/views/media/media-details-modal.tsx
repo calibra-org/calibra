@@ -304,7 +304,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 border-border/60 border-t pt-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-border/60 border-t pt-3 text-xs">
                     <FooterLink icon={ExternalLink} href={row.url} label={tFooter("view")} />
                     <FooterLink icon={Download} href={row.url} label={tFooter("download")} download={row.filename} />
                     <button
@@ -312,7 +312,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                         onClick={onDelete}
                         disabled={deleting}
                         className={cn(
-                            "ms-auto inline-flex items-center gap-1 rounded text-destructive transition-colors hover:text-destructive/80",
+                            "ms-auto inline-flex items-center gap-1 whitespace-nowrap rounded text-destructive transition-colors hover:text-destructive/80",
                             deleting && "opacity-60",
                         )}
                     >
@@ -335,8 +335,8 @@ function Metadata({ label, value, mono }: MetadataProps) {
     return (
         <div className="flex flex-col gap-0.5">
             <dt className="font-medium text-[10px] text-muted-foreground uppercase tracking-wide">{label}</dt>
-            <dd className={cn("truncate text-foreground", mono === true && "font-mono")} dir={mono === true ? "ltr" : undefined}>
-                {value}
+            <dd className={cn("truncate text-start text-foreground", mono === true && "font-mono")}>
+                {mono === true ? <bdi dir="ltr">{value}</bdi> : value}
             </dd>
         </div>
     );
@@ -372,7 +372,7 @@ function FooterLink({ icon: Icon, href, label, download }: FooterLinkProps) {
             target={download === undefined ? "_blank" : undefined}
             rel={download === undefined ? "noreferrer" : undefined}
             download={download}
-            className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground hover:text-foreground"
         >
             <Icon className="size-3.5" aria-hidden="true" />
             {label}
