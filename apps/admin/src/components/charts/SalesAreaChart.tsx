@@ -27,6 +27,13 @@ interface SalesAreaChartProps {
     height?: number;
 }
 
+/**
+ * The plot is drawn left-to-right in every locale: under an inherited `direction: rtl` the SVG
+ * `<text>` flips recharts' `text-anchor="end"` to start, pushing the Y-axis ticks into the plot.
+ * Only the SVG is pinned, so the HTML tooltip and legend keep the page direction.
+ */
+const CHART_SVG_LTR = "[&_svg]:[direction:ltr]";
+
 export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
     const locale = useLocale() as Locale;
     const animation = useMountOnlyAnimation();
@@ -38,7 +45,7 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
         [locale],
     );
     return (
-        <ResponsiveContainer width="100%" height={height}>
+        <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR}>
             <AreaChart data={data} margin={CHART_MARGIN}>
                 <defs>
                     <linearGradient id="salesArea" x1="0" y1="0" x2="0" y2="1">
@@ -47,7 +54,14 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
                     </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" tickFormatter={formatXTick} tickLine={false} axisLine={false} tick={AXIS_TICK} />
+                <XAxis
+                    dataKey="date"
+                    tickFormatter={formatXTick}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={AXIS_TICK}
+                    minTickGap={12}
+                />
                 <YAxis tickFormatter={formatYTick} tickLine={false} axisLine={false} width={60} tick={AXIS_TICK} />
                 <Tooltip
                     cursor={TOOLTIP_CURSOR}

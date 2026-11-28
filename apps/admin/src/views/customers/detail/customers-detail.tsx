@@ -6,8 +6,7 @@ import { useTranslations } from "next-intl";
 import { DraggableSectionGrid, type SectionSpec } from "#/components/sections/draggable-section-grid";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { runWithToast } from "#/lib/mutation-toast";
-import { useCustomer, useSendPasswordReset } from "#/lib/queries/customers";
+import { useCustomer } from "#/lib/queries/customers";
 
 import { ActionsCard } from "./actions-card";
 import { DetailHeader } from "./header";
@@ -31,7 +30,6 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
     const detailT = useTranslations("Customers.detail");
     const statusT = useTranslations("Customers.statusBadge");
     const { data: customer, isPending, isError, refetch } = useCustomer(initialCustomerId);
-    const reset = useSendPasswordReset(initialCustomerId);
 
     if (isPending) {
         return <CustomerDetailSkeleton />;
@@ -63,7 +61,13 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
         {
             id: "lifetime-stats",
             title: detailT("lifetimeStats"),
-            body: <LifetimeStatsCard customer={customer} locale={locale} t={(key) => detailT(key as never)} />,
+            body: (
+                <LifetimeStatsCard
+                    customer={customer}
+                    locale={locale}
+                    t={(key, values) => detailT(key as never, values as never)}
+                />
+            ),
         },
         {
             id: "timeline",
@@ -112,15 +116,6 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
                 locale={locale}
                 t={(key, values) => t(key, values)}
                 statusT={(key) => statusT(key as never)}
-                onSendReset={
-                    customer.hasAccount
-                        ? () =>
-                              void runWithToast(() => reset.mutateAsync(), {
-                                  success: t("feedback.resetSent"),
-                                  error: t("feedback.resetFailed"),
-                              })
-                        : undefined
-                }
             />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

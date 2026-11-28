@@ -15,13 +15,14 @@ import {
     DataTableViewOptions,
     type DateFacetDef,
     type FacetedFilterDef,
+    type Row,
     useColumnState,
     useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
 import { Globe, Plus, Tag } from "#/icons";
-import { formatNumber } from "#/lib/format";
+import { formatCountry, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
@@ -49,18 +50,16 @@ import {
 import type { AdminCustomer } from "#/lib/types";
 
 import { CustomerBulkActions } from "./bulk-actions";
-import { buildCustomerColumns } from "./columns";
+import { buildCustomerColumns, CustomerCard } from "./columns";
 import { newCustomerSheet } from "./new-customer-sheet-definition";
 import { CustomerStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.customers.list";
 
-const COUNTRY_FACET_OPTIONS: { value: string; label: string }[] = [
-    { value: "IR", label: "IR" },
-    { value: "US", label: "US" },
-    { value: "DE", label: "DE" },
-    { value: "GB", label: "GB" },
-];
+/** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
+const CUSTOMERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
+
+const COUNTRY_FACET_CODES = ["IR", "US", "DE", "GB"] as const;
 
 const SUSPENSION_FACET_OPTIONS = ["active", "suspended"] as const;
 
@@ -126,7 +125,9 @@ export function CustomersListClient() {
             channel: false,
             aov: false,
             createdAt: false,
+            tags: false,
         },
+        defaultPinning: CUSTOMERS_DEFAULT_PINNING,
     });
 
     const selection = useSelectionState();
@@ -140,7 +141,7 @@ export function CustomersListClient() {
                 label: t("table.country"),
                 multiple: true,
                 icon: <Globe className="size-3.5" aria-hidden="true" />,
-                options: COUNTRY_FACET_OPTIONS,
+                options: COUNTRY_FACET_CODES.map((code) => ({ value: code, label: formatCountry(code, locale) ?? code })),
             },
             {
                 paramKey: "status",
@@ -150,7 +151,7 @@ export function CustomersListClient() {
                 options: SUSPENSION_FACET_OPTIONS.map((s) => ({ value: s, label: statusT(s as never) })),
             },
         ],
-        [t, statusT],
+        [t, statusT, locale],
     );
 
     const dateFacets = useMemo<DateFacetDef[]>(
@@ -309,6 +310,19 @@ export function CustomersListClient() {
         ],
     );
 
+    const guestLabel = t("guest");
+    const renderCard = useCallback(
+        (row: Row<AdminCustomer>) => (
+            <CustomerCard
+                customer={row.original}
+                locale={locale}
+                guestLabel={guestLabel}
+                ordersLabel={(count) => t("card.orders", { count })}
+            />
+        ),
+        [locale, guestLabel, t],
+    );
+
     /** Rejects on failure (after the error toast) so the confirm dialog stays open for a retry. */
     const confirmPendingRow = () => {
         const target = confirmDialog.value;
@@ -415,6 +429,7 @@ export function CustomersListClient() {
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
+                renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar

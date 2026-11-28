@@ -2,6 +2,7 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { ArrowUpRight, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
+import { memo } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
@@ -29,6 +30,47 @@ function Initials({ first, last }: { first: string; last: string }) {
         </span>
     );
 }
+
+interface CustomerCardProps {
+    customer: AdminCustomer;
+    locale: Locale;
+    guestLabel: string;
+    ordersLabel: (count: number) => string;
+}
+
+/**
+ * Mobile card for one customer: avatar, name + email, then orders count and lifetime spend.
+ * Memoised: DataTable re-invokes the card renderer on every commit (resize, selection), and an
+ * unchanged customer shouldn't re-run its formatters.
+ */
+export const CustomerCard = memo(function CustomerCard({ customer: c, locale, guestLabel, ordersLabel }: CustomerCardProps) {
+    const name = `${c.firstName} ${c.lastName}`.trim();
+    return (
+        <Link prefetch={false} href={`/customers/${c.id}` as never} className="flex min-w-0 items-center gap-3">
+            <Initials first={c.firstName} last={c.lastName} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span dir="auto" title={name} className="truncate font-medium text-sm [text-align:match-parent]">
+                        {name}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-medium text-sm tabular-nums">
+                        {formatMoney(c.totalSpent, locale)}
+                    </span>
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-2 text-muted-foreground text-xs">
+                    {c.hasAccount ? (
+                        <span dir="ltr" title={c.email} className="truncate [text-align:match-parent]">
+                            {c.email}
+                        </span>
+                    ) : (
+                        <span className="truncate">{guestLabel}</span>
+                    )}
+                    <span className="shrink-0 whitespace-nowrap">{ordersLabel(c.ordersCount)}</span>
+                </div>
+            </div>
+        </Link>
+    );
+});
 
 interface ColumnContext {
     locale: Locale;
@@ -89,6 +131,8 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "customer",
             header: sortableHeader("last_name", t("table.customer")),
+            size: 260,
+            minSize: 200,
             cell: ({ row }) => {
                 const c = row.original;
                 return (
@@ -136,6 +180,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "phone",
             header: t("table.phone"),
+            size: 140,
             cell: ({ row }) =>
                 row.original.phone ? (
                     <a href={`tel:${row.original.phone}`} dir="ltr" className="text-xs hover:underline">
@@ -158,6 +203,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "ordersCount",
             header: t("table.orders"),
+            size: 90,
             cell: ({ row }) => <span className="font-medium">{formatNumber(row.original.ordersCount, locale)}</span>,
         },
         {
@@ -173,6 +219,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "lastOrder",
             header: t("table.lastOrder"),
+            size: 130,
             cell: ({ row }) =>
                 row.original.lastOrderAt !== null ? (
                     <span title={formatDate(row.original.lastOrderAt, locale)} className="text-muted-foreground text-xs">
@@ -217,6 +264,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
         {
             id: "status",
             header: t("table.status"),
+            size: 110,
             cell: ({ row }) => {
                 const status = row.original.status;
                 const tone = status === "active" ? "secondary" : status === "suspended" ? "destructive" : "outline";

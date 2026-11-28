@@ -74,7 +74,12 @@ export const MapSvg = memo(function MapSvg({
             const box = province.getBBox();
             const cx = box.x + box.width / 2;
             const cy = box.y + box.height / 2;
-            const fontSize = Math.max(7, Math.min(12, Math.min(box.width, box.height) * 0.35));
+            /** Long English names shrink to fit the polygon's width (about 0.55em per glyph). */
+            const glyphs = Math.max(1, text.textContent?.length ?? 1);
+            const fontSize = Math.max(
+                7,
+                Math.min(12, Math.min(box.width, box.height) * 0.35, (box.width * 0.9) / (glyphs * 0.55)),
+            );
             text.removeAttribute("transform");
             text.setAttribute("x", String(cx));
             text.setAttribute("y", String(cy));
@@ -142,7 +147,7 @@ export const MapSvg = memo(function MapSvg({
                     />
                 );
             })}
-            <ProvinceLabels />
+            <ProvinceLabels locale={locale} />
         </svg>
     );
 });

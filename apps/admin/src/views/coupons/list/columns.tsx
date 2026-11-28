@@ -111,11 +111,13 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "type",
             header: sortableHeader("discount_type", t("table.type")),
+            size: 130,
             cell: ({ row }) => <DiscountTypeChip type={row.original.discountType} t={t} />,
         },
         {
             id: "value",
             header: sortableHeader("amount_percent", t("table.value")),
+            size: 130,
             cell: ({ row }) => {
                 if (row.original.discountType === "free_shipping") return <span className="text-muted-foreground">—</span>;
                 if (row.original.discountType === "percent") {
@@ -147,6 +149,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "usage",
             header: sortableHeader("usage", t("table.usage")),
+            size: 110,
             cell: ({ row }) => <UsageCell coupon={row.original} locale={locale} t={t} />,
         },
         {
@@ -196,6 +199,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "status",
             header: t("table.status"),
+            size: 110,
             cell: ({ row }) => <StatusBadge coupon={row.original} t={t} />,
         },
         {

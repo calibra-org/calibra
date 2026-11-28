@@ -832,7 +832,7 @@ export function DataTable<TData extends RowData>({
              */}
             <div className="overflow-hidden rounded-lg border border-border bg-card" onKeyDown={onTableKeyDown}>
                 {/** Desktop / tablet: real <table>. */}
-                <div className={cn("hidden md:block", renderCard !== undefined && "md:block")}>
+                <div className={renderCard !== undefined ? "hidden md:block" : "block"}>
                     {/**
                      * Table uses native overflow scrolling so the sticky `<th>` cells anchor to a
                      * real CSS scroll context (Base UI's `ScrollArea` `Viewport` clips children

@@ -74,9 +74,10 @@ export function OrdersByStatusChart({ data, height = 260 }: OrdersByStatusChartP
                     <Tooltip contentStyle={TOOLTIP_CONTENT_STYLE} formatter={formatTooltipValue} />
                 </PieChart>
             </ResponsiveContainer>
+            {/** The second column gets a divider so each count reads with its own status, not the neighbouring dot. */}
             <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                 {rows.map((row) => (
-                    <li key={row.status} className="flex items-center gap-2">
+                    <li key={row.status} className="flex items-center gap-2 even:border-border even:border-s even:ps-4">
                         <span
                             aria-hidden="true"
                             className="size-2.5 shrink-0 rounded-full"

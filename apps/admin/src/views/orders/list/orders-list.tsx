@@ -56,6 +56,9 @@ import { TrashOrderDialog } from "./trash-order-dialog";
 
 const TABLE_ID = "orders.list";
 
+/** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
+const ORDERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
+
 /** Stable empty row list, so the preview-rows store isn't re-published every render while loading. */
 const NO_ROWS: readonly AdminOrder[] = [];
 
@@ -125,6 +128,7 @@ export function OrdersList() {
     const ui = useColumnState({
         id: TABLE_ID,
         defaultColumnVisibility: { shipTo: false, items: false, coupon: false, source: false },
+        defaultPinning: ORDERS_DEFAULT_PINNING,
     });
 
     const selection = useSelectionState();
@@ -586,8 +590,18 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
                 <span className="font-medium text-sm">#{formatOrderNumber(order.orderNumber, locale)}</span>
                 <span className="font-medium text-sm tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
             </div>
-            <div className="flex w-full items-center justify-between text-xs">
-                <span className="truncate text-muted-foreground">{order.customerName || order.billingEmail}</span>
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 text-xs">
+                {/**
+                 * The list adapter falls back to the email for `customerName`; an email shows LTR so the
+                 * ellipsis trims the domain end, not the meaningful local part.
+                 */}
+                <span
+                    dir={order.customerName.length > 0 && order.customerName !== order.billingEmail ? undefined : "ltr"}
+                    title={order.customerName || order.billingEmail}
+                    className="min-w-0 truncate text-muted-foreground [text-align:match-parent]"
+                >
+                    {order.customerName || order.billingEmail}
+                </span>
                 <OrderStatusBadge status={order.status} />
             </div>
             <div className="flex w-full items-center justify-between text-muted-foreground text-xs">

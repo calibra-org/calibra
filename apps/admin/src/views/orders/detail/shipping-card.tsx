@@ -58,9 +58,9 @@ export function ShippingCard({ order, locale }: ShippingCardProps) {
     };
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
             {info?.shippedAt && <p className="text-muted-foreground text-xs">{formatDateTime(info.shippedAt, locale)}</p>}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="shipping-tracking">{t("tracking")}</Label>
                     <div className="flex gap-2">

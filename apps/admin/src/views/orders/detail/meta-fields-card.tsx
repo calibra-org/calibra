@@ -67,7 +67,7 @@ export function MetaFieldsCard({ order }: MetaFieldsCardProps) {
     };
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
             {rows.length === 0 ? (
                 <p className="text-muted-foreground text-sm">{t("empty")}</p>
             ) : (
@@ -91,7 +91,7 @@ export function MetaFieldsCard({ order }: MetaFieldsCardProps) {
 
             <div className="flex flex-col gap-2 rounded-md border border-border/60 border-dashed bg-muted/30 p-3">
                 <p className="text-muted-foreground text-xs">{t("addNew")}</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr_auto]">
+                <div className="grid grid-cols-1 gap-2 @lg:grid-cols-[1fr_2fr_auto]">
                     <Input value={newKey} onChange={(event) => setNewKey(event.target.value)} placeholder={t("keyPlaceholder")} />
                     <Textarea
                         value={newValue}
@@ -120,7 +120,7 @@ function MetaRow({ initialKey, initialValue, onSave, onRemove }: MetaRowProps) {
     const [value, setValue] = useState(initialValue);
     const t = useTranslations("Orders.detail.meta");
     return (
-        <li className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_2fr_auto]">
+        <li className="grid grid-cols-1 items-center gap-2 @lg:grid-cols-[1fr_2fr_auto]">
             <Input value={initialKey} readOnly className="bg-muted/40 font-mono text-xs" />
             <Textarea
                 rows={1}

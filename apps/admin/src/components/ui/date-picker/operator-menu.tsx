@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactElement } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
+import { Check } from "#/icons";
 
 import { ALLOWED_OPERATORS_BY_GRANULARITY, type DateFilterValue, type Operator } from "./types";
 
@@ -39,7 +40,8 @@ export function OperatorMenu({ value, onChange, allowed, renderTrigger }: Operat
             <DropdownMenuTrigger render={(props) => renderTrigger(props as ComponentProps<"button">)} />
             <DropdownMenuContent align="start" className="min-w-32">
                 {options.map((op) => (
-                    <DropdownMenuItem key={op} onClick={() => handlePick(op)}>
+                    <DropdownMenuItem key={op} onClick={() => handlePick(op)} aria-current={op === value.operator}>
+                        <Check className={op === value.operator ? "size-4" : "invisible size-4"} aria-hidden="true" />
                         {t(op)}
                     </DropdownMenuItem>
                 ))}

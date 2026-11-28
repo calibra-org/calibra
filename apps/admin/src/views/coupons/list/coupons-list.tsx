@@ -17,11 +17,12 @@ import {
     type Row,
     type ToggleFilterDef,
     useColumnState,
+    useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { Download, Plus, Tag } from "#/icons";
 import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
-import { formatNumber } from "#/lib/format";
+import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
 import {
@@ -49,6 +50,9 @@ import { CouponBulkActions } from "./bulk-actions";
 import { buildCouponColumns } from "./columns";
 
 const TABLE_ID = "admin.coupons.list";
+
+/** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
+const COUPONS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
 const TAB_VALUES: CouponTabKey[] = ["any", "active", "scheduled", "used", "disabled", "expired", "trashed"];
 
 /**
@@ -104,7 +108,9 @@ export function CouponsListClient() {
             startsAt: false,
             minimumAmount: false,
             individualUse: false,
+            freeShipping: false,
         },
+        defaultPinning: COUPONS_DEFAULT_PINNING,
     });
     const selection = useSelectionState();
 
@@ -285,6 +291,8 @@ export function CouponsListClient() {
         [locale, t, sort, setSort, ui.columnVisibility, ui.setColumnVisibility, copyCode, runRowUpdate],
     );
 
+    const filterPanelLabels = useFilterPanelLabels();
+
     const renderCard = useCallback((row: Row<AdminCoupon>) => <CouponCard coupon={row.original} locale={locale} />, [locale]);
 
     const meta = result?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
@@ -424,6 +432,7 @@ export function CouponsListClient() {
                         onDensityChange={ui.setDensity}
                         onRefresh={() => refetch()}
                         labels={buildDataGridToolbarLabels(t, t("search"))}
+                        filterPanel={filterPanelLabels}
                     />
                 }
                 labels={{
@@ -537,10 +546,10 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
                 <span className="font-medium font-mono">{coupon.code}</span>
                 <span className="text-muted-foreground text-xs">
                     {coupon.discountType === "percent"
-                        ? `${coupon.amountPercent}%`
+                        ? formatPercent(coupon.amountPercent ?? 0, locale)
                         : coupon.discountType === "free_shipping"
                           ? t("discountType.free_shipping")
-                          : formatNumber(coupon.amountMinor ?? 0, locale)}
+                          : formatMoney(coupon.amountMinor ?? 0, locale)}
                 </span>
             </div>
             {coupon.description[locale] && (
@@ -552,7 +561,9 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
                     {coupon.usageLimitGlobal !== null ? ` / ${formatNumber(coupon.usageLimitGlobal, locale)}` : " / ∞"}
                 </span>
                 <span className="text-muted-foreground">
-                    {coupon.expiresAt === null ? t("neverExpires") : t("daysToExpiry", { n: relativeDays(coupon.expiresAt) })}
+                    {coupon.expiresAt === null
+                        ? t("neverExpires")
+                        : t("daysToExpiry", { n: formatNumber(relativeDays(coupon.expiresAt), locale) })}
                 </span>
             </div>
         </Link>

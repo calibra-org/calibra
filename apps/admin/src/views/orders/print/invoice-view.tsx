@@ -105,9 +105,7 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                     <Row label={t("subtotal")} value={formatMoney(order.itemsTotal, locale)} />
                     <Row label={t("shipping")} value={formatMoney(order.shippingTotal, locale)} />
                     <Row label={t("tax")} value={formatMoney(order.taxTotal, locale)} />
-                    {order.discountTotal > 0 && (
-                        <Row label={t("discount")} value={`− ${formatMoney(order.discountTotal, locale)}`} />
-                    )}
+                    {order.discountTotal > 0 && <Row label={t("discount")} value={formatMoney(-order.discountTotal, locale)} />}
                     <hr className="my-2 border-black/20" />
                     <Row label={t("grandTotal")} value={formatMoney(order.grandTotal, locale)} emphasis />
                 </aside>

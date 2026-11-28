@@ -246,7 +246,8 @@
             "customer": "Customer",
             "total": "Total",
             "status": "Status"
-        }
+        },
+        "topProductsUnits": "{count} sold"
     },
     "ProductsExport": {
         "title": "Export products",
@@ -2715,7 +2716,7 @@
             "exportQueuedFailed": "The orders export failed.",
             "exportFailed": "Couldn't export the orders.",
             "keyboardShortcuts": "Shortcuts",
-            "searchPlaceholder": "Search by order number, customer, email or tracking…",
+            "searchPlaceholder": "Search order #, email, tracking…",
             "viewOptions": "View",
             "columnsHeading": "Columns",
             "densityHeading": "Density",
@@ -2935,7 +2936,8 @@
                     "mark_shipped": "Mark as shipped",
                     "print_invoice": "Print invoice",
                     "print_packing": "Print packing slip"
-                }
+                },
+                "label": "Action"
             },
             "sourceCard": {
                 "origin": "Origin",
@@ -3078,7 +3080,10 @@
                 "addNotePlaceholder": "Add a note…",
                 "internal": "Internal",
                 "customer": "Customer-visible",
-                "send": "Post"
+                "send": "Post",
+                "systemReason": {
+                    "orderCreated": "Order created"
+                }
             },
             "shippingCard": {
                 "title": "Shipping",
@@ -3332,7 +3337,7 @@
         "editor": {
             "backToList": "Back to list",
             "titleNew": "Add new coupon",
-            "titleEdit": "Edit coupon \"{code}\"",
+            "titleEdit": "Edit coupon \"<bdi>{code}</bdi>\"",
             "toggleStatus": "Toggle status",
             "moreActions": "More actions",
             "statusActive": "Active",
@@ -3451,7 +3456,7 @@
         },
         "duplicateDialog": {
             "title": "Duplicate coupon",
-            "description": "Creates a copy of \"{code}\" with a new code. The duplicate is disabled by default so you can review before going live.",
+            "description": "Creates a copy of \"<bdi>{code}</bdi>\" with a new code. The duplicate is disabled by default so you can review before going live.",
             "fields": {
                 "code": "New code"
             },
@@ -3753,7 +3758,9 @@
                 "expires": "Expires",
                 "downloadsUsed": "Used",
                 "limit": "Limit"
-            }
+            },
+            "lastOrder": "Last order",
+            "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
         },
         "feedback": {
             "suspended": "Customer suspended",
@@ -3771,6 +3778,9 @@
             "deleteBody": "You can restore it later from the Trashed tab.",
             "restored": "Customer restored",
             "restoreFailed": "Couldn't restore the customer"
+        },
+        "card": {
+            "orders": "{count, plural, one {# order} other {# orders}}"
         }
     },
     "Tax": {
@@ -4301,7 +4311,7 @@
             "in": "in",
             "before": "before",
             "after": "after",
-            "within": "within"
+            "within": "between"
         },
         "granularity": {
             "day": "Day",

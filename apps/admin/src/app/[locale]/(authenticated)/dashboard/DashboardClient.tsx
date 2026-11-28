@@ -145,7 +145,11 @@ export function DashboardClient() {
                         <CardDescription>{t("topProductsSubtitle")}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3 pt-1">
-                        <TopProductsList locale={locale} emptyLabel={tCommon("noResults")} />
+                        <TopProductsList
+                            locale={locale}
+                            emptyLabel={tCommon("noResults")}
+                            unitsLabel={(count) => t("topProductsUnits", { count })}
+                        />
                     </CardContent>
                 </Card>
             </div>
@@ -287,26 +291,26 @@ function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: Recen
         <Table>
             <TableHeader>
                 <TableRow className="bg-muted/40">
-                    <TableHead className="px-5">{columns.order}</TableHead>
-                    <TableHead>{columns.customer}</TableHead>
+                    <TableHead className="px-3 sm:px-5">{columns.order}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{columns.customer}</TableHead>
                     <TableHead className="text-end">{columns.total}</TableHead>
-                    <TableHead className="text-end">{columns.status}</TableHead>
+                    <TableHead className="px-3 text-end sm:px-5">{columns.status}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {isPending ? (
                     Array.from({ length: 5 }).map((_, i) => (
                         <TableRow key={`skeleton-${String(i)}`}>
-                            <TableCell className="px-5 py-3">
+                            <TableCell className="px-3 py-3 sm:px-5">
                                 <Skeleton className="h-4 w-16" />
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden sm:table-cell">
                                 <Skeleton className="h-4 w-40" />
                             </TableCell>
                             <TableCell className="text-end">
                                 <Skeleton className="ms-auto h-4 w-20" />
                             </TableCell>
-                            <TableCell className="px-5 text-end">
+                            <TableCell className="px-3 text-end sm:px-5">
                                 <Skeleton className="ms-auto h-5 w-16" />
                             </TableCell>
                         </TableRow>
@@ -320,14 +324,18 @@ function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: Recen
                 ) : (
                     (data ?? []).map((order) => (
                         <TableRow key={order.id}>
-                            <TableCell className="px-5 py-3 font-medium">
+                            <TableCell className="px-3 py-3 font-medium sm:px-5">
                                 <Link href={`/orders/${order.id}` as never} className="hover:underline">
                                     #{formatOrderNumber(order.orderNumber, locale)}
                                 </Link>
                             </TableCell>
-                            <TableCell className="text-muted-foreground">{order.customerName}</TableCell>
-                            <TableCell className="text-end font-medium">{formatMoney(order.grandTotal, locale)}</TableCell>
-                            <TableCell className="px-5 text-end">
+                            <TableCell className="hidden max-w-56 truncate text-muted-foreground sm:table-cell">
+                                {order.customerName}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-end font-medium">
+                                {formatMoney(order.grandTotal, locale)}
+                            </TableCell>
+                            <TableCell className="px-3 text-end sm:px-5">
                                 <OrderStatusBadge status={order.status} />
                             </TableCell>
                         </TableRow>
@@ -386,16 +394,22 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                     >
                         <Link
                             href={`/customers/${customer.id}` as never}
-                            className="flex flex-1 items-center gap-3 hover:underline"
+                            className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
                         >
-                            <span className="grid size-9 place-items-center rounded-full bg-accent font-semibold text-accent-foreground text-xs">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground text-xs">
                                 {initials || "—"}
                             </span>
                             <div className="flex min-w-0 flex-col">
                                 <span className="truncate font-medium text-sm">
                                     {customer.firstName} {customer.lastName}
                                 </span>
-                                <span className="truncate text-muted-foreground text-xs">{customer.email}</span>
+                                <span
+                                    dir="ltr"
+                                    title={customer.email}
+                                    className="truncate text-muted-foreground text-xs [text-align:match-parent]"
+                                >
+                                    {customer.email}
+                                </span>
                             </div>
                         </Link>
                         <span className="shrink-0 text-muted-foreground text-xs">
@@ -408,7 +422,15 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
     );
 }
 
-function TopProductsList({ locale, emptyLabel }: { locale: Locale; emptyLabel: string }) {
+function TopProductsList({
+    locale,
+    emptyLabel,
+    unitsLabel,
+}: {
+    locale: Locale;
+    emptyLabel: string;
+    unitsLabel: (count: string) => string;
+}) {
     const { data, isPending, isError, refetch } = useTopProducts({ days: 30, limit: 5 });
 
     if (isPending) {
@@ -447,19 +469,23 @@ function TopProductsList({ locale, emptyLabel }: { locale: Locale; emptyLabel: s
                 const percent = (product.revenue / maxRevenue) * 100;
                 return (
                     <div key={product.productId} className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between gap-2 text-sm">
+                        <div className="flex items-start justify-between gap-2 text-sm">
+                            {/** Clamped to two lines rather than truncated: a one-line ellipsis on a mixed-script name clips mid-word. */}
                             <Link
                                 href={`/products/${product.productId}` as never}
-                                className="truncate font-medium hover:underline"
+                                title={product.name}
+                                className="line-clamp-2 min-w-0 font-medium hover:underline"
                             >
                                 {product.name}
                             </Link>
-                            <span className="font-medium tabular-nums">{formatMoney(product.revenue, locale)}</span>
+                            <span className="shrink-0 whitespace-nowrap font-medium tabular-nums">
+                                {formatMoney(product.revenue, locale)}
+                            </span>
                         </div>
                         <Progress value={percent} />
                         <div className="flex items-center justify-between text-muted-foreground text-xs">
                             <span>{product.sku}</span>
-                            <span>{formatNumber(product.units, locale)} ×</span>
+                            <span>{unitsLabel(formatNumber(product.units, locale))}</span>
                         </div>
                     </div>
                 );
