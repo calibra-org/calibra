@@ -42,11 +42,16 @@ export function relativeLuminance(hex: string): number {
     return 0.2126 * srgbToLinear(parsed.r) + 0.7152 * srgbToLinear(parsed.g) + 0.0722 * srgbToLinear(parsed.b);
 }
 
+const BLACK_LUMINANCE = relativeLuminance(BLACK);
+
 /**
- * Returns the more readable of black / white against the given background. Threshold 0.4 errs
- * toward white text on medium-saturation reds and oranges (slate-900 starts losing contrast
- * around `red-500` if we use 0.5).
+ * Returns whichever of black / white has the higher WCAG contrast ratio against the background.
+ * A fixed luminance threshold picked white on mid-tones like slate-400 (≈2.5:1) where black
+ * reaches ≈6.9:1.
  */
 export function contrastTextColor(bg: string): string {
-    return relativeLuminance(bg) > 0.4 ? BLACK : WHITE;
+    const l = relativeLuminance(bg);
+    const onBlack = (l + 0.05) / (BLACK_LUMINANCE + 0.05);
+    const onWhite = 1.05 / (l + 0.05);
+    return onBlack >= onWhite ? BLACK : WHITE;
 }
