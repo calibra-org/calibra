@@ -20,8 +20,13 @@ const POPUP_CLASS = cn(
     FLOATING_MOTION_CLASS,
 );
 
+/**
+ * Menu root. Non-modal by default, for the same reason as `Select`: a modal menu locks scrolling on
+ * `<html>`, which does nothing in a viewport-pinned shell except flicker scrollbars and shift content
+ * on open. Outside clicks still close the menu. Pass `modal` to opt back in.
+ */
 export function DropdownMenu(props: ComponentProps<typeof Menu.Root>) {
-    return <Menu.Root {...props} />;
+    return <Menu.Root modal={false} {...props} />;
 }
 DropdownMenu.displayName = "DropdownMenu";
 
