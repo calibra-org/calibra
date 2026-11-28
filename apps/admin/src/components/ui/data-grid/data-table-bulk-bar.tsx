@@ -6,9 +6,9 @@ import {
     useFrozenWhileClosing,
     useReservedScrollSpace,
 } from "@calibra/panel-kit";
-import { X } from "lucide-react";
 import { createContext, useContext, useEffect } from "react";
 
+import { X } from "#/icons";
 import { cn } from "#/lib/utils";
 
 interface DataTableBulkBarProps {

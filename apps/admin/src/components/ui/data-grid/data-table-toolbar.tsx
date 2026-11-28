@@ -1,12 +1,13 @@
 "use client";
 
-import { RefreshCw, Search, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { DateFilterChip, type DateFilterValue } from "#/components/ui/date-picker";
 import { Input } from "#/components/ui/input";
+import { RefreshCw, Search, X } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { DataTableFacetedFilter } from "./data-table-faceted-filter";
@@ -209,6 +210,7 @@ export function ActiveFilterChips({
     chips: { key: string; value: string; label: ReactNode }[];
     onRemove: (key: string, value: string) => void;
 }) {
+    const t = useTranslations("DataGrid");
     if (chips.length === 0) return null;
     return (
         <div className="flex flex-wrap gap-1.5">
@@ -219,7 +221,7 @@ export function ActiveFilterChips({
                         type="button"
                         onClick={() => onRemove(chip.key, chip.value)}
                         className="grid size-4 place-items-center rounded-full hover:bg-foreground/10"
-                        aria-label="Remove"
+                        aria-label={t("removeFilter")}
                     >
                         <X className="size-3" aria-hidden="true" />
                     </button>

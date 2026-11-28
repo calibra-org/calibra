@@ -1,12 +1,12 @@
 "use client";
 
-import { PlusCircle } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { ScrollArea } from "#/components/ui/scroll-area";
+import { PlusCircle } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import type { FacetedFilterDef } from "./types";

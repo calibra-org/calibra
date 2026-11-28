@@ -24,7 +24,9 @@
             "dragCancel": "ستون {column} به جای خود برگشت.",
             "moved": "ستون {column} به جایگاه {position} از {count} رفت.",
             "moveHint": "برای جابه‌جایی ستون، روی سرستون بروید و Alt+Shift را همراه با کلید جهت چپ یا راست، Home یا End بزنید."
-        }
+        },
+        "removeFilter": "حذف فیلتر",
+        "clearFilters": "پاک‌سازی فیلترها"
     },
     "Site": {
         "name": "پنل مدیریت کالیبرا",

@@ -24,7 +24,9 @@
             "dragCancel": "The {column} column went back to its place.",
             "moved": "{column} moved to position {position} of {count}.",
             "moveHint": "To move a column, focus its heading and press Alt+Shift with the left or right arrow, Home or End."
-        }
+        },
+        "removeFilter": "Remove filter",
+        "clearFilters": "Clear filters"
     },
     "Site": {
         "name": "Calibra Admin",
