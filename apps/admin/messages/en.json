@@ -3220,7 +3220,19 @@
             "duplicateExample": "New codes look like",
             "duplicateExampleSource": "CODE",
             "duplicateDone": "{count, plural, one {# coupon duplicated as disabled} other {# coupons duplicated as disabled}}",
-            "duplicateFailed": "Couldn't duplicate the selected coupons"
+            "duplicateFailed": "Couldn't duplicate the selected coupons",
+            "partial": "{done} done, {failed} failed",
+            "activated": "{count, plural, one {# coupon activated} other {# coupons activated}}",
+            "disabled": "{count, plural, one {# coupon disabled} other {# coupons disabled}}",
+            "statusFailed": "Couldn't change the status of the selected coupons",
+            "expiryUpdated": "{count, plural, one {Expiry updated on # coupon} other {Expiry updated on # coupons}}",
+            "expiryFailed": "Couldn't update the expiry of the selected coupons",
+            "deleted": "{count, plural, one {# coupon moved to trash} other {# coupons moved to trash}}",
+            "deleteFailed": "Couldn't delete the selected coupons",
+            "restored": "{count, plural, one {# coupon restored} other {# coupons restored}}",
+            "restoreFailed": "Couldn't restore the selected coupons",
+            "confirmTrashTitle": "Move coupons to trash?",
+            "confirmTrashBody": "{count, plural, one {# coupon will stop applying at checkout.} other {# coupons will stop applying at checkout.}}"
         },
         "sort": {
             "asc": "Ascending",
@@ -3390,6 +3402,18 @@
             "globalLimit": "Global limit",
             "minimumAmount": "Minimum order amount",
             "maximumAmount": "Maximum order amount"
+        },
+        "feedback": {
+            "activated": "Coupon activated",
+            "activateFailed": "Couldn't activate the coupon",
+            "disabled": "Coupon disabled",
+            "disableFailed": "Couldn't disable the coupon",
+            "deleted": "Coupon moved to trash",
+            "deleteFailed": "Couldn't move the coupon to trash",
+            "restored": "Coupon restored",
+            "restoreFailed": "Couldn't restore the coupon",
+            "expiryUpdated": "Expiry updated",
+            "expiryFailed": "Couldn't update the expiry"
         }
     },
     "Customers": {

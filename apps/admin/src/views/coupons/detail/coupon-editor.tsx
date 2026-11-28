@@ -26,6 +26,7 @@ import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { runWithToast } from "#/lib/mutation-toast";
 import {
     type CouponWritePayload,
     useCoupon,
@@ -267,7 +268,11 @@ export function CouponEditor({ id }: CouponEditorProps) {
 
     const onExtendExpiry = async (nextDate: string | null) => {
         if (id === null) return;
-        await updateMutation.mutateAsync({ expires_at: nextDate });
+        await runWithToast(
+            () => updateMutation.mutateAsync({ expires_at: nextDate }),
+            { success: tList("feedback.expiryUpdated"), error: tList("feedback.expiryFailed") },
+            { rethrow: true },
+        );
         setForm((prev) => ({ ...prev, expiresAt: nextDate?.slice(0, 10) ?? "" }));
         setCommitted((prev) => ({ ...prev, expiresAt: nextDate?.slice(0, 10) ?? "" }));
     };

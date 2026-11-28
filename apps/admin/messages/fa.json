@@ -3220,7 +3220,19 @@
             "duplicateExample": "نمونهٔ کد جدید:",
             "duplicateExampleSource": "CODE",
             "duplicateDone": "{count} کوپن به‌صورت غیرفعال تکثیر شد",
-            "duplicateFailed": "تکثیر کوپن‌های انتخاب‌شده ناموفق بود"
+            "duplicateFailed": "تکثیر کوپن‌های انتخاب‌شده ناموفق بود",
+            "partial": "{done} مورد انجام شد، {failed} مورد ناموفق بود",
+            "activated": "{count} کد تخفیف فعال شد",
+            "disabled": "{count} کد تخفیف غیرفعال شد",
+            "statusFailed": "تغییر وضعیت کدهای تخفیف انتخاب‌شده انجام نشد",
+            "expiryUpdated": "تاریخ انقضای {count} کد تخفیف به‌روزرسانی شد",
+            "expiryFailed": "به‌روزرسانی تاریخ انقضای کدهای انتخاب‌شده انجام نشد",
+            "deleted": "{count} کد تخفیف به سطل زباله منتقل شد",
+            "deleteFailed": "حذف کدهای تخفیف انتخاب‌شده انجام نشد",
+            "restored": "{count} کد تخفیف بازیابی شد",
+            "restoreFailed": "بازیابی کدهای تخفیف انتخاب‌شده انجام نشد",
+            "confirmTrashTitle": "کدهای تخفیف به سطل زباله منتقل شوند؟",
+            "confirmTrashBody": "{count} کد تخفیف دیگر در پرداخت اعمال نمی‌شود."
         },
         "sort": {
             "asc": "صعودی",
@@ -3390,6 +3402,18 @@
             "globalLimit": "محدودیت کل",
             "minimumAmount": "حداقل مبلغ سفارش",
             "maximumAmount": "حداکثر مبلغ سفارش"
+        },
+        "feedback": {
+            "activated": "کد تخفیف فعال شد",
+            "activateFailed": "فعال‌سازی کد تخفیف انجام نشد",
+            "disabled": "کد تخفیف غیرفعال شد",
+            "disableFailed": "غیرفعال‌سازی کد تخفیف انجام نشد",
+            "deleted": "کد تخفیف به سطل زباله منتقل شد",
+            "deleteFailed": "انتقال کد تخفیف به سطل زباله انجام نشد",
+            "restored": "کد تخفیف بازیابی شد",
+            "restoreFailed": "بازیابی کد تخفیف انجام نشد",
+            "expiryUpdated": "تاریخ انقضا به‌روزرسانی شد",
+            "expiryFailed": "به‌روزرسانی تاریخ انقضا انجام نشد"
         }
     },
     "Customers": {

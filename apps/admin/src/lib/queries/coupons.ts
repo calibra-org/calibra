@@ -198,11 +198,21 @@ export interface BulkCouponPayload {
     delete?: number[];
 }
 
+/**
+ * `POST /coupons/batch` answer. Rows the endpoint can't touch (missing or already trashed) are
+ * skipped, not rejected, so callers compare these lists against what they sent.
+ */
+export interface BulkCouponResult {
+    created: number[];
+    updated: number[];
+    deleted: number[];
+}
+
 export function useBulkUpdateCoupons() {
     const locale = useLocale() as Locale;
     const qc = useQueryClient();
-    return useMutation<unknown, Error, BulkCouponPayload>({
-        mutationFn: (body) => apiMutate<unknown>("POST", "coupons/batch", { locale, body }),
+    return useMutation<BulkCouponResult, Error, BulkCouponPayload>({
+        mutationFn: (body) => apiMutate<BulkCouponResult>("POST", "coupons/batch", { locale, body }),
         onSuccess: () => invalidateAll(qc),
     });
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { DataTableBulkBar } from "#/components/ui/data-grid/data-table-bulk-bar";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#/components/ui/dialog";
@@ -15,7 +16,9 @@ import {
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Calendar, CircleSlash, CopyPlus, Power, Trash2 } from "#/icons";
-import { useBulkUpdateCoupons } from "#/lib/queries/coupons";
+import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
+import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
+import { type BulkCouponPayload, type BulkCouponResult, useBulkUpdateCoupons } from "#/lib/queries/coupons";
 
 import { BulkDuplicateDialog } from "./bulk-duplicate-dialog";
 
@@ -40,26 +43,64 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
     const [expiryOpen, setExpiryOpen] = useState(false);
     const [expiryDate, setExpiryDate] = useState("");
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [trashOpen, setTrashOpen] = useState(false);
     const [confirmText, setConfirmText] = useState("");
     const [duplicateOpen, setDuplicateOpen] = useState(false);
 
     if (selectedIds.size === 0) return null;
 
+    /**
+     * Sends one batch call and reports it. The endpoint skips rows it can't touch (missing or
+     * trashed) with a 200, so the outcome is read from the id list it returns, not the status.
+     * Resolves `true` when at least one coupon was changed; rejects only when `rethrow` is set.
+     */
+    const runBulk = async (
+        body: BulkCouponPayload,
+        pick: (result: BulkCouponResult) => number[],
+        copy: { success: (count: number) => string; error: string },
+        rethrow = false,
+    ): Promise<boolean> => {
+        const result = await runWithToast(() => bulk.mutateAsync(body), { error: copy.error }, { rethrow });
+        if (result === undefined) return false;
+        const applied = toastBatchResult(splitBatchOutcome(ids, pick(result)), {
+            success: copy.success,
+            partial: (done, failed) => t("bulk.partial", { done, failed }),
+            error: copy.error,
+        });
+        if (!applied && rethrow) throw new Error("bulk coupon action applied to no rows");
+        return applied;
+    };
+
     const setStatus = async (status: "active" | "disabled") => {
-        await bulk.mutateAsync({ update: ids.map((id) => ({ id, status })) });
-        onClear();
+        const applied = await runBulk(
+            { update: ids.map((id) => ({ id, status })) },
+            (r) => r.updated,
+            status === "active"
+                ? { success: (count) => t("bulk.activated", { count }), error: t("bulk.statusFailed") }
+                : { success: (count) => t("bulk.disabled", { count }), error: t("bulk.statusFailed") },
+        );
+        if (applied) onClear();
     };
 
     const applyExpiry = async () => {
         const iso = expiryDate === "" ? null : `${expiryDate}T23:59:59.999Z`;
-        await bulk.mutateAsync({ update: ids.map((id) => ({ id, expires_at: iso })) });
+        const applied = await runBulk({ update: ids.map((id) => ({ id, expires_at: iso })) }, (r) => r.updated, {
+            success: (count) => t("bulk.expiryUpdated", { count }),
+            error: t("bulk.expiryFailed"),
+        });
+        if (!applied) return;
         setExpiryOpen(false);
         setExpiryDate("");
         onClear();
     };
 
     const softDelete = async () => {
-        await bulk.mutateAsync({ delete: ids });
+        await runBulk(
+            { delete: ids },
+            (r) => r.deleted,
+            { success: (count) => t("bulk.deleted", { count }), error: t("bulk.deleteFailed") },
+            true,
+        );
         onClear();
     };
 
@@ -67,15 +108,22 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
         if (confirmText !== t("bulk.confirmDeleteKeyword")) return;
         /** Final delete uses the same backend route as soft-delete; the controller will mark them deleted_at.
          * A "really delete" SQL truncate is intentionally not exposed — operators recover via restore. */
-        await bulk.mutateAsync({ delete: ids });
+        const applied = await runBulk({ delete: ids }, (r) => r.deleted, {
+            success: (count) => t("bulk.deleted", { count }),
+            error: t("bulk.deleteFailed"),
+        });
+        if (!applied) return;
         setDeleteOpen(false);
         setConfirmText("");
         onClear();
     };
 
     const restore = async () => {
-        await bulk.mutateAsync({ update: ids.map((id) => ({ id, status: "disabled" as const })) });
-        onClear();
+        const applied = await runBulk({ update: ids.map((id) => ({ id, status: "disabled" as const })) }, (r) => r.updated, {
+            success: (count) => t("bulk.restored", { count }),
+            error: t("bulk.restoreFailed"),
+        });
+        if (applied) onClear();
     };
 
     if (tab === "trashed") {
@@ -194,7 +242,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                         )}
                     />
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={softDelete} disabled={bulk.isPending}>
+                        <DropdownMenuItem onClick={() => setTrashOpen(true)} disabled={bulk.isPending}>
                             <Trash2 className="me-2 size-3.5" aria-hidden="true" />
                             {t("bulk.delete")}
                         </DropdownMenuItem>
@@ -206,6 +254,17 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                     </DropdownMenuContent>
                 </DropdownMenu>
             </DataTableBulkBar>
+
+            <ConfirmDialog
+                open={trashOpen}
+                onOpenChange={setTrashOpen}
+                title={t("bulk.confirmTrashTitle")}
+                description={t("bulk.confirmTrashBody", { count: selectedIds.size })}
+                confirmLabel={t("bulk.delete")}
+                cancelLabel={t("bulk.cancel")}
+                tone="danger"
+                onConfirm={softDelete}
+            />
 
             <BulkDuplicateDialog open={duplicateOpen} onOpenChange={setDuplicateOpen} ids={ids} onDone={onClear} t={t} />
 
