@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { toast } from "#/components/ui/toast";
 import { Link } from "#/lib/i18n/navigation";
 import { type CatalogVisibility, useQuickEditProduct } from "#/lib/products/mutations";
+import { useBrandsList } from "#/lib/products/queries";
 import type { AdminProduct, ProductStatus, StockStatus } from "#/lib/types";
 import { cn } from "#/lib/utils";
 import { Field, ToggleRow } from "#/views/products/detail/form-primitives";
@@ -34,6 +35,8 @@ const STATUSES: ProductStatus[] = ["publish", "draft", "pending", "private"];
 const STOCK_STATUSES: StockStatus[] = ["instock", "outofstock", "onbackorder"];
 const VISIBILITIES: CatalogVisibility[] = ["visible", "catalog", "search", "hidden"];
 const BACKORDER_OPTIONS = ["no", "notify", "yes"] as const;
+/** Sentinel for the brand select's "no brand" option — Base UI select values must be strings. */
+const NO_BRAND = "none";
 
 const productStatusTone: Record<ProductStatus, StatusTone> = {
     publish: "success",
@@ -56,6 +59,12 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
     const backordersT = useTranslations("Products.list.quickEdit.backordersOptions");
     const locale = useLocale() as Locale;
     const mutation = useQuickEditProduct();
+    const brandsQuery = useBrandsList();
+    const brands = brandsQuery.data ?? [];
+    const brandLabel = (id: number | null): string => {
+        if (id === null) return t("noBrand");
+        return brands.find((brand) => brand.id === id)?.name[locale] || `#${id}`;
+    };
 
     const defaultValues: QuickEditValues = {
         name: product.name[locale],
@@ -309,14 +318,22 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     name="brandId"
                     render={({ field }) => (
                         <Field id="brandId" label={t("brand")} span="col-span-6 md:col-span-3">
-                            <NumberField
-                                id="brandId"
-                                value={field.value}
-                                onValueChange={field.onChange}
-                                nullable
-                                min={1}
-                                placeholder="#42"
-                            />
+                            <Select
+                                value={field.value === null ? NO_BRAND : String(field.value)}
+                                onValueChange={(value) => field.onChange(value === NO_BRAND ? null : Number(value))}
+                            >
+                                <SelectTrigger id="brandId" loading={brandsQuery.isPending}>
+                                    <SelectValue>{brandLabel(field.value)}</SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NO_BRAND}>{t("noBrand")}</SelectItem>
+                                    {brands.map((brand) => (
+                                        <SelectItem key={brand.id} value={String(brand.id)}>
+                                            {brand.name[locale] || `#${brand.id}`}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </Field>
                     )}
                 />
