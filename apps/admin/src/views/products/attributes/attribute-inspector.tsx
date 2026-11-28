@@ -305,11 +305,11 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                 )}
             </div>
 
-            <footer className="mt-auto flex items-center justify-between gap-2 pt-2">
-                <div className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                    <Sparkles className="size-3" aria-hidden="true" />
-                    {isNew ? t("footer.newHint") : t("footer.editHint")}
-                </div>
+            <p className="inline-flex items-center gap-1 text-muted-foreground text-xs">
+                <Sparkles className="size-3" aria-hidden="true" />
+                {isNew ? t("footer.newHint") : t("footer.editHint")}
+            </p>
+            <footer className="mt-auto flex items-center justify-end gap-2 pt-2">
                 <div className="flex items-center gap-2">
                     <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
                         {t("buttons.cancel")}

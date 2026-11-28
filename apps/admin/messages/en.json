@@ -1960,7 +1960,7 @@
             },
             "footer": {
                 "newHint": "Hit Enter or Save to add this tag.",
-                "editHint": "Changes save to the catalog immediately."
+                "editHint": "Once saved, changes apply to the storefront right away."
             },
             "empty": {
                 "title": "Pick a tag, or start a new one",
@@ -2074,7 +2074,7 @@
             },
             "footer": {
                 "newHint": "Press Enter or Save to add this brand.",
-                "editHint": "Changes are saved to the catalog immediately."
+                "editHint": "Once saved, changes apply to the storefront right away."
             },
             "empty": {
                 "title": "Select a brand or create a new one",
@@ -2195,7 +2195,7 @@
             },
             "footer": {
                 "newHint": "After creating, add allowed terms from the attribute's own page.",
-                "editHint": "Changes are saved to the catalog immediately."
+                "editHint": "Once saved, changes apply to the storefront right away."
             },
             "empty": {
                 "title": "Select an attribute or create a new one",
@@ -2300,7 +2300,7 @@
             },
             "footer": {
                 "newHint": "Press Enter or Save to add this term.",
-                "editHint": "Changes are saved to the catalog immediately."
+                "editHint": "Once saved, changes apply to the storefront right away."
             },
             "empty": {
                 "title": "Select a term or create a new one",
