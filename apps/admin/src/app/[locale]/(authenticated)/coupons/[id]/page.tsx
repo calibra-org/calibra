@@ -10,7 +10,8 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { locale, id } = await params;
     const t = await getTranslations({ locale, namespace: "Coupons.editor" });
-    return { title: t("titleEdit", { code: id }) };
+    /** Plain-text title: the `<bdi>` tag becomes a Unicode first-strong isolate around the code. */
+    return { title: t.markup("titleEdit", { code: id, bdi: (chunks) => `\u2068${chunks}\u2069` }) };
 }
 
 /**

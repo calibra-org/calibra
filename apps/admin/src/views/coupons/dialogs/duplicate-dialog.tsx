@@ -10,6 +10,7 @@ import { Label } from "#/components/ui/label";
 import { useRouter } from "#/lib/i18n/navigation";
 import { type CouponWritePayload, useCouponCodeCheck, useCreateCoupon } from "#/lib/queries/coupons";
 import type { AdminCoupon } from "#/lib/types";
+import { ltrIsolate } from "#/views/coupons/shared/ltr-isolate";
 
 interface DuplicateCouponDialogProps {
     open: boolean;
@@ -57,7 +58,7 @@ export function DuplicateCouponDialog({ open, onOpenChange, sourceCoupon, source
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{t("title")}</DialogTitle>
-                    <DialogDescription>{t("description", { code: sourceCoupon?.code ?? "" })}</DialogDescription>
+                    <DialogDescription>{t.rich("description", { code: sourceCoupon?.code ?? "", bdi: ltrIsolate })}</DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="duplicate-code">{t("fields.code")}</Label>

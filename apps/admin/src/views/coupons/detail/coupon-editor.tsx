@@ -56,6 +56,7 @@ import { BrandPicker } from "#/views/coupons/shared/brand-picker";
 import { CategoryPicker } from "#/views/coupons/shared/category-picker";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
+import { ltrIsolate } from "#/views/coupons/shared/ltr-isolate";
 import { ProductPicker } from "#/views/coupons/shared/product-picker";
 
 interface CouponEditorProps {
@@ -566,7 +567,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
             <DetailPageShell
                 title={
                     <span className="flex items-center gap-3">
-                        {isNew ? t("titleNew") : t("titleEdit", { code: form.code })}
+                        {isNew ? t("titleNew") : t.rich("titleEdit", { code: form.code, bdi: ltrIsolate })}
                         {!isNew && coupon !== undefined && (
                             <StatusChip coupon={coupon} t={(key) => tList(`statusBadge.${key}`)} />
                         )}

@@ -3317,7 +3317,7 @@
         "editor": {
             "backToList": "Back to list",
             "titleNew": "Add new coupon",
-            "titleEdit": "Edit coupon \"{code}\"",
+            "titleEdit": "Edit coupon \"<bdi>{code}</bdi>\"",
             "toggleStatus": "Toggle status",
             "moreActions": "More actions",
             "statusActive": "Active",
@@ -3436,7 +3436,7 @@
         },
         "duplicateDialog": {
             "title": "Duplicate coupon",
-            "description": "Creates a copy of \"{code}\" with a new code. The duplicate is disabled by default so you can review before going live.",
+            "description": "Creates a copy of \"<bdi>{code}</bdi>\" with a new code. The duplicate is disabled by default so you can review before going live.",
             "fields": {
                 "code": "New code"
             },
