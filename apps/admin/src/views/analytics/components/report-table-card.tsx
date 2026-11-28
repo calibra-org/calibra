@@ -126,6 +126,19 @@ export function ReportTableCard<T>({
     );
 }
 
+/**
+ * SKU cell shared by the report tables. The monospace face sits on the LTR isolate inside the cell,
+ * never on the column, so the Persian header keeps its shaping.
+ */
+export function SkuCell({ sku }: { sku: string | null | undefined }) {
+    if (!sku) return <span className="text-muted-foreground">—</span>;
+    return (
+        <bdi dir="ltr" className="whitespace-nowrap font-mono text-muted-foreground text-xs">
+            {sku}
+        </bdi>
+    );
+}
+
 /** A muted totals strip rendered beneath a report table's body. */
 export function TableTotalsFooter({ children }: { children: ReactNode }) {
     return (
