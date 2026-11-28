@@ -22,6 +22,7 @@ const BillingSettingsController = () => import("#controllers/platform/billing_se
 const SubscriptionsController = () => import("#controllers/platform/subscriptions_controller");
 const InvoicesController = () => import("#controllers/platform/invoices_controller");
 const PaymentsController = () => import("#controllers/platform/payments_controller");
+const HealthController = () => import("#controllers/platform/health_controller");
 
 router
     .group(() => {
@@ -63,6 +64,11 @@ router
                 router
                     .post("/tenants/:id/domains/:domainId/recheck", [DomainsController, "recheck"])
                     .as("platform.tenants.domains.recheck");
+
+                router.get("/tenants/:id/health", [HealthController, "show"]).as("platform.tenants.health.show");
+                router
+                    .post("/tenants/:id/health/recompute", [HealthController, "recompute"])
+                    .as("platform.tenants.health.recompute");
 
                 router
                     .get("/tenants/:id/subscription", [SubscriptionsController, "show"])

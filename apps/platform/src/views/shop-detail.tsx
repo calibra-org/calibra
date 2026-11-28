@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { oldestOpenInvoice, ShopBillingTab } from "#/components/billing/ShopBillingTab";
@@ -12,13 +12,15 @@ import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
 import { AccessTab } from "#/components/shop/AccessTab";
+import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
+import { bandLabel, HealthTab } from "#/components/shop/HealthTab";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
-import { StatusPill, tenantStatusTone, tlsStatusTone } from "#/components/StatusPill";
+import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
@@ -30,9 +32,7 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
-import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
 import {
     Archive,
@@ -44,10 +44,7 @@ import {
     Mail,
     MoreHorizontal,
     Pencil,
-    Plus,
     Power,
-    RefreshCw,
-    Trash2,
     TriangleAlert,
     UserCheck,
     Wrench,
@@ -56,19 +53,11 @@ import { copyText } from "#/lib/clipboard";
 import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
-import {
-    useAttachDomain,
-    useDetachDomain,
-    useInvoices,
-    useRecheckDomain,
-    useSendOwnerInvite,
-    useTenant,
-    useTenantMetrics,
-} from "#/lib/queries";
+import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/lib/queries";
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-const TABS = ["overview", "billing", "domains", "lifecycle", "access"] as const;
+const TABS = ["overview", "billing", "health", "domains", "lifecycle", "access"] as const;
 
 /** Percent change between the first and last point of a series, rounded. Null when undefined. */
 function trendPct(series: number[]): number | null {
@@ -90,6 +79,20 @@ export function ShopDetailView({ id }: { id: string }) {
     const [billingDialog, setBillingDialog] = useState<BillingDialogState>(null);
     const openInvoices = useInvoices({ page: 1, tab: "open", limit: 50 }, id);
     const shop = tenant.data;
+    /**
+     * One-shot `?do=pay|invoice` from the command palette: derive the billing dialog it asks for
+     * (no effect), and drop the param as soon as the operator opens or closes any dialog.
+     */
+    const [pending, setPending] = useQueryState("do", parseAsStringLiteral(["pay", "invoice"] as const));
+    const pendingOldest = pending === "pay" ? oldestOpenInvoice(openInvoices.data?.data ?? []) : null;
+    let pendingDialog: BillingDialogState = null;
+    if (pending === "invoice" && shop) pendingDialog = { kind: "new", tenantId: shop.id, tenantName: shop.name };
+    else if (pendingOldest) pendingDialog = { kind: "pay", invoiceId: pendingOldest.id };
+    const activeBillingDialog = billingDialog ?? pendingDialog;
+    const onBillingDialog = (next: BillingDialogState) => {
+        if (pending) void setPending(null);
+        setBillingDialog(next);
+    };
 
     /**
      * `1`–`5` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
@@ -144,7 +147,7 @@ export function ShopDetailView({ id }: { id: string }) {
                 {t("back")}
             </Button>
 
-            <Header shop={shop} id={id} onAction={setAction} />
+            <Header shop={shop} id={id} onAction={setAction} onHealth={() => void setTab("health")} />
 
             {shop.billing.flagged ? (
                 <FlaggedBanner
@@ -186,7 +189,10 @@ export function ShopDetailView({ id }: { id: string }) {
 
             <div className="mt-5">
                 {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
-                {tab === "billing" ? <ShopBillingTab shop={shop} dialog={billingDialog} onDialog={setBillingDialog} /> : null}
+                {tab === "billing" ? (
+                    <ShopBillingTab shop={shop} dialog={activeBillingDialog} onDialog={onBillingDialog} />
+                ) : null}
+                {tab === "health" ? <HealthTab id={id} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}
@@ -239,8 +245,20 @@ function FlaggedBanner({
     );
 }
 
-function Header({ shop, id, onAction }: { shop: TenantDetail; id: string; onAction: (request: ShopActionRequest) => void }) {
+function Header({
+    shop,
+    id,
+    onAction,
+    onHealth,
+}: {
+    shop: TenantDetail;
+    id: string;
+    onAction: (request: ShopActionRequest) => void;
+    onHealth: () => void;
+}) {
     const t = useTranslations("ShopDetail");
+    const thl = useTranslations("Health");
+    const locale = useLocale();
     const tt = useTranslations("Tenants");
     const tl = useTranslations("Lifecycle");
     const th = useTranslations("Handoff");
@@ -263,6 +281,22 @@ function Header({ shop, id, onAction }: { shop: TenantDetail; id: string; onActi
                         <StatusPill tone={tenantStatusTone(shop.status)}>
                             {tt(`status${cap(shop.status)}` as "statusActive")}
                         </StatusPill>
+                        {shop.health ? (
+                            <button
+                                type="button"
+                                onClick={onHealth}
+                                className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                aria-label={thl("title")}
+                            >
+                                <StatusPill tone={healthBandTone(shop.health.band)}>
+                                    <span className="tabular-nums">
+                                        {thl("title")}{" "}
+                                        {shop.health.score === null ? "—" : formatNumber(shop.health.score, locale)}
+                                    </span>
+                                    <span className="sr-only"> · {bandLabel(thl, shop.health.band)}</span>
+                                </StatusPill>
+                            </button>
+                        ) : null}
                         {shop.maintenance_mode ? (
                             <StatusPill tone="warning">
                                 <span className="inline-flex items-center gap-1">
@@ -460,102 +494,6 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                     <GrafanaEmbed tenantId={Number(id)} />
                 </div>
             </details>
-        </div>
-    );
-}
-
-function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
-    const t = useTranslations("Domains");
-    const attach = useAttachDomain(id);
-    const detach = useDetachDomain(id);
-    const recheck = useRecheckDomain(id);
-    const [domain, setDomain] = useState("");
-    const [cname, setCname] = useState<string | null>(null);
-
-    function onAttach(e: FormEvent) {
-        e.preventDefault();
-        attach.mutate(domain, {
-            onSuccess: (res) => {
-                setCname(res.cname_target ?? null);
-                setDomain("");
-            },
-        });
-    }
-
-    return (
-        <div className="flex flex-col gap-4">
-            <form onSubmit={onAttach} className="flex items-end gap-2">
-                <div className="flex flex-1 flex-col gap-1.5">
-                    <Input dir="ltr" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder={t("placeholder")} />
-                </div>
-                <Button type="submit" disabled={attach.isPending || domain.length === 0}>
-                    <Plus className="size-4" aria-hidden="true" />
-                    {t("attach")}
-                </Button>
-            </form>
-
-            {cname ? (
-                <div className="mission-panel bg-muted/40 p-3 text-sm">
-                    <p className="text-muted-foreground text-xs">{t("cnameHint")}</p>
-                    <code className="mt-1 block font-mono text-xs" dir="ltr">
-                        CNAME → {cname}
-                    </code>
-                </div>
-            ) : null}
-
-            {shop.domains.length === 0 ? (
-                <EmptyState icon={TriangleAlert} title={t("empty")} />
-            ) : (
-                <div className="mission-panel overflow-hidden">
-                    <Table className="console-table">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t("domain")}</TableHead>
-                                <TableHead>{t("kind")}</TableHead>
-                                <TableHead>{t("tls")}</TableHead>
-                                <TableHead />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {shop.domains.map((d) => (
-                                <TableRow key={d.id} className="transition-colors hover:bg-accent/40">
-                                    <TableCell dir="ltr" className="font-medium font-mono">
-                                        {d.domain}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground text-sm">{d.kind}</TableCell>
-                                    <TableCell>
-                                        <StatusPill tone={tlsStatusTone(d.tls_status)}>
-                                            {t(`tls${cap(d.tls_status)}` as "tlsPending")}
-                                        </StatusPill>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex justify-end gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={t("recheck")}
-                                                onClick={() => recheck.mutate(d.id)}
-                                            >
-                                                <RefreshCw className="size-4" aria-hidden="true" />
-                                            </Button>
-                                            {!d.is_primary ? (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    aria-label={t("detach")}
-                                                    onClick={() => detach.mutate(d.id)}
-                                                >
-                                                    <Trash2 className="size-4 text-danger" aria-hidden="true" />
-                                                </Button>
-                                            ) : null}
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
         </div>
     );
 }

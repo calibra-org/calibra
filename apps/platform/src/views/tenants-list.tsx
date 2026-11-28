@@ -5,12 +5,14 @@ import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { bandLabel } from "#/components/shop/HealthTab";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { Sparkline } from "#/components/Sparkline";
-import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
@@ -20,11 +22,15 @@ import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import {
     ChevronDown,
+    ChevronEnd,
+    ChevronStart,
     ChevronsUpDown,
+    Columns3,
     ChevronUp,
     Copy,
     ExternalLink,
@@ -36,16 +42,29 @@ import {
     Wrench,
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { billingTodayIso, calendarDaysBetween, formatBytes, formatMoney, formatMoneyExact, formatNumber } from "#/lib/format";
+import { useColumnPrefs } from "#/lib/column-prefs";
+import {
+    billingTodayIso,
+    calendarDaysBetween,
+    formatBytes,
+    pageRange,
+    formatMoney,
+    formatMoneyExact,
+    formatNumber,
+} from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
-import { parseSort, type Sort, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
+import { HEALTH_FILTERS, parseSort, type Sort, type SortField, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
 import type { TenantListItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 /** Sentinel value for the "all" / no-filter option (base-ui Select needs a non-empty value). */
 const ALL = "all";
+
+/** Optional columns, hidden by default to recover width (visible on shop detail); toggled via "Columns". */
+type OptionalColumn = "domain" | "storage";
+const OPTIONAL_COLUMNS: Record<OptionalColumn, boolean> = { domain: false, storage: false };
 
 /** Toolbar filter dropdown built on the base-ui `Select` primitive. `all` clears the filter. */
 function FilterSelect({
@@ -65,7 +84,7 @@ function FilterSelect({
     const items = [{ value: ALL, label }, ...options];
     return (
         <Select value={value || ALL} onValueChange={(next) => onChange(next === ALL ? "" : String(next))} items={items}>
-            <SelectTrigger className="w-44" loading={loading} aria-label={label}>
+            <SelectTrigger className="w-36" loading={loading} aria-label={label}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -80,7 +99,7 @@ function FilterSelect({
     );
 }
 
-/** Sortable column header — caret reflects the active direction; only `name` + `status` are server-orderable. */
+/** Sortable column header — caret reflects the active direction (server-orderable columns only). */
 function SortHeader({
     field,
     label,
@@ -88,10 +107,10 @@ function SortHeader({
     onSort,
     className,
 }: {
-    field: "name" | "status";
+    field: SortField;
     label: string;
     sort: Sort;
-    onSort: (field: "name" | "status") => void;
+    onSort: (field: SortField) => void;
     className?: string;
 }) {
     const active = sort?.field === field;
@@ -101,7 +120,10 @@ function SortHeader({
             <button
                 type="button"
                 onClick={() => onSort(field)}
-                className="inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground"
+                className={cn(
+                    "inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground",
+                    className?.includes("text-end") && "flex-row-reverse",
+                )}
             >
                 {label}
                 <Icon className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/40")} aria-hidden="true" />
@@ -113,6 +135,7 @@ function SortHeader({
 export function TenantsListView() {
     const t = useTranslations("Tenants");
     const tc = useTranslations("Common");
+    const thl = useTranslations("Health");
     const locale = useLocale();
     const router = useRouter();
     /**
@@ -143,10 +166,14 @@ export function TenantsListView() {
         planId: planId ? Number(planId) : undefined,
         sort: sort ? `${sort.field}:${sort.dir}` : undefined,
         billing: url.billing ?? undefined,
+        health: url.health ?? undefined,
+        maintenance: url.maintenance ?? undefined,
     });
+    const [columns, setColumn] = useColumnPrefs("platform.tenants.columns", OPTIONAL_COLUMNS);
+    const colCount = 9 + (columns.domain ? 1 : 0) + (columns.storage ? 1 : 0);
     const rows = tenants.data?.data ?? [];
 
-    function onSort(field: "name" | "status") {
+    function onSort(field: SortField) {
         const next = sort?.field === field ? { field, dir: sort.dir === "asc" ? "desc" : "asc" } : { field, dir: "asc" };
         void setUrl({ sort: `${next.field}:${next.dir}`, page: null });
     }
@@ -175,6 +202,9 @@ export function TenantsListView() {
             } else if (event.key === "Enter" && selected >= 0 && rows[selected]) {
                 event.preventDefault();
                 router.push(`/tenants/${rows[selected].id}`);
+            } else if (event.key === "." && selected >= 0) {
+                event.preventDefault();
+                bodyRef.current?.querySelector<HTMLElement>(`[data-row="${selected}"] [data-row-actions]`)?.click();
             } else if (event.key === "Escape") {
                 setSelected(-1);
             }
@@ -234,6 +264,8 @@ export function TenantsListView() {
                     value={qDraft}
                     onChange={(event) => setQDraft(event.target.value)}
                     placeholder={t("searchPlaceholder")}
+                    aria-label={t("searchPlaceholder")}
+                    data-list-search
                     className="max-w-xs"
                 />
                 <FilterSelect
@@ -254,6 +286,52 @@ export function TenantsListView() {
                         { value: "flagged", label: t("billingFlagged") },
                     ]}
                 />
+                <FilterSelect
+                    label={t("filterHealth")}
+                    value={url.health ?? ""}
+                    onChange={(next) =>
+                        void setUrl({
+                            health: (HEALTH_FILTERS as readonly string[]).includes(next)
+                                ? (next as (typeof HEALTH_FILTERS)[number])
+                                : null,
+                            page: null,
+                        })
+                    }
+                    options={HEALTH_FILTERS.map((band) => ({ value: band, label: bandLabel(thl, band) }))}
+                />
+                <label className="inline-flex items-center gap-2 text-muted-foreground text-sm">
+                    <Switch
+                        checked={url.maintenance === true}
+                        onCheckedChange={(checked) => void setUrl({ maintenance: checked ? true : null, page: null })}
+                    />
+                    {t("maintenanceOnly")}
+                </label>
+                <div className="ms-auto">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button variant="outline" size="sm">
+                                    <Columns3 className="size-4" aria-hidden="true" />
+                                    {t("columns")}
+                                </Button>
+                            }
+                        />
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuCheckboxItem
+                                checked={columns.domain}
+                                onCheckedChange={(checked) => setColumn("domain", checked === true)}
+                            >
+                                {t("colDomain")}
+                            </DropdownMenuCheckboxItem>
+                            <DropdownMenuCheckboxItem
+                                checked={columns.storage}
+                                onCheckedChange={(checked) => setColumn("storage", checked === true)}
+                            >
+                                {t("colStorage")}
+                            </DropdownMenuCheckboxItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
 
             {tenants.isError ? (
@@ -281,11 +359,18 @@ export function TenantsListView() {
                                 <SortHeader field="name" label={t("colName")} sort={sort} onSort={onSort} />
                                 <SortHeader field="status" label={t("colStatus")} sort={sort} onSort={onSort} />
                                 <TableHead>{t("colPlan")}</TableHead>
-                                <TableHead className="text-end">{t("colBalance")}</TableHead>
-                                <TableHead>{t("colDomain")}</TableHead>
+                                <SortHeader field="health_score" label={t("colHealth")} sort={sort} onSort={onSort} />
+                                <SortHeader
+                                    field="billing_balance_due"
+                                    label={t("colBalance")}
+                                    sort={sort}
+                                    onSort={onSort}
+                                    className="text-end"
+                                />
+                                {columns.domain ? <TableHead>{t("colDomain")}</TableHead> : null}
                                 <TableHead className="text-end">{t("colOrders")}</TableHead>
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
-                                <TableHead className="text-end">{t("colStorage")}</TableHead>
+                                {columns.storage ? <TableHead className="text-end">{t("colStorage")}</TableHead> : null}
                                 <TableHead className="text-end">{t("colTrend")}</TableHead>
                                 <TableHead>
                                     <span className="sr-only">{t("colActions")}</span>
@@ -296,7 +381,7 @@ export function TenantsListView() {
                             {tenants.isPending
                                 ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
                                       <TableRow key={k}>
-                                          <TableCell colSpan={10}>
+                                          <TableCell colSpan={colCount}>
                                               <Skeleton className="h-5 w-full" />
                                           </TableCell>
                                       </TableRow>
@@ -310,6 +395,7 @@ export function TenantsListView() {
                                           selected={index === selected}
                                           locale={locale}
                                           t={t}
+                                          columns={columns}
                                       />
                                   ))}
                         </TableBody>
@@ -317,22 +403,30 @@ export function TenantsListView() {
                 </div>
             )}
 
-            {tenants.data && tenants.data.meta.lastPage > 1 ? (
+            {tenants.data && tenants.data.meta.total > 0 ? (
                 <div className="flex items-center justify-end gap-2 text-sm">
-                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                        ‹
-                    </Button>
-                    <span className="text-muted-foreground tabular-nums">
-                        {formatNumber(page, locale)} / {formatNumber(tenants.data.meta.lastPage, locale)}
+                    <span className="me-2 text-muted-foreground tabular-nums">
+                        {t("pageRange", {
+                            ...pageRange(tenants.data.meta.page, tenants.data.meta.limit, tenants.data.meta.total, locale),
+                        })}
                     </span>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={page >= tenants.data.meta.lastPage}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        ›
-                    </Button>
+                    {tenants.data.meta.lastPage > 1 ? (
+                        <>
+                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                                <ChevronStart className="size-4" aria-hidden="true" />
+                                {tc("previous")}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={page >= tenants.data.meta.lastPage}
+                                onClick={() => setPage(page + 1)}
+                            >
+                                {tc("next")}
+                                <ChevronEnd className="size-4" aria-hidden="true" />
+                            </Button>
+                        </>
+                    ) : null}
                 </div>
             ) : null}
 
@@ -348,7 +442,9 @@ function ShopRow({
     locale,
     t,
     onAction,
+    columns,
 }: {
+    columns: Record<OptionalColumn, boolean>;
     shop: TenantListItem;
     onAction: (request: ShopActionRequest) => void;
     index: number;
@@ -392,6 +488,9 @@ function ShopRow({
                     <div className="text-xs">{t(`cycle_${shop.subscription.billing_cycle}` as "cycle_monthly")}</div>
                 ) : null}
             </TableCell>
+            <TableCell>
+                <HealthCell health={shop.health} locale={locale} />
+            </TableCell>
             <TableCell className="text-end tabular-nums">
                 {shop.billing.balance_due > 0 ? (
                     <span className={shop.billing.overdue_since ? "text-danger" : undefined}>
@@ -408,14 +507,18 @@ function ShopRow({
                     </div>
                 ) : null}
             </TableCell>
-            <TableCell className="max-w-44 truncate font-mono text-muted-foreground text-xs" dir="ltr">
-                {shop.primary_domain ?? "—"}
-            </TableCell>
+            {columns.domain ? (
+                <TableCell className="max-w-44 truncate text-start font-mono text-muted-foreground text-xs" dir="ltr">
+                    {shop.primary_domain ?? "—"}
+                </TableCell>
+            ) : null}
             <TableCell className="text-end tabular-nums">{formatNumber(shop.kpis.orders_30d, locale)}</TableCell>
             <TableCell className="text-end tabular-nums">
                 {formatMoney(shop.kpis.revenue_30d, shop.currency_code, locale)}
             </TableCell>
-            <TableCell className="text-end tabular-nums">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell>
+            {columns.storage ? (
+                <TableCell className="text-end tabular-nums">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell>
+            ) : null}
             <TableCell>
                 <div className="flex justify-end">
                     {shop.spark.some((v) => v > 0) ? (
@@ -478,6 +581,29 @@ function ShopRow({
                 </DropdownMenu>
             </TableCell>
         </TableRow>
+    );
+}
+
+/** Score number + band dot (text + colour, never colour alone); "—" until the shop is first scored. */
+function HealthCell({ health, locale }: { health: TenantListItem["health"]; locale: string }) {
+    const t = useTranslations("Health");
+    if (!health) return <span className="text-muted-foreground/50 text-xs">—</span>;
+    const tone = healthBandTone(health.band);
+    return (
+        <span className="inline-flex items-center gap-1.5 tabular-nums" title={bandLabel(t, health.band)}>
+            <span
+                className={cn(
+                    "size-2 rounded-full",
+                    tone === "success" && "bg-success",
+                    tone === "warning" && "bg-warning",
+                    tone === "danger" && "bg-danger",
+                    tone === "neutral" && "bg-muted-foreground/40",
+                )}
+                aria-hidden="true"
+            />
+            <span className="font-medium">{health.score === null ? "—" : formatNumber(health.score, locale)}</span>
+            <span className="sr-only">{bandLabel(t, health.band)}</span>
+        </span>
     );
 }
 

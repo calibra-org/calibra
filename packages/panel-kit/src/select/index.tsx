@@ -4,8 +4,9 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
-import { Check, ChevronsUpDown, Spinner } from "../icons";
+import { Check, ChevronsUpDown } from "../icons";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
+import { Spinner } from "../spinner";
 
 /**
  * Select root. Non-modal by default: a modal select locks scrolling on `<html>`, which in these

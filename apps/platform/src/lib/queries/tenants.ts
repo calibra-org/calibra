@@ -30,6 +30,9 @@ export interface TenantsQuery {
     tab?: string;
     limit?: number;
     billing?: "overdue" | "flagged";
+    health?: "healthy" | "warning" | "critical" | "unknown";
+    /** Only shops in maintenance mode. */
+    maintenance?: boolean;
 }
 
 function tenantsQueryString(query: TenantsQuery): string {
@@ -39,6 +42,8 @@ function tenantsQueryString(query: TenantsQuery): string {
     if (query.q) params.set("q", query.q);
     if (query.tab) params.set("tab", query.tab);
     if (query.billing) params.set("billing", query.billing);
+    if (query.health) params.set("health", query.health);
+    if (query.maintenance) params.append("filter[]", "maintenance_mode:eq:true");
     if (query.status) params.append("filter[]", `status:eq:${query.status}`);
     if (query.planId) params.append("filter[]", `plan_id:eq:${query.planId}`);
     if (query.sort) params.append("sort[]", query.sort);
@@ -150,7 +155,12 @@ export function useRecheckDomain(id: number | string) {
     return useMutation({
         meta: { successMessage: t("domainRechecked") },
         mutationFn: (domainId: number) => platformSend("POST", `tenants/${id}/domains/${domainId}/recheck`),
-        onSuccess: () => qc.invalidateQueries({ queryKey: ["tenant", String(id)] }),
+        /** A recheck also recomputes the shop's health server-side. */
+        onSuccess: () => {
+            invalidateTenant(qc, id);
+            qc.invalidateQueries({ queryKey: ["tenant-health", String(id)] });
+            qc.invalidateQueries({ queryKey: ["overview-attention"] });
+        },
     });
 }
 

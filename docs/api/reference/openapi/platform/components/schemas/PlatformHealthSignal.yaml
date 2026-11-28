@@ -1,0 +1,18 @@
+title: PlatformHealthSignal
+description: One input to the health score. `score` is 0–100, or null when the signal is
+    unavailable (`unavailable_reason`, e.g. `new_shop` for shops under 14 days old). `inputs` are the
+    raw figures behind the score (days since the last admin activity, the 5xx rate, cap usage, …)
+    for the console to phrase in plain language. Weights — domains 25, activity 30, errors 25,
+    limits 20 — are renormalized over the available signals.
+type: object
+properties:
+    key: { type: string, enum: [domains, activity, errors, limits] }
+    score: { type: [integer, "null"], minimum: 0, maximum: 100 }
+    weight: { type: integer }
+    inputs:
+        type: object
+        description: Signal-specific raw figures; each value is a number, a string or null.
+        additionalProperties: true
+    flags: { type: array, items: { type: string } }
+    unavailable_reason: { type: string }
+required: [key, score, weight, inputs, flags]

@@ -8,15 +8,21 @@ import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#
 import { DialogContent, DialogRoot } from "#/components/ui/dialog";
 import {
     CornerDownLeft,
+    FilePlus,
+    HeartPulse,
     Layers,
     LayoutDashboard,
     type LucideIcon,
     Plus,
     Power,
+    Receipt,
     Search,
+    Settings2,
     Spinner,
     Store,
+    TriangleAlert,
     UserCheck,
+    Wallet,
     Wrench,
 } from "#/icons";
 import { fuzzyScore } from "#/lib/fuzzy";
@@ -116,7 +122,24 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
         () => [
             { id: "go-overview", group: "actions", label: t("goOverview"), icon: LayoutDashboard, run: () => router.push("/") },
             { id: "go-shops", group: "actions", label: t("goShops"), icon: Store, run: () => router.push("/tenants") },
+            { id: "go-billing", group: "actions", label: t("goBilling"), icon: Receipt, run: () => router.push("/billing") },
+            {
+                id: "go-overdue",
+                group: "actions",
+                label: t("goOverdue"),
+                keywords: "overdue invoices unpaid",
+                icon: TriangleAlert,
+                run: () => router.push("/billing?tab=invoices&itab=overdue"),
+            },
             { id: "go-plans", group: "actions", label: t("goPlans"), icon: Layers, run: () => router.push("/plans") },
+            {
+                id: "go-settings",
+                group: "actions",
+                label: t("billingSettings"),
+                keywords: "settings billing seller bank",
+                icon: Settings2,
+                run: () => router.push("/settings"),
+            },
             { id: "provision", group: "actions", label: t("provision"), icon: Plus, run: () => router.push("/tenants/new") },
         ],
         [t, router],
@@ -169,6 +192,30 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
                           keywords: "suspend restore unarchive status",
                           icon: Power,
                           run: () => setAction({ action: statusAction, shop }),
+                      },
+                      {
+                          id: `pay-${shop.id}`,
+                          group: "shopActions",
+                          label: `${t("recordPayment")} · ${shop.name}`,
+                          keywords: "payment pay record",
+                          icon: Wallet,
+                          run: () => router.push(`/tenants/${shop.id}?tab=billing&do=pay`),
+                      },
+                      {
+                          id: `inv-${shop.id}`,
+                          group: "shopActions",
+                          label: `${t("newInvoice")} · ${shop.name}`,
+                          keywords: "invoice new bill",
+                          icon: FilePlus,
+                          run: () => router.push(`/tenants/${shop.id}?tab=billing&do=invoice`),
+                      },
+                      {
+                          id: `health-${shop.id}`,
+                          group: "shopActions",
+                          label: `${t("health")} · ${shop.name}`,
+                          keywords: "health score",
+                          icon: HeartPulse,
+                          run: () => router.push(`/tenants/${shop.id}?tab=health`),
                       },
                       ...(shop.status === "active"
                           ? [

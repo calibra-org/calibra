@@ -1,0 +1,16 @@
+title: PlatformTenantHealth
+description: A shop's operational health — the latest snapshot's score, band, per-signal breakdown
+    and flags, plus up to 30 days of daily history. `computed_at` is null when the shop has never
+    been scored (the response is then a live, unpersisted computation). Critical flags
+    (`primary_domain_down`, `cert_expired`, `error_spike`) cap the score at 49.
+type: object
+properties:
+    score: { type: [integer, "null"], minimum: 0, maximum: 100 }
+    band: { $ref: "./PlatformHealthBand.yaml" }
+    computed_at: { type: [string, "null"], format: date-time }
+    signals: { type: array, items: { $ref: "./PlatformHealthSignal.yaml" } }
+    flags: { type: array, items: { type: string } }
+    history:
+        type: array
+        items: { $ref: "./PlatformHealthHistoryPoint.yaml" }
+required: [score, band, computed_at, signals, flags, history]

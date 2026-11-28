@@ -31,6 +31,11 @@ export type PaymentRecorded = S["PlatformPaymentRecorded"];
 export type TenantBilling = S["PlatformTenantBilling"];
 export type OverviewAttention = S["PlatformOverviewAttention"];
 export type AttentionShop = S["PlatformAttentionShop"];
+export type AttentionDomain = S["PlatformAttentionDomain"];
+export type TenantHealth = S["PlatformTenantHealth"];
+export type HealthSignal = S["PlatformHealthSignal"];
+export type HealthBand = S["PlatformHealthBand"];
+export type OverviewHealth = S["PlatformOverviewHealth"];
 /** The provisioning 201's setup-invoice summary. */
 export interface SetupInvoiceSummary {
     id: number;

@@ -45,6 +45,14 @@ export function tenantStatusTone(status: string): PillTone {
     return "neutral";
 }
 
+/** Map a health band to a pill tone (healthy → success, warning → warning, critical → danger, unknown → muted). */
+export function healthBandTone(band: string | null | undefined): PillTone {
+    if (band === "healthy") return "success";
+    if (band === "warning") return "warning";
+    if (band === "critical") return "danger";
+    return "neutral";
+}
+
 /** Map a domain TLS status to a pill tone. */
 export function tlsStatusTone(status: string): PillTone {
     if (status === "active") return "success";

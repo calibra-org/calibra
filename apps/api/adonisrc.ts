@@ -60,6 +60,7 @@ export default defineConfig({
         () => import("#start/events"),
         () => import("#start/metrics"),
         { file: () => import("#start/schedules"), environment: ["console"] },
+        { file: () => import("#start/tenant_stats"), environment: ["web"] },
     ],
 
     tests: {

@@ -1,0 +1,9 @@
+title: PlatformOverviewHealth
+description: Health distribution over live (non-archived) shops; shops never scored count as `unknown`.
+type: object
+properties:
+    healthy: { type: integer }
+    warning: { type: integer }
+    critical: { type: integer }
+    unknown: { type: integer }
+required: [healthy, warning, critical, unknown]

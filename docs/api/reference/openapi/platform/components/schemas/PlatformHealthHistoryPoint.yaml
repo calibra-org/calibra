@@ -1,0 +1,8 @@
+title: PlatformHealthHistoryPoint
+description: One day of a shop's health history (Tehran calendar day).
+type: object
+properties:
+    day: { type: string, format: date }
+    score: { type: [integer, "null"] }
+    band: { $ref: "./PlatformHealthBand.yaml" }
+required: [day, score, band]

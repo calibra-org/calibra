@@ -26,6 +26,12 @@ export function toTenantDomain(domain: TenantDomain, cnameTarget?: string | null
         is_primary: domain.isPrimary,
         tls_status: domain.tlsStatus,
         verified_at: domain.verifiedAt?.toISO() ?? null,
+        dns_status: domain.dnsStatus,
+        dns_checked_at: domain.dnsCheckedAt?.toISO() ?? null,
+        cert_expires_at: domain.certExpiresAt?.toISO() ?? null,
+        cert_issuer: domain.certIssuer ?? null,
+        last_check_error: domain.lastCheckError ?? null,
+        last_checked_at: domain.lastCheckedAt?.toISO() ?? null,
         created_at: domain.createdAt.toISO(),
         ...(cnameTarget !== undefined ? { cname_target: cnameTarget } : {}),
     };
@@ -50,6 +56,16 @@ function billingOf(tenant: Tenant) {
         overdue_since: toIsoDate(tenant.billingOverdueSince),
         flagged: tenant.billingFlaggedAt !== null && tenant.billingFlaggedAt !== undefined,
         flagged_at: tenant.billingFlaggedAt?.toISO() ?? null,
+    };
+}
+
+/** Denormalized health (written by `HealthScoreService`); null until the shop is first scored. */
+function healthOf(tenant: Tenant) {
+    if (tenant.healthComputedAt === null || tenant.healthComputedAt === undefined) return null;
+    return {
+        score: tenant.healthScore ?? null,
+        band: tenant.healthBand ?? "unknown",
+        computed_at: tenant.healthComputedAt.toISO(),
     };
 }
 
@@ -84,6 +100,8 @@ export function toTenantListItem(
         /** 14-day daily revenue (oldest → newest, minor units) for the inline row sparkline. */
         spark: kpis.spark,
         billing: billingOf(tenant),
+        health: healthOf(tenant),
+        last_admin_activity_at: tenant.lastAdminActivityAt?.toISO() ?? null,
         subscription,
     };
 }
@@ -110,6 +128,8 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
         },
         domains: domains.map((d) => toTenantDomain(d)),
         billing: billingOf(tenant),
+        health: healthOf(tenant),
+        last_admin_activity_at: tenant.lastAdminActivityAt?.toISO() ?? null,
         usage: {
             products: usage.products,
             orders_total: usage.ordersTotal,

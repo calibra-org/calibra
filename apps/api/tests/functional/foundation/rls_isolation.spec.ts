@@ -42,6 +42,7 @@ const CONTROL_PLANE_WITH_TENANT_ID = [
     "subscription_events",
     "invoices",
     "payments",
+    "tenant_health_snapshots",
 ];
 
 test.group("RLS tenant isolation (calibra_app)", (group) => {

@@ -31,6 +31,8 @@ const tenantsListValidator = platformTenantsView.compileStrict({
         tab: vine.enum(TABS).optional(),
         /** Billing quick filters: anything overdue, or flagged "due for suspension". */
         billing: vine.enum(["overdue", "flagged"] as const).optional(),
+        /** Health band; `unknown` also matches shops never scored (`health_band IS NULL`). */
+        health: vine.enum(["healthy", "warning", "critical", "unknown"] as const).optional(),
     },
 });
 
@@ -57,7 +59,12 @@ export default class PlatformTenantsController {
     /** Paginated fleet list with per-tenant headline KPIs (orders/revenue 30d + storage). */
     async index(ctx: HttpContext) {
         const parsed = await tenantsListValidator.validate(ctx.request.qs());
-        const { q: rawQ, tab = "live", billing } = parsed as { q?: string; tab?: Tab; billing?: "overdue" | "flagged" };
+        const {
+            q: rawQ,
+            tab = "live",
+            billing,
+            health,
+        } = parsed as { q?: string; tab?: Tab; billing?: "overdue" | "flagged"; health?: string };
         const q = rawQ?.trim();
 
         const builder = Tenant.query({ client: admin() }).whereNull("deleted_at").preload("plan").preload("domains");
@@ -67,6 +74,8 @@ export default class PlatformTenantsController {
         applyTab(builder, tab);
         if (billing === "overdue") builder.whereNotNull("billing_overdue_since");
         if (billing === "flagged") builder.whereNotNull("billing_flagged_at");
+        if (health === "unknown") builder.where((b) => b.whereNull("health_band").orWhere("health_band", "unknown"));
+        else if (health) builder.where("health_band", health);
 
         const { data, meta } = await platformTenantsView.run(builder, parsed);
         const tabCounts = await this.tabCounts(q);

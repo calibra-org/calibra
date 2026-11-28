@@ -18,7 +18,8 @@
         "dismiss": "بستن",
         "httpStatus": "کد HTTP {status}",
         "previous": "قبلی",
-        "next": "بعدی"
+        "next": "بعدی",
+        "actions": "عملیات"
     },
     "Theme": {
         "toggle": "تغییر پوسته",
@@ -65,7 +66,9 @@
         "fleetStatus": "وضعیت ناوگان",
         "trendVsPrev": "نسبت به دوره قبل",
         "empty": "هنوز فروشگاهی ثبت نشده است.",
-        "currency": "واحد پول"
+        "currency": "واحد پول",
+        "healthDistribution": "سلامت ناوگان",
+        "orders30dShort": "{n} سفارش در ۳۰ روز"
     },
     "Tenants": {
         "title": "فروشگاه‌ها",
@@ -108,7 +111,12 @@
         "cycle_yearly": "سالانه",
         "filterBilling": "صورتحساب",
         "billingOverdue": "سررسید گذشته",
-        "billingFlagged": "در آستانه تعلیق"
+        "billingFlagged": "در آستانه تعلیق",
+        "colHealth": "سلامت",
+        "filterHealth": "سلامت",
+        "maintenanceOnly": "فقط حالت تعمیرات",
+        "columns": "ستون‌ها",
+        "pageRange": "{from}–{to} از {total}"
     },
     "NewShop": {
         "title": "ایجاد فروشگاه",
@@ -182,7 +190,8 @@
         "tab_access": "دسترسی",
         "copyUrl": "کپی آدرس فروشگاه",
         "openStorefront": "باز کردن فروشگاه",
-        "tab_billing": "صورتحساب"
+        "tab_billing": "صورتحساب",
+        "tab_health": "سلامت"
     },
     "Domains": {
         "title": "دامنه‌ها",
@@ -198,7 +207,26 @@
         "tlsActive": "فعال",
         "tlsFailed": "ناموفق",
         "empty": "هنوز دامنه‌ای نیست.",
-        "placeholder": "shop.example.com"
+        "placeholder": "shop.example.com",
+        "cnameHintShort": "دامنه‌های اختصاصی را به این نشانی ارجاع دهید:",
+        "copyCname": "کپی CNAME",
+        "dns": "DNS",
+        "certExpiry": "گواهی",
+        "lastChecked": "آخرین بررسی",
+        "neverChecked": "هرگز",
+        "certExpired": "منقضی شده",
+        "kindCustom": "دامنه اختصاصی",
+        "kindSubdomain": "زیردامنه",
+        "primary": "اصلی",
+        "dnsUnknown": "بررسی‌نشده",
+        "dnsOk": "درست",
+        "dnsMismatch": "نادرست",
+        "dnsNxdomain": "یافت نشد",
+        "dnsError": "خطا",
+        "detachEllipsis": "جدا کردن…",
+        "detachTitle": "این دامنه جدا شود؟",
+        "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید.",
+        "tlsWildcard": "گواهی سراسری لبه"
     },
     "PlanLimits": {
         "title": "مصرف پلن",
@@ -320,7 +348,13 @@
         "suspendTitle": "{name} تعلیق شود؟",
         "activateTitle": "{name} بازگردانی شود؟",
         "suspendBody": "فروشگاه و پنل مدیریت تا زمان بازگردانی فوراً از دسترس خارج می‌شوند.",
-        "activateBody": "فروشگاه و پنل مدیریت فوراً دوباره در دسترس قرار می‌گیرند."
+        "activateBody": "فروشگاه و پنل مدیریت فوراً دوباره در دسترس قرار می‌گیرند.",
+        "goBilling": "رفتن به صورتحساب‌ها",
+        "goOverdue": "رفتن به صورتحساب‌های سررسید گذشته",
+        "billingSettings": "تنظیمات صورتحساب",
+        "recordPayment": "ثبت پرداخت…",
+        "newInvoice": "صورتحساب جدید…",
+        "health": "سلامت"
     },
     "Shortcuts": {
         "title": "میان‌برهای صفحه‌کلید",
@@ -335,7 +369,10 @@
         "shopTabs": "جابه‌جایی بین زبانه‌های فروشگاه",
         "shopStatus": "تعلیق / بازگردانی فروشگاه",
         "goBilling": "صورتحساب‌ها",
-        "goSettings": "تنظیمات"
+        "goSettings": "تنظیمات",
+        "rowActions": "باز کردن عملیات ردیف",
+        "shopPayment": "ثبت پرداخت (فروشگاه)",
+        "shopInvoice": "صورتحساب جدید (فروشگاه)"
     },
     "PanelKit": {
         "close": "بستن",
@@ -815,6 +852,63 @@
         "maintenance": "در حالت تعمیرات",
         "days": "{n} روز از سررسید گذشته",
         "suspend": "تعلیق…",
-        "open": "باز کردن"
+        "open": "باز کردن",
+        "certs": "گواهی‌ها و دامنه‌ها",
+        "issue_cert_expired": "گواهی منقضی شده",
+        "issue_cert_expiring": "گواهی رو به انقضا",
+        "issue_tls_failed": "خطای TLS",
+        "issue_dns_misconfigured": "DNS نادرست",
+        "goingQuiet": "رو به خاموشی",
+        "score": "امتیاز {n}",
+        "lastActivity": "آخرین فعالیت مدیر {when}",
+        "neverActive": "فعالیتی از مدیر ثبت نشده",
+        "extend": "تمدید…"
+    },
+    "Health": {
+        "title": "سلامت",
+        "recompute": "محاسبه دوباره",
+        "recomputed": "سلامت دوباره محاسبه شد",
+        "computedAgo": "محاسبه‌شده {when}",
+        "notComputed": "هنوز امتیازی ثبت نشده — برآورد لحظه‌ای",
+        "history30d": "۳۰ روز اخیر",
+        "weight": "وزن {n}",
+        "unavailable": "در دسترس نیست: {reason}",
+        "reason_new_shop": "عمر فروشگاه کمتر از ۱۴ روز است",
+        "formulaNote": "امتیاز = میانگین وزنی سیگنال‌های در دسترس (دامنه ۲۵ · فعالیت ۳۰ · خطا ۲۵ · سقف‌ها ۲۰). گواهی منقضی، از دسترس خارج شدن دامنه اصلی یا جهش خطا امتیاز را حداکثر ۴۹ می‌کند. وضعیت مالی جداگانه نمایش داده می‌شود.",
+        "bandHealthy": "سالم",
+        "bandWarning": "هشدار",
+        "bandCritical": "بحرانی",
+        "bandUnknown": "نامشخص",
+        "signal_domains": "دامنه و SSL",
+        "signal_activity": "فعالیت",
+        "signal_errors": "خطاها و کارها",
+        "signal_limits": "سقف‌های پلن",
+        "flag_cert_expiring": "گواهی رو به انقضا",
+        "flag_cert_expired": "گواهی منقضی شده",
+        "flag_dns_misconfigured": "DNS نادرست",
+        "flag_primary_domain_down": "دامنه اصلی از دسترس خارج است",
+        "flag_going_quiet": "رو به خاموشی",
+        "flag_error_spike": "جهش خطا",
+        "flag_jobs_failing": "خطای درون‌ریزی/برون‌بری",
+        "flag_near_limit": "نزدیک سقف {limit}",
+        "flag_over_limit": "بیش از سقف {limit}",
+        "limit_products": "محصول",
+        "limit_orders_per_month": "سفارش ماهانه",
+        "limit_staff": "کارمند",
+        "limit_storage_bytes": "فضای ذخیره",
+        "in_noCustomDomains": "دامنه اختصاصی ندارد — زیردامنه پلتفرم پوشش می‌دهد.",
+        "in_customDomains": "{count, plural, other {# دامنه اختصاصی}}، {failing} مورد دارای مشکل",
+        "in_worstDomain": "بدترین: {domain}",
+        "in_certDays": "نزدیک‌ترین انقضای گواهی: {n} روز دیگر",
+        "in_certExpired": "یک گواهی منقضی شده است",
+        "in_neverActive": "فعالیتی از مدیر ثبت نشده",
+        "in_lastActivity": "آخرین فعالیت مدیر: {n} روز پیش",
+        "in_orders": "سفارش‌های ۱۴ روز اخیر: {o14} (مبنا {baseline})",
+        "in_logins": "ورود مدیر در ۱۴ روز اخیر: {n}",
+        "in_lowTraffic": "نرخ خطا در دسترس نیست: کمتر از ۵۰ درخواست ({n})",
+        "in_errorRate": "نرخ خطای ۵xx: {rate}٪ از {requests} درخواست",
+        "in_jobs": "درون‌ریزی/برون‌بری ۷ روز اخیر: {failed} ناموفق، {partial} با خطا",
+        "in_limit": "{limit}: {used} از {cap}",
+        "in_noCaps": "این پلن سقفی ندارد."
     }
 }

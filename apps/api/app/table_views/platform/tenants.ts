@@ -21,6 +21,8 @@ export const platformTenantsView = createTableView({
         created_at: { type: "datetime", filterable: true, orderable: true },
         billing_balance_due: { type: "bigint", filterable: true, orderable: true },
         billing_overdue_since: { type: "date", filterable: true, orderable: true },
+        health_score: { type: "number", filterable: true, orderable: true },
+        health_band: { type: "enum", filterable: true, orderable: true, values: ["healthy", "warning", "critical", "unknown"] },
     },
     defaultSort: [["created_at", "desc"]],
 });

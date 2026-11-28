@@ -18,7 +18,8 @@
         "dismiss": "Dismiss",
         "httpStatus": "HTTP {status}",
         "previous": "Previous",
-        "next": "Next"
+        "next": "Next",
+        "actions": "Actions"
     },
     "Theme": {
         "toggle": "Toggle theme",
@@ -65,7 +66,9 @@
         "fleetStatus": "Fleet status",
         "trendVsPrev": "vs prev period",
         "empty": "No shops yet.",
-        "currency": "Currency"
+        "currency": "Currency",
+        "healthDistribution": "Fleet health",
+        "orders30dShort": "{n} orders in 30 days"
     },
     "Tenants": {
         "title": "Shops",
@@ -108,7 +111,12 @@
         "cycle_yearly": "Yearly",
         "filterBilling": "Billing",
         "billingOverdue": "Overdue",
-        "billingFlagged": "Due for suspension"
+        "billingFlagged": "Due for suspension",
+        "colHealth": "Health",
+        "filterHealth": "Health",
+        "maintenanceOnly": "Maintenance only",
+        "columns": "Columns",
+        "pageRange": "{from}–{to} of {total}"
     },
     "NewShop": {
         "title": "Provision a shop",
@@ -182,7 +190,8 @@
         "tab_access": "Access",
         "copyUrl": "Copy shop URL",
         "openStorefront": "Open storefront",
-        "tab_billing": "Billing"
+        "tab_billing": "Billing",
+        "tab_health": "Health"
     },
     "Domains": {
         "title": "Domains",
@@ -198,7 +207,26 @@
         "tlsActive": "Active",
         "tlsFailed": "Failed",
         "empty": "No domains yet.",
-        "placeholder": "shop.example.com"
+        "placeholder": "shop.example.com",
+        "cnameHintShort": "Point custom domains at:",
+        "copyCname": "Copy CNAME",
+        "dns": "DNS",
+        "certExpiry": "Certificate",
+        "lastChecked": "Last checked",
+        "neverChecked": "Never",
+        "certExpired": "Expired",
+        "kindCustom": "Custom domain",
+        "kindSubdomain": "Subdomain",
+        "primary": "primary",
+        "dnsUnknown": "Unchecked",
+        "dnsOk": "OK",
+        "dnsMismatch": "Mismatch",
+        "dnsNxdomain": "Not found",
+        "dnsError": "Error",
+        "detachEllipsis": "Detach…",
+        "detachTitle": "Detach this domain?",
+        "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later.",
+        "tlsWildcard": "Edge wildcard"
     },
     "PlanLimits": {
         "title": "Plan usage",
@@ -320,7 +348,13 @@
         "suspendTitle": "Suspend {name}?",
         "activateTitle": "Restore {name}?",
         "suspendBody": "The storefront and admin stop serving immediately until the shop is restored.",
-        "activateBody": "The storefront and admin start serving again immediately."
+        "activateBody": "The storefront and admin start serving again immediately.",
+        "goBilling": "Go to Billing",
+        "goOverdue": "Go to overdue invoices",
+        "billingSettings": "Billing settings",
+        "recordPayment": "Record payment…",
+        "newInvoice": "New invoice…",
+        "health": "Health"
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
@@ -335,7 +369,10 @@
         "shopTabs": "Switch shop tabs",
         "shopStatus": "Suspend / restore shop",
         "goBilling": "Billing",
-        "goSettings": "Settings"
+        "goSettings": "Settings",
+        "rowActions": "Open the row's actions",
+        "shopPayment": "Record a payment (shop)",
+        "shopInvoice": "New invoice (shop)"
     },
     "PanelKit": {
         "close": "Close",
@@ -815,6 +852,63 @@
         "maintenance": "In maintenance",
         "days": "{n} days overdue",
         "suspend": "Suspend…",
-        "open": "Open"
+        "open": "Open",
+        "certs": "Certificates & domains",
+        "issue_cert_expired": "Certificate expired",
+        "issue_cert_expiring": "Certificate expiring",
+        "issue_tls_failed": "TLS failing",
+        "issue_dns_misconfigured": "DNS misconfigured",
+        "goingQuiet": "Going quiet",
+        "score": "score {n}",
+        "lastActivity": "last admin activity {when}",
+        "neverActive": "no admin activity recorded",
+        "extend": "Extend…"
+    },
+    "Health": {
+        "title": "Health",
+        "recompute": "Recompute",
+        "recomputed": "Health recomputed",
+        "computedAgo": "computed {when}",
+        "notComputed": "Not scored yet — showing a live estimate",
+        "history30d": "Last 30 days",
+        "weight": "weight {n}",
+        "unavailable": "Unavailable: {reason}",
+        "reason_new_shop": "the shop is under 14 days old",
+        "formulaNote": "Score = weighted mean of the available signals (domains 25 · activity 30 · errors 25 · limits 20). An expired certificate, a down primary domain or an error spike caps it at 49. Billing is shown separately.",
+        "bandHealthy": "Healthy",
+        "bandWarning": "Warning",
+        "bandCritical": "Critical",
+        "bandUnknown": "Unknown",
+        "signal_domains": "Domains & SSL",
+        "signal_activity": "Activity",
+        "signal_errors": "Errors & jobs",
+        "signal_limits": "Plan limits",
+        "flag_cert_expiring": "Certificate expiring",
+        "flag_cert_expired": "Certificate expired",
+        "flag_dns_misconfigured": "DNS misconfigured",
+        "flag_primary_domain_down": "Primary domain down",
+        "flag_going_quiet": "Going quiet",
+        "flag_error_spike": "Error spike",
+        "flag_jobs_failing": "Imports/exports failing",
+        "flag_near_limit": "Near {limit} cap",
+        "flag_over_limit": "Over {limit} cap",
+        "limit_products": "products",
+        "limit_orders_per_month": "orders/month",
+        "limit_staff": "staff",
+        "limit_storage_bytes": "storage",
+        "in_noCustomDomains": "No custom domains — covered by the platform subdomain.",
+        "in_customDomains": "{count, plural, one {# custom domain} other {# custom domains}}, {failing} with issues",
+        "in_worstDomain": "Worst: {domain}",
+        "in_certDays": "Nearest certificate expiry: in {n} days",
+        "in_certExpired": "A certificate has expired",
+        "in_neverActive": "No admin activity recorded",
+        "in_lastActivity": "Last admin activity: {n} days ago",
+        "in_orders": "Orders last 14 days: {o14} (baseline {baseline})",
+        "in_logins": "Admin sign-ins last 14 days: {n}",
+        "in_lowTraffic": "Error rate unavailable: fewer than 50 requests ({n})",
+        "in_errorRate": "5xx error rate: {rate}% of {requests} requests",
+        "in_jobs": "Imports/exports last 7 days: {failed} failed, {partial} with errors",
+        "in_limit": "{limit}: {used} of {cap}",
+        "in_noCaps": "The plan has no caps."
     }
 }

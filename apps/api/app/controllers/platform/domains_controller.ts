@@ -2,8 +2,11 @@ import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
+import { PlatformError } from "#exceptions/platform_error";
 import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
+import { DomainProbeService, probeLimits, ProbeTimeoutError, withTimeout } from "#services/platform/domain_probe_service";
+import { HealthScoreService } from "#services/platform/health_score_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { toTenantDomain } from "#transformers/platform/tenant_transformer";
@@ -26,8 +29,7 @@ function cnameTargetOf(tenant: Tenant): string | null {
 /**
  * Control-plane custom-domain orchestration (RULE C). The control plane only records intent — a
  * `tenant_domains` row with `tls_status=pending` and the CNAME the operator must create — while the
- * actual TLS issuance happens at the edge (Phase 6, Caddy on-demand). `recheck` re-reads the current
- * status. Global connection; guarded by `platformAuth`.
+ * actual TLS issuance happens at the edge (Caddy on-demand). `recheck` runs the real DNS + TLS probe. Global connection; guarded by `platformAuth`.
  */
 export default class PlatformDomainsController {
     /** Attach a custom domain; returns the row plus the CNAME target + pending TLS status. */
@@ -100,27 +102,38 @@ export default class PlatformDomainsController {
     }
 
     /**
-     * Re-probe a domain's verification / TLS status. In Phase 5 the edge doesn't issue certs yet, so
-     * this reflects the stored status as-is (Phase 6 flips `pending` → `active` once Caddy succeeds).
+     * Re-probe a custom domain now: DNS against the CNAME target + a TLS handshake for the
+     * certificate (see `DomainProbeService`), persisted on the row. Bounded by an 8s hard budget —
+     * an overrun is 504 `E_PROBE_TIMEOUT`. Subdomain rows are covered by the edge wildcard and are
+     * returned unchanged.
      */
     async recheck(ctx: HttpContext) {
         const tenant = await loadTenant(ctx.params.id);
         if (!tenant) {
             return ctx.response.status(404).send({ errors: [{ message: "Tenant not found", code: "E_TENANT_NOT_FOUND" }] });
         }
-        const domain = await TenantDomain.query({ client: admin() })
-            .where("id", ctx.params.domainId)
-            .where("tenant_id", ctx.params.id)
-            .first();
-        if (!domain) {
+        const existing = tenant.domains.find((d) => String(d.id) === String(ctx.params.domainId));
+        if (!existing) {
             return ctx.response.status(404).send({ errors: [{ message: "Domain not found", code: "E_DOMAIN_NOT_FOUND" }] });
         }
+        if (existing.kind === "custom") {
+            try {
+                await withTimeout(new DomainProbeService().probeAndPersist(Number(existing.id)), probeLimits.hardTimeoutMs);
+            } catch (error) {
+                if (error instanceof ProbeTimeoutError) {
+                    throw new PlatformError(504, "E_PROBE_TIMEOUT", "The domain check timed out. Try again shortly.");
+                }
+                throw error;
+            }
+        }
+        if (existing.kind === "custom") await new HealthScoreService().recompute(Number(tenant.id));
+        const domain = await TenantDomain.query({ client: admin() }).where("id", Number(existing.id)).firstOrFail();
         await PlatformAudit.record(ctx, {
             action: "domain.recheck",
             entityKind: "domain",
             entityId: Number(domain.id),
             tenantId: Number(tenant.id),
-            payload: { domain: String(domain.domain) },
+            payload: { domain: String(domain.domain), dns_status: domain.dnsStatus, tls_status: domain.tlsStatus },
         });
         return { data: toTenantDomain(domain, cnameTargetOf(tenant)) };
     }

@@ -11,6 +11,7 @@ import { pluginAdonisJS } from "@japa/plugin-adonisjs";
 import type { Config } from "@japa/runner/types";
 import { resolve } from "node:path";
 
+import { setDomainProbeAdapters } from "#services/platform/domain_probe_service";
 import { bootstrapTestRoles, ensureTestTenant, seedTestTenant, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 /**
@@ -97,6 +98,12 @@ export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {
             patchTruncateExclusions();
             await bootstrapTestRoles();
             await seedTestTenant();
+            /**
+             * Japa never touches the network: every domain probe sees an offline resolver (each
+             * lookup fails `ENOTFOUND`) unless a spec installs scripted adapters of its own.
+             */
+            const offline = () => Promise.reject(Object.assign(new Error("offline (tests)"), { code: "ENOTFOUND" }));
+            setDomainProbeAdapters({ dns: { resolveCname: offline, resolve4: offline }, tls: offline });
         },
     ],
     teardown: [],

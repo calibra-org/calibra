@@ -101,10 +101,32 @@ export function addCalendarDays(ymd: string, days: number): string {
     return new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/**
+ * "5 minutes ago" / "3 hours ago" / "2 days ago" — the coarsest unit that keeps the number ≥ 1
+ * (Persian digits under `fa`). For timestamps like "computed X ago" and "last admin activity".
+ */
+export function formatRelativeTime(iso: string | null | undefined, locale: string, now: Date = new Date()): string {
+    if (!iso) return "—";
+    const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000);
+    const rtf = new Intl.RelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" });
+    const abs = Math.abs(seconds);
+    if (abs < 60) return rtf.format(0, "minute");
+    if (abs < 3600) return rtf.format(Math.round(seconds / 60), "minute");
+    if (abs < 86_400) return rtf.format(Math.round(seconds / 3600), "hour");
+    return rtf.format(Math.round(seconds / 86_400), "day");
+}
+
 /** Date + time (Jalali under `fa`). */
 export function formatDateTime(iso: string | null | undefined, locale: string): string {
     if (!iso) return "—";
     return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(
         new Date(iso),
     );
+}
+
+/** `{ from, to, total }` for a "1–20 of 140" pager label, localized (`from` is 0 on an empty list). */
+export function pageRange(page: number, limit: number, total: number, locale: string) {
+    const from = total === 0 ? 0 : (page - 1) * limit + 1;
+    const to = Math.min(total, page * limit);
+    return { from: formatNumber(from, locale), to: formatNumber(to, locale), total: formatNumber(total, locale) };
 }

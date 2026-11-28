@@ -2957,10 +2957,18 @@ export class TaxRateSchema extends BaseModel {
 }
 
 export class TenantDomainSchema extends BaseModel {
-  static $columns = ['createdAt', 'domain', 'id', 'isPrimary', 'kind', 'tenantId', 'tlsStatus', 'updatedAt', 'verifiedAt'] as const
+  static $columns = ['certExpiresAt', 'certIssuer', 'createdAt', 'dnsCheckedAt', 'dnsStatus', 'domain', 'id', 'isPrimary', 'kind', 'lastCheckError', 'lastCheckedAt', 'tenantId', 'tlsStatus', 'updatedAt', 'verifiedAt'] as const
   $columns = TenantDomainSchema.$columns
+  @column.dateTime()
+  declare certExpiresAt: DateTime | null
+  @column()
+  declare certIssuer: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column.dateTime()
+  declare dnsCheckedAt: DateTime | null
+  @column()
+  declare dnsStatus: string
   @column()
   declare domain: any
   @column({ isPrimary: true })
@@ -2970,6 +2978,10 @@ export class TenantDomainSchema extends BaseModel {
   @column()
   declare kind: string
   @column()
+  declare lastCheckError: string | null
+  @column.dateTime()
+  declare lastCheckedAt: DateTime | null
+  @column()
   declare tenantId: bigint | number
   @column()
   declare tlsStatus: string
@@ -2977,6 +2989,25 @@ export class TenantDomainSchema extends BaseModel {
   declare updatedAt: DateTime
   @column.dateTime()
   declare verifiedAt: DateTime | null
+}
+
+export class TenantHealthSnapshotSchema extends BaseModel {
+  static $columns = ['band', 'computedAt', 'day', 'id', 'score', 'signals', 'tenantId'] as const
+  $columns = TenantHealthSnapshotSchema.$columns
+  @column()
+  declare band: string | null
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column.date()
+  declare day: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare score: number | null
+  @column()
+  declare signals: any
+  @column()
+  declare tenantId: bigint | number
 }
 
 export class TenantImpersonationEventSchema extends BaseModel {
@@ -3060,7 +3091,7 @@ export class TenantUsageDailySchema extends BaseModel {
 }
 
 export class TenantSchema extends BaseModel {
-  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'healthBand', 'healthComputedAt', 'healthScore', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
   @column.dateTime()
   declare archivedAt: DateTime | null
@@ -3082,8 +3113,16 @@ export class TenantSchema extends BaseModel {
   declare dbTier: string
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare healthBand: string | null
+  @column.dateTime()
+  declare healthComputedAt: DateTime | null
+  @column()
+  declare healthScore: number | null
   @column({ isPrimary: true })
   declare id: bigint | number
+  @column.dateTime()
+  declare lastAdminActivityAt: DateTime | null
   @column()
   declare maintenanceMessage: string | null
   @column()

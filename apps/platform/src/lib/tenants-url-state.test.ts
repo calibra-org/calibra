@@ -8,6 +8,8 @@ describe("tenants URL state", () => {
     it.each([
         ["name:asc", { field: "name", dir: "asc" }],
         ["status:desc", { field: "status", dir: "desc" }],
+        ["health_score:asc", { field: "health_score", dir: "asc" }],
+        ["billing_balance_due:desc", { field: "billing_balance_due", dir: "desc" }],
         ["created_at:desc", null],
         ["name:sideways", null],
         ["", null],
@@ -28,5 +30,7 @@ describe("tenants URL state", () => {
         expect(params.get("page")).toBe("2");
         expect(tenantsUrlState.page.parse(params.get("page") ?? "")).toBe(2);
         expect(tenantsUrlState.tab.parse("bogus")).toBeNull();
+        expect(tenantsUrlState.health.parse("critical")).toBe("critical");
+        expect(tenantsUrlState.health.parse("meh")).toBeNull();
     });
 });

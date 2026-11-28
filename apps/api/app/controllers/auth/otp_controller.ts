@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import User from "#models/user";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
 import { otpService } from "#services/otp_service";
+import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { currentTenantId } from "#services/tenant_context";
 import UserTransformer from "#transformers/user_transformer";
 import { otpRequestValidator, otpVerifyValidator } from "#validators/auth/otp_validator";
@@ -97,6 +98,7 @@ export default class OtpController {
 
         const token = await User.accessTokens.create(user);
         recordAuthEvent("login_success");
+        if (user.role === "admin") tenantRequestStats.recordAdminLogin(Number(user.tenantId));
 
         return {
             data: {
