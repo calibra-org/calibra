@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { type Control, Controller, type UseFormReset, useForm, useFormState, useWatch } from "react-hook-form";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Button } from "#/components/ui/button";
@@ -53,14 +53,10 @@ export function DateTimeSettings() {
 
 function DateTimeSettingsForm({ data }: { data: AdminDateTimeSettings }) {
     const t = useTranslations("Settings.datetime");
-    const tRoot = useTranslations("Settings");
     const update = useUpdateDateTimeSettings();
 
     const form = useForm<DateTimeForm>({ resolver: zodResolver(datetimeFormSchema), defaultValues: toForm(data) });
-    const { control, handleSubmit, reset, watch, formState } = form;
-
-    const values = watch();
-    const formatsValid = DATE_FORMAT_RE.test(values.dateFormat) && TIME_FORMAT_RE.test(values.timeFormat);
+    const { control, handleSubmit, reset } = form;
 
     const onSubmit = handleSubmit((vals) => {
         update.mutate(toUpdate(vals), {
@@ -69,8 +65,6 @@ function DateTimeSettingsForm({ data }: { data: AdminDateTimeSettings }) {
                 toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
         });
     });
-
-    const canSave = formState.isDirty && formatsValid && !update.isPending;
 
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
@@ -108,20 +102,48 @@ function DateTimeSettingsForm({ data }: { data: AdminDateTimeSettings }) {
                 )}
             />
 
-            <StickyActionBar open={formState.isDirty}>
-                <div className="flex items-center gap-4">
-                    <span className={cn("text-sm", update.isError ? "text-destructive" : "text-muted-foreground")}>
-                        {update.isError ? t("saveError") : t("unsaved")}
-                    </span>
-                    <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
-                        {t("discard")}
-                    </Button>
-                    <Button type="submit" disabled={!canSave} isLoading={update.isPending}>
-                        {tRoot("save")}
-                    </Button>
-                </div>
-            </StickyActionBar>
+            <DateTimeSaveBar control={control} reset={reset} isPending={update.isPending} isError={update.isError} />
         </form>
+    );
+}
+
+/**
+ * Save bar with its own `useFormState` / `useWatch` subscriptions, so typing a custom pattern
+ * re-renders this bar and the edited section only — a render-time `watch()` in the form body
+ * re-rendered both format cards on every key.
+ */
+function DateTimeSaveBar({
+    control,
+    reset,
+    isPending,
+    isError,
+}: {
+    control: Control<DateTimeForm>;
+    reset: UseFormReset<DateTimeForm>;
+    isPending: boolean;
+    isError: boolean;
+}) {
+    const t = useTranslations("Settings.datetime");
+    const tRoot = useTranslations("Settings");
+    const { isDirty } = useFormState({ control });
+    const [dateFormat, timeFormat] = useWatch({ control, name: ["dateFormat", "timeFormat"] });
+    const formatsValid = DATE_FORMAT_RE.test(dateFormat) && TIME_FORMAT_RE.test(timeFormat);
+    const canSave = isDirty && formatsValid && !isPending;
+
+    return (
+        <StickyActionBar open={isDirty}>
+            <div className="flex items-center gap-4">
+                <span className={cn("text-sm", isError ? "text-destructive" : "text-muted-foreground")}>
+                    {isError ? t("saveError") : t("unsaved")}
+                </span>
+                <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>
+                    {t("discard")}
+                </Button>
+                <Button type="submit" disabled={!canSave} isLoading={isPending}>
+                    {tRoot("save")}
+                </Button>
+            </div>
+        </StickyActionBar>
     );
 }
 

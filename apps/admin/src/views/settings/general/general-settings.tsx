@@ -5,7 +5,7 @@ import { formatMoney } from "@calibra/shared/money";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { type Control, Controller, useForm } from "react-hook-form";
+import { type Control, Controller, type UseFormReset, useForm, useFormState, useWatch } from "react-hook-form";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Button } from "#/components/ui/button";
@@ -48,17 +48,13 @@ export function GeneralSettings() {
  */
 function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
     const t = useTranslations("Settings.general");
-    const tRoot = useTranslations("Settings");
     const locale = useLocale() as Locale;
     const update = useUpdateGeneralSettings();
 
     const form = useForm<GeneralForm>({ resolver: zodResolver(generalFormSchema), defaultValues: toForm(data) });
-    const { control, register, handleSubmit, reset, watch, formState } = form;
+    const { control, register, handleSubmit, reset } = form;
 
     const { currencies, provinces, countries } = data.options;
-    const values = watch();
-    const sepEqual = values.thousandSep === values.decimalSep;
-    const preview = formatMoney(PREVIEW_AMOUNT, previewConfig(values, currencies), { locale: locale === "fa" ? "fa" : "en" });
 
     const onSubmit = handleSubmit((vals) => {
         if (vals.thousandSep === vals.decimalSep) return;
@@ -68,8 +64,6 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                 toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
         });
     });
-
-    const canSave = formState.isDirty && !sepEqual && !update.isPending;
 
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
@@ -269,9 +263,18 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                             <Field label={t("currency.thousandSep")}>
                                 <Input {...register("thousandSep")} dir="ltr" className="text-center" />
                             </Field>
-                            <Field label={t("currency.decimalSep")} error={sepEqual ? t("currency.sepEqual") : undefined}>
-                                <Input {...register("decimalSep")} dir="ltr" className="text-center" aria-invalid={sepEqual} />
-                            </Field>
+                            <SeparatorsGuard control={control}>
+                                {(sepEqual) => (
+                                    <Field label={t("currency.decimalSep")} error={sepEqual ? t("currency.sepEqual") : undefined}>
+                                        <Input
+                                            {...register("decimalSep")}
+                                            dir="ltr"
+                                            className="text-center"
+                                            aria-invalid={sepEqual}
+                                        />
+                                    </Field>
+                                )}
+                            </SeparatorsGuard>
                             <Field label={t("currency.numDecimals")}>
                                 <Controller
                                     control={control}
@@ -292,7 +295,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                                     className="flex h-9 items-center rounded-md border border-dashed bg-muted/40 px-3 font-medium text-sm tabular-nums"
                                     dir={locale === "fa" ? "rtl" : "ltr"}
                                 >
-                                    {preview}
+                                    <MoneyPreview control={control} currencies={currencies} locale={locale} />
                                 </div>
                             </div>
                         </div>
@@ -301,20 +304,73 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
             </Card>
 
             {/* Floating, bottom-center action pill — slides up when there are unsaved changes */}
-            <StickyActionBar open={formState.isDirty}>
-                <div className="flex items-center gap-4">
-                    <span className={cn("text-sm", update.isError ? "text-destructive" : "text-muted-foreground")}>
-                        {update.isError ? t("saveError") : t("unsaved")}
-                    </span>
-                    <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
-                        {t("discard")}
-                    </Button>
-                    <Button type="submit" disabled={!canSave} isLoading={update.isPending}>
-                        {tRoot("save")}
-                    </Button>
-                </div>
-            </StickyActionBar>
+            <GeneralSaveBar control={control} reset={reset} isPending={update.isPending} isError={update.isError} />
         </form>
+    );
+}
+
+/**
+ * The live-subscribed leaves below read form values through `useWatch` / `useFormState`, so a
+ * keystroke re-renders only the leaf that shows the derived value — a render-time `watch()` in the
+ * form body re-rendered every card (and every Select tree) on each key.
+ */
+function useSeparatorsEqual(control: Control<GeneralForm>): boolean {
+    const [thousandSep, decimalSep] = useWatch({ control, name: ["thousandSep", "decimalSep"] });
+    return thousandSep === decimalSep;
+}
+
+function SeparatorsGuard({ control, children }: { control: Control<GeneralForm>; children: (sepEqual: boolean) => ReactNode }) {
+    return children(useSeparatorsEqual(control));
+}
+
+function MoneyPreview({
+    control,
+    currencies,
+    locale,
+}: {
+    control: Control<GeneralForm>;
+    currencies: AdminGeneralSettings["options"]["currencies"];
+    locale: Locale;
+}) {
+    const [currencyDisplay, currencyPosition, thousandSep, decimalSep, numDecimals] = useWatch({
+        control,
+        name: ["currencyDisplay", "currencyPosition", "thousandSep", "decimalSep", "numDecimals"],
+    });
+    const config = previewConfig({ currencyDisplay, currencyPosition, thousandSep, decimalSep, numDecimals }, currencies);
+    return formatMoney(PREVIEW_AMOUNT, config, { locale: locale === "fa" ? "fa" : "en" });
+}
+
+function GeneralSaveBar({
+    control,
+    reset,
+    isPending,
+    isError,
+}: {
+    control: Control<GeneralForm>;
+    reset: UseFormReset<GeneralForm>;
+    isPending: boolean;
+    isError: boolean;
+}) {
+    const t = useTranslations("Settings.general");
+    const tRoot = useTranslations("Settings");
+    const { isDirty } = useFormState({ control });
+    const sepEqual = useSeparatorsEqual(control);
+    const canSave = isDirty && !sepEqual && !isPending;
+
+    return (
+        <StickyActionBar open={isDirty}>
+            <div className="flex items-center gap-4">
+                <span className={cn("text-sm", isError ? "text-destructive" : "text-muted-foreground")}>
+                    {isError ? t("saveError") : t("unsaved")}
+                </span>
+                <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>
+                    {t("discard")}
+                </Button>
+                <Button type="submit" disabled={!canSave} isLoading={isPending}>
+                    {tRoot("save")}
+                </Button>
+            </div>
+        </StickyActionBar>
     );
 }
 

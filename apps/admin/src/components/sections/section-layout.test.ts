@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loadSectionLayout, reconcileOrder } from "./section-layout";
+import { idsFromSignature, idsSignature, loadSectionLayout, reconcileOrder } from "./section-layout";
 
 const defaults = { order: ["a", "b", "c"], collapsed: { c: true } };
 
@@ -44,5 +44,20 @@ describe("loadSectionLayout", () => {
     it("keys each grid separately", () => {
         const storage = storageWith({ "other.order": '["b","a","c"]' });
         expect(loadSectionLayout(storage, "grid", defaults).order).toEqual(["a", "b", "c"]);
+    });
+});
+
+describe("idsSignature / idsFromSignature", () => {
+    it.each([[[] as string[]], [["a"]], [["general", "pricing", "how-it-sells"]], [["a b", "c,d"]]])("round-trips %j", (ids) => {
+        expect(idsFromSignature(idsSignature(ids))).toEqual(ids);
+    });
+
+    it("gives equal signatures for equal id lists built as different arrays", () => {
+        expect(idsSignature(["a", "b"])).toBe(idsSignature(["a", "b"].slice()));
+    });
+
+    it("distinguishes order and comma-joined-looking ids", () => {
+        expect(idsSignature(["a", "b"])).not.toBe(idsSignature(["b", "a"]));
+        expect(idsSignature(["a,b"])).not.toBe(idsSignature(["a", "b"]));
     });
 });

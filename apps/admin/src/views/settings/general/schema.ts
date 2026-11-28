@@ -80,7 +80,10 @@ export function toUpdate(values: GeneralForm): AdminGeneralSettingsUpdate {
 }
 
 /** Build a live preview formatter config from the in-flight form + the chosen currency row. */
-export function previewConfig(values: GeneralForm, currencies: AdminGeneralSettings["options"]["currencies"]): MoneyFormatConfig {
+export function previewConfig(
+    values: Pick<GeneralForm, "currencyDisplay" | "currencyPosition" | "thousandSep" | "decimalSep" | "numDecimals">,
+    currencies: AdminGeneralSettings["options"]["currencies"],
+): MoneyFormatConfig {
     const row = currencies.find((c) => c.code === values.currencyDisplay);
     return {
         symbol: row?.symbol ?? "",

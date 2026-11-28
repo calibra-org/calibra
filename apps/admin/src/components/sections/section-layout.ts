@@ -44,3 +44,18 @@ export function loadSectionLayout(
         return defaults;
     }
 }
+
+const SIGNATURE_SEPARATOR = "\u0000";
+
+/**
+ * Encodes an id list as one primitive string, so a memo can key on the ids' values rather than on
+ * an array the caller rebuilds every render. Round-trips through {@link idsFromSignature}.
+ */
+export function idsSignature(ids: readonly string[]): string {
+    return ids.join(SIGNATURE_SEPARATOR);
+}
+
+/** Inverse of {@link idsSignature}. */
+export function idsFromSignature(signature: string): string[] {
+    return signature === "" ? [] : signature.split(SIGNATURE_SEPARATOR);
+}

@@ -161,18 +161,6 @@ export const DAY_GRID_MODIFIER_CLASS_NAMES = {
      */
     anchor: "!rounded-full !bg-primary !text-primary-foreground [&_button]:!ring-0",
     /**
-     * Hover-preview band split into three so the pill is shaped correctly:
-     * - previewStart paints the EARLIER end of the preview with a `rounded-s-full` cap;
-     * - previewEnd paints the LATER end with a `rounded-e-full` cap;
-     * - previewMiddle stays square so adjacent middles join into one strip.
-     * `bg-primary/40` is translucent so the preview reads as a "ghost" of the eventual range,
-     * not a committed selection. `text-primary-foreground` (white on the typical shadcn dark
-     * theme where primary is a vivid colour) passes WCAG AA on a 40 %-opacity primary band.
-     */
-    previewStart: "rounded-s-full bg-primary/40 text-primary-foreground",
-    previewEnd: "rounded-e-full bg-primary/40 text-primary-foreground",
-    previewMiddle: "bg-primary/40 text-primary-foreground",
-    /**
      * Today's circular ring. Painted on the INNER `<button>` (which is `rounded-full`) via
      * `ring-1` so the outline traces the day-number circle, not the square `<td>`. A border on
      * the cell would draw a square outline, which previously read as a stray vertical line
@@ -182,4 +170,23 @@ export const DAY_GRID_MODIFIER_CLASS_NAMES = {
      * `[&_button]:!ring-0` so this ring drops out when the cell already paints a band.
      */
     today: "[&_button]:ring-1 [&_button]:ring-foreground/40",
+} as const;
+
+/**
+ * Hover-preview band, appended to the `day` slot. The band is painted by toggling data
+ * attributes on the cells (see `day-preview.ts`), not through RDP modifiers, so these classes are
+ * `data-[…]:` variants that react to those attributes. Split into three so the pill is shaped
+ * correctly:
+ * - start paints the EARLIER end of the preview with a `rounded-s-full` cap;
+ * - end paints the LATER end with a `rounded-e-full` cap;
+ * - middle stays square so adjacent middles join into one strip.
+ * `bg-primary/40` is translucent so the preview reads as a "ghost" of the eventual range, not a
+ * committed selection. `text-primary-foreground` (white on the typical shadcn dark theme where
+ * primary is a vivid colour) passes WCAG AA on a 40 %-opacity primary band. The anchor's `!`
+ * classes still win on the anchor cell, which is always one end of the band.
+ */
+export const DAY_GRID_PREVIEW_CLASS_NAMES = {
+    start: "data-[preview-start]:rounded-s-full data-[preview-start]:bg-primary/40 data-[preview-start]:text-primary-foreground",
+    end: "data-[preview-end]:rounded-e-full data-[preview-end]:bg-primary/40 data-[preview-end]:text-primary-foreground",
+    middle: "data-[preview-middle]:bg-primary/40 data-[preview-middle]:text-primary-foreground",
 } as const;

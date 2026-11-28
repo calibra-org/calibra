@@ -2,8 +2,8 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
-import { useFormContext, useWatch } from "react-hook-form";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -36,6 +36,12 @@ interface VersionsBodyProps {
 
 const STATUS_VALUES: VersionStatus[] = ["draft", "active", "inactive", "archived"];
 
+const NO_ATTRIBUTES: { id: number; name: string }[] = [];
+
+const getVariationRowId = (row: VariationView) => String(row.id);
+
+const noop = () => undefined;
+
 /**
  * `apps/admin/src/views/products/detail/sections/versions-card.tsx`
  *
@@ -52,7 +58,8 @@ const STATUS_VALUES: VersionStatus[] = ["draft", "active", "inactive", "archived
 export function VersionsBody({ productId, productType }: VersionsBodyProps) {
     const t = useTranslations("Products.detail.versions");
     const locale = useLocale() as Locale;
-    const { control, watch, getValues, formState, reset } = useFormContext<ProductDetailFormValues>();
+    const { control, getValues, reset } = useFormContext<ProductDetailFormValues>();
+    const { isDirty } = useFormState({ control });
     const attributes = useGlobalAttributes();
     const variations = useProductVariations(productId);
     const updateProduct = useUpdateProduct(productId ?? 0);
@@ -64,9 +71,6 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
      * to the screen even after the operator picked values in the Choices card above.
      */
     const attributeLinks = useWatch({ control, name: "attributeLinks" });
-    const productSku = watch("sku") ?? "";
-    /** Parent product's price in BASE MINOR units — the starting value for bulk-price dialogs. */
-    const productPriceMinor: number | null = watch("regularPriceMinor") ?? null;
 
     const variationAxes = useMemo<AttributeAxis[]>(
         () =>
@@ -77,8 +81,14 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
     );
 
     const batch = useBatchVariations(productId ?? 0);
-    const updateVariation = useUpdateVariation(productId ?? 0);
-    const deleteVariation = useDeleteVariation(productId ?? 0);
+    /**
+     * Only the `mutateAsync` functions are kept: they are the observer's bound methods and stay
+     * stable, whereas the `useMutation` result object is rebuilt on every render. Depending on
+     * the result object made the `columns` memo below recompute each render, and a fresh column
+     * set means fresh `cell` component types, so React remounted every cell in the table.
+     */
+    const { mutateAsync: updateVariationAsync } = useUpdateVariation(productId ?? 0);
+    const { mutateAsync: deleteVariationAsync } = useDeleteVariation(productId ?? 0);
 
     const [search, setSearch] = useState("");
     /**
@@ -126,6 +136,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
     );
     const selectedSetNumeric = useMemo(() => new Set(selectedIdsNumeric), [selectedIdsNumeric]);
     const clearSelection = () => setSelected(new Set());
+    const onSelectedIdsChange = useCallback((next: ReadonlySet<string>) => setSelected(new Set(next)), []);
 
     /**
      * Built once per relevant dep change; declared above the early-return gates so React's hook
@@ -136,10 +147,10 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
         () =>
             buildVersionColumns({
                 locale,
-                attributesIndex: attributes.data ?? [],
+                attributesIndex: attributes.data ?? NO_ATTRIBUTES,
                 onUpdatePrice: async (variationId, next) => {
                     try {
-                        await updateVariation.mutateAsync({
+                        await updateVariationAsync({
                             variationId,
                             body: { regular_price: next === null ? null : Math.round(next) },
                         });
@@ -149,7 +160,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 },
                 onUpdateSku: async (variationId, next) => {
                     try {
-                        await updateVariation.mutateAsync({
+                        await updateVariationAsync({
                             variationId,
                             body: { sku: next.length === 0 ? null : next },
                         });
@@ -159,18 +170,18 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 },
                 onUpdateStatus: async (variationId, next) => {
                     try {
-                        await updateVariation.mutateAsync({ variationId, body: { status: next } });
+                        await updateVariationAsync({ variationId, body: { status: next } });
                     } catch (error) {
                         toast.add({ title: t("toasts.saveFailed"), description: String(error), data: { tone: "error" } });
                     }
                 },
                 onDelete: async (variationId) => {
                     try {
-                        await deleteVariation.mutateAsync({ variationId });
+                        await deleteVariationAsync({ variationId });
                         toast.add({ title: t("toasts.deleted"), data: { tone: "success" } });
                     } catch {
                         try {
-                            await updateVariation.mutateAsync({ variationId, body: { status: "archived" } });
+                            await updateVariationAsync({ variationId, body: { status: "archived" } });
                             toast.add({ title: t("toasts.deleteRefused"), data: { tone: "warning" } });
                         } catch (error) {
                             toast.add({ title: t("toasts.saveFailed"), description: String(error), data: { tone: "error" } });
@@ -179,8 +190,32 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 },
                 t,
             }),
-        [attributes.data, deleteVariation, locale, t, updateVariation],
+        [attributes.data, deleteVariationAsync, locale, t, updateVariationAsync],
     );
+
+    /** Stable table props, so a re-render of this card hands `DataTable` the same references. */
+    const tableLabels = useMemo(
+        () => ({
+            empty: { title: t("emptyTitle"), description: t("emptyDescription") },
+            filtered: { title: t("noResults"), description: t("noResultsDescription") },
+            clearFiltersLabel: t("filter.clearAll"),
+            errorTitle: t("toasts.generateFailed"),
+            errorRetry: t("filter.clearAll"),
+            pagination: {
+                rowsPerPage: "",
+                showing: (_from: number, _to: number, total: number) => formatNumber(total, locale),
+                selectedOf: (selectedCount: number, total: number) =>
+                    `${t("selection.selectedCount", { count: formatNumber(selectedCount, locale) })} / ${formatNumber(total, locale)}`,
+                first: "",
+                previous: "",
+                next: "",
+                last: "",
+                pageOf: () => "",
+            },
+        }),
+        [locale, t],
+    );
+    const formatTableNumber = useCallback((value: number) => formatNumber(value, locale), [locale]);
 
     if (productType !== "variable") {
         return (
@@ -231,7 +266,7 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
          * `simple` type → 422 `parent_product_not_variable`. Reset the form's dirty flag from
          * the same values we just sent so the auto-save doesn't bounce on every Generate click.
          */
-        if (formState.isDirty) {
+        if (isDirty) {
             try {
                 const payload = formValuesToPayload(getValues());
                 await updateProduct.mutateAsync({ body: payload });
@@ -366,13 +401,13 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
             <DataTable<VariationView>
                 data={filtered}
                 columns={columns}
-                getRowId={(row) => String(row.id)}
+                getRowId={getVariationRowId}
                 meta={{ page: 1, limit: Math.max(filtered.length, 1), total: filtered.length, lastPage: 1 }}
                 limitOptions={[Math.max(filtered.length, 1)]}
-                onPageChange={() => undefined}
-                onLimitChange={() => undefined}
+                onPageChange={noop}
+                onLimitChange={noop}
                 selectedIds={selected}
-                onSelectedIdsChange={(next) => setSelected(new Set(next))}
+                onSelectedIdsChange={onSelectedIdsChange}
                 columnVisibility={columnVisibility}
                 onColumnVisibilityChange={setColumnVisibility}
                 columnOrder={columnOrder}
@@ -382,25 +417,8 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearAllFilters}
                 stickyColumns={{ start: ["select", "version"], end: ["actions"] }}
-                labels={{
-                    empty: { title: t("emptyTitle"), description: t("emptyDescription") },
-                    filtered: { title: t("noResults"), description: t("noResultsDescription") },
-                    clearFiltersLabel: t("filter.clearAll"),
-                    errorTitle: t("toasts.generateFailed"),
-                    errorRetry: t("filter.clearAll"),
-                    pagination: {
-                        rowsPerPage: "",
-                        showing: (_from, _to, total) => formatNumber(total, locale),
-                        selectedOf: (selectedCount, total) =>
-                            `${t("selection.selectedCount", { count: formatNumber(selectedCount, locale) })} / ${formatNumber(total, locale)}`,
-                        first: "",
-                        previous: "",
-                        next: "",
-                        last: "",
-                        pageOf: () => "",
-                    },
-                }}
-                formatNumber={(value) => formatNumber(value, locale)}
+                labels={tableLabels}
+                formatNumber={formatTableNumber}
             />
 
             {selected.size > 0 ? (
@@ -478,7 +496,6 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 open={setPriceOpen}
                 onClose={() => setSetPriceOpen(false)}
                 selected={rows.filter((r) => selectedSetNumeric.has(r.id))}
-                defaultPriceMinor={productPriceMinor}
                 onApply={async (compute) => {
                     if (selected.size === 0 || productId === null) return;
                     try {
@@ -515,7 +532,6 @@ export function VersionsBody({ productId, productType }: VersionsBodyProps) {
                 open={skuGenOpen}
                 onClose={() => setSkuGenOpen(false)}
                 selected={rows.filter((r) => selectedSetNumeric.has(r.id))}
-                productSku={productSku.length > 0 ? productSku : "SKU"}
                 axes={variationAxes}
                 attributes={attributes.data ?? []}
                 onApply={async (skuByVariationId) => {
@@ -738,7 +754,6 @@ function SetPriceDialog({
     open,
     onClose,
     selected,
-    defaultPriceMinor,
     onApply,
     locale,
     busy,
@@ -746,17 +761,19 @@ function SetPriceDialog({
     open: boolean;
     onClose: () => void;
     selected: VariationView[];
-    /**
-     * Starting value for absolute mode — typically the parent product's `regular_price` so the
-     * operator anchors to "the existing price" instead of typing from zero. Pre-fill happens
-     * once on open; if the operator clears the field, we don't keep re-pushing it.
-     */
-    defaultPriceMinor?: number | null;
     onApply: (compute: (row: VariationView) => number | null) => Promise<void>;
     locale: Locale;
     busy: boolean;
 }) {
     const t = useTranslations("Products.detail.versions.setPriceDialog");
+    /**
+     * Starting value for absolute mode — the parent product's `regular_price` (base minor units)
+     * so the operator anchors to "the existing price" instead of typing from zero. Subscribed
+     * here rather than in `VersionsBody` so a keystroke in the price field re-renders only this
+     * dialog, not the variations table.
+     */
+    const { control } = useFormContext<ProductDetailFormValues>();
+    const defaultPriceMinor: number | null = useWatch({ control, name: "regularPriceMinor" }) ?? null;
     const [mode, setMode] = useState<"absolute" | "percent">("absolute");
     const [absoluteMinor, setAbsoluteMinor] = useState<number | null>(defaultPriceMinor ?? null);
     const [percent, setPercent] = useState<number>(0);
@@ -862,7 +879,6 @@ function SkuGeneratorDialog({
     open,
     onClose,
     selected,
-    productSku,
     axes,
     attributes,
     onApply,
@@ -871,13 +887,16 @@ function SkuGeneratorDialog({
     open: boolean;
     onClose: () => void;
     selected: VariationView[];
-    productSku: string;
     axes: AttributeAxis[];
     attributes: { id: number; name: string }[];
     onApply: (skuByVariationId: Record<number, string>) => Promise<void>;
     busy: boolean;
 }) {
     const t = useTranslations("Products.detail.versions.skuGenerator");
+    /** Parent SKU for the `{product}` token, subscribed here so SKU keystrokes skip the variations table. */
+    const { control } = useFormContext<ProductDetailFormValues>();
+    const watchedSku = useWatch({ control, name: "sku" }) ?? "";
+    const productSku = watchedSku.length > 0 ? watchedSku : "SKU";
     const tokens: SkuTokenSpec[] = useMemo(
         () =>
             axes.map((axis) => {

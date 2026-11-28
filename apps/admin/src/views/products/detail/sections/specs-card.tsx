@@ -394,8 +394,8 @@ interface SpecLinkRowProps {
 
 /** From-taxonomy spec row — read-only attribute name + sortable term chip strip. */
 function SpecLinkRow({ rowId, index, expanded, onToggleExpand, onRemove, onPromote, labels }: SpecLinkRowProps) {
-    const { control, watch } = useFormContext<ProductDetailFormValues>();
-    const link = watch(`attributeLinks.${index}`);
+    const { control } = useFormContext<ProductDetailFormValues>();
+    const link = useWatch({ control, name: `attributeLinks.${index}` });
     const attributes = useGlobalAttributes();
     const attribute = attributes.data?.find((a) => a.id === link.attributeId);
     const visibleId = useId();
@@ -518,8 +518,8 @@ interface SpecCustomRowProps {
 
 /** Free-form spec row — editable name + chip values + visibility. Never feeds variations. */
 function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, labels }: SpecCustomRowProps) {
-    const { control, watch } = useFormContext<ProductDetailFormValues>();
-    const row = watch(`customAttributes.${index}`);
+    const { control } = useFormContext<ProductDetailFormValues>();
+    const row = useWatch({ control, name: `customAttributes.${index}` });
     const valueCount = row?.values.length ?? 0;
     const displayName = row?.name.trim().length === 0 ? labels.untitled : (row?.name ?? labels.untitled);
     const nameId = useId();

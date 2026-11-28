@@ -3,7 +3,7 @@
 import { ImagePlus, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { MediaPicker } from "#/components/media-picker";
 import { Button } from "#/components/ui/button";
@@ -27,11 +27,11 @@ import { useMediaUrlMap } from "./media-url-map";
 export function FeaturedImageBody() {
     const t = useTranslations("Products.detail.featuredImage");
     const tField = useTranslations("Products.detail.fields");
-    const { watch, setValue } = useFormContext<ProductDetailFormValues>();
+    const { control, setValue } = useFormContext<ProductDetailFormValues>();
     const { getMedia, setMedia } = useMediaUrlMap();
     const [pickerOpen, setPickerOpen] = useState(false);
 
-    const ids = watch("imageMediaIds");
+    const ids = useWatch({ control, name: "imageMediaIds" });
     const featuredId = ids[0] ?? null;
     const featuredRef = featuredId === null ? null : getMedia(featuredId);
     const featuredUrl = featuredRef ? variantUrl(featuredRef, "large") : null;
