@@ -97,6 +97,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             enableSorting: false,
             enableHiding: false,
             size: 44,
+            minSize: 44,
         },
         {
             id: "favorite",
@@ -109,6 +110,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             cell: ({ row }) => <FavoriteToggle productId={row.original.id} initialIsFavorite={row.original.isFavorite} />,
             enableSorting: false,
             size: 48,
+            minSize: 48,
         },
         {
             id: "image",
@@ -138,11 +140,12 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             },
             enableSorting: false,
             size: 56,
+            minSize: 56,
         },
         {
             id: "name",
             header: sortableHeader("name", ctx.t("columns.name")),
-            size: 240,
+            size: 280,
             cell: ({ row }) => {
                 const product = row.original;
                 return (
@@ -410,6 +413,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             enableSorting: false,
             enableHiding: false,
             size: 56,
+            minSize: 56,
         },
     ];
 }
