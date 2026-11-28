@@ -4233,5 +4233,20 @@
             "lastLogin": "Last sign-in",
             "memberSince": "Account created"
         }
+    },
+    "Notifications": {
+        "label": "Notifications",
+        "labelWithCount": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+        "title": "Notifications",
+        "unread": "{count} unread",
+        "markAllRead": "Mark all read",
+        "emptyTitle": "You're all caught up",
+        "emptyBody": "New orders, low stock, finished imports and reviews to moderate show up here.",
+        "loadFailed": "Couldn't load notifications.",
+        "unreadMarker": "Unread",
+        "groups": {
+            "today": "Today",
+            "earlier": "Earlier"
+        }
     }
 }
