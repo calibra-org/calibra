@@ -1,7 +1,7 @@
 "use client";
 
+import { useFrozenWhileClosing } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
-import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -14,9 +14,11 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import { Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 
+import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
 
 import { type AdminBrandDraft, BrandInspector } from "./brand-inspector";
@@ -44,9 +46,9 @@ const SORT_COMPARATORS: Record<BrandSortKey, (a: AdminBrand, b: AdminBrand, loca
  * skeleton while in flight / a retry-able error state on failure before mounting the workbench.
  */
 export function BrandsView() {
-    const { data, isPending, isError, refetch } = useBrandsList({ limit: 200 });
-    if (isPending || data === undefined) return <TaxonomyWorkbenchSkeleton />;
-    if (isError) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    const { data, isPending, refetch } = useBrandsList({ limit: 200 });
+    if (isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
     return <BrandsWorkbench rows={data.data} />;
 }
 
@@ -61,6 +63,7 @@ export function BrandsView() {
  */
 function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
     const t = useTranslations("Brands");
+    const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
 
     const [search, setSearch] = useState("");
@@ -73,6 +76,12 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
     const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
     const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
 
+    const createMutation = useCreateBrand();
+    const updateMutation = useUpdateBrand();
+    const deleteMutation = useDeleteBrand();
+    const bulkDeleteMutation = useBulkDeleteBrands();
+    const deleting = deleteMutation.isPending || bulkDeleteMutation.isPending;
+
     const selected = useMemo<AdminBrandDraft | null>(
         () => (selectedId === null ? null : (rows.find((row) => row.id === selectedId) ?? null)),
         [rows, selectedId],
@@ -81,25 +90,24 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
     /**
      * Sync the draft with the selected row. When a row goes away (deleted), drop the draft
      * unless we are editing a brand-new (negative-id) brand.
+     *
+     * While a delete is in flight the row is only hidden optimistically, so the draft stays put: a
+     * failed delete restores the row, and the inspector must not close under the operator.
      */
     useEffect(() => {
         if (selected === null) {
+            if (deleting) return;
             setDraft((current) => (current !== null && current.id < 0 ? current : null));
             return;
         }
         setDraft({ ...selected, description: selected.description ?? { fa: "", en: "" } });
-    }, [selected]);
+    }, [deleting, selected]);
 
     const stats = useMemo<BrandsStats>(() => computeStats(rows), [rows]);
     const visibleRows = useMemo(
         () => filterAndSortRows({ rows, search, filter, sortKey, sortDir, locale }),
         [rows, search, filter, sortKey, sortDir, locale],
     );
-
-    const createMutation = useCreateBrand();
-    const updateMutation = useUpdateBrand();
-    const deleteMutation = useDeleteBrand();
-    const bulkDeleteMutation = useBulkDeleteBrands();
 
     const submitting = createMutation.isPending || updateMutation.isPending;
 
@@ -133,6 +141,7 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                         imageMediaId: next.imageMediaId,
                     },
                     {
+                        onError: (error) => notifyMutationError(error, tCommon("saveFailed")),
                         onSuccess: (envelope) => {
                             const createdId = envelope.data.id;
                             setSelectedId(createdId);
@@ -150,15 +159,18 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                 );
                 return;
             }
-            updateMutation.mutate({
-                id: next.id,
-                name: next.name[locale] ?? "",
-                slug: next.slug[locale] ?? "",
-                description,
-                imageMediaId: next.imageMediaId,
-            });
+            updateMutation.mutate(
+                {
+                    id: next.id,
+                    name: next.name[locale] ?? "",
+                    slug: next.slug[locale] ?? "",
+                    description,
+                    imageMediaId: next.imageMediaId,
+                },
+                { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
+            );
         },
-        [createMutation, locale, updateMutation],
+        [createMutation, locale, updateMutation, tCommon],
     );
 
     const handleDelete = useCallback((id: number) => {
@@ -171,8 +183,9 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
         deleteMutation.mutate(
             { id },
             {
-                onSettled: () => {
-                    setPendingDeleteId(null);
+                onError: (error) => notifyMutationError(error, tCommon("deleteFailed")),
+                onSettled: () => setPendingDeleteId(null),
+                onSuccess: () => {
                     if (selectedId === id) {
                         setSelectedId(null);
                         setDraft(null);
@@ -186,7 +199,7 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                 },
             },
         );
-    }, [deleteMutation, pendingDeleteId, selectedId]);
+    }, [deleteMutation, pendingDeleteId, selectedId, tCommon]);
 
     const handleToggleSelected = useCallback((id: number) => {
         setSelectedIds((current) => {
@@ -227,8 +240,9 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
         bulkDeleteMutation.mutate(
             { ids },
             {
-                onSettled: () => {
-                    setPendingBulkDelete(false);
+                onError: (error) => notifyMutationError(error, tCommon("deleteFailed")),
+                onSettled: () => setPendingBulkDelete(false),
+                onSuccess: () => {
                     if (selectedId !== null && ids.includes(selectedId)) {
                         setSelectedId(null);
                         setDraft(null);
@@ -237,7 +251,7 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                 },
             },
         );
-    }, [bulkDeleteMutation, selectedId, selectedIds]);
+    }, [bulkDeleteMutation, selectedId, selectedIds, tCommon]);
 
     const handleSort = useCallback((key: BrandSortKey) => {
         setSortKey((currentKey) => {
@@ -318,6 +332,7 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
             </div>
 
             <DeleteOneDialog
+                open={pendingDeleteId !== null}
                 row={pendingDeleteRow}
                 locale={locale}
                 pending={deleteMutation.isPending}
@@ -336,7 +351,13 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
     );
 }
 
+/**
+ * `open` follows the pending id rather than the row: the row disappears from the list the moment the
+ * optimistic delete starts, and the dialog must stay up (showing its pending label) until the request
+ * settles. `row` is frozen to the last one seen so the description never blanks mid-request or mid-exit.
+ */
 interface DeleteOneDialogProps {
+    open: boolean;
     row: AdminBrand | null;
     locale: Locale;
     pending: boolean;
@@ -344,9 +365,9 @@ interface DeleteOneDialogProps {
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ row, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
     const t = useTranslations("Brands.deleteDialog");
-    const open = row !== null;
+    const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
         <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
             <AlertDialogContent>

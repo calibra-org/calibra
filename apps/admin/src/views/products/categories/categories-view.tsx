@@ -1,5 +1,6 @@
 "use client";
 
+import { useFrozenWhileClosing } from "@calibra/panel-kit";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import {
     CheckSquare,
@@ -34,6 +35,7 @@ import { formatNumber } from "#/lib/format";
 import type { AdminCategory } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
 
 import { flattenCategoryTree } from "./build-tree";
@@ -56,9 +58,9 @@ import { useCategoriesTree } from "./use-categories-tree";
  * seed whenever the row set identity changes (initial load, locale flip refetch).
  */
 export function CategoriesView() {
-    const { data, isPending, isError, refetch } = useCategoriesList({ limit: 200 });
-    if (isPending || data === undefined) return <TaxonomyWorkbenchSkeleton />;
-    if (isError) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    const { data, isPending, refetch } = useCategoriesList({ limit: 200 });
+    if (isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
     return <CategoriesWorkbench key={data.data.length} initialRows={data.data} />;
 }
 
@@ -88,6 +90,7 @@ type FilterMode = "all" | "topLevel" | "withProducts" | "empty";
  */
 function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const t = useTranslations("Categories");
+    const tCommon = useTranslations("Common");
     const tBulk = useTranslations("Categories.bulk");
     const locale = useLocale() as Locale;
 
@@ -113,6 +116,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const updateMutation = useUpdateCategory();
     const deleteMutation = useDeleteCategory();
     const bulkDeleteMutation = useBulkDeleteCategories();
+    const deleting = deleteMutation.isPending || bulkDeleteMutation.isPending;
 
     const selected = useMemo<AdminCategoryLike | null>(
         () => (selectedId === null ? null : (tree.rows.find((r) => r.id === selectedId) ?? null)),
@@ -123,14 +127,18 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
      * Sync the inspector draft with the selected row. Edits propagate locally until the user
      * hits Save — at which point we commit to `tree.upsert` and the draft re-syncs from the
      * fresh source-of-truth row.
+     *
+     * While a delete is in flight the row is only hidden optimistically, so the draft stays put: a
+     * failed delete restores the row, and the inspector must not close under the operator.
      */
     useEffect(() => {
         if (selected === null) {
+            if (deleting) return;
             setDraft((current) => (current !== null && current.id < 0 ? current : null));
             return;
         }
         setDraft({ ...selected, description: selected.description ?? { fa: "", en: "" } });
-    }, [selected]);
+    }, [deleting, selected]);
 
     const stats = useMemo(() => computeStats(tree.rows), [tree.rows]);
 
@@ -224,6 +232,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         imageMediaId: next.imageMediaId,
                     },
                     {
+                        onError: (error) => notifyMutationError(error, tCommon("saveFailed")),
                         onSuccess: (envelope) => {
                             const created: AdminCategoryLike = {
                                 ...next,
@@ -257,13 +266,14 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     imageMediaId: next.imageMediaId,
                 },
                 {
-                    onError: () => {
+                    onError: (error) => {
                         if (previous !== undefined) tree.upsert(previous);
+                        notifyMutationError(error, tCommon("saveFailed"));
                     },
                 },
             );
         },
-        [createMutation, locale, tree, updateMutation],
+        [createMutation, locale, tree, updateMutation, tCommon],
     );
 
     const handleDelete = useCallback((id: number) => {
@@ -279,9 +289,12 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
         deleteMutation.mutate(
             { id },
             {
-                onError: () => tree.setRows(snapshot),
-                onSettled: () => {
-                    setPendingDeleteId(null);
+                onError: (error) => {
+                    tree.setRows(snapshot);
+                    notifyMutationError(error, tCommon("deleteFailed"));
+                },
+                onSettled: () => setPendingDeleteId(null),
+                onSuccess: () => {
                     if (selectedId === id) {
                         setSelectedId(null);
                         setDraft(null);
@@ -295,7 +308,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                 },
             },
         );
-    }, [deleteMutation, pendingDeleteId, selectedId, tree]);
+    }, [deleteMutation, pendingDeleteId, selectedId, tree, tCommon]);
 
     const handleToggleChecked = useCallback((id: number) => {
         setCheckedIds((current) => {
@@ -338,9 +351,12 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
         bulkDeleteMutation.mutate(
             { ids },
             {
-                onError: () => tree.setRows(snapshot),
-                onSettled: () => {
-                    setPendingBulkDelete(false);
+                onError: (error) => {
+                    tree.setRows(snapshot);
+                    notifyMutationError(error, tCommon("deleteFailed"));
+                },
+                onSettled: () => setPendingBulkDelete(false),
+                onSuccess: () => {
                     if (selectedId !== null && ids.includes(selectedId)) {
                         setSelectedId(null);
                         setDraft(null);
@@ -349,7 +365,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                 },
             },
         );
-    }, [bulkDeleteMutation, checkedIds, selectedId, tree]);
+    }, [bulkDeleteMutation, checkedIds, selectedId, tree, tCommon]);
 
     const handleClose = useCallback(() => {
         setSelectedId(null);
@@ -466,6 +482,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
             </div>
 
             <DeleteOneDialog
+                open={pendingDeleteId !== null}
                 row={pendingDeleteRow}
                 locale={locale}
                 pending={deleteMutation.isPending}
@@ -614,7 +631,13 @@ function TreeSelectionHeader({ allChecked, visibleCount, locale, onToggleAll }: 
     );
 }
 
+/**
+ * `open` follows the pending id rather than the row: the row disappears from the list the moment the
+ * optimistic delete starts, and the dialog must stay up (showing its pending label) until the request
+ * settles. `row` is frozen to the last one seen so the description never blanks mid-request or mid-exit.
+ */
 interface DeleteOneDialogProps {
+    open: boolean;
     row: AdminCategoryLike | null;
     locale: Locale;
     pending: boolean;
@@ -622,9 +645,9 @@ interface DeleteOneDialogProps {
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ row, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
     const t = useTranslations("Categories.deleteDialog");
-    const open = row !== null;
+    const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
         <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
             <AlertDialogContent>

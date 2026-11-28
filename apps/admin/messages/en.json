@@ -117,6 +117,8 @@
         "refresh": "Refresh",
         "retry": "Retry",
         "errorLoading": "Couldn't load the data.",
+        "saveFailed": "Couldn't save the changes.",
+        "deleteFailed": "Couldn't delete it.",
         "today": "Today",
         "yesterday": "Yesterday",
         "thisWeek": "This week",

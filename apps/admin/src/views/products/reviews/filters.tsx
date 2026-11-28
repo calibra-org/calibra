@@ -15,10 +15,10 @@ import { useReviewFacets } from "#/lib/reviews/queries";
 export function useReviewFiltersConfig(): {
     facets: FacetedFilterDef[];
     toggles: ToggleFilterDef[];
-    isLoading: boolean;
+    isPending: boolean;
 } {
     const t = useTranslations("Reviews.list.filters");
-    const { ratings, products, isLoading } = useReviewFacets();
+    const { ratings, products, isPending } = useReviewFacets();
 
     const facets = useMemo<FacetedFilterDef[]>(
         () => [
@@ -65,5 +65,5 @@ export function useReviewFiltersConfig(): {
         [t],
     );
 
-    return { facets, toggles, isLoading };
+    return { facets, toggles, isPending };
 }

@@ -8,6 +8,8 @@ import { useLocale } from "next-intl";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminTag, LocalizedString, Paginated } from "#/lib/types";
 
+import { deleteEach } from "../_shared/taxonomy-mutations";
+
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminTaxonomy = Schemas["AdminTaxonomy"];
 
@@ -196,9 +198,7 @@ export function useBulkDeleteTags() {
     const locale = useLocale() as Locale;
     return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], TagListEnvelope | undefined][] }>({
         mutationFn: async ({ ids }) => {
-            for (const id of ids) {
-                await apiMutate<void>("DELETE", `tags/${id}`, { locale });
-            }
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `tags/${id}`, { locale }));
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });

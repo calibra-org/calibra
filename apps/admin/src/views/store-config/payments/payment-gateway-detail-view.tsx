@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { PageHeader } from "#/components/PageHeader";
+import { QueryErrorState } from "#/components/shared/query-error-state";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
@@ -93,15 +94,15 @@ function toUpdate(values: GatewayForm, dirty: Partial<Record<keyof GatewayForm, 
 
 /**
  * Payment-gateway detail screen — the per-PSP configuration form. Resolves the gateway by `code` from
- * the cached gateways list (`usePaymentGateway`): `undefined` while loading renders a skeleton, `null`
- * (unknown code) renders a not-found state, and a resolved gateway renders the editable config.
+ * the cached gateways list (`usePaymentGateway`): a skeleton while the list loads, a retry-able error
+ * state when it fails, a not-found state for an unknown code (`null`), and otherwise the editable config.
  */
 export function PaymentGatewayDetailView({ code }: { code: string }) {
     const commonT = useTranslations("Common");
     const paymentsT = useTranslations("Payments");
-    const { data: gateway, isLoading } = usePaymentGateway(code);
+    const { data: gateway, isPending, refetch } = usePaymentGateway(code);
 
-    if (isLoading || gateway === undefined) {
+    if (isPending) {
         return (
             <section className="flex flex-col gap-6">
                 <Skeleton className="h-16 w-full rounded-lg" />
@@ -112,6 +113,8 @@ export function PaymentGatewayDetailView({ code }: { code: string }) {
             </section>
         );
     }
+
+    if (gateway === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
 
     if (gateway === null) {
         return (

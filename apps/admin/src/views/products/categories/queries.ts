@@ -9,6 +9,8 @@ import { runBatched } from "#/lib/bulk/run-batched";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminCategory, LocalizedString, Paginated } from "#/lib/types";
 
+import { deleteEach } from "../_shared/taxonomy-mutations";
+
 import type { CategoryMovePatch } from "./build-tree";
 
 type Schemas = AdminSchemas["schemas"];
@@ -207,9 +209,7 @@ export function useBulkDeleteCategories() {
     const locale = useLocale() as Locale;
     return useMutation<void, Error, { ids: number[] }>({
         mutationFn: async ({ ids }) => {
-            for (const id of ids) {
-                await apiMutate<void>("DELETE", `categories/${id}`, { locale });
-            }
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `categories/${id}`, { locale }));
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });

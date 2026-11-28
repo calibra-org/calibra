@@ -8,6 +8,8 @@ import { useLocale } from "next-intl";
 import { apiMutate } from "#/lib/queries/api-client";
 import type { AdminAttribute } from "#/lib/types";
 
+import { deleteEach } from "../_shared/taxonomy-mutations";
+
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminAttribute = Schemas["AdminAttribute"];
 
@@ -148,9 +150,7 @@ export function useBulkDeleteAttributes() {
     const locale = useLocale() as Locale;
     return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], AttributeListEnvelope | undefined][] }>({
         mutationFn: async ({ ids }) => {
-            for (const id of ids) {
-                await apiMutate<void>("DELETE", `attributes/${id}`, { locale });
-            }
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `attributes/${id}`, { locale }));
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });

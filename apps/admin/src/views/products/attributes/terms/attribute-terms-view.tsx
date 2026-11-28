@@ -1,7 +1,7 @@
 "use client";
 
+import { useFrozenWhileClosing } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -14,11 +14,13 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import { ArrowLeft, Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAttribute } from "#/lib/queries/attributes";
 import type { AdminAttribute, AdminAttributeTerm } from "#/lib/types";
 
+import { notifyMutationError } from "../../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../../_shared/taxonomy-states";
 
 import {
@@ -44,17 +46,15 @@ const SORT_COMPARATORS: Record<TermSortKey, (a: AdminAttributeTerm, b: AdminAttr
 
 /**
  * Page entry point. Resolves the attribute and its terms client-side through the admin proxy.
- * Renders a workbench skeleton while either request is in flight, a retry-able error state on
- * failure, and a not-found state when the attribute does not exist — then mounts the workbench.
+ * Renders a workbench skeleton while either request is in flight and a retry-able error state when
+ * either one fails (a missing attribute arrives as a 404) — then mounts the workbench.
  */
 export function AttributeTermsView({ attributeId }: AttributeTermsViewProps) {
     const attribute = useAttribute(attributeId);
     const terms = useAttributeTermsList({ attributeId, limit: 200 });
 
-    if (attribute.isLoading || terms.isLoading || attribute.data === undefined || terms.data === undefined) {
-        return <TaxonomyWorkbenchSkeleton />;
-    }
-    if (attribute.isError || terms.isError) {
+    if (attribute.isPending || terms.isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (attribute.data === undefined || terms.data === undefined) {
         return (
             <TaxonomyErrorState
                 onRetry={() => {
@@ -79,6 +79,7 @@ interface AttributeTermsWorkbenchProps {
  */
 function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkbenchProps) {
     const t = useTranslations("AttributeTerms");
+    const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
 
     const query = useAttributeTermsList({ attributeId: attribute.id, limit: 200 });
@@ -93,28 +94,36 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
     const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
 
+    const createMutation = useCreateAttributeTerm();
+    const updateMutation = useUpdateAttributeTerm();
+    const deleteMutation = useDeleteAttributeTerm();
+    const bulkDeleteMutation = useBulkDeleteAttributeTerms();
+    const deleting = deleteMutation.isPending || bulkDeleteMutation.isPending;
+
     const selected = useMemo<AdminAttributeTermDraft | null>(
         () => (selectedId === null ? null : (rows.find((row) => row.id === selectedId) ?? null)),
         [rows, selectedId],
     );
 
+    /**
+     * Sync the draft with the selected row, keeping an unsaved new (negative-id) draft. While a
+     * delete is in flight the row is only hidden optimistically, so the draft stays put: a failed
+     * delete restores the row, and the inspector must not close under the operator.
+     */
     useEffect(() => {
         if (selected === null) {
+            if (deleting) return;
             setDraft((current) => (current !== null && current.id < 0 ? current : null));
             return;
         }
         setDraft({ ...selected, description: selected.description ?? { fa: "", en: "" } });
-    }, [selected]);
+    }, [deleting, selected]);
 
     const visibleRows = useMemo(
         () => filterAndSortRows({ rows, search, sortKey, sortDir, locale }),
         [rows, search, sortKey, sortDir, locale],
     );
 
-    const createMutation = useCreateAttributeTerm();
-    const updateMutation = useUpdateAttributeTerm();
-    const deleteMutation = useDeleteAttributeTerm();
-    const bulkDeleteMutation = useBulkDeleteAttributeTerms();
     const submitting = createMutation.isPending || updateMutation.isPending;
 
     const startNew = useCallback(() => {
@@ -146,6 +155,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                         description,
                     },
                     {
+                        onError: (error) => notifyMutationError(error, tCommon("saveFailed")),
                         onSuccess: (envelope) => {
                             const createdId = envelope.data.id;
                             setSelectedId(createdId);
@@ -161,15 +171,18 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                 );
                 return;
             }
-            updateMutation.mutate({
-                attributeId: attribute.id,
-                id: next.id,
-                name,
-                slug: next.slug,
-                description,
-            });
+            updateMutation.mutate(
+                {
+                    attributeId: attribute.id,
+                    id: next.id,
+                    name,
+                    slug: next.slug,
+                    description,
+                },
+                { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
+            );
         },
-        [attribute.id, createMutation, locale, updateMutation],
+        [attribute.id, createMutation, locale, updateMutation, tCommon],
     );
 
     const handleDelete = useCallback((id: number) => setPendingDeleteId(id), []);
@@ -180,8 +193,9 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
         deleteMutation.mutate(
             { attributeId: attribute.id, id },
             {
-                onSettled: () => {
-                    setPendingDeleteId(null);
+                onError: (error) => notifyMutationError(error, tCommon("deleteFailed")),
+                onSettled: () => setPendingDeleteId(null),
+                onSuccess: () => {
                     if (selectedId === id) {
                         setSelectedId(null);
                         setDraft(null);
@@ -195,7 +209,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                 },
             },
         );
-    }, [attribute.id, deleteMutation, pendingDeleteId, selectedId]);
+    }, [attribute.id, deleteMutation, pendingDeleteId, selectedId, tCommon]);
 
     const handleToggleSelected = useCallback((id: number) => {
         setSelectedIds((current) => {
@@ -236,8 +250,9 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
         bulkDeleteMutation.mutate(
             { attributeId: attribute.id, ids },
             {
-                onSettled: () => {
-                    setPendingBulkDelete(false);
+                onError: (error) => notifyMutationError(error, tCommon("deleteFailed")),
+                onSettled: () => setPendingBulkDelete(false),
+                onSuccess: () => {
                     if (selectedId !== null && ids.includes(selectedId)) {
                         setSelectedId(null);
                         setDraft(null);
@@ -246,7 +261,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                 },
             },
         );
-    }, [attribute.id, bulkDeleteMutation, selectedId, selectedIds]);
+    }, [attribute.id, bulkDeleteMutation, selectedId, selectedIds, tCommon]);
 
     const handleSort = useCallback((key: TermSortKey) => {
         setSortKey((currentKey) => {
@@ -335,6 +350,7 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
             </div>
 
             <DeleteOneDialog
+                open={pendingDeleteId !== null}
                 row={pendingDeleteRow}
                 locale={locale}
                 pending={deleteMutation.isPending}
@@ -353,7 +369,13 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     );
 }
 
+/**
+ * `open` follows the pending id rather than the row: the row disappears from the list the moment the
+ * optimistic delete starts, and the dialog must stay up (showing its pending label) until the request
+ * settles. `row` is frozen to the last one seen so the description never blanks mid-request or mid-exit.
+ */
 interface DeleteOneDialogProps {
+    open: boolean;
     row: AdminAttributeTerm | null;
     locale: Locale;
     pending: boolean;
@@ -361,9 +383,9 @@ interface DeleteOneDialogProps {
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ row, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
     const t = useTranslations("AttributeTerms.deleteDialog");
-    const open = row !== null;
+    const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
         <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
             <AlertDialogContent>
