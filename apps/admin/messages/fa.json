@@ -3396,7 +3396,7 @@
                 "descriptionFa": "توضیحات (فارسی)",
                 "descriptionEn": "توضیحات (انگلیسی)",
                 "amountPercent": "مقدار تخفیف (٪)",
-                "amountMinor": "مبلغ تخفیف (تومان)",
+                "amountMinor": "مبلغ تخفیف",
                 "freeShippingOnly": "این کد فقط حمل و نقل را رایگان می‌کند. برای آن مقداری وارد نکنید.",
                 "startsAt": "تاریخ شروع",
                 "expiresAt": "تاریخ انقضا",

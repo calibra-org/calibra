@@ -3396,7 +3396,7 @@
                 "descriptionFa": "Description (Persian)",
                 "descriptionEn": "Description (English)",
                 "amountPercent": "Discount amount (%)",
-                "amountMinor": "Discount amount (Toman)",
+                "amountMinor": "Discount amount",
                 "freeShippingOnly": "This coupon only makes shipping free. Leave the discount empty.",
                 "startsAt": "Starts at",
                 "expiresAt": "Expires at",
