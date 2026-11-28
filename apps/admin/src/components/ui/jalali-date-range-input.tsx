@@ -181,7 +181,8 @@ export function JalaliDateRangeInput({
                 description={description}
             />
             {!hideQuickPicks && !disabled && (
-                <div className="flex flex-wrap gap-1.5">
+                /** Both preset sets hold six picks: a three-column grid wraps them into two even rows, never 5 + 1. */
+                <div className="grid grid-cols-3 gap-1.5">
                     {picks.map((p) => (
                         <Button
                             key={p.id}
