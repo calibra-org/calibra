@@ -945,7 +945,13 @@ function TimeSection({ form, update, t, errors }: SectionShellProps) {
     return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-                <IsoDateField label={t("fields.startsAt")} value={form.startsAt} onChange={(next) => update("startsAt", next)} />
+                <IsoDateField
+                    label={t("fields.startsAt")}
+                    value={form.startsAt}
+                    onChange={(next) => update("startsAt", next)}
+                    aria-invalid={errors.startsAt !== undefined || undefined}
+                    aria-describedby={errors.startsAt !== undefined ? "starts-at-error" : undefined}
+                />
                 <FieldError id="starts-at-error" message={errors.startsAt} />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -953,6 +959,8 @@ function TimeSection({ form, update, t, errors }: SectionShellProps) {
                     label={t("fields.expiresAt")}
                     value={form.expiresAt}
                     onChange={(next) => update("expiresAt", next)}
+                    aria-invalid={errors.expiresAt !== undefined || undefined}
+                    aria-describedby={errors.expiresAt !== undefined ? "expires-at-error" : undefined}
                 />
                 <FieldError id="expires-at-error" message={errors.expiresAt} />
             </div>

@@ -12,6 +12,8 @@ interface IsoDateFieldProps {
     onChange: (next: string) => void;
     placeholder?: string;
     description?: string;
+    "aria-invalid"?: boolean;
+    "aria-describedby"?: string;
 }
 
 /**
@@ -19,7 +21,15 @@ interface IsoDateFieldProps {
  * while the form keeps storing a Gregorian ISO day so the API contract is unchanged. Replaces the
  * native `<input type="date">`, which always rendered the US Gregorian `mm/dd/yyyy` mask.
  */
-export function IsoDateField({ label, value, onChange, placeholder, description }: IsoDateFieldProps) {
+export function IsoDateField({
+    label,
+    value,
+    onChange,
+    placeholder,
+    description,
+    "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
+}: IsoDateFieldProps) {
     const locale = useLocale() === "fa" ? "fa" : "en";
     const calendar = calendarForLocale(locale);
     const lib = getDateLib(calendar);
@@ -36,6 +46,8 @@ export function IsoDateField({ label, value, onChange, placeholder, description 
             }}
             placeholder={placeholder}
             description={description}
+            aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
         />
     );
 }
