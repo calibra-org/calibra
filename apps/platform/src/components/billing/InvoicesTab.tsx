@@ -53,12 +53,15 @@ export function InvoicesTab() {
             <div className="mission-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
                 <dl className="flex flex-wrap gap-x-8 gap-y-3">
                     <Field label={t("totalOpen")}>
-                        <Money value={meta?.totals.open ?? 0} className="font-semibold" />
+                        <Money
+                            value={meta?.totals.open ?? 0}
+                            className={meta && meta.totals.open > 0 ? "font-semibold" : undefined}
+                        />
                     </Field>
                     <Field label={t("totalOverdue")}>
                         <Money
                             value={meta?.totals.overdue ?? 0}
-                            className={meta && meta.totals.overdue > 0 ? "font-semibold text-danger" : "font-semibold"}
+                            className={meta && meta.totals.overdue > 0 ? "font-semibold text-danger" : undefined}
                         />
                     </Field>
                 </dl>

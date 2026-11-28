@@ -102,9 +102,9 @@ describe("chart ticks", () => {
 });
 
 describe("chip counts", () => {
-    it("shows zero as an en dash in both locales", () => {
-        expect(formatChipCount(0, "fa")).toBe("–");
-        expect(formatChipCount(0, "en")).toBe("–");
+    it("shows zero as a real digit in both locales", () => {
+        expect(formatChipCount(0, "fa")).toBe("۰");
+        expect(formatChipCount(0, "en")).toBe("0");
     });
 
     it("groups non-zero counts with locale digits", () => {

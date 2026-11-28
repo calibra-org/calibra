@@ -33,12 +33,11 @@ export function formatCount(n: number, locale: string): string {
 }
 
 /**
- * A count inside a small chip (tab counts, legend counts, filter pills). Zero renders as an en dash
- * in both locales: a lone Persian zero (`۰`) in a chip reads as an empty dot, and spelling it out
- * (`صفر`, as KPI tiles do) is too long for a chip. Pair it with muted chip styling.
+ * A count inside a small chip (tab counts, legend counts, filter pills). Zero stays a real digit
+ * (`۰` / `0`) so "none" never reads like "unknown" (a dash); spelling it out (`صفر`, as KPI tiles
+ * do) is too long for a chip. Callers mute the zero chip so it recedes.
  */
 export function formatChipCount(n: number, locale: string): string {
-    if (n === 0) return "–";
     return formatNumber(n, locale);
 }
 
