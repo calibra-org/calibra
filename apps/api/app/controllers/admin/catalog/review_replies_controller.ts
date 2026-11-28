@@ -31,7 +31,9 @@ export default class AdminReviewRepliesController {
     async update(ctx: HttpContext) {
         const review = await this.find(ctx);
         if (review.replyBody === null) {
-            throw new ResourceNotFoundException(ctx.i18n.t("errors.reviews.reply_not_found", {}, "This review has no reply"));
+            throw new ResourceNotFoundException(
+                ctx.i18n.t("messages.errors.reviews.reply_not_found", {}, "This review has no reply"),
+            );
         }
         const { body } = await ctx.request.validateUsing(replyValidator);
         return this.write(ctx, review, body);
@@ -62,7 +64,7 @@ export default class AdminReviewRepliesController {
     private async find(ctx: HttpContext): Promise<ProductReview> {
         const review = await ProductReview.find(ctx.params.id);
         if (!review) {
-            throw new ResourceNotFoundException(ctx.i18n.t("errors.reviews.not_found", {}, "Review not found"));
+            throw new ResourceNotFoundException(ctx.i18n.t("messages.errors.reviews.not_found", {}, "Review not found"));
         }
         return review;
     }

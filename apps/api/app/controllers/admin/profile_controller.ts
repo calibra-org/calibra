@@ -52,13 +52,16 @@ export default class AdminProfileController {
         }
 
         if (next.email !== undefined && (await this.taken("email", next.email, user))) {
-            throw new ResourceConflictException(ctx.i18n.t("errors.profile.email_taken", {}, "That email is already in use"), {
-                field: "email",
-            });
+            throw new ResourceConflictException(
+                ctx.i18n.t("messages.errors.profile.email_taken", {}, "That email is already in use"),
+                {
+                    field: "email",
+                },
+            );
         }
         if (next.phone !== undefined && next.phone !== null && (await this.taken("phone", next.phone, user))) {
             throw new ResourceConflictException(
-                ctx.i18n.t("errors.profile.phone_taken", {}, "That phone number is already in use"),
+                ctx.i18n.t("messages.errors.profile.phone_taken", {}, "That phone number is already in use"),
                 {
                     field: "phone",
                 },
@@ -94,14 +97,14 @@ export default class AdminProfileController {
 
         if (!(await hash.verify(user.passwordHash, payload.current_password))) {
             throw new BusinessRuleException(
-                ctx.i18n.t("errors.profile.current_password_invalid", {}, "The current password is incorrect"),
+                ctx.i18n.t("messages.errors.profile.current_password_invalid", {}, "The current password is incorrect"),
                 "profile.current_password.invalid",
                 { field: "current_password" },
             );
         }
         if (payload.current_password === payload.password) {
             throw new BusinessRuleException(
-                ctx.i18n.t("errors.profile.password_unchanged", {}, "The new password must differ from the current one"),
+                ctx.i18n.t("messages.errors.profile.password_unchanged", {}, "The new password must differ from the current one"),
                 "profile.password.unchanged",
                 { field: "password" },
             );
@@ -147,7 +150,7 @@ export default class AdminProfileController {
         } catch (error) {
             if (error instanceof PhoneNormalizationError) {
                 throw new BusinessRuleException(
-                    ctx.i18n.t("errors.profile.phone_invalid", {}, "That phone number is not valid"),
+                    ctx.i18n.t("messages.errors.profile.phone_invalid", {}, "That phone number is not valid"),
                     "profile.phone.invalid",
                     { field: "phone" },
                 );
