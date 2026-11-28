@@ -111,7 +111,8 @@ export function ShopDetailView({ id }: { id: string }) {
      */
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
-            if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;            const index = Number(event.key) - 1;
+            if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
+            const index = Number(event.key) - 1;
             if (index >= 0 && index < TABS.length) {
                 event.preventDefault();
                 void setTab(TABS[index]);
@@ -469,7 +470,11 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("storage")}
                                 icon={Server}
-                                value={formatBytes(metrics.data.kpis.storage_bytes, locale)}
+                                value={
+                                    metrics.data.kpis.storage_bytes === 0
+                                        ? formatCount(0, locale)
+                                        : formatBytes(metrics.data.kpis.storage_bytes, locale)
+                                }
                                 empty={metrics.data.kpis.storage_bytes === 0}
                             />
                         </>

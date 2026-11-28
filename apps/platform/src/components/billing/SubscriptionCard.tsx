@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { Money } from "#/components/Money";
 import { MoneyInput } from "#/components/MoneyInput";
 import { type PillTone, StatusPill } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -116,7 +117,7 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
                         {sub.plan.name} · {t(`cycle_${sub.billing_cycle}`)}
                     </Item>
                     <Item label={t("price")}>
-                        <span className="tabular-nums">{formatMoneyExact(sub.effective_price, locale)}</span>
+                        <Money value={sub.effective_price} />
                         {sub.price_override !== null ? (
                             <span className="ms-1.5 rounded bg-info/12 px-1.5 py-0.5 text-info text-xs">{t("custom")}</span>
                         ) : null}
