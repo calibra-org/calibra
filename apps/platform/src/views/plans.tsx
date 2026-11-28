@@ -5,7 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";
 
+import { Code } from "#/components/Code";
+import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
+import { Page } from "#/components/Panel";
 import { PlanEditorSheet } from "#/components/plans/PlanEditorSheet";
 import { StatusPill } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -24,7 +27,7 @@ import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { Archive, ArchiveRestore, Copy, Layers, MoreHorizontal, Pencil, Plus, Star, Trash2, TriangleAlert } from "#/icons";
-import { formatBytes, formatGrouped, formatMoneyExact } from "#/lib/format";
+import { formatBytes, formatCompact, formatGrouped } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { usePlanAction, usePlans } from "#/lib/queries";
 import type { Plan } from "#/lib/types";
@@ -66,14 +69,15 @@ export function PlansView() {
     }
 
     return (
-        <div className="flex flex-col gap-4">
+        <Page>
             <PageHeader
                 title={t("title")}
+                description={t("subtitle")}
                 actions={
                     <>
-                        <label className="flex items-center gap-2 text-muted-foreground text-sm">
+                        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm shadow-xs">
                             <Switch checked={url.archived} onCheckedChange={(v) => void setUrl({ archived: v || null })} />
-                            {t("showArchived")}
+                            <span className="text-muted-foreground">{t("showArchived")}</span>
                         </label>
                         <Button onClick={() => openSheet("plan:new")}>
                             <Plus className="size-4" aria-hidden="true" />
@@ -101,7 +105,7 @@ export function PlansView() {
                     action={<Button onClick={() => openSheet("plan:new")}>{t("newPlan")}</Button>}
                 />
             ) : (
-                <div className="mission-panel overflow-x-auto">
+                <div className="mission-panel overflow-hidden">
                     <Table className="console-table">
                         <TableHeader>
                             <TableRow>
@@ -167,7 +171,7 @@ export function PlansView() {
                 tone="danger"
                 onConfirm={() => (pendingDelete ? action.mutateAsync({ id: pendingDelete.id, action: "delete" }) : undefined)}
             />
-        </div>
+        </Page>
     );
 }
 
@@ -195,7 +199,7 @@ function PlanRow({
             onClick={onEdit}
         >
             <TableCell>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col items-start gap-1">
                     <span className="flex items-center gap-1.5 font-medium">
                         {plan.is_default ? (
                             <Tooltip>
@@ -206,30 +210,24 @@ function PlanRow({
                             </Tooltip>
                         ) : null}
                         {plan.name}
+                        {archived ? <StatusPill tone="neutral">{t("archived")}</StatusPill> : null}
                     </span>
-                    <span dir="ltr" className="text-start font-mono text-muted-foreground text-xs">
-                        {plan.key}
-                    </span>
-                    {archived ? (
-                        <span className="w-fit">
-                            <StatusPill tone="neutral">{t("archived")}</StatusPill>
-                        </span>
-                    ) : null}
+                    <Code className="text-[11px]">{plan.key}</Code>
                 </div>
             </TableCell>
-            <TableCell className="text-end tabular-nums">
-                {plan.monthly_price > 0 ? formatMoneyExact(plan.monthly_price, locale) : t("free")}
+            <TableCell className="text-end">
+                <PriceCell value={plan.monthly_price} />
             </TableCell>
-            <TableCell className="text-end tabular-nums">
-                {plan.yearly_price > 0 ? formatMoneyExact(plan.yearly_price, locale) : t("free")}
+            <TableCell className="text-end">
+                <PriceCell value={plan.yearly_price} />
                 {plan.yearly_discount_pct !== null && plan.yearly_discount_pct > 0 ? (
                     <div className="text-muted-foreground text-xs">
                         {t("discount", { pct: formatGrouped(plan.yearly_discount_pct, locale) })}
                     </div>
                 ) : null}
             </TableCell>
-            <TableCell className="text-end tabular-nums">
-                {plan.setup_fee > 0 ? formatMoneyExact(plan.setup_fee, locale) : "—"}
+            <TableCell className="text-end">
+                {plan.setup_fee > 0 ? <Money value={plan.setup_fee} /> : <span className="text-muted-foreground/60">—</span>}
             </TableCell>
             <TableCell>
                 <StatusPill tone={plan.db_tier === "dedicated" ? "info" : "neutral"}>
@@ -239,7 +237,7 @@ function PlanRow({
             <TableCell>
                 <LimitChips limits={plan.limits as Record<string, number>} />
             </TableCell>
-            <TableCell className="text-end tabular-nums">
+            <TableCell className="text-end">
                 <Link href={`/tenants?plan=${plan.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
                     {formatGrouped(plan.tenant_count, locale)}
                 </Link>
@@ -293,24 +291,41 @@ function PlanRow({
     );
 }
 
-/** Real caps as chips (`۵۰۰ محصول · …`), `∞` for an absent known cap, and a "+N" hover card for custom keys. */
+/** Price or a muted "free" (free plans are common in the catalogue, so they shouldn't shout). */
+function PriceCell({ value }: { value: number }) {
+    const t = useTranslations("Plans");
+    return value > 0 ? <Money value={value} /> : <span className="text-muted-foreground">{t("free")}</span>;
+}
+
+/**
+ * The four known caps as an aligned mini-grid — value over a short label, the same slot order on
+ * every row so a column of plans scans like a table — `∞` for an absent cap, and a "+N" hover card
+ * for custom keys.
+ */
 function LimitChips({ limits }: { limits: Record<string, number> }) {
     const t = useTranslations("Plans");
     const locale = useLocale();
-    const chip = (key: string) => {
+    const value = (key: string) => {
         const v = limits[key];
-        if (key === "max_storage_bytes") return typeof v === "number" ? formatBytes(v, locale) : `∞ ${t("chip_storage")}`;
-        const value = typeof v === "number" ? formatGrouped(v, locale) : "∞";
-        return t(`chip_${key}`, { value });
+        if (typeof v !== "number") return "∞";
+        return key === "max_storage_bytes" ? formatBytes(v, locale) : formatCompactCount(v, locale);
     };
     const custom = Object.entries(limits).filter(([k]) => !KNOWN.includes(k));
     return (
-        <div className="flex flex-wrap items-center gap-1">
-            {KNOWN.map((key) => (
-                <span key={key} className="rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums">
-                    {chip(key)}
-                </span>
-            ))}
+        <div className="flex items-center gap-4">
+            <dl className="grid grid-cols-[repeat(4,minmax(3.75rem,auto))] gap-x-4">
+                {KNOWN.map((key) => (
+                    <div key={key} className="flex flex-col">
+                        <dd
+                            className="font-medium text-sm tabular-nums"
+                            title={typeof limits[key] === "number" ? formatGrouped(limits[key], locale) : undefined}
+                        >
+                            {value(key)}
+                        </dd>
+                        <dt className="text-muted-foreground text-xs">{t(`short_${key}` as "short_max_products")}</dt>
+                    </div>
+                ))}
+            </dl>
             {custom.length > 0 ? (
                 <HoverCard>
                     <HoverCardTrigger
@@ -318,7 +333,7 @@ function LimitChips({ limits }: { limits: Record<string, number> }) {
                             <button
                                 type="button"
                                 aria-label={t("customLimits")}
-                                className="rounded bg-muted px-1.5 py-0.5 text-xs"
+                                className="rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums"
                             />
                         }
                     >
@@ -328,9 +343,7 @@ function LimitChips({ limits }: { limits: Record<string, number> }) {
                         <ul className="flex flex-col gap-1 text-xs">
                             {custom.map(([k, v]) => (
                                 <li key={k} className="flex justify-between gap-2">
-                                    <span dir="ltr" className="font-mono">
-                                        {k}
-                                    </span>
+                                    <Code bare>{k}</Code>
                                     <span className="tabular-nums">{formatGrouped(v, locale)}</span>
                                 </li>
                             ))}
@@ -340,4 +353,9 @@ function LimitChips({ limits }: { limits: Record<string, number> }) {
             ) : null}
         </div>
     );
+}
+
+/** `5,000` stays exact; `1,000,000` becomes `1M` / `۱ میلیون` so a slot never overflows. */
+function formatCompactCount(n: number, locale: string): string {
+    return n >= 100_000 ? formatCompact(n, locale) : formatGrouped(n, locale);
 }

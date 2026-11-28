@@ -338,7 +338,12 @@
         "discardTitle": "Discard changes?",
         "discardBody": "Your edits to this plan haven't been saved.",
         "discard": "Discard",
-        "keepEditing": "Keep editing"
+        "keepEditing": "Keep editing",
+        "subtitle": "Pricing, caps and the database tier each shop is created on.",
+        "short_max_products": "products",
+        "short_max_orders_per_month": "orders/mo",
+        "short_max_staff": "staff",
+        "short_max_storage_bytes": "storage"
     },
     "Command": {
         "placeholder": "Search or run a command…",

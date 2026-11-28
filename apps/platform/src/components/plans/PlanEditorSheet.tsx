@@ -464,9 +464,7 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="flex flex-col gap-3">
-            <h3 className="border-border border-b pb-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-                {title}
-            </h3>
+            <h3 className="border-border/60 border-b pb-2 font-semibold text-sm">{title}</h3>
             {children}
         </section>
     );
