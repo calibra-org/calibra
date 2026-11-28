@@ -95,19 +95,17 @@ export class InvoiceIssuedMail extends BaseMail {
         const { to, invoice, seller } = this.payload;
         const body = `<p ${P}>صورتحساب جدید اشتراک فروشگاه <strong>${escapeHtml(invoice.shopName)}</strong> صادر شد.</p>${summary(invoice)}${payment(seller)}`;
         if (seller.replyTo) this.message.replyTo(seller.replyTo);
-        this.message
-            .to(to)
-            .html(
-                layout({
-                    subject: this.subject,
-                    category: "صورتحساب",
-                    title: this.subject,
-                    accent: "#2563eb",
-                    body,
-                    footerId: invoice.number,
-                    footerLabel: "صورتحساب",
-                }),
-            );
+        this.message.to(to).html(
+            layout({
+                subject: this.subject,
+                category: "صورتحساب",
+                title: this.subject,
+                accent: "#2563eb",
+                body,
+                footerId: invoice.number,
+                footerLabel: "صورتحساب",
+            }),
+        );
     }
 }
 
@@ -139,19 +137,17 @@ export class InvoiceReminderMail extends BaseMail {
         const accent = tone === "warning" ? "#dc2626" : tone === "reminder" ? "#d97706" : "#2563eb";
         const body = `<p ${P}>${lead}</p>${summary(invoice)}${payment(seller)}`;
         if (seller.replyTo) this.message.replyTo(seller.replyTo);
-        this.message
-            .to(to)
-            .html(
-                layout({
-                    subject: this.subject,
-                    category: "یادآوری صورتحساب",
-                    title: this.subject,
-                    accent,
-                    body,
-                    footerId: invoice.number,
-                    footerLabel: "صورتحساب",
-                }),
-            );
+        this.message.to(to).html(
+            layout({
+                subject: this.subject,
+                category: "یادآوری صورتحساب",
+                title: this.subject,
+                accent,
+                body,
+                footerId: invoice.number,
+                footerLabel: "صورتحساب",
+            }),
+        );
     }
 }
 
@@ -172,18 +168,16 @@ export class PaymentReceivedMail extends BaseMail {
                 : `<p ${P}>این صورتحساب به‌طور کامل پرداخت شده است. سپاس!</p>`;
         const body = `<p ${P}>پرداخت <strong>${escapeHtml(tomanFa(amount))}</strong>${ref} برای فروشگاه <strong>${escapeHtml(invoice.shopName)}</strong> ثبت شد.</p>${rest}`;
         if (seller.replyTo) this.message.replyTo(seller.replyTo);
-        this.message
-            .to(to)
-            .html(
-                layout({
-                    subject: this.subject,
-                    category: "رسید پرداخت",
-                    title: this.subject,
-                    accent: "#16a34a",
-                    body,
-                    footerId: invoice.number,
-                    footerLabel: "صورتحساب",
-                }),
-            );
+        this.message.to(to).html(
+            layout({
+                subject: this.subject,
+                category: "رسید پرداخت",
+                title: this.subject,
+                accent: "#16a34a",
+                body,
+                footerId: invoice.number,
+                footerLabel: "صورتحساب",
+            }),
+        );
     }
 }
