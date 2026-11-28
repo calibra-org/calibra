@@ -10,6 +10,7 @@ import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
+import { loadTenant } from "#services/platform/tenant_presenter";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 import { platformTenantsView } from "#table_views/platform/tenants";
 import { toTenantDetail, toTenantListItem } from "#transformers/platform/tenant_transformer";
@@ -18,17 +19,25 @@ import { createTenantValidator, updateTenantValidator } from "#validators/platfo
 /** Suffix the auto-provisioned primary subdomain uses; also the CNAME target for custom domains. */
 const SHOP_DOMAIN_SUFFIX = "shops.calibra.app";
 
-/** Free-text `q` search across slug + name, layered on the TableView grammar (strict mode). */
+/** Lifecycle tabs. `live` (the default) hides archived shops; `all` includes them. */
+const TABS = ["live", "active", "suspended", "archived", "all"] as const;
+type Tab = (typeof TABS)[number];
+
+/** Free-text `q` search across slug + name and the lifecycle `tab`, layered on the TableView grammar (strict mode). */
 const tenantsListValidator = platformTenantsView.compileStrict({
-    extras: { q: vine.string().trim().maxLength(120).optional() },
+    extras: {
+        q: vine.string().trim().maxLength(120).optional(),
+        tab: vine.enum(TABS).optional(),
+    },
 });
+
+function applyTab(builder: { whereIn: (c: string, v: string[]) => unknown; where: (c: string, v: string) => unknown }, tab: Tab) {
+    if (tab === "live") builder.whereIn("status", ["active", "suspended"]);
+    else if (tab !== "all") builder.where("status", tab);
+}
 
 function admin() {
     return db.connection("postgres_admin");
-}
-
-async function loadTenant(id: string | number): Promise<Tenant | null> {
-    return Tenant.query({ client: admin() }).where("id", id).whereNull("deleted_at").preload("plan").preload("domains").first();
 }
 
 function primaryDomainOf(tenant: Tenant): string | null {
@@ -45,14 +54,17 @@ export default class PlatformTenantsController {
     /** Paginated fleet list with per-tenant headline KPIs (orders/revenue 30d + storage). */
     async index(ctx: HttpContext) {
         const parsed = await tenantsListValidator.validate(ctx.request.qs());
-        const q = (parsed as { q?: string }).q?.trim();
+        const { q: rawQ, tab = "live" } = parsed as { q?: string; tab?: Tab };
+        const q = rawQ?.trim();
 
         const builder = Tenant.query({ client: admin() }).whereNull("deleted_at").preload("plan").preload("domains");
         if (q) {
             builder.where((b) => b.whereILike("slug", `%${q}%`).orWhereILike("name", `%${q}%`));
         }
+        applyTab(builder, tab);
 
         const { data, meta } = await platformTenantsView.run(builder, parsed);
+        const tabCounts = await this.tabCounts(q);
         const tenants = data as Tenant[];
         const kpis = await new FleetMetricsService().headlineKpis(tenants.map((t) => Number(t.id)));
 
@@ -63,7 +75,19 @@ export default class PlatformTenantsController {
                 kpis.get(Number(t.id)) ?? { orders: 0, revenue: 0, storageBytes: 0, spark: [] },
             ),
         );
-        return { data: items, meta };
+        return { data: items, meta: { ...meta, tab_counts: tabCounts } };
+    }
+
+    /** Per-tab counts for the lifecycle tabs, honouring the free-text search (one grouped query). */
+    private async tabCounts(q: string | undefined): Promise<Record<Tab, number>> {
+        const query = admin().from("tenants").whereNull("deleted_at").groupBy("status").select("status").count("* as n");
+        if (q) query.where((b) => b.whereILike("slug", `%${q}%`).orWhereILike("name", `%${q}%`));
+        const rows = (await query) as Array<{ status: string; n: string | number }>;
+        const by = (s: string) => Number(rows.find((r) => r.status === s)?.n ?? 0);
+        const active = by("active");
+        const suspended = by("suspended");
+        const archived = by("archived");
+        return { live: active + suspended, active, suspended, archived, all: active + suspended + archived };
     }
 
     /** Tenant detail: profile, domains, plan + limits vs current usage. */
@@ -160,8 +184,20 @@ export default class PlatformTenantsController {
         };
     }
 
-    /** Update a shop's name / plan / lifecycle status / template / currency. */
+    /** Update a shop's name / plan / template / currency. Lifecycle changes use `PlatformLifecycleController`. */
     async update(ctx: HttpContext) {
+        /** Lifecycle moved to dedicated, reason-carrying endpoints — refuse the old `status` field loudly. */
+        if (ctx.request.input("status") !== undefined) {
+            return ctx.response.status(422).send({
+                errors: [
+                    {
+                        message: "Change status through /suspend, /restore, /archive or /unarchive",
+                        code: "E_USE_LIFECYCLE_ENDPOINT",
+                        field: "status",
+                    },
+                ],
+            });
+        }
         const payload = await ctx.request.validateUsing(updateTenantValidator);
         const tenant = await loadTenant(ctx.params.id);
         if (!tenant) {
@@ -170,7 +206,6 @@ export default class PlatformTenantsController {
 
         const patch: Record<string, unknown> = { updated_at: DateTime.utc().toSQL()! };
         if (payload.name !== undefined) patch.name = payload.name;
-        if (payload.status !== undefined) patch.status = payload.status;
         if (payload.template_key !== undefined) patch.template_key = payload.template_key;
         if (payload.currency_code !== undefined) patch.currency_code = payload.currency_code;
         if (payload.plan_key !== undefined) {

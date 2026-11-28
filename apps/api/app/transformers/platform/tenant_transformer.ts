@@ -30,12 +30,25 @@ export function toTenantDomain(domain: TenantDomain, cnameTarget?: string | null
     };
 }
 
+/** Denormalized lifecycle state shared by the list row and the detail view. */
+function lifecycleOf(tenant: Tenant) {
+    return {
+        status_reason: tenant.statusReason ?? null,
+        suspended_at: tenant.suspendedAt?.toISO() ?? null,
+        archived_at: tenant.archivedAt?.toISO() ?? null,
+        maintenance_mode: tenant.maintenanceMode,
+        maintenance_message: tenant.maintenanceMessage ?? null,
+        maintenance_until: tenant.maintenanceUntil?.toISO() ?? null,
+    };
+}
+
 export function toTenantListItem(tenant: Tenant, primaryDomain: string | null, kpis: HeadlineKpis) {
     return {
         id: Number(tenant.id),
         slug: String(tenant.slug),
         name: tenant.name,
         status: tenant.status,
+        ...lifecycleOf(tenant),
         db_tier: tenant.dbTier,
         currency_code: tenant.currencyCode,
         primary_domain: primaryDomain,
@@ -59,6 +72,7 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
         status: tenant.status,
         db_tier: tenant.dbTier,
         currency_code: tenant.currencyCode,
+        ...lifecycleOf(tenant),
         primary_locale: tenant.primaryLocale,
         template_key: tenant.templateKey,
         created_at: tenant.createdAt.toISO(),

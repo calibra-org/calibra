@@ -22,11 +22,34 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  *
  * Resolution outcomes:
  *  - tenant indicated (header) but not found → **404** (no silent fallthrough to another tenant).
- *  - tenant resolved but `status != active` → **503** (suspended/archived shop).
+ *  - tenant resolved but `status != active` → **503** (`reason: suspended | archived`); an active shop
+ *    in maintenance mode → **503** `reason: maintenance` (+ `Retry-After`) except on the admin /
+ *    auth / uploads paths (see {@link unavailableReason}).
  *  - no tenant indicated at all (e.g. a direct, un-tenanted dev/test call) → proceed WITHOUT context.
  *    Such a request runs on the default `calibra_app` connection with no GUC, so fail-closed RLS
  *    returns zero rows for any per-tenant table — never another tenant's data.
  */
+/** Paths that keep working during maintenance so staff can operate the shop and sign in. */
+const MAINTENANCE_PASS_THROUGH = ["/api/v1/admin", "/api/v1/auth", "/uploads"];
+
+/**
+ * Why a resolved tenant can't serve this request, or `null` when it can. Suspended / archived shops
+ * are closed everywhere; an active shop in maintenance mode stays open for the admin, auth, and
+ * uploads paths only. The 503 keeps `code: E_TENANT_UNAVAILABLE` for existing clients and adds the
+ * `reason`.
+ */
+export function unavailableReason(
+    tenant: Pick<ResolvedTenant, "status" | "maintenanceMode">,
+    path: string,
+): "suspended" | "archived" | "maintenance" | null {
+    if (tenant.status === "suspended") return "suspended";
+    if (tenant.status !== "active") return "archived";
+    if (tenant.maintenanceMode && !MAINTENANCE_PASS_THROUGH.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
+        return "maintenance";
+    }
+    return null;
+}
+
 export default class TenantContextMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
         const path = ctx.request.url();
@@ -53,10 +76,24 @@ export default class TenantContextMiddleware {
             return next();
         }
 
-        if (tenant.status !== "active") {
-            return ctx.response
-                .status(503)
-                .send({ errors: [{ message: "This shop is currently unavailable", code: "E_TENANT_UNAVAILABLE" }] });
+        const gate = unavailableReason(tenant, path);
+        if (gate !== null) {
+            if (gate === "maintenance" && tenant.maintenanceUntil) {
+                const seconds = Math.ceil((new Date(tenant.maintenanceUntil).getTime() - Date.now()) / 1000);
+                if (seconds > 0) ctx.response.header("Retry-After", String(seconds));
+            }
+            return ctx.response.status(503).send({
+                errors: [
+                    {
+                        message: "This shop is currently unavailable",
+                        code: "E_TENANT_UNAVAILABLE",
+                        reason: gate,
+                        ...(gate === "maintenance" && tenant.maintenanceMessage
+                            ? { maintenance_message: tenant.maintenanceMessage }
+                            : {}),
+                    },
+                ],
+            });
         }
 
         const trx = await db.connection(resolveTenantConnection(tenant)).transaction();

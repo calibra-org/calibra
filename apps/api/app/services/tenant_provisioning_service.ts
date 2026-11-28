@@ -139,6 +139,13 @@ export class TenantProvisioningService {
                 updated_at: now,
             });
 
+            await trx.table("tenant_lifecycle_events").insert({
+                tenant_id: tenantId,
+                kind: "provisioned",
+                to_status: "active",
+                occurred_at: now,
+            });
+
             await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
             await this.seedDefaults(trx, tenantId, now, input.branding ?? {}, input.name);
 

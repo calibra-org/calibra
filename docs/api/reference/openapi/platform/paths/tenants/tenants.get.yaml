@@ -17,6 +17,11 @@ parameters:
       required: false
       description: Free-text search across slug + name.
       schema: { type: string, maxLength: 120 }
+    - name: tab
+      in: query
+      required: false
+      description: Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops.
+      schema: { type: string, enum: [live, active, suspended, archived, all] }
 responses:
     "200":
         description: Paginated fleet list.
@@ -29,7 +34,7 @@ responses:
                         data:
                             type: array
                             items: { $ref: "../../components/schemas/PlatformTenantListItem.yaml" }
-                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+                        meta: { $ref: "../../components/schemas/PlatformTenantListMeta.yaml" }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "422":

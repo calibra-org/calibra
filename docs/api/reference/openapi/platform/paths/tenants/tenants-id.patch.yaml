@@ -1,7 +1,8 @@
 operationId: platformTenantsUpdate
 summary: Update a shop
-description: Update name / plan / lifecycle status (suspend/activate/archive) / template / currency.
-    Changing the plan also updates the tenant's db_tier.
+description: Update name / plan / template / currency. Changing the plan also updates the tenant's
+    db_tier. Lifecycle status moved to the reason-carrying `/suspend`, `/restore`, `/archive` and
+    `/unarchive` endpoints — sending `status` returns 422 `E_USE_LIFECYCLE_ENDPOINT`.
 tags: [Platform Tenants]
 security:
     - PlatformAuth: []
@@ -19,7 +20,6 @@ requestBody:
                 properties:
                     name: { type: string, minLength: 1, maxLength: 120 }
                     plan_key: { type: string }
-                    status: { type: string, enum: [active, suspended, archived] }
                     template_key: { type: string }
                     currency_code: { type: string }
 responses:

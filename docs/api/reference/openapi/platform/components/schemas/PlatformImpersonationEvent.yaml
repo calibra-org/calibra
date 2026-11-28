@@ -1,0 +1,22 @@
+title: PlatformImpersonationEvent
+description: One "log in as" grant for a shop — operator, target staff account, audited reason and IP.
+type: object
+properties:
+    id: { type: integer }
+    operator:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            name: { type: string }
+        required: [id, name]
+    target_user:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            email: { type: [string, "null"] }
+        required: [id, email]
+    reason: { type: [string, "null"] }
+    ip_address: { type: [string, "null"] }
+    started_at: { type: string, format: date-time }
+    ended_at: { type: [string, "null"], format: date-time }
+required: [id, operator, target_user, reason, ip_address, started_at, ended_at]

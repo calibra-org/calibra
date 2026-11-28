@@ -7,6 +7,12 @@ properties:
     slug: { type: string }
     name: { type: string }
     status: { type: string, enum: [active, suspended, archived] }
+    status_reason: { type: [string, "null"], description: Reason recorded with the latest lifecycle transition. }
+    suspended_at: { type: [string, "null"], format: date-time }
+    archived_at: { type: [string, "null"], format: date-time }
+    maintenance_mode: { type: boolean }
+    maintenance_message: { type: [string, "null"], maxLength: 500 }
+    maintenance_until: { type: [string, "null"], format: date-time }
     db_tier: { type: string, enum: [shared, dedicated] }
     currency_code: { type: string }
     primary_locale: { type: string, examples: ["fa"] }
@@ -35,4 +41,4 @@ properties:
             staff: { type: integer, description: Non-deleted shop-admin accounts. }
             storage_bytes: { type: integer, format: int64 }
         required: [products, orders_total, orders_this_month, customers_total, staff, storage_bytes]
-required: [id, slug, name, status, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]
+required: [id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]

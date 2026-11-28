@@ -43,6 +43,8 @@ tags:
       description: Native per-tenant business KPIs + usage time series.
     - name: Platform Plans
       description: Manage subscription plan tiers, limits, and db_tier.
+    - name: Platform Lifecycle
+      description: Suspend, restore, archive and maintenance mode, plus the lifecycle and access history.
 
 components:
     securitySchemes:
@@ -81,6 +83,31 @@ paths:
     /api/v1/platform/tenants/{id}/metrics:
         get:
             $ref: "./platform/paths/tenants/tenants-id-metrics.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/tenants/{id}/suspend:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-suspend.post.yaml"
+    /api/v1/platform/tenants/{id}/restore:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-restore.post.yaml"
+    /api/v1/platform/tenants/{id}/archive:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-archive.post.yaml"
+    /api/v1/platform/tenants/{id}/unarchive:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-unarchive.post.yaml"
+    /api/v1/platform/tenants/{id}/maintenance:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-maintenance.post.yaml"
+    /api/v1/platform/tenants/{id}/lifecycle-events:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-lifecycle-events.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/tenants/{id}/impersonations:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-impersonations.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/tenants/{id}/owner/invite:

@@ -1,0 +1,40 @@
+operationId: platformTenantsMaintenance
+summary: Toggle maintenance mode
+description: Active shops only (409 `E_INVALID_TRANSITION` otherwise). While on, storefront paths return 503 `reason=maintenance` (+ `Retry-After` when `until` is in the future); `/api/v1/admin`, `/api/v1/auth` and `/uploads` keep working. Never auto-cleared.
+tags: [Platform Lifecycle]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [enabled]
+                properties:
+                    enabled: { type: boolean }
+                    message: { type: [string, "null"], maxLength: 500 }
+                    until: { type: [string, "null"], format: date-time }
+responses:
+    "200":
+        description: The shop after the transition.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformTenantDetail.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

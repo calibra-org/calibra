@@ -16,6 +16,7 @@ const MetricsController = () => import("#controllers/platform/metrics_controller
 const DomainsController = () => import("#controllers/platform/domains_controller");
 const PlansController = () => import("#controllers/platform/plans_controller");
 const ImpersonationController = () => import("#controllers/platform/impersonation_controller");
+const LifecycleController = () => import("#controllers/platform/lifecycle_controller");
 const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
 
 router
@@ -32,6 +33,17 @@ router
                 router.patch("/tenants/:id", [TenantsController, "update"]).as("platform.tenants.update");
                 router.post("/tenants/:id/impersonate", [ImpersonationController, "start"]).as("platform.tenants.impersonate");
                 router.get("/tenants/:id/metrics", [MetricsController, "show"]).as("platform.tenants.metrics");
+                router.post("/tenants/:id/suspend", [LifecycleController, "suspend"]).as("platform.tenants.suspend");
+                router.post("/tenants/:id/restore", [LifecycleController, "restore"]).as("platform.tenants.restore");
+                router.post("/tenants/:id/archive", [LifecycleController, "archive"]).as("platform.tenants.archive");
+                router.post("/tenants/:id/unarchive", [LifecycleController, "unarchive"]).as("platform.tenants.unarchive");
+                router.post("/tenants/:id/maintenance", [LifecycleController, "maintenance"]).as("platform.tenants.maintenance");
+                router
+                    .get("/tenants/:id/lifecycle-events", [LifecycleController, "events"])
+                    .as("platform.tenants.lifecycle_events");
+                router
+                    .get("/tenants/:id/impersonations", [LifecycleController, "impersonations"])
+                    .as("platform.tenants.impersonations");
                 router
                     .post("/tenants/:id/owner/invite", [OwnerCredentialsController, "invite"])
                     .as("platform.tenants.owner.invite");

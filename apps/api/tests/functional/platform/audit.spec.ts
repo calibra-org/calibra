@@ -82,9 +82,9 @@ test.group("Platform audit log", (group) => {
         (await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", slug)).assertStatus(200);
         (
             await client
-                .patch(`/api/v1/platform/tenants/${shop.id}`)
+                .post(`/api/v1/platform/tenants/${shop.id}/suspend`)
                 .header("Authorization", `Bearer ${pat}`)
-                .json({ status: "suspended" })
+                .json({ reason_code: "abuse", reason: "Fraud report" })
         ).assertStatus(200);
         (await client.get("/api/v1/storefront/tenant").header("X-Calibra-Tenant", slug)).assertStatus(503);
     });
