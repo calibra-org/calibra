@@ -33,14 +33,14 @@
     },
     "Login": {
         "title": "Operator sign-in",
-        "subtitle": "Sign in to manage the fleet.",
+        "subtitle": "Sign in to manage your shops.",
         "email": "Email",
         "password": "Password",
         "submit": "Sign in",
         "demoNotice": "Platform staff only — there is no public signup.",
-        "footerCopyright": "Calibra control plane",
+        "footerCopyright": "Calibra Console",
         "highlightSecure": "Platform-guarded",
-        "highlightFleet": "Whole-fleet view",
+        "highlightFleet": "Every shop in one place",
         "highlightBilingual": "Bilingual"
     },
     "Nav": {
@@ -123,7 +123,7 @@
     },
     "NewShop": {
         "title": "Provision a shop",
-        "subtitle": "Creates the tenant, its subdomain, Iran defaults, and an owner admin.",
+        "subtitle": "Creates the shop, its subdomain, sensible defaults and the owner's admin account in one go.",
         "slug": "Slug",
         "slugHint": "lowercase letters, numbers, dashes",
         "urlPreview": "Storefront URL",
@@ -162,7 +162,8 @@
         "setupFeeHint": "One-off; 0 means no setup invoice.",
         "setupInvoiceIssued": "Setup invoice {number} issued — {amount}.",
         "viewInvoice": "View invoice",
-        "recordPayment": "Record payment"
+        "recordPayment": "Record payment",
+        "sectionShopHint": "The slug becomes part of the shop's address — lowercase letters, numbers and dashes."
     },
     "ShopDetail": {
         "back": "Shops",
@@ -263,8 +264,8 @@
         "range30d": "30 days",
         "range90d": "90 days",
         "range12m": "12 months",
-        "opsPanel": "Operational metrics",
-        "opsPanelHint": "Live infrastructure metrics for this shop.",
+        "opsPanel": "Monitoring (Grafana)",
+        "opsPanelHint": "Live infrastructure dashboard for this shop.",
         "grafanaMissing": "Grafana embed not configured.",
         "range": "Range",
         "trendRange": "over this range",
@@ -824,7 +825,8 @@
         "sendReference": "After paying, send the tracking number to",
         "sendReminder": "Send reminder",
         "reminderSent": "Reminder sent",
-        "reminderSkipped": "Reminder logged (outbound mail is off)"
+        "reminderSkipped": "Reminder logged (outbound mail is off)",
+        "moreActions": "More actions"
     },
     "Payments": {
         "recordTitle": "Record payment",
@@ -913,7 +915,7 @@
         "bandWarning": "Warning",
         "bandCritical": "Critical",
         "bandUnknown": "Unknown",
-        "signal_domains": "Domains & SSL",
+        "signal_domains": "Domains & TLS",
         "signal_activity": "Activity",
         "signal_errors": "Errors & jobs",
         "signal_limits": "Plan limits",
