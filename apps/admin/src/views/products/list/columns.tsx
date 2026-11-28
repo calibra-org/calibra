@@ -150,11 +150,11 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                         <Link
                             prefetch={false}
                             href={`/products/${product.id}` as never}
-                            dir="auto"
                             title={product.name[ctx.locale] || undefined}
                             className="truncate text-start font-medium text-foreground hover:text-primary hover:underline"
                         >
-                            {product.name[ctx.locale] || `#${product.id}`}
+                            {/** `<bdi>` isolates a mixed-script name for shaping while the link keeps the page's alignment. */}
+                            <bdi>{product.name[ctx.locale] || `#${product.id}`}</bdi>
                         </Link>
                         <div className="invisible flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
                             <button
@@ -209,15 +209,16 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         {
             id: "sku",
             header: sortableHeader("sku", ctx.t("columns.sku")),
-            size: 130,
+            size: 150,
             cell: ({ row }) => (
                 <button
                     type="button"
+                    dir="ltr"
                     onClick={(event) => {
                         event.stopPropagation();
                         void navigator.clipboard?.writeText(row.original.sku);
                     }}
-                    className="block max-w-full truncate font-mono text-muted-foreground text-xs hover:text-foreground"
+                    className="block w-fit max-w-full truncate text-start font-mono text-muted-foreground text-xs hover:text-foreground"
                     title={row.original.sku || ctx.t("copySku")}
                 >
                     {row.original.sku || "—"}
