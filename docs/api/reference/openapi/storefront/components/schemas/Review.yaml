@@ -11,6 +11,11 @@ properties:
     status: { type: string, enum: [pending, approved, rejected, spam] }
     verified: { type: boolean }
     created_at: { type: [string, "null"], format: date-time }
+    reply:
+        description: The shop's public reply, or `null` when there is none.
+        oneOf:
+            - { $ref: "./ReviewReply.yaml" }
+            - { type: "null" }
 required:
     - id
     - product_id

@@ -72,6 +72,10 @@
             "phone_invalid": "شماره تلفن معتبر نیست.",
             "current_password_invalid": "رمز عبور فعلی نادرست است.",
             "password_unchanged": "رمز عبور جدید باید با رمز فعلی متفاوت باشد."
+        },
+        "reviews": {
+            "not_found": "دیدگاه پیدا نشد.",
+            "reply_not_found": "این دیدگاه هنوز پاسخی ندارد."
         }
     },
     "order": {

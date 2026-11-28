@@ -72,6 +72,10 @@
             "phone_invalid": "That phone number is not valid.",
             "current_password_invalid": "The current password is incorrect.",
             "password_unchanged": "The new password must differ from the current one."
+        },
+        "reviews": {
+            "not_found": "Review not found.",
+            "reply_not_found": "This review has no reply yet."
         }
     },
     "order": {

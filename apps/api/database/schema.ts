@@ -2047,7 +2047,7 @@ export class ProductImportSchema extends BaseModel {
 }
 
 export class ProductReviewSchema extends BaseModel {
-  static $columns = ['body', 'createdAt', 'customerId', 'id', 'productId', 'rating', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'updatedAt', 'verified'] as const
+  static $columns = ['body', 'createdAt', 'customerId', 'id', 'productId', 'rating', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'updatedAt', 'verified'] as const
   $columns = ProductReviewSchema.$columns
   @column()
   declare body: string
@@ -2061,6 +2061,12 @@ export class ProductReviewSchema extends BaseModel {
   declare productId: bigint | number
   @column()
   declare rating: number
+  @column.dateTime()
+  declare repliedAt: DateTime | null
+  @column()
+  declare replyAuthorUserId: bigint | number | null
+  @column()
+  declare replyBody: string | null
   @column()
   declare reviewerEmail: string
   @column()

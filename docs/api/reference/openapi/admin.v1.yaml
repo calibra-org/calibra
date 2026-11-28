@@ -723,3 +723,10 @@ paths:
     /api/v1/admin/profile/password:
         post:
             $ref: "./admin/paths/profile/profile-password.post.yaml"
+    /api/v1/admin/reviews/{id}/reply:
+        post:
+            $ref: "./admin/paths/catalog/reviews-id-reply.post.yaml"
+        patch:
+            $ref: "./admin/paths/catalog/reviews-id-reply.patch.yaml"
+        delete:
+            $ref: "./admin/paths/catalog/reviews-id-reply.delete.yaml"

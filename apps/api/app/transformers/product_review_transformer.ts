@@ -15,15 +15,28 @@ export default class ProductReviewTransformer extends BaseTransformer<ProductRev
             status: r.status,
             verified: r.verified,
             created_at: r.createdAt?.toISO(),
+            /** The shop's public reply, threaded under the review on the storefront. */
+            reply:
+                r.replyBody === null || r.replyBody === undefined
+                    ? null
+                    : { body: r.replyBody, replied_at: r.repliedAt?.toUTC().toISO() ?? null },
         };
     }
 
     forAdmin() {
         const r = this.resource;
+        const base = this.toObject();
         return {
-            ...this.toObject(),
+            ...base,
             reviewer_email: r.reviewerEmail,
             updated_at: r.updatedAt?.toISO(),
+            reply:
+                base.reply === null
+                    ? null
+                    : {
+                          ...base.reply,
+                          author_user_id: r.replyAuthorUserId === null ? null : Number(r.replyAuthorUserId),
+                      },
         };
     }
 }
