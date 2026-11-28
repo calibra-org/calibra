@@ -512,14 +512,6 @@ function ShopRow({
                             <UserCheck className="size-4" aria-hidden="true" />
                             {t("impersonate")}
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            variant={statusAction === "suspend" ? "danger" : "default"}
-                            onClick={() => onAction({ action: statusAction, shop })}
-                        >
-                            <Power className="size-4" aria-hidden="true" />
-                            {tl(`menu_${statusAction}`)}
-                        </DropdownMenuItem>
                         <DropdownMenuItem
                             disabled={shop.status !== "active"}
                             onClick={() => onAction({ action: "maintenance", shop })}
@@ -535,6 +527,14 @@ function ShopRow({
                                 {t("copyUrl")}
                             </DropdownMenuItem>
                         ) : null}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            variant={statusAction === "suspend" ? "danger" : "default"}
+                            onClick={() => onAction({ action: statusAction, shop })}
+                        >
+                            <Power className="size-4" aria-hidden="true" />
+                            {tl(`menu_${statusAction}`)}
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </TableCell>
