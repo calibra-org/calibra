@@ -897,7 +897,9 @@
         "status_reversed": "Reversed",
         "colActions": "Actions",
         "search": "Search reference, shop or invoice",
-        "empty": "No payments match."
+        "empty": "No payments match.",
+        "emptyAll": "No payments recorded yet.",
+        "clearFilters": "Clear filters"
     },
     "Attention": {
         "title": "Needs attention",
