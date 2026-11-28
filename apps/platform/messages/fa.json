@@ -968,7 +968,7 @@
         "in_lastActivity": "آخرین فعالیت مدیر: {n} روز پیش",
         "in_orders": "سفارش‌های ۱۴ روز اخیر: {o14} (مبنا {baseline})",
         "in_logins": "ورود مدیر در ۱۴ روز اخیر: {n}",
-        "in_lowTraffic": "نرخ خطا در دسترس نیست: کمتر از ۵۰ درخواست ({n})",
+        "in_lowTraffic": "نرخ خطا در دسترس نیست: کمتر از ۵۰ درخواست ({n})",
         "in_errorRate": "نرخ خطای 5xx: {rate}٪ از {requests} درخواست",
         "in_jobs": "import/export در ۷ روز اخیر: {failed} ناموفق، {partial} ناقص",
         "in_limit": "{limit}: {used} از {cap}",

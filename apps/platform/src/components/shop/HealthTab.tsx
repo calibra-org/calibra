@@ -188,7 +188,10 @@ export function HealthTab({ id }: { id: string }) {
                         {data.score === null ? "—" : formatNumber(data.score, locale)}
                     </span>
                     <div className="flex flex-col items-start gap-1">
-                        <StatusPill tone={healthBandTone(data.band)}>{bandLabel(t, data.band)}</StatusPill>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <StatusPill tone={healthBandTone(data.band)}>{bandLabel(t, data.band)}</StatusPill>
+                            <FlagChips flags={data.flags} t={t} />
+                        </div>
                         <span className="text-muted-foreground text-xs">
                             {data.computed_at
                                 ? t("computedAgo", { when: formatRelativeTime(data.computed_at, locale) })
@@ -202,10 +205,13 @@ export function HealthTab({ id }: { id: string }) {
                         <Sparkline data={history} width={160} height={32} />
                     </div>
                 ) : null}
-                <div className="flex flex-1 flex-col gap-1.5">
-                    <FlagChips flags={data.flags} t={t} />
-                </div>
-                <Button variant="outline" size="sm" disabled={recompute.isPending} onClick={() => recompute.mutate()}>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="ms-auto"
+                    disabled={recompute.isPending}
+                    onClick={() => recompute.mutate()}
+                >
                     <RefreshCw className={cn("size-4", recompute.isPending && "animate-spin")} aria-hidden="true" />
                     {t("recompute")}
                 </Button>

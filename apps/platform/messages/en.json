@@ -968,7 +968,7 @@
         "in_lastActivity": "Last admin activity: {n} days ago",
         "in_orders": "Orders last 14 days: {o14} (baseline {baseline})",
         "in_logins": "Admin sign-ins last 14 days: {n}",
-        "in_lowTraffic": "Error rate unavailable: fewer than 50 requests ({n})",
+        "in_lowTraffic": "Error rate unavailable: fewer than 50 requests ({n})",
         "in_errorRate": "5xx error rate: {rate}% of {requests} requests",
         "in_jobs": "Imports/exports last 7 days: {failed} failed, {partial} with errors",
         "in_limit": "{limit}: {used} of {cap}",
