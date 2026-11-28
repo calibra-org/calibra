@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 
 import { useCommandPalette } from "#/components/command/command-provider";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
-import { SidebarNav } from "#/components/Sidebar";
+import { SidebarBrand, SidebarNav } from "#/components/Sidebar";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { IconButton } from "#/components/ui/button";
 import { Sheet } from "#/components/ui/sheet";
@@ -57,21 +57,25 @@ function useCrumbs(): Crumb[] {
  */
 function MobileNav() {
     const t = useTranslations("Command");
-    const site = useTranslations("Site");
     const [open, setOpen] = useState(false);
     return (
         <>
             <IconButton variant="outline" onClick={() => setOpen(true)} aria-label={t("openNav")} className="md:hidden">
                 <Menu className="size-4" aria-hidden="true" />
             </IconButton>
-            <Sheet open={open} onOpenChange={setOpen} side="start" size="sm" title={site("name")}>
-                <SidebarNav pillId="nav-active-drawer" onNavigate={() => setOpen(false)} />
+            <Sheet open={open} onOpenChange={setOpen} side="start" size="sm" title={<SidebarBrand />}>
+                {/** No inline padding of its own: the active pill lines up with the brand block above it. */}
+                <SidebarNav pillId="nav-active-drawer" className="px-0" onNavigate={() => setOpen(false)} />
             </Sheet>
         </>
     );
 }
 
-/** Console top bar: breadcrumbs (start), a palette-opening search field (center), operator controls (end). Sticky. */
+/**
+ * Console top bar: breadcrumbs (start), a palette-opening search field (center), operator controls (end). Sticky.
+ * From `lg` it is a three-track grid, so the search keeps one position whatever the breadcrumb length; the
+ * breadcrumb track truncates instead of pushing it.
+ */
 export function Topbar({ name, email }: { name: string; email: string }) {
     const t = useTranslations("Command");
     const palette = useCommandPalette();
@@ -79,46 +83,57 @@ export function Topbar({ name, email }: { name: string; email: string }) {
     const crumbs = useCrumbs();
 
     return (
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-border border-b bg-background/80 px-4 backdrop-blur sm:gap-3 md:px-6">
-            <MobileNav />
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm md:shrink-0">
-                {crumbs.map((crumb, index) => {
-                    /** Below `sm` only the current page's crumb shows; the trail needs the room. */
-                    const trail = index < crumbs.length - 1 ? "max-sm:hidden" : undefined;
-                    return (
-                        <Fragment key={crumb.href ?? `${index}:${crumb.label}`}>
-                            {index > 0 ? (
-                                <ChevronEnd
-                                    className="size-3.5 shrink-0 text-muted-foreground/60 max-sm:hidden"
-                                    aria-hidden="true"
-                                />
-                            ) : null}
-                            {crumb.href && trail ? (
-                                <Link
-                                    href={crumb.href}
-                                    className={cn(
-                                        "truncate text-muted-foreground transition-colors hover:text-foreground",
-                                        trail,
-                                    )}
-                                >
-                                    {crumb.label}
-                                </Link>
-                            ) : crumb.pending ? (
-                                <Skeleton className="h-4 w-24" />
-                            ) : (
-                                <bdi className={cn("inline-block max-w-64 truncate font-medium text-foreground", trail)}>
-                                    {crumb.label}
-                                </bdi>
-                            )}
-                        </Fragment>
-                    );
-                })}
-            </nav>
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-border border-b bg-background/80 px-4 backdrop-blur sm:gap-3 lg:grid lg:grid-cols-[minmax(11rem,1fr)_minmax(0,28rem)_minmax(max-content,1fr)] md:px-6">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <MobileNav />
+                <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+                    {crumbs.map((crumb, index) => {
+                        /**
+                         * Below `sm` only the current page's crumb shows; the trail needs the room. Below `xl` a
+                         * three-level trail also drops its root crumb, and the trail shrinks before the current page.
+                         */
+                        const root = index === 0 && crumbs.length > 2;
+                        const trail =
+                            index < crumbs.length - 1 ? cn("max-sm:hidden shrink-[4]", root && "max-xl:hidden") : undefined;
+                        return (
+                            <Fragment key={crumb.href ?? `${index}:${crumb.label}`}>
+                                {index > 0 ? (
+                                    <ChevronEnd
+                                        className={cn(
+                                            "size-3.5 shrink-0 text-muted-foreground/60 max-sm:hidden",
+                                            index === 1 && crumbs.length > 2 && "max-xl:hidden",
+                                        )}
+                                        aria-hidden="true"
+                                    />
+                                ) : null}
+                                {crumb.href && trail ? (
+                                    <Link
+                                        href={crumb.href}
+                                        className={cn(
+                                            "truncate text-muted-foreground transition-colors hover:text-foreground",
+                                            trail,
+                                        )}
+                                    >
+                                        {crumb.label}
+                                    </Link>
+                                ) : crumb.pending ? (
+                                    <Skeleton className="h-4 w-24" />
+                                ) : (
+                                    <bdi className={cn("inline-block max-w-64 truncate font-medium text-foreground", trail)}>
+                                        {crumb.label}
+                                    </bdi>
+                                )}
+                            </Fragment>
+                        );
+                    })}
+                </nav>
+            </div>
 
             <button
                 type="button"
                 onClick={palette.open}
-                className="mx-auto hidden h-9 w-full min-w-0 max-w-md items-center gap-2 rounded-md border border-border/70 bg-background/60 px-3 text-muted-foreground text-sm outline-none transition-colors hover:border-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:flex"
+                title={t("placeholder")}
+                className="hidden h-9 w-full min-w-0 items-center gap-2 rounded-md border border-border/70 bg-background/60 px-3 text-muted-foreground text-sm outline-none transition-colors hover:border-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 lg:flex"
             >
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t("placeholder")}</span>
@@ -128,8 +143,8 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                 </kbd>
             </button>
 
-            <div className="ms-auto flex items-center gap-2 md:ms-0">
-                <IconButton variant="outline" onClick={palette.open} aria-label={t("placeholder")} className="md:hidden">
+            <div className="ms-auto flex items-center gap-2 lg:ms-0 lg:justify-self-end">
+                <IconButton variant="outline" onClick={palette.open} aria-label={t("placeholder")} className="lg:hidden">
                     <Search className="size-4" aria-hidden="true" />
                 </IconButton>
                 <ThemeToggle className="max-sm:hidden" />

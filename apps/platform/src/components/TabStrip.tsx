@@ -22,6 +22,9 @@ export interface TabStripItem<T extends string> {
  * only while the strip is hovered or focused. When the tabs overflow, the edge with more tabs beyond
  * it fades (`.console-tabs-scroller`) and the active tab is scrolled into view.
  *
+ * Every underline tab carries the same weight (the active one differs by colour and underline only),
+ * so switching tabs never re-measures the strip and nudges its siblings.
+ *
  * `variant="pills"` is the secondary level (state filters inside a hub tab — all / open / overdue…):
  * compact rounded chips with counts, so two strips never stack as competing underlines.
  */
@@ -97,9 +100,9 @@ export function TabStrip<T extends string>({
                                 "flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm outline-none transition-colors",
                                 variant === "underline"
                                     ? cn(
-                                          "h-10 rounded-t-md px-3 focus-visible:bg-accent/50 focus-visible:text-foreground",
+                                          "h-10 rounded-t-md px-3 font-medium focus-visible:bg-accent/50 focus-visible:text-foreground",
                                           active
-                                              ? "font-medium text-foreground shadow-[inset_0_-2px_0_var(--color-primary)]"
+                                              ? "text-foreground shadow-[inset_0_-2px_0_var(--color-primary)]"
                                               : "text-muted-foreground hover:text-foreground",
                                       )
                                     : cn(

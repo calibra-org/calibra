@@ -80,7 +80,7 @@ describe("money formatting", () => {
         expect(formatBytes(1_000_000_000, "fa")).toBe("۱ گیگابایت");
         expect(formatBytes(9_300_000_000, "fa")).toBe("۹٫۳ گیگابایت");
         expect(formatBytes(512, "fa")).toBe("۵۱۲ بایت");
-        expect(formatBytes(0, "fa")).toBe("صفر");
+        expect(formatBytes(0, "fa")).toBe("صفر بایت");
     });
 });
 
@@ -102,9 +102,9 @@ describe("chart ticks", () => {
 });
 
 describe("chip counts", () => {
-    it("shows zero as an en dash in both locales", () => {
-        expect(formatChipCount(0, "fa")).toBe("–");
-        expect(formatChipCount(0, "en")).toBe("–");
+    it("shows zero as a real digit in both locales", () => {
+        expect(formatChipCount(0, "fa")).toBe("۰");
+        expect(formatChipCount(0, "en")).toBe("0");
     });
 
     it("groups non-zero counts with locale digits", () => {

@@ -18,6 +18,11 @@ export function formatNumber(n: number, locale: string): string {
     return formatGrouped(n, locale);
 }
 
+/** Percent sign for the locale: the Arabic-script `٪` (U+066A) beside Persian digits, `%` otherwise. */
+export function percentSign(locale: string): string {
+    return locale === "fa" ? "٪" : "%";
+}
+
 /**
  * A count for a KPI readout: {@link formatNumber}, except zero is spelled out under `fa` (`صفر`)
  * because a lone Persian zero (`۰`) is a dot-sized glyph that reads as a blank or a stray mark.
@@ -28,12 +33,11 @@ export function formatCount(n: number, locale: string): string {
 }
 
 /**
- * A count inside a small chip (tab counts, legend counts, filter pills). Zero renders as an en dash
- * in both locales: a lone Persian zero (`۰`) in a chip reads as an empty dot, and spelling it out
- * (`صفر`, as KPI tiles do) is too long for a chip. Pair it with muted chip styling.
+ * A count inside a small chip (tab counts, legend counts, filter pills). Zero stays a real digit
+ * (`۰` / `0`) so "none" never reads like "unknown" (a dash); spelling it out (`صفر`, as KPI tiles
+ * do) is too long for a chip. Callers mute the zero chip so it recedes.
  */
 export function formatChipCount(n: number, locale: string): string {
-    if (n === 0) return "–";
     return formatNumber(n, locale);
 }
 
@@ -53,12 +57,12 @@ const BYTE_UNITS = {
 /**
  * Storage size in decimal units (1 GB = 1,000,000,000 bytes) — the way plan caps are set — so a
  * 1 GB cap reads `1 GB`, not the binary `954 MB`. Under `fa` the digits and the unit are Persian
- * (`۹٫۳ گیگابایت`) and zero is spelled out (`صفر`, as KPI tiles do), so the figure sits inside
+ * (`۹٫۳ گیگابایت`) and zero is spelled out with its unit (`صفر بایت`), so the figure sits inside
  * Persian text without a Latin unit or a bidi isolate.
  */
 export function formatBytes(bytes: number, locale: string): string {
     const fa = locale === "fa";
-    if (bytes <= 0) return fa ? "صفر" : "0 B";
+    if (bytes <= 0) return fa ? "صفر بایت" : "0 B";
     const units = BYTE_UNITS[fa ? "fa" : "en"];
     const exp = Math.min(Math.floor(Math.log10(bytes) / 3), units.length - 1);
     const value = bytes / 1000 ** exp;

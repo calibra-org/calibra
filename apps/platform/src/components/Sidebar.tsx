@@ -27,10 +27,12 @@ export function SidebarNav({
     collapsed = false,
     onNavigate,
     pillId = "nav-active",
+    className,
 }: {
     collapsed?: boolean;
     onNavigate?: () => void;
     pillId?: string;
+    className?: string;
 }) {
     const t = useTranslations("Nav");
     const site = useTranslations("Site");
@@ -38,7 +40,7 @@ export function SidebarNav({
     const reduce = useReducedMotion();
 
     return (
-        <nav aria-label={site("name")} className="flex flex-col gap-0.5 p-2.5">
+        <nav aria-label={site("name")} className={cn("flex flex-col gap-0.5 p-2.5", className)}>
             {NAV.map(({ href, key, icon: Icon, exact }) => {
                 const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
                 return (
@@ -73,6 +75,24 @@ export function SidebarNav({
     );
 }
 
+/** The console's identity block (logo mark, name, tagline): the rail header and the phone drawer's title. */
+export function SidebarBrand({ collapsed = false }: { collapsed?: boolean }) {
+    const site = useTranslations("Site");
+    return (
+        <span className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground accent-glow">
+                <Zap className="size-4" aria-hidden="true" />
+            </span>
+            {!collapsed ? (
+                <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-semibold text-sm leading-tight">{site("name")}</span>
+                    <span className="truncate font-normal text-muted-foreground text-xs leading-tight">{site("tagline")}</span>
+                </span>
+            ) : null}
+        </span>
+    );
+}
+
 /**
  * Console rail — a sticky, collapsible nav. A 56px identity header that lines up with the top bar,
  * an accent active-route pill that slides between items (`layoutId`), and the collapse control at
@@ -81,7 +101,6 @@ export function SidebarNav({
  * top bar's menu button opens the same `SidebarNav` in a sheet instead.
  */
 export function Sidebar() {
-    const site = useTranslations("Site");
     const tc = useTranslations("Command");
     const reduce = useReducedMotion();
     const [collapsed, setCollapsed] = useState(false);
@@ -113,15 +132,7 @@ export function Sidebar() {
                     collapsed && "justify-center px-0",
                 )}
             >
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground accent-glow">
-                    <Zap className="size-4" aria-hidden="true" />
-                </span>
-                {!collapsed ? (
-                    <span className="flex min-w-0 flex-col">
-                        <span className="truncate font-semibold text-sm leading-tight">{site("name")}</span>
-                        <span className="truncate text-muted-foreground text-xs leading-tight">{site("tagline")}</span>
-                    </span>
-                ) : null}
+                <SidebarBrand collapsed={collapsed} />
             </div>
 
             <SidebarNav collapsed={collapsed} />

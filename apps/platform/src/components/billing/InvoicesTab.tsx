@@ -53,12 +53,15 @@ export function InvoicesTab() {
             <div className="mission-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
                 <dl className="flex flex-wrap gap-x-8 gap-y-3">
                     <Field label={t("totalOpen")}>
-                        <Money value={meta?.totals.open ?? 0} className="font-semibold" />
+                        <Money
+                            value={meta?.totals.open ?? 0}
+                            className={meta && meta.totals.open > 0 ? "font-semibold" : undefined}
+                        />
                     </Field>
                     <Field label={t("totalOverdue")}>
                         <Money
                             value={meta?.totals.overdue ?? 0}
-                            className={meta && meta.totals.overdue > 0 ? "font-semibold text-danger" : "font-semibold"}
+                            className={meta && meta.totals.overdue > 0 ? "font-semibold text-danger" : undefined}
                         />
                     </Field>
                 </dl>
@@ -84,7 +87,7 @@ export function InvoicesTab() {
                     placeholder={t("search")}
                     className="min-w-48 max-w-none flex-1"
                 />
-                <div className="w-40">
+                <div className="w-full sm:w-40">
                     <ConsoleSelect
                         ariaLabel={t("kind")}
                         value={ikind || "all"}
@@ -97,19 +100,21 @@ export function InvoicesTab() {
                         ]}
                     />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
-                    <div className="flex items-center gap-2">
+                <div className="grid w-full grid-cols-2 gap-2 text-muted-foreground text-sm sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <span className="whitespace-nowrap">{t("issuedFrom")}</span>
                         <DateInput
+                            className="w-full sm:w-40"
                             ariaLabel={t("issuedFrom")}
                             max={ito || undefined}
                             value={ifrom}
                             onChange={(v) => void setUrl({ ifrom: v || null, ipage: null })}
                         />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <span className="whitespace-nowrap">{t("issuedTo")}</span>
                         <DateInput
+                            className="w-full sm:w-40"
                             ariaLabel={t("issuedTo")}
                             min={ifrom || undefined}
                             value={ito}

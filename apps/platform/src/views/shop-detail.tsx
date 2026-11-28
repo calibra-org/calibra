@@ -287,7 +287,7 @@ function Header({
                             <button
                                 type="button"
                                 onClick={onHealth}
-                                className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 aria-label={`${thl("title")} · ${bandLabel(thl, shop.health.band)}`}
                             >
                                 <StatusPill tone={healthBandTone(shop.health.band)}>
@@ -475,11 +475,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("storage")}
                                 icon={Server}
-                                value={
-                                    metrics.data.kpis.storage_bytes === 0
-                                        ? formatCount(0, locale)
-                                        : formatBytes(metrics.data.kpis.storage_bytes, locale)
-                                }
+                                value={formatBytes(metrics.data.kpis.storage_bytes, locale)}
                                 empty={metrics.data.kpis.storage_bytes === 0}
                             />
                         </>

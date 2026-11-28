@@ -72,7 +72,7 @@ export function DebouncedSearch({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
-            className={cn("w-full max-w-xs", className)}
+            className={cn("w-full sm:max-w-xs", className)}
             data-search-input
         />
     );

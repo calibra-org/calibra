@@ -424,6 +424,7 @@ function ShopRow({
     return (
         <TableRow
             data-row={index}
+            data-selected={selected || undefined}
             className={cn("transition-colors hover:bg-accent/40", selected && "bg-accent/60 ring-1 ring-primary/30 ring-inset")}
         >
             <TableCell>

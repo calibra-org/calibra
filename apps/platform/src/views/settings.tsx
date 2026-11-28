@@ -18,7 +18,7 @@ import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { Check, Plus, TriangleAlert } from "#/icons";
 import { fieldErrors } from "#/lib/errors";
-import { formatGrouped } from "#/lib/format";
+import { formatGrouped, percentSign } from "#/lib/format";
 import { type BillingSettingsInput, useBillingSettings, useUpdateBillingSettings } from "#/lib/queries";
 import type { BillingSettings } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -209,6 +209,7 @@ function Field({
 
 function RulesFields({ draft, set, errors }: FormProps) {
     const t = useTranslations("Settings");
+    const locale = useLocale();
     const days = (key: "grace_days" | "suspension_threshold_days" | "invoice_due_days" | "renewal_lead_days", max: number) => (
         <NumberField
             id={`settings-${key}`}
@@ -252,7 +253,7 @@ function RulesFields({ draft, set, errors }: FormProps) {
                     max={30}
                     step={0.5}
                     format={{ maximumFractionDigits: 2 }}
-                    suffix="%"
+                    suffix={percentSign(locale)}
                     onValueChange={(v) => set("tax_rate_bp", Math.round((v ?? 0) * 100))}
                 />
             </Field>

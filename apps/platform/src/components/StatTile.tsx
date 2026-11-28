@@ -1,10 +1,12 @@
 "use client";
 
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { useLocale } from "next-intl";
 import { type ReactNode, useEffect } from "react";
 
 import { Sparkline } from "#/components/Sparkline";
 import { type LucideIcon, TrendingDown, TrendingUp } from "#/icons";
+import { percentSign } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -99,6 +101,7 @@ export function StatTile({
     href,
     className,
 }: StatTileProps) {
+    const locale = useLocale();
     const trendUp = trend !== undefined && trend.value > 0;
     const trendDown = trend !== undefined && trend.value < 0;
     const TrendIcon = trendUp ? TrendingUp : TrendingDown;
@@ -160,7 +163,8 @@ export function StatTile({
                             {trendUp || trendDown ? <TrendIcon className="size-3.5" aria-hidden="true" /> : null}
                             <bdi dir="ltr">
                                 {trend.value > 0 ? "+" : ""}
-                                {trend.display ?? trend.value}%
+                                {trend.display ?? trend.value}
+                                {percentSign(locale)}
                             </bdi>
                         </span>
                         {trend.label ? <span className="truncate">{trend.label}</span> : null}

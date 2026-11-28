@@ -554,6 +554,24 @@ html[lang="fa"] {
 .console-table thead .console-sticky-end {
     background-image: linear-gradient(hsl(var(--muted) / 0.35), hsl(var(--muted) / 0.35));
 }
+/*
+ * The pinned cell paints its own opaque card background (so columns sliding under it stay hidden),
+ * which would punch a hole in the row's hover / menu-open / keyboard-selected tint. Layer the same
+ * tint over it so the band runs edge to edge. Rows tint with `hover:bg-accent/40` (and the shops
+ * list's selected row with `bg-accent/60`); an open row menu keeps the hover tint on the whole row.
+ * The selected rule comes first so a hovered or menu-open selected row takes the lighter tint, as
+ * the row itself does (its `hover:` utility outranks `bg-accent/60`).
+ */
+.console-table tbody tr[data-selected] > .console-sticky-end {
+    background-image: linear-gradient(hsl(var(--accent) / 0.6), hsl(var(--accent) / 0.6));
+}
+.console-table tbody tr:has([data-popup-open]) {
+    background-color: hsl(var(--accent) / 0.4);
+}
+.console-table tbody tr:hover > .console-sticky-end,
+.console-table tbody tr:has([data-popup-open]) > .console-sticky-end {
+    background-image: linear-gradient(hsl(var(--accent) / 0.4), hsl(var(--accent) / 0.4));
+}
 [data-slot="table-container"]:has(> .console-table) {
     animation: console-table-edge linear both;
     animation-timeline: scroll(self inline);
@@ -735,4 +753,14 @@ html[lang="fa"] {
 }
 .dark [data-slot="switch"][data-unchecked] [data-slot="switch-thumb"] {
     background-color: hsl(var(--color-gray-600));
+}
+
+/*
+ * Sheet action bar. The sheet body scrolls on its own while the footer stays put, so a control cut
+ * off at the body's bottom edge must read as "scroll for more", not as a broken field: a hairline
+ * divides the scrolling body from the save / cancel bar. Scoped to the console so the shared
+ * panel-kit primitive (and the admin panel) keep their own footer treatment.
+ */
+[data-slot="sheet-footer"] {
+    border-top: 1px solid hsl(var(--border) / 0.6);
 }
