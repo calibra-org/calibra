@@ -450,6 +450,21 @@ html[lang="fa"] {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Rich-text editor placeholder                                               */
+/*                                                                             */
+/*  Tiptap's Placeholder extension only tags the empty first block with        */
+/*  `is-editor-empty` + `data-placeholder`; painting the text is left to CSS.  */
+/*  `float: inline-start` keeps it on the reading-start edge in RTL and LTR.   */
+/* -------------------------------------------------------------------------- */
+.tiptap :where(p, h2, h3).is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: hsl(var(--muted-foreground));
+    float: inline-start;
+    height: 0;
+    pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Chart focus ring                                                            */
 /*                                                                             */
 /*  Recharts' `accessibilityLayer` (on by default since v3) puts `tabIndex=0`   */

@@ -14,8 +14,11 @@ interface ExpirySheetProps {
     onOpenChange: (open: boolean) => void;
     /** Current expiry as `YYYY-MM-DD` or empty string when never-expires. */
     currentExpiresAt: string;
-    /** Apply handler — receives an ISO timestamp or null for never-expires. */
-    onApply: (nextDate: string | null) => Promise<void>;
+    /**
+     * Apply handler — receives an ISO timestamp or null for never-expires. Resolve `false` to keep
+     * the sheet open (the save failed and the caller already told the operator why).
+     */
+    onApply: (nextDate: string | null) => Promise<boolean | void>;
 }
 
 /**

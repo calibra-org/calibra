@@ -19,6 +19,11 @@ function bucket<T extends Constraint>(rows: T[] | undefined, key: keyof T): { in
     return out;
 }
 
+/** Whether `id` can name a stored coupon (a positive safe integer) — `/coupons/abc` parses to `NaN`. */
+export function isCouponId(id: number | null): id is number {
+    return id !== null && Number.isSafeInteger(id) && id > 0;
+}
+
 /**
  * SDK `AdminCoupon` → admin view `AdminCoupon`. Folds translations into a `{ fa, en }` pair,
  * splits each constraint set into `{ include, exclude }` buckets that match the editor's tab

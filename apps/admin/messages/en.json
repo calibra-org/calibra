@@ -3374,6 +3374,24 @@
                 "cancel": "Cancel",
                 "dirty": "{count} unsaved changes",
                 "clean": "All changes saved"
+            },
+            "saved": "Coupon saved",
+            "notFound": {
+                "title": "Coupon not found",
+                "description": "This coupon doesn't exist or has been permanently removed. Check the link, or pick a coupon from the list."
+            },
+            "loadError": {
+                "title": "Couldn't load this coupon",
+                "description": "Something went wrong while loading the coupon. Try again.",
+                "retry": "Try again"
+            },
+            "errors": {
+                "saveFailed": "Couldn't save the coupon",
+                "deleteFailed": "Couldn't delete the coupon",
+                "network": "The server couldn't be reached. Check your connection and try again.",
+                "goneWhileEditing": "This coupon was deleted or moved to the trash while you were editing it.",
+                "generic": "Something went wrong on the server. Try again in a moment.",
+                "fieldsNeedAttention": "{count, plural, one {# field needs attention — see the message under it.} other {# fields need attention — see the messages under them.}}"
             }
         },
         "duplicateDialog": {
@@ -4236,7 +4254,13 @@
         "bulletList": "Bulleted list",
         "orderedList": "Numbered list",
         "blockquote": "Quote",
-        "link": "Link"
+        "link": "Link",
+        "placeholder": "Start writing…",
+        "linkUrl": "Link address",
+        "linkInvalid": "Enter a full web address (https://…), a mailto: or tel: link, or a path starting with /.",
+        "linkApply": "Apply",
+        "linkRemove": "Remove link",
+        "linkCancel": "Cancel"
     },
     "Analytics": {
         "reports": {
