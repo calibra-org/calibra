@@ -1,5 +1,6 @@
 "use client";
 
+import { FLOATING_BAR_MOTION_CLASS } from "@calibra/panel-kit";
 import { toPersianDigits } from "@calibra/shared/digits";
 import { ArrowLeft, Loader2, Play, Sliders } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -215,9 +216,7 @@ export function StepReview({ state, onChange, onBackToMapping, onStart }: StepRe
                     data-state={previewLoading ? "open" : "closed"}
                     className={cn(
                         "flex items-center gap-2 rounded-full border border-border bg-popover/95 px-4 py-2 text-muted-foreground text-xs shadow-xl backdrop-blur-sm",
-                        "transition-[opacity,transform] duration-200 ease-out",
-                        "data-[state=open]:translate-y-0 data-[state=open]:opacity-100",
-                        "data-[state=closed]:translate-y-2 data-[state=closed]:opacity-0",
+                        FLOATING_BAR_MOTION_CLASS,
                     )}
                 >
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
