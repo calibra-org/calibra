@@ -1,3 +1,4 @@
+import { DirectionProvider } from "@calibra/panel-kit/direction-provider";
 import { directionFor, type Locale, locales } from "@calibra/shared/i18n";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -67,7 +68,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
         >
             <body className="min-h-dvh bg-background text-foreground antialiased">
                 <NextIntlClientProvider>
-                    <TooltipProvider>{children}</TooltipProvider>
+                    <DirectionProvider direction={directionFor(locale)}>
+                        <TooltipProvider>{children}</TooltipProvider>
+                    </DirectionProvider>
                 </NextIntlClientProvider>
             </body>
         </html>

@@ -16,6 +16,7 @@ export * from "./button";
 export * from "./card";
 export * from "./checkbox";
 export * from "./dialog";
+export * from "./direction-provider";
 export * from "./dropdown-menu";
 export * from "./empty-state";
 export * from "./helper-tooltip";
