@@ -11,7 +11,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { formatDate } from "#/lib/format";
+import { formatDate, formatNumber } from "#/lib/format";
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -69,7 +69,10 @@ export function MediaDetailsModal({
 
     return (
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-            <DialogContent className="max-w-5xl">
+            <DialogContent
+                className="max-w-5xl"
+                initialFocus={() => document.querySelector<HTMLElement>("[data-media-initial-focus]") ?? true}
+            >
                 <div className="flex items-center gap-2">
                     <IconButton
                         type="button"
@@ -210,27 +213,25 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
     }, [row.url, t]);
 
     const category = classifyMediaType(row.mime);
-    const dimensions = row.width !== null && row.height !== null ? `${row.width} × ${row.height}` : null;
+    /** LRI…PDI keeps "width × height" in reading order inside the RTL metadata grid. */
+    const dimensions =
+        row.width !== null && row.height !== null
+            ? `\u2066${formatNumber(row.width, locale)} × ${formatNumber(row.height, locale)}\u2069`
+            : null;
 
     return (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="flex flex-col gap-3">
                 <PreviewPane row={row} category={category} previewMissingAlt={t("previewMissingAlt")} />
-                {category === "image" && (
-                    <div>
-                        <Button type="button" variant="outline" size="sm" disabled title={tButtons("editImageSoon")}>
-                            <Pencil className="size-3.5" aria-hidden="true" />
-                            {tButtons("editImage")}
-                        </Button>
-                    </div>
-                )}
             </div>
 
             <div className="flex flex-col gap-4">
                 <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/60 bg-muted/30 p-3 text-xs">
                     <Metadata label={tMetadata("filename")} value={row.filename} mono />
                     <Metadata label={tMetadata("filetype")} value={row.mime ?? "—"} mono />
-                    <Metadata label={tMetadata("filesize")} value={formatFileSize(row.sizeBytes, locale)} />
+                    {row.sizeBytes !== null && (
+                        <Metadata label={tMetadata("filesize")} value={formatFileSize(row.sizeBytes, locale)} />
+                    )}
                     {dimensions !== null && <Metadata label={tMetadata("dimensions")} value={dimensions} />}
                     <Metadata
                         label={t("uploadedAt")}
@@ -246,6 +247,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                 <div className="flex flex-col gap-3">
                     <FormField label={tFields("alt")} helper={tFields("altHelper")}>
                         <Input
+                            data-media-initial-focus
                             value={alt}
                             onChange={(event) => setAlt(event.target.value)}
                             onBlur={() => persistOnBlur("alt", alt)}
