@@ -467,13 +467,23 @@ export function CustomersListClient() {
                     errorRetry: t("errorRetry"),
                     pagination: {
                         rowsPerPage: t("pagination.rowsPerPage"),
-                        showing: (from, to, total) => t("pagination.showing", { from, to, total }),
-                        selectedOf: (selected, total) => t("pagination.selectedOf", { selected, total }),
+                        showing: (from, to, total) =>
+                            t("pagination.showing", {
+                                from: formatNumber(from, locale),
+                                to: formatNumber(to, locale),
+                                total: formatNumber(total, locale),
+                            }),
+                        selectedOf: (selected, total) =>
+                            t("pagination.selectedOf", {
+                                selected: formatNumber(selected, locale),
+                                total: formatNumber(total, locale),
+                            }),
                         first: t("pagination.first"),
                         previous: t("pagination.previous"),
                         next: t("pagination.next"),
                         last: t("pagination.last"),
-                        pageOf: (page, lastPage) => t("pagination.pageOf", { page, lastPage }),
+                        pageOf: (page, lastPage) =>
+                            t("pagination.pageOf", { page: formatNumber(page, locale), lastPage: formatNumber(lastPage, locale) }),
                     },
                 }}
                 formatNumber={(value: number) => formatNumber(value, locale)}

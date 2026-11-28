@@ -3288,7 +3288,7 @@
             "hide": "پنهان‌سازی ستون"
         },
         "pagination": {
-            "rowsPerPage": "ردیف در هر صفحه",
+            "rowsPerPage": "تعداد در هر صفحه",
             "showing": "نمایش {from}–{to} از {total}",
             "selectedOf": "{selected} از {total} انتخاب شده",
             "first": "ابتدا",
@@ -3602,7 +3602,7 @@
             "addAnother": "افزودن مشتری دیگر"
         },
         "pagination": {
-            "rowsPerPage": "ردیف در هر صفحه",
+            "rowsPerPage": "تعداد در هر صفحه",
             "showing": "نمایش {from}–{to} از {total}",
             "selectedOf": "{selected} از {total} انتخاب شده",
             "first": "ابتدا",
