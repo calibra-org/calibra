@@ -58,22 +58,49 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
         wt,
         {},
     );
-    await spawn(meta, "admin", "pnpm", ["exec", "next", "dev", "-p", String(meta.ports.admin)], join(wt, "apps/admin"), {
-        PORT: String(meta.ports.admin),
-        NEXT_DEV_ALLOWED_ORIGINS: origins,
-    });
-    if (opts.withWeb) {
-        await spawn(meta, "web", "pnpm", ["exec", "next", "dev", "-p", String(meta.ports.web)], join(wt, "apps/web"), {
-            PORT: String(meta.ports.web),
+    /**
+     * Next 16's `next dev` binds `::` when no hostname is given, and Docker Desktop's
+     * `host.docker.internal` forwarding on WSL only reaches IPv4 listeners — so Caddy got
+     * "connection refused" for every Next app. Pin IPv4 to match the API's `HOST`.
+     */
+    const NEXT_DEV_HOST = "0.0.0.0";
+    await spawn(
+        meta,
+        "admin",
+        "pnpm",
+        ["exec", "next", "dev", "-H", NEXT_DEV_HOST, "-p", String(meta.ports.admin)],
+        join(wt, "apps/admin"),
+        {
+            PORT: String(meta.ports.admin),
             NEXT_DEV_ALLOWED_ORIGINS: origins,
-        });
+        },
+    );
+    if (opts.withWeb) {
+        await spawn(
+            meta,
+            "web",
+            "pnpm",
+            ["exec", "next", "dev", "-H", NEXT_DEV_HOST, "-p", String(meta.ports.web)],
+            join(wt, "apps/web"),
+            {
+                PORT: String(meta.ports.web),
+                NEXT_DEV_ALLOWED_ORIGINS: origins,
+            },
+        );
     }
     const platformPort = effectivePort(meta, "platform");
     if (platformPort !== null) {
-        await spawn(meta, "platform", "pnpm", ["exec", "next", "dev", "-p", String(platformPort)], join(wt, "apps/platform"), {
-            PORT: String(platformPort),
-            NEXT_DEV_ALLOWED_ORIGINS: origins,
-        });
+        await spawn(
+            meta,
+            "platform",
+            "pnpm",
+            ["exec", "next", "dev", "-H", NEXT_DEV_HOST, "-p", String(platformPort)],
+            join(wt, "apps/platform"),
+            {
+                PORT: String(platformPort),
+                NEXT_DEV_ALLOWED_ORIGINS: origins,
+            },
+        );
     }
     await spawn(
         meta,
