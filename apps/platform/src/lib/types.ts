@@ -16,6 +16,12 @@ export type OwnerInvite = S["PlatformOwnerInvite"];
 export type LifecycleEvent = S["PlatformLifecycleEvent"];
 export type ImpersonationEvent = S["PlatformImpersonationEvent"];
 export type TenantListMeta = S["PlatformTenantListMeta"];
+export type BillingSettings = S["PlatformBillingSettings"];
+export type Subscription = S["PlatformSubscription"];
+export type SubscriptionListItem = S["PlatformSubscriptionListItem"];
+export type SubscriptionListMeta = S["PlatformSubscriptionListMeta"];
+export type SubscriptionEvent = S["PlatformSubscriptionEvent"];
+export type BillingCycle = "monthly" | "yearly";
 /** The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off. */
 export type ProvisionedTenant = TenantDetail & { shop_url: string; owner_credentials: ProvisionedOwner };
 

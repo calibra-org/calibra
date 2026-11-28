@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useCommandPalette } from "#/components/CommandPalette";
-import { Layers, LayoutDashboard, PanelLeft, Search, Store, Zap } from "#/icons";
+import { Layers, LayoutDashboard, PanelLeft, Receipt, Search, Settings2, Store, Zap } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { useModKeyLabel } from "#/lib/platform";
 import { cn } from "#/lib/utils";
@@ -13,7 +13,9 @@ import { cn } from "#/lib/utils";
 const NAV = [
     { href: "/", key: "overview", icon: LayoutDashboard, exact: true },
     { href: "/tenants", key: "tenants", icon: Store, exact: false },
+    { href: "/billing", key: "billing", icon: Receipt, exact: false },
     { href: "/plans", key: "plans", icon: Layers, exact: false },
+    { href: "/settings", key: "settings", icon: Settings2, exact: false },
 ] as const;
 
 const STORAGE_KEY = "calibra-console-sidebar-collapsed";

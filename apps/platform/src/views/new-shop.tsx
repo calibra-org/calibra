@@ -1,18 +1,22 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { MoneyInput } from "#/components/MoneyInput";
 import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
+import { Segmented } from "#/components/Segmented";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { NumberField } from "#/components/ui/number-field";
 import { Switch } from "#/components/ui/switch";
 import { ArrowStart, CheckCircle2 } from "#/icons";
 import { fieldErrors, serverMessage } from "#/lib/errors";
+import { formatMoneyExact } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { type ProvisionInput, usePlans, useProvisionTenant } from "#/lib/queries";
 import type { ProvisionedTenant } from "#/lib/types";
@@ -24,10 +28,17 @@ type FormState = Required<Pick<ProvisionInput, "slug" | "name" | "currency_code"
     owner_email: string;
     owner_phone: string;
     send_invite: boolean;
+    billing_cycle: "monthly" | "yearly";
+    /** Null until the operator edits it — then the plan's trial days stop being the default. */
+    trial_days: number | null;
+    custom_price: boolean;
+    price_override: number;
+    billing_email: string;
 };
 
 export function NewShopView() {
     const t = useTranslations("NewShop");
+    const locale = useLocale();
     const router = useRouter();
     const plans = usePlans();
     const provision = useProvisionTenant();
@@ -42,6 +53,11 @@ export function NewShopView() {
         owner_email: "",
         owner_phone: "",
         send_invite: true,
+        billing_cycle: "monthly",
+        trial_days: null,
+        custom_price: false,
+        price_override: 0,
+        billing_email: "",
     });
     const [created, setCreated] = useState<ProvisionedTenant | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -50,6 +66,9 @@ export function NewShopView() {
     /** Default to the plan flagged `is_default` (not merely the first row). */
     const defaultPlan = plans.data?.find((p) => p.is_default) ?? plans.data?.[0];
     const planKey = form.plan_key || defaultPlan?.key || "";
+    const plan = plans.data?.find((p) => p.key === planKey);
+    const listPrice = plan ? (form.billing_cycle === "yearly" ? plan.yearly_price : plan.monthly_price) : 0;
+    const trialDays = form.trial_days ?? plan?.trial_days ?? 0;
 
     function set<K extends keyof FormState>(key: K, value: FormState[K]) {
         setForm((f) => ({ ...f, [key]: value }));
@@ -79,6 +98,10 @@ export function NewShopView() {
                 owner_email: form.owner_email || undefined,
                 owner_phone: form.owner_phone || undefined,
                 send_invite: form.owner_email ? form.send_invite : false,
+                billing_cycle: form.billing_cycle,
+                trial_days: trialDays,
+                price_override: form.custom_price ? form.price_override : null,
+                billing_email: form.billing_email || undefined,
             },
             {
                 onSuccess: setCreated,
@@ -241,6 +264,78 @@ export function NewShopView() {
                             />
                             {t("sendInvite")}
                         </label>
+
+                        <h3 className="mt-2 font-medium text-sm">{t("sectionBilling")}</h3>
+                        {plan ? (
+                            <p className="-mt-2 text-muted-foreground text-xs">
+                                {t("planPrices", {
+                                    monthly: formatMoneyExact(plan.monthly_price, locale),
+                                    yearly: formatMoneyExact(plan.yearly_price, locale),
+                                })}
+                            </p>
+                        ) : null}
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1.5">
+                                <Label>{t("billingCycle")}</Label>
+                                <Segmented
+                                    ariaLabel={t("billingCycle")}
+                                    value={form.billing_cycle}
+                                    onValueChange={(v) => set("billing_cycle", v)}
+                                    options={[
+                                        { value: "monthly", label: t("cycleMonthly") },
+                                        { value: "yearly", label: t("cycleYearly") },
+                                    ]}
+                                />
+                            </div>
+                            <Field id="trial-days" label={t("trialDays")} error={errors.trial_days}>
+                                <NumberField
+                                    id="trial-days"
+                                    value={trialDays}
+                                    min={0}
+                                    max={90}
+                                    onValueChange={(v) => set("trial_days", Math.max(0, Math.min(90, Math.round(v ?? 0))))}
+                                />
+                            </Field>
+                            <Field
+                                id="billing-email"
+                                label={t("billingEmail")}
+                                hint={t("billingEmailHint")}
+                                error={errors.billing_email}
+                            >
+                                <Input
+                                    id="billing-email"
+                                    type="email"
+                                    dir="ltr"
+                                    value={form.billing_email}
+                                    placeholder={form.owner_email || "billing@shop.com"}
+                                    aria-invalid={Boolean(errors.billing_email)}
+                                    onChange={(e) => set("billing_email", e.target.value)}
+                                />
+                            </Field>
+                            <div className="flex flex-col gap-1.5">
+                                <label className="flex items-center justify-between gap-2 text-sm">
+                                    <span className="font-medium">{t("customPrice")}</span>
+                                    <Switch
+                                        checked={form.custom_price}
+                                        onCheckedChange={(v) => {
+                                            set("custom_price", v);
+                                            if (v) set("price_override", listPrice);
+                                        }}
+                                    />
+                                </label>
+                                {form.custom_price ? (
+                                    <MoneyInput
+                                        value={form.price_override}
+                                        onValueChange={(v) => set("price_override", v)}
+                                        invalid={Boolean(errors.price_override)}
+                                    />
+                                ) : (
+                                    <span className="text-muted-foreground text-xs">
+                                        {t("listPrice", { price: formatMoneyExact(listPrice, locale) })}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
 
                         {formError ? (
                             <p role="alert" className="text-danger text-sm">

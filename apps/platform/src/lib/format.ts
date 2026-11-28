@@ -75,6 +75,32 @@ export function formatRelativeDays(iso: string | null | undefined, locale: strin
     return new Intl.RelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" }).format(days, "day");
 }
 
+/**
+ * A billing calendar date (`YYYY-MM-DD`, no time) → localized date (Jalali under `fa`). Formatted in
+ * UTC so the browser's timezone can never shift it a day.
+ */
+export function formatCalendarDate(ymd: string | null | undefined, locale: string): string {
+    if (!ymd) return "—";
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
+        new Date(`${ymd.slice(0, 10)}T00:00:00Z`),
+    );
+}
+
+/** The current calendar date in Tehran (the billing timezone) as `YYYY-MM-DD`. */
+export function billingTodayIso(now: Date = new Date()): string {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(now);
+}
+
+/** Whole days from `from` to `to` (`YYYY-MM-DD`), positive when `to` is later. */
+export function calendarDaysBetween(from: string, to: string): number {
+    return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/** `date + n days` for `YYYY-MM-DD` strings. */
+export function addCalendarDays(ymd: string, days: number): string {
+    return new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** Date + time (Jalali under `fa`). */
 export function formatDateTime(iso: string | null | undefined, locale: string): string {
     if (!iso) return "—";

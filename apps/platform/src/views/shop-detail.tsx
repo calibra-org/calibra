@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { ShopBillingTab } from "#/components/billing/ShopBillingTab";
 import { GrafanaEmbed } from "#/components/GrafanaEmbed";
 import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
@@ -65,7 +66,7 @@ import {
 import type { MetricsRange, TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-const TABS = ["overview", "domains", "lifecycle", "access"] as const;
+const TABS = ["overview", "billing", "domains", "lifecycle", "access"] as const;
 
 /** Percent change between the first and last point of a series, rounded. Null when undefined. */
 function trendPct(series: number[]): number | null {
@@ -86,7 +87,7 @@ export function ShopDetailView({ id }: { id: string }) {
     const [action, setAction] = useState<ShopActionRequest | null>(null);
     const shop = tenant.data;
 
-    /** `1`–`4` switch tabs; `S` opens suspend / restore / unarchive for the current status. */
+    /** `1`–`5` switch tabs; `S` opens suspend / restore / unarchive for the current status. */
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
             if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
@@ -156,6 +157,7 @@ export function ShopDetailView({ id }: { id: string }) {
 
             <div className="mt-5">
                 {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
+                {tab === "billing" ? <ShopBillingTab shop={shop} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}

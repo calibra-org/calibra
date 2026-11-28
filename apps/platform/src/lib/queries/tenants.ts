@@ -88,6 +88,10 @@ export interface ProvisionInput {
     owner_email?: string;
     owner_phone?: string;
     send_invite?: boolean;
+    billing_cycle?: "monthly" | "yearly";
+    trial_days?: number;
+    price_override?: number | null;
+    billing_email?: string | null;
 }
 
 /** Provision a shop. Field errors render inline on the form, so the global toast is skipped. */
