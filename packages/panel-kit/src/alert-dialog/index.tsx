@@ -6,16 +6,19 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { Button } from "../button";
 import { MODAL_BACKDROP_CLASS, MODAL_POPUP_CLASS } from "../dialog/dialog.parts";
+import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 
 /**
  * Root passthrough for the compound `AlertDialog` shape (`<AlertDialog open><Content>…</Content></AlertDialog>`).
  * Re-exported as `AlertDialog` below for backwards-compat with the existing flat-API call sites.
+ * Like `DialogRoot` it freezes children while closing and always plays its enter animation.
  */
 export function AlertDialogRoot({ children, ...props }: ComponentProps<typeof BaseAlertDialog.Root>) {
-    const frozen = useFrozenChildren(props.open, children);
+    const open = useEnterAnimatedOpen(props.open);
+    const frozen = useFrozenChildren(open, children);
     return (
-        <BaseAlertDialog.Root data-slot="alert-dialog-root" {...props}>
+        <BaseAlertDialog.Root data-slot="alert-dialog-root" {...props} open={open}>
             {frozen}
         </BaseAlertDialog.Root>
     );

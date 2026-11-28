@@ -3,9 +3,11 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@calibra/shared";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, createContext, type ReactNode, useContext, useRef } from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
 
 import { X } from "../icons";
+
+import { useFrozenWhileClosing } from "./motion";
 
 /**
  * Whether the current subtree renders inside an already-open modal panel (a sheet or a dialog).
@@ -39,13 +41,7 @@ export function useInsideOverlay(): boolean {
  * unmounts the popup. Uncontrolled roots (`open === undefined`) pass straight through.
  */
 export function useFrozenChildren<T>(open: boolean | undefined, children: T): T {
-    const frozen = useRef(children);
-    /* oxlint-disable react/refs -- deliberate render-phase capture + read: the ref mirrors the last open frame's children so the exit animation keeps them */
-    if (open !== false) {
-        frozen.current = children;
-    }
-    return open === false ? frozen.current : children;
-    /* oxlint-enable react/refs */
+    return useFrozenWhileClosing(children, open !== false);
 }
 
 export interface OverlayCloseButtonProps extends Omit<ComponentProps<typeof BaseDialog.Close>, "children" | "className"> {

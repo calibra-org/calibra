@@ -4,6 +4,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@calibra/shared";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
+import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
 
@@ -21,12 +22,14 @@ function normaliseSide(side: SheetSideInput): SheetSide {
 /**
  * Root of a sheet. Controlled roots freeze their children while closing (see `useFrozenChildren`), so a
  * parent that clears the selected record in the same render it closes the sheet still gets a clean
- * slide-out instead of an empty panel.
+ * slide-out instead of an empty panel, and a root that mounts already open still slides in (see
+ * `useEnterAnimatedOpen`).
  */
 export function SheetRoot({ children, ...props }: ComponentProps<typeof SheetPrimitive.Root>) {
-    const frozen = useFrozenChildren(props.open, children);
+    const open = useEnterAnimatedOpen(props.open);
+    const frozen = useFrozenChildren(open, children);
     return (
-        <SheetPrimitive.Root data-slot="sheet" {...props}>
+        <SheetPrimitive.Root data-slot="sheet" {...props} open={open}>
             {frozen}
         </SheetPrimitive.Root>
     );
