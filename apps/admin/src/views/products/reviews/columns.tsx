@@ -130,7 +130,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "rating",
             header: sortableHeader("rating", ctx.t("columns.rating")),
-            size: 112,
+            size: 124,
             cell: ({ row }) => {
                 const r = row.original;
                 return (
@@ -170,7 +170,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "body",
             header: staticHeader("body", ctx.t("columns.body")),
-            size: 300,
+            size: 244,
             cell: ({ row }) => {
                 const r = row.original;
                 const isTrashed = r.status === "trash";
@@ -256,8 +256,8 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "status",
             header: staticHeader("status", ctx.t("columns.status")),
-            size: 120,
-            minSize: 120,
+            size: 132,
+            minSize: 132,
             cell: ({ row }) => (
                 <StatusBadge tone={reviewStatusTone[row.original.status]}>{ctx.statusT(row.original.status)}</StatusBadge>
             ),
@@ -266,8 +266,8 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "date",
             header: sortableHeader("date", ctx.t("columns.date")),
-            size: 120,
-            minSize: 120,
+            size: 156,
+            minSize: 156,
             cell: ({ row }) => (
                 <time
                     dateTime={row.original.createdAt}
