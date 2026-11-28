@@ -466,7 +466,10 @@ export function CouponsListClient() {
                         next: t("pagination.next"),
                         last: t("pagination.last"),
                         pageOf: (page, lastPage) =>
-                            t("pagination.pageOf", { page: formatNumber(page, locale), lastPage: formatNumber(lastPage, locale) }),
+                            t("pagination.pageOf", {
+                                page: formatNumber(page, locale),
+                                lastPage: formatNumber(lastPage, locale),
+                            }),
                     },
                 }}
                 formatNumber={(value: number) => formatNumber(value, locale)}
