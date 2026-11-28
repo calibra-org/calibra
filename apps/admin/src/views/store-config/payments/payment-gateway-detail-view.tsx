@@ -206,11 +206,14 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                         <CardTitle className="text-base">{t("configuration")}</CardTitle>
                         <CardDescription>{t("configurationHelp")}</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
-                        <div className="flex items-center justify-between md:col-span-2">
-                            <Label htmlFor={`enabled-${gateway.code}`} className="text-sm">
-                                {commonT("enabled")}
-                            </Label>
+                    <CardContent className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
+                        <div className="flex items-center justify-between gap-4 md:col-span-2">
+                            <div className="flex flex-col gap-1">
+                                <Label htmlFor={`enabled-${gateway.code}`} className="text-sm">
+                                    {commonT("enabled")}
+                                </Label>
+                                {isStub ? <p className="text-muted-foreground text-xs">{stubTooltip}</p> : null}
+                            </div>
                             {isStub ? (
                                 <TooltipProvider>
                                     <Tooltip>
@@ -281,14 +284,14 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                                 <CardTitle className="text-base">{labelFor(key)}</CardTitle>
                                 <CardDescription>{t("customerInstructionsHelp")}</CardDescription>
                             </CardHeader>
-                            <CardContent className="pt-5">
+                            <CardContent className="pt-2">
                                 <Textarea rows={6} aria-label={labelFor(key)} {...register(`settings.${key}`)} />
                             </CardContent>
                         </Card>
                     ))}
 
                     <Card>
-                        <CardContent className="flex flex-col gap-2 pt-6 text-sm">
+                        <CardContent className="flex flex-col gap-2 text-sm">
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground">{paymentsT("table.status")}</span>
                                 {isStub ? (
