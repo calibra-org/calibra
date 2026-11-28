@@ -201,7 +201,7 @@
     --background-base: var(--color-gray-50);
     --background-layer-1: var(--color-gray-100);
     --background-layer-2: var(--color-gray-150);
-    --background-subdued: var(--color-gray-100);
+    --background-subdued: var(--color-gray-150);
     --background-elevated: var(--color-gray-200);
 
     --foreground-base: var(--color-gray-900);
