@@ -29,6 +29,7 @@ import {
     useMemo,
     useRef,
     useState,
+    useSyncExternalStore,
 } from "react";
 
 import { Button } from "#/components/ui/button";
@@ -160,6 +161,28 @@ function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, conte
             if (frame !== 0) cancelAnimationFrame(frame);
         };
     }, [scrollRef, contentRef]);
+}
+
+/** Below Tailwind's `md` breakpoint — where the stacked card list replaces the table. */
+const MOBILE_QUERY = "(max-width: 767px)";
+
+function subscribeMobile(onChange: () => void) {
+    const query = window.matchMedia(MOBILE_QUERY);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+}
+
+/**
+ * Whether the viewport is below `md`. The server (and hydration) assume desktop, so the card list
+ * mounts only once the client knows it is on a phone — on desktop it is never rendered at all,
+ * where it used to be rendered and reconciled for every row on every grid render, then hidden.
+ */
+function useIsMobileViewport(): boolean {
+    return useSyncExternalStore(
+        subscribeMobile,
+        () => window.matchMedia(MOBILE_QUERY).matches,
+        () => false,
+    );
 }
 
 /**
@@ -399,6 +422,7 @@ export function DataTable<TData extends RowData>({
     onColumnPinningChange,
 }: DataTableProps<TData>) {
     const t = useTranslations("DataGrid");
+    const isMobile = useIsMobileViewport();
     /**
      * Single-row expansion driven by the controlled `expandedRowId` prop when provided. Falls
      * back to local state for callers that don't need to drive expansion from the outside.
@@ -1007,8 +1031,11 @@ export function DataTable<TData extends RowData>({
                     </div>
                 </div>
 
-                {/** Mobile: stacked cards. Only mounted when the caller provides a card renderer. */}
-                {renderCard !== undefined && (
+                {/**
+                 * Mobile: stacked cards. Only mounted when the caller provides a card renderer and
+                 * the viewport is below `md` — `md:hidden` stays as the first-paint guard.
+                 */}
+                {renderCard !== undefined && isMobile && (
                     <div className="flex flex-col divide-y divide-border md:hidden">
                         {visibleRows.length === 0 && !isLoading ? (
                             <DataTableEmpty {...emptyProps} />
