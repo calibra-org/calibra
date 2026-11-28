@@ -211,7 +211,11 @@ export function CategoriesBody() {
                             isChecked={checkedSet.has(row.category.id)}
                             onToggleChecked={toggleChecked}
                             onToggleExpand={tab === "all" && query.trim().length === 0 ? toggleExpand : undefined}
-                            productCount={row.hasChildren ? (row.subtreeProductCount ?? row.category.productCount) : row.category.productCount}
+                            productCount={
+                                row.hasChildren
+                                    ? (row.subtreeProductCount ?? row.category.productCount)
+                                    : row.category.productCount
+                            }
                         />
                     ))
                 )}

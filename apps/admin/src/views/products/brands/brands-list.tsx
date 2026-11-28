@@ -137,7 +137,9 @@ export function BrandsList({
                                     onClick={() => onSort("productCount")}
                                     className="text-end"
                                 />
-                                <th className="w-px whitespace-nowrap px-2 py-2 text-end font-medium sm:w-32 sm:px-3">{tTable("actions")}</th>
+                                <th className="w-px whitespace-nowrap px-2 py-2 text-end font-medium sm:w-32 sm:px-3">
+                                    {tTable("actions")}
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
