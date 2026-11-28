@@ -434,6 +434,8 @@
             "subtitle": "Every past export. Downloads are available for 24 hours.",
             "backToProducts": "Back to products",
             "empty": "No exports yet.",
+            "emptyDescription": "Build a CSV file from your store's products; it stays downloadable here for 24 hours.",
+            "emptyCta": "Create export",
             "col": {
                 "file": "File",
                 "date": "Date",
@@ -824,9 +826,12 @@
                 "skipped": "Skipped",
                 "failed": "Failed",
                 "actions": "Actions",
+                "view": "View details",
                 "download": "Download error report",
                 "rollback": "Roll back"
-            }
+            },
+            "stalled": "Stalled",
+            "stalledHint": "This import has made no progress for over 15 minutes. Open its details to cancel or retry it."
         }
     },
     "Products": {

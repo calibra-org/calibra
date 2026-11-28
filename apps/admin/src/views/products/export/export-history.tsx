@@ -1,15 +1,18 @@
 "use client";
 
 import { toPersianDigits } from "@calibra/shared/digits";
-import { ArrowLeft, Download, History as HistoryIcon, Trash2 } from "lucide-react";
+import type { Locale } from "@calibra/shared/i18n";
+import { ArrowLeft, Download, FileDown, History as HistoryIcon, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
+import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
+import { formatDateTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 
 import { formatBytes } from "./format-bytes";
@@ -27,7 +30,7 @@ import { formatBytes } from "./format-bytes";
 export function ExportHistory(): React.JSX.Element {
     const t = useTranslations("ProductsExport.history");
     const tDone = useTranslations("ProductsExport.done");
-    const locale = useLocale();
+    const locale = useLocale() as Locale;
     const router = useRouter();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
@@ -81,11 +84,21 @@ export function ExportHistory(): React.JSX.Element {
                     <Skeleton className="h-16 w-full" />
                 </div>
             ) : rows === null || rows.length === 0 ? (
-                <div className="rounded-md border border-dashed bg-muted/30 p-12 text-center text-muted-foreground text-sm">
-                    {t("empty")}
-                </div>
+                <EmptyState
+                    icon={FileDown}
+                    title={t("empty")}
+                    description={t("emptyDescription")}
+                    action={
+                        <Button asChild>
+                            <Link href={"/products/export" as never}>
+                                <Plus className="size-4" aria-hidden />
+                                {t("emptyCta")}
+                            </Link>
+                        </Button>
+                    }
+                />
             ) : (
-                <div className="overflow-hidden rounded-md border">
+                <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/40 text-muted-foreground">
                             <tr>
@@ -118,7 +131,7 @@ export function ExportHistory(): React.JSX.Element {
                                         </Link>
                                     </td>
                                     <td className="px-3 py-2 text-muted-foreground">
-                                        {row.created_at !== null ? new Date(row.created_at).toLocaleString(locale) : "—"}
+                                        {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
                                     </td>
                                     <td className="px-3 py-2">
                                         <Badge variant={statusVariant(row.status)} className="text-[10px]">

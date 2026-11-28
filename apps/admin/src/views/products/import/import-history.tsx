@@ -1,13 +1,15 @@
 "use client";
 
 import { toPersianDigits } from "@calibra/shared/digits";
-import { ArrowLeft, Download, History as HistoryIcon, RotateCcw } from "lucide-react";
+import type { Locale } from "@calibra/shared/i18n";
+import { ArrowLeft, Download, Eye, History as HistoryIcon, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
+import { formatDateTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
@@ -21,7 +23,7 @@ import { cn } from "#/lib/utils";
 export function ImportHistory(): React.JSX.Element {
     const t = useTranslations("ProductsImport.history");
     const tDone = useTranslations("ProductsImport.done");
-    const locale = useLocale();
+    const locale = useLocale() as Locale;
     const router = useRouter();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
@@ -86,7 +88,7 @@ export function ImportHistory(): React.JSX.Element {
                     {t("empty")}
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-md border">
+                <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/40 text-muted-foreground">
                             <tr>
@@ -124,13 +126,20 @@ export function ImportHistory(): React.JSX.Element {
                                             {row.original_filename}
                                         </Link>
                                     </td>
-                                    <td className="px-3 py-2 text-muted-foreground">
-                                        {row.created_at !== null ? new Date(row.created_at).toLocaleString(locale) : "—"}
+                                    <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                                        {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
                                     </td>
                                     <td className="px-3 py-2">
-                                        <Badge variant={statusVariant(row.status)} className="text-[10px]">
-                                            {tDone(`headline.${row.status}`)}
-                                        </Badge>
+                                        <div className="flex flex-wrap items-center gap-1">
+                                            <Badge variant={statusVariant(row.status)} className="text-[10px]">
+                                                {tDone(`headline.${row.status}`)}
+                                            </Badge>
+                                            {isStalled(row) ? (
+                                                <Badge variant="destructive" className="text-[10px]" title={t("stalledHint")}>
+                                                    {t("stalled")}
+                                                </Badge>
+                                            ) : null}
+                                        </div>
                                     </td>
                                     <td className="px-3 py-2">{fmt(row.created_count)}</td>
                                     <td className="px-3 py-2">{fmt(row.updated_count)}</td>
@@ -140,6 +149,11 @@ export function ImportHistory(): React.JSX.Element {
                                     </td>
                                     <td className="px-3 py-2">
                                         <div className="flex items-center justify-end gap-1">
+                                            <IconButton asChild variant="ghost" aria-label={t("col.view")}>
+                                                <Link href={`/products/import?id=${row.id}` as never}>
+                                                    <Eye className="size-4" aria-hidden />
+                                                </Link>
+                                            </IconButton>
                                             {row.has_error_report ? (
                                                 <IconButton asChild variant="ghost" aria-label={t("col.download")}>
                                                     <a href={importErrorReportUrl(row.id)} download>
@@ -167,6 +181,16 @@ export function ImportHistory(): React.JSX.Element {
             )}
         </section>
     );
+}
+
+/** An in-flight job that has not progressed for this long is flagged as stalled. */
+const STALL_AFTER_MS = 15 * 60 * 1000;
+const IN_FLIGHT: ReadonlySet<ProductImportRow["status"]> = new Set(["queued", "validating", "running"]);
+
+/** `true` when a queued / validating / running import is older than {@link STALL_AFTER_MS}. */
+function isStalled(row: ProductImportRow): boolean {
+    if (!IN_FLIGHT.has(row.status) || row.created_at === null) return false;
+    return Date.now() - new Date(row.created_at).getTime() > STALL_AFTER_MS;
 }
 
 function statusVariant(status: ProductImportRow["status"]): "default" | "secondary" | "destructive" | "outline" {
