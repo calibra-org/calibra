@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import User from "#models/user";
 import { adminUrlFor } from "#services/platform/admin_url";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { impersonateValidator } from "#validators/platform/tenant_validator";
 
 /**
  * Platform → shop-staff impersonation ("log in as"). Guarded by the `platform` guard. Mints a
@@ -26,7 +27,7 @@ export default class ImpersonationController {
         }
 
         const targetId = ctx.request.input("target_user_id");
-        const reason = ctx.request.input("reason") ?? null;
+        const { reason } = await ctx.request.validateUsing(impersonateValidator);
 
         const query = User.query({ client: db.connection("postgres_admin") })
             .where("tenant_id", tenantId)
