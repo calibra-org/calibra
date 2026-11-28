@@ -1,0 +1,33 @@
+title: AdminOrderExport
+description: >
+    One queued orders CSV export — matches `OrderExportTransformer`. Only exports above the
+    synchronous ceiling are queued. `status` walks `queued` → `running` → `completed` | `failed`;
+    live progress streams on the Transmit channel `order-exports/{id}`. The download token is never
+    part of this shape (see `GET /orders/exports/{id}`).
+type: object
+properties:
+    id: { type: integer }
+    status: { type: string, enum: [queued, running, completed, failed] }
+    locale: { type: string, description: Language of the localized status column. }
+    original_filename: { type: string }
+    file_size_bytes: { type: integer }
+    total_rows: { type: integer }
+    processed_rows: { type: integer }
+    is_downloadable: { type: boolean, description: "`true` while the file exists and the 24h download window is open." }
+    download_expires_at: { type: [string, "null"], format: date-time }
+    started_at: { type: [string, "null"], format: date-time }
+    finished_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+required:
+    - id
+    - status
+    - locale
+    - original_filename
+    - file_size_bytes
+    - total_rows
+    - processed_rows
+    - is_downloadable
+    - download_expires_at
+    - started_at
+    - finished_at
+    - created_at

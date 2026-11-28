@@ -36,7 +36,12 @@ export interface SignedUrl {
     expiresAt: number;
 }
 
-export function mintSignedUrl(payload: SignedUrlPayload): SignedUrl {
+/**
+ * @param purpose - verifier purpose; each exporter passes its own (orders use
+ *   `order_export_download`) so a token minted for one export table can never verify against a
+ *   row with the same id in another.
+ */
+export function mintSignedUrl(payload: SignedUrlPayload, purpose: string = PURPOSE): SignedUrl {
     /**
      * `messageVerifier.sign` passes the numeric `expiresIn` through `@poppinss/utils`'
      * `string.milliseconds.parse`, which interprets a bare number as **milliseconds**, NOT
@@ -45,15 +50,20 @@ export function mintSignedUrl(payload: SignedUrlPayload): SignedUrl {
      * verifier embed `Date.now() + ttlMs` as its `expiryDate`.
      */
     const ttlMs = Math.max(1000, payload.expiresAt - Date.now());
-    const token = encryption.getMessageVerifier().sign({ userId: payload.userId, exportId: payload.exportId }, ttlMs, PURPOSE);
+    const token = encryption.getMessageVerifier().sign({ userId: payload.userId, exportId: payload.exportId }, ttlMs, purpose);
     const hash = createHash("sha256").update(token).digest("hex");
     return { token, hash, expiresAt: payload.expiresAt };
 }
 
-export function verifySignedUrl(payload: SignedUrlPayload, token: string, storedHash: string): boolean {
+export function verifySignedUrl(
+    payload: SignedUrlPayload,
+    token: string,
+    storedHash: string,
+    purpose: string = PURPOSE,
+): boolean {
     const incomingHash = createHash("sha256").update(token).digest("hex");
     if (!safeEqual(incomingHash, storedHash)) return false;
-    const decoded = encryption.getMessageVerifier().unsign<{ userId: number; exportId: number }>(token, PURPOSE);
+    const decoded = encryption.getMessageVerifier().unsign<{ userId: number; exportId: number }>(token, purpose);
     if (decoded === null) return false;
     return Number(decoded.userId) === Number(payload.userId) && Number(decoded.exportId) === Number(payload.exportId);
 }

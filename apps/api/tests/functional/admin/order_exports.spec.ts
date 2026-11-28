@@ -67,7 +67,6 @@ test.group("GET /api/v1/admin/orders/export", (group) => {
         assert.match(res.header("content-type") ?? "", /^text\/csv/);
         assert.match(res.header("content-disposition") ?? "", /attachment; filename="orders-\d{8}-\d{4}\.csv"/);
         assert.equal(res.header("x-export-total"), "2");
-        assert.equal(res.header("x-export-truncated"), "false");
         const text = res.text();
         assert.isTrue(text.startsWith("﻿"));
         const { header, rows } = parse(text);

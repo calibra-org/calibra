@@ -4,7 +4,9 @@ description: >
     Synchronous CSV of the current orders view. Accepts exactly the list endpoint's query grammar
     (`filter[]`, `filterOr[]`, `sort[]`, `q`, `trashed`, `country`) so the panel can forward the
     URL it already builds; `page` / `limit` are accepted but ignored — every matching order is
-    exported, up to 20,000 rows. UTF-8 with a byte-order mark so spreadsheets render Persian text;
+    exported. Above the synchronous ceiling (20,000 orders) nothing is exported: the response is
+    409 `E_EXPORT_QUEUE_REQUIRED` carrying `total` and `sync_max_rows`, and the panel queues a
+    background export with `POST /api/v1/admin/orders/exports` instead. UTF-8 with a byte-order mark so spreadsheets render Persian text;
     the status column is localised from `Accept-Language`; money columns are integer Rial minor
     units. Cells that could be read as spreadsheet formulas are prefixed with `'`.
 tags: [Admin / Orders]
@@ -25,12 +27,10 @@ responses:
             X-Export-Total:
                 schema: { type: integer }
                 description: Orders matching the filter.
-            X-Export-Truncated:
-                schema: { type: string, enum: ["true", "false"] }
-                description: "`true` when more orders matched than the 20,000-row ceiling."
         content:
             text/csv:
                 schema: { type: string }
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
     "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

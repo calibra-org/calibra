@@ -20,7 +20,7 @@ properties:
     body: { type: [string, "null"] }
     entity_kind:
         type: [string, "null"]
-        description: "What to open on click: `order`, `product`, `review`, `product_import` or `product_export`."
+        description: "What to open on click: `order`, `product`, `review`, `product_import`, `product_export` or `order_export`."
     entity_id: { type: [integer, "null"] }
     read_at: { type: [string, "null"], format: date-time }
     created_at: { type: [string, "null"], format: date-time }

@@ -1,5 +1,6 @@
 import transmit from "@adonisjs/transmit/services/main";
 
+import OrderExport from "#models/order_export";
 import ProductExport from "#models/product_export";
 import ProductImport from "#models/product_import";
 import { setSseClients } from "#services/metrics/domain_metrics";
@@ -41,6 +42,14 @@ transmit.authorize<{ exportId: string }>("exports/:exportId", async (ctx, { expo
     return row !== null && Number(row.userId) === Number(user.id);
 });
 
+/** `order-exports/:exportId` — queued orders export progress. Owner only, within their own shop. */
+transmit.authorize<{ exportId: string }>("order-exports/:exportId", async (ctx, { exportId }) => {
+    const user = ctx.auth.user;
+    if (user === undefined || user === null) return false;
+    const row = await OrderExport.find(Number(exportId) || 0);
+    return row !== null && Number(row.userId) === Number(user.id) && String(row.tenantId) === String(user.tenantId);
+});
+
 /**
  * `notifications/:tenantId/:userId` — one admin's bell. Only that user may subscribe, and only
  * within their own shop (user ids are global, the tenant segment is defense in depth).
@@ -57,7 +66,7 @@ transmit.authorize<{ tenantId: string; userId: string }>("notifications/:tenantI
  * Cardinality is the same handful of roots over the process's lifetime.
  */
 const sseSubscriberCounts = new Map<string, number>();
-const KNOWN_CHANNEL_ROOTS = ["imports", "exports", "notifications"] as const;
+const KNOWN_CHANNEL_ROOTS = ["imports", "exports", "order-exports", "notifications"] as const;
 for (const root of KNOWN_CHANNEL_ROOTS) {
     sseSubscriberCounts.set(root, 0);
     setSseClients(root, 0);

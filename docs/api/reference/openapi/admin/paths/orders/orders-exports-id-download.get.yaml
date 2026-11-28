@@ -1,0 +1,32 @@
+operationId: adminOrdersExportsDownload
+summary: Download a finished orders export (admin)
+description: >
+    Streams the finished CSV when `token` (from the `complete` event or `GET /orders/exports/{id}`)
+    verifies. 410 before the export completed or once the 24h window has closed; 403 for a wrong or
+    superseded token or another admin's export; 404 for another shop's export.
+tags: [Admin / Orders]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - { name: token, in: query, required: true, schema: { type: string, minLength: 8, maxLength: 256 } }
+responses:
+    "200":
+        description: The CSV file — the same format as the synchronous orders export.
+        content:
+            text/csv:
+                schema: { type: string }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "410":
+        description: The file is not (or no longer) available.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -84,8 +84,17 @@ export function csvCell(value: string | number | null | undefined): string {
 /** The UTF-8 byte-order mark Excel needs to open a CSV as UTF-8 (otherwise Persian text garbles). */
 export const UTF8_BOM = "\uFEFF";
 
+/** One CRLF-terminated header line. The streaming job writes this once, then {@link csvRowLine}s. */
+export function csvHeaderLine(headers: readonly string[]): string {
+    return `${headers.map(csvCell).join(",")}\r\n`;
+}
+
+/** One CRLF-terminated data line, cells in `headers` order. */
+export function csvRowLine(headers: readonly string[], row: Readonly<Record<string, string | number>>): string {
+    return `${headers.map((h) => csvCell(row[h])).join(",")}\r\n`;
+}
+
 /** Serialises a header line plus rows (CRLF line endings, as RFC 4180 and Excel expect). */
 export function toCsvLines(headers: readonly string[], rows: readonly Record<string, string | number>[]): string {
-    const lines = [headers.map(csvCell).join(","), ...rows.map((row) => headers.map((h) => csvCell(row[h])).join(","))];
-    return `${lines.join("\r\n")}\r\n`;
+    return csvHeaderLine(headers) + rows.map((row) => csvRowLine(headers, row)).join("");
 }
