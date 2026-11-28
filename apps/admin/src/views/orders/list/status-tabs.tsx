@@ -41,7 +41,7 @@ export function StatusTabs({ value, onChange, counts, locale }: StatusTabsProps)
 
     return (
         <Tabs value={value} onValueChange={(next) => onChange(next as StatusTabKey)} variant="line" aria-label={t("title")}>
-            <TabsList scrollable className="gap-5 px-0">
+            <TabsList scrollable className="gap-4 px-0">
                 {TAB_ORDER.map((key) => {
                     const count = countFor(counts, key);
                     const label = labelFor(key, t, statusT);
