@@ -95,10 +95,26 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                     <div className="flex min-w-0 items-center gap-3">
                         <Initials first={c.firstName} last={c.lastName} />
                         <div className="flex min-w-0 flex-col">
-                            <Link href={`/customers/${c.id}` as never} className="truncate font-medium hover:underline">
+                            {/** `dir="auto"` + `rtl:text-right` keep a Latin name or email truncating at its end, not its start. */}
+                            <Link
+                                href={`/customers/${c.id}` as never}
+                                dir="auto"
+                                title={`${c.firstName} ${c.lastName}`.trim()}
+                                className="block truncate font-medium hover:underline rtl:text-right"
+                            >
                                 {c.firstName} {c.lastName}
                             </Link>
-                            <span className="truncate text-muted-foreground text-xs">{c.hasAccount ? c.email : t("guest")}</span>
+                            {c.hasAccount ? (
+                                <span
+                                    dir="ltr"
+                                    title={c.email}
+                                    className="block truncate text-muted-foreground text-xs rtl:text-right"
+                                >
+                                    {c.email}
+                                </span>
+                            ) : (
+                                <span className="truncate text-muted-foreground text-xs">{t("guest")}</span>
+                            )}
                         </div>
                     </div>
                 );
