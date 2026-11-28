@@ -185,7 +185,7 @@ export function AttributesList({
                                             <td className="w-40 px-3 py-2 text-end">
                                                 <div
                                                     className={cn(
-                                                        "inline-flex items-center gap-1 opacity-0 transition-opacity",
+                                                        "inline-flex items-center gap-1 opacity-50 transition-opacity pointer-coarse:opacity-100",
                                                         "group-focus-within:opacity-100 group-hover:opacity-100",
                                                         isActive && "opacity-100",
                                                     )}
