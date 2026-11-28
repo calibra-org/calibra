@@ -1,4 +1,3 @@
-import { Boxes, Globe2, Network, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -6,6 +5,7 @@ import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { LoginForm } from "#/components/LoginForm";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { Globe2, ShieldCheck, Store, Zap } from "#/icons";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -25,7 +25,7 @@ export default async function LoginPage({ params }: PageProps) {
 
     const highlights = [
         { icon: ShieldCheck, label: t("highlightSecure") },
-        { icon: Network, label: t("highlightFleet") },
+        { icon: Store, label: t("highlightFleet") },
         { icon: Globe2, label: t("highlightBilingual") },
     ];
 
@@ -44,8 +44,8 @@ export default async function LoginPage({ params }: PageProps) {
 
             <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
                 <div className="flex flex-col items-center gap-3 text-center">
-                    <div className="grid size-12 place-items-center rounded-xl border border-border/80 bg-card shadow-sm">
-                        <Boxes className="size-5 text-foreground" aria-hidden="true" />
+                    <div className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground accent-glow">
+                        <Zap className="size-5" aria-hidden="true" />
                     </div>
                     <div className="flex flex-col items-center gap-0.5">
                         <span className="font-semibold text-base leading-tight">{site("name")}</span>
@@ -54,7 +54,7 @@ export default async function LoginPage({ params }: PageProps) {
                 </div>
 
                 <Card className="border-border/70 shadow-md backdrop-blur-sm">
-                    <CardHeader className="items-center text-center">
+                    <CardHeader className="items-center pb-2 text-center">
                         <CardTitle className="text-xl">{t("title")}</CardTitle>
                         <CardDescription>{t("subtitle")}</CardDescription>
                     </CardHeader>

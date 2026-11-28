@@ -2,11 +2,21 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { StatCard } from "#/components/StatCard";
+import { Code } from "#/components/Code";
+import { Money } from "#/components/Money";
+import { InlineEmpty, Panel } from "#/components/Panel";
+import { StatTile } from "#/components/StatTile";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Calendar, CheckCircle2, Power, Receipt, TriangleAlert, Wallet, Wrench } from "#/icons";
-import { formatCalendarDate, formatMoneyExact, formatNumber, formatRelativeDays, formatRelativeTime } from "#/lib/format";
+import {
+    formatCalendarDate,
+    formatMoneyCompact,
+    formatMoneyExact,
+    formatNumber,
+    formatRelativeDays,
+    formatRelativeTime,
+} from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverviewAttention } from "#/lib/queries";
 import type { AttentionShop, Overview } from "#/lib/types";
@@ -14,7 +24,8 @@ import { cn } from "#/lib/utils";
 
 /**
  * Overview billing tiles (§6.2): MRR (ARR beneath), Overdue (danger when > 0, links to the overdue
- * invoices), Due for suspension (links to the flagged shops) and Collected 30d.
+ * invoices), Due for suspension (links to the flagged shops) and Collected 30d. Money is compact
+ * toman with the exact amount on hover.
  */
 export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | undefined }) {
     const t = useTranslations("Attention");
@@ -23,44 +34,45 @@ export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | un
         return (
             <>
                 {["b1", "b2", "b3", "b4"].map((k) => (
-                    <Skeleton key={k} className="h-28 rounded-lg" />
+                    <Skeleton key={k} className="h-[7.5rem] rounded-lg" />
                 ))}
             </>
         );
     return (
         <>
-            <StatCard
+            <StatTile
                 label={t("mrr")}
-                value={formatMoneyExact(billing.mrr, locale)}
-                sublabel={t("arr", { amount: formatMoneyExact(billing.arr, locale) })}
                 icon={Wallet}
                 tone="accent"
+                value={<Money value={billing.mrr} compact />}
+                empty={billing.mrr === 0}
+                sub={t("arr", { amount: formatMoneyCompact(billing.arr, locale) })}
             />
-            <Link href="/billing?tab=invoices&itab=overdue" className="block rounded-lg focus-visible:outline-2">
-                <StatCard
-                    label={t("overdue")}
-                    value={
-                        <span className={billing.overdue_total > 0 ? "text-danger" : undefined}>
-                            {formatMoneyExact(billing.overdue_total, locale)}
-                        </span>
-                    }
-                    sublabel={t("overdueCount", { count: billing.overdue_count })}
-                    icon={TriangleAlert}
-                />
-            </Link>
-            <Link href="/tenants?billing=flagged&tab=all" className="block rounded-lg focus-visible:outline-2">
-                <StatCard
-                    label={t("dueForSuspension")}
-                    value={
-                        <span className={billing.flagged_count > 0 ? "text-danger" : undefined}>
-                            {formatNumber(billing.flagged_count, locale)}
-                        </span>
-                    }
-                    sublabel={t("trialing", { count: billing.trialing_count })}
-                    icon={Power}
-                />
-            </Link>
-            <StatCard label={t("collected30d")} value={formatMoneyExact(billing.collected_30d, locale)} icon={Receipt} />
+            <StatTile
+                href="/billing?tab=invoices&itab=overdue"
+                label={t("overdue")}
+                icon={TriangleAlert}
+                tone={billing.overdue_total > 0 ? "danger" : "default"}
+                value={<Money value={billing.overdue_total} compact />}
+                empty={billing.overdue_total === 0}
+                sub={t("overdueCount", { count: billing.overdue_count })}
+            />
+            <StatTile
+                href="/tenants?billing=flagged&tab=all"
+                label={t("dueForSuspension")}
+                icon={Power}
+                tone={billing.flagged_count > 0 ? "danger" : "default"}
+                value={formatNumber(billing.flagged_count, locale)}
+                empty={billing.flagged_count === 0}
+                sub={t("flaggedSub", { count: billing.flagged_count })}
+            />
+            <StatTile
+                label={t("collected30d")}
+                icon={Receipt}
+                value={<Money value={billing.collected_30d} compact />}
+                empty={billing.collected_30d === 0}
+                sub={t("collectedSub")}
+            />
         </>
     );
 }
@@ -75,26 +87,28 @@ function Section({
     children: React.ReactNode;
 }) {
     return (
-        <section className="flex flex-col gap-1.5">
-            <h3
-                className={cn(
-                    "font-medium text-xs uppercase tracking-wide",
-                    tone === "danger" && "text-danger",
-                    tone === "warning" && "text-warning",
-                    tone === "info" && "text-info",
-                    tone === "neutral" && "text-muted-foreground",
-                )}
-            >
+        <section className="flex flex-col">
+            <h3 className="flex items-center gap-2 font-medium text-muted-foreground text-xs">
+                <span
+                    className={cn(
+                        "size-1.5 rounded-full",
+                        tone === "danger" && "bg-danger",
+                        tone === "warning" && "bg-warning",
+                        tone === "info" && "bg-info",
+                        tone === "neutral" && "bg-muted-foreground",
+                    )}
+                    aria-hidden="true"
+                />
                 {title}
             </h3>
-            <ul className="flex flex-col divide-y divide-border">{children}</ul>
+            <ul className="mt-1 flex flex-col divide-y divide-border/60">{children}</ul>
         </section>
     );
 }
 
 function ShopRow({ shop, children, actions }: { shop: AttentionShop; children?: React.ReactNode; actions?: React.ReactNode }) {
     return (
-        <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
+        <li className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
             <Link href={`/tenants/${shop.tenant.id}?tab=billing`} className="font-medium hover:underline">
                 {shop.tenant.name}
             </Link>
@@ -119,8 +133,7 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
         shop.days_overdue !== undefined ? t("days", { n: formatNumber(shop.days_overdue, locale) }) : null;
 
     return (
-        <div className="mission-panel flex flex-col gap-4 p-4">
-            <p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">{t("title")}</p>
+        <Panel title={t("title")} bodyClassName="flex flex-col gap-4">
             {attention.isPending ? (
                 <div className="flex flex-col gap-2">
                     {["a1", "a2", "a3"].map((k) => (
@@ -134,10 +147,10 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                   data.maintenance.length === 0 &&
                   data.certs.length === 0 &&
                   data.going_quiet.length === 0) ? (
-                <p className="flex items-center gap-2 text-muted-foreground text-sm">
-                    <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-                    {t("allClear")}
-                </p>
+                <InlineEmpty icon={CheckCircle2} tone="success">
+                    <span className="block text-foreground">{t("allClear")}</span>
+                    <span className="block text-xs">{t("allClearHint")}</span>
+                </InlineEmpty>
             ) : (
                 <>
                     {data.flagged.length > 0 ? (
@@ -185,14 +198,12 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                             {data.certs.map((cert) => (
                                 <li
                                     key={`${cert.tenant.id}-${cert.domain}`}
-                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
+                                    className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
                                 >
-                                    <Link
-                                        href={`/tenants/${cert.tenant.id}?tab=domains`}
-                                        dir="ltr"
-                                        className="font-medium font-mono text-xs hover:underline"
-                                    >
-                                        {cert.domain}
+                                    <Link href={`/tenants/${cert.tenant.id}?tab=domains`} className="hover:underline">
+                                        <Code bare className="font-medium text-foreground">
+                                            {cert.domain}
+                                        </Code>
                                     </Link>
                                     <span className="flex flex-1 flex-wrap items-center gap-x-3 text-muted-foreground text-xs">
                                         <span>{cert.tenant.name}</span>
@@ -226,7 +237,10 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                     {data.going_quiet.length > 0 ? (
                         <Section title={t("goingQuiet")} tone="neutral">
                             {data.going_quiet.map((shop) => (
-                                <li key={shop.tenant.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
+                                <li
+                                    key={shop.tenant.id}
+                                    className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
+                                >
                                     <Link href={`/tenants/${shop.tenant.id}?tab=health`} className="font-medium hover:underline">
                                         {shop.tenant.name}
                                     </Link>
@@ -260,6 +274,6 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                     ) : null}
                 </>
             )}
-        </div>
+        </Panel>
     );
 }

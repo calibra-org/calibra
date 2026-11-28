@@ -1,7 +1,8 @@
 /**
- * Display formatters for the console. Money values arrive as integer minor units in the tenant's
- * currency; ops KPIs use compact notation (`49.2M`) so a fleet of large Rial figures stays readable
- * — exact accounting lives in each shop's own admin.
+ * Display formatters for the console. Money arrives as integer Rial minor units and is always shown
+ * in **toman** (Persian digits under `fa`): {@link formatMoneyExact} wherever an operator reconciles
+ * an amount, {@link formatMoneyCompact} where space is tight (KPI tiles, revenue columns) with the
+ * exact figure one hover away via the `Money` component.
  */
 
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
@@ -12,24 +13,34 @@ function localizeDigits(value: string, locale: string): string {
     return value.replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
 }
 
+/** Unicode left-to-right isolate: keeps `9.3 GB` reading number-then-unit inside RTL text. */
+function ltrIsolate(value: string): string {
+    return `\u2066${value}\u2069`;
+}
+
+/** Grouped integer: `1,500` (en) / `۱٬۵۰۰` (fa). Same output as {@link formatGrouped}. */
 export function formatNumber(n: number, locale: string): string {
-    return localizeDigits(new Intl.NumberFormat("en-US").format(n), locale);
+    return formatGrouped(n, locale);
 }
 
+/** Compact magnitude: `47.5B` (en) / `۴۷٫۵ میلیارد` (fa). */
 export function formatCompact(n: number, locale: string): string {
-    return localizeDigits(new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n), locale);
+    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
+        n,
+    );
 }
 
-export function formatMoney(minorUnits: number, code: string, locale: string): string {
-    return `${formatCompact(minorUnits, locale)} ${code}`;
-}
-
+/**
+ * Storage size with an English unit (operators say "GB", not "گیگابایت"). Under `fa` the digits are
+ * Persian and the whole figure is LTR-isolated so it never renders as `GB ۹٫۳`.
+ */
 export function formatBytes(bytes: number, locale: string): string {
-    if (bytes <= 0) return localizeDigits("0 B", locale);
     const units = ["B", "KB", "MB", "GB", "TB"];
-    const exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-    const value = bytes / 1024 ** exp;
-    return localizeDigits(`${value.toFixed(value < 10 && exp > 0 ? 1 : 0)} ${units[exp]}`, locale);
+    const exp = bytes <= 0 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    const value = bytes <= 0 ? 0 : bytes / 1024 ** exp;
+    const fixed = value.toFixed(value < 10 && exp > 0 ? 1 : 0);
+    if (locale !== "fa") return `${fixed} ${units[exp]}`;
+    return ltrIsolate(`${localizeDigits(fixed, locale).replace(".", "٫")} ${units[exp]}`);
 }
 
 export function formatDate(iso: string | null | undefined, locale: string): string {
@@ -54,8 +65,29 @@ export function formatGrouped(n: number, locale: string): string {
  */
 export function formatMoneyExact(minorRial: number, locale: string, display: "IRT" | "IRR" = "IRT"): string {
     const major = Math.round(minorRial / (MINOR_PER_MAJOR[display] ?? 1));
-    const suffix = locale === "fa" ? (display === "IRT" ? "تومان" : "ریال") : display === "IRT" ? "Toman" : "IRR";
-    return `${formatGrouped(major, locale)} ${suffix}`;
+    return `${formatGrouped(major, locale)} ${currencyWord(locale, display)}`;
+}
+
+/** Currency word for the display unit (`تومان` / `Toman`). */
+export function currencyWord(locale: string, display: "IRT" | "IRR" = "IRT"): string {
+    if (locale === "fa") return display === "IRT" ? "تومان" : "ریال";
+    return display === "IRT" ? "Toman" : "IRR";
+}
+
+/**
+ * Compact money in toman — `۴٫۸ میلیارد تومان` / `4.8B Toman`. `currency` is the stored minor-unit
+ * currency (Rial by default); a currency the console can't convert keeps its own code.
+ */
+export function formatMoneyCompact(minor: number, locale: string, currency = "IRR"): string {
+    if (!(currency in MINOR_PER_MAJOR)) return `${formatCompact(minor, locale)} ${currency}`;
+    const rial = minor * (MINOR_PER_MAJOR[currency] ?? 1);
+    return `${formatCompact(Math.round(rial / MINOR_PER_MAJOR.IRT), locale)} ${currencyWord(locale)}`;
+}
+
+/** Exact money in toman from any stored currency the console knows (see {@link formatMoneyCompact}). */
+export function formatMoneyIn(minor: number, locale: string, currency = "IRR"): string {
+    if (!(currency in MINOR_PER_MAJOR)) return `${formatGrouped(minor, locale)} ${currency}`;
+    return formatMoneyExact(minor * (MINOR_PER_MAJOR[currency] ?? 1), locale);
 }
 
 /** Toman (what operators type) → stored Rial minor units. */

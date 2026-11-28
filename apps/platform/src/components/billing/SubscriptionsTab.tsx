@@ -6,6 +6,8 @@ import { useCallback, useState } from "react";
 
 import { DebouncedSearch, Pager, SubTabs } from "#/components/billing/ListParts";
 import { subscriptionStatusTone } from "#/components/billing/SubscriptionCard";
+import { Money } from "#/components/Money";
+import { ShopNameCell } from "#/components/shop/ShopCells";
 import { StatusPill } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
@@ -13,8 +15,8 @@ import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Check, ExternalLink, Info, MoreHorizontal, Pencil, Receipt, TriangleAlert, X } from "#/icons";
-import { formatCalendarDate, formatMoneyExact } from "#/lib/format";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { formatCalendarDate } from "#/lib/format";
+import { useRouter } from "#/lib/i18n/navigation";
 import { useSubscriptions } from "#/lib/queries";
 
 export const SUBSCRIPTION_TABS = ["all", "trialing", "past_due", "trial_ending", "canceled"] as const;
@@ -64,7 +66,7 @@ export function SubscriptionsTab() {
     return (
         <div className="flex flex-col gap-4">
             {meta && meta.auto_invoice_off > 0 && !dismissed && !review ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border border-info/30 bg-info/8 px-3 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-info/30 bg-info/8 px-4 py-2.5 text-sm">
                     <Info className="size-4 text-info" aria-hidden="true" />
                     <span>{t("backfillBanner", { count: meta.auto_invoice_off })}</span>
                     <Button size="sm" variant="outline" onClick={() => void setUrl({ review: true, stab: null, spage: null })}>
@@ -141,25 +143,17 @@ export function SubscriptionsTab() {
                                       </TableRow>
                                   ))
                                 : rows.map((row) => (
-                                      <TableRow key={row.id} className="h-10">
+                                      <TableRow key={row.id} className="transition-colors hover:bg-accent/40">
                                           <TableCell>
-                                              <Link
-                                                  href={`/tenants/${row.tenant.id}?tab=billing`}
-                                                  className="font-medium hover:underline"
-                                              >
-                                                  {row.tenant.name}
-                                              </Link>
-                                              <div dir="ltr" className="text-start font-mono text-muted-foreground text-xs">
-                                                  {row.tenant.slug}
-                                              </div>
+                                              <ShopNameCell id={row.tenant.id} name={row.tenant.name} slug={row.tenant.slug} />
                                           </TableCell>
                                           <TableCell>{row.plan.name}</TableCell>
                                           <TableCell>{t(`cycle_${row.billing_cycle}`)}</TableCell>
-                                          <TableCell className="text-end tabular-nums">
-                                              {formatMoneyExact(row.effective_price, locale)}
+                                          <TableCell className="text-end">
+                                              <Money value={row.effective_price} />
                                           </TableCell>
-                                          <TableCell className="text-end tabular-nums">
-                                              {formatMoneyExact(row.mrr_contribution, locale)}
+                                          <TableCell className="text-end">
+                                              <Money value={row.mrr_contribution} />
                                           </TableCell>
                                           <TableCell>
                                               <StatusPill tone={subscriptionStatusTone(row.status)}>

@@ -3,14 +3,14 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Sparkline } from "#/components/Sparkline";
-import { healthBandTone, StatusPill } from "#/components/StatusPill";
+import { bandLabel, healthBandTone, StatusPill } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { RefreshCw, TriangleAlert } from "#/icons";
 import { formatBytes, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRecomputeHealth, useTenantHealth } from "#/lib/queries";
-import type { HealthBand, HealthSignal } from "#/lib/types";
+import type { HealthSignal } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 type Translate = ReturnType<typeof useTranslations<"Health">>;
@@ -19,17 +19,7 @@ type Inputs = HealthSignal["inputs"];
 const SIGNAL_ORDER: HealthSignal["key"][] = ["domains", "activity", "errors", "limits"];
 const LIMIT_KEYS = ["products", "orders_per_month", "staff", "storage_bytes"] as const;
 
-const BAND_KEYS: Record<HealthBand, "bandHealthy" | "bandWarning" | "bandCritical" | "bandUnknown"> = {
-    healthy: "bandHealthy",
-    warning: "bandWarning",
-    critical: "bandCritical",
-    unknown: "bandUnknown",
-};
-
-/** Localized band label. */
-export function bandLabel(t: Translate, band: HealthBand | null | undefined): string {
-    return t(BAND_KEYS[band ?? "unknown"]);
-}
+export { bandLabel };
 
 /**
  * Localized flag chip text. `near_limit:<key>` / `over_limit:<key>` carry the cap name after the
@@ -105,10 +95,7 @@ function FlagChips({ flags, t }: { flags: string[]; t: Translate }) {
     return (
         <div className="flex flex-wrap gap-1">
             {flags.map((flag) => (
-                <span
-                    key={flag}
-                    className="rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                >
+                <span key={flag} className="rounded bg-warning/12 px-1.5 py-0.5 text-[11px] text-warning">
                     {flagLabel(t, flag)}
                 </span>
             ))}
@@ -118,7 +105,7 @@ function FlagChips({ flags, t }: { flags: string[]; t: Translate }) {
 
 function SignalCard({ signal, t, locale }: { signal: HealthSignal; t: Translate; locale: string }) {
     return (
-        <div className="mission-panel flex flex-col gap-2 p-3">
+        <div className="mission-panel flex flex-col gap-2.5 p-4">
             <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-medium text-sm">{t(`signal_${signal.key}`)}</h3>
                 <span className="text-muted-foreground text-xs tabular-nums">

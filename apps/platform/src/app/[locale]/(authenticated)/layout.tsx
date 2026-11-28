@@ -28,10 +28,10 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
             <QueryProvider>
                 <CommandProvider>
                     <div className="flex min-h-dvh">
-                        <Sidebar operatorName={session.name} />
+                        <Sidebar />
                         <div className="flex min-w-0 flex-1 flex-col">
                             <Topbar name={session.name} email={session.email} />
-                            <main className="min-w-0 flex-1 overflow-x-hidden p-6">{children}</main>
+                            <main className="min-w-0 flex-1 overflow-x-hidden px-6 pt-5 pb-10">{children}</main>
                         </div>
                     </div>
                 </CommandProvider>

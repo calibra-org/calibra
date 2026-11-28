@@ -1,7 +1,16 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
 
-import { formatGrouped, formatMoneyExact, rialToToman, tomanToRial } from "./format";
+import {
+    formatBytes,
+    formatGrouped,
+    formatMoneyCompact,
+    formatMoneyExact,
+    formatMoneyIn,
+    formatNumber,
+    rialToToman,
+    tomanToRial,
+} from "./format";
 
 describe("money formatting", () => {
     it("shows stored Rial as grouped toman", () => {
@@ -23,5 +32,27 @@ describe("money formatting", () => {
     it("groups with the Persian separator under fa", () => {
         expect(formatGrouped(1234567, "fa")).toBe("۱٬۲۳۴٬۵۶۷");
         expect(formatGrouped(1234567, "en")).toBe("1,234,567");
+    });
+
+    it("compacts Rial into toman words under fa and SI suffixes under en", () => {
+        expect(formatMoneyCompact(47_500_000_000, "fa")).toBe("۴٫۸\u00a0میلیارد تومان");
+        expect(formatMoneyCompact(47_500_000_000, "en")).toBe("4.8B Toman");
+        expect(formatMoneyCompact(0, "en")).toBe("0 Toman");
+    });
+
+    it("keeps an unknown currency's own code instead of mislabelling it toman", () => {
+        expect(formatMoneyCompact(2_500_000, "en", "USD")).toBe("2.5M USD");
+        expect(formatMoneyIn(1500, "en", "USD")).toBe("1,500 USD");
+        expect(formatMoneyIn(15_000_000, "en", "IRR")).toBe("1,500,000 Toman");
+    });
+
+    it("uses one grouping style for counts and money", () => {
+        expect(formatNumber(1234567, "fa")).toBe(formatGrouped(1234567, "fa"));
+    });
+
+    it("isolates byte sizes so the English unit stays after the number in RTL", () => {
+        expect(formatBytes(10_000_000_000, "fa")).toBe("\u2066۹٫۳ GB\u2069");
+        expect(formatBytes(10_000_000_000, "en")).toBe("9.3 GB");
+        expect(formatBytes(0, "en")).toBe("0 B");
     });
 });

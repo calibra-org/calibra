@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Code } from "#/components/Code";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -45,7 +46,7 @@ export function AccessTab({ tenantId }: { tenantId: number }) {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="mission-panel overflow-x-auto">
+            <div className="mission-panel overflow-hidden">
                 <Table className="console-table">
                     <TableHeader>
                         <TableRow>
@@ -71,16 +72,26 @@ export function AccessTab({ tenantId }: { tenantId: number }) {
                             : rows.map((event) => {
                                   const minutes = durationMinutes(event);
                                   return (
-                                      <TableRow key={event.id} className="h-10">
+                                      <TableRow key={event.id}>
                                           <TableCell>{event.operator?.name ?? t("removedOperator")}</TableCell>
-                                          <TableCell dir="ltr" className="text-start font-mono text-xs">
-                                              {event.target_user?.email ?? "—"}
+                                          <TableCell>
+                                              {event.target_user?.email ? (
+                                                  <Code bare className="text-xs">
+                                                      {event.target_user.email}
+                                                  </Code>
+                                              ) : (
+                                                  <span className="text-muted-foreground/60">—</span>
+                                              )}
                                           </TableCell>
                                           <TableCell className="max-w-64 truncate text-sm" title={event.reason ?? undefined}>
                                               {event.reason ?? "—"}
                                           </TableCell>
-                                          <TableCell dir="ltr" className="text-start font-mono text-xs">
-                                              {event.ip_address ?? "—"}
+                                          <TableCell>
+                                              {event.ip_address ? (
+                                                  <Code className="text-[11px]">{event.ip_address}</Code>
+                                              ) : (
+                                                  <span className="text-muted-foreground/60">—</span>
+                                              )}
                                           </TableCell>
                                           <TableCell className="text-sm">{formatDateTime(event.started_at, locale)}</TableCell>
                                           <TableCell className="text-end tabular-nums">

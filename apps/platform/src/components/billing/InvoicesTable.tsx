@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { InvoiceStatePill, invoicePrintUrl, Ltr } from "#/components/billing/invoice-ui";
+import { Money } from "#/components/Money";
 import { Button } from "#/components/ui/button";
 import {
     DropdownMenu,
@@ -16,7 +17,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
 import { CircleSlash, Eye, Mail, MoreHorizontal, Printer, Wallet } from "#/icons";
-import { formatCalendarDate, formatDate, formatMoneyExact, formatNumber } from "#/lib/format";
+import { formatCalendarDate, formatDate, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useSendReminder } from "#/lib/queries";
 import type { InvoiceListItem } from "#/lib/types";
@@ -73,14 +74,18 @@ export function InvoicesTable({
                         : rows.map((row) => (
                               <TableRow
                                   key={row.id}
-                                  className="h-10 cursor-pointer"
+                                  className="cursor-pointer transition-colors hover:bg-accent/40"
                                   onClick={() => router.push(`/billing/invoices/${row.id}`)}
                               >
                                   <TableCell>
-                                      <Ltr>{row.number ?? t("draftNumber")}</Ltr>
+                                      {row.number ? (
+                                          <Ltr>{row.number}</Ltr>
+                                      ) : (
+                                          <span className="text-muted-foreground">{t("draftNumber")}</span>
+                                      )}
                                   </TableCell>
                                   {showShop ? (
-                                      <TableCell>{row.tenant.name}</TableCell>
+                                      <TableCell className="font-medium">{row.tenant.name}</TableCell>
                                   ) : (
                                       <TableCell className="text-xs">
                                           {row.period_start
@@ -98,9 +103,15 @@ export function InvoicesTable({
                                           </div>
                                       ) : null}
                                   </TableCell>
-                                  <TableCell className="text-end tabular-nums">{formatMoneyExact(row.total, locale)}</TableCell>
-                                  <TableCell className="text-end tabular-nums">
-                                      {formatMoneyExact(row.amount_due, locale)}
+                                  <TableCell className="text-end">
+                                      <Money value={row.total} />
+                                  </TableCell>
+                                  <TableCell className="text-end">
+                                      {row.amount_due > 0 ? (
+                                          <Money value={row.amount_due} className="font-medium" />
+                                      ) : (
+                                          <span className="text-muted-foreground/60">—</span>
+                                      )}
                                   </TableCell>
                                   <TableCell>
                                       <InvoiceStatePill state={row.derived_state} />

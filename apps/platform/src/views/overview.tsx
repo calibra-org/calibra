@@ -4,106 +4,110 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AttentionCard, BillingKpiTiles } from "#/components/billing/BillingOverview";
+import { DistributionBar } from "#/components/DistributionBar";
+import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
+import { Page, Panel, SectionHeader } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
-import { bandLabel } from "#/components/shop/HealthTab";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
-import { StatCard } from "#/components/StatCard";
-import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { BalanceCell, ShopNameCell, ShopStatusCell } from "#/components/shop/ShopCells";
+import { StatGrid, StatTile } from "#/components/StatTile";
+import { bandLabel, HealthScore } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { Store, TriangleAlert, Wallet } from "#/icons";
-import { formatMoney, formatMoneyExact, formatNumber } from "#/lib/format";
+import { ChevronEnd, Store, TriangleAlert, Wallet } from "#/icons";
+import { formatMoneyCompact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverview, useTenants } from "#/lib/queries";
 import type { OverviewHealth } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-/** Segmented bar of the fleet by lifecycle status — active / suspended / archived. */
-function FleetStatusStrip({ active, suspended, archived }: { active: number; suspended: number; archived: number }) {
-    const t = useTranslations("Overview");
-    const tt = useTranslations("Tenants");
-    const locale = useLocale();
-    const total = Math.max(1, active + suspended + archived);
-    const segments = [
-        { key: "active", value: active, bar: "bg-success", label: tt("statusActive") },
-        { key: "suspended", value: suspended, bar: "bg-warning", label: tt("statusSuspended") },
-        { key: "archived", value: archived, bar: "bg-muted-foreground/50", label: tt("statusArchived") },
-    ];
-
-    return (
-        <div className="mission-panel p-4">
-            <p className="mb-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">{t("fleetStatus")}</p>
-            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                {segments.map((segment) => (
-                    <div
-                        key={segment.key}
-                        className={cn("h-full transition-[width] duration-500", segment.bar)}
-                        style={{ width: `${(segment.value / total) * 100}%` }}
-                    />
-                ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-                {segments.map((segment) => (
-                    <span key={segment.key} className="inline-flex items-center gap-1.5 text-sm">
-                        <span className={cn("size-2 rounded-full", segment.bar)} aria-hidden="true" />
-                        <span className="text-muted-foreground">{segment.label}</span>
-                        <span className="font-medium tabular-nums">{formatNumber(segment.value, locale)}</span>
-                    </span>
-                ))}
-            </div>
-        </div>
-    );
-}
-
 /**
- * Fleet health distribution (§6.2): a segmented bar of live shops by band, each segment and legend
- * entry linking to the shops list filtered to that band. Never-scored shops count as unknown.
+ * Shops by health band and by lifecycle status — two distributions in one panel, every band listed
+ * with its count (zero included) and linked to the filtered shops list.
  */
-function HealthDistribution({ health }: { health: OverviewHealth }) {
+function FleetPanel({
+    health,
+    shops,
+}: {
+    health: OverviewHealth;
+    shops: { active: number; suspended: number; archived: number };
+}) {
     const t = useTranslations("Overview");
     const th = useTranslations("Health");
-    const locale = useLocale();
-    const total = Math.max(1, health.healthy + health.warning + health.critical + health.unknown);
-    const segments = [
-        { key: "healthy", value: health.healthy, bar: "bg-success" },
-        { key: "warning", value: health.warning, bar: "bg-warning" },
-        { key: "critical", value: health.critical, bar: "bg-danger" },
-        { key: "unknown", value: health.unknown, bar: "bg-muted-foreground/40" },
-    ] as const;
-
+    const tt = useTranslations("Tenants");
     return (
-        <div className="mission-panel p-4">
-            <p className="mb-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">{t("healthDistribution")}</p>
-            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                {segments.map((segment) =>
-                    segment.value > 0 ? (
-                        <Link
-                            key={segment.key}
-                            href={`/tenants?health=${segment.key}`}
-                            aria-label={`${bandLabel(th, segment.key)}: ${formatNumber(segment.value, locale)}`}
-                            className={cn("h-full transition-[width] duration-500 hover:opacity-80", segment.bar)}
-                            style={{ width: `${(segment.value / total) * 100}%` }}
-                        />
-                    ) : null,
-                )}
+        <Panel title={t("fleetTitle")}>
+            <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-2">
+                    <h3 className="font-medium text-muted-foreground text-xs">{t("healthDistribution")}</h3>
+                    <DistributionBar
+                        label={t("healthDistribution")}
+                        segments={[
+                            {
+                                key: "healthy",
+                                label: bandLabel(th, "healthy"),
+                                value: health.healthy,
+                                tone: "success",
+                                href: "/tenants?health=healthy",
+                            },
+                            {
+                                key: "warning",
+                                label: bandLabel(th, "warning"),
+                                value: health.warning,
+                                tone: "warning",
+                                href: "/tenants?health=warning",
+                            },
+                            {
+                                key: "critical",
+                                label: bandLabel(th, "critical"),
+                                value: health.critical,
+                                tone: "danger",
+                                href: "/tenants?health=critical",
+                            },
+                            {
+                                key: "unknown",
+                                label: bandLabel(th, "unknown"),
+                                value: health.unknown,
+                                tone: "muted",
+                                href: "/tenants?health=unknown",
+                            },
+                        ]}
+                    />
+                </div>
+                <div className="flex flex-col gap-2 border-border/60 border-t pt-4">
+                    <h3 className="font-medium text-muted-foreground text-xs">{t("fleetStatus")}</h3>
+                    <DistributionBar
+                        label={t("fleetStatus")}
+                        segments={[
+                            {
+                                key: "active",
+                                label: tt("statusActive"),
+                                value: shops.active,
+                                tone: "success",
+                                href: "/tenants?tab=active",
+                            },
+                            {
+                                key: "suspended",
+                                label: tt("statusSuspended"),
+                                value: shops.suspended,
+                                tone: "warning",
+                                href: "/tenants?tab=suspended",
+                            },
+                            {
+                                key: "archived",
+                                label: tt("statusArchived"),
+                                value: shops.archived,
+                                tone: "muted",
+                                href: "/tenants?tab=archived",
+                            },
+                        ]}
+                    />
+                </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-                {segments.map((segment) => (
-                    <Link
-                        key={segment.key}
-                        href={`/tenants?health=${segment.key}`}
-                        className="inline-flex items-center gap-1.5 text-sm hover:underline"
-                    >
-                        <span className={cn("size-2 rounded-full", segment.bar)} aria-hidden="true" />
-                        <span className="text-muted-foreground">{bandLabel(th, segment.key)}</span>
-                        <span className="font-medium tabular-nums">{formatNumber(segment.value, locale)}</span>
-                    </Link>
-                ))}
-            </div>
-        </div>
+        </Panel>
     );
 }
 
@@ -112,7 +116,6 @@ export function OverviewView() {
     const tt = useTranslations("Tenants");
     const tc = useTranslations("Common");
     const ta = useTranslations("Attention");
-    const th = useTranslations("Health");
     const locale = useLocale();
     const overview = useOverview();
     const tenants = useTenants({ page: 1 });
@@ -133,8 +136,8 @@ export function OverviewView() {
     const fleetTrend = priorWeek > 0 ? Math.round(((lastWeek - priorWeek) / priorWeek) * 100) : null;
 
     return (
-        <div className="flex flex-col gap-6">
-            <PageHeader title={t("title")} />
+        <Page>
+            <PageHeader title={t("title")} description={t("subtitle")} />
 
             {overview.isError ? (
                 <EmptyState
@@ -149,83 +152,83 @@ export function OverviewView() {
                 />
             ) : (
                 <Reveal>
-                    {/* Row 1 (§6.2): MRR · Overdue · Due for suspension · Collected 30d · Active shops · Fleet GMV 30d (3 per row below 2xl so exact toman never wraps). */}
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+                    <StatGrid>
                         <BillingKpiTiles billing={overview.data?.billing} />
                         {overview.isPending || !overview.data ? (
-                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-28 rounded-lg" />)
+                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-[7.5rem] rounded-lg" />)
                         ) : (
                             <>
-                                <Link href="/tenants?tab=active" className="block rounded-lg focus-visible:outline-2">
-                                    <StatCard
-                                        label={t("shopsActive")}
-                                        countUp={{ to: overview.data.shops.active, format: (n) => formatNumber(n, locale) }}
-                                        sublabel={ta("trialing", { count: overview.data.billing.trialing_count })}
-                                        icon={Store}
-                                    />
-                                </Link>
-                                <StatCard
+                                <StatTile
+                                    href="/tenants?tab=active"
+                                    label={t("shopsActive")}
+                                    icon={Store}
+                                    countUp={{ to: overview.data.shops.active, format: (n) => formatNumber(n, locale) }}
+                                    empty={overview.data.shops.active === 0}
+                                    sub={ta("trialing", { count: overview.data.billing.trialing_count })}
+                                />
+                                <StatTile
                                     label={t("gmv30d")}
-                                    value={activeGmv ? formatMoney(activeGmv.amount, activeGmv.currency_code, locale) : "—"}
-                                    sublabel={
+                                    icon={Wallet}
+                                    value={
+                                        activeGmv ? (
+                                            <Money value={activeGmv.amount} currency={activeGmv.currency_code} compact />
+                                        ) : (
+                                            formatMoneyCompact(0, locale)
+                                        )
+                                    }
+                                    empty={!activeGmv || activeGmv.amount === 0}
+                                    spark={fleetSpark}
+                                    trend={
+                                        fleetTrend !== null
+                                            ? {
+                                                  value: fleetTrend,
+                                                  display: formatNumber(fleetTrend, locale),
+                                                  label: t("trendVsPrev"),
+                                              }
+                                            : undefined
+                                    }
+                                    sub={
                                         gmv.length > 1 ? (
-                                            <fieldset className="inline-flex gap-1">
-                                                <legend className="sr-only">{t("currency")}</legend>
-                                                {gmv.map((g) => (
-                                                    <button
-                                                        key={g.currency_code}
-                                                        type="button"
-                                                        aria-pressed={g.currency_code === activeGmv?.currency_code}
-                                                        onClick={() => setCurrency(g.currency_code)}
-                                                        className={cn(
-                                                            "rounded px-1.5 py-0.5 font-mono text-[10px] ring-1 ring-border ring-inset",
-                                                            g.currency_code === activeGmv?.currency_code
-                                                                ? "bg-accent text-foreground"
-                                                                : "text-muted-foreground hover:text-foreground",
-                                                        )}
-                                                    >
-                                                        {g.currency_code}
-                                                    </button>
-                                                ))}
-                                            </fieldset>
+                                            <CurrencyPicker
+                                                codes={gmv.map((g) => g.currency_code)}
+                                                value={activeGmv?.currency_code}
+                                                onChange={setCurrency}
+                                                label={t("currency")}
+                                            />
                                         ) : (
                                             t("orders30dShort", { n: formatNumber(overview.data.orders_30d, locale) })
                                         )
                                     }
-                                    trend={fleetTrend !== null ? { value: fleetTrend, label: t("trendVsPrev") } : undefined}
-                                    spark={fleetSpark}
-                                    icon={Wallet}
                                 />
                             </>
                         )}
-                    </div>
+                    </StatGrid>
                 </Reveal>
             )}
 
             {overview.data ? (
                 <Reveal delay={0.05}>
-                    <div className="grid gap-3 lg:grid-cols-2">
+                    <div className="grid items-start gap-3 lg:grid-cols-2">
                         <AttentionCard onSuspend={(shop) => setAction({ action: "suspend", shop })} />
-                        <div className="flex flex-col gap-3">
-                            <HealthDistribution health={overview.data.health} />
-                            <FleetStatusStrip
-                                active={overview.data.shops.active}
-                                suspended={overview.data.shops.suspended}
-                                archived={overview.data.shops.archived}
-                            />
-                        </div>
+                        <FleetPanel health={overview.data.health} shops={overview.data.shops} />
                     </div>
                 </Reveal>
             ) : null}
 
             <Reveal delay={0.1}>
-                <section>
-                    <div className="mb-3 flex items-center justify-between">
-                        <h2 className="font-medium text-sm">{t("recentShops")}</h2>
-                        <Link href="/tenants" className="text-primary text-sm underline-offset-4 hover:underline">
-                            {tt("title")}
-                        </Link>
-                    </div>
+                <section className="flex flex-col gap-3">
+                    <SectionHeader
+                        title={t("recentShops")}
+                        action={
+                            <Link
+                                href="/tenants"
+                                className="inline-flex items-center gap-1 text-primary text-sm underline-offset-4 hover:underline"
+                            >
+                                {t("viewAll")}
+                                <ChevronEnd className="size-3.5" aria-hidden="true" />
+                            </Link>
+                        }
+                    />
                     <div className="mission-panel overflow-hidden">
                         <Table className="console-table">
                             <TableHeader>
@@ -252,47 +255,27 @@ export function OverviewView() {
                                     tenants.data.data.slice(0, 8).map((shop) => (
                                         <TableRow key={shop.id} className="transition-colors hover:bg-accent/40">
                                             <TableCell>
-                                                <Link href={`/tenants/${shop.id}`} className="font-medium hover:underline">
-                                                    {shop.name}
-                                                </Link>
-                                                <div className="font-mono text-muted-foreground text-xs">{shop.slug}</div>
+                                                <ShopNameCell id={shop.id} name={shop.name} slug={shop.slug} />
                                             </TableCell>
                                             <TableCell>
-                                                <StatusPill tone={tenantStatusTone(shop.status)}>
-                                                    {tt(`status${cap(shop.status)}` as "statusActive")}
-                                                </StatusPill>
+                                                <ShopStatusCell
+                                                    status={shop.status}
+                                                    maintenance={shop.maintenance_mode}
+                                                    maintenanceMessage={shop.maintenance_message}
+                                                />
                                             </TableCell>
-                                            <TableCell className="text-muted-foreground text-sm">{shop.plan.name}</TableCell>
+                                            <TableCell className="text-muted-foreground">{shop.plan.name}</TableCell>
                                             <TableCell>
-                                                {shop.health ? (
-                                                    <StatusPill tone={healthBandTone(shop.health.band)}>
-                                                        <span className="tabular-nums">
-                                                            {shop.health.score === null
-                                                                ? bandLabel(th, shop.health.band)
-                                                                : formatNumber(shop.health.score, locale)}
-                                                        </span>
-                                                    </StatusPill>
-                                                ) : (
-                                                    <span className="text-muted-foreground/50 text-xs">—</span>
-                                                )}
+                                                <HealthScore health={shop.health} />
                                             </TableCell>
-                                            <TableCell
-                                                className={cn(
-                                                    "text-end tabular-nums",
-                                                    shop.billing.overdue_since ? "text-danger" : undefined,
-                                                )}
-                                            >
-                                                {shop.billing.balance_due > 0 ? (
-                                                    formatMoneyExact(shop.billing.balance_due, locale)
-                                                ) : (
-                                                    <span className="text-muted-foreground/50">—</span>
-                                                )}
+                                            <TableCell className="text-end">
+                                                <BalanceCell billing={shop.billing} />
                                             </TableCell>
-                                            <TableCell className="text-end tabular-nums">
+                                            <TableCell className="text-end">
                                                 {formatNumber(shop.kpis.orders_30d, locale)}
                                             </TableCell>
-                                            <TableCell className="text-end tabular-nums">
-                                                {formatMoney(shop.kpis.revenue_30d, shop.currency_code, locale)}
+                                            <TableCell className="text-end">
+                                                <Money value={shop.kpis.revenue_30d} currency={shop.currency_code} compact />
                                             </TableCell>
                                         </TableRow>
                                     ))
@@ -309,10 +292,39 @@ export function OverviewView() {
                 </section>
             </Reveal>
             <ShopActionDialogs request={action} onClose={() => setAction(null)} />
-        </div>
+        </Page>
     );
 }
 
-function cap(s: string): string {
-    return s.charAt(0).toUpperCase() + s.slice(1);
+/** Tiny currency switch for the GMV tile when the fleet sells in more than one currency. */
+function CurrencyPicker({
+    codes,
+    value,
+    onChange,
+    label,
+}: {
+    codes: string[];
+    value: string | undefined;
+    onChange: (code: string) => void;
+    label: string;
+}) {
+    return (
+        <fieldset className="inline-flex gap-1">
+            <legend className="sr-only">{label}</legend>
+            {codes.map((code) => (
+                <button
+                    key={code}
+                    type="button"
+                    aria-pressed={code === value}
+                    onClick={() => onChange(code)}
+                    className={cn(
+                        "rounded px-1.5 font-mono text-[10px] leading-4 ring-1 ring-border ring-inset",
+                        code === value ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                >
+                    {code}
+                </button>
+            ))}
+        </fieldset>
+    );
 }

@@ -1,7 +1,7 @@
 {
     "Site": {
         "name": "Calibra Console",
-        "tagline": "Multi-tenant control plane"
+        "tagline": "Operators console"
     },
     "Common": {
         "switchLocale": "فا",
@@ -33,14 +33,14 @@
     },
     "Login": {
         "title": "Operator sign-in",
-        "subtitle": "Sign in to manage the fleet.",
+        "subtitle": "Sign in to manage your shops.",
         "email": "Email",
         "password": "Password",
         "submit": "Sign in",
         "demoNotice": "Platform staff only — there is no public signup.",
-        "footerCopyright": "Calibra control plane",
+        "footerCopyright": "Calibra Console",
         "highlightSecure": "Platform-guarded",
-        "highlightFleet": "Whole-fleet view",
+        "highlightFleet": "Every shop in one place",
         "highlightBilingual": "Bilingual"
     },
     "Nav": {
@@ -53,22 +53,25 @@
         "settings": "Settings"
     },
     "Overview": {
-        "title": "Fleet overview",
+        "title": "Overview",
         "shopsTotal": "Shops",
-        "shopsActive": "Active",
+        "shopsActive": "Active shops",
         "shopsSuspended": "Suspended",
         "shopsArchived": "Archived",
-        "gmv30d": "GMV (30d)",
+        "gmv30d": "GMV, last 30 days",
         "orders30d": "Orders (30d)",
         "customersTotal": "Customers",
         "storage": "Storage",
         "recentShops": "Shops",
-        "fleetStatus": "Fleet status",
-        "trendVsPrev": "vs prev period",
+        "fleetStatus": "Status",
+        "trendVsPrev": "vs previous 7 days",
         "empty": "No shops yet.",
         "currency": "Currency",
-        "healthDistribution": "Fleet health",
-        "orders30dShort": "{n} orders in 30 days"
+        "healthDistribution": "Health",
+        "orders30dShort": "{n} orders in 30 days",
+        "subtitle": "Revenue, health and status across every shop.",
+        "viewAll": "All shops",
+        "fleetTitle": "Shops at a glance"
     },
     "Tenants": {
         "title": "Shops",
@@ -120,7 +123,7 @@
     },
     "NewShop": {
         "title": "Provision a shop",
-        "subtitle": "Creates the tenant, its subdomain, Iran defaults, and an owner admin.",
+        "subtitle": "Creates the shop, its subdomain, sensible defaults and the owner's admin account in one go.",
         "slug": "Slug",
         "slugHint": "lowercase letters, numbers, dashes",
         "urlPreview": "Storefront URL",
@@ -159,7 +162,8 @@
         "setupFeeHint": "One-off; 0 means no setup invoice.",
         "setupInvoiceIssued": "Setup invoice {number} issued — {amount}.",
         "viewInvoice": "View invoice",
-        "recordPayment": "Record payment"
+        "recordPayment": "Record payment",
+        "sectionShopHint": "The slug becomes part of the shop's address — lowercase letters, numbers and dashes."
     },
     "ShopDetail": {
         "back": "Shops",
@@ -191,7 +195,8 @@
         "copyUrl": "Copy shop URL",
         "openStorefront": "Open storefront",
         "tab_billing": "Billing",
-        "tab_health": "Health"
+        "tab_health": "Health",
+        "tabsLabel": "Shop sections"
     },
     "Domains": {
         "title": "Domains",
@@ -200,7 +205,7 @@
         "kind": "Kind",
         "tls": "TLS",
         "cname": "CNAME target",
-        "cnameHint": "Create a CNAME record pointing your domain at the target below, then re-check.",
+        "cnameHint": "Create a CNAME record pointing the domain at the target below, then add it — DNS and TLS are checked automatically.",
         "recheck": "Re-check",
         "detach": "Detach",
         "tlsPending": "Pending",
@@ -213,7 +218,7 @@
         "dns": "DNS",
         "certExpiry": "Certificate",
         "lastChecked": "Last checked",
-        "neverChecked": "Never",
+        "neverChecked": "Not checked yet",
         "certExpired": "Expired",
         "kindCustom": "Custom domain",
         "kindSubdomain": "Subdomain",
@@ -221,12 +226,16 @@
         "dnsUnknown": "Unchecked",
         "dnsOk": "OK",
         "dnsMismatch": "Mismatch",
-        "dnsNxdomain": "Not found",
+        "dnsNxdomain": "NXDOMAIN",
         "dnsError": "Error",
         "detachEllipsis": "Detach…",
         "detachTitle": "Detach this domain?",
         "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later.",
-        "tlsWildcard": "Edge wildcard"
+        "tlsWildcard": "Wildcard (Edge)",
+        "attachTitle": "Connect a custom domain",
+        "dnsManaged": "Managed",
+        "certExpires": "expires {when}",
+        "notProbed": "No probe needed"
     },
     "PlanLimits": {
         "title": "Plan usage",
@@ -241,7 +250,8 @@
         "unlimited": "Unlimited",
         "ordersMonth": "Orders this month",
         "staff": "Staff",
-        "overCap": "Over the cap"
+        "overCap": "Over the cap",
+        "usedOf": "{used} / {cap}"
     },
     "Metrics": {
         "title": "Metrics",
@@ -254,9 +264,12 @@
         "range30d": "30 days",
         "range90d": "90 days",
         "range12m": "12 months",
-        "opsPanel": "Operational metrics",
-        "opsPanelHint": "Live infrastructure metrics for this shop.",
-        "grafanaMissing": "Grafana embed not configured."
+        "opsPanel": "Monitoring (Grafana)",
+        "opsPanelHint": "Live infrastructure dashboard for this shop.",
+        "grafanaMissing": "Grafana embed not configured.",
+        "range": "Range",
+        "trendRange": "over this range",
+        "chartTitle": "Revenue & orders"
     },
     "Plans": {
         "title": "Plans",
@@ -326,7 +339,12 @@
         "discardTitle": "Discard changes?",
         "discardBody": "Your edits to this plan haven't been saved.",
         "discard": "Discard",
-        "keepEditing": "Keep editing"
+        "keepEditing": "Keep editing",
+        "subtitle": "Pricing, caps and the database tier each shop is created on.",
+        "short_max_products": "products",
+        "short_max_orders_per_month": "orders/mo",
+        "short_max_staff": "staff",
+        "short_max_storage_bytes": "storage"
     },
     "Command": {
         "placeholder": "Search or run a command…",
@@ -343,8 +361,8 @@
         "suspend": "Suspend",
         "activate": "Activate",
         "hintOpen": "open",
-        "collapseRail": "Collapse rail",
-        "expandRail": "Expand rail",
+        "collapseRail": "Collapse sidebar",
+        "expandRail": "Expand sidebar",
         "suspendTitle": "Suspend {name}?",
         "activateTitle": "Restore {name}?",
         "suspendBody": "The storefront and admin stop serving immediately until the shop is restored.",
@@ -625,13 +643,13 @@
     },
     "Settings": {
         "title": "Settings",
-        "subtitle": "Billing rules, invoice numbering and the seller details printed on invoices.",
+        "subtitle": "Billing rules, reminders, invoice numbering and the details printed on invoices.",
         "saved": "Settings saved",
         "unsaved": "Unsaved changes",
         "discard": "Discard",
         "daysSuffix": "days",
         "rulesTitle": "Billing rules",
-        "rulesBody": "Dunning timings and reminders. Suspension always stays a manual click.",
+        "rulesBody": "Payment terms and dunning timings. Suspending a shop always stays a manual click.",
         "graceDays": "Grace period",
         "graceDaysHint": "Days after the due date before an invoice counts as overdue.",
         "thresholdDays": "Due for suspension after",
@@ -639,13 +657,13 @@
         "dueDays": "Payment terms",
         "dueDaysHint": "Days from issue to due date.",
         "leadDays": "Issue renewals",
-        "leadDaysHint": "Days before a period starts.",
+        "leadDaysHint": "Days before the next period starts.",
         "reminderOffsets": "Reminder days",
         "reminderOffsetsHint": "Relative to the due date: negative is before, positive after (−30 to 60, up to 8).",
         "remindersEnabled": "Send reminders",
         "addOffset": "Add",
         "removeOffset": "Remove reminder day",
-        "offsetDue": "On the due date",
+        "offsetDue": "Same day",
         "offsetBefore": "{n} days before",
         "offsetAfter": "{n} days after",
         "taxRate": "Tax rate",
@@ -671,7 +689,21 @@
         "bankName": "Bank",
         "replyTo": "Reply-to email",
         "replyToHint": "Owners send tracking numbers here.",
-        "footerPreview": "Invoice footer preview"
+        "footerPreview": "Invoice footer preview",
+        "remindersTitle": "Payment reminders",
+        "remindersBody": "Reminder emails to the shop owner on the days you pick, relative to the invoice due date.",
+        "remindersEnabledHint": "When off, no reminder emails go out.",
+        "groupBefore": "Before due date",
+        "groupOnDue": "On the due date",
+        "groupAfter": "After due date",
+        "groupCustom": "Custom day",
+        "chipDays": "{n} d",
+        "customDays": "Number of days",
+        "customSide": "Before or after the due date",
+        "sideBefore": "Before",
+        "sideAfter": "After",
+        "reminderSummary": "{count, plural, one {# reminder} other {# reminders}} selected, up to {max}.",
+        "unsavedCount": "{count, plural, one {# unsaved change} other {# unsaved changes}}"
     },
     "Invoices": {
         "state_draft": "Draft",
@@ -793,7 +825,8 @@
         "sendReference": "After paying, send the tracking number to",
         "sendReminder": "Send reminder",
         "reminderSent": "Reminder sent",
-        "reminderSkipped": "Reminder logged (outbound mail is off)"
+        "reminderSkipped": "Reminder logged (outbound mail is off)",
+        "moreActions": "More actions"
     },
     "Payments": {
         "recordTitle": "Record payment",
@@ -838,14 +871,14 @@
     },
     "Attention": {
         "title": "Needs attention",
-        "allClear": "All clear.",
+        "allClear": "Nothing needs attention right now.",
         "mrr": "MRR",
         "arr": "ARR {amount}",
         "overdue": "Overdue",
-        "overdueCount": "{count, plural, one {# invoice} other {# invoices}}",
+        "overdueCount": "{count, plural, =0 {Nothing overdue} one {# invoice} other {# invoices}}",
         "dueForSuspension": "Due for suspension",
-        "trialing": "{count, plural, one {# shop in trial} other {# shops in trial}}",
-        "collected30d": "Collected 30d",
+        "trialing": "{count, plural, =0 {No shops in trial} one {# shop in trial} other {# shops in trial}}",
+        "collected30d": "Collected, last 30 days",
         "flagged": "Due for suspension",
         "overdueSection": "Overdue",
         "trialsEnding": "Trials ending",
@@ -853,7 +886,7 @@
         "days": "{n} days overdue",
         "suspend": "Suspend…",
         "open": "Open",
-        "certs": "Certificates & domains",
+        "certs": "Domains & TLS",
         "issue_cert_expired": "Certificate expired",
         "issue_cert_expiring": "Certificate expiring",
         "issue_tls_failed": "TLS failing",
@@ -862,7 +895,10 @@
         "score": "score {n}",
         "lastActivity": "last admin activity {when}",
         "neverActive": "no admin activity recorded",
-        "extend": "Extend…"
+        "extend": "Extend…",
+        "flaggedSub": "{count, plural, =0 {No shop past the threshold} other {Past the suspension threshold}}",
+        "collectedSub": "Recorded payments",
+        "allClearHint": "Overdue invoices, TLS certificates, ending trials and quiet shops show up here."
     },
     "Health": {
         "title": "Health",
@@ -879,7 +915,7 @@
         "bandWarning": "Warning",
         "bandCritical": "Critical",
         "bandUnknown": "Unknown",
-        "signal_domains": "Domains & SSL",
+        "signal_domains": "Domains & TLS",
         "signal_activity": "Activity",
         "signal_errors": "Errors & jobs",
         "signal_limits": "Plan limits",

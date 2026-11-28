@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
+import { Code } from "#/components/Code";
+import { Panel } from "#/components/Panel";
 import { type PillTone, StatusPill, tlsStatusTone } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
@@ -18,7 +20,7 @@ import { Input } from "#/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Copy, Globe, MoreHorizontal, Plus, RefreshCw, Trash2 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { formatDateTime, formatRelativeDays } from "#/lib/format";
+import { formatDateTime, formatRelativeDays, formatRelativeTime } from "#/lib/format";
 import { useAttachDomain, useDetachDomain, useRecheckDomain } from "#/lib/queries";
 import type { TenantDetail, TenantDomain } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -89,36 +91,37 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="mission-panel flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
-                <form onSubmit={onAttach} className="flex flex-1 items-center gap-2">
-                    <Input
-                        dir="ltr"
-                        value={domain}
-                        onChange={(e) => setDomain(e.target.value)}
-                        placeholder={t("placeholder")}
-                        aria-label={t("domain")}
-                        className="h-8 max-w-sm"
-                    />
-                    <Button type="submit" size="sm" disabled={attach.isPending || domain.trim().length === 0}>
-                        <Plus className="size-4" aria-hidden="true" />
-                        {t("attach")}
-                    </Button>
-                </form>
-                <div className="flex min-w-0 items-center gap-2 text-xs">
-                    <span className="text-muted-foreground">{t("cnameHintShort")}</span>
-                    <code dir="ltr" className="truncate rounded bg-muted px-1.5 py-0.5 font-mono tabular-nums">
-                        CNAME → {cname}
-                    </code>
-                    <Button variant="ghost" size="icon" className="size-7" aria-label={t("copyCname")} onClick={copyCname}>
-                        <Copy className="size-3.5" aria-hidden="true" />
-                    </Button>
+            <Panel title={t("attachTitle")} description={t("cnameHint")}>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <form onSubmit={onAttach} className="flex w-full max-w-md items-center gap-2">
+                        <Input
+                            dir="ltr"
+                            value={domain}
+                            onChange={(e) => setDomain(e.target.value)}
+                            placeholder={t("placeholder")}
+                            aria-label={t("domain")}
+                        />
+                        <Button type="submit" disabled={attach.isPending || domain.trim().length === 0}>
+                            <Plus className="size-4" aria-hidden="true" />
+                            {t("attach")}
+                        </Button>
+                    </form>
+                    <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted/50 py-1 ps-3 pe-1 text-sm">
+                        <span className="shrink-0 text-muted-foreground text-xs">{t("cname")}</span>
+                        <Code bare className="font-medium">
+                            {cname}
+                        </Code>
+                        <Button variant="ghost" size="icon-xs" aria-label={t("copyCname")} onClick={copyCname}>
+                            <Copy aria-hidden="true" />
+                        </Button>
+                    </div>
                 </div>
-            </div>
+            </Panel>
 
             {shop.domains.length === 0 ? (
                 <EmptyState icon={Globe} title={t("empty")} />
             ) : (
-                <div className="mission-panel overflow-x-auto">
+                <div className="mission-panel overflow-hidden">
                     <Table className="console-table">
                         <TableHeader>
                             <TableRow>
@@ -126,7 +129,6 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                 <TableHead>{t("kind")}</TableHead>
                                 <TableHead>{t("dns")}</TableHead>
                                 <TableHead>{t("tls")}</TableHead>
-                                <TableHead>{t("certExpiry")}</TableHead>
                                 <TableHead>{t("lastChecked")}</TableHead>
                                 <TableHead className="w-10">
                                     <span className="sr-only">{tc("actions")}</span>
@@ -139,24 +141,26 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                 const days = certDaysLeft(d.cert_expires_at);
                                 const expiryTone = certExpiryTone(days);
                                 return (
-                                    <TableRow key={d.id} className="h-10 transition-colors hover:bg-accent/40">
+                                    <TableRow key={d.id} className="transition-colors hover:bg-accent/40">
                                         <TableCell>
-                                            <div dir="ltr" className="text-start font-medium font-mono text-sm">
-                                                {d.domain}
+                                            <div className="flex min-w-0 flex-col items-start gap-0.5">
+                                                <Code bare className="font-medium text-sm">
+                                                    {d.domain}
+                                                </Code>
+                                                {d.last_check_error ? (
+                                                    <Code bare className="max-w-xs text-danger text-xs">
+                                                        <span title={d.last_check_error}>{d.last_check_error}</span>
+                                                    </Code>
+                                                ) : null}
                                             </div>
-                                            {d.last_check_error ? (
-                                                <div
-                                                    dir="ltr"
-                                                    className="max-w-xs truncate text-start text-danger text-xs"
-                                                    title={d.last_check_error}
-                                                >
-                                                    {d.last_check_error}
-                                                </div>
-                                            ) : null}
                                         </TableCell>
-                                        <TableCell className="text-muted-foreground text-sm">
-                                            {custom ? t("kindCustom") : t("kindSubdomain")}
-                                            {d.is_primary ? <span className="ms-1 text-xs">· {t("primary")}</span> : null}
+                                        <TableCell>
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <span className="text-muted-foreground">
+                                                    {custom ? t("kindCustom") : t("kindSubdomain")}
+                                                </span>
+                                                {d.is_primary ? <StatusPill tone="info">{t("primary")}</StatusPill> : null}
+                                            </span>
                                         </TableCell>
                                         <TableCell>
                                             {custom ? (
@@ -164,35 +168,50 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                                     {t(DNS_KEYS[d.dns_status])}
                                                 </StatusPill>
                                             ) : (
-                                                <span className="text-muted-foreground">—</span>
+                                                <span className="text-muted-foreground text-xs">{t("dnsManaged")}</span>
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {custom ? (
-                                                <StatusPill tone={tlsStatusTone(d.tls_status)}>
-                                                    {t(TLS_KEYS[d.tls_status])}
-                                                </StatusPill>
+                                            <div className="flex flex-col items-start gap-0.5">
+                                                {custom ? (
+                                                    <StatusPill tone={tlsStatusTone(d.tls_status)}>
+                                                        {t(TLS_KEYS[d.tls_status])}
+                                                    </StatusPill>
+                                                ) : (
+                                                    <StatusPill tone="success">{t("tlsWildcard")}</StatusPill>
+                                                )}
+                                                {d.cert_issuer || d.cert_expires_at ? (
+                                                    <span className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
+                                                        {d.cert_issuer ? <Code bare>{d.cert_issuer}</Code> : null}
+                                                        {d.cert_expires_at ? (
+                                                            <span
+                                                                className={cn(
+                                                                    expiryTone === "danger" && "font-medium text-danger",
+                                                                    expiryTone === "warning" && "text-warning",
+                                                                )}
+                                                                title={formatDateTime(d.cert_expires_at, locale)}
+                                                            >
+                                                                {days !== null && days < 0
+                                                                    ? t("certExpired")
+                                                                    : t("certExpires", {
+                                                                          when: formatRelativeDays(d.cert_expires_at, locale),
+                                                                      })}
+                                                            </span>
+                                                        ) : null}
+                                                    </span>
+                                                ) : null}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-sm">
+                                            {d.last_checked_at ? (
+                                                <span title={formatDateTime(d.last_checked_at, locale)}>
+                                                    {formatRelativeTime(d.last_checked_at, locale)}
+                                                </span>
                                             ) : (
-                                                <span className="text-muted-foreground text-xs">{t("tlsWildcard")}</span>
+                                                <span className="text-muted-foreground/70 text-xs">
+                                                    {custom ? t("neverChecked") : t("notProbed")}
+                                                </span>
                                             )}
-                                            {d.cert_issuer ? (
-                                                <div className="mt-0.5 text-muted-foreground text-xs">{d.cert_issuer}</div>
-                                            ) : null}
-                                        </TableCell>
-                                        <TableCell
-                                            className={cn(
-                                                "text-sm tabular-nums",
-                                                expiryTone === "danger" && "font-medium text-danger",
-                                                expiryTone === "warning" && "text-warning",
-                                            )}
-                                            title={d.cert_expires_at ? formatDateTime(d.cert_expires_at, locale) : undefined}
-                                        >
-                                            {days !== null && days < 0
-                                                ? t("certExpired")
-                                                : formatRelativeDays(d.cert_expires_at, locale)}
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground text-sm tabular-nums">
-                                            {d.last_checked_at ? formatDateTime(d.last_checked_at, locale) : t("neverChecked")}
                                         </TableCell>
                                         <TableCell className="text-end">
                                             <DropdownMenu>

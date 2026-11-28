@@ -4,11 +4,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
+import { Code } from "#/components/Code";
+import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
-import { bandLabel } from "#/components/shop/HealthTab";
+import { FilterBar, Page } from "#/components/Panel";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
+import { BalanceCell, ShopNameCell, ShopStatusCell } from "#/components/shop/ShopCells";
 import { Sparkline } from "#/components/Sparkline";
-import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { bandLabel, HealthScore } from "#/components/StatusPill";
+import { TabStrip } from "#/components/TabStrip";
 import { Button } from "#/components/ui/button";
 import {
     DropdownMenu,
@@ -24,7 +28,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import {
     ChevronDown,
     ChevronEnd,
@@ -43,15 +46,7 @@ import {
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
 import { useColumnPrefs } from "#/lib/column-prefs";
-import {
-    billingTodayIso,
-    calendarDaysBetween,
-    formatBytes,
-    pageRange,
-    formatMoney,
-    formatMoneyExact,
-    formatNumber,
-} from "#/lib/format";
+import { formatBytes, formatNumber, pageRange } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
@@ -220,7 +215,7 @@ export function TenantsListView() {
     }, [selected]);
 
     return (
-        <div className="flex flex-col gap-4">
+        <Page>
             <PageHeader
                 title={t("title")}
                 actions={
@@ -231,42 +226,52 @@ export function TenantsListView() {
                 }
             />
 
-            <div className="flex gap-1 overflow-x-auto border-border border-b" role="tablist" aria-label={t("tabsLabel")}>
-                {TENANT_TABS.map((key) => {
-                    const count = tenants.data?.meta.tab_counts?.[key];
-                    return (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === key}
-                            onClick={() => void setUrl({ tab: key === "live" ? null : key, page: null })}
-                            className={cn(
-                                "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
-                                tab === key
-                                    ? "border-primary font-medium text-foreground"
-                                    : "border-transparent text-muted-foreground hover:text-foreground",
-                            )}
-                        >
-                            {t(`tab_${key}`)}
-                            {count !== undefined ? (
-                                <span className="rounded bg-muted px-1.5 text-[11px] tabular-nums">
-                                    {formatNumber(count, locale)}
-                                </span>
-                            ) : null}
-                        </button>
-                    );
-                })}
-            </div>
+            <TabStrip
+                label={t("tabsLabel")}
+                value={tab}
+                onChange={(key) => void setUrl({ tab: key === "live" ? null : key, page: null })}
+                items={TENANT_TABS.map((key) => ({
+                    key,
+                    label: t(`tab_${key}`),
+                    count: tenants.data?.meta.tab_counts?.[key],
+                }))}
+            />
 
-            <div className="flex flex-wrap items-center gap-2">
+            <FilterBar
+                end={
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button variant="outline">
+                                    <Columns3 className="size-4" aria-hidden="true" />
+                                    {t("columns")}
+                                </Button>
+                            }
+                        />
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuCheckboxItem
+                                checked={columns.domain}
+                                onCheckedChange={(checked) => setColumn("domain", checked === true)}
+                            >
+                                {t("colDomain")}
+                            </DropdownMenuCheckboxItem>
+                            <DropdownMenuCheckboxItem
+                                checked={columns.storage}
+                                onCheckedChange={(checked) => setColumn("storage", checked === true)}
+                            >
+                                {t("colStorage")}
+                            </DropdownMenuCheckboxItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                }
+            >
                 <Input
                     value={qDraft}
                     onChange={(event) => setQDraft(event.target.value)}
                     placeholder={t("searchPlaceholder")}
                     aria-label={t("searchPlaceholder")}
                     data-list-search
-                    className="max-w-xs"
+                    className="w-full max-w-xs"
                 />
                 <FilterSelect
                     label={t("filterPlan")}
@@ -299,40 +304,14 @@ export function TenantsListView() {
                     }
                     options={HEALTH_FILTERS.map((band) => ({ value: band, label: bandLabel(thl, band) }))}
                 />
-                <label className="inline-flex items-center gap-2 text-muted-foreground text-sm">
+                <label className="inline-flex h-9 items-center gap-2 rounded-md px-1 text-muted-foreground text-sm">
                     <Switch
                         checked={url.maintenance === true}
                         onCheckedChange={(checked) => void setUrl({ maintenance: checked ? true : null, page: null })}
                     />
                     {t("maintenanceOnly")}
                 </label>
-                <div className="ms-auto">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            render={
-                                <Button variant="outline" size="sm">
-                                    <Columns3 className="size-4" aria-hidden="true" />
-                                    {t("columns")}
-                                </Button>
-                            }
-                        />
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuCheckboxItem
-                                checked={columns.domain}
-                                onCheckedChange={(checked) => setColumn("domain", checked === true)}
-                            >
-                                {t("colDomain")}
-                            </DropdownMenuCheckboxItem>
-                            <DropdownMenuCheckboxItem
-                                checked={columns.storage}
-                                onCheckedChange={(checked) => setColumn("storage", checked === true)}
-                            >
-                                {t("colStorage")}
-                            </DropdownMenuCheckboxItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            </div>
+            </FilterBar>
 
             {tenants.isError ? (
                 <EmptyState
@@ -431,7 +410,7 @@ export function TenantsListView() {
             ) : null}
 
             <ShopActionDialogs request={action} onClose={() => setAction(null)} />
-        </div>
+        </Page>
     );
 }
 
@@ -462,69 +441,53 @@ function ShopRow({
             className={cn("transition-colors hover:bg-accent/40", selected && "bg-accent/60 ring-1 ring-primary/30 ring-inset")}
         >
             <TableCell>
-                <Link href={`/tenants/${shop.id}`} className="font-medium hover:underline">
-                    {shop.name}
-                </Link>
-                <div className="font-mono text-muted-foreground text-xs">{shop.slug}</div>
+                <ShopNameCell id={shop.id} name={shop.name} slug={shop.slug} />
             </TableCell>
             <TableCell>
-                <span className="inline-flex items-center gap-1.5">
-                    <StatusPill tone={tenantStatusTone(shop.status)}>
-                        {t(`status${cap(shop.status)}` as "statusActive")}
-                    </StatusPill>
-                    {shop.maintenance_mode ? (
-                        <Tooltip>
-                            <TooltipTrigger render={<span className="inline-flex text-warning" />}>
-                                <Wrench className="size-3.5" aria-label={tl("maintenancePill")} />
-                            </TooltipTrigger>
-                            <TooltipContent>{shop.maintenance_message || tl("maintenancePill")}</TooltipContent>
-                        </Tooltip>
+                <ShopStatusCell
+                    status={shop.status}
+                    maintenance={shop.maintenance_mode}
+                    maintenanceMessage={shop.maintenance_message}
+                />
+            </TableCell>
+            <TableCell>
+                <div className="flex flex-col gap-0.5">
+                    <span>{shop.plan.name}</span>
+                    {shop.subscription ? (
+                        <span className="text-muted-foreground text-xs">
+                            {t(`cycle_${shop.subscription.billing_cycle}` as "cycle_monthly")}
+                        </span>
                     ) : null}
-                </span>
-            </TableCell>
-            <TableCell className="text-muted-foreground text-sm">
-                {shop.plan.name}
-                {shop.subscription ? (
-                    <div className="text-xs">{t(`cycle_${shop.subscription.billing_cycle}` as "cycle_monthly")}</div>
-                ) : null}
+                </div>
             </TableCell>
             <TableCell>
-                <HealthCell health={shop.health} locale={locale} />
+                <HealthScore health={shop.health} />
             </TableCell>
-            <TableCell className="text-end tabular-nums">
-                {shop.billing.balance_due > 0 ? (
-                    <span className={shop.billing.overdue_since ? "text-danger" : undefined}>
-                        {formatMoneyExact(shop.billing.balance_due, locale)}
-                    </span>
-                ) : (
-                    <span className="text-muted-foreground/50">—</span>
-                )}
-                {shop.billing.overdue_since ? (
-                    <div className="text-danger text-xs">
-                        {t("overdueDays", {
-                            n: formatNumber(calendarDaysBetween(shop.billing.overdue_since, billingTodayIso()), locale),
-                        })}
-                    </div>
-                ) : null}
+            <TableCell className="text-end">
+                <BalanceCell billing={shop.billing} />
             </TableCell>
             {columns.domain ? (
-                <TableCell className="max-w-44 truncate text-start font-mono text-muted-foreground text-xs" dir="ltr">
-                    {shop.primary_domain ?? "—"}
+                <TableCell className="max-w-48">
+                    {shop.primary_domain ? (
+                        <Code bare className="text-muted-foreground text-xs">
+                            {shop.primary_domain}
+                        </Code>
+                    ) : (
+                        <span className="text-muted-foreground/60">—</span>
+                    )}
                 </TableCell>
             ) : null}
-            <TableCell className="text-end tabular-nums">{formatNumber(shop.kpis.orders_30d, locale)}</TableCell>
-            <TableCell className="text-end tabular-nums">
-                {formatMoney(shop.kpis.revenue_30d, shop.currency_code, locale)}
+            <TableCell className="text-end">{formatNumber(shop.kpis.orders_30d, locale)}</TableCell>
+            <TableCell className="text-end">
+                <Money value={shop.kpis.revenue_30d} currency={shop.currency_code} compact />
             </TableCell>
-            {columns.storage ? (
-                <TableCell className="text-end tabular-nums">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell>
-            ) : null}
+            {columns.storage ? <TableCell className="text-end">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell> : null}
             <TableCell>
                 <div className="flex justify-end">
                     {shop.spark.some((v) => v > 0) ? (
                         <Sparkline data={shop.spark} width={72} height={22} strokeClass="stroke-accent-cyan" />
                     ) : (
-                        <span className="text-muted-foreground/50 text-xs">—</span>
+                        <span className="text-muted-foreground/60">—</span>
                     )}
                 </div>
             </TableCell>
@@ -582,31 +545,4 @@ function ShopRow({
             </TableCell>
         </TableRow>
     );
-}
-
-/** Score number + band dot (text + colour, never colour alone); "—" until the shop is first scored. */
-function HealthCell({ health, locale }: { health: TenantListItem["health"]; locale: string }) {
-    const t = useTranslations("Health");
-    if (!health) return <span className="text-muted-foreground/50 text-xs">—</span>;
-    const tone = healthBandTone(health.band);
-    return (
-        <span className="inline-flex items-center gap-1.5 tabular-nums" title={bandLabel(t, health.band)}>
-            <span
-                className={cn(
-                    "size-2 rounded-full",
-                    tone === "success" && "bg-success",
-                    tone === "warning" && "bg-warning",
-                    tone === "danger" && "bg-danger",
-                    tone === "neutral" && "bg-muted-foreground/40",
-                )}
-                aria-hidden="true"
-            />
-            <span className="font-medium">{health.score === null ? "—" : formatNumber(health.score, locale)}</span>
-            <span className="sr-only">{bandLabel(t, health.band)}</span>
-        </span>
-    );
-}
-
-function cap(s: string): string {
-    return s.charAt(0).toUpperCase() + s.slice(1);
 }

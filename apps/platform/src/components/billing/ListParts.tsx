@@ -3,11 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { TabStrip } from "#/components/TabStrip";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { ChevronEnd, ChevronStart } from "#/icons";
 import { formatNumber } from "#/lib/format";
-import { cn } from "#/lib/utils";
 
 /**
  * Shared list chrome for the billing hub tabs: count-carrying sub-tabs, a debounced search box that
@@ -29,35 +29,14 @@ export function SubTabs<T extends string>({
     onChange: (tab: T) => void;
     labelFor: (tab: T) => string;
 }) {
-    const locale = useLocale();
     return (
-        <div className="flex gap-1 overflow-x-auto border-border border-b" role="tablist" aria-label={label}>
-            {tabs.map((key) => {
-                const count = counts?.[key];
-                return (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={value === key}
-                        onClick={() => onChange(key)}
-                        className={cn(
-                            "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
-                            value === key
-                                ? "border-primary font-medium text-foreground"
-                                : "border-transparent text-muted-foreground hover:text-foreground",
-                        )}
-                    >
-                        {labelFor(key)}
-                        {count !== undefined ? (
-                            <span className="rounded bg-muted px-1.5 text-[11px] tabular-nums">
-                                {formatNumber(count, locale)}
-                            </span>
-                        ) : null}
-                    </button>
-                );
-            })}
-        </div>
+        <TabStrip
+            variant="pills"
+            label={label}
+            value={value}
+            onChange={onChange}
+            items={tabs.map((key) => ({ key, label: labelFor(key), count: counts?.[key] }))}
+        />
     );
 }
 
@@ -90,7 +69,7 @@ export function DebouncedSearch({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="max-w-xs"
+            className="w-full max-w-xs"
             data-search-input
         />
     );
