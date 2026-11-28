@@ -189,7 +189,7 @@ export function CategoryTreeRowView({
                     onPointerDown={stopPointer}
                     aria-label={row.isExpanded ? t("collapse") : t("expand")}
                     className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors",
+                        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors pointer-coarse:size-8",
                         "hover:bg-muted/70 hover:text-foreground",
                         row.hasChildren ? "opacity-100" : "pointer-events-none opacity-0",
                     )}
@@ -245,7 +245,7 @@ export function CategoryTreeRowView({
                     <div
                         className={cn(
                             "flex items-center gap-0.5 opacity-0 transition-opacity",
-                            "group-focus-within:opacity-100 group-hover:opacity-100",
+                            "group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100",
                             isActive && "opacity-0",
                         )}
                     >
@@ -253,6 +253,7 @@ export function CategoryTreeRowView({
                             type="button"
                             variant="ghost"
                             size="xs"
+                            className="pointer-coarse:size-8"
                             aria-label={t("editAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
@@ -266,6 +267,7 @@ export function CategoryTreeRowView({
                             type="button"
                             variant="ghost"
                             size="xs"
+                            className="pointer-coarse:size-8"
                             aria-label={t("addChildAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
@@ -279,6 +281,7 @@ export function CategoryTreeRowView({
                             type="button"
                             variant="ghost"
                             size="xs"
+                            className="pointer-coarse:size-8"
                             tone="danger"
                             aria-label={t("deleteAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
