@@ -2,6 +2,7 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { ArrowUpRight, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
+import { memo } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
@@ -29,6 +30,47 @@ function Initials({ first, last }: { first: string; last: string }) {
         </span>
     );
 }
+
+interface CustomerCardProps {
+    customer: AdminCustomer;
+    locale: Locale;
+    guestLabel: string;
+    ordersLabel: (count: string) => string;
+}
+
+/**
+ * Mobile card for one customer: avatar, name + email, then orders count and lifetime spend.
+ * Memoised: DataTable re-invokes the card renderer on every commit (resize, selection), and an
+ * unchanged customer shouldn't re-run its formatters.
+ */
+export const CustomerCard = memo(function CustomerCard({ customer: c, locale, guestLabel, ordersLabel }: CustomerCardProps) {
+    const name = `${c.firstName} ${c.lastName}`.trim();
+    return (
+        <Link prefetch={false} href={`/customers/${c.id}` as never} className="flex min-w-0 items-center gap-3">
+            <Initials first={c.firstName} last={c.lastName} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span dir="auto" title={name} className="truncate font-medium text-sm [text-align:match-parent]">
+                        {name}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-medium text-sm tabular-nums">
+                        {formatMoney(c.totalSpent, locale)}
+                    </span>
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-2 text-muted-foreground text-xs">
+                    {c.hasAccount ? (
+                        <span dir="ltr" title={c.email} className="truncate [text-align:match-parent]">
+                            {c.email}
+                        </span>
+                    ) : (
+                        <span className="truncate">{guestLabel}</span>
+                    )}
+                    <span className="shrink-0 whitespace-nowrap">{ordersLabel(formatNumber(c.ordersCount, locale))}</span>
+                </div>
+            </div>
+        </Link>
+    );
+});
 
 interface ColumnContext {
     locale: Locale;

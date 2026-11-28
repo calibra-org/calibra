@@ -3755,6 +3755,9 @@
             "deleteBody": "You can restore it later from the Trashed tab.",
             "restored": "Customer restored",
             "restoreFailed": "Couldn't restore the customer"
+        },
+        "card": {
+            "orders": "{count} orders"
         }
     },
     "Tax": {

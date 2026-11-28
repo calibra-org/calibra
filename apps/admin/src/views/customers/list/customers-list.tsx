@@ -15,6 +15,7 @@ import {
     DataTableViewOptions,
     type DateFacetDef,
     type FacetedFilterDef,
+    type Row,
     useColumnState,
     useFilterPanelLabels,
     useSelectionState,
@@ -49,7 +50,7 @@ import {
 import type { AdminCustomer } from "#/lib/types";
 
 import { CustomerBulkActions } from "./bulk-actions";
-import { buildCustomerColumns } from "./columns";
+import { buildCustomerColumns, CustomerCard } from "./columns";
 import { newCustomerSheet } from "./new-customer-sheet-definition";
 import { CustomerStatusTabs } from "./status-tabs";
 
@@ -309,6 +310,19 @@ export function CustomersListClient() {
         ],
     );
 
+    const guestLabel = t("guest");
+    const renderCard = useCallback(
+        (row: Row<AdminCustomer>) => (
+            <CustomerCard
+                customer={row.original}
+                locale={locale}
+                guestLabel={guestLabel}
+                ordersLabel={(count) => t("card.orders", { count })}
+            />
+        ),
+        [locale, guestLabel, t],
+    );
+
     /** Rejects on failure (after the error toast) so the confirm dialog stays open for a retry. */
     const confirmPendingRow = () => {
         const target = confirmDialog.value;
@@ -415,6 +429,7 @@ export function CustomersListClient() {
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
+                renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar
