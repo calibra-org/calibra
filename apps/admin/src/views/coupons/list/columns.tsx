@@ -117,7 +117,7 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
         {
             id: "value",
             header: sortableHeader("amount_percent", t("table.value")),
-            size: 150,
+            size: 170,
             cell: ({ row }) => {
                 if (row.original.discountType === "free_shipping") return <span className="text-muted-foreground">—</span>;
                 if (row.original.discountType === "percent") {
