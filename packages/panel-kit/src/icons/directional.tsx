@@ -8,7 +8,17 @@
  * Non-directional icons (X, Search, Check, Trash, …) do not get logical variants — they
  * render the same in both directions. Import those from `#/icons` directly.
  */
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, type LucideProps } from "lucide-react";
+import {
+    ArrowLeft,
+    ArrowRight,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+    type LucideProps,
+    PanelLeft,
+    PanelRight,
+} from "lucide-react";
 
 /** Logical "start" chevron — flips automatically under RTL. Use for back / previous / collapse. */
 export function ChevronStart(props: LucideProps) {
@@ -38,4 +48,14 @@ export function ChevronsStart(props: LucideProps) {
 /** Logical "last" double chevron — flips automatically under RTL. Use for jump-to-last-page semantics. */
 export function ChevronsEnd(props: LucideProps) {
     return <ChevronsRight data-rtl-flip {...props} />;
+}
+
+/** Logical "start-edge panel" — flips automatically under RTL. Use for pin-to-start / dock-to-start semantics. */
+export function PanelStart(props: LucideProps) {
+    return <PanelLeft data-rtl-flip {...props} />;
+}
+
+/** Logical "end-edge panel" — flips automatically under RTL. Use for pin-to-end / dock-to-end semantics. */
+export function PanelEnd(props: LucideProps) {
+    return <PanelRight data-rtl-flip {...props} />;
 }
