@@ -730,3 +730,8 @@ paths:
             $ref: "./admin/paths/catalog/reviews-id-reply.patch.yaml"
         delete:
             $ref: "./admin/paths/catalog/reviews-id-reply.delete.yaml"
+    /api/v1/admin/orders/export:
+        get:
+            $ref: "./admin/paths/orders/orders-export.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"

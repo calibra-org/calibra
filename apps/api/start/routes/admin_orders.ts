@@ -4,6 +4,7 @@ import { middleware } from "#start/kernel";
 
 const AdminOrdersController = () => import("#controllers/admin/orders_controller");
 const AdminOrderEditController = () => import("#controllers/admin/order_edit_controller");
+const AdminOrderExportsController = () => import("#controllers/admin/order_exports_controller");
 
 router
     .group(() => {
@@ -11,6 +12,8 @@ router
         router.get("/counts", [AdminOrdersController, "counts"]).as("admin.orders.counts");
         router.post("/", [AdminOrdersController, "store"]).as("admin.orders.store");
         router.post("/batch", [AdminOrdersController, "batch"]).as("admin.orders.batch");
+        /** Registered before `/:id` so the static segment wins. */
+        router.get("/export", [AdminOrderExportsController, "csv"]).as("admin.orders.export");
         router.get("/:id", [AdminOrdersController, "show"]).as("admin.orders.show");
         router.patch("/:id", [AdminOrdersController, "update"]).as("admin.orders.update");
         router.put("/:id", [AdminOrdersController, "update"]).as("admin.orders.put");
