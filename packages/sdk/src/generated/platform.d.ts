@@ -141,7 +141,7 @@ export interface paths {
         };
         /**
          * Update a shop
-         * @description Update name / plan / lifecycle status (suspend/activate/archive) / template / currency. Changing the plan also updates the tenant's db_tier.
+         * @description Update name / plan / template / currency. Changing the plan also updates the tenant's db_tier. Lifecycle status moved to the reason-carrying `/suspend`, `/restore`, `/archive` and `/unarchive` endpoints — sending `status` returns 422 `E_USE_LIFECYCLE_ENDPOINT`.
          */
         patch: operations["platformTenantsUpdate"];
         trace?: never;
@@ -178,6 +178,182 @@ export interface paths {
          * @description Headline KPIs plus a revenue/orders/new-customers time series over the requested range.
          */
         get: operations["platformTenantMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a shop
+         * @description active → suspended. Storefront + admin return 503 `reason=suspended` immediately. Clears maintenance mode. 409 `E_INVALID_TRANSITION` (meta from/to) from any other status.
+         */
+        post: operations["platformTenantsSuspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a suspended shop
+         * @description suspended → active.
+         */
+        post: operations["platformTenantsRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a shop
+         * @description active | suspended → archived. Requires `confirm_slug` to equal the shop slug (422 `E_CONFIRM_MISMATCH`). Clears maintenance mode. `void_open_invoices` is reserved for the billing milestone.
+         */
+        post: operations["platformTenantsArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unarchive a shop
+         * @description archived → suspended (a restore is still a separate, deliberate step).
+         */
+        post: operations["platformTenantsUnarchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Toggle maintenance mode
+         * @description Active shops only (409 `E_INVALID_TRANSITION` otherwise). While on, storefront paths return 503 `reason=maintenance` (+ `Retry-After` when `until` is in the future); `/api/v1/admin`, `/api/v1/auth` and `/uploads` keep working. Never auto-cleared.
+         */
+        post: operations["platformTenantsMaintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/lifecycle-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop lifecycle timeline
+         * @description Status + maintenance transitions with reason, reason code and actor.
+         */
+        get: operations["platformTenantsLifecycleEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/impersonations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop impersonation history
+         * @description Every "log in as" grant for the shop (operator, target, reason, IP).
+         */
+        get: operations["platformTenantsImpersonations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -560,6 +736,16 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "active" | "suspended" | "archived";
+            /** @description Reason recorded with the latest lifecycle transition. */
+            status_reason: string | null;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            archived_at: string | null;
+            maintenance_mode: boolean;
+            maintenance_message: string | null;
+            /** Format: date-time */
+            maintenance_until: string | null;
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             /** @example IRR */
@@ -606,6 +792,19 @@ export interface components {
             lastPage: number;
         };
         /**
+         * PlatformTenantListMeta
+         * @description Pagination meta for the fleet list plus per-lifecycle-tab counts (honouring `q`).
+         */
+        PlatformTenantListMeta: components["schemas"]["PaginationMeta"] & {
+            tab_counts: {
+                live: number;
+                active: number;
+                suspended: number;
+                archived: number;
+                all: number;
+            };
+        };
+        /**
          * PlatformTenantDomain
          * @description A hostname mapped to a tenant. `subdomain` rows are auto-provisioned (one primary per tenant); `custom` rows are operator-attached and start `tls_status=pending` until the edge issues a certificate (Phase 6). `cname_target` is present on attach/recheck responses — the CNAME the operator must create.
          */
@@ -638,6 +837,16 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "active" | "suspended" | "archived";
+            /** @description Reason recorded with the latest lifecycle transition. */
+            status_reason: string | null;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            archived_at: string | null;
+            maintenance_mode: boolean;
+            maintenance_message: string | null;
+            /** Format: date-time */
+            maintenance_until: string | null;
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             currency_code: string;
@@ -739,6 +948,50 @@ export interface components {
                 orders: number;
                 new_customers: number;
             }[];
+        };
+        /**
+         * PlatformLifecycleEvent
+         * @description One entry of a shop's lifecycle timeline. `actor` null means the system (dunning, backfill) or a removed operator.
+         */
+        PlatformLifecycleEvent: {
+            id: number;
+            /** @enum {string} */
+            kind: "provisioned" | "suspended" | "restored" | "archived" | "unarchived" | "maintenance_on" | "maintenance_off" | "flagged_for_suspension" | "flag_cleared";
+            from_status: string | null;
+            to_status: string | null;
+            /** @description non_payment | client_request | abuse | migration | technical | other */
+            reason_code: string | null;
+            reason: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+            actor: {
+                id: number;
+                name: string;
+            } | null;
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        /**
+         * PlatformImpersonationEvent
+         * @description One "log in as" grant for a shop — operator, target staff account, audited reason and IP.
+         */
+        PlatformImpersonationEvent: {
+            id: number;
+            operator: {
+                id: number;
+                name: string;
+            } | null;
+            target_user: {
+                id: number;
+                email: string | null;
+            } | null;
+            reason: string | null;
+            ip_address: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
         };
         /**
          * PlatformOwnerInvite
@@ -951,6 +1204,8 @@ export interface operations {
                 "sort[]"?: components["parameters"]["Sort"];
                 /** @description Free-text search across slug + name. */
                 q?: string;
+                /** @description Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops. */
+                tab?: "live" | "active" | "suspended" | "archived" | "all";
             };
             header?: never;
             path?: never;
@@ -966,7 +1221,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformTenantListItem"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["PlatformTenantListMeta"];
                     };
                 };
             };
@@ -1068,8 +1323,6 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     plan_key?: string;
-                    /** @enum {string} */
-                    status?: "active" | "suspended" | "archived";
                     template_key?: string;
                     currency_code?: string;
                 };
@@ -1102,13 +1355,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": {
                     /** @description Specific shop admin to impersonate; defaults to the tenant's first admin. */
                     target_user_id?: number;
-                    /** @description Optional audit reason recorded on the impersonation event. */
-                    reason?: string | null;
+                    /** @description Required audit reason recorded on the impersonation event. */
+                    reason: string;
                 };
             };
         };
@@ -1126,6 +1379,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformTenantMetrics: {
@@ -1157,6 +1411,249 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsSuspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    reason_code: "non_payment" | "client_request" | "abuse" | "migration" | "technical" | "other";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    reason_code: "non_payment" | "client_request" | "abuse" | "migration" | "technical" | "other";
+                    reason: string;
+                    confirm_slug: string;
+                    void_open_invoices?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsUnarchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                    message?: string | null;
+                    /** Format: date-time */
+                    until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The shop after the transition. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsLifecycleEvents: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformLifecycleEvent"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsImpersonations: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformImpersonationEvent"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     platformTenantsOwnerInvite: {
