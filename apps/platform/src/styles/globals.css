@@ -335,6 +335,61 @@
     --color-sidebar-ring: hsl(var(--sidebar-ring));
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Overlay, motion, layering and elevation tokens                              */
+/*                                                                             */
+/*  Shared vocabulary for every floating / modal surface in `@calibra/panel-kit`*/
+/*  (the primitives reference these names, never literal values). Keep the      */
+/*  names identical across `apps/admin` and `apps/platform`; only the values    */
+/*  may diverge.                                                                */
+/*                                                                             */
+/*  Layering: dropdown < sticky < overlay (sheets) < modal (dialogs) < popover  */
+/*  (menus, selects, tooltips — so a menu opened inside a dialog sits above it) */
+/*  < toast. Used as `z-(--z-modal)`.                                           */
+/* -------------------------------------------------------------------------- */
+:root {
+    /** Scrim behind sheets and dialogs. Deliberately mellow — it separates layers, it doesn't black out the page. */
+    --overlay: 236 30% 5% / 0.32;
+
+    --shadow-popover-value: 0 1px 2px hsl(236 30% 5% / 0.06), 0 6px 16px -4px hsl(236 30% 5% / 0.12);
+    --shadow-modal-value: 0 2px 6px hsl(236 30% 5% / 0.06), 0 16px 40px -8px hsl(236 30% 5% / 0.18);
+
+    --duration-fast: 100ms;
+    --duration-quick: 150ms;
+    --duration-regular: 200ms;
+    --duration-overlay: 260ms;
+
+    --z-dropdown: 1000;
+    --z-sticky: 1100;
+    --z-overlay: 1300;
+    --z-modal: 1400;
+    --z-popover: 1500;
+    --z-toast: 1700;
+}
+
+.dark {
+    --overlay: 236 30% 5% / 0.5;
+
+    --shadow-popover-value: 0 1px 2px hsl(236 30% 5% / 0.3), 0 6px 16px -4px hsl(236 30% 5% / 0.4);
+    --shadow-modal-value: 0 2px 6px hsl(236 30% 5% / 0.3), 0 16px 40px -8px hsl(236 30% 5% / 0.5);
+}
+
+@theme inline {
+    --color-overlay: hsl(var(--overlay));
+    --shadow-popover: var(--shadow-popover-value);
+    --shadow-modal: var(--shadow-modal-value);
+}
+
+/**
+ * Easing curves live in a plain `@theme` block so Tailwind emits them as real custom properties
+ * (`var(--ease-overlay)`) *and* generates the `ease-out` / `ease-overlay` utilities. Overriding
+ * `--ease-out` here retunes every `ease-out` utility in the app to the snappier out-cubic.
+ */
+@theme {
+    --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --ease-overlay: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /**
  * `--font-sans` is intentionally NOT declared inside `@theme inline` — Tailwind v4 inlines
  * `@theme` values into the generated utility classes, which would freeze `.font-sans` at the
