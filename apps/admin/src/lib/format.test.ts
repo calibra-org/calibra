@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { formatPercent, formatSignedDelta, roundDelta } from "./format";
+import { formatDate, formatNumber, formatPercent, formatRelativeTime, formatSignedDelta, roundDelta } from "./format";
 
 const LRM = "\u200e";
 
@@ -48,5 +48,50 @@ describe("roundDelta", () => {
     it("collapses tiny negatives to an unsigned zero so the chip reads flat", () => {
         expect(Object.is(roundDelta(-0.04, "percent"), 0)).toBe(true);
         expect(Object.is(roundDelta(-0.4, "absolute"), 0)).toBe(true);
+    });
+});
+
+describe("Intl formatter caching", () => {
+    it("reuses one Intl.DateTimeFormat per locale + options across calls", () => {
+        const options = { month: "short", day: "numeric" } as const;
+        formatDate("2026-03-04T12:00:00Z", "en", options);
+        const spy = vi.spyOn(Intl, "DateTimeFormat");
+        expect(formatDate("2026-03-05T12:00:00Z", "en", options)).toBe("Mar 5");
+        expect(formatDate("2026-03-06T12:00:00Z", "en", { ...options })).toBe("Mar 6");
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
+    });
+
+    it("keeps formatters for different options and locales apart", () => {
+        expect(formatDate("2026-03-05T12:00:00Z", "en", { month: "long" })).toBe("March");
+        expect(formatDate("2026-03-05T12:00:00Z", "en", { month: "short" })).toBe("Mar");
+        expect(formatDate("2026-03-05T12:00:00Z", "en", { year: "numeric" })).toBe("2026");
+        expect(formatDate("2026-03-05T12:00:00Z", "fa", { year: "numeric" })).not.toBe("2026");
+    });
+
+    it("never constructs an Intl.NumberFormat per formatNumber / formatSignedDelta call", () => {
+        formatSignedDelta(1, "fa");
+        formatSignedDelta(1, "fa", "absolute");
+        formatSignedDelta(1, "en");
+        formatNumber(1, "en");
+        formatNumber(1, "fa");
+        const spy = vi.spyOn(Intl, "NumberFormat");
+        expect(formatNumber(1234567, "en")).toBe("1,234,567");
+        expect(formatNumber(1234, "fa")).toBe("۱٬۲۳۴");
+        expect(formatSignedDelta(12.5, "en")).toBe("+12.5%");
+        formatSignedDelta(-3, "fa");
+        formatSignedDelta(4, "fa", "absolute");
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
+    });
+
+    it("reuses the relative-time formatter per locale", () => {
+        const reference = new Date("2026-03-05T12:00:00Z");
+        formatRelativeTime("2026-03-05T11:58:00Z", "en", reference);
+        const spy = vi.spyOn(Intl, "RelativeTimeFormat");
+        expect(formatRelativeTime("2026-03-05T11:58:00Z", "en", reference)).toBe("2 minutes ago");
+        expect(formatRelativeTime("2026-03-05T11:59:30Z", "en", reference)).toBe("30 seconds ago");
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
     });
 });

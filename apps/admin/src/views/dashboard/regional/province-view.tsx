@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { ChevronLeft } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatMoney, formatNumber } from "#/lib/format";
@@ -18,6 +18,7 @@ import { MapLegend } from "./map-legend";
 import { MapTooltip } from "./map-tooltip";
 import { MapZoomWrapper } from "./map-zoom-wrapper";
 import { SVG_CROSSFADE_DURATION, svgVariants } from "./motion-variants";
+import { type PointerStore, usePointerPosition, usePointerStore } from "./pointer-store";
 import { ProvinceSvg } from "./province-svg";
 import { TopProductsList } from "./top-products-list";
 
@@ -56,7 +57,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
     }, [data, metric]);
 
     const [hoveredCounty, setHoveredCounty] = useState<AdminRegionalCounty | null>(null);
-    const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+    const pointerStore = usePointerStore();
 
     /**
      * Stable counties array for `ProvinceSvg` — only changes when `data.counties` does.
@@ -77,25 +78,12 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
     );
 
     /**
-     * rAF-throttle the pointer setter so high-frequency `pointermove` (60-120 Hz on trackpads)
-     * collapses to at most one render per frame.
+     * Pointer moves go to a frame-coalesced store that only the tooltip subscribes to, so the
+     * province view (tiles, silhouette, lists) never re-renders on mouse movement.
      */
-    const rafRef = useRef<number | null>(null);
-    const pendingRef = useRef<{ x: number; y: number } | null>(null);
-    const setPointerThrottled = useCallback((x: number, y: number) => {
-        pendingRef.current = { x, y };
-        if (rafRef.current !== null) return;
-        rafRef.current = window.requestAnimationFrame(() => {
-            rafRef.current = null;
-            if (pendingRef.current !== null) setPointer(pendingRef.current);
-        });
-    }, []);
-
-    useEffect(
-        () => () => {
-            if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
-        },
-        [],
+    const onPointerMove = useCallback(
+        (event: React.PointerEvent<SVGSVGElement>) => pointerStore.set(event.clientX, event.clientY),
+        [pointerStore],
     );
 
     return (
@@ -154,7 +142,7 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                                     const original = data?.counties.find((c) => countyKey(c.name.fa) === countyKey(marker.name));
                                     setHoveredCounty(original ?? null);
                                 }}
-                                onPointerMove={(event) => setPointerThrottled(event.clientX, event.clientY)}
+                                onPointerMove={onPointerMove}
                             />
                         </MapZoomWrapper>
                     )}
@@ -174,24 +162,8 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                             {data?.name[locale] ?? code}
                         </span>
                     </div>
-                    {hoveredCounty !== null && pointer !== null ? (
-                        <MapTooltip position={pointer}>
-                            <div className="flex flex-col gap-0.5">
-                                <span className="font-medium">{countyLabel(hoveredCounty.name, locale)}</span>
-                                <span className="text-muted-foreground">
-                                    {t("totalOrders")}: {formatNumber(hoveredCounty.ordersCount, locale)}
-                                </span>
-                                <span className="text-muted-foreground">
-                                    {t("totalRevenue")}: {formatMoney(hoveredCounty.revenueMinor, locale)}
-                                </span>
-                                <span className="text-muted-foreground">
-                                    {t("totalCustomers")}: {formatNumber(hoveredCounty.customersCount, locale)}
-                                </span>
-                                {!hoveredCounty.matched ? (
-                                    <span className="text-muted-foreground italic">{t("unmatchedCounty")}</span>
-                                ) : null}
-                            </div>
-                        </MapTooltip>
+                    {hoveredCounty !== null ? (
+                        <CountyTooltip store={pointerStore} county={hoveredCounty} locale={locale} />
                     ) : null}
                 </div>
 
@@ -224,5 +196,29 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
                 )}
             </section>
         </motion.div>
+    );
+}
+
+/** The only part of the province view that follows the pointer — it alone subscribes to the pointer store. */
+function CountyTooltip({ store, county, locale }: { store: PointerStore; county: AdminRegionalCounty; locale: Locale }) {
+    const t = useTranslations("Dashboard.regional");
+    const pointer = usePointerPosition(store);
+    if (pointer === null) return null;
+    return (
+        <MapTooltip position={pointer}>
+            <div className="flex flex-col gap-0.5">
+                <span className="font-medium">{countyLabel(county.name, locale)}</span>
+                <span className="text-muted-foreground">
+                    {t("totalOrders")}: {formatNumber(county.ordersCount, locale)}
+                </span>
+                <span className="text-muted-foreground">
+                    {t("totalRevenue")}: {formatMoney(county.revenueMinor, locale)}
+                </span>
+                <span className="text-muted-foreground">
+                    {t("totalCustomers")}: {formatNumber(county.customersCount, locale)}
+                </span>
+                {!county.matched ? <span className="text-muted-foreground italic">{t("unmatchedCounty")}</span> : null}
+            </div>
+        </MapTooltip>
     );
 }

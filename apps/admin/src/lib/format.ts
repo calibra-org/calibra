@@ -19,6 +19,48 @@ function toLocaleDigits(value: string, locale: Locale): string {
 }
 
 /**
+ * `Intl` formatter constructors are expensive (locale negotiation + ICU data lookup), and the
+ * formatters below run per chart tick, per table row, and per animation frame. Build each distinct
+ * formatter once and reuse it — `Intl` formatters are immutable, so sharing them is safe.
+ */
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>();
+const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
+
+/** Memoised `Intl.NumberFormat` keyed on the locale tag plus the serialised options. */
+function cachedNumberFormat(tag: string, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+    const key = `${tag}|${JSON.stringify(options)}`;
+    let formatter = numberFormatCache.get(key);
+    if (formatter === undefined) {
+        formatter = new Intl.NumberFormat(tag, options);
+        numberFormatCache.set(key, formatter);
+    }
+    return formatter;
+}
+
+/** Memoised `Intl.DateTimeFormat` keyed on the locale tag plus the serialised options. */
+function cachedDateTimeFormat(tag: string, options: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormat {
+    const key = `${tag}|${JSON.stringify(options)}`;
+    let formatter = dateTimeFormatCache.get(key);
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat(tag, options);
+        dateTimeFormatCache.set(key, formatter);
+    }
+    return formatter;
+}
+
+/** Memoised `Intl.RelativeTimeFormat` keyed on the locale tag plus the serialised options. */
+function cachedRelativeTimeFormat(tag: string, options: Intl.RelativeTimeFormatOptions = {}): Intl.RelativeTimeFormat {
+    const key = `${tag}|${JSON.stringify(options)}`;
+    let formatter = relativeTimeFormatCache.get(key);
+    if (formatter === undefined) {
+        formatter = new Intl.RelativeTimeFormat(tag, options);
+        relativeTimeFormatCache.set(key, formatter);
+    }
+    return formatter;
+}
+
+/**
  * Active store currency config. The {@link MoneyFormatProvider} (client) and the authenticated
  * layout (server) call {@link setActiveMoneyConfig} so the pure `formatMoney` below — used in
  * column builders and cells that can't read React context — stays config-driven. The config is
@@ -57,7 +99,7 @@ export function formatMoney(minor: number, locale: Locale, options: FormatMoneyO
  * separators, `en` the ASCII ones — never Persian digits with Latin `,` / `.`.
  */
 export function formatNumber(value: number, locale: Locale): string {
-    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value);
+    return cachedNumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value);
 }
 
 /**
@@ -67,7 +109,7 @@ export function formatNumber(value: number, locale: Locale): string {
 export function formatAxisTick(value: number, locale: Locale, options: { money?: boolean } = {}): string {
     const ratio = activeMoneyConfig.baseRatio > 0 ? activeMoneyConfig.baseRatio : 1;
     const major = options.money === true ? value / ratio : value;
-    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
+    return cachedNumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
         major,
     );
 }
@@ -101,7 +143,7 @@ export function formatCountry(code: string | null | undefined, locale: Locale): 
  * on the correct side inside RTL text). `fractionDigits` is the maximum shown; trailing zeros drop.
  */
 export function formatPercent(value: number, locale: Locale, fractionDigits = 1): string {
-    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
+    return cachedNumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
         style: "percent",
         maximumFractionDigits: fractionDigits,
     }).format(value / 100);
@@ -122,9 +164,9 @@ export function roundDelta(value: number, unit: "percent" | "absolute"): number 
 export function formatSignedDelta(value: number, locale: Locale, unit: "percent" | "absolute" = "percent"): string {
     const intlLocale = locale === "fa" ? "fa-IR" : "en-US";
     if (unit === "absolute") {
-        return new Intl.NumberFormat(intlLocale, { signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(value);
+        return cachedNumberFormat(intlLocale, { signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(value);
     }
-    return new Intl.NumberFormat(intlLocale, {
+    return cachedNumberFormat(intlLocale, {
         style: "percent",
         signDisplay: "exceptZero",
         minimumFractionDigits: 1,
@@ -181,7 +223,7 @@ export function formatWithPattern(value: string | Date, pattern: string, locale:
  */
 export function formatDate(iso: string, locale: Locale, options?: Intl.DateTimeFormatOptions): string {
     if (options !== undefined) {
-        const formatter = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", options);
+        const formatter = cachedDateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-US", options);
         return formatter.format(new Date(iso));
     }
     return formatWithPattern(iso, activeDateTimeConfig.dateFormat, locale);
@@ -199,7 +241,7 @@ export function formatDateTime(iso: string, locale: Locale): string {
 export function formatRelativeTime(iso: string, locale: Locale, reference: Date = new Date()): string {
     const target = new Date(iso);
     const diffMs = target.getTime() - reference.getTime();
-    const formatter = new Intl.RelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" });
+    const formatter = cachedRelativeTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { numeric: "auto" });
     const units: { unit: Intl.RelativeTimeFormatUnit; ms: number }[] = [
         { unit: "year", ms: 365 * 24 * 60 * 60 * 1000 },
         { unit: "month", ms: 30 * 24 * 60 * 60 * 1000 },

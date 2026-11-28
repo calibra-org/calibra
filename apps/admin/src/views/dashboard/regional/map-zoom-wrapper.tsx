@@ -52,9 +52,11 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const dragRef = useRef<DragState | null>(null);
 
-    const setBoundedZoom = useCallback((next: number) => {
-        setZoom((_current) => {
-            const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
+    /** Accepts a target zoom or an updater of the current one (the wheel handler uses the updater so it never closes over `zoom`). */
+    const setBoundedZoom = useCallback((next: number | ((current: number) => number)) => {
+        setZoom((current) => {
+            const target = typeof next === "function" ? next(current) : next;
+            const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, target));
             /** Snap pan back to centre when fully zoomed out — nothing left to pan to. */
             if (clamped === 1) setPan({ x: 0, y: 0 });
             return clamped;
@@ -90,18 +92,18 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
         };
     }, []);
 
-    /** Wheel zoom — bound natively so `passive: false` works under React 19. */
+    /** Wheel zoom — bound natively (once) so `passive: false` works under React 19. */
     useEffect(() => {
         const el = containerRef.current;
         if (!el) return;
         const handler = (e: WheelEvent) => {
             e.preventDefault();
             const direction = e.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP;
-            setBoundedZoom(zoom * direction);
+            setBoundedZoom((current) => current * direction);
         };
         el.addEventListener("wheel", handler, { passive: false });
         return () => el.removeEventListener("wheel", handler);
-    }, [zoom, setBoundedZoom]);
+    }, [setBoundedZoom]);
 
     const onPointerDown = useCallback(
         (e: React.PointerEvent<HTMLDivElement>) => {
@@ -157,8 +159,12 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
             onPointerCancel={onPointerUp}
             onAuxClick={onAuxClick}
         >
+            {/** The eased transform smooths zoom steps; while dragging it is dropped so the map tracks the cursor 1:1 instead of trailing 150ms behind, and the layer is promoted so each move is a compositor-only transform rather than a re-raster of the map. */}
             <div
-                className="flex h-full w-full origin-center items-center justify-center transition-transform duration-150 ease-out [&>svg]:max-h-full [&>svg]:w-auto"
+                className={cn(
+                    "flex h-full w-full origin-center items-center justify-center [&>svg]:max-h-full [&>svg]:w-auto",
+                    dragging ? "will-change-transform" : "transition-transform duration-150 ease-out",
+                )}
                 style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
             >
                 {children}

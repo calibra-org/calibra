@@ -2,7 +2,7 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatMoney, formatNumber } from "#/lib/format";
@@ -25,7 +25,7 @@ interface KpiTileProps {
  * zero) so the dashboard never feels twitchy on first paint. Reduced motion bypasses the
  * spring entirely.
  */
-export function KpiTile({ label, value, formatAs, locale, isPending, isError, sublabel }: KpiTileProps) {
+export const KpiTile = memo(function KpiTile({ label, value, formatAs, locale, isPending, isError, sublabel }: KpiTileProps) {
     const reduce = useReducedMotion();
     const motionValue = useMotionValue(value);
     const spring = useSpring(motionValue, reduce ? { duration: 0 } : COUNT_UP_SPRING);
@@ -52,4 +52,4 @@ export function KpiTile({ label, value, formatAs, locale, isPending, isError, su
             {sublabel ? <span className="text-muted-foreground text-xs">{sublabel}</span> : null}
         </div>
     );
-}
+});

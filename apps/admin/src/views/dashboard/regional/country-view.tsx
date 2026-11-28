@@ -3,7 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -17,6 +17,7 @@ import { MapSvg } from "./map-svg";
 import { MapTooltip } from "./map-tooltip";
 import { MapZoomWrapper } from "./map-zoom-wrapper";
 import { itemVariants, listVariants, SVG_CROSSFADE_DURATION, svgVariants } from "./motion-variants";
+import { type PointerStore, usePointerPosition, usePointerStore } from "./pointer-store";
 
 interface CountryViewProps {
     data: AdminRegionalCountry | undefined;
@@ -35,7 +36,7 @@ interface CountryViewProps {
 export function CountryView({ data, isPending, isError, metric, onSelect, locale }: CountryViewProps) {
     const t = useTranslations("Dashboard.regional");
     const [hoveredCode, setHoveredCode] = useState<string | null>(null);
-    const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+    const pointerStore = usePointerStore();
 
     const valuesByCode = useMemo(() => {
         const map = new Map<string, { orders: number; revenue: number; customers: number; name: { fa: string; en: string } }>();
@@ -57,13 +58,26 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
         return buildHeatmapScale(values, metric);
     }, [data, metric]);
 
-    const fillForCode = (code: string) => {
-        const row = valuesByCode.get(code);
-        if (!row) return scale.fillFor(0);
-        return scale.fillFor(
-            metricValue({ ordersCount: row.orders, revenueMinor: row.revenue, customersCount: row.customers }, metric),
-        );
-    };
+    /**
+     * Stable per data/metric: it is the only dependency of `MapSvg`'s label-contrast pass
+     * (`getBBox` + `isPointInFill` per label), so a fresh closure per render re-ran that pass on
+     * every hover change.
+     */
+    const fillForCode = useCallback(
+        (code: string) => {
+            const row = valuesByCode.get(code);
+            if (!row) return scale.fillFor(0);
+            return scale.fillFor(
+                metricValue({ ordersCount: row.orders, revenueMinor: row.revenue, customersCount: row.customers }, metric),
+            );
+        },
+        [valuesByCode, scale, metric],
+    );
+
+    const onPointerMove = useCallback(
+        (event: React.PointerEvent<SVGSVGElement>) => pointerStore.set(event.clientX, event.clientY),
+        [pointerStore],
+    );
 
     const hovered = hoveredCode ? valuesByCode.get(hoveredCode) : null;
 
@@ -114,7 +128,7 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                                 fillForCode={fillForCode}
                                 hoveredCode={hoveredCode}
                                 onHoverChange={setHoveredCode}
-                                onPointerMove={(event) => setPointer({ x: event.clientX, y: event.clientY })}
+                                onPointerMove={onPointerMove}
                                 onSelect={onSelect}
                                 locale={locale}
                             />
@@ -128,28 +142,48 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                 </div>
             </div>
 
-            {hovered && pointer ? (
-                <MapTooltip position={pointer}>
-                    <div className="flex flex-col gap-0.5">
-                        <span className="font-medium">{hovered.name[locale]}</span>
-                        <span className="text-muted-foreground">
-                            {t("totalOrders")}: {formatNumber(hovered.orders, locale)}
-                        </span>
-                        <span className="text-muted-foreground">
-                            {t("totalRevenue")}: {formatMoney(hovered.revenue, locale)}
-                        </span>
-                        <span className="text-muted-foreground">
-                            {t("totalCustomers")}: {formatNumber(hovered.customers, locale)}
-                        </span>
-                        <span className="text-muted-foreground italic">{t("tooltipHint")}</span>
-                    </div>
-                </MapTooltip>
-            ) : null}
+            {hovered ? <ProvinceTooltip store={pointerStore} province={hovered} locale={locale} /> : null}
         </div>
     );
 }
 
-function TopProvinceList({
+/**
+ * The only part of the country view that follows the pointer, so it alone subscribes to the
+ * frame-coalesced pointer store — the map, tiles, and list never re-render on mouse movement.
+ */
+function ProvinceTooltip({
+    store,
+    province,
+    locale,
+}: {
+    store: PointerStore;
+    province: { orders: number; revenue: number; customers: number; name: { fa: string; en: string } };
+    locale: Locale;
+}) {
+    const t = useTranslations("Dashboard.regional");
+    const pointer = usePointerPosition(store);
+    if (pointer === null) return null;
+    return (
+        <MapTooltip position={pointer}>
+            <div className="flex flex-col gap-0.5">
+                <span className="font-medium">{province.name[locale]}</span>
+                <span className="text-muted-foreground">
+                    {t("totalOrders")}: {formatNumber(province.orders, locale)}
+                </span>
+                <span className="text-muted-foreground">
+                    {t("totalRevenue")}: {formatMoney(province.revenue, locale)}
+                </span>
+                <span className="text-muted-foreground">
+                    {t("totalCustomers")}: {formatNumber(province.customers, locale)}
+                </span>
+                <span className="text-muted-foreground italic">{t("tooltipHint")}</span>
+            </div>
+        </MapTooltip>
+    );
+}
+
+/** Memoised: hover changes re-render the country view but never change this list's inputs. */
+const TopProvinceList = memo(function TopProvinceList({
     data,
     metric,
     locale,
@@ -160,8 +194,11 @@ function TopProvinceList({
     locale: Locale;
     onSelect: (code: string) => void;
 }) {
+    const rows = useMemo(
+        () => (data ? [...data.rows].sort((a, b) => metricValue(b, metric) - metricValue(a, metric)) : []),
+        [data, metric],
+    );
     if (!data) return null;
-    const rows = [...data.rows].sort((a, b) => metricValue(b, metric) - metricValue(a, metric));
     const max = Math.max(...rows.map((r) => metricValue(r, metric)), 1);
 
     return (
@@ -193,4 +230,4 @@ function TopProvinceList({
             </ScrollArea>
         </div>
     );
-}
+});

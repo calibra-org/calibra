@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { startTransition, useCallback, useId, useOptimistic } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { DateFilterChip } from "#/components/ui/date-picker";
@@ -55,6 +55,28 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
     const t = useTranslations("Analytics");
     const queryClient = useQueryClient();
     const { compare, intervalMode, dateFilterValue, calendar, setDateFilter, setCompare, setInterval } = useAnalyticsParams();
+    /**
+     * The URL-state setters run in a transition so the report re-renders interruptibly; the
+     * optimistic copies keep the segmented controls' own selection instant meanwhile.
+     */
+    const [shownCompare, setShownCompare] = useOptimistic(compare);
+    const [shownInterval, setShownInterval] = useOptimistic(intervalMode);
+    const onCompareChange = useCallback(
+        (mode: CompareMode) =>
+            startTransition(() => {
+                setShownCompare(mode);
+                setCompare(mode);
+            }),
+        [setShownCompare, setCompare],
+    );
+    const onIntervalChange = useCallback(
+        (mode: IntervalMode) =>
+            startTransition(() => {
+                setShownInterval(mode);
+                setInterval(mode);
+            }),
+        [setShownInterval, setInterval],
+    );
 
     if (!showWindow) return null;
 
@@ -82,12 +104,17 @@ export function AnalyticsToolbar({ showWindow = true }: { showWindow?: boolean }
                 allowedGranularities={["day", "month", "quarter", "half_year", "year"]}
             />
             <div className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-3">
-                <LabelledSegments label={t("compare.label")} value={compare} options={compareOptions} onChange={setCompare} />
+                <LabelledSegments
+                    label={t("compare.label")}
+                    value={shownCompare}
+                    options={compareOptions}
+                    onChange={onCompareChange}
+                />
                 <LabelledSegments
                     label={t("interval.label")}
-                    value={intervalMode}
+                    value={shownInterval}
                     options={intervalOptions}
-                    onChange={setInterval}
+                    onChange={onIntervalChange}
                 />
                 <IconButton
                     variant="ghost"

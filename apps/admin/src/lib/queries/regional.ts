@@ -110,13 +110,16 @@ export interface RegionalFilters {
     from?: string;
     /** ISO datetime (Gregorian UTC). Omit for the trailing-30-days server default. */
     to?: string;
-    metric?: "orders" | "revenue" | "customers";
 }
 
 /**
  * Country-mode regional insights. Returns 31 rows + totals + range. Re-fetched whenever
- * `filters.from` / `filters.to` / `filters.metric` change, and invalidated alongside every
- * other widget by the dashboard's Refresh button (`["dashboard", "regional", …]`).
+ * `filters.from` / `filters.to` change, and invalidated alongside every other widget by the
+ * dashboard's Refresh button (`["dashboard", "regional", …]`).
+ *
+ * The heatmap metric is deliberately NOT a filter: every row already carries all three counts and
+ * the map recolours client-side, so a metric flip must not refetch (or blank the map behind a
+ * skeleton). A date change keeps the previous window on screen until the new one lands.
  */
 export function useRegionalProvinces(filters: RegionalFilters = {}) {
     const locale = useLocale() as Locale;
@@ -125,10 +128,11 @@ export function useRegionalProvinces(filters: RegionalFilters = {}) {
         queryFn: () =>
             apiGet<SdkCountryEnvelope>("insights/regional/provinces", {
                 locale,
-                query: { from: filters.from, to: filters.to, metric: filters.metric },
+                query: { from: filters.from, to: filters.to },
             }),
         select: adaptCountry,
         staleTime: 60_000,
+        placeholderData: (previous) => previous,
     });
 }
 
@@ -139,7 +143,9 @@ export interface RegionalProvinceFilters extends RegionalFilters {
 
 /**
  * Province-mode regional insights for a single `IR-NN` province. Lazy — only enabled when the
- * caller passes a non-null `code`, so the country view doesn't pay for a detail fetch.
+ * caller passes a non-null `code`, so the country view doesn't pay for a detail fetch. A date or
+ * top-N change keeps the same province's previous detail on screen while refetching; a different
+ * province never borrows another one's data.
  */
 export function useRegionalProvinceDetail(code: string | null, filters: RegionalProvinceFilters = {}) {
     const locale = useLocale() as Locale;
@@ -157,5 +163,6 @@ export function useRegionalProvinceDetail(code: string | null, filters: Regional
         select: adaptProvince,
         staleTime: 60_000,
         enabled: code !== null && code.length > 0,
+        placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[3] === code ? previous : undefined),
     });
 }
