@@ -30,7 +30,9 @@ properties:
         properties:
             products: { type: integer }
             orders_total: { type: integer }
+            orders_this_month: { type: integer, description: Orders since the start of the current Tehran calendar month. }
             customers_total: { type: integer }
+            staff: { type: integer, description: Non-deleted shop-admin accounts. }
             storage_bytes: { type: integer, format: int64 }
-        required: [products, orders_total, customers_total, storage_bytes]
+        required: [products, orders_total, orders_this_month, customers_total, staff, storage_bytes]
 required: [id, slug, name, status, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]

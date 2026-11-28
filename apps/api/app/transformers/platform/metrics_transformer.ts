@@ -8,6 +8,10 @@ export function toOverview(o: FleetOverview) {
         orders_30d: o.orders30d,
         customers_total: o.customersTotal,
         storage_bytes: o.storageBytes,
+        revenue_series: o.revenueSeries.map((s) => ({
+            currency_code: s.currencyCode,
+            points: s.points.map((p) => ({ day: p.day, amount: p.amount })),
+        })),
     };
 }
 

@@ -1,7 +1,7 @@
 import type Plan from "#models/plan";
 import type Tenant from "#models/tenant";
 import type TenantDomain from "#models/tenant_domain";
-import type { HeadlineKpis } from "#services/platform/fleet_metrics_service";
+import type { HeadlineKpis, TenantUsage } from "#services/platform/fleet_metrics_service";
 
 /**
  * Wire shapes for the control-plane tenant endpoints. Plain functions (no Adonis transformer
@@ -11,12 +11,7 @@ import type { HeadlineKpis } from "#services/platform/fleet_metrics_service";
  */
 
 /** The current-usage counters shown against a plan's limits on the tenant detail screen. */
-export interface TenantUsageCounters {
-    products: number;
-    ordersTotal: number;
-    customersTotal: number;
-    storageBytes: number;
-}
+export type TenantUsageCounters = TenantUsage;
 
 function planSummary(plan: Plan) {
     return { id: Number(plan.id), key: plan.key, name: plan.name };
@@ -79,7 +74,9 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
         usage: {
             products: usage.products,
             orders_total: usage.ordersTotal,
+            orders_this_month: usage.ordersThisMonth,
             customers_total: usage.customersTotal,
+            staff: usage.staff,
             storage_bytes: usage.storageBytes,
         },
     };
