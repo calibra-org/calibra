@@ -21,6 +21,7 @@ import {
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { MoneyInput } from "#/components/ui/money-input";
 import { Progress } from "#/components/ui/progress";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
@@ -803,7 +804,8 @@ function GeneralSection({
                         aria-describedby={errors.code !== undefined ? "code-error" : undefined}
                         value={form.code}
                         onChange={(e) => update("code", e.target.value.toUpperCase())}
-                        className="font-mono"
+                        dir="ltr"
+                        className="text-start font-mono"
                     />
                     <IconButton type="button" variant="outline" onClick={generateCode} aria-label={t("fields.generate")}>
                         <RefreshCw className="size-4" aria-hidden="true" />
@@ -903,6 +905,8 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                             max="100"
                             value={form.amountPercent}
                             onChange={(e) => update("amountPercent", e.target.value)}
+                            dir="ltr"
+                            className="text-start"
                         />
                         <FieldError id="amount-percent-error" message={errors.amountPercent} />
                     </div>
@@ -910,15 +914,13 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                 {(form.discountType === "fixed_cart" || form.discountType === "fixed_product") && (
                     <div className="flex flex-col gap-1.5">
                         <Label htmlFor="amount-minor">{t("fields.amountMinor")}</Label>
-                        <Input
+                        <MoneyInput
                             id="amount-minor"
                             aria-invalid={errors.amountMinor !== undefined || undefined}
                             aria-describedby={errors.amountMinor !== undefined ? "amount-minor-error" : undefined}
-                            type="number"
-                            step="1"
-                            min="0"
-                            value={form.amountMinor}
-                            onChange={(e) => update("amountMinor", e.target.value)}
+                            valueMinor={minorOrNull(form.amountMinor)}
+                            onChangeMinor={(next) => update("amountMinor", next === null ? "" : String(next))}
+                            nullable
                         />
                         <FieldError id="amount-minor-error" message={errors.amountMinor} />
                     </div>
@@ -926,13 +928,16 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                 {form.discountType === "free_shipping" && (
                     <p className="text-muted-foreground text-sm md:col-span-2">{t("fields.freeShippingOnly")}</p>
                 )}
-                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
-                    <div className="flex flex-col">
-                        <span className="font-medium text-sm">{t("fields.freeShipping")}</span>
-                        <span className="text-muted-foreground text-xs">{t("fields.freeShippingHint")}</span>
+                {/** The free-shipping type already grants it; the extra toggle only makes sense on the other types. */}
+                {form.discountType !== "free_shipping" && (
+                    <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
+                        <div className="flex flex-col">
+                            <span className="font-medium text-sm">{t("fields.freeShipping")}</span>
+                            <span className="text-muted-foreground text-xs">{t("fields.freeShippingHint")}</span>
+                        </div>
+                        <Switch checked={form.freeShipping} onCheckedChange={(checked) => update("freeShipping", checked)} />
                     </div>
-                    <Switch checked={form.freeShipping} onCheckedChange={(checked) => update("freeShipping", checked)} />
-                </div>
+                )}
             </div>
         </div>
     );
@@ -993,32 +998,37 @@ function TimeSection({ form, update, t, errors }: SectionShellProps) {
     );
 }
 
+/** Form money fields hold BASE-minor amounts as strings; `""` is "no value". */
+function minorOrNull(value: string): number | null {
+    if (value.trim() === "") return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+}
+
 function CartSection({ form, update, t, errors }: SectionShellProps) {
     return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="min-amount">{t("fields.minimumAmount")}</Label>
-                <Input
+                <MoneyInput
                     id="min-amount"
                     aria-invalid={errors.minimumAmount !== undefined || undefined}
                     aria-describedby={errors.minimumAmount !== undefined ? "min-amount-error" : undefined}
-                    type="number"
-                    min="0"
-                    value={form.minimumAmount}
-                    onChange={(e) => update("minimumAmount", e.target.value)}
+                    valueMinor={minorOrNull(form.minimumAmount)}
+                    onChangeMinor={(next) => update("minimumAmount", next === null ? "" : String(next))}
+                    nullable
                 />
                 <FieldError id="min-amount-error" message={errors.minimumAmount} />
             </div>
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="max-amount">{t("fields.maximumAmount")}</Label>
-                <Input
+                <MoneyInput
                     id="max-amount"
                     aria-invalid={errors.maximumAmount !== undefined || undefined}
                     aria-describedby={errors.maximumAmount !== undefined ? "max-amount-error" : undefined}
-                    type="number"
-                    min="0"
-                    value={form.maximumAmount}
-                    onChange={(e) => update("maximumAmount", e.target.value)}
+                    valueMinor={minorOrNull(form.maximumAmount)}
+                    onChangeMinor={(next) => update("maximumAmount", next === null ? "" : String(next))}
+                    nullable
                 />
                 <FieldError id="max-amount-error" message={errors.maximumAmount} />
             </div>

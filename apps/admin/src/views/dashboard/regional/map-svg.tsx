@@ -7,9 +7,9 @@ import { memo, useEffect, useRef } from "react";
 import { IRAN_COUNTRY_PROVINCES, IRAN_COUNTRY_VIEWBOX, type IranProvincePath } from "#/vendor/iran-map";
 
 import { contrastTextColor } from "./contrast";
-import { ZERO_COLOR } from "./heatmap-scale";
+import { useMapPalette } from "./map-theme";
 import { ProvinceLabels } from "./province-labels";
-import { SEA_FILL, SeaDecorations } from "./sea-decorations";
+import { SeaDecorations } from "./sea-decorations";
 
 interface MapSvgProps {
     fillForCode: (code: string) => string;
@@ -46,6 +46,7 @@ export const MapSvg = memo(function MapSvg({
 }: MapSvgProps) {
     const reduce = useReducedMotion();
     const svgRef = useRef<SVGSVGElement | null>(null);
+    const palette = useMapPalette();
 
     useEffect(() => {
         /**
@@ -74,23 +75,26 @@ export const MapSvg = memo(function MapSvg({
             const box = province.getBBox();
             const cx = box.x + box.width / 2;
             const cy = box.y + box.height / 2;
-            /** Long English names shrink to fit the polygon's width (about 0.55em per glyph). */
-            const glyphs = Math.max(1, text.textContent?.length ?? 1);
-            const fontSize = Math.max(
-                7,
-                Math.min(12, Math.min(box.width, box.height) * 0.35, (box.width * 0.9) / (glyphs * 0.55)),
-            );
+            const fontSize = textLabelFontSize(box, text.textContent?.length ?? 1, locale === "fa");
+            if (fontSize === null) {
+                text.setAttribute("display", "none");
+                continue;
+            }
+            text.removeAttribute("display");
             text.removeAttribute("transform");
             text.setAttribute("x", String(cx));
             text.setAttribute("y", String(cy));
             text.setAttribute("text-anchor", "middle");
             text.setAttribute("dominant-baseline", "middle");
             text.setAttribute("font-size", String(fontSize));
+            text.setAttribute("letter-spacing", "0");
+            text.setAttribute("text-rendering", "geometricPrecision");
         }
 
         const labels = svg.querySelectorAll<SVGGraphicsElement>("[data-region-label]");
 
         for (const label of labels) {
+            if (label.getAttribute("display") === "none") continue;
             const box = label.getBBox();
             const point = svg.createSVGPoint();
             point.x = box.x + box.width / 2;
@@ -100,7 +104,7 @@ export const MapSvg = memo(function MapSvg({
 
             for (const sea of seaPaths) {
                 if (sea.isPointInFill(point)) {
-                    bg = SEA_FILL;
+                    bg = palette.sea;
                     break;
                 }
             }
@@ -118,7 +122,7 @@ export const MapSvg = memo(function MapSvg({
                 label.setAttribute("fill", contrastTextColor(bg));
             }
         }
-    }, [fillForCode]);
+    }, [fillForCode, palette.sea, locale]);
 
     return (
         <svg
@@ -138,7 +142,7 @@ export const MapSvg = memo(function MapSvg({
                     <ProvincePath
                         key={province.code}
                         province={province}
-                        fill={dimmed ? ZERO_COLOR : fillForCode(province.code)}
+                        fill={dimmed ? palette.zero : fillForCode(province.code)}
                         isHovered={hoveredCode === province.code}
                         dimmed={dimmed}
                         reduce={reduce === true}
@@ -151,6 +155,24 @@ export const MapSvg = memo(function MapSvg({
         </svg>
     );
 });
+
+/**
+ * `<text>` labels in viewBox units (1080 wide). The map renders around 400px wide on desktop, so
+ * a unit is about 0.37px: English names need 20+ units (about 7.5px) to stay legible. A name that
+ * cannot fit its polygon at that size is hidden (`null`) and left to the hover tooltip. The Persian
+ * Qom label keeps its original 7–12 range, matching the upstream glyph labels around it.
+ */
+const EN_LABEL_MIN = 20;
+const EN_LABEL_MAX = 26;
+
+function textLabelFontSize(box: DOMRect, glyphCount: number, persian: boolean): number | null {
+    const glyphs = Math.max(1, glyphCount);
+    /** About 0.6em per Latin glyph; long names shrink to the polygon's width. */
+    const fitWidth = (box.width * 0.9) / (glyphs * (persian ? 0.55 : 0.6));
+    if (persian) return Math.max(7, Math.min(12, Math.min(box.width, box.height) * 0.35, fitWidth));
+    const size = Math.min(EN_LABEL_MAX, box.height * 0.5, fitWidth);
+    return size < EN_LABEL_MIN ? null : size;
+}
 
 const REDUCED_TRANSITION = { duration: 0 };
 const PATH_TRANSITION = {

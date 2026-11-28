@@ -9,6 +9,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useSalesStats, useTopCategoriesLeaderboard, useTopProductsLeaderboard } from "#/lib/queries/analytics";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportErrorState } from "../components/report-error";
 import { ReportSeriesChart } from "../components/report-series-chart";
@@ -82,6 +83,8 @@ export function OverviewView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
+            <AnalyticsToolbarBar />
+
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={5} />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -112,19 +115,27 @@ export function OverviewView() {
                     title={t("leaderboards.topProducts")}
                     isLoading={topProducts.isPending}
                     {...reportQueryError(topProducts)}
-                    rows={(topProducts.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
+                    rows={byUnits(topProducts.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
                     valueLabel={t("leaderboards.units")}
                 />
                 <Leaderboard
                     title={t("leaderboards.topCategories")}
                     isLoading={topCategories.isPending}
                     {...reportQueryError(topCategories)}
-                    rows={(topCategories.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
+                    rows={byUnits(topCategories.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
                     valueLabel={t("leaderboards.units")}
                 />
             </div>
         </div>
     );
+}
+
+/**
+ * The API ranks leaderboards by revenue, but the card shows unit counts only — re-rank by the
+ * displayed metric so the list reads as sorted.
+ */
+function byUnits<T extends { units: number }>(rows: readonly T[]): T[] {
+    return rows.toSorted((a, b) => b.units - a.units);
 }
 
 /** Placeholder rows while a leaderboard loads — matches the default `limit` of 5. */

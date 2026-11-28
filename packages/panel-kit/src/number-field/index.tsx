@@ -22,6 +22,8 @@ export interface NumberFieldProps {
     inputClassName?: string;
     disabled?: boolean;
     "aria-invalid"?: boolean;
+    /** Id of the field's error or hint text, forwarded to the `<input>`. */
+    "aria-describedby"?: string;
     /**
      * `Intl.NumberFormatOptions` forwarded to Base UI so the input re-formats live as the
      * operator types (thousand separators, decimal cap). Without it Base UI only re-formats on
@@ -67,6 +69,7 @@ export function NumberField({
     inputClassName,
     disabled,
     "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
     format,
     locale,
     incrementLabel,
@@ -103,6 +106,7 @@ export function NumberField({
             >
                 <BaseNumberField.Input
                     placeholder={placeholder}
+                    aria-describedby={ariaDescribedBy}
                     dir="ltr"
                     className={cn(
                         "min-w-0 flex-1 bg-transparent px-3 text-foreground tabular-nums outline-none placeholder:text-muted-foreground/70",

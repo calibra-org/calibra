@@ -41,7 +41,7 @@ export const KpiTile = memo(function KpiTile({ label, value, formatAs, locale, i
 
     return (
         <div className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-card-foreground">
-            <span className="text-muted-foreground text-xs">{label}</span>
+            <span className="font-medium text-[0.7rem] text-muted-foreground uppercase tracking-wide">{label}</span>
             {isPending ? (
                 <Skeleton className="h-6 w-24" />
             ) : isError ? (

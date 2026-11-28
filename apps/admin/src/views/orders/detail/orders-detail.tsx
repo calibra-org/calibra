@@ -17,6 +17,7 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
+import { FileText, Keyboard, Mail, Printer, RotateCcw, Trash2, Truck } from "#/icons";
 import { formatDateTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDeleteOrder, useMarkShipped, useOrder, useResendConfirmation } from "#/lib/queries/orders";
@@ -219,23 +220,38 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
                             />
                             <DropdownMenuContent align="end">
                                 {order.status === "processing" && (
-                                    <DropdownMenuItem onClick={onMarkShipped}>{tActions("markShipped")}</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={onMarkShipped}>
+                                        <Truck className="size-3.5" aria-hidden="true" />
+                                        {tActions("markShipped")}
+                                    </DropdownMenuItem>
                                 )}
-                                <DropdownMenuItem onClick={onResend}>{tActions("resend")}</DropdownMenuItem>
+                                <DropdownMenuItem onClick={onResend}>
+                                    <Mail className="size-3.5" aria-hidden="true" />
+                                    {tActions("resend")}
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => window.open(`/orders/${order.id}/invoice?print=1`, "_blank")}>
+                                    <Printer className="size-3.5" aria-hidden="true" />
                                     {tActions("printInvoice")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     onClick={() => window.open(`/orders/${order.id}/packing-slip?print=1`, "_blank")}
                                 >
+                                    <FileText className="size-3.5" aria-hidden="true" />
                                     {tActions("printPacking")}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => setHelpOpen(true)}>{tGrid("shortcuts")}</DropdownMenuItem>
-                                <DropdownMenuItem onClick={onResetLayout}>{tGrid("resetOrder")}</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setHelpOpen(true)}>
+                                    <Keyboard className="size-3.5" aria-hidden="true" />
+                                    {tGrid("shortcuts")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={onResetLayout}>
+                                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                                    {tGrid("resetOrder")}
+                                </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={onDelete} className="text-danger hover:bg-danger/10 hover:text-danger">
-                                    {tActions("delete")}
+                                    <Trash2 className="size-3.5" aria-hidden="true" />
+                                    {tList("actions.trash")}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

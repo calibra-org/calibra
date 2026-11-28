@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type RevenueReportRow, useRevenueTable, useSalesStats } from "#/lib/queries/analytics";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { downloadReportCsv } from "../components/export-csv";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
@@ -85,7 +86,7 @@ export function RevenueView() {
     ];
 
     const columns: TableColumn<RevenueReportRow>[] = [
-        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale) },
+        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale), className: "whitespace-nowrap" },
         { id: "orders", header: t("metrics.orders"), cell: (r) => formatNumber(r.orders, locale), className: "text-end" },
         { id: "gross", header: t("metrics.grossSales"), cell: (r) => money(r.gross_sales), className: "text-end" },
         { id: "returns", header: t("metrics.returns"), cell: (r) => money(r.returns), className: "text-end" },
@@ -102,6 +103,8 @@ export function RevenueView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.revenue")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={7} />
 

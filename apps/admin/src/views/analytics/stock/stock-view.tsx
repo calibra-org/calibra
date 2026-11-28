@@ -13,7 +13,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
 
 import { downloadReportCsv } from "../components/export-csv";
-import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
+import { ReportTableCard, SkuCell, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 
 const STATUS_TONE: Record<string, StatusTone> = { instock: "success", outofstock: "danger", onbackorder: "warning" };
@@ -39,7 +39,7 @@ export function StockView() {
                 </Link>
             ),
         },
-        { id: "sku", header: t("table.sku"), cell: (r) => r.sku ?? "—", className: "text-muted-foreground" },
+        { id: "sku", header: t("table.sku"), cell: (r) => <SkuCell sku={r.sku} /> },
         {
             id: "status",
             header: t("table.status"),

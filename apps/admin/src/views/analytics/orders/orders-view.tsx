@@ -8,6 +8,7 @@ import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { downloadReportCsv } from "../components/export-csv";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
@@ -142,6 +143,8 @@ export function OrdersView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
+            <AnalyticsToolbarBar />
+
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={4} />
 
             <ReportSeriesChart
@@ -178,8 +181,9 @@ export function OrdersView() {
 function ProductsCell({ products, locale }: { products: string[]; locale: Locale }) {
     if (products.length === 0) return "—";
     return (
-        <span title={products.join("، ")} className="flex max-w-56 items-center gap-1.5">
-            <bdi className="min-w-0 truncate">{products[0]}</bdi>
+        <span title={products.join("، ")} className="flex w-56 max-w-64 items-start gap-1.5">
+            {/** Wraps to two lines instead of `truncate`: an RTL ellipsis clips the visual left edge, which is mid-word inside a Latin run. */}
+            <bdi className="line-clamp-2 min-w-0 break-words">{products[0]}</bdi>
             {products.length > 1 && (
                 <span className="shrink-0 text-muted-foreground text-xs">+{formatNumber(products.length - 1, locale)}</span>
             )}

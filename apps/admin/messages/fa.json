@@ -2748,11 +2748,11 @@
                 "zarinpal": "زرین‌پال",
                 "idpay": "آی‌دی‌پی",
                 "nextpay": "نکست‌پی",
-                "payir": "پی پینگ",
+                "payir": "پی‌دات‌آی‌آر",
                 "zibal": "زیبال"
             },
             "source": {
-                "checkout": "پرداخت آنلاین",
+                "checkout": "فروشگاه آنلاین",
                 "admin": "ثبت دستی",
                 "api": "API",
                 "import": "وارد شده"
@@ -2952,8 +2952,8 @@
                     "admin": "پنل مدیریت",
                     "api": "API",
                     "import": "وارد کردن CSV",
-                    "checkout-block": "صفحه پرداخت",
-                    "checkout": "صفحه پرداخت"
+                    "checkout-block": "فروشگاه آنلاین",
+                    "checkout": "فروشگاه آنلاین"
                 }
             },
             "customerHistory": {
@@ -3172,7 +3172,8 @@
             "discount": "تخفیف",
             "grandTotal": "مبلغ نهایی",
             "thankYou": "از خرید شما متشکریم.",
-            "print": "چاپ"
+            "print": "چاپ",
+            "backToOrder": "بازگشت به سفارش"
         }
     },
     "OrderStatus": {
@@ -3266,7 +3267,7 @@
             "viewOptions": "نمایش",
             "columns": "ستون‌ها",
             "density": "تراکم",
-            "densityComfortable": "گسترده",
+            "densityComfortable": "راحت",
             "densityCozy": "متوسط",
             "densityCompact": "فشرده"
         },
@@ -3397,7 +3398,7 @@
                 "descriptionFa": "توضیحات (فارسی)",
                 "descriptionEn": "توضیحات (انگلیسی)",
                 "amountPercent": "مقدار تخفیف (٪)",
-                "amountMinor": "مبلغ تخفیف (تومان)",
+                "amountMinor": "مبلغ تخفیف",
                 "freeShippingOnly": "این کد فقط حمل و نقل را رایگان می‌کند. برای آن مقداری وارد نکنید.",
                 "startsAt": "تاریخ شروع",
                 "expiresAt": "تاریخ انقضا",
@@ -3653,7 +3654,7 @@
         },
         "detail": {
             "title": "{name}",
-            "subtitle": "عضو از {since}",
+            "subtitle": "عضویت: {since}",
             "profile": "پروفایل",
             "addresses": "آدرس‌ها",
             "ordersTab": "سفارش‌ها",
@@ -4359,7 +4360,7 @@
             "grossSales": "فروش ناخالص",
             "orders": "سفارش‌ها",
             "productsSold": "محصولات فروخته‌شده",
-            "variationsSold": "متغیرهای فروخته‌شده",
+            "variationsSold": "تنوع‌های فروخته‌شده",
             "itemsSold": "موارد فروخته‌شده",
             "returns": "برگشتی",
             "coupons": "کدهای تخفیف",
@@ -4394,9 +4395,9 @@
             "productTitle": "عنوان محصول",
             "sku": "شناسه محصول",
             "categories": "دسته‌بندی‌ها",
-            "variations": "متغیرها",
+            "variations": "تنوع‌ها",
             "stock": "انبار",
-            "productVariation": "محصول / متغیر"
+            "productVariation": "محصول / تنوع"
         },
         "compare": {
             "label": "مقایسه",
@@ -4462,7 +4463,7 @@
         "leaderboards": {
             "topProducts": "محصولات برتر",
             "topCategories": "دسته‌بندی‌های برتر",
-            "units": "عدد فروش"
+            "units": "فروش"
         },
         "dateRange": "بازه تاریخی",
         "refresh": "به‌روزرسانی",

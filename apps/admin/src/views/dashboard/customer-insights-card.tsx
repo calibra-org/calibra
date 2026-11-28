@@ -27,7 +27,7 @@ export function CustomerInsightsCard() {
 
     return (
         <Card>
-            <CardHeader className="flex items-center justify-between pb-2">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
                 <div className="flex items-center gap-2">
                     <span className="grid size-8 place-items-center rounded-md bg-primary/10 text-primary">
                         <Users className="size-4" aria-hidden="true" />
@@ -67,34 +67,40 @@ function InsightsBody({
     t: (key: string, values?: Record<string, string | number>) => string;
 }) {
     const comparison = t("delta30d");
+    /**
+     * When every customer joined inside the window there was nothing to compare against: the API
+     * then reports +100% / +total, which reads as growth. Hide the pills instead.
+     */
+    const noBaseline = data.totalDelta30d === data.total;
+    const delta = (value: number, unit: "absolute" | "percent") => (noBaseline ? undefined : { value, unit, comparison });
     return (
         <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                     label={t("total")}
                     value={formatNumber(data.total, locale)}
-                    delta={{ value: data.totalDelta30d, unit: "absolute", comparison }}
+                    delta={delta(data.totalDelta30d, "absolute")}
                     icon={Users}
                     tone="info"
                 />
                 <StatCard
                     label={t("avgOrderCount")}
                     value={formatNumber(Math.round(data.avgOrderCount * 100) / 100, locale)}
-                    delta={{ value: data.avgOrderCountDelta30d, unit: "absolute", comparison }}
+                    delta={delta(data.avgOrderCountDelta30d, "absolute")}
                     icon={ShoppingBag}
                     tone="default"
                 />
                 <StatCard
                     label={t("avgLifetimeSpend")}
                     value={formatMoney(data.avgLifetimeSpend, locale)}
-                    delta={{ value: data.avgLifetimeSpendDelta30dPct, unit: "percent", comparison }}
+                    delta={delta(data.avgLifetimeSpendDelta30dPct, "percent")}
                     icon={Wallet}
                     tone="success"
                 />
                 <StatCard
                     label={t("avgOrderValue")}
                     value={formatMoney(data.avgOrderValue, locale)}
-                    delta={{ value: data.avgOrderValueDelta30dPct, unit: "percent", comparison }}
+                    delta={delta(data.avgOrderValueDelta30dPct, "percent")}
                     icon={CircleDollarSign}
                     tone="success"
                 />

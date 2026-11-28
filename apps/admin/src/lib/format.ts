@@ -92,8 +92,12 @@ export function formatMoney(minor: number, locale: Locale, options: FormatMoneyO
         withSymbol: options.withSymbol ?? true,
     });
     if (minor >= 0 || /^[^1-9۱-۹]*$/.test(formatted)) return formatted;
-    /** LRM + minus keeps the sign on the number's leading edge inside RTL text (CLDR `fa` style). */
-    return locale === "fa" ? `\u200e−${formatted}` : `−${formatted}`;
+    /**
+     * RLM + minus resolves the sign to RTL, so it lands on the number's reading-start (right) edge,
+     * glued to the digits with the unit on the far side (`تومان ۱٬۱۸۷−`). With LRM the sign sat
+     * between the unit and the digits and read as a dash separator.
+     */
+    return locale === "fa" ? `\u200f−${formatted}` : `−${formatted}`;
 }
 
 /**

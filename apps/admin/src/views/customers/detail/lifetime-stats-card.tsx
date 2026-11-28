@@ -3,7 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 
 import { StatCard } from "#/components/StatCard";
-import { formatMoney, formatNumber } from "#/lib/format";
+import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import type { AdminCustomer } from "#/lib/types";
 
 interface LifetimeStatsCardProps {
@@ -22,7 +22,8 @@ export function LifetimeStatsCard({ customer, locale, t }: LifetimeStatsCardProp
                 <StatCard label={t("averageOrder")} value={formatMoney(customer.averageOrderValue, locale)} />
                 <StatCard
                     label={t("lastOrder")}
-                    value={customer.daysSinceLastOrder === null ? "—" : t("daysAgo", { count: customer.daysSinceLastOrder })}
+                    /** Same relative formatter as the list and the timeline (months past 30 days, not `191 days`). */
+                    value={customer.lastOrderAt === null ? "—" : formatRelativeTime(customer.lastOrderAt, locale)}
                 />
             </div>
         </div>

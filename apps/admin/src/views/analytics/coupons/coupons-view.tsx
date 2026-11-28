@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type CouponsReportRow, useCouponsReportTable, useCouponsStats } from "#/lib/queries/analytics";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { downloadReportCsv } from "../components/export-csv";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
@@ -65,6 +66,8 @@ export function CouponsView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.coupons")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={2} />
 

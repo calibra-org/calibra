@@ -24,6 +24,7 @@ import {
     useUpdateOrderLineItem,
 } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderLineItem } from "#/lib/types";
+import { UserText } from "#/views/orders/shared/address-parts";
 
 interface ItemsCardProps {
     order: AdminOrder;
@@ -216,7 +217,7 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
                     )}
                     <div className="flex min-w-0 flex-col">
                         <Link href={`/products/${line.productId}` as never} className="font-medium hover:underline">
-                            {line.name[locale]}
+                            <UserText value={line.name[locale]} />
                         </Link>
                         <span className="font-mono text-muted-foreground text-xs">{line.sku || "—"}</span>
                     </div>
@@ -282,7 +283,7 @@ function LineCard({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowP
                 )}
                 <div className="flex min-w-0 flex-col">
                     <Link href={`/products/${line.productId}` as never} className="font-medium text-sm hover:underline">
-                        {line.name[locale]}
+                        <UserText value={line.name[locale]} />
                     </Link>
                     <span className="font-mono text-muted-foreground text-xs">{line.sku || "—"}</span>
                 </div>

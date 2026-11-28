@@ -1,8 +1,10 @@
 "use client";
 
 import { baseMinorToMajor, parseMajorToBaseMinor } from "@calibra/shared/money";
+import { useLocale } from "next-intl";
 
 import { NumberField } from "#/components/ui/number-field";
+import { localizeMoneyConfig } from "#/lib/currency/config";
 import { useMoney } from "#/lib/currency/provider";
 
 export interface MoneyInputProps {
@@ -20,6 +22,7 @@ export interface MoneyInputProps {
     placeholder?: string;
     disabled?: boolean;
     "aria-invalid"?: boolean;
+    "aria-describedby"?: string;
     className?: string;
 }
 
@@ -40,9 +43,11 @@ export function MoneyInput({
     placeholder,
     disabled,
     "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
     className,
 }: MoneyInputProps) {
     const { config } = useMoney();
+    const locale = useLocale();
     const decimals = Math.max(0, config.decimals);
     const factor = 10 ** decimals;
     /**
@@ -51,7 +56,8 @@ export function MoneyInput({
      */
     const major = valueMinor === null || valueMinor === undefined ? null : baseMinorToMajor(valueMinor, config);
     const displayMajor = major === null ? null : Math.round(major * factor) / factor;
-    const resolvedSuffix = suffix ?? config.symbol;
+    /** Localized like formatted amounts, so `/en` reads `Toman`, not the store's Persian symbol. */
+    const resolvedSuffix = suffix ?? localizeMoneyConfig(config, locale).symbol;
     return (
         <NumberField
             id={id}
@@ -71,6 +77,7 @@ export function MoneyInput({
             placeholder={placeholder}
             disabled={disabled}
             aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
             className={className}
             hideSteppers
             /**

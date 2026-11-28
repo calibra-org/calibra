@@ -3,14 +3,13 @@
 import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     type ColumnDef,
     DataTable,
@@ -24,6 +23,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
+import { Keyboard, Plus } from "#/icons";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
@@ -39,6 +39,7 @@ import {
     useTableView,
 } from "#/lib/table-view";
 import type { AdminOrder } from "#/lib/types";
+import { useMediaQuery } from "#/lib/use-media-query";
 import { OrderExportPill } from "#/views/orders/list/order-export-pill";
 import { useTrackedOrderExport } from "#/views/orders/list/use-tracked-order-export";
 
@@ -55,6 +56,8 @@ import { type StatusTabKey, StatusTabs } from "./status-tabs";
 import { TrashOrderDialog } from "./trash-order-dialog";
 
 const TABLE_ID = "orders.list";
+/** Narrower than xl, where the default column set slides under the pinned actions column. Server renders as wide. */
+const NARROW_QUERY = "(max-width: 1279.98px)";
 
 /** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
 const ORDERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
@@ -125,9 +128,17 @@ export function OrdersList() {
 
     const tv = useTableView(TABLE_VIEW_OPTIONS);
 
+    /** Below xl the default set overflows and the pinned actions column covers the customer email; payment and date step aside. */
+    const narrow = useMediaQuery(NARROW_QUERY);
     const ui = useColumnState({
         id: TABLE_ID,
-        defaultColumnVisibility: { shipTo: false, items: false, coupon: false, source: false },
+        defaultColumnVisibility: {
+            shipTo: false,
+            items: false,
+            coupon: false,
+            source: false,
+            ...(narrow ? { payment: false, date: false } : {}),
+        },
         defaultPinning: ORDERS_DEFAULT_PINNING,
     });
 
@@ -401,9 +412,14 @@ export function OrdersList() {
                             onDismiss={trackedExport.dismiss}
                         />
                     )}
-                    <Button variant="ghost" size="sm" onClick={() => setHelpOpen(true)}>
-                        {t("keyboardShortcuts")}
-                    </Button>
+                    <IconButton
+                        variant="outline"
+                        className="max-md:hidden"
+                        aria-label={t("keyboardShortcuts")}
+                        onClick={() => setHelpOpen(true)}
+                    >
+                        <Keyboard className="size-4" aria-hidden="true" />
+                    </IconButton>
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (

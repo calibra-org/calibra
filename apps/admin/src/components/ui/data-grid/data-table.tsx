@@ -1343,7 +1343,17 @@ function DraggableHeader<TData extends RowData>({
                 )}
                 style={{ ...sticky?.style, ...widthStyle }}
             >
-                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                {header.isPlaceholder ? null : typeof header.column.columnDef.header === "string" ? (
+                    /** Plain string headers get the same typography as {@link DataTableColumnHeader} titles. */
+                    <span
+                        title={header.column.columnDef.header}
+                        className="block truncate font-medium text-muted-foreground text-xs uppercase tracking-wide"
+                    >
+                        {header.column.columnDef.header}
+                    </span>
+                ) : (
+                    flexRender(header.column.columnDef.header, header.getContext())
+                )}
                 {canResize && (
                     /**
                      * The column's edge: drag to resize, double-click to fit the content. Focusable

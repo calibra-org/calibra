@@ -18,9 +18,8 @@ import { type ScaleQuantile, scaleQuantile } from "d3-scale";
  *     at Tailwind `blue-300` (`#93c5fd`) — saturated enough to read against the cyan sea
  *     (`#7bdaff`) without colliding, and the dark stops stay legible on light backgrounds.
  *
- * Zero is a distinct category (`#94a3b8` slate-400, mid-luminance) so absent-data regions
- * never collide with the palette floor on either theme. The WCAG contrast pass picks white
- * text on it under either mode (luminance ≈ 0.36, below the 0.4 threshold).
+ * Zero is a distinct category so absent-data regions never collide with the palette floor. Its
+ * colour is theme-dependent (`useMapPalette().zero`); `ZERO_COLOR` is the light-theme default.
  */
 
 export type HeatmapMetric = "orders" | "revenue" | "customers";
@@ -72,12 +71,16 @@ const EMPTY_BANDS: ReadonlyArray<{ from: number; to: number; color: string }> = 
  * times. Count bands are contiguous and non-overlapping (`1`, `2 – 4`, `5 – 9`); band colours are
  * spread across the palette so the ramp keeps its full contrast even with only two or three bands.
  */
-export function buildHeatmapScale(values: ReadonlyArray<number>, metric: HeatmapMetric): HeatmapScale {
+export function buildHeatmapScale(
+    values: ReadonlyArray<number>,
+    metric: HeatmapMetric,
+    zeroColor: string = ZERO_COLOR,
+): HeatmapScale {
     const palette = PALETTES[metric];
     const nonZero = values.filter((v) => v > 0);
     if (nonZero.length === 0) {
         return {
-            fillFor: () => ZERO_COLOR,
+            fillFor: () => zeroColor,
             bands: EMPTY_BANDS,
         };
     }
@@ -90,7 +93,7 @@ export function buildHeatmapScale(values: ReadonlyArray<number>, metric: Heatmap
         .sort((a, b) => a - b);
     const count = cuts.length + 1;
     const colorAt = (index: number) =>
-        palette[count === 1 ? palette.length - 1 : Math.round((index * (palette.length - 1)) / (count - 1))] ?? ZERO_COLOR;
+        palette[count === 1 ? palette.length - 1 : Math.round((index * (palette.length - 1)) / (count - 1))] ?? zeroColor;
     const bands = Array.from({ length: count }, (_, index) => {
         const from = index === 0 ? min : (cuts[index - 1] ?? min);
         const upper = index === count - 1 ? max : (cuts[index] ?? max);
@@ -99,7 +102,7 @@ export function buildHeatmapScale(values: ReadonlyArray<number>, metric: Heatmap
     });
     return {
         fillFor: (value) => {
-            if (value <= 0) return ZERO_COLOR;
+            if (value <= 0) return zeroColor;
             const index = cuts.filter((cut) => value >= cut).length;
             return colorAt(index);
         },

@@ -2952,8 +2952,8 @@
                     "admin": "Admin panel",
                     "api": "API",
                     "import": "CSV import",
-                    "checkout-block": "Checkout page",
-                    "checkout": "Checkout page"
+                    "checkout-block": "Online checkout",
+                    "checkout": "Online checkout"
                 }
             },
             "customerHistory": {
@@ -3172,7 +3172,8 @@
             "discount": "Discount",
             "grandTotal": "Grand total",
             "thankYou": "Thank you for your order.",
-            "print": "Print"
+            "print": "Print",
+            "backToOrder": "Back to order"
         }
     },
     "OrderStatus": {
@@ -3397,7 +3398,7 @@
                 "descriptionFa": "Description (Persian)",
                 "descriptionEn": "Description (English)",
                 "amountPercent": "Discount amount (%)",
-                "amountMinor": "Discount amount (Toman)",
+                "amountMinor": "Discount amount",
                 "freeShippingOnly": "This coupon only makes shipping free. Leave the discount empty.",
                 "startsAt": "Starts at",
                 "expiresAt": "Expires at",

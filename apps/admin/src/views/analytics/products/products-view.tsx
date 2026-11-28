@@ -10,11 +10,12 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type ProductsReportRow, useProductsReportTable, useSalesStats } from "#/lib/queries/analytics";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { downloadReportCsv } from "../components/export-csv";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
-import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { ReportTableCard, SkuCell, type TableColumn } from "../components/report-table-card";
 import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
@@ -74,8 +75,7 @@ export function ProductsView() {
         {
             id: "sku",
             header: t("table.sku"),
-            cell: (r) => (r.sku ? <bdi dir="ltr">{r.sku}</bdi> : "—"),
-            className: "whitespace-nowrap font-mono text-muted-foreground text-xs",
+            cell: (r) => <SkuCell sku={r.sku} />,
         },
         { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
         { id: "net", header: t("metrics.netSales"), cell: (r) => money(r.net_sales), className: "text-end" },
@@ -101,6 +101,8 @@ export function ProductsView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.products")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={3} />
 

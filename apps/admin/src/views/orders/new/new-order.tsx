@@ -166,23 +166,25 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                         }}
                     />
                     <Card>
-                        <CardHeader className="flex items-center justify-between pb-2">
-                            <CardTitle className="text-sm">{t("shipping")}</CardTitle>
+                        <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                            <CardTitle className="shrink-0 text-sm">{t("shipping")}</CardTitle>
                             <div className="flex items-center gap-2 text-xs">
                                 <Switch
+                                    id="shipping-same-as-billing"
                                     checked={shippingSame}
                                     onCheckedChange={(value) => {
                                         const next = value === true;
                                         setShippingSame(next);
                                         if (next) setShipping(billing);
                                     }}
-                                    aria-label={t("sameAsBilling")}
                                 />
-                                {t("sameAsBilling")}
+                                <label htmlFor="shipping-same-as-billing" className="cursor-pointer">
+                                    {t("sameAsBilling")}
+                                </label>
                             </div>
                         </CardHeader>
                         {!shippingSame && (
-                            <CardContent className="pt-4">
+                            <CardContent>
                                 <AddressFields addressT={addressT} value={shipping} onChange={setShipping} />
                             </CardContent>
                         )}
@@ -192,7 +194,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm">{t("items")}</CardTitle>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-3 pt-4">
+                        <CardContent className="flex flex-col gap-3">
                             <ProductPicker
                                 selectedIds={lines.map((line) => line.productId)}
                                 onSelectionChange={(next) =>
@@ -272,7 +274,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm">{t("notes")}</CardTitle>
                         </CardHeader>
-                        <CardContent className="pt-4">
+                        <CardContent>
                             <Textarea rows={3} value={customerNote} onChange={(event) => setCustomerNote(event.target.value)} />
                         </CardContent>
                     </Card>
@@ -283,7 +285,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm">{t("payment")}</CardTitle>
                         </CardHeader>
-                        <CardContent className="pt-4">
+                        <CardContent>
                             <Select
                                 value={paymentGatewayId !== null ? String(paymentGatewayId) : undefined}
                                 onValueChange={(value) => setPaymentGatewayId(value ? Number(value) : null)}
@@ -328,7 +330,7 @@ function AddressCard({ title, addressT, value, onChange }: AddressCardProps) {
             <CardHeader className="pb-2">
                 <CardTitle className="text-sm">{title}</CardTitle>
             </CardHeader>
-            <CardContent className="pt-4">
+            <CardContent>
                 <AddressFields addressT={addressT} value={value} onChange={onChange} />
             </CardContent>
         </Card>

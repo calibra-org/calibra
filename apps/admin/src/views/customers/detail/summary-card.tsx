@@ -11,6 +11,7 @@ import { Label } from "#/components/ui/label";
 import { formatCountry, formatDate } from "#/lib/format";
 import { useUpdateCustomer } from "#/lib/queries/customers";
 import type { AdminCustomer } from "#/lib/types";
+import { localDigits } from "#/views/orders/shared/address-parts";
 
 interface SummaryCardProps {
     customer: AdminCustomer;
@@ -97,7 +98,10 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
             <InfoRow label={t("summary.country")} value={formatCountry(customer.countryDefault, locale) ?? "—"} />
             <InfoRow label={t("summary.channel")} value={customer.acquisitionChannel ?? "—"} />
             <InfoRow label={t("summary.email")} value={customer.email || "—"} />
-            <InfoRow label={t("summary.nationalId")} value={customer.nationalId ?? "—"} />
+            <InfoRow
+                label={t("summary.nationalId")}
+                value={customer.nationalId ? <bdi dir="ltr">{localDigits(customer.nationalId, locale)}</bdi> : "—"}
+            />
             <InfoRow label={t("summary.company")} value={customer.companyName ?? "—"} />
             <InfoRow label={t("summary.createdAt")} value={formatDate(customer.createdAt, locale)} />
         </section>

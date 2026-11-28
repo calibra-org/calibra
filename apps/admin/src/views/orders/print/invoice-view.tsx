@@ -6,12 +6,12 @@ import { useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { formatCountry, formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
-import { useBranding } from "#/lib/queries/branding";
-import { useGeneralSettings } from "#/lib/queries/general-settings";
+import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import type { AdminOrder } from "#/lib/types";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+
+import { PrintToolbar, SellerBlock } from "./print-chrome";
 
 interface InvoiceViewProps {
     orderId: number;
@@ -53,9 +53,7 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
 
     return (
         <div className="mx-auto flex max-w-3xl flex-col gap-3">
-            <div className="no-print flex justify-end">
-                <Button onClick={() => window.print()}>{t("print")}</Button>
-            </div>
+            <PrintToolbar orderId={order.id} />
             <article className="flex flex-col gap-8 bg-white p-10 text-black print:p-0">
                 <style>{`@media print { @page { margin: 16mm; } .no-print { display: none !important; } body { background: white !important; } }`}</style>
                 <SellerBlock locale={locale} />
@@ -90,7 +88,9 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                         {order.lineItems.map((line) => (
                             <tr key={line.id} className="border-black/5 border-b align-top">
                                 <td className="py-2">
-                                    <div className="font-medium">{line.name[locale]}</div>
+                                    <div className="font-medium">
+                                        <UserText value={line.name[locale]} />
+                                    </div>
                                     {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
                                 </td>
                                 <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
@@ -112,37 +112,6 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
 
                 <p className="border-black/10 border-t pt-4 text-black/60 text-xs">{t("thankYou")}</p>
             </article>
-        </div>
-    );
-}
-
-/** Store identity (logo, name, address) from the Branding and General settings — the seller block of the invoice. */
-function SellerBlock({ locale }: { locale: Locale }) {
-    const { data: branding } = useBranding();
-    const { data: general } = useGeneralSettings();
-    const address = general?.store_address;
-    const separator = locale === "fa" ? "، " : ", ";
-    const line = address
-        ? [address.address_1, address.address_2, address.city, formatCountry(address.country, locale)]
-              .filter((part): part is string => Boolean(part))
-              .join(separator)
-        : "";
-    if (!branding?.name && line === "") return null;
-    return (
-        <div className="flex items-center gap-3">
-            {branding?.logo?.url ? (
-                // oxlint-disable-next-line nextjs/no-img-element -- printed store logo from the media CDN; next/image adds nothing on a print sheet
-                <img src={branding.logo.url} alt="" className="size-12 rounded object-contain" />
-            ) : null}
-            <div className="flex flex-col text-sm">
-                {branding?.name ? <span className="font-semibold text-base">{branding.name}</span> : null}
-                {line !== "" ? <span className="text-black/70">{line}</span> : null}
-                {address?.postcode ? (
-                    <span className="text-black/70">
-                        <LtrValue>{address.postcode}</LtrValue>
-                    </span>
-                ) : null}
-            </div>
         </div>
     );
 }
@@ -184,11 +153,21 @@ function Address({ title, address }: { title: string; address: AdminOrder["billi
         <div>
             <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{title}</h3>
             <p className="font-medium">
-                {address.firstName} {address.lastName}
+                <AddressName address={address} />
             </p>
-            {address.company && <p>{address.company}</p>}
-            <p>{address.addressLine1}</p>
-            {address.addressLine2 && <p>{address.addressLine2}</p>}
+            {address.company && (
+                <p>
+                    <UserText value={address.company} />
+                </p>
+            )}
+            <p>
+                <UserText value={address.addressLine1} locale={locale} digits />
+            </p>
+            {address.addressLine2 && (
+                <p>
+                    <UserText value={address.addressLine2} locale={locale} digits />
+                </p>
+            )}
             <p className="text-black/70">
                 <AddressLocality address={address} locale={locale} />
             </p>

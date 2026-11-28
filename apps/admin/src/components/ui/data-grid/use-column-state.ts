@@ -86,7 +86,8 @@ export function useColumnState(options: UseColumnStateOptions) {
                 for (const legacy of Object.values(legacyStorageKeys(id))) writeStorage(legacy, null);
             }
         }
-        if (restored === undefined) return;
+        /** No saved layout: re-apply the defaults, which a caller may derive from the viewport after mount. */
+        if (restored === undefined) restored = defaultTableLayout(defaults);
         current.current = restored;
         // oxlint-disable-next-line react/set-state-in-effect -- hydrating from localStorage after mount keeps SSR and the first client render identical
         setLayoutState(restored);

@@ -14,6 +14,7 @@ import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-sc
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
 import { MapSvg } from "./map-svg";
+import { useMapPalette } from "./map-theme";
 import { MapTooltip } from "./map-tooltip";
 import { MapZoomWrapper } from "./map-zoom-wrapper";
 import { itemVariants, listVariants, SVG_CROSSFADE_DURATION, svgVariants } from "./motion-variants";
@@ -52,11 +53,12 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
         return map;
     }, [data]);
 
+    const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric);
+        if (!data) return buildHeatmapScale([], metric, palette.zero);
         const values = data.rows.map((r) => metricValue(r, metric));
-        return buildHeatmapScale(values, metric);
-    }, [data, metric]);
+        return buildHeatmapScale(values, metric, palette.zero);
+    }, [data, metric, palette.zero]);
 
     /**
      * Stable per data/metric: it is the only dependency of `MapSvg`'s label-contrast pass
@@ -121,9 +123,9 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                     className="relative xl:col-span-2"
                 >
                     {isPending ? (
-                        <Skeleton className="h-[500px] w-full" />
+                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[500px]" />
                     ) : (
-                        <MapZoomWrapper className="h-[500px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[500px]">
                             <MapSvg
                                 fillForCode={fillForCode}
                                 hoveredCode={hoveredCode}

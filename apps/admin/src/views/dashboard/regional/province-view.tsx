@@ -15,6 +15,7 @@ import { countyKey, countyLabel } from "./county-names";
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
+import { useMapPalette } from "./map-theme";
 import { MapTooltip } from "./map-tooltip";
 import { MapZoomWrapper } from "./map-zoom-wrapper";
 import { SVG_CROSSFADE_DURATION, svgVariants } from "./motion-variants";
@@ -50,11 +51,12 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
         return () => window.removeEventListener("keydown", onKey);
     }, [onBack]);
 
+    const palette = useMapPalette();
     const scale = useMemo(() => {
-        if (!data) return buildHeatmapScale([], metric);
+        if (!data) return buildHeatmapScale([], metric, palette.zero);
         const values = data.counties.map((c) => metricValue(c, metric));
-        return buildHeatmapScale(values, metric);
-    }, [data, metric]);
+        return buildHeatmapScale(values, metric, palette.zero);
+    }, [data, metric, palette.zero]);
 
     const [hoveredCounty, setHoveredCounty] = useState<AdminRegionalCounty | null>(null);
     const pointerStore = usePointerStore();
@@ -126,9 +128,9 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
             <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
                 <div className="relative xl:col-span-2">
                     {isPending ? (
-                        <Skeleton className="h-[500px] w-full" />
+                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[500px]" />
                     ) : (
-                        <MapZoomWrapper className="h-[500px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[500px]">
                             <ProvinceSvg
                                 code={code}
                                 counties={childCounties}
