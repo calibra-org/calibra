@@ -79,7 +79,7 @@ function NewOrderSkeleton() {
     return (
         <section className="flex flex-col gap-6">
             <Skeleton className="h-12 w-64" />
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-4">
                     <Skeleton className="h-48 w-full" />
                     <Skeleton className="h-32 w-full" />
@@ -154,7 +154,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
         <section className="flex flex-col gap-6">
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-4">
                     <AddressCard
                         title={t("billing")}

@@ -123,7 +123,7 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
                 }
             />
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <DraggableSectionGrid storageKey={MAIN_GRID_KEY} sections={mainSections} labels={dragLabels} />
                 <DraggableSectionGrid storageKey={SIDEBAR_GRID_KEY} sections={sidebarSections} labels={dragLabels} />
             </div>
@@ -153,7 +153,7 @@ function CustomerDetailSkeleton() {
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-4">
                     {[0, 1, 2].map((key) => (
                         <div key={key} className="flex flex-col gap-3 rounded-lg border p-4">

@@ -2984,7 +2984,6 @@
                 "price": "Unit price",
                 "total": "Total",
                 "addProduct": "Add product",
-                "productId": "Product ID",
                 "productAdded": "Product added to order",
                 "productAddFailed": "Couldn't add product",
                 "addFee": "Add fee",
@@ -3014,7 +3013,8 @@
                 "lockedNotice": "This order is locked — unlock to edit.",
                 "decreaseQuantity": "Decrease quantity",
                 "increaseQuantity": "Increase quantity",
-                "removeLine": "Remove item"
+                "removeLine": "Remove item",
+                "empty": "This order has no items yet."
             },
             "refunds": "Refunds",
             "addRefund": "Issue refund",
@@ -3079,7 +3079,8 @@
             "changeStatus": "Change status",
             "statusUpdated": "Order status updated.",
             "statusUpdateFailed": "Couldn't update the order status.",
-            "notFound": "This order doesn't exist."
+            "notFound": "This order doesn't exist.",
+            "refundsEmpty": "No refunds recorded yet."
         },
         "new": {
             "title": "New order",

@@ -1,12 +1,15 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
+import { ProductPicker } from "#/components/business/product-picker";
 import { Input } from "#/components/ui/input";
+import { MoneyInput } from "#/components/ui/money-input";
+import { NumberField } from "#/components/ui/number-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
 import { formatMoney } from "#/lib/format";
@@ -125,7 +128,7 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
             />
 
             {order.lineItems.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("items")}: —</p>
+                <p className="text-muted-foreground text-sm">{tItems("empty")}</p>
             ) : (
                 <Table>
                     <TableHeader>
@@ -166,8 +169,6 @@ export function ItemsCard({ order, locale }: ItemsCardProps) {
                     </div>
                 </div>
             )}
-
-            <ItemsSummary order={order} locale={locale} />
         </div>
     );
 }
@@ -206,54 +207,32 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
                 </div>
             </TableCell>
             <TableCell className="text-end">
-                <div className="inline-flex items-center gap-1">
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        disabled={readOnly || quantity <= 1}
-                        onClick={() => onPatch({ quantity: quantity - 1 })}
-                        aria-label={tItems("decreaseQuantity")}
-                    >
-                        <Minus className="size-3" aria-hidden="true" />
-                    </IconButton>
-                    <Input
-                        type="number"
-                        inputMode="numeric"
-                        value={quantity}
-                        readOnly={readOnly}
-                        className="h-7 w-16 text-end tabular-nums"
-                        onChange={(event) => {
-                            const next = Number(event.target.value);
-                            if (Number.isFinite(next) && next > 0) onPatch({ quantity: next });
-                        }}
-                    />
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        disabled={readOnly}
-                        onClick={() => onPatch({ quantity: quantity + 1 })}
-                        aria-label={tItems("increaseQuantity")}
-                    >
-                        <Plus className="size-3" aria-hidden="true" />
-                    </IconButton>
-                </div>
-            </TableCell>
-            <TableCell className="text-end">
-                <Input
-                    type="number"
-                    inputMode="numeric"
-                    value={priceMinor}
-                    readOnly={readOnly}
-                    className="h-7 w-28 text-end tabular-nums"
-                    onChange={(event) => {
-                        const next = Number(event.target.value);
-                        if (Number.isFinite(next) && next >= 0) onPatch({ priceMinor: next });
+                <NumberField
+                    value={quantity}
+                    min={1}
+                    disabled={readOnly}
+                    onValueChange={(next) => {
+                        if (next !== null && next > 0) onPatch({ quantity: next });
                     }}
+                    className="ms-auto w-24"
+                    incrementLabel={tItems("increaseQuantity")}
+                    decrementLabel={tItems("decreaseQuantity")}
                 />
             </TableCell>
-            <TableCell className="px-2 text-end font-medium tabular-nums">{formatMoney(lineTotal, locale)}</TableCell>
+            <TableCell className="text-end">
+                <MoneyInput
+                    valueMinor={priceMinor}
+                    disabled={readOnly}
+                    onChangeMinor={(next) => {
+                        if (next !== null && next >= 0) onPatch({ priceMinor: next });
+                    }}
+                    className="ms-auto w-44"
+                    aria-invalid={false}
+                />
+            </TableCell>
+            <TableCell className="whitespace-nowrap px-2 text-end font-medium tabular-nums">
+                {formatMoney(lineTotal, locale)}
+            </TableCell>
             <TableCell className="px-2 text-end">
                 <IconButton
                     type="button"
@@ -268,34 +247,6 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
                 </IconButton>
             </TableCell>
         </TableRow>
-    );
-}
-
-function ItemsSummary({ order, locale }: { order: AdminOrder; locale: Locale }) {
-    const t = useTranslations("Orders.detail");
-    const rows = useMemo(
-        () => [
-            { label: t("itemsTotal"), value: order.itemsTotal },
-            { label: t("shippingTotal"), value: order.shippingTotal },
-            { label: t("taxTotal"), value: order.taxTotal },
-            { label: t("feesTotal"), value: order.feesTotal },
-            { label: t("discountTotal"), value: -Number(order.discountTotal) },
-        ],
-        [order, t],
-    );
-    return (
-        <div className="ms-auto flex w-full flex-col gap-1 border-border/40 border-t pt-3 text-sm sm:w-72">
-            {rows.map((row) => (
-                <div key={row.label} className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-xs">{row.label}</span>
-                    <span className="tabular-nums">{formatMoney(row.value, locale)}</span>
-                </div>
-            ))}
-            <div className="mt-1 flex items-center justify-between border-border/40 border-t pt-2">
-                <span className="font-semibold text-sm">{t("grandTotal")}</span>
-                <span className="font-semibold tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
-            </div>
-        </div>
     );
 }
 
@@ -319,23 +270,17 @@ function ItemsToolbar({
     onRecalculate,
 }: ItemsToolbarProps) {
     const tItems = useTranslations("Orders.detail.itemsEditor");
-    const [productId, setProductId] = useState("");
-    const [productQty, setProductQty] = useState("1");
     const [feeTitle, setFeeTitle] = useState("");
-    const [feeAmount, setFeeAmount] = useState("");
+    const [feeAmount, setFeeAmount] = useState<number | null>(null);
     const [shipMethod, setShipMethod] = useState("");
     const [shipTitle, setShipTitle] = useState("");
-    const [shipTotal, setShipTotal] = useState("");
+    const [shipTotal, setShipTotal] = useState<number | null>(null);
     const [coupon, setCoupon] = useState("");
 
-    const addProduct = async () => {
-        const id = Number(productId);
-        const qty = Number(productQty);
-        if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(qty) || qty <= 0) return;
+    const addProduct = async (id: number) => {
+        if (!Number.isFinite(id) || id <= 0) return;
         try {
-            await onAddProduct(id, qty, null);
-            setProductId("");
-            setProductQty("1");
+            await onAddProduct(id, 1, null);
             toast.add({ title: tItems("productAdded"), timeout: 2000, data: { tone: "success" } });
         } catch {
             toast.add({ title: tItems("productAddFailed"), timeout: 3500, data: { tone: "error" } });
@@ -343,12 +288,12 @@ function ItemsToolbar({
     };
 
     const addFeeRow = async () => {
-        const amount = Number(feeAmount);
-        if (feeTitle.trim().length === 0 || !Number.isFinite(amount) || amount < 0) return;
+        const amount = feeAmount;
+        if (feeTitle.trim().length === 0 || amount === null || amount < 0) return;
         try {
             await onAddFee(feeTitle.trim(), amount);
             setFeeTitle("");
-            setFeeAmount("");
+            setFeeAmount(null);
             toast.add({ title: tItems("feeAdded"), timeout: 2000, data: { tone: "success" } });
         } catch {
             toast.add({ title: tItems("feeAddFailed"), timeout: 3500, data: { tone: "error" } });
@@ -356,13 +301,13 @@ function ItemsToolbar({
     };
 
     const addShippingRow = async () => {
-        const total = Number(shipTotal);
-        if (shipMethod.trim().length === 0 || shipTitle.trim().length === 0 || !Number.isFinite(total) || total < 0) return;
+        const total = shipTotal;
+        if (shipMethod.trim().length === 0 || shipTitle.trim().length === 0 || total === null || total < 0) return;
         try {
             await onAddShipping(shipMethod.trim(), shipTitle.trim(), total);
             setShipMethod("");
             setShipTitle("");
-            setShipTotal("");
+            setShipTotal(null);
             toast.add({ title: tItems("shippingAdded"), timeout: 2000, data: { tone: "success" } });
         } catch {
             toast.add({ title: tItems("shippingAddFailed"), timeout: 3500, data: { tone: "error" } });
@@ -387,18 +332,14 @@ function ItemsToolbar({
 
     return (
         <div className="flex flex-col gap-2 rounded-md border border-border/60 border-dashed bg-muted/30 p-3">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[140px_80px_auto_1fr]">
-                <Input
-                    value={productId}
-                    onChange={(event) => setProductId(event.target.value)}
-                    placeholder={tItems("productId")}
-                    inputMode="numeric"
-                    data-detail-action="add-item"
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]" data-detail-action="add-item">
+                <ProductPicker
+                    selectedIds={[]}
+                    onSelectionChange={() => undefined}
+                    onAdd={(option) => void addProduct(Number(option.id))}
+                    placeholder={tItems("addProduct")}
+                    hideChips
                 />
-                <Input value={productQty} onChange={(event) => setProductQty(event.target.value)} inputMode="numeric" />
-                <Button onClick={addProduct} disabled={productId.trim().length === 0}>
-                    {tItems("addProduct")}
-                </Button>
                 <Button
                     variant="outline"
                     onClick={() =>
@@ -410,23 +351,14 @@ function ItemsToolbar({
                     {tItems("recalculate")}
                 </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px_auto]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_180px_auto]">
                 <Input value={feeTitle} onChange={(event) => setFeeTitle(event.target.value)} placeholder={tItems("feeTitle")} />
-                <Input
-                    value={feeAmount}
-                    onChange={(event) => setFeeAmount(event.target.value)}
-                    placeholder={tItems("feeAmount")}
-                    inputMode="numeric"
-                />
-                <Button
-                    variant="outline"
-                    onClick={addFeeRow}
-                    disabled={feeTitle.trim().length === 0 || feeAmount.trim().length === 0}
-                >
+                <MoneyInput valueMinor={feeAmount} onChangeMinor={setFeeAmount} nullable placeholder={tItems("feeAmount")} />
+                <Button variant="outline" onClick={addFeeRow} disabled={feeTitle.trim().length === 0 || feeAmount === null}>
                     {tItems("addFee")}
                 </Button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[120px_1fr_140px_auto]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[120px_1fr_180px_auto]">
                 <Input
                     value={shipMethod}
                     onChange={(event) => setShipMethod(event.target.value)}
@@ -437,12 +369,7 @@ function ItemsToolbar({
                     onChange={(event) => setShipTitle(event.target.value)}
                     placeholder={tItems("shipTitle")}
                 />
-                <Input
-                    value={shipTotal}
-                    onChange={(event) => setShipTotal(event.target.value)}
-                    placeholder={tItems("shipTotal")}
-                    inputMode="numeric"
-                />
+                <MoneyInput valueMinor={shipTotal} onChangeMinor={setShipTotal} nullable placeholder={tItems("shipTotal")} />
                 <Button variant="outline" onClick={addShippingRow}>
                     {tItems("addShipping")}
                 </Button>

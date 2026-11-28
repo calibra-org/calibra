@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
-import { Input } from "#/components/ui/input";
+import { MoneyInput } from "#/components/ui/money-input";
 import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
@@ -31,14 +31,14 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
     const refunds = data?.data ?? [];
     const mutation = useCreateRefund();
 
-    const [amount, setAmount] = useState("");
+    const [amount, setAmount] = useState<number | null>(null);
     const [reason, setReason] = useState("");
     const [restock, setRestock] = useState(false);
     const [open, setOpen] = useState(false);
 
     const submit = async () => {
-        const minor = amount.trim().length === 0 ? null : Number(amount);
-        if (minor !== null && (Number.isNaN(minor) || minor <= 0)) {
+        const minor = amount;
+        if (minor !== null && minor <= 0) {
             toast.add({ title: t("refundFailed"), timeout: 3500, data: { tone: "error" } });
             return;
         }
@@ -50,7 +50,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
                 restock_requested: restock,
             });
             toast.add({ title: t("refundCreated"), timeout: 2500, data: { tone: "success" } });
-            setAmount("");
+            setAmount(null);
             setReason("");
             setRestock(false);
             setOpen(false);
@@ -61,21 +61,23 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex justify-end">
-                <Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)} data-detail-action="open-refund">
-                    {t("addRefund")}
-                </Button>
-            </div>
+            {(refunds.length > 0 || open) && (
+                <div className="flex justify-end">
+                    <Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)} data-detail-action="open-refund">
+                        {t("addRefund")}
+                    </Button>
+                </div>
+            )}
             {open && (
                 <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-muted/30 p-3 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                         <Label htmlFor="refund-amount">{t("refundAmount")}</Label>
-                        <Input
+                        <MoneyInput
                             id="refund-amount"
-                            inputMode="numeric"
-                            value={amount}
-                            onChange={(event) => setAmount(event.target.value)}
-                            placeholder={String(order.grandTotal)}
+                            valueMinor={amount}
+                            onChangeMinor={setAmount}
+                            nullable
+                            placeholder={formatMoney(order.grandTotal, locale)}
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -102,7 +104,16 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
             )}
 
             {refunds.length === 0 ? (
-                <EmptyState title={t("refunds")} description="—" />
+                !open && (
+                    <EmptyState
+                        title={t("refundsEmpty")}
+                        action={
+                            <Button variant="outline" size="sm" onClick={() => setOpen(true)} data-detail-action="open-refund">
+                                {t("addRefund")}
+                            </Button>
+                        }
+                    />
+                )
             ) : (
                 <ul className="flex flex-col gap-2">
                     {refunds.map((refund) => (
