@@ -137,6 +137,8 @@ paths:
     /api/v1/platform/tenants/{id}/health:
         get:
             $ref: "./platform/paths/tenants/tenants-id-health.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/tenants/{id}/health/recompute:
         post:
             $ref: "./platform/paths/tenants/tenants-id-health-recompute.post.yaml"
