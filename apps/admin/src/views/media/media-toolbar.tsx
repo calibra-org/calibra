@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { cn } from "#/lib/utils";
 
@@ -92,20 +93,14 @@ export function MediaToolbar({
                     {bulkMode ? t("bulkToggleExit") : t("bulkToggle")}
                 </Button>
 
-                <div className="inline-flex items-center rounded-md border border-border/60 bg-background p-0.5">
-                    <ViewToggleButton
-                        icon={LayoutGrid}
-                        label={tViewToggle("grid")}
-                        active={view === "grid"}
-                        onClick={() => onViewChange("grid")}
-                    />
-                    <ViewToggleButton
-                        icon={List}
-                        label={tViewToggle("list")}
-                        active={view === "list"}
-                        onClick={() => onViewChange("list")}
-                    />
-                </div>
+                <SegmentedControl size="md" aria-label={tViewToggle("label")} value={view} onValueChange={onViewChange}>
+                    <SegmentedControlItem value="grid" aria-label={tViewToggle("grid")} className="aspect-square px-0">
+                        <LayoutGrid aria-hidden="true" />
+                    </SegmentedControlItem>
+                    <SegmentedControlItem value="list" aria-label={tViewToggle("list")} className="aspect-square px-0">
+                        <List aria-hidden="true" />
+                    </SegmentedControlItem>
+                </SegmentedControl>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -178,29 +173,5 @@ export function MediaToolbar({
                 </Select>
             </div>
         </div>
-    );
-}
-
-interface ViewToggleButtonProps {
-    icon: typeof LayoutGrid;
-    label: string;
-    active: boolean;
-    onClick: () => void;
-}
-
-function ViewToggleButton({ icon: Icon, label, active, onClick }: ViewToggleButtonProps) {
-    return (
-        <button
-            type="button"
-            aria-label={label}
-            aria-pressed={active}
-            onClick={onClick}
-            className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground transition-colors",
-                active ? "bg-foreground/10 text-foreground" : "hover:bg-muted hover:text-foreground",
-            )}
-        >
-            <Icon className="size-3.5" aria-hidden="true" />
-        </button>
     );
 }

@@ -191,6 +191,7 @@
         "regional": {
             "title": "نقشهٔ سفارش‌ها",
             "subtitle": "بازهٔ زمانی و معیار رنگ‌بندی را تغییر دهید",
+            "metricLabel": "معیار نقشه",
             "metricOrders": "تعداد سفارش‌ها",
             "metricRevenue": "مبلغ فروش",
             "metricCustomers": "تعداد مشتری‌ها",
@@ -2399,6 +2400,7 @@
         "subtitleStats": "{total} مورد رسانه · {images} تصویر · {files} فایل دیگر",
         "addButton": "افزودن رسانه",
         "viewToggle": {
+            "label": "حالت نمایش",
             "grid": "نمایش شبکه‌ای",
             "list": "نمایش فهرستی"
         },
