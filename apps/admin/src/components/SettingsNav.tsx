@@ -88,11 +88,11 @@ export function SettingsNav() {
         };
         update();
         strip.addEventListener("scroll", update, { passive: true });
-        const observer = new ResizeObserver(update);
-        observer.observe(strip);
+        const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
+        observer?.observe(strip);
         return () => {
             strip.removeEventListener("scroll", update);
-            observer.disconnect();
+            observer?.disconnect();
         };
     }, []);
 
