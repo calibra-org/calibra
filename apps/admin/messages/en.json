@@ -3577,7 +3577,8 @@
         "subtitle": "Tax classes and rates.",
         "tabs": {
             "classes": "Classes",
-            "rates": "Rates"
+            "rates": "Rates",
+            "options": "Options"
         },
         "classes": {
             "title": "Tax classes",
@@ -3922,6 +3923,55 @@
             "organizeHelp": "Uploaded files are stored in year/month folders.",
             "maxUpload": "Maximum upload size",
             "maxUploadHelp": "The largest size allowed per uploaded file."
+        },
+        "groupForms": {
+            "unsaved": "Unsaved changes",
+            "discard": "Discard",
+            "saved": "Settings saved.",
+            "saveError": "Save failed — try again.",
+            "errors": {
+                "min": "The value can't be negative.",
+                "url": "Enter a valid http or https address.",
+                "phone": "Digits only, with an optional leading +."
+            },
+            "products": {
+                "title": "Product inventory",
+                "subtitle": "Low-stock warning threshold for products without their own threshold."
+            },
+            "tax": {
+                "title": "Tax calculation",
+                "subtitle": "How catalog prices are treated when cart and order taxes are calculated."
+            },
+            "advanced": {
+                "title": "Advanced",
+                "subtitle": "Payment return addresses and the SMS sender. Change only if you know what they do."
+            },
+            "fields": {
+                "low_stock_threshold_default": {
+                    "label": "Default low-stock threshold",
+                    "help": "A product whose stock reaches this number or lower is flagged low-stock."
+                },
+                "prices_include_tax": {
+                    "label": "Prices include tax",
+                    "help": "On: tax is extracted from the product price. Off: tax is added on top."
+                },
+                "checkout_return_url_success": {
+                    "label": "Return address after successful payment",
+                    "help": "Shoppers land here after a successful online payment."
+                },
+                "checkout_return_url_failed": {
+                    "label": "Return address after failed payment",
+                    "help": "Shoppers land here after a failed or cancelled online payment."
+                },
+                "payment_callback_base_url": {
+                    "label": "Payment callback base address",
+                    "help": "The public API address gateways call back to after payment."
+                },
+                "sms_from_number": {
+                    "label": "SMS sender number",
+                    "help": "Line used to send verification codes. Empty uses the platform default."
+                }
+            }
         }
     },
     "Reports": {

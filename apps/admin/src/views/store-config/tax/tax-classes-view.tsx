@@ -22,6 +22,8 @@ import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminTaxClass, useCreateTaxClass, useDeleteTaxClass, useTaxClasses, useUpdateTaxClass } from "#/lib/queries/tax";
 
+import { TAX_TABS } from "./tax-tabs";
+
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Latin-only slug suggestion from a name; empty for Persian names, which the operator slugs by hand. */
@@ -66,13 +68,7 @@ export function TaxClassesView() {
     return (
         <>
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <SubTabs
-                    namespace="Tax.tabs"
-                    tabs={[
-                        { href: "/tax/classes", labelKey: "classes" },
-                        { href: "/tax/rates", labelKey: "rates" },
-                    ]}
-                />
+                <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
                 <Button size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
                     <Plus className="size-4" aria-hidden="true" />
                     {t("add")}

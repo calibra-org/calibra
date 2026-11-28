@@ -504,33 +504,6 @@ export interface AdminPaymentGateway {
     settings: Record<string, string>;
 }
 
-export type SettingsGroupKey =
-    | "general"
-    | "datetime"
-    | "media"
-    | "products"
-    | "tax"
-    | "shipping"
-    | "account"
-    | "email"
-    | "advanced";
-
-export interface AdminSettingField {
-    key: string;
-    label: LocalizedString;
-    description: LocalizedString;
-    type: "text" | "select" | "switch" | "number" | "textarea";
-    value: string | boolean | number;
-    options?: { value: string; label: LocalizedString }[];
-}
-
-export interface AdminSettingsGroup {
-    key: SettingsGroupKey;
-    title: LocalizedString;
-    subtitle: LocalizedString;
-    fields: AdminSettingField[];
-}
-
 export interface SalesReport {
     totalRevenue: MoneyMinor;
     netRevenue: MoneyMinor;

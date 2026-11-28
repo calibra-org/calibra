@@ -38,6 +38,8 @@ import {
 } from "#/lib/queries/tax";
 import { cn } from "#/lib/utils";
 
+import { TAX_TABS } from "./tax-tabs";
+
 /** Select sentinel for "no restriction" — Select values must be non-empty strings. */
 const ANY = "__any__";
 
@@ -95,13 +97,7 @@ export function TaxRatesView() {
     return (
         <>
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <SubTabs
-                    namespace="Tax.tabs"
-                    tabs={[
-                        { href: "/tax/classes", labelKey: "classes" },
-                        { href: "/tax/rates", labelKey: "rates" },
-                    ]}
-                />
+                <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
                 <div className="flex flex-wrap items-center gap-2">
                     <Select
                         value={classId === null ? ANY : String(classId)}

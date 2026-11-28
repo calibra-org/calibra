@@ -1,100 +1,195 @@
 "use client";
 
-import type { Locale } from "@calibra/shared/i18n";
-import { useLocale, useTranslations } from "next-intl";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 
-import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { NumberField } from "#/components/ui/number-field";
+import { Skeleton } from "#/components/ui/skeleton";
+import { Spinner } from "#/components/ui/spinner";
+import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
-import { Textarea } from "#/components/ui/textarea";
-import { getSettingsGroupFixture } from "#/lib/fixtures/settings-groups";
-import type { AdminSettingField, SettingsGroupKey } from "#/lib/types";
+import { toast } from "#/components/ui/toast";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
+import {
+    type AdminSettingsGroup,
+    type AdminSettingsGroupValues,
+    type SettingsGroupKey,
+    useSettingsGroup,
+    useUpdateSettingsGroup,
+} from "#/lib/queries/settings-groups";
 import { cn } from "#/lib/utils";
 
-/** Renders a single setting field's control by its declared `type`. */
-function FieldControl({ field, locale, prefix }: { field: AdminSettingField; locale: Locale; prefix: string }) {
-    const id = `${prefix}-${field.key}`;
-    if (field.type === "switch") {
-        return <Switch id={id} defaultChecked={Boolean(field.value)} />;
-    }
-    if (field.type === "select" && field.options !== undefined) {
-        return (
-            <Select defaultValue={String(field.value)}>
-                <SelectTrigger id={id}>
-                    <SelectValue placeholder="—" />
-                </SelectTrigger>
-                <SelectContent>
-                    {field.options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                            {option.label[locale]}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        );
-    }
-    if (field.type === "textarea") {
-        return <Textarea id={id} defaultValue={String(field.value)} rows={3} />;
-    }
-    return <Input id={id} type={field.type === "number" ? "number" : "text"} defaultValue={String(field.value)} />;
-}
+type FieldKey = keyof AdminSettingsGroupValues;
+type FieldKind = "number" | "switch" | "url" | "phone";
 
 /**
- * Generic settings group — renders the static {@link getSettingsGroupFixture} shape instantly (the
- * generic groups have no first-party endpoint yet). The `general`/`datetime`/`media` groups have
- * bespoke client views and never reach this component; an unknown group renders a not-found state.
+ * Controls per registry group. Mirrors the API registry (`#services/settings_groups`) — every key
+ * here has a live consumer in the app, so each control changes real behaviour.
+ */
+const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldKind }>> = {
+    products: [{ key: "low_stock_threshold_default", kind: "number" }],
+    tax: [{ key: "prices_include_tax", kind: "switch" }],
+    advanced: [
+        { key: "checkout_return_url_success", kind: "url" },
+        { key: "checkout_return_url_failed", kind: "url" },
+        { key: "payment_callback_base_url", kind: "url" },
+        { key: "sms_from_number", kind: "phone" },
+    ],
+};
+
+const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
+const PHONE_RE = /^(\+?[0-9]{3,31})?$/;
+
+type FormValues = Record<string, string | number | boolean>;
+
+/**
+ * Settings group screen for the registry-driven groups (products, tax, advanced): loads the group
+ * from `GET /admin/settings/:group`, edits it with react-hook-form, and saves only the dirty keys
+ * through the sticky save bar (the API no-ops unchanged ones).
  */
 export function GenericSettingsView({ group }: { group: SettingsGroupKey }) {
-    const locale = useLocale() as Locale;
-    const t = useTranslations("Settings");
+    const { data, isLoading, isError, refetch } = useSettingsGroup(group);
     const commonT = useTranslations("Common");
-    const groupData = getSettingsGroupFixture(group);
 
-    if (groupData === null) {
+    if (isLoading) {
+        return <Skeleton className="h-64 w-full rounded-xl" />;
+    }
+    if (isError || !data) {
         return (
-            <div className="flex flex-col gap-6">
-                <PageHeader title={t("title")} subtitle={t("subtitle")} />
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-16 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("noResults")}</p>
-                </div>
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
+                <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                <Button variant="outline" size="sm" onClick={() => refetch()}>
+                    {commonT("retry")}
+                </Button>
             </div>
         );
     }
+    return <SettingsGroupForm group={group} data={data} />;
+}
+
+function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: AdminSettingsGroup }) {
+    const t = useTranslations("Settings.groupForms");
+    const tRoot = useTranslations("Settings");
+    const update = useUpdateSettingsGroup(group);
+    const fields = GROUP_FIELDS[group];
+
+    const shape: Record<string, z.ZodType<string | number | boolean, string | number | boolean>> = {};
+    for (const field of fields) {
+        if (field.kind === "number") shape[field.key] = z.number().int().min(0, t("errors.min")).max(1_000_000);
+        else if (field.kind === "switch") shape[field.key] = z.boolean();
+        else if (field.kind === "url") shape[field.key] = z.string().trim().max(500).regex(URL_RE, t("errors.url"));
+        else shape[field.key] = z.string().trim().max(32).regex(PHONE_RE, t("errors.phone"));
+    }
+    const schema = z.object(shape);
+
+    const defaults: FormValues = {};
+    for (const field of fields) defaults[field.key] = data.values[field.key] as string | number | boolean;
+
+    const { control, register, handleSubmit, reset, formState } = useForm<FormValues>({
+        resolver: zodResolver(schema),
+        defaultValues: defaults,
+    });
+
+    const onSubmit = handleSubmit((values) => {
+        const changed: Record<string, unknown> = {};
+        for (const field of fields) {
+            if (formState.dirtyFields[field.key]) changed[field.key] = values[field.key];
+        }
+        if (Object.keys(changed).length === 0) return;
+        update.mutate(changed as AdminSettingsGroupValues, {
+            onSuccess: () => {
+                reset(values);
+                toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
+            },
+            onError: (error) =>
+                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
+        });
+    });
 
     return (
-        <div className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<Button>{t("save")}</Button>} />
+        <form onSubmit={onSubmit} className="flex flex-col gap-6">
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">{groupData.title[locale]}</CardTitle>
-                    <CardDescription>{groupData.subtitle[locale]}</CardDescription>
+                    <CardTitle className="text-base">{t(`${group}.title`)}</CardTitle>
+                    <CardDescription>{t(`${group}.subtitle`)}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-6 pt-6">
-                    {groupData.fields.map((field) => {
-                        const isToggle = field.type === "switch";
+                    {fields.map((field) => {
+                        const id = `${group}-${field.key}`;
+                        const isToggle = field.kind === "switch";
+                        const error = formState.errors[field.key]?.message;
                         return (
                             <div
                                 key={field.key}
                                 className={cn("flex flex-col gap-1.5", isToggle && "flex-row items-center justify-between gap-3")}
                             >
-                                <div className={cn("flex flex-col", isToggle && "flex-1")}>
-                                    <Label htmlFor={`${group}-${field.key}`} className="text-sm">
-                                        {field.label[locale]}
+                                <div className={cn("flex flex-col gap-0.5", isToggle && "flex-1")}>
+                                    <Label htmlFor={id} className="text-sm">
+                                        {t(`fields.${field.key}.label`)}
                                     </Label>
-                                    <p className="text-muted-foreground text-xs">{field.description[locale]}</p>
+                                    <p className="text-muted-foreground text-xs">{t(`fields.${field.key}.help`)}</p>
                                 </div>
-                                <div className={cn(isToggle ? "shrink-0" : "max-w-md")}>
-                                    <FieldControl field={field} locale={locale} prefix={group} />
+                                <div className={cn(isToggle ? "shrink-0" : "w-full max-w-md")}>
+                                    {field.kind === "switch" ? (
+                                        <Controller
+                                            control={control}
+                                            name={field.key}
+                                            render={({ field: f }) => (
+                                                <Switch id={id} checked={Boolean(f.value)} onCheckedChange={f.onChange} />
+                                            )}
+                                        />
+                                    ) : field.kind === "number" ? (
+                                        <Controller
+                                            control={control}
+                                            name={field.key}
+                                            render={({ field: f }) => (
+                                                <NumberField
+                                                    id={id}
+                                                    value={Number(f.value)}
+                                                    onValueChange={(next) => f.onChange(next ?? 0)}
+                                                    min={0}
+                                                    className="max-w-40"
+                                                    aria-invalid={error !== undefined}
+                                                />
+                                            )}
+                                        />
+                                    ) : (
+                                        <Input
+                                            id={id}
+                                            dir="ltr"
+                                            inputMode={field.kind === "phone" ? "tel" : "url"}
+                                            aria-invalid={error !== undefined}
+                                            {...register(field.key)}
+                                        />
+                                    )}
+                                    {error ? <p className="mt-1 text-destructive text-xs">{error}</p> : null}
                                 </div>
                             </div>
                         );
                     })}
                 </CardContent>
             </Card>
-        </div>
+
+            <StickyActionBar open={formState.isDirty}>
+                <div className="flex items-center gap-4">
+                    <span className={cn("text-sm", update.isError ? "text-destructive" : "text-muted-foreground")}>
+                        {update.isError ? t("saveError") : t("unsaved")}
+                    </span>
+                    <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
+                        {t("discard")}
+                    </Button>
+                    <Button type="submit" disabled={!formState.isDirty || update.isPending} className="gap-2">
+                        {update.isPending ? <Spinner className="size-4" /> : null}
+                        {tRoot("save")}
+                    </Button>
+                </div>
+            </StickyActionBar>
+        </form>
     );
 }
