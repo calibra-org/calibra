@@ -80,7 +80,12 @@ export function DataTableColumnHeader({
     }, [reportSortKey, columnId, canSort]);
 
     const titleNode = (
-        <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground text-xs uppercase tracking-wide">{title}</span>
+        <span
+            title={typeof title === "string" ? title : undefined}
+            className="min-w-0 flex-1 truncate font-medium text-muted-foreground text-xs uppercase tracking-wide"
+        >
+            {title}
+        </span>
     );
 
     const gripNode = dragHandle.isDraggable ? <ColumnDragGrip /> : null;
