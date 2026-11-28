@@ -14,6 +14,7 @@ export interface AttentionShop {
     days_overdue?: number;
     trial_ends_at?: string;
     health_score?: number;
+    last_admin_activity_at?: string | null;
     detail?: string | null;
 }
 
@@ -78,8 +79,8 @@ export const BillingOverviewService = {
     },
 
     /**
-     * Attention lists. `certs` and `going_quiet` stay empty until the domain probe (M6) and health
-     * score (M7) land — the shape is final so the console doesn't change then.
+     * Billing + trial + maintenance attention lists. `certs` and `going_quiet` come from
+     * `HealthOverviewService` and are merged in by the overview controller.
      */
     async attention() {
         const settings = await BillingSettingsService.get();
@@ -137,9 +138,7 @@ export const BillingOverviewService = {
         return {
             flagged,
             overdue,
-            certs: [] as Array<Record<string, unknown>>,
             trials_ending: trials.map((row) => ({ tenant: tenantRef(row), trial_ends_at: toIsoDate(row.trial_ends_at)! })),
-            going_quiet: [] as AttentionShop[],
             maintenance: maintenance.map((row) => ({ tenant: tenantRef(row), detail: row.maintenance_message ?? null })),
         };
     },

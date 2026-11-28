@@ -6,6 +6,7 @@ import { PlatformError } from "#exceptions/platform_error";
 import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
 import { DomainProbeService, probeLimits, ProbeTimeoutError, withTimeout } from "#services/platform/domain_probe_service";
+import { HealthScoreService } from "#services/platform/health_score_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { toTenantDomain } from "#transformers/platform/tenant_transformer";
@@ -125,6 +126,7 @@ export default class PlatformDomainsController {
                 throw error;
             }
         }
+        if (existing.kind === "custom") await new HealthScoreService().recompute(Number(tenant.id));
         const domain = await TenantDomain.query({ client: admin() }).where("id", Number(existing.id)).firstOrFail();
         await PlatformAudit.record(ctx, {
             action: "domain.recheck",

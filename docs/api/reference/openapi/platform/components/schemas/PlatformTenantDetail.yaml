@@ -32,6 +32,8 @@ properties:
         type: array
         items: { $ref: "./PlatformTenantDomain.yaml" }
     billing: { $ref: "./PlatformTenantBilling.yaml" }
+    health: { $ref: "./PlatformTenantHealthSummary.yaml" }
+    last_admin_activity_at: { type: [string, "null"], format: date-time }
     usage:
         type: object
         properties:
@@ -42,4 +44,4 @@ properties:
             staff: { type: integer, description: Non-deleted shop-admin accounts. }
             storage_bytes: { type: integer, format: int64 }
         required: [products, orders_total, orders_this_month, customers_total, staff, storage_bytes]
-required: [billing, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]
+required: [billing, health, last_admin_activity_at, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]

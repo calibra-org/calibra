@@ -1,8 +1,9 @@
 title: PlatformOverviewAttention
 description: What needs an operator today. `flagged` lists every shop due for suspension;
     `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days;
-    `maintenance` shops in maintenance mode. `certs` and `going_quiet` fill in with the domain probe
-    and health score milestones.
+    `maintenance` shops in maintenance mode; `certs` custom domains with a certificate expiring within
+    21 days (or expired), failed TLS or bad DNS, most urgent first; `going_quiet` the 10 lowest-scored
+    shops whose latest health snapshot carries the `going_quiet` flag.
 type: object
 properties:
     flagged: { type: array, items: { $ref: "./PlatformAttentionShop.yaml" } }

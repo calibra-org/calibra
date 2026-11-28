@@ -59,6 +59,16 @@ function billingOf(tenant: Tenant) {
     };
 }
 
+/** Denormalized health (written by `HealthScoreService`); null until the shop is first scored. */
+function healthOf(tenant: Tenant) {
+    if (tenant.healthComputedAt === null || tenant.healthComputedAt === undefined) return null;
+    return {
+        score: tenant.healthScore ?? null,
+        band: tenant.healthBand ?? "unknown",
+        computed_at: tenant.healthComputedAt.toISO(),
+    };
+}
+
 /** Subscription summary on a fleet row. */
 export interface TenantSubscriptionSummary {
     status: string;
@@ -90,6 +100,8 @@ export function toTenantListItem(
         /** 14-day daily revenue (oldest → newest, minor units) for the inline row sparkline. */
         spark: kpis.spark,
         billing: billingOf(tenant),
+        health: healthOf(tenant),
+        last_admin_activity_at: tenant.lastAdminActivityAt?.toISO() ?? null,
         subscription,
     };
 }
@@ -116,6 +128,8 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
         },
         domains: domains.map((d) => toTenantDomain(d)),
         billing: billingOf(tenant),
+        health: healthOf(tenant),
+        last_admin_activity_at: tenant.lastAdminActivityAt?.toISO() ?? null,
         usage: {
             products: usage.products,
             orders_total: usage.ordersTotal,

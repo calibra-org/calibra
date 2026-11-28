@@ -47,6 +47,8 @@ tags:
       description: Suspend, restore, archive and maintenance mode, plus the lifecycle and access history.
     - name: Platform Billing
       description: Billing settings, subscriptions, invoices and manual payments.
+    - name: Platform Health
+      description: Per-shop health score (domains & SSL, activity, errors & jobs, plan limits).
 
 components:
     securitySchemes:
@@ -132,6 +134,12 @@ paths:
     /api/v1/platform/tenants/{id}/domains/{domainId}/recheck:
         post:
             $ref: "./platform/paths/tenants/tenants-id-domains-domainId-recheck.post.yaml"
+    /api/v1/platform/tenants/{id}/health:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-health.get.yaml"
+    /api/v1/platform/tenants/{id}/health/recompute:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-health-recompute.post.yaml"
     /api/v1/platform/tenants/{id}/subscription:
         get:
             $ref: "./platform/paths/tenants/tenants-id-subscription.get.yaml"

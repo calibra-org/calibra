@@ -1,0 +1,8 @@
+title: PlatformTenantHealthSummary
+description: Denormalized health on a shop row (from the latest snapshot); null until first scored.
+type: [object, "null"]
+properties:
+    score: { type: [integer, "null"] }
+    band: { $ref: "./PlatformHealthBand.yaml" }
+    computed_at: { type: string, format: date-time }
+required: [score, band, computed_at]

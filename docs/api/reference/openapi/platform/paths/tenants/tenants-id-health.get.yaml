@@ -1,0 +1,26 @@
+operationId: platformTenantsHealth
+summary: A shop's health score with its per-signal breakdown
+description: The latest health snapshot (Domains & SSL, Activity, Errors & jobs, Plan limits), its
+    flags, and 30 days of history. Scored hourly by the `health-compute` schedule.
+tags: [Platform Health]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: Shop health.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformTenantHealth.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

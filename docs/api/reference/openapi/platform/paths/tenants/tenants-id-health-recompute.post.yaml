@@ -1,0 +1,28 @@
+operationId: platformTenantsHealthRecompute
+summary: Recompute a shop's health now
+description: Synchronously scores the shop, overwrites today's snapshot and the shop's denormalized
+    health columns, and returns the fresh health. At most once per 30 seconds per shop (409 `E_BUSY`).
+tags: [Platform Health]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: Fresh shop health.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformTenantHealth.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"

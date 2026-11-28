@@ -2956,6 +2956,25 @@ export class TenantDomainSchema extends BaseModel {
   declare verifiedAt: DateTime | null
 }
 
+export class TenantHealthSnapshotSchema extends BaseModel {
+  static $columns = ['band', 'computedAt', 'day', 'id', 'score', 'signals', 'tenantId'] as const
+  $columns = TenantHealthSnapshotSchema.$columns
+  @column()
+  declare band: string | null
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column.date()
+  declare day: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare score: number | null
+  @column()
+  declare signals: any
+  @column()
+  declare tenantId: bigint | number
+}
+
 export class TenantImpersonationEventSchema extends BaseModel {
   static $columns = ['endedAt', 'id', 'ipAddress', 'platformUserId', 'reason', 'startedAt', 'targetUserId', 'tenantId'] as const
   $columns = TenantImpersonationEventSchema.$columns
@@ -3037,7 +3056,7 @@ export class TenantUsageDailySchema extends BaseModel {
 }
 
 export class TenantSchema extends BaseModel {
-  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'healthBand', 'healthComputedAt', 'healthScore', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
   @column.dateTime()
   declare archivedAt: DateTime | null
@@ -3059,6 +3078,12 @@ export class TenantSchema extends BaseModel {
   declare dbTier: string
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare healthBand: string | null
+  @column.dateTime()
+  declare healthComputedAt: DateTime | null
+  @column()
+  declare healthScore: number | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column.dateTime()

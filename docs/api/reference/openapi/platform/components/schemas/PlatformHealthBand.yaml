@@ -1,0 +1,5 @@
+title: PlatformHealthBand
+description: "Health band: ≥ 75 healthy, 50–74 warning, < 50 critical; `unknown` when no signal is
+    available or the shop was never scored."
+type: string
+enum: [healthy, warning, critical, unknown]

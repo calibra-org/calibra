@@ -36,10 +36,12 @@ properties:
         description: 14-day daily revenue (oldest → newest, currency minor units) for the inline row sparkline.
         items: { type: integer, format: int64 }
     billing: { $ref: "./PlatformTenantBilling.yaml" }
+    health: { $ref: "./PlatformTenantHealthSummary.yaml" }
+    last_admin_activity_at: { type: [string, "null"], format: date-time }
     subscription:
         type: [object, "null"]
         properties:
             status: { type: string, enum: [trialing, active, past_due, canceled] }
             billing_cycle: { type: string, enum: [monthly, yearly] }
         required: [status, billing_cycle]
-required: [billing, subscription, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_domain, plan, created_at, kpis, spark]
+required: [billing, health, last_admin_activity_at, subscription, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_domain, plan, created_at, kpis, spark]

@@ -1,6 +1,6 @@
 title: PlatformAttentionDomain
-description: A custom domain needing attention (certificate expiring, TLS failed, DNS not ok).
-    Populated once the domain probe lands; empty until then.
+description: A custom domain needing attention — its single most urgent issue (expired certificate,
+    failed TLS, misconfigured DNS, or a certificate expiring within 21 days).
 type: object
 properties:
     tenant: { $ref: "./PlatformTenantRef.yaml" }
