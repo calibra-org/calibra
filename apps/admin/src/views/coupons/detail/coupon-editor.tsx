@@ -805,7 +805,7 @@ function GeneralSection({
                         value={form.code}
                         onChange={(e) => update("code", e.target.value.toUpperCase())}
                         dir="ltr"
-                        className="text-left font-mono"
+                        className="text-start font-mono"
                     />
                     <IconButton type="button" variant="outline" onClick={generateCode} aria-label={t("fields.generate")}>
                         <RefreshCw className="size-4" aria-hidden="true" />
@@ -906,7 +906,7 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                             value={form.amountPercent}
                             onChange={(e) => update("amountPercent", e.target.value)}
                             dir="ltr"
-                            className="text-left"
+                            className="text-start"
                         />
                         <FieldError id="amount-percent-error" message={errors.amountPercent} />
                     </div>
