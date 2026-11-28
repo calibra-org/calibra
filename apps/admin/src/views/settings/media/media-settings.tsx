@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { type Control, Controller, useForm } from "react-hook-form";
 
+import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Label } from "#/components/ui/label";
@@ -12,14 +13,16 @@ import { NumberField } from "#/components/ui/number-field";
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
+import { toast } from "#/components/ui/toast";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminMediaSettings, useMediaSettings, useUpdateMediaSettings } from "#/lib/queries/media-settings";
 import { cn } from "#/lib/utils";
 
 import { type MediaForm, mediaFormSchema, toForm, toUpdate } from "./schema";
 
 export function MediaSettings() {
-    const { data, isPending } = useMediaSettings();
-    if (isPending || !data) {
+    const { data, isPending, refetch } = useMediaSettings();
+    if (isPending) {
         return (
             <div className="flex flex-col gap-6">
                 <Skeleton className="h-80 w-full rounded-xl" />
@@ -27,6 +30,7 @@ export function MediaSettings() {
             </div>
         );
     }
+    if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return <MediaSettingsForm data={data} />;
 }
 
@@ -39,7 +43,11 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
     const { control, handleSubmit, reset, formState } = form;
 
     const onSubmit = handleSubmit((vals) => {
-        update.mutate(toUpdate(vals), { onSuccess: () => reset(vals) });
+        update.mutate(toUpdate(vals), {
+            onSuccess: () => reset(vals),
+            onError: (error) =>
+                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
+        });
     });
 
     const canSave = formState.isDirty && !update.isPending;

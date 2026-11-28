@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type Control, Controller, useForm, useWatch } from "react-hook-form";
 
 import { MediaFieldPreview, type MediaFieldValue } from "#/components/media-picker";
+import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -12,6 +13,8 @@ import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
+import { toast } from "#/components/ui/toast";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminBrandingSettings, useBranding, useUpdateBranding } from "#/lib/queries/branding";
 import { cn } from "#/lib/utils";
 
@@ -21,8 +24,8 @@ import { type BrandingForm, brandingFormSchema, PALETTE_TOKENS, type PaletteToke
 const FONTS = ["vazirmatn", "inter"] as const;
 
 export function BrandingSettings({ initialData }: { initialData?: AdminBrandingSettings }) {
-    const { data, isPending } = useBranding(initialData);
-    if (isPending || !data) {
+    const { data, isPending, refetch } = useBranding(initialData);
+    if (isPending) {
         return (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="flex flex-col gap-6">
@@ -34,6 +37,7 @@ export function BrandingSettings({ initialData }: { initialData?: AdminBrandingS
             </div>
         );
     }
+    if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return <BrandingSettingsForm data={data} />;
 }
 
@@ -49,7 +53,11 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
     const preview = useWatch({ control });
 
     const onSubmit = handleSubmit((vals) => {
-        update.mutate(toUpdate(vals), { onSuccess: () => reset(vals) });
+        update.mutate(toUpdate(vals), {
+            onSuccess: () => reset(vals),
+            onError: (error) =>
+                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
+        });
     });
 
     return (

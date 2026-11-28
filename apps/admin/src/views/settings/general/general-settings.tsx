@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { type Control, Controller, useForm } from "react-hook-form";
 
+import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -15,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
+import { toast } from "#/components/ui/toast";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
 import { type AdminGeneralSettings, useGeneralSettings, useUpdateGeneralSettings } from "#/lib/queries/general-settings";
 import { cn } from "#/lib/utils";
 
@@ -24,8 +27,8 @@ import { type GeneralForm, generalFormSchema, previewConfig, toForm, toUpdate } 
 const PREVIEW_AMOUNT = 1_250_000;
 
 export function GeneralSettings() {
-    const { data, isPending } = useGeneralSettings();
-    if (isPending || !data) {
+    const { data, isPending, refetch } = useGeneralSettings();
+    if (isPending) {
         return (
             <div className="flex flex-col gap-6">
                 <Skeleton className="h-56 w-full rounded-xl" />
@@ -34,6 +37,7 @@ export function GeneralSettings() {
             </div>
         );
     }
+    if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return <GeneralSettingsForm data={data} />;
 }
 
@@ -57,7 +61,11 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
 
     const onSubmit = handleSubmit((vals) => {
         if (vals.thousandSep === vals.decimalSep) return;
-        update.mutate(toUpdate(vals), { onSuccess: () => reset(vals) });
+        update.mutate(toUpdate(vals), {
+            onSuccess: () => reset(vals),
+            onError: (error) =>
+                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
+        });
     });
 
     const canSave = formState.isDirty && !sepEqual && !update.isPending;
