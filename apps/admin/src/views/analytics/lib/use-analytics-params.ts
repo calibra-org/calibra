@@ -3,7 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale } from "next-intl";
 import { parseAsString, parseAsStringEnum, useQueryStates } from "nuqs";
-import { useCallback, useMemo } from "react";
+import { startTransition, useCallback, useMemo } from "react";
 
 import type { Calendar, DateFilterValue } from "#/components/ui/date-picker";
 import type { ReportWindow } from "#/lib/queries/analytics";
@@ -45,7 +45,9 @@ export interface AnalyticsParams {
     /** The window passed to report hooks, including the resolved comparison bounds. */
     window: ReportWindow;
     setDateFilter: (value: DateFilterValue | null) => void;
+    /** Applied in a transition: the report re-render is interruptible and never blocks the click's paint. */
     setCompare: (mode: CompareMode) => void;
+    /** Applied in a transition: the report re-render is interruptible and never blocks the click's paint. */
     setInterval: (mode: IntervalMode) => void;
 }
 
@@ -97,13 +99,27 @@ export function useAnalyticsParams(): AnalyticsParams {
         [params.from, params.to, params.compare],
     );
 
-    const window: ReportWindow = {
-        from: params.from,
-        to: params.to,
-        interval,
-        compareFrom: compareBounds?.from,
-        compareTo: compareBounds?.to,
-    };
+    const window: ReportWindow = useMemo(
+        () => ({
+            from: params.from,
+            to: params.to,
+            interval,
+            compareFrom: compareBounds?.from,
+            compareTo: compareBounds?.to,
+        }),
+        [params.from, params.to, interval, compareBounds],
+    );
+
+    /**
+     * A compare / interval flip re-renders the whole report (stat tiles, charts, leaderboards).
+     * As a discrete-event update that render ran synchronously inside the click (~300ms under a
+     * 4x CPU throttle); in a transition React paints first and renders the report interruptibly.
+     */
+    const setCompare = useCallback((mode: CompareMode) => startTransition(() => void setParams({ compare: mode })), [setParams]);
+    const setInterval = useCallback(
+        (mode: IntervalMode) => startTransition(() => void setParams({ interval: mode })),
+        [setParams],
+    );
 
     return {
         from: params.from,
@@ -115,7 +131,7 @@ export function useAnalyticsParams(): AnalyticsParams {
         dateFilterValue,
         window,
         setDateFilter,
-        setCompare: useCallback((mode: CompareMode) => void setParams({ compare: mode }), [setParams]),
-        setInterval: useCallback((mode: IntervalMode) => void setParams({ interval: mode }), [setParams]),
+        setCompare,
+        setInterval,
     };
 }
