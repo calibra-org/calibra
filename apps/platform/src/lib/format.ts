@@ -118,6 +118,19 @@ export function formatCalendarDate(ymd: string | null | undefined, locale: strin
     );
 }
 
+/**
+ * A chart bucket (`YYYY-MM-DD`) → a short localized tick: `Nov 5` / `۵ آبان` for day and week
+ * buckets, `Nov 2026` / `آبان ۱۴۰۵` for month buckets (Jalali under `fa`). UTC, like
+ * {@link formatCalendarDate}, so the browser's timezone never shifts a bucket.
+ */
+export function formatChartTick(ymd: string, locale: string, unit: "day" | "week" | "month" = "day"): string {
+    const options: Intl.DateTimeFormatOptions =
+        unit === "month" ? { year: "numeric", month: "short" } : { month: "short", day: "numeric" };
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { ...options, timeZone: "UTC" }).format(
+        new Date(`${ymd.slice(0, 10)}T00:00:00Z`),
+    );
+}
+
 /** The current calendar date in Tehran (the billing timezone) as `YYYY-MM-DD`. */
 export function billingTodayIso(now: Date = new Date()): string {
     return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(now);

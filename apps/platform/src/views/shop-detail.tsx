@@ -479,7 +479,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
             )}
 
             <Panel title={t("chartTitle")}>
-                {metrics.data ? <MetricsChart series={metrics.data.series} /> : <Skeleton className="h-64 w-full" />}
+                {metrics.data ? <MetricsChart metrics={metrics.data} /> : <Skeleton className="h-64 w-full" />}
             </Panel>
 
             <PlanUsageCard shop={shop} />

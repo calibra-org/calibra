@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     formatBytes,
+    formatChartTick,
     formatGrouped,
     formatMoneyCompact,
     formatMoneyExact,
@@ -54,5 +55,22 @@ describe("money formatting", () => {
         expect(formatBytes(10_000_000_000, "fa")).toBe("\u2066۹٫۳ GB\u2069");
         expect(formatBytes(10_000_000_000, "en")).toBe("9.3 GB");
         expect(formatBytes(0, "en")).toBe("0 B");
+    });
+});
+
+describe("chart ticks", () => {
+    it("shows day buckets as a short Jalali / Gregorian day", () => {
+        expect(formatChartTick("2026-11-05", "fa")).toBe("۱۴ آبان");
+        expect(formatChartTick("2026-11-05", "en")).toBe("Nov 5");
+        expect(formatChartTick("2026-11-05", "en", "week")).toBe("Nov 5");
+    });
+
+    it("shows month buckets with their year", () => {
+        expect(formatChartTick("2026-11-05", "fa", "month")).toBe("آبان ۱۴۰۵");
+        expect(formatChartTick("2026-11-01", "en", "month")).toBe("Nov 2026");
+    });
+
+    it("ignores a time suffix and never shifts the day by timezone", () => {
+        expect(formatChartTick("2026-11-05T23:30:00-05:00", "en")).toBe("Nov 5");
     });
 });
