@@ -142,14 +142,16 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
         {
             id: "name",
             header: sortableHeader("name", ctx.t("columns.name")),
-            size: 300,
+            size: 280,
             cell: ({ row }) => {
                 const product = row.original;
                 return (
                     <div className="flex min-w-0 flex-col overflow-hidden">
                         <Link
                             href={`/products/${product.id}` as never}
-                            className="truncate font-medium text-foreground hover:text-primary hover:underline"
+                            dir="auto"
+                            title={product.name[ctx.locale] || undefined}
+                            className="truncate text-start font-medium text-foreground hover:text-primary hover:underline"
                         >
                             {product.name[ctx.locale] || `#${product.id}`}
                         </Link>
@@ -184,9 +186,28 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             enableSorting: true,
         },
         {
+            id: "price",
+            header: sortableHeader("price", ctx.t("columns.price")),
+            meta: { cellClassName: "text-start" },
+            cell: ({ row }) => {
+                const product = row.original;
+                return (
+                    <div className="flex flex-col items-start text-start tabular-nums">
+                        <span className="font-medium">{formatMoney(product.salePrice ?? product.regularPrice, ctx.locale)}</span>
+                        {product.salePrice !== null && (
+                            <span className="text-muted-foreground text-xs line-through">
+                                {formatMoney(product.regularPrice, ctx.locale)}
+                            </span>
+                        )}
+                    </div>
+                );
+            },
+            size: 150,
+        },
+        {
             id: "sku",
             header: sortableHeader("sku", ctx.t("columns.sku")),
-            size: 160,
+            size: 130,
             cell: ({ row }) => (
                 <button
                     type="button"
@@ -216,7 +237,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     t={ctx.t}
                 />
             ),
-            size: 168,
+            size: 150,
         },
         {
             id: "visibility",
@@ -233,7 +254,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             ),
             cell: ({ row }) => <VisibilityCell productId={row.original.id} value={row.original.catalogVisibility} t={ctx.t} />,
             enableSorting: false,
-            size: 132,
+            size: 110,
         },
         {
             id: "salePeriod",
@@ -291,25 +312,6 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             size: 140,
         },
         {
-            id: "price",
-            header: sortableHeader("price", ctx.t("columns.price")),
-            meta: { cellClassName: "text-start" },
-            cell: ({ row }) => {
-                const product = row.original;
-                return (
-                    <div className="flex flex-col items-start text-start tabular-nums">
-                        <span className="font-medium">{formatMoney(product.salePrice ?? product.regularPrice, ctx.locale)}</span>
-                        {product.salePrice !== null && (
-                            <span className="text-muted-foreground text-xs line-through">
-                                {formatMoney(product.regularPrice, ctx.locale)}
-                            </span>
-                        )}
-                    </div>
-                );
-            },
-            size: 200,
-        },
-        {
             id: "categories",
             header: () => (
                 <DataTableColumnHeader
@@ -325,7 +327,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                 <TaxonomyChips terms={row.original.categories} kind="category" onOpen={ctx.onOpenTaxonomy} t={ctx.t} />
             ),
             enableSorting: false,
-            size: 220,
+            size: 180,
         },
         {
             id: "tags",
@@ -357,7 +359,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
             ),
             cell: ({ row }) => <TaxonomyChips terms={row.original.brands} kind="brand" onOpen={ctx.onOpenTaxonomy} t={ctx.t} />,
             enableSorting: false,
-            size: 160,
+            size: 130,
         },
         {
             id: "date",
@@ -377,7 +379,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     </div>
                 );
             },
-            size: 160,
+            size: 130,
         },
         {
             id: "views",
