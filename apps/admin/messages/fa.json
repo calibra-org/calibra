@@ -4514,7 +4514,8 @@
                 "email": "حساب دیگری در این فروشگاه از این ایمیل استفاده می‌کند.",
                 "phone": "این شماره قبلاً استفاده شده یا معتبر نیست.",
                 "emailFormat": "یک ایمیل معتبر وارد کنید."
-            }
+            },
+            "phonePlaceholder": "۰۹۱۲…"
         },
         "password": {
             "title": "رمز عبور",
@@ -4538,7 +4539,8 @@
         },
         "facts": {
             "lastLogin": "آخرین ورود",
-            "memberSince": "ایجاد حساب"
+            "memberSince": "ایجاد حساب",
+            "dateTime": "{date}، ساعت {time}"
         }
     },
     "Notifications": {

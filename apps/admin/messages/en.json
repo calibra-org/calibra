@@ -4514,7 +4514,8 @@
                 "email": "Another account of this shop already uses this email.",
                 "phone": "This phone number is already in use or isn't valid.",
                 "emailFormat": "Enter a valid email address."
-            }
+            },
+            "phonePlaceholder": "0912…"
         },
         "password": {
             "title": "Password",
@@ -4538,7 +4539,8 @@
         },
         "facts": {
             "lastLogin": "Last sign-in",
-            "memberSince": "Account created"
+            "memberSince": "Account created",
+            "dateTime": "{date} at {time}"
         }
     },
     "Notifications": {

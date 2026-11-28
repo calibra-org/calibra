@@ -15,7 +15,7 @@ import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
 import { refreshSessionIdentityAction } from "#/lib/auth-actions";
-import { formatDateTime } from "#/lib/format";
+import { formatWithPattern, getActiveDateTimeConfig } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { ProxyError } from "#/lib/queries/api-client";
 import { type AdminProfile, useChangePassword, useProfile, useUpdateProfile } from "#/lib/queries/profile";
@@ -140,7 +140,7 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
                         type="tel"
                         dir="ltr"
                         autoComplete="tel"
-                        placeholder="0912…"
+                        placeholder={t("details.phonePlaceholder")}
                         aria-invalid={errors.phone !== undefined}
                         {...register("phone")}
                     />
@@ -241,16 +241,12 @@ function PasswordForm() {
                     )}
                 </div>
             </div>
-            <Label className="flex items-start gap-3 font-normal">
-                <Switch
-                    checked={revoke}
-                    onCheckedChange={(checked) => setValue("revoke_other_sessions", checked)}
-                    className="mt-0.5"
-                />
+            <Label className="flex items-center justify-between gap-4 font-normal">
                 <span className="grid gap-0.5">
                     <span className="text-sm">{t("revokeOthers")}</span>
                     <span className="text-muted-foreground text-xs">{t("revokeOthersHint")}</span>
                 </span>
+                <Switch checked={revoke} onCheckedChange={(checked) => setValue("revoke_other_sessions", checked)} />
             </Label>
             <div className="flex justify-end">
                 <Button type="submit" disabled={isSubmitting} isLoading={isSubmitting}>
@@ -264,7 +260,15 @@ function PasswordForm() {
 function AccountFacts({ profile }: { profile: AdminProfile }) {
     const t = useTranslations("Profile.facts");
     const locale = useLocale() as Locale;
-    const format = (iso: string | null) => (iso === null ? "—" : formatDateTime(iso, locale));
+    /** Date and time joined by a localized connector ("۷ آذر ۱۴۰۵، ساعت ۱۸:۳۷") instead of running together. */
+    const format = (iso: string | null) => {
+        if (iso === null) return "—";
+        const { dateFormat, timeFormat } = getActiveDateTimeConfig();
+        return t("dateTime", {
+            date: formatWithPattern(iso, dateFormat, locale),
+            time: formatWithPattern(iso, timeFormat, locale),
+        });
+    };
     return (
         <dl className="grid gap-3 rounded-lg border border-border bg-card p-4 text-sm sm:grid-cols-2">
             <div className="flex flex-col gap-0.5">
