@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { Ltr } from "#/components/billing/invoice-ui";
+import { Money } from "#/components/Money";
 import { StatusPill } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
@@ -56,11 +57,14 @@ export function PaymentsTable({
                               </TableRow>
                           ))
                         : rows.map((row) => (
-                              <TableRow key={row.id} className="h-10">
+                              <TableRow key={row.id} className="transition-colors hover:bg-accent/40">
                                   <TableCell className="text-xs">{formatCalendarDate(row.paid_on, locale)}</TableCell>
                                   {showShop ? (
                                       <TableCell>
-                                          <Link href={`/tenants/${row.tenant.id}?tab=billing`} className="hover:underline">
+                                          <Link
+                                              href={`/tenants/${row.tenant.id}?tab=billing`}
+                                              className="font-medium hover:underline"
+                                          >
                                               {row.tenant.name}
                                           </Link>
                                       </TableCell>
@@ -71,15 +75,19 @@ export function PaymentsTable({
                                       </Link>
                                   </TableCell>
                                   <TableCell>{t(`method_${row.method}`)}</TableCell>
-                                  <TableCell>{row.reference ? <Ltr className="text-xs">{row.reference}</Ltr> : "—"}</TableCell>
+                                  <TableCell>
+                                      {row.reference ? (
+                                          <Ltr className="text-[11px]">{row.reference}</Ltr>
+                                      ) : (
+                                          <span className="text-muted-foreground/60">—</span>
+                                      )}
+                                  </TableCell>
                                   <TableCell
                                       className={
-                                          row.status === "reversed"
-                                              ? "text-end tabular-nums line-through"
-                                              : "text-end tabular-nums"
+                                          row.status === "reversed" ? "text-end text-muted-foreground line-through" : "text-end"
                                       }
                                   >
-                                      {formatMoneyExact(row.amount, locale)}
+                                      <Money value={row.amount} />
                                   </TableCell>
                                   <TableCell className="text-xs">{row.recorded_by?.name ?? "—"}</TableCell>
                                   <TableCell>

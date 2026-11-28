@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";
 
@@ -8,11 +8,12 @@ import { BillingDialogs, type BillingDialogState } from "#/components/billing/Bi
 import { InvoicesTable } from "#/components/billing/InvoicesTable";
 import { DebouncedSearch, Pager, SubTabs } from "#/components/billing/ListParts";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { Money } from "#/components/Money";
+import { Field } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Plus, Receipt, TriangleAlert } from "#/icons";
-import { formatMoneyExact } from "#/lib/format";
 import { useInvoices } from "#/lib/queries";
 
 export const INVOICE_TABS = ["all", "draft", "open", "overdue", "flagged", "paid", "void"] as const;
@@ -33,7 +34,6 @@ const urlState = {
 export function InvoicesTab() {
     const t = useTranslations("Invoices");
     const tc = useTranslations("Common");
-    const locale = useLocale();
     const [{ iq, itab, ikind, ifrom, ito, ipage }, setUrl] = useQueryStates(urlState);
     const [dialog, setDialog] = useState<BillingDialogState>(null);
     const list = useInvoices({
@@ -50,20 +50,19 @@ export function InvoicesTab() {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-4 text-sm">
-                    <span>
-                        <span className="text-muted-foreground">{t("totalOpen")}: </span>
-                        <strong className="tabular-nums">{formatMoneyExact(meta?.totals.open ?? 0, locale)}</strong>
-                    </span>
-                    <span>
-                        <span className="text-muted-foreground">{t("totalOverdue")}: </span>
-                        <strong className={meta && meta.totals.overdue > 0 ? "text-danger tabular-nums" : "tabular-nums"}>
-                            {formatMoneyExact(meta?.totals.overdue ?? 0, locale)}
-                        </strong>
-                    </span>
-                </div>
-                <Button onClick={() => setDialog({ kind: "new" })}>
+            <div className="mission-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
+                <dl className="flex flex-wrap gap-x-8 gap-y-3">
+                    <Field label={t("totalOpen")}>
+                        <Money value={meta?.totals.open ?? 0} className="font-semibold" />
+                    </Field>
+                    <Field label={t("totalOverdue")}>
+                        <Money
+                            value={meta?.totals.overdue ?? 0}
+                            className={meta && meta.totals.overdue > 0 ? "font-semibold text-danger" : "font-semibold"}
+                        />
+                    </Field>
+                </dl>
+                <Button className="ms-auto" onClick={() => setDialog({ kind: "new" })}>
                     <Plus className="size-4" aria-hidden="true" />
                     {t("new")}
                 </Button>
@@ -78,7 +77,7 @@ export function InvoicesTab() {
                 onChange={(key) => void setUrl({ itab: key === "all" ? null : key, ipage: null })}
             />
 
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <DebouncedSearch value={iq} onCommit={onSearch} placeholder={t("search")} />
                 <div className="w-40">
                     <ConsoleSelect
@@ -93,7 +92,7 @@ export function InvoicesTab() {
                         ]}
                     />
                 </div>
-                <label className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                <label className="flex items-center gap-2 text-muted-foreground text-sm">
                     {t("issuedFrom")}
                     <Input
                         type="date"
@@ -103,7 +102,7 @@ export function InvoicesTab() {
                         onChange={(e) => void setUrl({ ifrom: e.target.value || null, ipage: null })}
                     />
                 </label>
-                <label className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                <label className="flex items-center gap-2 text-muted-foreground text-sm">
                     {t("issuedTo")}
                     <Input
                         type="date"

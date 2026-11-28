@@ -20,6 +20,9 @@ export interface TabStripItem<T extends string> {
  * growing a stray vertical scrollbar. Arrow keys / Home / End move between tabs (mirrored under
  * RTL). `hints` shows each tab's number-key shortcut as a quiet kbd, in Persian digits under `fa`,
  * only while the strip is hovered or focused.
+ *
+ * `variant="pills"` is the secondary level (state filters inside a hub tab — all / open / overdue…):
+ * compact rounded chips with counts, so two strips never stack as competing underlines.
  */
 export function TabStrip<T extends string>({
     items,
@@ -27,6 +30,7 @@ export function TabStrip<T extends string>({
     onChange,
     label,
     hints = false,
+    variant = "underline",
     className,
 }: {
     items: readonly TabStripItem<T>[];
@@ -34,6 +38,7 @@ export function TabStrip<T extends string>({
     onChange: (key: T) => void;
     label: string;
     hints?: boolean;
+    variant?: "underline" | "pills";
     className?: string;
 }) {
     const locale = useLocale();
@@ -55,12 +60,15 @@ export function TabStrip<T extends string>({
     }
 
     return (
-        <div className={cn("group/tabs border-border border-b", className)}>
+        <div className={cn("group/tabs", variant === "underline" && "border-border border-b", className)}>
             <div
                 ref={listRef}
                 role="tablist"
                 aria-label={label}
-                className="-mx-1 flex overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className={cn(
+                    "-mx-1 flex overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                    variant === "pills" && "gap-1 py-0.5",
+                )}
             >
                 {items.map((item, index) => {
                     const active = item.key === value;
@@ -74,11 +82,20 @@ export function TabStrip<T extends string>({
                             onClick={() => onChange(item.key)}
                             onKeyDown={(event) => onKeyDown(event, index)}
                             className={cn(
-                                "flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-md px-3 text-sm outline-none transition-colors",
-                                "focus-visible:bg-accent/50 focus-visible:text-foreground",
-                                active
-                                    ? "font-medium text-foreground shadow-[inset_0_-2px_0_var(--color-primary)]"
-                                    : "text-muted-foreground hover:text-foreground",
+                                "flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm outline-none transition-colors",
+                                variant === "underline"
+                                    ? cn(
+                                          "h-10 rounded-t-md px-3 focus-visible:bg-accent/50 focus-visible:text-foreground",
+                                          active
+                                              ? "font-medium text-foreground shadow-[inset_0_-2px_0_var(--color-primary)]"
+                                              : "text-muted-foreground hover:text-foreground",
+                                      )
+                                    : cn(
+                                          "h-8 rounded-full border px-3 focus-visible:ring-2 focus-visible:ring-ring/50",
+                                          active
+                                              ? "border-primary/40 bg-primary/12 text-foreground"
+                                              : "border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                                      ),
                             )}
                         >
                             {item.label}

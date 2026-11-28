@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { Code } from "#/components/Code";
 import { type PillTone, StatusPill } from "#/components/StatusPill";
 import { cn } from "#/lib/utils";
 
@@ -35,12 +36,15 @@ export function InvoiceStatePill({ state }: { state: string }) {
     );
 }
 
-/** LTR island for invoice numbers, references, card numbers and IBANs (§6.0). */
-export function Ltr({ children, className }: { children: React.ReactNode; className?: string }) {
+/**
+ * LTR island for invoice numbers, references, card numbers and IBANs (§6.0) — the console's `Code`
+ * chip; `bare` for emails and other values that read as plain text.
+ */
+export function Ltr({ children, className, bare }: { children: React.ReactNode; className?: string; bare?: boolean }) {
     return (
-        <span dir="ltr" className={cn("inline-block text-start font-mono tabular-nums", className)}>
+        <Code bare={bare} className={className}>
             {children}
-        </span>
+        </Code>
     );
 }
 
