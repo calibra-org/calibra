@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 
+import { workbenchGridClass } from "./workbench-layout";
+
 /**
  * Loading placeholder for the taxonomy workbenches (categories / tags / brands / attributes /
  * terms). Mirrors the two-column `inspector + list` grid so the chrome is stable while the
@@ -22,8 +24,8 @@ export function TaxonomyWorkbenchSkeleton() {
                 </div>
                 <Skeleton className="h-9 w-32 rounded-md" />
             </header>
-            <div className="grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-                <Skeleton className="h-80 w-full rounded-2xl" />
+            <div className={workbenchGridClass}>
+                <Skeleton className="hidden h-80 w-full rounded-2xl xl:block" />
                 <Skeleton className="h-[28rem] w-full rounded-2xl" />
             </div>
         </section>

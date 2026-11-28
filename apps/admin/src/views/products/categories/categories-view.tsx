@@ -37,6 +37,7 @@ import { cn } from "#/lib/utils";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
 
 import { flattenCategoryTree } from "./build-tree";
 import { type AdminCategoryLike, CategoryInspector } from "./category-inspector";
@@ -397,8 +398,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                 </div>
             </header>
 
-            <div className="grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-                <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className={workbenchGridClass}>
+                <WorkbenchAside idle={draft === null} focusKey={draft?.id ?? null}>
                     <CategoryInspector
                         rows={tree.rows as AdminCategoryLike[]}
                         selected={selected}
@@ -410,9 +411,9 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         onDelete={handleDelete}
                         onClose={handleClose}
                     />
-                </aside>
+                </WorkbenchAside>
 
-                <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+                <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
                     <Toolbar
                         search={search}
                         onSearchChange={setSearch}

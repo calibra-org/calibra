@@ -73,7 +73,7 @@ export function AttributesList({
     const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
 
     return (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
             <Toolbar search={search} onSearchChange={onSearchChange} />
 
             <BulkSelectionBar
@@ -91,7 +91,7 @@ export function AttributesList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0} totalAttributes={rows.length} />
             ) : (
-                <div className="overflow-hidden rounded-xl border border-border/60">
+                <div className="overflow-x-auto rounded-xl border border-border/60">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">

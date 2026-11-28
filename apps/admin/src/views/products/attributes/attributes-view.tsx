@@ -21,6 +21,7 @@ import type { AdminAttribute } from "#/lib/types";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
 
 import { type AdminAttributeDraft, AttributeInspector } from "./attribute-inspector";
 import { AttributesList } from "./attributes-list";
@@ -270,8 +271,8 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 </div>
             </header>
 
-            <div className="grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-                <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className={workbenchGridClass}>
+                <WorkbenchAside idle={draft === null} focusKey={draft?.id ?? null}>
                     <AttributeInspector
                         draft={draft}
                         selected={selected}
@@ -283,7 +284,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                         onDelete={handleDelete}
                         onClose={handleCloseInspector}
                     />
-                </aside>
+                </WorkbenchAside>
 
                 <AttributesList
                     rows={rows}

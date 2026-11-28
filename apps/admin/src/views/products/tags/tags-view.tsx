@@ -20,6 +20,7 @@ import type { AdminTag } from "#/lib/types";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
 
 import { useBulkDeleteTags, useCreateTag, useDeleteTag, useTagsList, useUpdateTag } from "./queries";
 import { type AdminTagDraft, TagInspector } from "./tag-inspector";
@@ -291,8 +292,8 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                 </div>
             </header>
 
-            <div className="grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-                <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className={workbenchGridClass}>
+                <WorkbenchAside idle={draft === null} focusKey={draft?.id ?? null}>
                     <TagInspector
                         draft={draft}
                         selected={selected}
@@ -304,7 +305,7 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                         onDelete={handleDelete}
                         onClose={handleCloseInspector}
                     />
-                </aside>
+                </WorkbenchAside>
 
                 <TagsList
                     rows={rows}
