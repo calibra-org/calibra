@@ -3,15 +3,17 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { Hash, Plus, Save, Settings2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { formatNumber } from "#/lib/format";
+import { useAttributeTerms } from "#/lib/queries/attributes";
 import type { AdminAttribute, LocalizedString } from "#/lib/types";
 
 import { slugifyAscii } from "../_taxonomy-shared/slugify";
@@ -123,6 +125,12 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
     const tOrderBy = useTranslations("Attributes.orderBy");
+    /**
+     * The attributes index does not ship a term count (`draft.termCount` is always 0), so the
+     * stat reads the terms list instead — the same query key the list's row-expand uses, so an
+     * expanded row and the inspector share one request.
+     */
+    const terms = useAttributeTerms({ attributeId: draft.id, enabled: !isNew });
 
     /**
      * Auto-derive the `code` (slug) from the name on create only — the field is locked on
@@ -282,7 +290,16 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
 
                 {!isNew && (
                     <div className="grid grid-cols-2 gap-2 rounded-lg border border-border/40 bg-muted/30 p-3 text-xs">
-                        <Stat label={t("stats.terms")} value={formatNumber(draft.termCount, locale)} />
+                        <Stat
+                            label={t("stats.terms")}
+                            value={
+                                terms.isPending ? (
+                                    <Skeleton className="mt-1 h-4 w-8" />
+                                ) : (
+                                    formatNumber(terms.data?.length ?? 0, locale)
+                                )
+                            }
+                        />
                         <Stat label={t("stats.id")} value={`#${formatNumber(draft.id, locale)}`} />
                     </div>
                 )}
@@ -314,14 +331,14 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
 
 interface StatProps {
     label: string;
-    value: string;
+    value: ReactNode;
 }
 
 function Stat({ label, value }: StatProps) {
     return (
         <div className="flex flex-col">
             <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium text-foreground text-sm tabular-nums">{value}</span>
+            <div className="font-medium text-foreground text-sm tabular-nums">{value}</div>
         </div>
     );
 }
