@@ -28,6 +28,7 @@ interface ColumnContext {
     onOpenPreview: (row: AdminOrder) => void;
     onOpenDetail: (row: AdminOrder) => void;
     onMarkCompleted: (row: AdminOrder) => void;
+    onRequestTrash: (row: AdminOrder) => void;
     isMarkingCompleted: (orderId: number) => boolean;
     t: TFunction;
     statusT: TFunction;
@@ -379,6 +380,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             order={order}
                             onOpenPreview={() => ctx.onOpenPreview(order)}
                             onOpenDetail={() => ctx.onOpenDetail(order)}
+                            onRequestTrash={() => ctx.onRequestTrash(order)}
                         />
                     </div>
                 );
