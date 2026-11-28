@@ -197,7 +197,9 @@ export function InvoiceDetailView({ id }: { id: string }) {
                                                 {t("markUncollectible")}
                                             </DropdownMenuItem>
                                         ) : null}
-                                        {inv.can.void || inv.can.delete ? <DropdownMenuSeparator /> : null}
+                                        {(inv.can.reopen || inv.can.mark_uncollectible) && (inv.can.void || inv.can.delete) ? (
+                                            <DropdownMenuSeparator />
+                                        ) : null}
                                         {inv.can.void ? (
                                             <DropdownMenuItem
                                                 variant="danger"
