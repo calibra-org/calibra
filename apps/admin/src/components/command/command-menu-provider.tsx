@@ -83,7 +83,7 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
         >
             <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-start sm:inline">{t("trigger")}</span>
-            <span className="ms-auto hidden items-center gap-0.5 sm:flex" aria-hidden="true">
+            <span className="ms-auto hidden items-center gap-0.5 sm:flex" dir="ltr" aria-hidden="true">
                 <Kbd>{mod}</Kbd>
                 <Kbd>K</Kbd>
             </span>
