@@ -1,0 +1,30 @@
+operationId: adminTaxRatePatch
+summary: Partial-update a tax rate
+description: >
+    Patches the included fields; omitted keys are left alone. A PATCH that changes nothing performs no write.
+tags: [Admin / Store Config / Tax Rates]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminTaxRateInput.yaml" }
+
+responses:
+    "200":
+        description: Updated tax rate.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminTaxRate.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

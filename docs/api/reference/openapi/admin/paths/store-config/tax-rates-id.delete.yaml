@@ -1,0 +1,16 @@
+operationId: adminTaxRateDelete
+summary: Delete a tax rate
+description: >
+    Hard-deletes the rate. Orders already placed keep their tax-line snapshot.
+tags: [Admin / Store Config / Tax Rates]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

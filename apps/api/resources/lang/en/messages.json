@@ -67,7 +67,11 @@
             "snapshot_missing": "Pre-import snapshot is missing."
         },
         "tax": {
-            "class_has_rates": "This tax class still has rates; delete its rates first."
+            "class_has_rates": "This tax class still has rates; delete its rates first.",
+            "rate_not_found": "Tax rate not found.",
+            "class_not_found": "The selected tax class does not exist.",
+            "region_unknown": "The selected region is not valid.",
+            "region_country_mismatch": "The selected region does not belong to this country."
         }
     },
     "order": {
