@@ -397,6 +397,7 @@ function FilterPanel({ state, updateFilter, toggleArrayFilter }: FilterPanelProp
                         value={state.filters.sku_pattern ?? ""}
                         onChange={(e) => updateFilter({ sku_pattern: e.target.value === "" ? undefined : e.target.value })}
                         placeholder={t("skuPatternPlaceholder")}
+                        dir="ltr"
                         className="max-w-xs"
                     />
                 </FilterRow>
