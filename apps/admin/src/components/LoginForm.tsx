@@ -42,6 +42,7 @@ export function LoginForm({ locale }: LoginFormProps) {
                 <Input
                     id="login-email"
                     type="email"
+                    dir="ltr"
                     name="email"
                     autoComplete="email"
                     required
@@ -55,6 +56,7 @@ export function LoginForm({ locale }: LoginFormProps) {
                 <Input
                     id="login-password"
                     type="password"
+                    dir="ltr"
                     name="password"
                     autoComplete="current-password"
                     required

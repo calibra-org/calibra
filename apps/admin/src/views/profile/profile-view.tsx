@@ -209,6 +209,7 @@ function PasswordForm() {
                 <Input
                     id="profile-current-password"
                     type="password"
+                    dir="ltr"
                     autoComplete="current-password"
                     aria-invalid={errors.current_password !== undefined}
                     {...register("current_password")}
@@ -221,6 +222,7 @@ function PasswordForm() {
                     <Input
                         id="profile-new-password"
                         type="password"
+                        dir="ltr"
                         autoComplete="new-password"
                         aria-invalid={errors.password !== undefined}
                         {...register("password")}
@@ -232,6 +234,7 @@ function PasswordForm() {
                     <Input
                         id="profile-confirm-password"
                         type="password"
+                        dir="ltr"
                         autoComplete="new-password"
                         aria-invalid={errors.password_confirmation !== undefined}
                         {...register("password_confirmation")}
