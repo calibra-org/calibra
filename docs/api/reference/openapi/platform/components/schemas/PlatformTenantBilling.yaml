@@ -1,0 +1,10 @@
+title: PlatformTenantBilling
+description: A shop's denormalized billing state — balance of open invoices (Rial minor units), the
+    oldest overdue due date, and whether it's flagged "due for suspension".
+type: object
+properties:
+    balance_due: { $ref: "../../../common/components/schemas/Money.yaml" }
+    overdue_since: { type: [string, "null"], format: date }
+    flagged: { type: boolean }
+    flagged_at: { type: [string, "null"], format: date-time }
+required: [balance_due, overdue_since, flagged, flagged_at]

@@ -50,6 +50,9 @@ test.group("Platform console", (group) => {
         await admin().from("platform_users").delete();
         await admin().from("tenant_impersonation_events").delete();
         await admin().from("tenant_domains").where("kind", "custom").delete();
+        /** Financial rows RESTRICT the tenant delete; billing specs sharing the shard may leave some. */
+        await admin().from("payments").delete();
+        await admin().from("invoices").delete();
         await admin().from("tenants").whereILike("slug", "cp-%").delete();
         await admin().from("plans").whereILike("key", "cp-%").delete();
     });

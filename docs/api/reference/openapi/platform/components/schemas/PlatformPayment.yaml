@@ -1,0 +1,29 @@
+title: PlatformPayment
+description: A manually recorded payment (ledger row). `reference` is the bank tracking number.
+type: object
+properties:
+    id: { type: integer }
+    invoice:
+        type: object
+        properties:
+            id: { type: integer }
+            number: { type: [string, "null"] }
+        required: [id, number]
+    tenant: { $ref: "./PlatformTenantRef.yaml" }
+    amount: { $ref: "../../../common/components/schemas/Money.yaml" }
+    method: { type: string, enum: [card_to_card, bank_transfer, cash, other, gateway] }
+    reference: { type: [string, "null"] }
+    paid_on: { type: string, format: date }
+    payer_name: { type: [string, "null"] }
+    receipt_note: { type: [string, "null"] }
+    status: { type: string, enum: [recorded, reversed] }
+    reversed_at: { type: [string, "null"], format: date-time }
+    reverse_reason: { type: [string, "null"] }
+    recorded_by:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            name: { type: string }
+        required: [id, name]
+    created_at: { type: string, format: date-time }
+required: [id, invoice, tenant, amount, method, reference, paid_on, payer_name, receipt_note, status, reversed_at, reverse_reason, recorded_by, created_at]

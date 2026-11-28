@@ -1,0 +1,13 @@
+title: PlatformInvoiceReminder
+description: One reminder attempt. `offset_days` null means a manual reminder; `skip_reason` explains
+    a `skipped` row (mail_disabled, reminders_disabled, no_recipient, archived).
+type: object
+properties:
+    id: { type: integer }
+    offset_days: { type: [integer, "null"] }
+    channel: { type: string, enum: [email] }
+    recipient: { type: [string, "null"] }
+    status: { type: string, enum: [queued, skipped, failed] }
+    skip_reason: { type: [string, "null"] }
+    sent_at: { type: string, format: date-time }
+required: [id, offset_days, channel, recipient, status, skip_reason, sent_at]

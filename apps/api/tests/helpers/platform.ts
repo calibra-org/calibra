@@ -91,6 +91,8 @@ export async function resetPlatformFixtures(extraTables: string[] = []): Promise
     }
     await admin().from("platform_audit_log").delete();
     await admin().from("billing_settings").delete();
+    await admin().from("payments").delete();
+    await admin().from("invoices").delete();
     await admin().from("platform_users").delete();
     await admin().from("tenant_impersonation_events").delete();
     await admin().from("tenant_domains").where("kind", "custom").delete();

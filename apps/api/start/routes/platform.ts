@@ -20,6 +20,8 @@ const LifecycleController = () => import("#controllers/platform/lifecycle_contro
 const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
 const BillingSettingsController = () => import("#controllers/platform/billing_settings_controller");
 const SubscriptionsController = () => import("#controllers/platform/subscriptions_controller");
+const InvoicesController = () => import("#controllers/platform/invoices_controller");
+const PaymentsController = () => import("#controllers/platform/payments_controller");
 
 router
     .group(() => {
@@ -77,6 +79,22 @@ router
                     .post("/tenants/:id/subscription/extend-trial", [SubscriptionsController, "extendTrial"])
                     .as("platform.tenants.subscription.extend_trial");
                 router.get("/subscriptions", [SubscriptionsController, "index"]).as("platform.subscriptions.index");
+
+                router.get("/tenants/:id/invoices", [InvoicesController, "tenantIndex"]).as("platform.tenants.invoices");
+                router.get("/invoices", [InvoicesController, "index"]).as("platform.invoices.index");
+                router.post("/invoices", [InvoicesController, "store"]).as("platform.invoices.store");
+                router.get("/invoices/:id", [InvoicesController, "show"]).as("platform.invoices.show");
+                router.patch("/invoices/:id", [InvoicesController, "update"]).as("platform.invoices.update");
+                router.delete("/invoices/:id", [InvoicesController, "destroy"]).as("platform.invoices.destroy");
+                router.post("/invoices/:id/issue", [InvoicesController, "issue"]).as("platform.invoices.issue");
+                router.post("/invoices/:id/void", [InvoicesController, "void"]).as("platform.invoices.void");
+                router
+                    .post("/invoices/:id/mark-uncollectible", [InvoicesController, "markUncollectible"])
+                    .as("platform.invoices.mark_uncollectible");
+                router.post("/invoices/:id/reopen", [InvoicesController, "reopen"]).as("platform.invoices.reopen");
+                router.post("/invoices/:id/payments", [PaymentsController, "store"]).as("platform.invoices.payments.store");
+                router.get("/payments", [PaymentsController, "index"]).as("platform.payments.index");
+                router.post("/payments/:id/reverse", [PaymentsController, "reverse"]).as("platform.payments.reverse");
 
                 router.get("/billing/settings", [BillingSettingsController, "show"]).as("platform.billing.settings.show");
                 router.patch("/billing/settings", [BillingSettingsController, "update"]).as("platform.billing.settings.update");

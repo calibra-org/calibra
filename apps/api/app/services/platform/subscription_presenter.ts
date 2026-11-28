@@ -35,8 +35,6 @@ async function plansById(client: Client, ids: number[]): Promise<Map<number, Pla
 async function upcomingInvoiced(client: Client, subs: SubscriptionRow[]): Promise<Set<number>> {
     const out = new Set<number>();
     if (subs.length === 0) return out;
-    const hasInvoices = await client.rawQuery(`SELECT to_regclass('public.invoices') IS NOT NULL AS ok`);
-    if (!hasInvoices.rows[0]?.ok) return out;
     const keys = subs.map((s) => `sub:${s.id}:${s.currentPeriodEnd}`);
     const rows = await client.from("invoices").whereIn("idempotency_key", keys).select("subscription_id");
     for (const row of rows) out.add(Number(row.subscription_id));

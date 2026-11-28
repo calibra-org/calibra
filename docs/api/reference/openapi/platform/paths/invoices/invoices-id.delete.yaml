@@ -1,0 +1,27 @@
+operationId: platformInvoicesDestroy
+summary: Delete a draft invoice
+description: Drafts only (409 `E_INVOICE_NOT_DRAFT`).
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: Deleted.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformDeleted.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"

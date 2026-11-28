@@ -159,11 +159,20 @@ const PLAIN_COLUMN: Record<(typeof PLAIN_FIELDS)[number], keyof SubscriptionRow>
     notes: "notes",
 };
 
-/** Hook the invoice layer registers (M4) to bill a freshly (re)started period inside the same transaction. */
-export type PeriodStartHook = (trx: TransactionClientContract, sub: SubscriptionRow, actorId: number | null) => Promise<void>;
-let periodStartHook: PeriodStartHook | null = null;
-export function onSubscriptionPeriodStart(hook: PeriodStartHook | null): void {
-    periodStartHook = hook;
+/**
+ * Bill a freshly (re)started paid period inside the caller's transaction: the plan invoice for
+ * `[current_period_start, +cycle)`, due after the usual payment terms. Skipped when auto-invoicing
+ * is off (backfilled / repaired rows) or the price is 0. Imported lazily — `InvoiceService` depends
+ * on this module.
+ */
+async function billPeriodStart(trx: TransactionClientContract, sub: SubscriptionRow, actorId: number | null, today: string) {
+    if (!sub.autoInvoice) return;
+    const settings = await BillingSettingsService.get(trx);
+    const { InvoiceService } = await import("#services/platform/invoice_service");
+    await new InvoiceService(today).issueSubscriptionInvoice(trx, sub, sub.currentPeriodStart, {
+        dueAt: addDays(today, settings.invoiceDueDays),
+        actorId,
+    });
 }
 
 /**
@@ -252,7 +261,7 @@ export class SubscriptionService {
             actorId: input.actorId ?? null,
             note: input.note ?? null,
         });
-        if (!trialEndsAt && periodStartHook) await periodStartHook(trx, sub, input.actorId ?? null);
+        if (!trialEndsAt) await billPeriodStart(trx, sub, input.actorId ?? null, today);
         return sub;
     }
 
@@ -501,7 +510,7 @@ export class SubscriptionService {
                     to: { status: "active", billing_cycle: cycle, current_period_start: today },
                     actorId,
                 });
-                if (periodStartHook) await periodStartHook(trx, subscriptionFromRow(rows[0]), actorId);
+                await billPeriodStart(trx, subscriptionFromRow(rows[0]), actorId, today);
             }
             await PlatformAudit.record(
                 ctx,

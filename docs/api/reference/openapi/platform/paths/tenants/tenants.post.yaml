@@ -30,6 +30,7 @@ requestBody:
                     billing_email: { type: [string, "null"], format: email, description: Reminder recipient; defaults to owner_email. }
                     billing_name: { type: [string, "null"] }
                     billing_phone: { type: [string, "null"] }
+                    setup_fee: { type: integer, minimum: 0, description: One-off setup fee (Rial minor units); defaults to the plan's. 0 = no setup invoice. }
 responses:
     "201":
         description: Shop provisioned.
@@ -43,8 +44,16 @@ responses:
                             allOf:
                                 - $ref: "../../components/schemas/PlatformTenantDetail.yaml"
                                 - type: object
-                                  required: [shop_url, owner_credentials]
+                                  required: [shop_url, owner_credentials, setup_invoice]
                                   properties:
+                                      setup_invoice:
+                                          type: [object, "null"]
+                                          description: The issued setup-fee invoice, when one applied.
+                                          properties:
+                                              id: { type: integer }
+                                              number: { type: string }
+                                              total: { $ref: "../../../common/components/schemas/Money.yaml" }
+                                          required: [id, number, total]
                                       shop_url: { type: string, format: uri, examples: ["https://aurora.shops.calibra.app"] }
                                       owner_credentials: { $ref: "../../components/schemas/PlatformProvisionedOwner.yaml" }
     "401":

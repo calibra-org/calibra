@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import User from "#models/user";
 import type { BillingCycle } from "#services/platform/billing_dates";
+import { InvoiceService } from "#services/platform/invoice_service";
 import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
 import { SubscriptionService } from "#services/platform/subscription_service";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
@@ -72,6 +73,8 @@ export interface ProvisionBillingInput {
     billingEmail?: string | null;
     billingName?: string | null;
     billingPhone?: string | null;
+    /** One-off setup fee (Rial minor units); defaults to the plan's `setup_fee`. 0 = no setup invoice. */
+    setupFee?: number;
 }
 
 export interface ProvisionResult {
@@ -79,6 +82,8 @@ export interface ProvisionResult {
     slug: string;
     ownerUserId: number;
     subscriptionId: number;
+    /** The issued setup-fee invoice, when a setup fee applied. */
+    setupInvoiceId: number | null;
     /**
      * The generated owner password, present only when the caller didn't pass `ownerPassword`. The
      * caller must hand it to the operator exactly once and never log or persist it — only its hash
@@ -175,6 +180,13 @@ export class TenantProvisioningService {
                 billingPhone: billing.billingPhone ?? null,
             });
 
+            const setupInvoiceId = await new InvoiceService().issueSetupInvoice(
+                trx,
+                tenantId,
+                billing.setupFee ?? Number(plan.setup_fee ?? 0),
+                subscription.id,
+            );
+
             await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
             await this.seedDefaults(trx, tenantId, now, input.branding ?? {}, input.name);
 
@@ -190,7 +202,7 @@ export class TenantProvisioningService {
                 return Number(user.id);
             });
 
-            return { id: tenantId, slug, ownerUserId, subscriptionId: subscription.id, generatedPassword };
+            return { id: tenantId, slug, ownerUserId, subscriptionId: subscription.id, setupInvoiceId, generatedPassword };
         });
     }
 

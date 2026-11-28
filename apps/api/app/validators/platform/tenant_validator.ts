@@ -28,6 +28,8 @@ export const createTenantValidator = vine.compile(
         billing_email: vine.string().trim().email().maxLength(254).nullable().optional(),
         billing_name: vine.string().trim().maxLength(200).nullable().optional(),
         billing_phone: vine.string().trim().maxLength(32).nullable().optional(),
+        /** One-off setup fee in Rial minor units; defaults to the plan's. 0 skips the setup invoice. */
+        setup_fee: vine.number().withoutDecimals().min(0).optional(),
     }),
 );
 

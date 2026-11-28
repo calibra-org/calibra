@@ -1,0 +1,47 @@
+title: PlatformInvoice
+description: Invoice detail — the list fields plus totals, lines, payments, reminders, the seller
+    block, the shop's billing contact, and `can` (which actions the current state allows).
+allOf:
+    - $ref: "./PlatformInvoiceListItem.yaml"
+    - type: object
+      properties:
+          subtotal: { $ref: "../../../common/components/schemas/Money.yaml" }
+          discount_total: { $ref: "../../../common/components/schemas/Money.yaml" }
+          tax_total: { $ref: "../../../common/components/schemas/Money.yaml" }
+          tax_rate_bp: { type: integer }
+          paid_at: { type: [string, "null"], format: date-time }
+          voided_at: { type: [string, "null"], format: date-time }
+          void_reason: { type: [string, "null"] }
+          flagged_at: { type: [string, "null"], format: date-time }
+          notes: { type: [string, "null"] }
+          internal_note: { type: [string, "null"] }
+          lines:
+              type: array
+              items: { $ref: "./PlatformInvoiceLine.yaml" }
+          payments:
+              type: array
+              items: { $ref: "./PlatformPayment.yaml" }
+          reminders:
+              type: array
+              items: { $ref: "./PlatformInvoiceReminder.yaml" }
+          seller: { $ref: "./PlatformSellerProfile.yaml" }
+          billing_contact:
+              type: object
+              properties:
+                  name: { type: [string, "null"] }
+                  email: { type: [string, "null"] }
+                  phone: { type: [string, "null"] }
+              required: [name, email, phone]
+          can:
+              type: object
+              properties:
+                  issue: { type: boolean }
+                  edit: { type: boolean }
+                  delete: { type: boolean }
+                  void: { type: boolean }
+                  mark_uncollectible: { type: boolean }
+                  reopen: { type: boolean }
+                  record_payment: { type: boolean }
+                  send_reminder: { type: boolean }
+              required: [issue, edit, delete, void, mark_uncollectible, reopen, record_payment, send_reminder]
+      required: [subtotal, discount_total, tax_total, tax_rate_bp, paid_at, voided_at, void_reason, flagged_at, notes, internal_note, lines, payments, reminders, seller, billing_contact, can]

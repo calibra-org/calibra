@@ -148,6 +148,50 @@ paths:
             $ref: "./platform/paths/subscriptions/subscriptions.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/tenants/{id}/invoices:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-invoices.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/invoices:
+        get:
+            $ref: "./platform/paths/invoices/invoices.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/invoices/invoices.post.yaml"
+    /api/v1/platform/invoices/{id}:
+        get:
+            $ref: "./platform/paths/invoices/invoices-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./platform/paths/invoices/invoices-id.patch.yaml"
+        delete:
+            $ref: "./platform/paths/invoices/invoices-id.delete.yaml"
+    /api/v1/platform/invoices/{id}/issue:
+        post:
+            $ref: "./platform/paths/invoices/invoices-id-issue.post.yaml"
+    /api/v1/platform/invoices/{id}/void:
+        post:
+            $ref: "./platform/paths/invoices/invoices-id-void.post.yaml"
+    /api/v1/platform/invoices/{id}/mark-uncollectible:
+        post:
+            $ref: "./platform/paths/invoices/invoices-id-mark-uncollectible.post.yaml"
+    /api/v1/platform/invoices/{id}/reopen:
+        post:
+            $ref: "./platform/paths/invoices/invoices-id-reopen.post.yaml"
+    /api/v1/platform/invoices/{id}/payments:
+        post:
+            $ref: "./platform/paths/invoices/invoices-id-payments.post.yaml"
+    /api/v1/platform/payments:
+        get:
+            $ref: "./platform/paths/payments/payments.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/payments/{id}/reverse:
+        post:
+            $ref: "./platform/paths/payments/payments-id-reverse.post.yaml"
     /api/v1/platform/billing/settings:
         get:
             $ref: "./platform/paths/billing/billing-settings.get.yaml"

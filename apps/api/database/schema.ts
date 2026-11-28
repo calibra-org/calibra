@@ -748,6 +748,113 @@ export class InventoryMovementSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class InvoiceLineSchema extends BaseModel {
+  static $columns = ['description', 'id', 'invoiceId', 'kind', 'lineTotal', 'periodEnd', 'periodStart', 'planId', 'position', 'quantity', 'unitAmount'] as const
+  $columns = InvoiceLineSchema.$columns
+  @column()
+  declare description: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invoiceId: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare lineTotal: bigint | number
+  @column.date()
+  declare periodEnd: DateTime | null
+  @column.date()
+  declare periodStart: DateTime | null
+  @column()
+  declare planId: bigint | number | null
+  @column()
+  declare position: number
+  @column()
+  declare quantity: number
+  @column()
+  declare unitAmount: bigint | number
+}
+
+export class InvoiceReminderSchema extends BaseModel {
+  static $columns = ['channel', 'id', 'invoiceId', 'offsetDays', 'recipient', 'sentAt', 'skipReason', 'status'] as const
+  $columns = InvoiceReminderSchema.$columns
+  @column()
+  declare channel: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invoiceId: bigint | number
+  @column()
+  declare offsetDays: number | null
+  @column()
+  declare recipient: any | null
+  @column.dateTime()
+  declare sentAt: DateTime
+  @column()
+  declare skipReason: string | null
+  @column()
+  declare status: string
+}
+
+export class InvoiceSchema extends BaseModel {
+  static $columns = ['amountDue', 'amountPaid', 'createdAt', 'createdByPlatformUserId', 'currencyCode', 'discountTotal', 'dueAt', 'flaggedAt', 'id', 'idempotencyKey', 'internalNote', 'issuedAt', 'kind', 'notes', 'number', 'paidAt', 'periodEnd', 'periodStart', 'status', 'subscriptionId', 'subtotal', 'taxTotal', 'tenantId', 'total', 'updatedAt', 'voidReason', 'voidedAt'] as const
+  $columns = InvoiceSchema.$columns
+  @column()
+  declare amountDue: bigint | number | null
+  @column()
+  declare amountPaid: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByPlatformUserId: bigint | number | null
+  @column()
+  declare currencyCode: string
+  @column()
+  declare discountTotal: bigint | number
+  @column.date()
+  declare dueAt: DateTime | null
+  @column.dateTime()
+  declare flaggedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare idempotencyKey: string | null
+  @column()
+  declare internalNote: string | null
+  @column.dateTime()
+  declare issuedAt: DateTime | null
+  @column()
+  declare kind: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare number: string | null
+  @column.dateTime()
+  declare paidAt: DateTime | null
+  @column.date()
+  declare periodEnd: DateTime | null
+  @column.date()
+  declare periodStart: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare subscriptionId: bigint | number | null
+  @column()
+  declare subtotal: bigint | number
+  @column()
+  declare taxTotal: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare total: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare voidReason: string | null
+  @column.dateTime()
+  declare voidedAt: DateTime | null
+}
+
 export class MediaSchema extends BaseModel {
   static $columns = ['alt', 'attributes', 'caption', 'createdAt', 'description', 'filename', 'height', 'id', 'kind', 'mime', 'sizeBytes', 'tenantId', 'title', 'updatedAt', 'uploadedByUserId', 'url', 'width'] as const
   $columns = MediaSchema.$columns
@@ -1413,6 +1520,43 @@ export class PaymentLinkSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare usedCount: number
+}
+
+export class PaymentSchema extends BaseModel {
+  static $columns = ['amount', 'createdAt', 'gateway', 'gatewayPayload', 'id', 'invoiceId', 'method', 'paidOn', 'payerName', 'receiptNote', 'recordedByPlatformUserId', 'reference', 'reverseReason', 'reversedAt', 'status', 'tenantId'] as const
+  $columns = PaymentSchema.$columns
+  @column()
+  declare amount: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare gateway: string | null
+  @column()
+  declare gatewayPayload: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare invoiceId: bigint | number
+  @column()
+  declare method: string
+  @column.date()
+  declare paidOn: DateTime
+  @column()
+  declare payerName: string | null
+  @column()
+  declare receiptNote: string | null
+  @column()
+  declare recordedByPlatformUserId: bigint | number | null
+  @column()
+  declare reference: string | null
+  @column()
+  declare reverseReason: string | null
+  @column.dateTime()
+  declare reversedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number
 }
 
 export class PlanSchema extends BaseModel {
@@ -2881,12 +3025,18 @@ export class TenantUsageDailySchema extends BaseModel {
 }
 
 export class TenantSchema extends BaseModel {
-  static $columns = ['archivedAt', 'attributes', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'id', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
   @column.dateTime()
   declare archivedAt: DateTime | null
   @column()
   declare attributes: any
+  @column()
+  declare billingBalanceDue: bigint | number
+  @column.dateTime()
+  declare billingFlaggedAt: DateTime | null
+  @column.date()
+  declare billingOverdueSince: DateTime | null
   @column()
   declare connectionName: string | null
   @column.dateTime({ autoCreate: true })

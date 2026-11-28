@@ -1,0 +1,15 @@
+title: PlatformSellerProfile
+description: Seller and bank details printed on invoices (from billing settings).
+type: object
+properties:
+    legal_name: { type: [string, "null"] }
+    national_id: { type: [string, "null"] }
+    economic_code: { type: [string, "null"] }
+    address: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    bank_card_number: { type: [string, "null"] }
+    bank_iban: { type: [string, "null"] }
+    bank_account_holder: { type: [string, "null"] }
+    bank_name: { type: [string, "null"] }
+    reply_to_email: { type: [string, "null"] }
+required: [legal_name, national_id, economic_code, address, phone, bank_card_number, bank_iban, bank_account_holder, bank_name, reply_to_email]
