@@ -6,6 +6,7 @@ import { Mail, Phone } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { formatRelativeTime } from "#/lib/format";
 import type { AdminCustomer } from "#/lib/types";
+import { localDigits } from "#/views/orders/shared/address-parts";
 
 interface DetailHeaderProps {
     customer: AdminCustomer;
@@ -57,7 +58,7 @@ export function DetailHeader({ customer, locale, t, statusT }: DetailHeaderProps
                     {customer.nationalId !== null && (
                         <Badge variant="outline" className="gap-1.5">
                             <span className="text-muted-foreground">{t("table.nationalId")}</span>
-                            <bdi dir="ltr">{customer.nationalId}</bdi>
+                            <bdi dir="ltr">{localDigits(customer.nationalId, locale)}</bdi>
                         </Badge>
                     )}
                     {customer.email && (
