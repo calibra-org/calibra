@@ -9,7 +9,7 @@ import { IconButton } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { useUpdateOrderAddress } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderAddress } from "#/lib/types";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 import { AddressForm, type AddressFormSubmit } from "./address-form";
 
@@ -129,11 +129,21 @@ function AddressView({ address }: { address: AdminOrderAddress }) {
     return (
         <div className="flex flex-col gap-0.5">
             <p className="text-sm">
-                {address.firstName} {address.lastName}
+                <AddressName address={address} />
             </p>
-            {address.company && <p className="text-muted-foreground">{address.company}</p>}
-            <p>{address.addressLine1}</p>
-            {address.addressLine2 && <p>{address.addressLine2}</p>}
+            {address.company && (
+                <p className="text-muted-foreground">
+                    <UserText value={address.company} />
+                </p>
+            )}
+            <p>
+                <UserText value={address.addressLine1} locale={locale} digits />
+            </p>
+            {address.addressLine2 && (
+                <p>
+                    <UserText value={address.addressLine2} locale={locale} digits />
+                </p>
+            )}
             <p className="text-muted-foreground">
                 <AddressLocality address={address} locale={locale} />
             </p>

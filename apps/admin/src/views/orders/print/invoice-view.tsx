@@ -11,7 +11,7 @@ import { useBranding } from "#/lib/queries/branding";
 import { useGeneralSettings } from "#/lib/queries/general-settings";
 import { useOrder } from "#/lib/queries/orders";
 import type { AdminOrder } from "#/lib/types";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 interface InvoiceViewProps {
     orderId: number;
@@ -90,7 +90,9 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
                         {order.lineItems.map((line) => (
                             <tr key={line.id} className="border-black/5 border-b align-top">
                                 <td className="py-2">
-                                    <div className="font-medium">{line.name[locale]}</div>
+                                    <div className="font-medium">
+                                        <UserText value={line.name[locale]} />
+                                    </div>
                                     {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
                                 </td>
                                 <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
@@ -184,11 +186,21 @@ function Address({ title, address }: { title: string; address: AdminOrder["billi
         <div>
             <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{title}</h3>
             <p className="font-medium">
-                {address.firstName} {address.lastName}
+                <AddressName address={address} />
             </p>
-            {address.company && <p>{address.company}</p>}
-            <p>{address.addressLine1}</p>
-            {address.addressLine2 && <p>{address.addressLine2}</p>}
+            {address.company && (
+                <p>
+                    <UserText value={address.company} />
+                </p>
+            )}
+            <p>
+                <UserText value={address.addressLine1} locale={locale} digits />
+            </p>
+            {address.addressLine2 && (
+                <p>
+                    <UserText value={address.addressLine2} locale={locale} digits />
+                </p>
+            )}
             <p className="text-black/70">
                 <AddressLocality address={address} locale={locale} />
             </p>

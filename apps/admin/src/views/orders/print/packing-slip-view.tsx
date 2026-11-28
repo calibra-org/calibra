@@ -8,7 +8,7 @@ import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
-import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 interface PackingSlipViewProps {
     orderId: number;
@@ -65,10 +65,16 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
             <section className="text-sm">
                 <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{t("shipTo")}</h3>
                 <p className="font-medium">
-                    {order.shippingAddress.firstName} {order.shippingAddress.lastName}
+                    <AddressName address={order.shippingAddress} />
                 </p>
-                <p>{order.shippingAddress.addressLine1}</p>
-                {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
+                <p>
+                    <UserText value={order.shippingAddress.addressLine1} locale={locale} digits />
+                </p>
+                {order.shippingAddress.addressLine2 && (
+                    <p>
+                        <UserText value={order.shippingAddress.addressLine2} locale={locale} digits />
+                    </p>
+                )}
                 <p className="text-black/70">
                     <AddressLocality address={order.shippingAddress} locale={locale} />
                 </p>
@@ -90,7 +96,9 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                     {order.lineItems.map((line) => (
                         <tr key={line.id} className="border-black/5 border-b">
                             <td className="py-2">
-                                <div className="font-medium">{line.name[locale]}</div>
+                                <div className="font-medium">
+                                    <UserText value={line.name[locale]} />
+                                </div>
                                 {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
                             </td>
                             <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
