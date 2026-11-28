@@ -270,7 +270,8 @@
         "grafanaMissing": "داشبورد Grafana تنظیم نشده است.",
         "range": "بازهٔ زمانی",
         "trendRange": "در این بازه",
-        "chartTitle": "درآمد و سفارش‌ها"
+        "chartTitle": "درآمد و سفارش‌ها",
+        "peak": "بیشینه {value}"
     },
     "Plans": {
         "title": "پلن‌ها",

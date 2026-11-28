@@ -270,7 +270,8 @@
         "grafanaMissing": "Grafana embed not configured.",
         "range": "Range",
         "trendRange": "over this range",
-        "chartTitle": "Revenue & orders"
+        "chartTitle": "Revenue & orders",
+        "peak": "peak {value}"
     },
     "Plans": {
         "title": "Plans",
