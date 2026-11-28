@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { DraggableSectionGrid, type SectionSpec } from "#/components/sections/draggable-section-grid";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
+import { runWithToast } from "#/lib/mutation-toast";
 import { useCustomer, useSendPasswordReset } from "#/lib/queries/customers";
 
 import { ActionsCard } from "./actions-card";
@@ -111,7 +112,15 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
                 locale={locale}
                 t={(key, values) => t(key, values)}
                 statusT={(key) => statusT(key as never)}
-                onSendReset={customer.hasAccount ? () => reset.mutate() : undefined}
+                onSendReset={
+                    customer.hasAccount
+                        ? () =>
+                              void runWithToast(() => reset.mutateAsync(), {
+                                  success: t("feedback.resetSent"),
+                                  error: t("feedback.resetFailed"),
+                              })
+                        : undefined
+                }
             />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
