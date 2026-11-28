@@ -5,6 +5,7 @@ import { admin, operatorToken, resetPlatformFixtures } from "#tests/helpers/plat
 /** Billing settings (M3): the singleton's defaults, partial updates and every validation code. */
 test.group("Platform billing settings", (group) => {
     group.each.setup(() => resetPlatformFixtures());
+    group.teardown(() => resetPlatformFixtures());
 
     test("rejects anonymous reads and writes (401)", async ({ client }) => {
         (await client.get("/api/v1/platform/billing/settings")).assertStatus(401);

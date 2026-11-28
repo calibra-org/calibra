@@ -19,6 +19,7 @@ function sub(client: ApiClient, pat: string, tenantId: number, path = "", method
 
 test.group("Platform subscriptions", (group) => {
     group.each.setup(() => resetPlatformFixtures());
+    group.teardown(() => resetPlatformFixtures());
 
     test("subscription endpoints reject anonymous requests (401)", async ({ client }) => {
         (await client.get("/api/v1/platform/subscriptions")).assertStatus(401);
