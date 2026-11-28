@@ -30,6 +30,11 @@ function useCrumbs(): Crumb[] {
         else if (segments[1]) crumbs.push({ label: `#${segments[1]}` });
     } else if (segments[0] === "plans") {
         crumbs.push({ label: nav("plans"), href: "/plans" });
+    } else if (segments[0] === "billing") {
+        crumbs.push({ label: nav("billing"), href: "/billing" });
+        if (segments[1] === "invoices" && segments[2]) crumbs.push({ label: `#${segments[2]}` });
+    } else if (segments[0] === "settings") {
+        crumbs.push({ label: nav("settings"), href: "/settings" });
     }
     return crumbs;
 }
@@ -42,7 +47,7 @@ export function Topbar({ name, email }: { name: string; email: string }) {
     const crumbs = useCrumbs();
 
     return (
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-border border-b bg-card/70 px-5 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-border border-b bg-background/80 px-6 backdrop-blur">
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
                 {crumbs.map((crumb, index) => (
                     <Fragment key={crumb.label}>
@@ -81,7 +86,7 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                     type="button"
                     onClick={palette.open}
                     aria-label={t("placeholder")}
-                    className="grid size-9 place-items-center rounded-md border border-border text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
+                    className="grid size-9 place-items-center rounded-md border border-input bg-background text-muted-foreground shadow-xs outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
                 >
                     <Search className="size-4" aria-hidden="true" />
                 </button>
