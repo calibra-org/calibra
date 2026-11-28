@@ -387,6 +387,15 @@ html[lang="fa"] {
         /** No horizontal page scroll — admin chrome is column-bounded; runaway X scroll is always a bug. */
         overflow-x: hidden;
     }
+    /**
+     * Keyboard focus fallback for interactive elements that don't style their own: a brand ring on
+     * the `--ring` token instead of the browser's default black / blue double outline. Zero
+     * specificity (`:where`), so any component that sets `outline-none` + a `ring-*` wins.
+     */
+    :where(a[href], button, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
 }
 
 /**
