@@ -287,7 +287,7 @@ function Header({
                             <button
                                 type="button"
                                 onClick={onHealth}
-                                className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                                 aria-label={`${thl("title")} · ${bandLabel(thl, shop.health.band)}`}
                             >
                                 <StatusPill tone={healthBandTone(shop.health.band)}>
