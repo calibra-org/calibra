@@ -249,7 +249,7 @@
         }
     },
     "ProductsExport": {
-        "title": "Export products to CSV",
+        "title": "Export products",
         "subtitle": "Export store products to a CSV file with custom filters.",
         "backToProducts": "Back to products",
         "steps": {
@@ -456,7 +456,7 @@
         }
     },
     "ProductsImport": {
-        "title": "Import products from CSV",
+        "title": "Import products from a file",
         "subtitle": "Import store products from a CSV or XLSX file, or update existing records.",
         "backToProducts": "Back to products",
         "steps": {
@@ -870,8 +870,8 @@
             "slug": "Slug",
             "shortDescription": "Short description",
             "pricing": "Pricing",
-            "regularPrice": "Regular price (Rial)",
-            "salePrice": "Sale price (Rial)",
+            "regularPrice": "Regular price",
+            "salePrice": "Sale price",
             "inventory": "Inventory",
             "stockQuantity": "Stock quantity",
             "manageStock": "Manage stock",
@@ -890,8 +890,8 @@
             "loadingTotal": "Loading…",
             "addProduct": "Add new product",
             "secondaryActions": "More",
-            "import": "Import CSV",
-            "export": "Export CSV",
+            "import": "Import products",
+            "export": "Export products",
             "refresh": "Refresh",
             "searchPlaceholder": "Search products, SKU, or tag…",
             "viewOptions": "View",
