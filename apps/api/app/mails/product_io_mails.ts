@@ -1,5 +1,7 @@
 import { BaseMail } from "@adonisjs/mail";
 
+import { escapeHtml, layout } from "#mails/_layout";
+
 /**
  * Operator notifications for long-running or failing CSV import/export jobs. Three classes —
  * one per terminal event the runners care about. All three render through {@link layout}, a
@@ -153,57 +155,6 @@ export class ExportReadyMail extends BaseMail {
     }
 }
 
-interface LayoutOptions {
-    subject: string;
-    /** Small uppercase tag above the title, e.g. "گزارش وارد کردن — موفق". */
-    category: string;
-    title: string;
-    /** Hex colour for the top accent bar. */
-    accent: string;
-    /** Pre-rendered HTML for the card body. Must already contain its own paragraph wrappers. */
-    body: string;
-    /** Job id shown in the footer, e.g. `#42`. */
-    footerId: string;
-}
-
-/**
- * Email-client-safe centered-card shell. Table-based layout because Outlook desktop still
- * mangles div + flex/grid; styles are inlined for the same reason. Persian font stack falls
- * back to Tahoma (preinstalled on every Windows since XP) so glyphs render even if the client
- * lacks Vazirmatn / Iran Sans.
- */
-function layout(opts: LayoutOptions): string {
-    return `<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>${escapeHtml(opts.subject)}</title>
-</head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:Tahoma,Vazirmatn,'Iran Sans','Segoe UI',Arial,sans-serif;color:#0f172a;direction:rtl">
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f4f5f7;padding:32px 16px">
-        <tr><td align="center">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px;background:#ffffff;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,0.08);overflow:hidden">
-                <tr><td style="background:${opts.accent};height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
-                <tr><td style="padding:24px 28px 4px">
-                    <div style="font-size:11px;color:#64748b;letter-spacing:.5px;text-transform:uppercase;font-weight:600">${escapeHtml(opts.category)}</div>
-                    <h1 style="margin:6px 0 0;font-size:20px;line-height:1.4;font-weight:700;color:#0f172a">${escapeHtml(opts.title)}</h1>
-                </td></tr>
-                <tr><td style="padding:16px 28px 8px">${opts.body}</td></tr>
-                <tr><td style="padding:16px 28px 24px;border-top:1px solid #f1f5f9">
-                    <p style="margin:12px 0 0;font-size:12px;color:#94a3b8">
-                        شناسهٔ کار:
-                        <code style="background:#f1f5f9;padding:2px 8px;border-radius:4px;font-family:Consolas,'SF Mono',monospace;direction:ltr;display:inline-block;color:#475569">${escapeHtml(opts.footerId)}</code>
-                    </p>
-                </td></tr>
-            </table>
-            <p style="margin:16px 0 0;font-size:11px;color:#cbd5e1;text-align:center">این پیام به‌صورت خودکار از سامانه ارسال شده است.</p>
-        </td></tr>
-    </table>
-</body>
-</html>`;
-}
-
 type StatTone = "info" | "success" | "warning" | "muted";
 interface Stat {
     label: string;
@@ -261,13 +212,4 @@ function formatExpiry(date: Date): string {
     } catch {
         return date.toISOString();
     }
-}
-
-function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
 }
