@@ -14,6 +14,7 @@ import { type StockParams, type StockReportRow, useStockReport } from "#/lib/que
 
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
+import { reportQueryError } from "../lib/report-query-error";
 
 const STATUS_TONE: Record<string, StatusTone> = { instock: "success", outofstock: "danger", onbackorder: "warning" };
 const STATUS_FILTERS: NonNullable<StockParams["status"]>[] = ["all", "instock", "lowstock", "outofstock", "onbackorder"];
@@ -97,6 +98,7 @@ export function StockView() {
                 meta={report.data?.meta}
                 getRowKey={(r) => r.inventory_id}
                 isLoading={report.isPending}
+                {...reportQueryError(report)}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("stock", { status, q: q || undefined })}
                 footer={

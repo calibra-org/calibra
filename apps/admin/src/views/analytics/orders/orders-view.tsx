@@ -13,6 +13,7 @@ import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { reportResetKey, useReportPage } from "../lib/use-report-page";
@@ -36,6 +37,8 @@ export function OrdersView() {
     const stats = useSalesStats(window);
     const table = useOrdersReportTable(window, { page, orderBy: "date", orderDir: "desc" });
 
+    const statsError = reportQueryError(stats);
+    const tableError = reportQueryError(table);
     const totals = stats.data?.totals;
     const prior = stats.data?.comparison?.totals;
     const cmp = compare === "previous_year" ? t("compare.vsPrevYear") : t("compare.vsPrevPeriod");
@@ -108,7 +111,7 @@ export function OrdersView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
-            <ReportStatCards items={tiles} isLoading={stats.isPending} columns={4} />
+            <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={4} />
 
             <ReportSeriesChart
                 title={t("metrics.orders")}
@@ -118,6 +121,7 @@ export function OrdersView() {
                 compareLabel={cmp}
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
+                {...statsError}
                 tone="default"
             />
 
@@ -128,6 +132,7 @@ export function OrdersView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.order_id}
                 isLoading={table.isPending}
+                {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("orders", { date_from: window.from, date_to: window.to })}
             />

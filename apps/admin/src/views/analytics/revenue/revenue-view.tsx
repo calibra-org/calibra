@@ -12,6 +12,7 @@ import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
+import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { reportResetKey, useReportPage } from "../lib/use-report-page";
@@ -24,6 +25,8 @@ export function RevenueView() {
     const stats = useSalesStats(window);
     const table = useRevenueTable(window, { page });
 
+    const statsError = reportQueryError(stats);
+    const tableError = reportQueryError(table);
     const totals = stats.data?.totals;
     const prior = stats.data?.comparison?.totals;
     const cmp = compare === "previous_year" ? t("compare.vsPrevYear") : t("compare.vsPrevPeriod");
@@ -100,7 +103,7 @@ export function RevenueView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
-            <ReportStatCards items={tiles} isLoading={stats.isPending} columns={7} />
+            <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={7} />
 
             <ReportSeriesChart
                 title={t("metrics.grossSales")}
@@ -110,6 +113,7 @@ export function RevenueView() {
                 compareLabel={cmp}
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
+                {...statsError}
                 tone="success"
             />
 
@@ -120,6 +124,7 @@ export function RevenueView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.date}
                 isLoading={table.isPending}
+                {...tableError}
                 onPageChange={setPage}
                 onExport={() =>
                     downloadReportCsv("revenue", { date_from: window.from, date_to: window.to, interval: window.interval })

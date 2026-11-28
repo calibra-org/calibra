@@ -10,8 +10,10 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import { useSalesStats, useTopCategoriesLeaderboard, useTopProductsLeaderboard } from "#/lib/queries/analytics";
 
 import { FreshnessChip } from "../components/freshness-chip";
+import { ReportErrorState } from "../components/report-error";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
+import { type ReportErrorProps, reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 
@@ -23,6 +25,7 @@ export function OverviewView() {
     const topProducts = useTopProductsLeaderboard();
     const topCategories = useTopCategoriesLeaderboard();
 
+    const statsError = reportQueryError(stats);
     const totals = stats.data?.totals;
     const prior = stats.data?.comparison?.totals;
     const cmp = compare === "previous_year" ? t("compare.vsPrevYear") : t("compare.vsPrevPeriod");
@@ -79,7 +82,7 @@ export function OverviewView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
-            <ReportStatCards items={tiles} isLoading={stats.isPending} columns={5} />
+            <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={5} />
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <ReportSeriesChart
@@ -90,6 +93,7 @@ export function OverviewView() {
                     compareLabel={cmp}
                     showCompare={compare !== "none"}
                     isLoading={stats.isPending}
+                    {...statsError}
                 />
                 <ReportSeriesChart
                     title={t("metrics.netSales")}
@@ -99,6 +103,7 @@ export function OverviewView() {
                     compareLabel={cmp}
                     showCompare={compare !== "none"}
                     isLoading={stats.isPending}
+                    {...statsError}
                 />
             </div>
 
@@ -106,12 +111,14 @@ export function OverviewView() {
                 <Leaderboard
                     title={t("leaderboards.topProducts")}
                     isLoading={topProducts.isPending}
+                    {...reportQueryError(topProducts)}
                     rows={(topProducts.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
                     valueLabel={t("leaderboards.units")}
                 />
                 <Leaderboard
                     title={t("leaderboards.topCategories")}
                     isLoading={topCategories.isPending}
+                    {...reportQueryError(topCategories)}
                     rows={(topCategories.data?.data ?? []).map((r) => ({ name: r.name, value: num(r.units) }))}
                     valueLabel={t("leaderboards.units")}
                 />
@@ -128,12 +135,15 @@ function Leaderboard({
     rows,
     valueLabel,
     isLoading,
+    isError = false,
+    onRetry,
+    isRetrying,
 }: {
     title: string;
     rows: { name: string; value: string }[];
     valueLabel: string;
     isLoading: boolean;
-}) {
+} & ReportErrorProps) {
     const t = useTranslations("Analytics");
     return (
         <CardRoot>
@@ -148,6 +158,8 @@ function Leaderboard({
                             <Skeleton key={key} className="h-5 w-full rounded" />
                         ))}
                     </div>
+                ) : isError ? (
+                    <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} className="h-[8.25rem]" />
                 ) : rows.length === 0 ? (
                     <div className="grid h-[8.25rem] place-items-center text-muted-foreground text-sm">{t("empty")}</div>
                 ) : (

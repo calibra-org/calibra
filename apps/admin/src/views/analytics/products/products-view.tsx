@@ -15,6 +15,7 @@ import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
 import { reportResetKey, useReportPage } from "../lib/use-report-page";
@@ -28,6 +29,8 @@ export function ProductsView() {
     const stats = useSalesStats(window);
     const table = useProductsReportTable(window, { page, q: q || undefined, orderBy: "items_sold", orderDir: "desc" });
 
+    const statsError = reportQueryError(stats);
+    const tableError = reportQueryError(table);
     const totals = stats.data?.totals;
     const prior = stats.data?.comparison?.totals;
     const cmp = compare === "previous_year" ? t("compare.vsPrevYear") : t("compare.vsPrevPeriod");
@@ -94,7 +97,7 @@ export function ProductsView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
-            <ReportStatCards items={tiles} isLoading={stats.isPending} columns={3} />
+            <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={3} />
 
             <ReportSeriesChart
                 title={t("metrics.itemsSold")}
@@ -104,6 +107,7 @@ export function ProductsView() {
                 compareLabel={cmp}
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
+                {...statsError}
                 tone="info"
             />
 
@@ -112,12 +116,7 @@ export function ProductsView() {
                     className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                 />
-                <Input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder={t("searchProducts")}
-                    className="ps-8"
-                />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchProducts")} className="ps-8" />
             </div>
 
             <ReportTableCard<ProductsReportRow>
@@ -127,6 +126,7 @@ export function ProductsView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.product_id}
                 isLoading={table.isPending}
+                {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("products", { date_from: window.from, date_to: window.to, q: q || undefined })}
             />

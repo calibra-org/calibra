@@ -3,8 +3,13 @@
 import type { ComponentType, SVGProps } from "react";
 
 import { StatCard, type StatCardTone } from "#/components/StatCard";
+import { CardRoot } from "#/components/ui/card";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
+
+import type { ReportErrorProps } from "../lib/report-query-error";
+
+import { ReportErrorState } from "./report-error";
 
 export interface ReportStat {
     label: string;
@@ -31,9 +36,26 @@ const COLS: Record<number, string> = {
     7: "@lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4",
 };
 
-/** A responsive grid of KPI tiles. Every tile reserves its delta row, so toggling the comparison never reflows the page. */
-export function ReportStatCards({ items, isLoading, columns }: { items: ReportStat[]; isLoading?: boolean; columns?: number }) {
+/**
+ * A responsive grid of KPI tiles. Every tile reserves its delta row, so toggling the comparison never
+ * reflows the page. A failed load replaces the whole row with one error card, never a row of zeros.
+ */
+export function ReportStatCards({
+    items,
+    isLoading,
+    columns,
+    isError,
+    onRetry,
+    isRetrying,
+}: { items: ReportStat[]; isLoading?: boolean; columns?: number } & ReportErrorProps) {
     const colClass = COLS[columns ?? items.length] ?? COLS[4];
+    if (isError) {
+        return (
+            <CardRoot className="gap-0 p-0">
+                <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} className="min-h-24" />
+            </CardRoot>
+        );
+    }
     if (isLoading) {
         /**
          * Loading tiles are the real tiles in their loading state (label + icon are already known), so
