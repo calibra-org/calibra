@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { type AdminProductDetailView, toAdminProductDetail } from "#/lib/adapters/product-detail";
+import { formatDateTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateProduct, useUpdateProduct } from "#/lib/products/mutations";
 import { useProduct, useSlugAvailability } from "#/lib/products/queries";
@@ -305,9 +306,10 @@ export function ProductDetail({
                         title={titleNode}
                         subtitle={
                             initial?.updatedAt ? (
-                                <span dir="ltr" className="text-muted-foreground text-xs">
-                                    {t("lastEditedAt", {
-                                        at: new Date(initial.updatedAt).toLocaleString(locale === "fa" ? "fa-IR" : "en-US"),
+                                <span className="text-muted-foreground text-xs">
+                                    {t.rich("lastEditedAt", {
+                                        at: formatDateTime(initial.updatedAt, locale),
+                                        time: (chunks) => <bdi>{chunks}</bdi>,
                                     })}
                                 </span>
                             ) : undefined

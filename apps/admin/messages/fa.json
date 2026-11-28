@@ -1122,7 +1122,7 @@
             "backToList": "بازگشت به فهرست محصولات",
             "untitled": "محصول بدون عنوان",
             "newProductTitle": "محصول جدید",
-            "lastEditedAt": "آخرین ویرایش: {at}",
+            "lastEditedAt": "آخرین ویرایش: <time>{at}</time>",
             "slugTaken": "این نامک قبلاً استفاده شده است",
             "unsavedConfirm": "تغییرات ذخیره‌نشده دارید. ادامه می‌دهید؟",
             "trashBanner": "این محصول در زباله‌دان است.",

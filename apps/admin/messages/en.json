@@ -1122,7 +1122,7 @@
             "backToList": "Back to products",
             "untitled": "Untitled product",
             "newProductTitle": "New product",
-            "lastEditedAt": "Last edited: {at}",
+            "lastEditedAt": "Last edited: <time>{at}</time>",
             "slugTaken": "This slug is already taken",
             "unsavedConfirm": "You have unsaved changes. Continue?",
             "trashBanner": "This product is in trash.",
