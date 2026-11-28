@@ -75,9 +75,9 @@ export function PlansView() {
                 description={t("subtitle")}
                 actions={
                     <>
-                        <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm shadow-xs">
+                        <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-1 text-muted-foreground text-sm">
                             <Switch checked={url.archived} onCheckedChange={(v) => void setUrl({ archived: v || null })} />
-                            <span className="text-muted-foreground">{t("showArchived")}</span>
+                            {t("showArchived")}
                         </label>
                         <Button onClick={() => openSheet("plan:new")}>
                             <Plus className="size-4" aria-hidden="true" />
