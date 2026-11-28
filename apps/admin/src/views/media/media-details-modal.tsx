@@ -3,7 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
@@ -69,10 +69,7 @@ export function MediaDetailsModal({
 
     return (
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-            <DialogContent
-                className="max-w-5xl"
-                initialFocus={() => document.querySelector<HTMLElement>("[data-media-initial-focus]") ?? true}
-            >
+            <DialogContent className="max-w-5xl">
                 <div className="flex items-center gap-2">
                     <IconButton
                         type="button"
@@ -138,6 +135,15 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
     const { t, tFields, tMetadata, tButtons, tFooter } = labels;
     const [title, setTitle] = useState(row.title ?? "");
     const [alt, setAlt] = useState(row.alt ?? "");
+    const altRef = useRef<HTMLInputElement>(null);
+    /**
+     * Land on the alt-text field (the one operators edit most) instead of the close button. The
+     * dialog's own initial focus runs before this body mounts, so focus on the next frame.
+     */
+    useEffect(() => {
+        const frame = requestAnimationFrame(() => altRef.current?.focus({ preventScroll: true }));
+        return () => cancelAnimationFrame(frame);
+    }, [row.id]);
     const [caption, setCaption] = useState(row.caption ?? "");
     const [description, setDescription] = useState(row.description ?? "");
 
@@ -247,7 +253,7 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose, labels
                 <div className="flex flex-col gap-3">
                     <FormField label={tFields("alt")} helper={tFields("altHelper")}>
                         <Input
-                            data-media-initial-focus
+                            ref={altRef}
                             value={alt}
                             onChange={(event) => setAlt(event.target.value)}
                             onBlur={() => persistOnBlur("alt", alt)}
