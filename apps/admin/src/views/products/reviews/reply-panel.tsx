@@ -31,7 +31,7 @@ const EDITABLE_STATUSES: ReviewStatus[] = ["pending", "approved", "spam"];
  * select, and the admin reply textarea, each editor sitting under a small markup toolbar.
  *
  * Saving fans out into two mutations: `PATCH /admin/reviews/{id}` for status / rating / body and
- * the client-side reply store for the admin reply. Both fire in parallel and the panel closes
+ * `POST` / `DELETE /admin/reviews/{id}/reply` for the shop's public reply. Both fire in parallel and the panel closes
  * only when neither errored.
  */
 export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProps) {
@@ -61,7 +61,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
         try {
             await Promise.all([
                 moderate.mutateAsync({ id: review.id, status, rating, body }),
-                saveReply.mutateAsync({ id: review.id, body: reply }),
+                saveReply.mutateAsync({ id: review.id, body: reply, previous: review.reply }),
             ]);
             toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
             onClose();
