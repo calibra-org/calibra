@@ -1,48 +1,34 @@
 "use client";
 
-import { cn } from "#/lib/utils";
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 
 /**
- * Small segmented control (single choice) for short option sets — billing cycle, payment method.
- * Renders a `radiogroup` of buttons; arrow keys are left to the browser's tab order (≤ 4 options).
+ * Options-array convenience over the panel-kit `SegmentedControl` (single choice among a handful of
+ * options — metrics range, billing cycle, payment method). Same control as the admin's analytics
+ * range: sliding pill, one tab stop, arrow keys mirrored under RTL. `md` matches `h-9` inputs.
  */
 export function Segmented<T extends string>({
     value,
     onValueChange,
     options,
     ariaLabel,
+    size = "md",
     className,
 }: {
     value: T;
     onValueChange: (value: T) => void;
     options: { value: T; label: string }[];
     ariaLabel: string;
+    size?: "sm" | "md";
     className?: string;
 }) {
     return (
-        <div
-            role="radiogroup"
-            aria-label={ariaLabel}
-            className={cn("inline-flex rounded-md border border-border bg-muted/40 p-0.5", className)}
-        >
+        <SegmentedControl aria-label={ariaLabel} value={value} onValueChange={onValueChange} size={size} className={className}>
             {options.map((option) => (
-                <button
-                    key={option.value}
-                    type="button"
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button segment; a native radio input cannot carry the pill styling and click target
-                    role="radio"
-                    aria-checked={value === option.value}
-                    onClick={() => onValueChange(option.value)}
-                    className={cn(
-                        "rounded px-3 py-1 text-sm transition-colors",
-                        value === option.value
-                            ? "bg-background font-medium text-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground",
-                    )}
-                >
+                <SegmentedControlItem key={option.value} value={option.value}>
                     {option.label}
-                </button>
+                </SegmentedControlItem>
             ))}
-        </div>
+        </SegmentedControl>
     );
 }

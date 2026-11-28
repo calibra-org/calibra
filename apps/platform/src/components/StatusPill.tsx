@@ -1,3 +1,9 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+
+import { formatNumber } from "#/lib/format";
+import type { HealthBand } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 export type PillTone = "success" | "warning" | "danger" | "neutral" | "info";
@@ -45,6 +51,18 @@ export function tenantStatusTone(status: string): PillTone {
     return "neutral";
 }
 
+const BAND_KEYS: Record<HealthBand, "bandHealthy" | "bandWarning" | "bandCritical" | "bandUnknown"> = {
+    healthy: "bandHealthy",
+    warning: "bandWarning",
+    critical: "bandCritical",
+    unknown: "bandUnknown",
+};
+
+/** Localized band label. */
+export function bandLabel(t: ReturnType<typeof useTranslations<"Health">>, band: HealthBand | null | undefined): string {
+    return t(BAND_KEYS[band ?? "unknown"]);
+}
+
 /** Map a health band to a pill tone (healthy → success, warning → warning, critical → danger, unknown → muted). */
 export function healthBandTone(band: string | null | undefined): PillTone {
     if (band === "healthy") return "success";
@@ -58,4 +76,23 @@ export function tlsStatusTone(status: string): PillTone {
     if (status === "active") return "success";
     if (status === "failed") return "danger";
     return "warning";
+}
+
+/**
+ * Health score as it reads in every table: band dot + score, band name for screen readers and on
+ * hover (text + colour, never colour alone). A muted "—" until the shop is first scored.
+ */
+export function HealthScore({ health }: { health: { score: number | null; band: string | null } | null | undefined }) {
+    const t = useTranslations("Health");
+    const locale = useLocale();
+    if (!health) return <span className="text-muted-foreground/60">—</span>;
+    const band = (health.band ?? "unknown") as HealthBand;
+    const label = bandLabel(t, band);
+    return (
+        <span className="inline-flex items-center gap-1.5 tabular-nums" title={label}>
+            <span className={cn("size-2 shrink-0 rounded-full", DOT[healthBandTone(health.band)])} aria-hidden="true" />
+            <span className="font-medium">{health.score === null ? "—" : formatNumber(health.score, locale)}</span>
+            <span className="sr-only">{label}</span>
+        </span>
+    );
 }

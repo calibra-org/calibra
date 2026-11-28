@@ -3,14 +3,14 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Sparkline } from "#/components/Sparkline";
-import { healthBandTone, StatusPill } from "#/components/StatusPill";
+import { bandLabel, healthBandTone, StatusPill } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { RefreshCw, TriangleAlert } from "#/icons";
 import { formatBytes, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRecomputeHealth, useTenantHealth } from "#/lib/queries";
-import type { HealthBand, HealthSignal } from "#/lib/types";
+import type { HealthSignal } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 type Translate = ReturnType<typeof useTranslations<"Health">>;
@@ -19,17 +19,7 @@ type Inputs = HealthSignal["inputs"];
 const SIGNAL_ORDER: HealthSignal["key"][] = ["domains", "activity", "errors", "limits"];
 const LIMIT_KEYS = ["products", "orders_per_month", "staff", "storage_bytes"] as const;
 
-const BAND_KEYS: Record<HealthBand, "bandHealthy" | "bandWarning" | "bandCritical" | "bandUnknown"> = {
-    healthy: "bandHealthy",
-    warning: "bandWarning",
-    critical: "bandCritical",
-    unknown: "bandUnknown",
-};
-
-/** Localized band label. */
-export function bandLabel(t: Translate, band: HealthBand | null | undefined): string {
-    return t(BAND_KEYS[band ?? "unknown"]);
-}
+export { bandLabel };
 
 /**
  * Localized flag chip text. `near_limit:<key>` / `over_limit:<key>` carry the cap name after the

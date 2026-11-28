@@ -5,6 +5,7 @@ import { type ReactNode, useEffect } from "react";
 
 import { Sparkline } from "#/components/Sparkline";
 import { type LucideIcon, TrendingDown, TrendingUp } from "#/icons";
+import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
 /** Animated numeric readout — counts up from zero on mount, springs between values on refetch. */
@@ -24,91 +25,141 @@ function CountUpValue({ to, format }: { to: number; format: (n: number) => strin
 interface TrendDelta {
     /** Signed percentage change. Positive renders ▲ + success, negative ▼ + danger, zero is neutral. */
     value: number;
-    /** Optional context, e.g. "vs prev 30d". */
+    /** Optional context, e.g. "vs prev 7d". */
     label?: string;
+    /** Display string for the percentage (localized digits); defaults to the raw number. */
+    display?: string;
 }
 
-export interface StatCardProps {
+/** `accent` = the hero metric; `danger` / `warning` = the metric itself is a problem right now. */
+export type StatTone = "default" | "accent" | "danger" | "warning";
+
+export interface StatTileProps {
     label: string;
     /** Static value. Ignored when `countUp` is provided. */
     value?: ReactNode;
     /** Animated numeric value with its own formatter (count-up on mount). */
     countUp?: { to: number; format: (n: number) => string };
-    sublabel?: ReactNode;
-    icon?: LucideIcon;
+    /** One-line context under the value (truncates; never wraps the tile taller). */
+    sub?: ReactNode;
+    icon: LucideIcon;
     trend?: TrendDelta;
-    /** Inline sparkline series (oldest → newest). */
+    /** Inline sparkline series (oldest → newest); sits beside the value so it never changes height. */
     spark?: number[];
-    /** "accent" is the hero KPI: violet top-glow + accent icon chip. */
-    tone?: "default" | "accent";
+    tone?: StatTone;
+    /** Zero / no data: the value drops to a muted weight so an all-zero row doesn't shout. */
+    empty?: boolean;
+    /** Makes the whole tile a link (filtered list behind the number). */
+    href?: string;
     className?: string;
 }
 
+const CHIP: Record<StatTone, string> = {
+    default: "bg-muted text-muted-foreground",
+    accent: "bg-primary/15 text-primary",
+    danger: "bg-danger/12 text-danger",
+    warning: "bg-warning/15 text-warning",
+};
+
+const VALUE: Record<StatTone, string> = {
+    default: "text-foreground",
+    accent: "text-foreground",
+    danger: "text-danger",
+    warning: "text-warning",
+};
+
 /**
- * Dense KPI tile for the console — a mission-control panel with an optional count-up value, a
- * trend delta (▲/▼ + %), and an inline sparkline. Numerics are tabular; the accent tone adds the
- * signature violet top-glow for the hero metric. Motion respects `prefers-reduced-motion`.
+ * The console's one KPI tile. Every tile has the same anatomy and the same height: a tinted icon
+ * chip + label, the value (count-up or static) with an optional sparkline beside it, and a single
+ * truncating context line (trend delta or `sub`). Empty values render muted, problem values take
+ * the tone colour, and `href` turns the tile into a link to the list behind the number.
  */
-export function StatCard({
+export function StatTile({
     label,
     value,
     countUp,
-    sublabel,
+    sub,
     icon: Icon,
     trend,
     spark,
     tone = "default",
+    empty = false,
+    href,
     className,
-}: StatCardProps) {
-    const accent = tone === "accent";
+}: StatTileProps) {
     const trendUp = trend !== undefined && trend.value > 0;
     const trendDown = trend !== undefined && trend.value < 0;
     const TrendIcon = trendUp ? TrendingUp : TrendingDown;
+    const effectiveTone = empty && tone !== "accent" ? "default" : tone;
 
-    return (
-        <div className={cn("mission-panel flex flex-col gap-2 p-4", accent && "mission-panel-accent", className)}>
-            <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">{label}</span>
-                {Icon ? (
-                    <span
-                        className={cn(
-                            "grid size-7 shrink-0 place-items-center rounded-md",
-                            accent ? "bg-primary/15 text-primary" : "bg-muted/70 text-muted-foreground",
-                        )}
-                    >
-                        <Icon className="size-4" aria-hidden="true" />
-                    </span>
+    const tile = (
+        <div
+            className={cn(
+                "mission-panel flex h-full min-h-[7.5rem] flex-col gap-3 p-4",
+                tone === "accent" && "mission-panel-accent",
+                href && "transition-colors group-hover:border-border group-hover:bg-accent/30",
+                className,
+            )}
+        >
+            <div className="flex items-center gap-2.5">
+                <span className={cn("grid size-7 shrink-0 place-items-center rounded-md", CHIP[effectiveTone])}>
+                    <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span className="truncate font-medium text-muted-foreground text-xs">{label}</span>
+            </div>
+            <div className="mt-auto flex h-8 items-end justify-between gap-3">
+                <span
+                    className={cn(
+                        "min-w-0 truncate tabular-nums leading-none",
+                        empty ? "font-medium text-muted-foreground text-xl" : cn("font-semibold text-2xl", VALUE[effectiveTone]),
+                    )}
+                >
+                    {countUp ? <CountUpValue to={countUp.to} format={countUp.format} /> : value}
+                </span>
+                {spark && spark.length > 1 && spark.some((v) => v > 0) ? (
+                    <Sparkline
+                        data={spark}
+                        width={84}
+                        height={28}
+                        strokeClass={tone === "accent" ? "stroke-primary" : "stroke-accent-cyan"}
+                        className="shrink-0"
+                    />
                 ) : null}
             </div>
-            <div className="flex items-end justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-semibold text-2xl tabular-nums leading-none">
-                        {countUp ? <CountUpValue to={countUp.to} format={countUp.format} /> : value}
-                    </span>
-                    {trend !== undefined ? (
+            <div className="flex h-4 min-w-0 items-center gap-1 text-muted-foreground text-xs">
+                {trend !== undefined ? (
+                    <>
                         <span
                             className={cn(
-                                "inline-flex items-center gap-1 text-xs tabular-nums",
+                                "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
                                 trendUp && "text-success",
                                 trendDown && "text-danger",
-                                !trendUp && !trendDown && "text-muted-foreground",
                             )}
                         >
                             {trendUp || trendDown ? <TrendIcon className="size-3.5" aria-hidden="true" /> : null}
-                            <span>
+                            <bdi dir="ltr">
                                 {trend.value > 0 ? "+" : ""}
-                                {trend.value}%
-                            </span>
-                            {trend.label ? <span className="text-muted-foreground">{trend.label}</span> : null}
+                                {trend.display ?? trend.value}%
+                            </bdi>
                         </span>
-                    ) : sublabel ? (
-                        <span className="text-muted-foreground text-xs">{sublabel}</span>
-                    ) : null}
-                </div>
-                {spark && spark.length > 1 ? (
-                    <Sparkline data={spark} strokeClass={accent ? "stroke-primary" : "stroke-accent-cyan"} className="shrink-0" />
+                        {trend.label ? <span className="truncate">{trend.label}</span> : null}
+                    </>
+                ) : sub ? (
+                    <span className="truncate">{sub}</span>
                 ) : null}
             </div>
         </div>
     );
+
+    if (!href) return tile;
+    return (
+        <Link href={href} className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            {tile}
+        </Link>
+    );
+}
+
+/** Responsive KPI grid: 2 → 3 → 6 columns, equal-height rows. */
+export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
+    return <div className={cn("grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6", className)}>{children}</div>;
 }
