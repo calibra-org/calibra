@@ -1,7 +1,7 @@
 {
     "Site": {
         "name": "Calibra Console",
-        "tagline": "Multi-tenant control plane"
+        "tagline": "Operators console"
     },
     "Common": {
         "switchLocale": "فا",
@@ -53,22 +53,25 @@
         "settings": "Settings"
     },
     "Overview": {
-        "title": "Fleet overview",
+        "title": "Overview",
         "shopsTotal": "Shops",
-        "shopsActive": "Active",
+        "shopsActive": "Active shops",
         "shopsSuspended": "Suspended",
         "shopsArchived": "Archived",
-        "gmv30d": "GMV (30d)",
+        "gmv30d": "GMV, last 30 days",
         "orders30d": "Orders (30d)",
         "customersTotal": "Customers",
         "storage": "Storage",
         "recentShops": "Shops",
-        "fleetStatus": "Fleet status",
-        "trendVsPrev": "vs prev period",
+        "fleetStatus": "Status",
+        "trendVsPrev": "vs previous 7 days",
         "empty": "No shops yet.",
         "currency": "Currency",
-        "healthDistribution": "Fleet health",
-        "orders30dShort": "{n} orders in 30 days"
+        "healthDistribution": "Health",
+        "orders30dShort": "{n} orders in 30 days",
+        "subtitle": "Revenue, health and status across every shop.",
+        "viewAll": "All shops",
+        "fleetTitle": "Shops at a glance"
     },
     "Tenants": {
         "title": "Shops",
@@ -191,7 +194,8 @@
         "copyUrl": "Copy shop URL",
         "openStorefront": "Open storefront",
         "tab_billing": "Billing",
-        "tab_health": "Health"
+        "tab_health": "Health",
+        "tabsLabel": "Shop sections"
     },
     "Domains": {
         "title": "Domains",
@@ -256,7 +260,10 @@
         "range12m": "12 months",
         "opsPanel": "Operational metrics",
         "opsPanelHint": "Live infrastructure metrics for this shop.",
-        "grafanaMissing": "Grafana embed not configured."
+        "grafanaMissing": "Grafana embed not configured.",
+        "range": "Range",
+        "trendRange": "over this range",
+        "chartTitle": "Revenue & orders"
     },
     "Plans": {
         "title": "Plans",
@@ -343,8 +350,8 @@
         "suspend": "Suspend",
         "activate": "Activate",
         "hintOpen": "open",
-        "collapseRail": "Collapse rail",
-        "expandRail": "Expand rail",
+        "collapseRail": "Collapse sidebar",
+        "expandRail": "Expand sidebar",
         "suspendTitle": "Suspend {name}?",
         "activateTitle": "Restore {name}?",
         "suspendBody": "The storefront and admin stop serving immediately until the shop is restored.",
@@ -838,14 +845,14 @@
     },
     "Attention": {
         "title": "Needs attention",
-        "allClear": "All clear.",
+        "allClear": "Nothing needs attention right now.",
         "mrr": "MRR",
         "arr": "ARR {amount}",
         "overdue": "Overdue",
-        "overdueCount": "{count, plural, one {# invoice} other {# invoices}}",
+        "overdueCount": "{count, plural, =0 {Nothing overdue} one {# invoice} other {# invoices}}",
         "dueForSuspension": "Due for suspension",
-        "trialing": "{count, plural, one {# shop in trial} other {# shops in trial}}",
-        "collected30d": "Collected 30d",
+        "trialing": "{count, plural, =0 {No shops in trial} one {# shop in trial} other {# shops in trial}}",
+        "collected30d": "Collected, last 30 days",
         "flagged": "Due for suspension",
         "overdueSection": "Overdue",
         "trialsEnding": "Trials ending",
@@ -853,7 +860,7 @@
         "days": "{n} days overdue",
         "suspend": "Suspend…",
         "open": "Open",
-        "certs": "Certificates & domains",
+        "certs": "Domains & TLS",
         "issue_cert_expired": "Certificate expired",
         "issue_cert_expiring": "Certificate expiring",
         "issue_tls_failed": "TLS failing",
@@ -862,7 +869,10 @@
         "score": "score {n}",
         "lastActivity": "last admin activity {when}",
         "neverActive": "no admin activity recorded",
-        "extend": "Extend…"
+        "extend": "Extend…",
+        "flaggedSub": "{count, plural, =0 {No shop past the threshold} other {Past the suspension threshold}}",
+        "collectedSub": "Recorded payments",
+        "allClearHint": "Overdue invoices, TLS certificates, ending trials and quiet shops show up here."
     },
     "Health": {
         "title": "Health",

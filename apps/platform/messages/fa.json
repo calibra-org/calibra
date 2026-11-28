@@ -1,7 +1,7 @@
 {
     "Site": {
         "name": "کنسول کالیبرا",
-        "tagline": "صفحه کنترل چند‌مستأجری"
+        "tagline": "مدیریت فروشگاه‌ها"
     },
     "Common": {
         "switchLocale": "EN",
@@ -53,22 +53,25 @@
         "settings": "تنظیمات"
     },
     "Overview": {
-        "title": "نمای کلی فروشگاه‌ها",
+        "title": "نمای کلی",
         "shopsTotal": "فروشگاه‌ها",
-        "shopsActive": "فعال",
+        "shopsActive": "فروشگاه‌های فعال",
         "shopsSuspended": "معلق",
         "shopsArchived": "بایگانی‌شده",
-        "gmv30d": "فروش ناخالص (۳۰ روز)",
+        "gmv30d": "فروش ناخالص ۳۰ روز (GMV)",
         "orders30d": "سفارش‌ها (۳۰ روز)",
         "customersTotal": "مشتریان",
         "storage": "فضای ذخیره",
         "recentShops": "فروشگاه‌ها",
-        "fleetStatus": "وضعیت ناوگان",
-        "trendVsPrev": "نسبت به دوره قبل",
+        "fleetStatus": "وضعیت",
+        "trendVsPrev": "نسبت به ۷ روز قبل",
         "empty": "هنوز فروشگاهی ثبت نشده است.",
         "currency": "واحد پول",
-        "healthDistribution": "سلامت ناوگان",
-        "orders30dShort": "{n} سفارش در ۳۰ روز"
+        "healthDistribution": "سلامت",
+        "orders30dShort": "{n} سفارش در ۳۰ روز",
+        "subtitle": "درآمد، سلامت و وضعیت همهٔ فروشگاه‌ها در یک نگاه.",
+        "viewAll": "همهٔ فروشگاه‌ها",
+        "fleetTitle": "فروشگاه‌ها در یک نگاه"
     },
     "Tenants": {
         "title": "فروشگاه‌ها",
@@ -191,7 +194,8 @@
         "copyUrl": "کپی آدرس فروشگاه",
         "openStorefront": "باز کردن فروشگاه",
         "tab_billing": "صورتحساب",
-        "tab_health": "سلامت"
+        "tab_health": "سلامت",
+        "tabsLabel": "بخش‌های فروشگاه"
     },
     "Domains": {
         "title": "دامنه‌ها",
@@ -256,7 +260,10 @@
         "range12m": "۱۲ ماه",
         "opsPanel": "سنجه‌های عملیاتی",
         "opsPanelHint": "سنجه‌های زیرساخت زنده برای این فروشگاه.",
-        "grafanaMissing": "امبد گرافانا پیکربندی نشده است."
+        "grafanaMissing": "امبد گرافانا پیکربندی نشده است.",
+        "range": "بازهٔ زمانی",
+        "trendRange": "در این بازه",
+        "chartTitle": "درآمد و سفارش‌ها"
     },
     "Plans": {
         "title": "پلن‌ها",
@@ -343,8 +350,8 @@
         "suspend": "تعلیق",
         "activate": "فعال‌سازی",
         "hintOpen": "باز کردن",
-        "collapseRail": "جمع کردن نوار",
-        "expandRail": "باز کردن نوار",
+        "collapseRail": "جمع کردن منو",
+        "expandRail": "باز کردن منو",
         "suspendTitle": "{name} تعلیق شود؟",
         "activateTitle": "{name} بازگردانی شود؟",
         "suspendBody": "فروشگاه و پنل مدیریت تا زمان بازگردانی فوراً از دسترس خارج می‌شوند.",
@@ -838,13 +845,13 @@
     },
     "Attention": {
         "title": "نیازمند توجه",
-        "allClear": "همه چیز مرتب است.",
-        "mrr": "درآمد ماهانه تکرارشونده",
+        "allClear": "موردی برای پیگیری نیست.",
+        "mrr": "درآمد ماهانه (MRR)",
         "arr": "سالانه {amount}",
         "overdue": "سررسید گذشته",
-        "overdueCount": "{count, plural, other {# صورتحساب}}",
+        "overdueCount": "{count, plural, =0 {صورتحساب معوقی نیست} other {# صورتحساب معوق}}",
         "dueForSuspension": "در آستانه تعلیق",
-        "trialing": "{count, plural, other {# فروشگاه در دورهٔ آزمایشی}}",
+        "trialing": "{count, plural, =0 {بدون فروشگاه آزمایشی} other {# فروشگاه در دورهٔ آزمایشی}}",
         "collected30d": "دریافتی ۳۰ روز",
         "flagged": "در آستانه تعلیق",
         "overdueSection": "سررسید گذشته",
@@ -853,16 +860,19 @@
         "days": "{n} روز از سررسید گذشته",
         "suspend": "تعلیق…",
         "open": "باز کردن",
-        "certs": "گواهی‌ها و دامنه‌ها",
-        "issue_cert_expired": "گواهی منقضی شده",
-        "issue_cert_expiring": "گواهی رو به انقضا",
+        "certs": "دامنه و TLS",
+        "issue_cert_expired": "گواهی TLS منقضی شده",
+        "issue_cert_expiring": "گواهی TLS نزدیک انقضا",
         "issue_tls_failed": "خطای TLS",
-        "issue_dns_misconfigured": "DNS نادرست",
-        "goingQuiet": "رو به خاموشی",
+        "issue_dns_misconfigured": "تنظیم DNS نادرست",
+        "goingQuiet": "کم‌فعالیت",
         "score": "امتیاز {n}",
         "lastActivity": "آخرین فعالیت مدیر {when}",
         "neverActive": "فعالیتی از مدیر ثبت نشده",
-        "extend": "تمدید…"
+        "extend": "تمدید…",
+        "flaggedSub": "{count, plural, =0 {هیچ فروشگاهی از آستانه نگذشته} other {بدهی بیش از آستانهٔ تعلیق}}",
+        "collectedSub": "پرداخت‌های ثبت‌شده",
+        "allClearHint": "صورتحساب‌های معوق، گواهی‌های TLS، پایان دورهٔ آزمایشی و فروشگاه‌های کم‌فعالیت اینجا می‌آیند."
     },
     "Health": {
         "title": "سلامت",
