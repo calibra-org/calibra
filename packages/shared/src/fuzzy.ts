@@ -1,5 +1,6 @@
 /**
- * The command palette's matcher: forgiving, bilingual search over short labels.
+ * The operator panels' command-palette matcher: forgiving, bilingual search over short labels.
+ * Framework-neutral; shared by the admin and the platform console palettes.
  *
  * - Text is folded before comparison: case, combining marks, Arabic letter forms → Persian
  *   (ي → ی, ك → ک, ة → ه, hamza seats), tatweel dropped, ZWNJ read as a word break, Persian and

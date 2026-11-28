@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Fragment } from "react";
 
-import { useCommandPalette } from "#/components/CommandPalette";
+import { useCommandPalette } from "#/components/command/command-provider";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { UserMenu } from "#/components/UserMenu";

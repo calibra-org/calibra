@@ -10,6 +10,8 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
     - `cn(...inputs)` — Tailwind class composer (`clsx` + `tailwind-merge`). Used in both apps.
 - Subpath (`import { … } from "@calibra/shared/i18n"`):
     - `locales`, `Locale`, `isLocale`, `directionFor` — shared locale registry. `defaultLocale` is intentionally **not** exported; each app picks its own.
+- Subpath `@calibra/shared/fuzzy` — `rank`, `match`, `fold`, `terms`: the bilingual (fa/en) fuzzy matcher behind the operator panels' command palettes.
+- Subpath `@calibra/shared/palette-memory` — `createPaletteMemory(namespace)` + `boostOf`: per-device palette recents and frecency, one namespace per panel.
 
 That's it. Everything else stays in the consuming app.
 

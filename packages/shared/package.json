@@ -29,6 +29,14 @@
         "./import-fields": {
             "types": "./src/import-fields.ts",
             "import": "./src/import-fields.ts"
+        },
+        "./fuzzy": {
+            "types": "./src/fuzzy.ts",
+            "import": "./src/fuzzy.ts"
+        },
+        "./palette-memory": {
+            "types": "./src/palette-memory.ts",
+            "import": "./src/palette-memory.ts"
         }
     },
     "scripts": {
