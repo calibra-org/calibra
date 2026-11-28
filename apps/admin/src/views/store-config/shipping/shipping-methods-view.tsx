@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
@@ -45,6 +46,7 @@ export function ShippingMethodsView() {
     const { data, isLoading, isError, refetch } = useShippingMethods();
     const remove = useDeleteShippingMethod();
     const [editing, setEditing] = useState<AdminShippingMethod | "new" | null>(null);
+    const editDialog = useDialogTarget(editing);
     const [deleting, setDeleting] = useState<AdminShippingMethod | null>(null);
 
     const confirmDelete = () => {
@@ -152,8 +154,13 @@ export function ShippingMethodsView() {
                 />
             )}
 
-            {editing !== null ? (
-                <ShippingMethodDialog method={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+            {editDialog.value !== null ? (
+                <ShippingMethodDialog
+                    key={editDialog.key}
+                    open={editDialog.open}
+                    method={editDialog.value === "new" ? null : editDialog.value}
+                    onClose={() => setEditing(null)}
+                />
             ) : null}
 
             <ConfirmDialog
@@ -174,7 +181,15 @@ export function ShippingMethodsView() {
 }
 
 /** Create / edit dialog. `code` is editable only on create — the checkout prices by it. */
-function ShippingMethodDialog({ method, onClose }: { method: AdminShippingMethod | null; onClose: () => void }) {
+function ShippingMethodDialog({
+    open,
+    method,
+    onClose,
+}: {
+    open: boolean;
+    method: AdminShippingMethod | null;
+    onClose: () => void;
+}) {
     const t = useTranslations("Shipping.methods");
     const cols = t.raw("table") as Record<string, string>;
     const commonT = useTranslations("Common");
@@ -222,7 +237,7 @@ function ShippingMethodDialog({ method, onClose }: { method: AdminShippingMethod
 
     return (
         <Dialog
-            open
+            open={open}
             onOpenChange={(open) => {
                 if (!open) onClose();
             }}

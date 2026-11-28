@@ -42,10 +42,12 @@ function sameLocations(a: DraftLocation[], b: DraftLocation[]): boolean {
  * turned on — demoting the fallback happens by promoting another zone.
  */
 export function ZoneDialog({
+    open,
     zone,
     options,
     onClose,
 }: {
+    open: boolean;
     zone: AdminShippingZone | null;
     options: LocationOptions;
     onClose: () => void;
@@ -126,7 +128,7 @@ export function ZoneDialog({
 
     return (
         <Dialog
-            open
+            open={open}
             size="lg"
             onOpenChange={(open) => {
                 if (!open) onClose();

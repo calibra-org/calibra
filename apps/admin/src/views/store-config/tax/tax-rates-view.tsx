@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
@@ -72,6 +73,7 @@ export function TaxRatesView() {
     const settings = useGeneralSettings();
     const remove = useDeleteTaxRate();
     const [editing, setEditing] = useState<AdminTaxRate | "new" | null>(null);
+    const editDialog = useDialogTarget(editing);
     const [deleting, setDeleting] = useState<AdminTaxRate | null>(null);
 
     const classById = new Map((classes.data ?? []).map((c) => [c.id, c]));
@@ -223,9 +225,11 @@ export function TaxRatesView() {
                 />
             )}
 
-            {editing !== null && classes.data ? (
+            {editDialog.value !== null && classes.data ? (
                 <TaxRateDialog
-                    rate={editing === "new" ? null : editing}
+                    key={editDialog.key}
+                    open={editDialog.open}
+                    rate={editDialog.value === "new" ? null : editDialog.value}
                     classes={classes.data}
                     defaultClassId={classId ?? classes.data[0]?.id ?? 0}
                     countries={settings.data?.options.countries ?? []}
@@ -273,6 +277,7 @@ interface Option {
 }
 
 interface TaxRateDialogProps {
+    open: boolean;
     rate: AdminTaxRate | null;
     classes: AdminTaxClass[];
     defaultClassId: number;
@@ -281,8 +286,8 @@ interface TaxRateDialogProps {
     onClose: () => void;
 }
 
-/** Create / edit dialog. Mounted per open so the form re-seeds from the row being edited. */
-function TaxRateDialog({ rate, classes, defaultClassId, countries, provinces, onClose }: TaxRateDialogProps) {
+/** Create / edit dialog. Stays mounted through its exit animation; keyed per open so the form re-seeds from the row being edited. */
+function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinces, onClose }: TaxRateDialogProps) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Tax.rates");
     const cols = t.raw("table") as Record<string, string>;
@@ -354,7 +359,7 @@ function TaxRateDialog({ rate, classes, defaultClassId, countries, provinces, on
 
     return (
         <Dialog
-            open
+            open={open}
             size="lg"
             onOpenChange={(open) => {
                 if (!open) onClose();

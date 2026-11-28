@@ -24,7 +24,7 @@ export * from "./helper-tooltip";
 export * from "./hover-card";
 export * from "./input";
 export * from "./label";
-export { useEnterAnimatedOpen, useFrozenWhileClosing } from "./lib/motion";
+export { type DialogTarget, useDialogTarget, useEnterAnimatedOpen, useFrozenWhileClosing } from "./lib/motion";
 export * from "./number-field";
 export * from "./onboarding-hint";
 export * from "./popover";

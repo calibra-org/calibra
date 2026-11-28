@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";
@@ -55,6 +56,10 @@ export function PlansView() {
     const sheetPlan = sheet?.id ? (plans.data?.find((p) => p.id === sheet.id) ?? null) : null;
     /** Wait for the list before mounting an edit/dup sheet so its draft seeds from real data. */
     const sheetReady = sheet !== null && (sheet.mode === "new" || sheetPlan !== null);
+    /** Keeps the editor mounted (with its last plan) while it slides out; re-keyed on every opening. */
+    const editor = useDialogTarget(
+        sheetReady ? { plan: sheet?.mode === "new" ? null : sheetPlan, duplicate: sheet?.mode === "dup" } : null,
+    );
 
     function openSheet(value: string | null) {
         void setUrl({ sheet: value });
@@ -138,15 +143,15 @@ export function PlansView() {
                 </div>
             )}
 
-            {sheetReady ? (
+            {editor.value !== null ? (
                 <PlanEditorSheet
-                    key={url.sheet ?? "closed"}
-                    open
+                    key={`${editor.key}:${url.sheet ?? ""}`}
+                    open={editor.open}
                     onOpenChange={(next) => {
                         if (!next) openSheet(null);
                     }}
-                    plan={sheet?.mode === "new" ? null : sheetPlan}
-                    duplicate={sheet?.mode === "dup"}
+                    plan={editor.value.plan}
+                    duplicate={editor.value.duplicate}
                 />
             ) : null}
 

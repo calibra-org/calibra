@@ -36,7 +36,7 @@ import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
  * enabled methods in this order, with these titles and prices. The enable switch persists through
  * settle-then-persist (a quick on→off writes nothing); price / title edits save explicitly.
  */
-export function ZoneMethodsDialog({ zone, onClose }: { zone: AdminShippingZone; onClose: () => void }) {
+export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone: AdminShippingZone; onClose: () => void }) {
     const t = useTranslations("Shipping.zoneMethods");
     const commonT = useTranslations("Common");
     const instances = useZoneMethods(zone.id);
@@ -79,7 +79,7 @@ export function ZoneMethodsDialog({ zone, onClose }: { zone: AdminShippingZone; 
 
     return (
         <Dialog
-            open
+            open={open}
             size="lg"
             onOpenChange={(open) => {
                 if (!open) onClose();

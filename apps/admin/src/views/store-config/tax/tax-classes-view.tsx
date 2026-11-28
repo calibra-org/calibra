@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
@@ -49,6 +50,7 @@ export function TaxClassesView() {
     const remove = useDeleteTaxClass();
 
     const [editing, setEditing] = useState<AdminTaxClass | "new" | null>(null);
+    const editDialog = useDialogTarget(editing);
     const [deleting, setDeleting] = useState<AdminTaxClass | null>(null);
 
     const confirmDelete = () => {
@@ -140,8 +142,13 @@ export function TaxClassesView() {
                 />
             )}
 
-            {editing !== null ? (
-                <TaxClassDialog taxClass={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+            {editDialog.value !== null ? (
+                <TaxClassDialog
+                    key={editDialog.key}
+                    open={editDialog.open}
+                    taxClass={editDialog.value === "new" ? null : editDialog.value}
+                    onClose={() => setEditing(null)}
+                />
             ) : null}
 
             <ConfirmDialog
@@ -161,8 +168,8 @@ export function TaxClassesView() {
     );
 }
 
-/** Create / edit dialog. Mounted per open so the form re-seeds from the row being edited. */
-function TaxClassDialog({ taxClass, onClose }: { taxClass: AdminTaxClass | null; onClose: () => void }) {
+/** Create / edit dialog. Stays mounted through its exit animation; keyed per open so the form re-seeds from the row being edited. */
+function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: AdminTaxClass | null; onClose: () => void }) {
     const t = useTranslations("Tax.classes");
     const commonT = useTranslations("Common");
     const create = useCreateTaxClass();
@@ -203,7 +210,7 @@ function TaxClassDialog({ taxClass, onClose }: { taxClass: AdminTaxClass | null;
 
     return (
         <Dialog
-            open
+            open={open}
             onOpenChange={(open) => {
                 if (!open) onClose();
             }}

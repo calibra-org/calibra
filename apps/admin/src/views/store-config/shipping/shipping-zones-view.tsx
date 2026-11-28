@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -43,6 +44,8 @@ export function ShippingZonesView() {
 
     const [editing, setEditing] = useState<AdminShippingZone | "new" | null>(null);
     const [managing, setManaging] = useState<AdminShippingZone | null>(null);
+    const editDialog = useDialogTarget(editing);
+    const methodsDialog = useDialogTarget(managing);
     const [deleting, setDeleting] = useState<AdminShippingZone | null>(null);
 
     const confirmDelete = () => {
@@ -171,11 +174,24 @@ export function ShippingZonesView() {
                 />
             )}
 
-            {editing !== null ? (
-                <ZoneDialog zone={editing === "new" ? null : editing} options={options} onClose={() => setEditing(null)} />
+            {editDialog.value !== null ? (
+                <ZoneDialog
+                    key={editDialog.key}
+                    open={editDialog.open}
+                    zone={editDialog.value === "new" ? null : editDialog.value}
+                    options={options}
+                    onClose={() => setEditing(null)}
+                />
             ) : null}
 
-            {managing !== null ? <ZoneMethodsDialog zone={managing} onClose={() => setManaging(null)} /> : null}
+            {methodsDialog.value !== null ? (
+                <ZoneMethodsDialog
+                    key={methodsDialog.key}
+                    open={methodsDialog.open}
+                    zone={methodsDialog.value}
+                    onClose={() => setManaging(null)}
+                />
+            ) : null}
 
             <ConfirmDialog
                 open={deleting !== null}

@@ -59,3 +59,34 @@ export function useEnterAnimatedOpen(open: boolean | undefined): boolean | undef
     }, [deferring]);
     return deferring ? false : open;
 }
+
+/** What {@link useDialogTarget} hands back for one dialog driven by a nullable target. */
+export interface DialogTarget<T> {
+    /** True while a target is set. */
+    open: boolean;
+    /** The live target while open, the last one while the exit animation plays, `null` before the first open. */
+    value: T | null;
+    /** Changes once per opening; key the dialog's form with it so each open re-seeds its defaults. */
+    key: number;
+}
+
+/**
+ * Drive a dialog from a nullable "what is being edited" value without unmounting it on close.
+ *
+ * Rendering `{target !== null ? <EditDialog open … /> : null}` kills the exit animation (the root
+ * vanishes the moment the target clears). Instead keep the dialog mounted once `value` is non-null,
+ * pass `open`, and key it with `key`: the frozen value keeps the closing dialog's content on screen,
+ * and the key still remounts the form on every new opening so stale edits never leak into the next.
+ */
+export function useDialogTarget<T>(target: T | null): DialogTarget<T> {
+    const open = target !== null;
+    const value = useFrozenWhileClosing(target, open);
+    const generation = useRef(0);
+    const wasOpen = useRef(false);
+    /* oxlint-disable react/refs -- render-phase edge detection: the key must change in the same render the dialog opens */
+    if (open && !wasOpen.current) generation.current += 1;
+    wasOpen.current = open;
+    const key = generation.current;
+    /* oxlint-enable react/refs */
+    return { open, value, key };
+}

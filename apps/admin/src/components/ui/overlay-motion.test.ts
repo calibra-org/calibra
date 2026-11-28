@@ -1,4 +1,4 @@
-import { useEnterAnimatedOpen, useFrozenWhileClosing } from "@calibra/panel-kit/motion";
+import { useDialogTarget, useEnterAnimatedOpen, useFrozenWhileClosing } from "@calibra/panel-kit/motion";
 import { act, createElement as h } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -109,5 +109,46 @@ describe("useFrozenWhileClosing", () => {
 
         act(() => root?.render(h(FrozenProbe, { value: "c", open: true })));
         expect(rendered()).toBe("c");
+    });
+});
+
+function TargetProbe({ target }: { target: string | null }) {
+    const dialog = useDialogTarget(target);
+    return h("span", { "data-open": String(dialog.open), "data-value": String(dialog.value), "data-key": String(dialog.key) });
+}
+
+function target(): { open: string | null; value: string | null; key: string | null } {
+    const span = container.querySelector("span");
+    return {
+        open: span?.getAttribute("data-open") ?? null,
+        value: span?.getAttribute("data-value") ?? null,
+        key: span?.getAttribute("data-key") ?? null,
+    };
+}
+
+describe("useDialogTarget", () => {
+    it("has no value before the first open", () => {
+        root = createRoot(container);
+        act(() => root?.render(h(TargetProbe, { target: null })));
+        expect(target()).toEqual({ open: "false", value: "null", key: "0" });
+    });
+
+    it("keeps the last target while closing and bumps the key once per opening", () => {
+        root = createRoot(container);
+        act(() => root?.render(h(TargetProbe, { target: "row-1" })));
+        expect(target()).toEqual({ open: "true", value: "row-1", key: "1" });
+
+        act(() => root?.render(h(TargetProbe, { target: null })));
+        expect(target()).toEqual({ open: "false", value: "row-1", key: "1" });
+
+        act(() => root?.render(h(TargetProbe, { target: "row-1" })));
+        expect(target()).toEqual({ open: "true", value: "row-1", key: "2" });
+    });
+
+    it("follows a target swapped while open without remounting the form", () => {
+        root = createRoot(container);
+        act(() => root?.render(h(TargetProbe, { target: "row-1" })));
+        act(() => root?.render(h(TargetProbe, { target: "row-2" })));
+        expect(target()).toEqual({ open: "true", value: "row-2", key: "1" });
     });
 });
