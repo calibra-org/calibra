@@ -6,6 +6,7 @@ import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
 
+import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import {
     type ColumnDef,
@@ -20,8 +21,8 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
-import { formatNumber } from "#/lib/format";
-import { useRouter } from "#/lib/i18n/navigation";
+import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
 import { useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
 import {
@@ -37,7 +38,7 @@ import type { AdminReview, ReviewStatus } from "#/lib/types";
 import { tabStripClass, tabStripListClass } from "../_shared/tab-strip";
 
 import { BulkActions } from "./bulk-actions";
-import { buildReviewColumns } from "./columns";
+import { buildReviewColumns, productLabel, reviewStatusTone } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
 import { ReplyPanel } from "./reply-panel";
 import { type PendingKind, UndoStrip } from "./undo-strip";
@@ -371,8 +372,8 @@ export function ReviewsList() {
 
     const onOpenCard = useCallback((review: AdminReview) => onToggleQuickEdit(String(review.id), "edit"), [onToggleQuickEdit]);
     const renderCard = useCallback(
-        (row: Row<AdminReview>) => <ReviewCard row={row.original} onOpen={onOpenCard} />,
-        [onOpenCard],
+        (row: Row<AdminReview>) => <ReviewCard row={row.original} onOpen={onOpenCard} locale={locale} statusT={statusT} />,
+        [onOpenCard, locale, statusT],
     );
 
     const columnVisibilityItems = useMemo(
@@ -587,13 +588,16 @@ export function ReviewsList() {
 interface ReviewCardProps {
     row: AdminReview;
     onOpen: (row: AdminReview) => void;
+    locale: Locale;
+    statusT: (status: ReviewStatus) => string;
 }
 
 /**
  * Mobile card view — collapsed reviewer/product/rating/body block. Memoised: DataTable re-invokes the
  * card renderer on every commit (resize, selection), and an unchanged review shouldn't re-render.
  */
-const ReviewCard = memo(function ReviewCard({ row, onOpen }: ReviewCardProps) {
+const ReviewCard = memo(function ReviewCard({ row, onOpen, locale, statusT }: ReviewCardProps) {
+    const product = productLabel(row, locale);
     return (
         <article className="flex flex-col gap-1.5">
             <header className="flex items-baseline justify-between gap-2">
@@ -615,7 +619,25 @@ const ReviewCard = memo(function ReviewCard({ row, onOpen }: ReviewCardProps) {
                     ))}
                 </span>
             </header>
-            <p className="line-clamp-3 text-muted-foreground text-sm">{row.body}</p>
+            <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
+                <Link
+                    prefetch={false}
+                    href={`/products/${row.productId}` as never}
+                    title={product}
+                    className="min-w-0 truncate hover:text-foreground hover:underline"
+                >
+                    <bdi>{product}</bdi>
+                </Link>
+                <span className="shrink-0">
+                    <StatusBadge tone={reviewStatusTone[row.status]}>{statusT(row.status)}</StatusBadge>
+                </span>
+                <time dateTime={row.createdAt} title={formatDate(row.createdAt, locale)} className="shrink-0 whitespace-nowrap">
+                    {formatRelativeTime(row.createdAt, locale)}
+                </time>
+            </div>
+            <p dir="auto" className="line-clamp-3 text-start text-muted-foreground text-sm">
+                {row.body}
+            </p>
             {row.reply !== null && row.reply.length > 0 && (
                 <p className="line-clamp-2 text-muted-foreground text-xs">↳ {row.reply}</p>
             )}

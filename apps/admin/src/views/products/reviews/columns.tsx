@@ -16,7 +16,7 @@ import { cn } from "#/lib/utils";
 
 import { type RowActionHandlers, RowActions } from "./row-actions";
 
-const reviewStatusTone: Record<ReviewStatus, StatusTone> = {
+export const reviewStatusTone: Record<ReviewStatus, StatusTone> = {
     pending: "warning",
     approved: "success",
     spam: "danger",
@@ -90,6 +90,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             enableSorting: false,
             enableHiding: false,
             size: 44,
+            minSize: 44,
         },
         {
             id: "reviewer",
@@ -305,6 +306,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             enableSorting: false,
             enableHiding: false,
             size: 56,
+            minSize: 56,
         },
     ];
 }
@@ -313,7 +315,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
  * Product cell label: the active locale's name, then the other locale's name, then `#id` — a
  * product translated into only one language still reads as a name rather than a bare id.
  */
-function productLabel(review: AdminReview, locale: Locale): string {
+export function productLabel(review: AdminReview, locale: Locale): string {
     const other: Locale = locale === "fa" ? "en" : "fa";
     const name = review.productName[locale] || review.productName[other];
     return name.length > 0 ? name : `#${review.productId}`;
