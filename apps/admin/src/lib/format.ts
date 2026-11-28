@@ -53,6 +53,24 @@ export function formatNumber(value: number, locale: Locale): string {
     return toLocaleDigits(new Intl.NumberFormat("en-US").format(value), locale);
 }
 
+/**
+ * Localised name for an ISO-3166-1 alpha-2 code (`IR` → `ایران` / `Iran`). Falls back to the raw
+ * uppercase code when the runtime has no display name for it, and to `null` for an empty input so
+ * callers render their own placeholder.
+ */
+export function formatCountry(code: string | null | undefined, locale: Locale): string | null {
+    if (typeof code !== "string" || code.trim().length === 0) return null;
+    const normalized = code.trim().toUpperCase();
+    try {
+        return (
+            new Intl.DisplayNames([locale === "fa" ? "fa" : "en"], { type: "region", fallback: "code" }).of(normalized) ??
+            normalized
+        );
+    } catch {
+        return normalized;
+    }
+}
+
 export function formatPercent(value: number, locale: Locale, fractionDigits = 1): string {
     const formatted = value.toFixed(fractionDigits);
     return `${toLocaleDigits(formatted, locale)}%`;

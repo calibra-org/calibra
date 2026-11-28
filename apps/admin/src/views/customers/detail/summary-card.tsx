@@ -8,7 +8,7 @@ import { InfoRow } from "#/components/InfoRow";
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { formatDate } from "#/lib/format";
+import { formatCountry, formatDate } from "#/lib/format";
 import { useUpdateCustomer } from "#/lib/queries/customers";
 import type { AdminCustomer } from "#/lib/types";
 
@@ -94,7 +94,8 @@ export function SummaryCard({ customer, locale, t }: SummaryCardProps) {
             <InfoRow label={t("summary.firstName")} value={customer.firstName} />
             <InfoRow label={t("summary.lastName")} value={customer.lastName} />
             <InfoRow label={t("summary.phone")} value={customer.phone ? <span dir="ltr">{customer.phone}</span> : "—"} />
-            <InfoRow label={t("summary.country")} value={customer.acquisitionChannel ?? "—"} />
+            <InfoRow label={t("summary.country")} value={formatCountry(customer.countryDefault, locale) ?? "—"} />
+            <InfoRow label={t("summary.channel")} value={customer.acquisitionChannel ?? "—"} />
             <InfoRow label={t("summary.email")} value={customer.email || "—"} />
             <InfoRow label={t("summary.nationalId")} value={customer.nationalId ?? "—"} />
             <InfoRow label={t("summary.company")} value={customer.companyName ?? "—"} />

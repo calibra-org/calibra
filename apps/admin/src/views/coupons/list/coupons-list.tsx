@@ -1,12 +1,13 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
-import { Download, Plus, Tag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, parseAsStringEnum } from "nuqs";
 import { useCallback, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import {
     buildDataGridToolbarLabels,
@@ -17,9 +18,18 @@ import {
     useColumnState,
     useSelectionState,
 } from "#/components/ui/data-grid";
+import { Download, Plus, Tag } from "#/icons";
+import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { useBulkUpdateCoupons, useCouponCounts, useCouponsList, useDeleteCoupon } from "#/lib/queries/coupons";
+import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
+import {
+    type BulkCouponPayload,
+    useBulkUpdateCoupons,
+    useCouponCounts,
+    useCouponsList,
+    useDeleteCoupon,
+} from "#/lib/queries/coupons";
 import {
     type FacetColumnMap,
     singleSortToTableView,
@@ -194,6 +204,29 @@ export function CouponsListClient() {
     const [quickTestRow, setQuickTestRow] = useState<AdminCoupon | null>(null);
     const [duplicateRow, setDuplicateRow] = useState<AdminCoupon | null>(null);
     const [expiryRow, setExpiryRow] = useState<AdminCoupon | null>(null);
+    const [trashRow, setTrashRow] = useState<AdminCoupon | null>(null);
+    const trashDialog = useDialogTarget(trashRow);
+
+    /**
+     * Runs a single-row batch update and reports it. The batch endpoint answers 200 even when it
+     * skips the row (missing or trashed), so success is read from its `updated` list, not the status.
+     */
+    const runRowUpdate = useCallback(
+        async (
+            row: AdminCoupon,
+            patch: NonNullable<BulkCouponPayload["update"]>[number],
+            copy: { success: string; error: string },
+        ) => {
+            const result = await runWithToast(() => bulkMutation.mutateAsync({ update: [patch] }), { error: copy.error });
+            if (result === undefined) return false;
+            return toastBatchResult(splitBatchOutcome([row.id], result.updated), {
+                success: () => copy.success,
+                partial: () => copy.success,
+                error: copy.error,
+            });
+        },
+        [bulkMutation],
+    );
 
     const copyCode = useCallback(async (code: string) => {
         try {
@@ -215,24 +248,28 @@ export function CouponsListClient() {
                 onCopyCode: copyCode,
                 onDuplicate: (row) => setDuplicateRow(row),
                 onQuickTest: (row) => setQuickTestRow(row),
-                onToggleStatus: async (row) => {
-                    await bulkMutation.mutateAsync({
-                        update: [{ id: row.id, status: row.status === "active" ? "disabled" : "active" }],
-                    });
+                onToggleStatus: (row) => {
+                    const next = row.status === "active" ? "disabled" : "active";
+                    void runRowUpdate(
+                        row,
+                        { id: row.id, status: next },
+                        next === "active"
+                            ? { success: t("feedback.activated"), error: t("feedback.activateFailed") }
+                            : { success: t("feedback.disabled"), error: t("feedback.disableFailed") },
+                    );
                 },
                 onExtendExpiry: (row) => setExpiryRow(row),
-                onSoftDelete: async (row) => {
-                    if (!confirm(t("rowActions.deleteConfirm"))) return;
-                    await deleteMutation.mutateAsync(row.id);
-                },
-                onRestore: async (row) => {
+                onSoftDelete: (row) => setTrashRow(row),
+                onRestore: (row) => {
                     /** Restore = clear deleted_at via batch update endpoint, which is the cleanest path. */
-                    await bulkMutation.mutateAsync({
-                        update: [{ id: row.id, status: row.status }],
-                    });
+                    void runRowUpdate(
+                        row,
+                        { id: row.id, status: row.status },
+                        { success: t("feedback.restored"), error: t("feedback.restoreFailed") },
+                    );
                 },
             }),
-        [locale, t, sort, setSort, ui.columnVisibility, ui.setColumnVisibility, copyCode, deleteMutation, bulkMutation],
+        [locale, t, sort, setSort, ui.columnVisibility, ui.setColumnVisibility, copyCode, runRowUpdate],
     );
 
     const meta = result?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
@@ -452,8 +489,34 @@ export function CouponsListClient() {
                 currentExpiresAt={expiryRow?.expiresAt ? expiryRow.expiresAt.slice(0, 10) : ""}
                 onApply={async (nextDate) => {
                     if (expiryRow === null) return;
-                    await bulkMutation.mutateAsync({ update: [{ id: expiryRow.id, expires_at: nextDate }] });
+                    const applied = await runRowUpdate(
+                        expiryRow,
+                        { id: expiryRow.id, expires_at: nextDate },
+                        { success: t("feedback.expiryUpdated"), error: t("feedback.expiryFailed") },
+                    );
+                    /** Throwing keeps the sheet open (it swallows the rejection) after the error toast. */
+                    if (!applied) throw new Error("expiry update failed");
                     setExpiryRow(null);
+                }}
+            />
+            <ConfirmDialog
+                open={trashDialog.open}
+                onOpenChange={(open) => {
+                    if (!open) setTrashRow(null);
+                }}
+                title={t("rowActions.deleteConfirm")}
+                description={trashDialog.value !== null ? <bdi dir="ltr">{trashDialog.value.code}</bdi> : undefined}
+                confirmLabel={t("rowActions.delete")}
+                cancelLabel={t("bulk.cancel")}
+                tone="danger"
+                onConfirm={() => {
+                    const target = trashDialog.value;
+                    if (target === null) return;
+                    return runWithToast(
+                        () => deleteMutation.mutateAsync(target.id),
+                        { success: t("feedback.deleted"), error: t("feedback.deleteFailed") },
+                        { rethrow: true },
+                    );
                 }}
             />
         </section>

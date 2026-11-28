@@ -40,6 +40,8 @@ export function toAdminCustomer(c: SdkAdminCustomer): AdminCustomer {
         status: ((c as { status?: AdminCustomerStatus }).status ?? "active") as AdminCustomerStatus,
         hasAccount: numericUserId !== null,
         emailVerified: false,
+        countryDefault:
+            typeof c.country_default === "string" && c.country_default.length > 0 ? c.country_default.toUpperCase() : null,
         acquisitionChannel: (c as { acquisition_channel?: string | null }).acquisition_channel ?? null,
         lastSeenAt: (c as { last_seen_at?: string | null }).last_seen_at ?? null,
         tags: ((c as { tags?: string[] }).tags ?? []).slice(),

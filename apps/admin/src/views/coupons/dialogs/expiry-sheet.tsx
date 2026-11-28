@@ -42,6 +42,8 @@ export function ExpirySheet({ open, onOpenChange, currentExpiresAt, onApply }: E
         try {
             await onApply(neverExpires ? null : `${date}T23:59:59.999Z`);
             onOpenChange(false);
+        } catch {
+            /** `onApply` reports its own failure; keep the sheet open so the operator can retry. */
         } finally {
             setSubmitting(false);
         }

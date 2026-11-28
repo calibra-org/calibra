@@ -1,12 +1,13 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
-import { Globe, Plus, Tag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum } from "nuqs";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import {
     DataTable,
@@ -19,7 +20,10 @@ import {
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
+import { Globe, Plus, Tag } from "#/icons";
 import { formatNumber } from "#/lib/format";
+import { runWithToast } from "#/lib/mutation-toast";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
 import {
     type CustomerTabKey,
     useBulkRowPasswordResetMutation,
@@ -58,6 +62,12 @@ const COUNTRY_FACET_OPTIONS: { value: string; label: string }[] = [
 ];
 
 const SUSPENSION_FACET_OPTIONS = ["active", "suspended"] as const;
+
+/** A row action waiting on the operator: moving to trash, or forcing a suspend past active orders. */
+interface PendingRowConfirm {
+    kind: "delete" | "forceSuspend";
+    row: AdminCustomer;
+}
 
 const TAB_VALUES: CustomerTabKey[] = ["any", "account", "guest", "big", "new", "inactive", "no_address", "trashed"];
 
@@ -101,6 +111,7 @@ export function CustomersListClient() {
         defaultColumnVisibility: {
             nationalId: false,
             country: false,
+            channel: false,
             aov: false,
             createdAt: false,
         },
@@ -222,6 +233,8 @@ export function CustomersListClient() {
     });
 
     const deleteMutation = useDeleteCustomer();
+    const [pendingConfirm, setPendingConfirm] = useState<PendingRowConfirm | null>(null);
+    const confirmDialog = useDialogTarget(pendingConfirm);
     const restoreMutation = useRestoreCustomer();
     const statusMutation = useBulkRowStatusMutation();
     const resetMutation = useBulkRowPasswordResetMutation();
@@ -245,37 +258,36 @@ export function CustomersListClient() {
                 },
                 onSuspend: async (row) => {
                     try {
-                        await statusMutation.mutateAsync({ customerId: row.id, status: "suspended" });
-                    } catch (err) {
-                        const status = (err as { status?: number }).status;
-                        if (status === 409 && confirm(t("rowActions.suspendActiveOrdersConfirm"))) {
-                            await statusMutation.mutateAsync({
-                                customerId: row.id,
-                                status: "suspended",
-                                force: true,
-                            });
-                        }
+                        await runWithToast(
+                            () => statusMutation.mutateAsync({ customerId: row.id, status: "suspended" }),
+                            { success: t("feedback.suspended"), error: t("feedback.suspendFailed") },
+                            { passthroughStatuses: [409] },
+                        );
+                    } catch (error) {
+                        if (proxyErrorStatus(error) === 409) setPendingConfirm({ kind: "forceSuspend", row });
                     }
                 },
-                onUnsuspend: async (row) => {
-                    await statusMutation.mutateAsync({ customerId: row.id, status: "active" });
-                },
-                onSendReset: async (row) => {
-                    await resetMutation.mutateAsync(row.id);
-                },
-                onSoftDelete: async (row) => {
-                    if (!confirm(t("rowActions.deleteConfirm"))) return;
-                    await deleteMutation.mutateAsync(row.id);
-                },
-                onRestore: async (row) => {
-                    await restoreMutation.mutateAsync(row.id);
-                },
+                onUnsuspend: (row) =>
+                    runWithToast(() => statusMutation.mutateAsync({ customerId: row.id, status: "active" }), {
+                        success: t("feedback.activated"),
+                        error: t("feedback.activateFailed"),
+                    }),
+                onSendReset: (row) =>
+                    runWithToast(() => resetMutation.mutateAsync(row.id), {
+                        success: t("feedback.resetSent"),
+                        error: t("feedback.resetFailed"),
+                    }),
+                onSoftDelete: (row) => setPendingConfirm({ kind: "delete", row }),
+                onRestore: (row) =>
+                    runWithToast(() => restoreMutation.mutateAsync(row.id), {
+                        success: t("feedback.restored"),
+                        error: t("feedback.restoreFailed"),
+                    }),
             }),
         [
             locale,
             t,
             statusT,
-            deleteMutation,
             restoreMutation,
             statusMutation,
             resetMutation,
@@ -286,6 +298,24 @@ export function CustomersListClient() {
         ],
     );
 
+    /** Rejects on failure (after the error toast) so the confirm dialog stays open for a retry. */
+    const confirmPendingRow = () => {
+        const target = confirmDialog.value;
+        if (target === null) return;
+        if (target.kind === "delete") {
+            return runWithToast(
+                () => deleteMutation.mutateAsync(target.row.id),
+                { success: t("feedback.deleted"), error: t("feedback.deleteFailed") },
+                { rethrow: true },
+            );
+        }
+        return runWithToast(
+            () => statusMutation.mutateAsync({ customerId: target.row.id, status: "suspended", force: true }),
+            { success: t("feedback.suspended"), error: t("feedback.suspendFailed") },
+            { rethrow: true },
+        );
+    };
+
     const meta = result?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
 
     const columnVisibilityItems = useMemo(
@@ -294,6 +324,7 @@ export function CustomersListClient() {
             { id: "nationalId", label: t("table.nationalId"), canHide: true },
             { id: "phone", label: t("table.phone"), canHide: true },
             { id: "country", label: t("table.country"), canHide: true },
+            { id: "channel", label: t("table.channel"), canHide: true },
             { id: "ordersCount", label: t("table.orders"), canHide: true },
             { id: "totalSpent", label: t("table.spent"), canHide: true },
             { id: "aov", label: t("table.aov"), canHide: true },
@@ -446,6 +477,23 @@ export function CustomersListClient() {
                     },
                 }}
                 formatNumber={(value: number) => formatNumber(value, locale)}
+            />
+
+            <ConfirmDialog
+                open={confirmDialog.open}
+                onOpenChange={(open) => {
+                    if (!open) setPendingConfirm(null);
+                }}
+                title={
+                    confirmDialog.value?.kind === "forceSuspend"
+                        ? t("rowActions.suspendActiveOrdersConfirm")
+                        : t("rowActions.deleteConfirm")
+                }
+                description={confirmDialog.value?.kind === "delete" ? t("feedback.deleteBody") : undefined}
+                confirmLabel={confirmDialog.value?.kind === "forceSuspend" ? t("feedback.suspendAnyway") : t("rowActions.delete")}
+                cancelLabel={t("bulk.cancel")}
+                tone={confirmDialog.value?.kind === "forceSuspend" ? "warning" : "danger"}
+                onConfirm={confirmPendingRow}
             />
         </section>
     );
