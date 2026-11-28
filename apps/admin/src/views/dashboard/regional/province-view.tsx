@@ -128,9 +128,9 @@ export function ProvinceView({ code, data, isPending, isError, metric, onBack, l
             <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
                 <div className="relative xl:col-span-2">
                     {isPending ? (
-                        <Skeleton className="h-[500px] w-full" />
+                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[500px]" />
                     ) : (
-                        <MapZoomWrapper className="h-[500px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[500px]">
                             <ProvinceSvg
                                 code={code}
                                 counties={childCounties}

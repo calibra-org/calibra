@@ -38,7 +38,7 @@ function RegionalMapPlaceholder() {
                         <Skeleton className="h-[4.5rem]" />
                     </div>
                     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-                        <Skeleton className="h-[500px] xl:col-span-2" />
+                        <Skeleton className="aspect-[1.1/1] md:aspect-auto md:h-[500px] xl:col-span-2" />
                         <Skeleton className="h-[500px]" />
                     </div>
                 </div>

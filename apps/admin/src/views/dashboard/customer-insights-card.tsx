@@ -27,7 +27,7 @@ export function CustomerInsightsCard() {
 
     return (
         <Card>
-            <CardHeader className="flex items-center justify-between pb-2">
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
                 <div className="flex items-center gap-2">
                     <span className="grid size-8 place-items-center rounded-md bg-primary/10 text-primary">
                         <Users className="size-4" aria-hidden="true" />

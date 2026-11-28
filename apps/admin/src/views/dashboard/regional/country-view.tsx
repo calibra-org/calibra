@@ -123,9 +123,9 @@ export function CountryView({ data, isPending, isError, metric, onSelect, locale
                     className="relative xl:col-span-2"
                 >
                     {isPending ? (
-                        <Skeleton className="h-[500px] w-full" />
+                        <Skeleton className="aspect-[1.1/1] w-full md:aspect-auto md:h-[500px]" />
                     ) : (
-                        <MapZoomWrapper className="h-[500px]">
+                        <MapZoomWrapper className="aspect-[1.1/1] md:aspect-auto md:h-[500px]">
                             <MapSvg
                                 fillForCode={fillForCode}
                                 hoveredCode={hoveredCode}
