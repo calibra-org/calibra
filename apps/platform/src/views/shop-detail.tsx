@@ -65,7 +65,7 @@ import {
     useTenant,
     useTenantMetrics,
 } from "#/lib/queries";
-import type { MetricsRange, TenantDetail } from "#/lib/types";
+import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 const TABS = ["overview", "billing", "domains", "lifecycle", "access"] as const;
@@ -146,6 +146,18 @@ export function ShopDetailView({ id }: { id: string }) {
 
             <Header shop={shop} id={id} onAction={setAction} />
 
+            {shop.billing.flagged ? (
+                <FlaggedBanner
+                    shop={shop}
+                    oldest={oldestOpenInvoice(openInvoices.data?.data ?? [])}
+                    onPay={(invoiceId) => {
+                        void setTab("billing");
+                        setBillingDialog({ kind: "pay", invoiceId });
+                    }}
+                    onSuspend={() => setAction({ action: "suspend", shop })}
+                />
+            ) : null}
+
             <div className="mt-6 flex gap-1 overflow-x-auto border-border border-b" role="tablist">
                 {TABS.map((key, index) => (
                     <button
@@ -182,6 +194,48 @@ export function ShopDetailView({ id }: { id: string }) {
 
             <ShopActionDialogs request={action} onClose={() => setAction(null)} />
         </Reveal>
+    );
+}
+
+/** "Due for suspension" banner (§6.4): days past due on the oldest open invoice, plus the two remedies. */
+function FlaggedBanner({
+    shop,
+    oldest,
+    onPay,
+    onSuspend,
+}: {
+    shop: TenantDetail;
+    oldest: InvoiceListItem | null;
+    onPay: (invoiceId: number) => void;
+    onSuspend: () => void;
+}) {
+    const t = useTranslations("Billing");
+    const locale = useLocale();
+    return (
+        <div
+            role="alert"
+            className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-sm"
+        >
+            <TriangleAlert className="size-4 shrink-0 text-danger" aria-hidden="true" />
+            <span className="flex-1">
+                {oldest
+                    ? t("flaggedBanner", {
+                          days: formatNumber(oldest.days_overdue, locale),
+                          number: oldest.number ?? "",
+                      })
+                    : t("flaggedBannerShort")}
+            </span>
+            {oldest ? (
+                <Button size="sm" onClick={() => onPay(oldest.id)}>
+                    {t("recordPayment")}
+                </Button>
+            ) : null}
+            {shop.status === "active" ? (
+                <Button size="sm" variant="outline" tone="danger" onClick={onSuspend}>
+                    {t("suspend")}
+                </Button>
+            ) : null}
+        </div>
     );
 }
 

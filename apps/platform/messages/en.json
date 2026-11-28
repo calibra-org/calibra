@@ -105,7 +105,10 @@
         "colBalance": "Balance due",
         "overdueDays": "{n} days overdue",
         "cycle_monthly": "Monthly",
-        "cycle_yearly": "Yearly"
+        "cycle_yearly": "Yearly",
+        "filterBilling": "Billing",
+        "billingOverdue": "Overdue",
+        "billingFlagged": "Due for suspension"
     },
     "NewShop": {
         "title": "Provision a shop",
@@ -444,7 +447,27 @@
         "kind_maintenance_on": "Maintenance on",
         "kind_maintenance_off": "Maintenance off",
         "kind_flagged_for_suspension": "Flagged for suspension",
-        "kind_flag_cleared": "Flag cleared"
+        "kind_flag_cleared": "Flag cleared",
+        "sourceFilter": "Timeline source",
+        "source_all": "All",
+        "source_lifecycle": "Lifecycle",
+        "source_subscription": "Subscription",
+        "sub_created": "Subscription created",
+        "sub_plan_changed": "Plan changed",
+        "sub_plan_change_scheduled": "Plan change scheduled",
+        "sub_cycle_changed": "Billing cycle changed",
+        "sub_price_changed": "Price changed",
+        "sub_trial_extended": "Trial extended",
+        "sub_trial_converted": "Trial converted",
+        "sub_canceled": "Subscription canceled",
+        "sub_reactivated": "Subscription reactivated",
+        "sub_status_changed": "Subscription status changed",
+        "sub_period_renewed": "Period renewed",
+        "note_backfill": "Migrated — auto-invoicing off until reviewed",
+        "note_auto": "Created automatically",
+        "note_period_end": "At the end of the period",
+        "note_scheduled": "Scheduled change applied",
+        "note_resumed_after_suspension": "Billing resumed after suspension"
     },
     "Impersonate": {
         "title": "Open {name}'s admin",
@@ -484,7 +507,10 @@
         "prev": "Newer",
         "more": "Older",
         "recentPayments": "Latest payments",
-        "noPayments": "No payments recorded."
+        "noPayments": "No payments recorded.",
+        "flaggedBanner": "This shop is due for suspension — invoice {number} is {days} days past due.",
+        "flaggedBannerShort": "This shop is due for suspension.",
+        "suspend": "Suspend…"
     },
     "Subscriptions": {
         "title": "Subscription",
@@ -727,7 +753,10 @@
         "cardNumber": "Card",
         "iban": "IBAN",
         "accountHolder": "Account holder: {value}",
-        "sendReference": "After paying, send the tracking number to"
+        "sendReference": "After paying, send the tracking number to",
+        "sendReminder": "Send reminder",
+        "reminderSent": "Reminder sent",
+        "reminderSkipped": "Reminder logged (outbound mail is off)"
     },
     "Payments": {
         "recordTitle": "Record payment",
@@ -769,5 +798,23 @@
         "colActions": "Actions",
         "search": "Search reference, shop or invoice",
         "empty": "No payments match."
+    },
+    "Attention": {
+        "title": "Needs attention",
+        "allClear": "All clear.",
+        "mrr": "MRR",
+        "arr": "ARR {amount}",
+        "overdue": "Overdue",
+        "overdueCount": "{count, plural, one {# invoice} other {# invoices}}",
+        "dueForSuspension": "Due for suspension",
+        "trialing": "{count, plural, one {# shop in trial} other {# shops in trial}}",
+        "collected30d": "Collected 30d",
+        "flagged": "Due for suspension",
+        "overdueSection": "Overdue",
+        "trialsEnding": "Trials ending",
+        "maintenance": "In maintenance",
+        "days": "{n} days overdue",
+        "suspend": "Suspend…",
+        "open": "Open"
     }
 }

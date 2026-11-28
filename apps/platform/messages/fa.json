@@ -105,7 +105,10 @@
         "colBalance": "مانده",
         "overdueDays": "{n} روز گذشته",
         "cycle_monthly": "ماهانه",
-        "cycle_yearly": "سالانه"
+        "cycle_yearly": "سالانه",
+        "filterBilling": "صورتحساب",
+        "billingOverdue": "سررسید گذشته",
+        "billingFlagged": "در آستانه تعلیق"
     },
     "NewShop": {
         "title": "ایجاد فروشگاه",
@@ -444,7 +447,27 @@
         "kind_maintenance_on": "حالت تعمیرات فعال شد",
         "kind_maintenance_off": "حالت تعمیرات غیرفعال شد",
         "kind_flagged_for_suspension": "در آستانه تعلیق",
-        "kind_flag_cleared": "هشدار تعلیق برداشته شد"
+        "kind_flag_cleared": "هشدار تعلیق برداشته شد",
+        "sourceFilter": "منبع رویدادها",
+        "source_all": "همه",
+        "source_lifecycle": "چرخهٔ عمر",
+        "source_subscription": "اشتراک",
+        "sub_created": "اشتراک ایجاد شد",
+        "sub_plan_changed": "پلن تغییر کرد",
+        "sub_plan_change_scheduled": "تغییر پلن زمان‌بندی شد",
+        "sub_cycle_changed": "دورهٔ پرداخت تغییر کرد",
+        "sub_price_changed": "قیمت تغییر کرد",
+        "sub_trial_extended": "دورهٔ آزمایشی تمدید شد",
+        "sub_trial_converted": "دورهٔ آزمایشی به اشتراک تبدیل شد",
+        "sub_canceled": "اشتراک لغو شد",
+        "sub_reactivated": "اشتراک دوباره فعال شد",
+        "sub_status_changed": "وضعیت اشتراک تغییر کرد",
+        "sub_period_renewed": "دوره تمدید شد",
+        "note_backfill": "منتقل‌شده — صدور خودکار تا بررسی خاموش است",
+        "note_auto": "به‌صورت خودکار ایجاد شد",
+        "note_period_end": "در پایان دوره",
+        "note_scheduled": "تغییر زمان‌بندی‌شده اعمال شد",
+        "note_resumed_after_suspension": "صورتحساب پس از تعلیق از سر گرفته شد"
     },
     "Impersonate": {
         "title": "ورود به پنل {name}",
@@ -484,7 +507,10 @@
         "prev": "جدیدتر",
         "more": "قدیمی‌تر",
         "recentPayments": "آخرین پرداخت‌ها",
-        "noPayments": "پرداختی ثبت نشده است."
+        "noPayments": "پرداختی ثبت نشده است.",
+        "flaggedBanner": "این فروشگاه در آستانه تعلیق است — {days} روز از سررسید صورتحساب {number} گذشته است.",
+        "flaggedBannerShort": "این فروشگاه در آستانه تعلیق است.",
+        "suspend": "تعلیق…"
     },
     "Subscriptions": {
         "title": "اشتراک",
@@ -727,7 +753,10 @@
         "cardNumber": "کارت",
         "iban": "شبا",
         "accountHolder": "به نام: {value}",
-        "sendReference": "پس از پرداخت، کد پیگیری را به این نشانی بفرستید"
+        "sendReference": "پس از پرداخت، کد پیگیری را به این نشانی بفرستید",
+        "sendReminder": "ارسال یادآوری",
+        "reminderSent": "یادآوری ارسال شد",
+        "reminderSkipped": "یادآوری ثبت شد (ارسال ایمیل خاموش است)"
     },
     "Payments": {
         "recordTitle": "ثبت پرداخت",
@@ -769,5 +798,23 @@
         "colActions": "عملیات",
         "search": "جستجوی کد پیگیری، فروشگاه یا صورتحساب",
         "empty": "پرداختی پیدا نشد."
+    },
+    "Attention": {
+        "title": "نیازمند توجه",
+        "allClear": "همه چیز مرتب است.",
+        "mrr": "درآمد ماهانه تکرارشونده",
+        "arr": "سالانه {amount}",
+        "overdue": "سررسید گذشته",
+        "overdueCount": "{count, plural, other {# صورتحساب}}",
+        "dueForSuspension": "در آستانه تعلیق",
+        "trialing": "{count, plural, other {# فروشگاه در دورهٔ آزمایشی}}",
+        "collected30d": "دریافتی ۳۰ روز",
+        "flagged": "در آستانه تعلیق",
+        "overdueSection": "سررسید گذشته",
+        "trialsEnding": "پایان دورهٔ آزمایشی",
+        "maintenance": "در حالت تعمیرات",
+        "days": "{n} روز از سررسید گذشته",
+        "suspend": "تعلیق…",
+        "open": "باز کردن"
     }
 }

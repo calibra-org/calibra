@@ -297,6 +297,7 @@ function RulesCard({ settings }: { settings: BillingSettings }) {
                         <button
                             key={preset.join(",")}
                             type="button"
+                            dir="ltr"
                             className="rounded-md border border-border px-2 py-0.5 text-muted-foreground text-xs hover:text-foreground"
                             onClick={() => card.set("reminder_offsets", preset)}
                         >

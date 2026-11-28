@@ -14,9 +14,11 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { CircleSlash, Eye, MoreHorizontal, Printer, Wallet } from "#/icons";
+import { toast } from "#/components/ui/toast";
+import { CircleSlash, Eye, Mail, MoreHorizontal, Printer, Wallet } from "#/icons";
 import { formatCalendarDate, formatDate, formatMoneyExact, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { useSendReminder } from "#/lib/queries";
 import type { InvoiceListItem } from "#/lib/types";
 
 /**
@@ -39,6 +41,7 @@ export function InvoicesTable({
     const t = useTranslations("Invoices");
     const locale = useLocale();
     const router = useRouter();
+    const remind = useSendReminder();
     const cols = showShop ? 9 : 9;
     return (
         <div className="mission-panel overflow-hidden">
@@ -123,6 +126,24 @@ export function InvoicesTable({
                                                   <Wallet className="size-4" aria-hidden="true" />
                                                   {t("recordPayment")}
                                               </DropdownMenuItem>
+                                              <DropdownMenuItem
+                                                  disabled={row.status !== "open" || !row.number}
+                                                  onClick={() =>
+                                                      remind.mutate(
+                                                          { id: row.id, tenantId: row.tenant.id },
+                                                          {
+                                                              onSuccess: (inv) =>
+                                                                  toast.add({
+                                                                      title: reminderToast(inv.reminders[0]?.status, t),
+                                                                      data: { tone: "success" },
+                                                                  }),
+                                                          },
+                                                      )
+                                                  }
+                                              >
+                                                  <Mail className="size-4" aria-hidden="true" />
+                                                  {t("sendReminder")}
+                                              </DropdownMenuItem>
                                               {extraActions?.(row)}
                                               <DropdownMenuItem
                                                   disabled={row.status === "draft"}
@@ -158,4 +179,9 @@ export function InvoicesTable({
             </Table>
         </div>
     );
+}
+
+/** Toast copy for a manual reminder outcome (sent, or recorded as skipped when mail is off). */
+export function reminderToast(status: string | undefined, t: (key: "reminderSent" | "reminderSkipped") => string): string {
+    return status === "queued" ? t("reminderSent") : t("reminderSkipped");
 }

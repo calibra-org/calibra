@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 
 import { BillingDialogs, type BillingDialogState } from "#/components/billing/BillingDialogs";
 import { InvoiceStatePill, invoicePrintUrl, Ltr } from "#/components/billing/invoice-ui";
+import { reminderToast } from "#/components/billing/InvoicesTable";
 import { PaymentsTable } from "#/components/billing/PaymentsTable";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
@@ -16,11 +17,11 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { ArrowStart, CircleSlash, FileText, Printer, RotateCcw, Trash2, TriangleAlert, Wallet } from "#/icons";
+import { ArrowStart, CircleSlash, FileText, Mail, Printer, RotateCcw, Trash2, TriangleAlert, Wallet } from "#/icons";
 import { serverMessage } from "#/lib/errors";
 import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
-import { useInvoice, useInvoiceAction, useSaveInvoice } from "#/lib/queries";
+import { useInvoice, useInvoiceAction, useSaveInvoice, useSendReminder } from "#/lib/queries";
 import type { Invoice } from "#/lib/types";
 
 /**
@@ -34,6 +35,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
     const router = useRouter();
     const invoice = useInvoice(id);
     const action = useInvoiceAction();
+    const remind = useSendReminder();
     const [dialog, setDialog] = useState<BillingDialogState>(null);
     const [confirm, setConfirm] = useState<"issue" | "delete" | "reopen" | null>(null);
 
@@ -98,6 +100,27 @@ export function InvoiceDetailView({ id }: { id: string }) {
                             <Button onClick={() => setDialog({ kind: "pay", invoiceId: inv.id })}>
                                 <Wallet className="size-4" aria-hidden="true" />
                                 {t("recordPayment")}
+                            </Button>
+                        ) : null}
+                        {inv.can.send_reminder ? (
+                            <Button
+                                variant="outline"
+                                isLoading={remind.isPending}
+                                onClick={() =>
+                                    remind.mutate(
+                                        { id: inv.id, tenantId: inv.tenant.id },
+                                        {
+                                            onSuccess: (res) =>
+                                                toast.add({
+                                                    title: reminderToast(res.reminders[0]?.status, t),
+                                                    data: { tone: "success" },
+                                                }),
+                                        },
+                                    )
+                                }
+                            >
+                                <Mail className="size-4" aria-hidden="true" />
+                                {t("sendReminder")}
                             </Button>
                         ) : null}
                         {inv.can.issue ? (

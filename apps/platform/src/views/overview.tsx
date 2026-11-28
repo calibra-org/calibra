@@ -3,8 +3,10 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { AttentionCard, BillingKpiTiles } from "#/components/billing/BillingOverview";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
+import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
 import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
@@ -64,6 +66,7 @@ export function OverviewView() {
 
     const gmv = overview.data?.revenue_30d ?? [];
     const [currency, setCurrency] = useState<string | null>(null);
+    const [action, setAction] = useState<ShopActionRequest | null>(null);
     /** The selected currency (defaults to the largest), never a cross-currency sum (C9). */
     const activeGmv = gmv.find((g) => g.currency_code === currency) ?? gmv[0];
 
@@ -93,6 +96,9 @@ export function OverviewView() {
                 />
             ) : (
                 <Reveal>
+                    <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <BillingKpiTiles billing={overview.data?.billing} />
+                    </div>
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         {overview.isPending || !overview.data ? (
                             ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-28 rounded-lg" />)
@@ -154,11 +160,14 @@ export function OverviewView() {
 
             {overview.data ? (
                 <Reveal delay={0.05}>
-                    <FleetStatusStrip
-                        active={overview.data.shops.active}
-                        suspended={overview.data.shops.suspended}
-                        archived={overview.data.shops.archived}
-                    />
+                    <div className="grid gap-3 lg:grid-cols-2">
+                        <AttentionCard onSuspend={(shop) => setAction({ action: "suspend", shop })} />
+                        <FleetStatusStrip
+                            active={overview.data.shops.active}
+                            suspended={overview.data.shops.suspended}
+                            archived={overview.data.shops.archived}
+                        />
+                    </div>
                 </Reveal>
             ) : null}
 
@@ -225,6 +234,7 @@ export function OverviewView() {
                     </div>
                 </section>
             </Reveal>
+            <ShopActionDialogs request={action} onClose={() => setAction(null)} />
         </div>
     );
 }

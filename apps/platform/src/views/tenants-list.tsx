@@ -142,6 +142,7 @@ export function TenantsListView() {
         tab,
         planId: planId ? Number(planId) : undefined,
         sort: sort ? `${sort.field}:${sort.dir}` : undefined,
+        billing: url.billing ?? undefined,
     });
     const rows = tenants.data?.data ?? [];
 
@@ -241,6 +242,17 @@ export function TenantsListView() {
                     onChange={(next) => void setUrl({ plan: next ? Number(next) : null, page: null })}
                     loading={plans.isPending}
                     options={(plans.data ?? []).map((plan) => ({ value: String(plan.id), label: plan.name }))}
+                />
+                <FilterSelect
+                    label={t("filterBilling")}
+                    value={url.billing ?? ""}
+                    onChange={(next) =>
+                        void setUrl({ billing: next === "overdue" || next === "flagged" ? next : null, page: null })
+                    }
+                    options={[
+                        { value: "overdue", label: t("billingOverdue") },
+                        { value: "flagged", label: t("billingFlagged") },
+                    ]}
                 />
             </div>
 

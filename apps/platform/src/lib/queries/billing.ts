@@ -4,7 +4,14 @@ import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClie
 import { useTranslations } from "next-intl";
 
 import { platformGet, platformSend } from "#/lib/api-client";
-import type { BillingCycle, BillingSettings, Subscription, SubscriptionListItem, SubscriptionListMeta } from "#/lib/types";
+import type {
+    BillingCycle,
+    BillingSettings,
+    OverviewAttention,
+    Subscription,
+    SubscriptionListItem,
+    SubscriptionListMeta,
+} from "#/lib/types";
 
 import { type Envelope, invalidateTenant } from "./tenants";
 
@@ -30,6 +37,14 @@ export function invalidateBilling(qc: QueryClient, tenantId?: number | string): 
         qc.invalidateQueries({ queryKey: ["tenants"] });
         qc.invalidateQueries({ queryKey: ["overview"] });
     }
+}
+
+/** "Needs attention" lists for the overview (billing + maintenance; certs / quiet shops later). */
+export function useOverviewAttention() {
+    return useQuery({
+        queryKey: ["overview-attention"],
+        queryFn: () => platformGet<Envelope<OverviewAttention>>("overview/attention").then((r) => r.data),
+    });
 }
 
 export function useBillingSettings() {

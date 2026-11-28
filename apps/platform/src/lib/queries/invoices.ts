@@ -112,6 +112,19 @@ export function useInvoiceAction(options: { inline?: boolean } = {}) {
     });
 }
 
+/** Manual reminder (409 within the hour, 422 without a billing email — both toast globally). */
+export function useSendReminder() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id }: { id: number; tenantId: number }) =>
+            platformSend<Envelope<Invoice>>("POST", `invoices/${id}/send-reminder`, {}).then((r) => r.data),
+        onSuccess: (invoice) => {
+            qc.setQueryData(["invoice", String(invoice.id)], invoice);
+            invalidateBilling(qc, invoice.tenant.id);
+        },
+    });
+}
+
 export interface PaymentInput {
     amount: number;
     method: "card_to_card" | "bank_transfer" | "cash" | "other";
