@@ -156,3 +156,10 @@ Dragging a header's grip moves the **whole column** — header and every body ce
 ## Long pages render windowed
 
 Pages over 60 rows (the 100-row page size) keep only the rows near the viewport in the DOM, with spacer rows standing in for the rest; rows are measured as they mount, so mixed heights scroll without jumps. The table gets `aria-rowcount` and each row `aria-rowindex`. The focused row stays mounted when scrolled away, and `j` / `k` scroll an unmounted row into the window before focusing it. Windowing switches off while a Quick Edit or a row override is open — those rows change height as the operator works. Scroll ticks reuse the rendered row elements; any table render (selection, data, columns) invalidates them.
+
+## Empty, reloading and truncated
+
+- **Empty under filters** names every active filter as a removable chip (`activeFilterChips={buildFilterChips({ q, facets, facetValues, toggles, … })}` — the same state the toolbar takes) and leads with "Clear filters". With no filters, `emptyAction` (e.g. "Add product") leads.
+- **Reloading a view** (`isRefetching`, typically the query's `isPlaceholderData`) keeps the previous rows on screen, dims them after a beat and runs a slim bar under the headings — no skeleton swap, no reflow. `isLoading` stays the cold-load skeleton.
+- **`viewKey`** (filters + sort + page) scrolls the body back to the top when it changes.
+- **Truncated cell parts** (`truncate` / `data-truncate`) get their full text as a native tooltip on hover, only while they actually overflow — one delegated listener for the whole grid.

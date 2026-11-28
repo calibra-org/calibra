@@ -19,6 +19,7 @@ import {
     type CSSProperties,
     type KeyboardEvent,
     memo,
+    type PointerEvent as ReactPointerEvent,
     type ReactElement,
     type ReactNode,
     type RefObject,
@@ -38,9 +39,10 @@ import { cn } from "#/lib/utils";
 import { ColumnDragHandleProvider, type ColumnMenuActions, type ColumnMoveTarget } from "./column-drag-handle-context";
 import { clampWidth, measureColumnContent, resolveKeyboardResize, type WidthBounds } from "./column-width";
 import { BulkBarOpenContext } from "./data-table-bulk-bar";
-import { DataTableEmpty } from "./data-table-empty";
+import { DataTableEmpty, type DataTableEmptyProps } from "./data-table-empty";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableSkeleton } from "./data-table-skeleton";
+import type { FilterChip } from "./empty-filters";
 import { dataGridFeatures } from "./features";
 import { keepInRange } from "./row-window";
 import {
@@ -264,6 +266,29 @@ export interface DataTableProps<TData extends RowData> {
     onClearFilters?: () => void;
     hasActiveFilters?: boolean;
 
+    /**
+     * The filters behind an empty result, named in the empty state as removable chips so the
+     * operator sees *why* nothing matched and can drop just the one that over-narrowed it. Build
+     * them with `buildFilterChips` from `./empty-filters`.
+     */
+    activeFilterChips?: FilterChip[];
+
+    /** Primary call to action of the never-had-data empty state (e.g. "Add product"). */
+    emptyAction?: { label: ReactNode; onClick: () => void };
+
+    /**
+     * A new view is loading over the rows already on screen (the query keeps the previous page as
+     * placeholder data). The rows dim after a beat and a slim bar runs under the headings, instead
+     * of swapping to skeletons — nothing reflows. `isLoading` stays the cold-load skeleton.
+     */
+    isRefetching?: boolean;
+
+    /**
+     * Identity of the current view (filters + sort + page). When it changes the body scrolls back
+     * to the top, so a new page or filter never opens scrolled halfway down the previous one.
+     */
+    viewKey?: string;
+
     /** Keyboard nav: `j`/`k` step through rows, `x` toggles selection, `e` opens sub-row, `Enter` opens detail. */
     onRowOpen?: (row: TData) => void;
 
@@ -329,6 +354,10 @@ export function DataTable<TData extends RowData>({
     onColumnSizingChange,
     density,
     isLoading = false,
+    isRefetching = false,
+    viewKey,
+    activeFilterChips,
+    emptyAction,
     isError = false,
     onRetry,
     toolbar,
@@ -635,6 +664,35 @@ export function DataTable<TData extends RowData>({
     const lastFocusedIndex = useRef<number>(0);
     useStickyEdgeShadows(scrollRef);
 
+    /** A new view starts at the top (see `viewKey`). The first render isn't a change. */
+    const previousViewKey = useRef(viewKey);
+    useEffect(() => {
+        if (previousViewKey.current === viewKey) return;
+        previousViewKey.current = viewKey;
+        const el = scrollRef.current;
+        if (el !== null) el.scrollTop = 0;
+    }, [viewKey]);
+
+    const showRefetch = isRefetching && !isLoading && visibleRows.length > 0;
+
+    /**
+     * Empty state, prioritised: under filters the way out ("Clear filters") leads and the chips
+     * name what narrowed the list; with no filters the page's own call to action (create) leads.
+     */
+    const filtered = hasActiveFilters === true;
+    const clearAction =
+        filtered && onClearFilters !== undefined
+            ? { label: labels.clearFiltersLabel ?? t("clearFilters"), onClick: onClearFilters }
+            : undefined;
+    const emptyProps: DataTableEmptyProps = {
+        variant: filtered ? "filtered" : "empty",
+        title: filtered ? labels.filtered.title : labels.empty.title,
+        description: filtered ? labels.filtered.description : labels.empty.description,
+        filters: filtered ? activeFilterChips : undefined,
+        primaryAction: filtered ? clearAction : emptyAction,
+        secondaryAction: filtered ? emptyAction : undefined,
+    };
+
     const onTableKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (visibleRows.length === 0) return;
         const target = event.target as HTMLElement;
@@ -743,8 +801,28 @@ export function DataTable<TData extends RowData>({
                     <div
                         ref={scrollRef}
                         data-grid={gridId}
+                        onPointerOver={revealOverflow}
                         className="custom-scrollbar max-h-[calc(100dvh-22rem)] overflow-auto [&_[data-slot=table-container]]:overflow-visible"
                     >
+                        {showRefetch && (
+                            /**
+                             * Zero-height sticky rail riding the header's lower edge: takes no room,
+                             * stays put while the body scrolls, and appears only once the load takes
+                             * a moment (the table's `aria-busy` tells screen readers).
+                             */
+                            <div
+                                aria-hidden="true"
+                                className="pointer-events-none sticky start-0 top-0 z-[18] h-0"
+                                style={VIEWPORT_CELL_CONTENT_STYLE}
+                            >
+                                <div
+                                    className="grid-refetch-rail absolute inset-x-0 h-0.5 overflow-hidden"
+                                    style={{ top: Math.max(0, headerHeight - 2) }}
+                                >
+                                    <div className="grid-refetch-bar h-full w-1/3 rounded-full bg-primary" />
+                                </div>
+                            </div>
+                        )}
                         <DndContext
                             /**
                              * Stable id prevents the hydration mismatch coming from dnd-kit's
@@ -772,7 +850,7 @@ export function DataTable<TData extends RowData>({
                                 <Table
                                     className="min-w-full table-fixed border-collapse"
                                     style={{ ...columnSizeVars, width: table.getTotalSize() }}
-                                    aria-busy={isLoading || undefined}
+                                    aria-busy={isLoading || showRefetch || undefined}
                                     aria-rowcount={virtualize ? visibleRows.length + 1 : undefined}
                                 >
                                     {caption !== undefined && <caption className="sr-only">{caption}</caption>}
@@ -796,7 +874,12 @@ export function DataTable<TData extends RowData>({
                                             </TableRow>
                                         ))}
                                     </TableHeader>
-                                    <TableBody>
+                                    <TableBody
+                                        className={cn(
+                                            "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                                            showRefetch && "opacity-60 delay-150",
+                                        )}
+                                    >
                                         {isError && (
                                             <TableRow>
                                                 <TableCell
@@ -851,27 +934,7 @@ export function DataTable<TData extends RowData>({
                                                         className={VIEWPORT_CELL_CONTENT_CLASS}
                                                         style={VIEWPORT_CELL_CONTENT_STYLE}
                                                     >
-                                                        <DataTableEmpty
-                                                            variant={hasActiveFilters === true ? "filtered" : "empty"}
-                                                            title={
-                                                                hasActiveFilters === true
-                                                                    ? labels.filtered.title
-                                                                    : labels.empty.title
-                                                            }
-                                                            description={
-                                                                hasActiveFilters === true
-                                                                    ? labels.filtered.description
-                                                                    : labels.empty.description
-                                                            }
-                                                            secondaryAction={
-                                                                hasActiveFilters === true && onClearFilters !== undefined
-                                                                    ? {
-                                                                          label: labels.clearFiltersLabel ?? t("clearFilters"),
-                                                                          onClick: onClearFilters,
-                                                                      }
-                                                                    : undefined
-                                                            }
-                                                        />
+                                                        <DataTableEmpty {...emptyProps} />
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
@@ -919,11 +982,7 @@ export function DataTable<TData extends RowData>({
                 {renderCard !== undefined && (
                     <div className="flex flex-col divide-y divide-border md:hidden">
                         {visibleRows.length === 0 && !isLoading ? (
-                            <DataTableEmpty
-                                variant={hasActiveFilters === true ? "filtered" : "empty"}
-                                title={hasActiveFilters === true ? labels.filtered.title : labels.empty.title}
-                                description={hasActiveFilters === true ? labels.filtered.description : labels.empty.description}
-                            />
+                            <DataTableEmpty {...emptyProps} />
                         ) : (
                             visibleRows.map((row) => (
                                 <div key={row.id} className="px-4 py-3">
@@ -966,6 +1025,27 @@ function ariaSortFor(direction: "asc" | "desc" | undefined): "ascending" | "desc
     if (direction === "asc") return "ascending";
     if (direction === "desc") return "descending";
     return undefined;
+}
+
+/**
+ * Delegated hover handler: a cell part cut short by `truncate` (or marked `data-truncate`) gets
+ * its full text as a native tooltip, only while it actually overflows. One listener for the whole
+ * grid instead of a tooltip per cell, and nothing is computed until the pointer arrives.
+ */
+function revealOverflow(event: ReactPointerEvent<HTMLElement>) {
+    const target = event.target as Element;
+    const el = target.closest<HTMLElement>(".truncate, [data-truncate]");
+    if (el === null || !event.currentTarget.contains(el)) return;
+    if (el.hasAttribute("title") && !el.hasAttribute("data-overflow-title")) return;
+    const cut = el.scrollWidth > el.clientWidth + 1;
+    const text = el.innerText.trim();
+    if (cut && text.length > 0) {
+        el.setAttribute("title", text);
+        el.setAttribute("data-overflow-title", "");
+    } else if (el.hasAttribute("data-overflow-title")) {
+        el.removeAttribute("title");
+        el.removeAttribute("data-overflow-title");
+    }
 }
 
 /** What the grid lends every header (stable identity — see `latestGrid`). */

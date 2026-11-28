@@ -5,6 +5,7 @@ export { DataTable } from "./data-table";
 export { DataTableBulkBar } from "./data-table-bulk-bar";
 export { DataTableColumnHeader } from "./data-table-column-header";
 export { DataTableEmpty } from "./data-table-empty";
+export { buildFilterChips, type FilterChip } from "./empty-filters";
 export { DataTableFacetedFilter } from "./data-table-faceted-filter";
 export { DataTablePagination } from "./data-table-pagination";
 export { DataTableRowActions } from "./data-table-row-actions";

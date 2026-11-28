@@ -40,7 +40,8 @@
             "resize": "تغییر عرض ستون"
         },
         "removeFilter": "حذف فیلتر",
-        "clearFilters": "پاک‌سازی فیلترها"
+        "clearFilters": "پاک‌سازی فیلترها",
+        "activeFilters": "فیلترهای فعال"
     },
     "Site": {
         "name": "پنل مدیریت کالیبرا",

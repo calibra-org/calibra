@@ -11,6 +11,7 @@ import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import {
+    buildFilterChips,
     type Row,
     type ColumnDef,
     DataTable,
@@ -553,6 +554,17 @@ export function ProductsList() {
                 onRetry={() => refetch()}
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearAllFilters}
+                activeFilterChips={buildFilterChips({
+                    q: tv.q,
+                    onQChange: tv.setQ,
+                    facets,
+                    facetValues,
+                    onFacetValuesChange: setFacetValues,
+                    toggles,
+                    toggleValues,
+                    onToggleChange: setToggleValue,
+                })}
+                viewKey={`${tv.q}|${status}|${JSON.stringify(tv.query)}`}
                 onRowOpen={onOpenDetail}
                 rowShortcuts={rowShortcuts}
                 expandedRowId={expandedRowId}

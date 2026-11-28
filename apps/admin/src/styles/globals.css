@@ -523,3 +523,55 @@ html[lang="fa"] {
         scrollbar-width: thin;
     }
 }
+
+/**
+ * Data-grid refetch rail: a slim bar sliding along the header's lower edge while a new view loads
+ * over the rows on screen. Fades in after a beat so a fast reload never flashes it; slides toward
+ * the inline end (its own keyframes under RTL, where the bar starts at the right); holds still, half-lit, for reduced motion.
+ */
+@keyframes grid-refetch-slide {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}
+
+@keyframes grid-refetch-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.grid-refetch-rail {
+    animation: grid-refetch-in var(--duration-regular) var(--ease-out) 250ms both;
+}
+
+.grid-refetch-bar {
+    animation: grid-refetch-slide 1.6s ease-in-out infinite;
+}
+
+@keyframes grid-refetch-slide-rtl {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(-300%);
+    }
+}
+
+[dir="rtl"] .grid-refetch-bar {
+    animation-name: grid-refetch-slide-rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .grid-refetch-bar {
+        width: 100%;
+        opacity: 0.5;
+        animation: none;
+    }
+}

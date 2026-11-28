@@ -193,7 +193,7 @@ export function OrdersList() {
         tv.setFilter([...others, { field: "customer_id", op: "eq", value: customerIdFilter }]);
     }, [customerIdFilter, tv.query.filter, tv.setFilter]);
 
-    const { data, isPending, isError, refetch } = useOrdersList({
+    const { data, isPending, isPlaceholderData, isError, refetch } = useOrdersList({
         query: tv.query,
         q: tv.q.length > 0 ? tv.q : undefined,
         trashed: tv.trashed ? true : undefined,
@@ -433,6 +433,8 @@ export function OrdersList() {
                 onColumnSizingChange={ui.setColumnSizing}
                 density={ui.density}
                 isLoading={isPending}
+                isRefetching={isPlaceholderData}
+                viewKey={`${tv.q}|${tv.trashed}|${tv.country}|${JSON.stringify(tv.query)}`}
                 isError={isError}
                 onRetry={() => refetch()}
                 hasActiveFilters={hasActiveFilters}

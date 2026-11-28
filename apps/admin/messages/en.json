@@ -40,7 +40,8 @@
             "resize": "Resize column"
         },
         "removeFilter": "Remove filter",
-        "clearFilters": "Clear filters"
+        "clearFilters": "Clear filters",
+        "activeFilters": "Active filters"
     },
     "Site": {
         "name": "Calibra Admin",
