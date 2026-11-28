@@ -137,7 +137,7 @@ export function BrandsList({
                                     onClick={() => onSort("productCount")}
                                     className="text-end"
                                 />
-                                <th className="w-32 px-3 py-2 text-end font-medium">{tTable("actions")}</th>
+                                <th className="w-px whitespace-nowrap px-2 py-2 text-end font-medium sm:w-32 sm:px-3">{tTable("actions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -164,7 +164,10 @@ export function BrandsList({
                                         </td>
                                         <td className="px-3 py-2">
                                             <div className="flex items-center gap-2">
-                                                <BrandLogo url={row.logoUrl} alt={row.name[locale] ?? ""} />
+                                                {/** The logo yields its width to the count and actions columns on phones. */}
+                                                <span className="hidden sm:contents">
+                                                    <BrandLogo url={row.logoUrl} alt={row.name[locale] ?? ""} />
+                                                </span>
                                                 <button
                                                     type="button"
                                                     onClick={() => onSelectRow(row.id)}
@@ -183,7 +186,7 @@ export function BrandsList({
                                         <td className="px-3 py-2 text-end">
                                             <ProductCountPill count={row.productCount} locale={locale} />
                                         </td>
-                                        <td className="w-32 px-3 py-2 text-end">
+                                        <td className="w-px whitespace-nowrap px-2 py-2 text-end sm:w-32 sm:px-3">
                                             <div
                                                 className={cn(
                                                     "inline-flex items-center gap-1 opacity-50 transition-opacity pointer-coarse:opacity-100",
@@ -242,7 +245,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, filters, loca
     const t = useTranslations("Brands.toolbar");
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-0 flex-1">
+            <div className="relative min-w-60 flex-1">
                 <Search
                     className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"

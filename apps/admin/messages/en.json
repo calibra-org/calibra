@@ -1758,7 +1758,7 @@
             "label": "Category tree"
         },
         "toolbar": {
-            "searchPlaceholder": "Search categories by name or slug",
+            "searchPlaceholder": "Search by name or slug",
             "clearSearch": "Clear search",
             "expandAll": "Expand all",
             "collapseAll": "Collapse all",
