@@ -38,6 +38,8 @@ export interface NumberFieldProps {
     incrementLabel?: string;
     /** Overrides the localized decrement-button label. */
     decrementLabel?: string;
+    /** Drop the +/- steppers — for values (money) where a ±step nudge is meaningless clutter. */
+    hideSteppers?: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ export function NumberField({
     locale,
     incrementLabel,
     decrementLabel,
+    hideSteppers = false,
 }: NumberFieldProps) {
     const activeLocale = useLocale();
     const t = useTranslations("PanelKit");
@@ -114,28 +117,30 @@ export function NumberField({
                         {suffix}
                     </span>
                 )}
-                <div className="flex shrink-0 flex-col border-input border-l">
-                    <BaseNumberField.Increment
-                        aria-label={incrementLabel ?? t("increment")}
-                        className={cn(
-                            "inline-flex h-1/2 w-7 items-center justify-center text-muted-foreground transition-colors",
-                            "hover:bg-muted hover:text-foreground",
-                            "disabled:pointer-events-none disabled:opacity-50",
-                        )}
-                    >
-                        <ChevronUp className="size-3" aria-hidden="true" />
-                    </BaseNumberField.Increment>
-                    <BaseNumberField.Decrement
-                        aria-label={decrementLabel ?? t("decrement")}
-                        className={cn(
-                            "inline-flex h-1/2 w-7 items-center justify-center border-input border-t text-muted-foreground transition-colors",
-                            "hover:bg-muted hover:text-foreground",
-                            "disabled:pointer-events-none disabled:opacity-50",
-                        )}
-                    >
-                        <ChevronDown className="size-3" aria-hidden="true" />
-                    </BaseNumberField.Decrement>
-                </div>
+                {!hideSteppers && (
+                    <div className="flex shrink-0 flex-col border-input border-l">
+                        <BaseNumberField.Increment
+                            aria-label={incrementLabel ?? t("increment")}
+                            className={cn(
+                                "inline-flex h-1/2 w-7 items-center justify-center text-muted-foreground transition-colors",
+                                "hover:bg-muted hover:text-foreground",
+                                "disabled:pointer-events-none disabled:opacity-50",
+                            )}
+                        >
+                            <ChevronUp className="size-3" aria-hidden="true" />
+                        </BaseNumberField.Increment>
+                        <BaseNumberField.Decrement
+                            aria-label={decrementLabel ?? t("decrement")}
+                            className={cn(
+                                "inline-flex h-1/2 w-7 items-center justify-center border-input border-t text-muted-foreground transition-colors",
+                                "hover:bg-muted hover:text-foreground",
+                                "disabled:pointer-events-none disabled:opacity-50",
+                            )}
+                        >
+                            <ChevronDown className="size-3" aria-hidden="true" />
+                        </BaseNumberField.Decrement>
+                    </div>
+                )}
             </BaseNumberField.Group>
         </BaseNumberField.Root>
     );

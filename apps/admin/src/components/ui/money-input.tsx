@@ -72,6 +72,7 @@ export function MoneyInput({
             disabled={disabled}
             aria-invalid={ariaInvalid}
             className={className}
+            hideSteppers
             /**
              * Live grouping (1,234,567); fraction digits track the currency config. Locale pins to
              * en-US so the thousand separator stays a comma in the LTR digit-entry mode the input
