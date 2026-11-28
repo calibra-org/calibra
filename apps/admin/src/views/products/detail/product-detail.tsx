@@ -11,6 +11,7 @@ import { Controller, FormProvider, useForm, useFormContext, useFormState, useWat
 import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
@@ -55,6 +56,17 @@ export interface ProductDetailProps {
     isNew?: boolean;
     taxClassOptions: { id: number; slug: string; name: string }[];
     shippingClassOptions: { id: number; slug: string; name: string }[];
+}
+
+/**
+ * The catalog stores one translation, always Persian (see `productToFormValues`). The text fields
+ * follow that content, not the UI: under the Persian UI they inherit RTL; under any other UI they
+ * take `dir="auto"` so Persian text still flows RTL while an empty field follows the page.
+ */
+const CONTENT_LOCALE = "fa" satisfies Locale;
+
+function contentDir(locale: Locale): "auto" | undefined {
+    return locale === CONTENT_LOCALE ? undefined : "auto";
 }
 
 const statusTone: Record<"draft" | "publish" | "pending" | "private", StatusTone> = {
@@ -188,11 +200,17 @@ export function ProductDetail({
             {
                 id: "productInfo",
                 title: t("sections.productInfo"),
+                badge:
+                    locale === CONTENT_LOCALE ? undefined : (
+                        <Badge variant="secondary">
+                            {t.rich("contentLocale", { lang: (chunks) => <bdi lang={CONTENT_LOCALE}>{chunks}</bdi> })}
+                        </Badge>
+                    ),
                 body: (
                     <div className="flex flex-col gap-6">
                         <GeneralBody locale={locale} productId={initial?.id} showIdentifiers={type !== "simple"} />
                         <InnerSection title={t("sections.description")}>
-                            <DescriptionBody />
+                            <DescriptionBody locale={locale} />
                         </InnerSection>
                     </div>
                 ),
@@ -430,7 +448,7 @@ function GeneralBody({
                 error={errors.name?.message}
                 helper={<HelperTooltip>{tTip("name")}</HelperTooltip>}
             >
-                <Input id="name" {...register("name")} />
+                <Input id="name" dir={contentDir(locale)} {...register("name")} />
             </Field>
 
             <SlugField
@@ -478,7 +496,7 @@ function GeneralBody({
                 span="col-span-12"
                 helper={<HelperTooltip>{tTip("shortDescription")}</HelperTooltip>}
             >
-                <Textarea id="shortDescription" rows={2} {...register("shortDescription")} />
+                <Textarea id="shortDescription" rows={2} dir={contentDir(locale)} {...register("shortDescription")} />
             </Field>
 
             <Controller
@@ -539,7 +557,7 @@ function SlugField({
     );
 }
 
-function DescriptionBody() {
+function DescriptionBody({ locale }: { locale: Locale }) {
     const tField = useTranslations("Products.detail.fields");
     const { control } = useFormFromCtx();
 
@@ -549,7 +567,11 @@ function DescriptionBody() {
             name="description"
             render={({ field }) => (
                 <Field id="description" label={tField("description")}>
-                    <RichTextEditor value={field.value ?? ""} onChange={field.onChange} dir="rtl" />
+                    <RichTextEditor
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        dir={contentDir(locale) ?? "rtl"}
+                    />
                 </Field>
             )}
         />

@@ -35,7 +35,8 @@ export interface RichTextEditorProps {
     value: string;
     onChange: (html: string) => void;
     placeholder?: string;
-    dir?: "ltr" | "rtl";
+    /** `auto` lets the content pick its direction (an empty editor follows the page). */
+    dir?: "ltr" | "rtl" | "auto";
     minHeightClass?: string;
 }
 
