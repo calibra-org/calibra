@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 
+import { Money } from "#/components/Money";
 import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
 import { useInvoice } from "#/lib/queries";
 import { formatCardNumber } from "#/views/settings";
@@ -86,8 +87,7 @@ export function InvoicePrintView({ id }: { id: string }) {
                             <td className="py-1.5 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
                             <td className="py-1.5 text-end tabular-nums">{formatMoneyExact(line.unit_amount, locale)}</td>
                             <td className="py-1.5 text-end tabular-nums">
-                                {line.line_total < 0 ? "−" : ""}
-                                {formatMoneyExact(Math.abs(line.line_total), locale)}
+                                <Money value={line.line_total} />
                             </td>
                         </tr>
                     ))}
@@ -100,7 +100,9 @@ export function InvoicePrintView({ id }: { id: string }) {
                 {inv.discount_total > 0 ? (
                     <>
                         <dt>{t("discount")}</dt>
-                        <dd className="text-end">−{formatMoneyExact(inv.discount_total, locale)}</dd>
+                        <dd className="text-end">
+                            <Money value={inv.discount_total} negative />
+                        </dd>
                     </>
                 ) : null}
                 {inv.tax_total > 0 ? (

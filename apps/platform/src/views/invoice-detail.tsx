@@ -354,8 +354,7 @@ export function LinesTable({ inv }: { inv: Invoice }) {
                             <TableCell className="text-end tabular-nums">{formatNumber(line.quantity, locale)}</TableCell>
                             <TableCell className="text-end tabular-nums">{formatMoneyExact(line.unit_amount, locale)}</TableCell>
                             <TableCell className="text-end tabular-nums">
-                                {line.line_total < 0 ? "−" : ""}
-                                {formatMoneyExact(Math.abs(line.line_total), locale)}
+                                <Money value={line.line_total} />
                             </TableCell>
                         </TableRow>
                     ))}
@@ -367,7 +366,9 @@ export function LinesTable({ inv }: { inv: Invoice }) {
                 {inv.discount_total > 0 ? (
                     <>
                         <dt className="text-muted-foreground">{t("discount")}</dt>
-                        <dd className="text-end">−{formatMoneyExact(inv.discount_total, locale)}</dd>
+                        <dd className="text-end">
+                            <Money value={inv.discount_total} negative />
+                        </dd>
                     </>
                 ) : null}
                 {inv.tax_total > 0 ? (

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Ltr } from "#/components/billing/invoice-ui";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { Money } from "#/components/Money";
 import { MoneyInput } from "#/components/MoneyInput";
 import { Segmented } from "#/components/Segmented";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
@@ -561,7 +562,9 @@ function NewInvoiceSheet({
                         {totals.discount > 0 ? (
                             <>
                                 <dt className="text-muted-foreground">{t("discount")}</dt>
-                                <dd className="text-end">−{formatMoneyExact(totals.discount, locale)}</dd>
+                                <dd className="text-end">
+                                    <Money value={totals.discount} negative />
+                                </dd>
                             </>
                         ) : null}
                         {taxBp > 0 ? (
