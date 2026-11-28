@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStickyPlan, resolveStickyCell, resolveStickyHeader, stickyInset } from "./sticky-columns";
+import { buildStickyPlan, HEADER_SURFACE_CLASS, resolveStickyCell, resolveStickyHeader, stickyInset } from "./sticky-columns";
 
 const columns = [
     { id: "select", size: 44 },
@@ -80,5 +80,12 @@ describe("edge shadow", () => {
             "data-sticky": "start",
             "data-sticky-edge-position": "edge",
         });
+    });
+
+    it("gives headers an opaque background (no backdrop blur)", () => {
+        const header = resolveStickyHeader(plan.get("name")!)?.className ?? "";
+        expect(header).toContain(HEADER_SURFACE_CLASS);
+        expect(header).not.toContain("backdrop-blur");
+        expect(header).not.toMatch(/bg-muted\/\d+/);
     });
 });

@@ -49,6 +49,7 @@ import { bodyRowPropsEqual, keepInRange } from "./row-window";
 import {
     buildStickyPlan,
     DEFAULT_STICKY_CONFIG,
+    HEADER_SURFACE_CLASS,
     type PlannableColumn,
     resolveStickyCell,
     resolveStickyHeader,
@@ -1298,10 +1299,11 @@ function DraggableHeader<TData extends RowData>({
                      * ties — without that bump, body sticky cells with z-index 11 used to paint
                      * OVER the non-pinned header during vertical scroll.
                      */
-                    "relative sticky top-0 z-[15] overflow-hidden bg-muted/95 text-start text-xs backdrop-blur supports-[backdrop-filter]:bg-muted/70",
+                    "relative sticky top-0 z-[15] overflow-hidden text-start text-xs",
+                    HEADER_SURFACE_CLASS,
                     "group/header",
                     sticky?.className,
-                    /** Full-height vertical separator (pseudo-element so it survives sticky + backdrop-filter combos). */
+                    /** Full-height vertical separator (pseudo-element so it survives sticky positioning). */
                     "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-foreground/8 before:content-['']",
                     "first:before:hidden",
                     /** Start-cluster pinned cells sit flush with the row gutter — the end cluster keeps a leading divider. */

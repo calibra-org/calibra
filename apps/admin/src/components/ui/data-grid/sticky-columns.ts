@@ -165,9 +165,19 @@ export function stickyInset(placement: StickyPlacement): string {
  * Tailwind classes applied to a sticky cell (`<td>`). Inline `<th>` headers use
  * {@link resolveStickyHeader} instead — they need a higher z-index and a different background
  * so the header row stays opaque when scrolled under.
+ *
+ * The header background is opaque on purpose: a translucent `backdrop-blur` on every sticky
+ * header made the browser re-blur the rows scrolling beneath each one on every frame.
  */
 const STICKY_CELL_BASE = "sticky bg-inherit";
-const STICKY_HEADER_BASE = "sticky bg-muted/95 supports-[backdrop-filter]:bg-muted/70 backdrop-blur";
+
+/**
+ * Opaque header surface: the colour the old `bg-muted/70` showed over the card at rest, mixed
+ * up front so nothing behind the header has to be composited (or blurred) through it.
+ */
+export const HEADER_SURFACE_CLASS = "bg-[color-mix(in_srgb,var(--color-muted)_70%,var(--color-card))]";
+
+const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
 
 /**
  * Inline-axis shadow that paints *only* when the cell is the edge AND the scroll container
