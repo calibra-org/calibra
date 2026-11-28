@@ -110,3 +110,29 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
     );
 }
 SelectItem.displayName = "SelectItem";
+
+/** Groups related options; pair with {@link SelectGroupLabel} for an accessible heading. */
+export function SelectGroup(props: ComponentProps<typeof BaseSelect.Group>) {
+    return <BaseSelect.Group data-slot="select-group" {...props} />;
+}
+SelectGroup.displayName = "SelectGroup";
+
+/** Heading for a {@link SelectGroup}. */
+export function SelectGroupLabel({ className, ...props }: ComponentProps<typeof BaseSelect.GroupLabel>) {
+    return (
+        <BaseSelect.GroupLabel
+            data-slot="select-group-label"
+            className={cn("px-2 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide", className)}
+            {...props}
+        />
+    );
+}
+SelectGroupLabel.displayName = "SelectGroupLabel";
+
+/** Hairline between option groups. */
+export function SelectSeparator({ className, ...props }: ComponentProps<typeof BaseSelect.Separator>) {
+    return (
+        <BaseSelect.Separator data-slot="select-separator" className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+    );
+}
+SelectSeparator.displayName = "SelectSeparator";

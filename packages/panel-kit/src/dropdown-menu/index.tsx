@@ -4,7 +4,21 @@ import { Menu } from "@base-ui/react/menu";
 import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
+import { Check, ChevronEnd } from "../icons";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
+
+/** Shared row geometry + highlight for every item kind (plain, checkbox, radio, submenu trigger). */
+const ITEM_CLASS = cn(
+    "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 py-1.5 outline-none",
+    "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
+    "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+);
+
+/** Shared popup surface for the root menu and submenus. */
+const POPUP_CLASS = cn(
+    "min-w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-popover outline-none",
+    FLOATING_MOTION_CLASS,
+);
 
 export function DropdownMenu(props: ComponentProps<typeof Menu.Root>) {
     return <Menu.Root {...props} />;
@@ -30,15 +44,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, align = "end", 
     return (
         <Menu.Portal>
             <Menu.Positioner sideOffset={sideOffset} align={align} className={FLOATING_LAYER_CLASS}>
-                <Menu.Popup
-                    data-slot="dropdown-menu-content"
-                    className={cn(
-                        "min-w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-popover outline-none",
-                        FLOATING_MOTION_CLASS,
-                        className,
-                    )}
-                    {...props}
-                >
+                <Menu.Popup data-slot="dropdown-menu-content" className={cn(POPUP_CLASS, className)} {...props}>
                     {children}
                 </Menu.Popup>
             </Menu.Positioner>
@@ -47,14 +53,20 @@ export function DropdownMenuContent({ className, sideOffset = 6, align = "end", 
 }
 DropdownMenuContent.displayName = "DropdownMenuContent";
 
-export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof Menu.Item>) {
+export interface DropdownMenuItemProps extends ComponentProps<typeof Menu.Item> {
+    /** `danger` paints the row in the danger tone — for destructive actions (delete, revoke). */
+    variant?: "default" | "danger";
+}
+
+export function DropdownMenuItem({ className, variant = "default", ...props }: DropdownMenuItemProps) {
     return (
         <Menu.Item
             data-slot="dropdown-menu-item"
+            data-variant={variant}
             className={cn(
-                "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 py-1.5 outline-none",
-                "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-                "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+                ITEM_CLASS,
+                variant === "danger" &&
+                    "text-danger data-[highlighted]:bg-danger/10 data-[highlighted]:text-danger [&_svg]:text-danger",
                 className,
             )}
             {...props}
@@ -80,8 +92,10 @@ export function DropdownMenuLabel({ className, ...props }: ComponentProps<"div">
 }
 DropdownMenuLabel.displayName = "DropdownMenuLabel";
 
-export function DropdownMenuSeparator({ className }: { className?: string }) {
-    return <hr className={cn("my-1 h-px border-0 bg-border", className)} />;
+export function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof Menu.Separator>) {
+    return (
+        <Menu.Separator data-slot="dropdown-menu-separator" className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+    );
 }
 DropdownMenuSeparator.displayName = "DropdownMenuSeparator";
 
@@ -89,3 +103,98 @@ export function DropdownMenuGroup(props: ComponentProps<typeof Menu.Group>) {
     return <Menu.Group {...props} />;
 }
 DropdownMenuGroup.displayName = "DropdownMenuGroup";
+
+/** Accessible group label — must sit inside a {@link DropdownMenuGroup}. */
+export function DropdownMenuGroupLabel({ className, ...props }: ComponentProps<typeof Menu.GroupLabel>) {
+    return (
+        <Menu.GroupLabel
+            data-slot="dropdown-menu-group-label"
+            className={cn("px-2.5 py-1.5 font-medium text-muted-foreground text-xs uppercase tracking-wide", className)}
+            {...props}
+        />
+    );
+}
+DropdownMenuGroupLabel.displayName = "DropdownMenuGroupLabel";
+
+/** Trailing keyboard-shortcut hint inside an item (`⌘K`, `Del`). Pushed to the inline end. */
+export function DropdownMenuShortcut({ className, ...props }: ComponentProps<"kbd">) {
+    return (
+        <kbd
+            data-slot="dropdown-menu-shortcut"
+            className={cn("ms-auto ps-4 font-sans text-muted-foreground text-xs tracking-widest", className)}
+            {...props}
+        />
+    );
+}
+DropdownMenuShortcut.displayName = "DropdownMenuShortcut";
+
+/** Toggle row. The check sits in a fixed leading slot so checked / unchecked rows stay aligned. */
+export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
+    return (
+        <Menu.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(ITEM_CLASS, "ps-2", className)} {...props}>
+            <span className="flex size-4 shrink-0 items-center justify-center">
+                <Menu.CheckboxItemIndicator>
+                    <Check className="size-3.5" aria-hidden="true" />
+                </Menu.CheckboxItemIndicator>
+            </span>
+            {children}
+        </Menu.CheckboxItem>
+    );
+}
+DropdownMenuCheckboxItem.displayName = "DropdownMenuCheckboxItem";
+
+export function DropdownMenuRadioGroup(props: ComponentProps<typeof Menu.RadioGroup>) {
+    return <Menu.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />;
+}
+DropdownMenuRadioGroup.displayName = "DropdownMenuRadioGroup";
+
+/** Single-choice row inside a {@link DropdownMenuRadioGroup}; a dot marks the selected value. */
+export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
+    return (
+        <Menu.RadioItem data-slot="dropdown-menu-radio-item" className={cn(ITEM_CLASS, "ps-2", className)} {...props}>
+            <span className="flex size-4 shrink-0 items-center justify-center">
+                <Menu.RadioItemIndicator className="size-1.5 rounded-full bg-current" />
+            </span>
+            {children}
+        </Menu.RadioItem>
+    );
+}
+DropdownMenuRadioItem.displayName = "DropdownMenuRadioItem";
+
+/** Root of a nested submenu: wrap a {@link DropdownMenuSubTrigger} + {@link DropdownMenuSubContent}. */
+export function DropdownMenuSub(props: ComponentProps<typeof Menu.SubmenuRoot>) {
+    return <Menu.SubmenuRoot {...props} />;
+}
+DropdownMenuSub.displayName = "DropdownMenuSub";
+
+/** Row that opens a submenu toward the inline end (the chevron flips under RTL). */
+export function DropdownMenuSubTrigger({ className, children, ...props }: ComponentProps<typeof Menu.SubmenuTrigger>) {
+    return (
+        <Menu.SubmenuTrigger
+            data-slot="dropdown-menu-sub-trigger"
+            className={cn(ITEM_CLASS, "data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground", className)}
+            {...props}
+        >
+            {children}
+            <ChevronEnd className="ms-auto size-4 text-muted-foreground" aria-hidden="true" />
+        </Menu.SubmenuTrigger>
+    );
+}
+DropdownMenuSubTrigger.displayName = "DropdownMenuSubTrigger";
+
+export interface DropdownMenuSubContentProps extends ComponentProps<typeof Menu.Popup> {
+    sideOffset?: number;
+    alignOffset?: number;
+}
+
+/** Submenu surface. Shares the root popup's look, motion and z-layer. */
+export function DropdownMenuSubContent({ className, sideOffset = 2, alignOffset = -4, ...props }: DropdownMenuSubContentProps) {
+    return (
+        <Menu.Portal>
+            <Menu.Positioner sideOffset={sideOffset} alignOffset={alignOffset} className={FLOATING_LAYER_CLASS}>
+                <Menu.Popup data-slot="dropdown-menu-sub-content" className={cn(POPUP_CLASS, className)} {...props} />
+            </Menu.Positioner>
+        </Menu.Portal>
+    );
+}
+DropdownMenuSubContent.displayName = "DropdownMenuSubContent";
