@@ -22,7 +22,7 @@ export function SummaryCard({ order, locale }: SummaryCardProps) {
             <Row label={t("taxTotal")} value={formatMoney(order.taxTotal, locale)} />
             {order.feesTotal > 0 && <Row label={t("feesTotal")} value={formatMoney(order.feesTotal, locale)} />}
             {order.discountTotal > 0 && (
-                <Row label={t("discountTotal")} value={`− ${formatMoney(order.discountTotal, locale)}`} muted />
+                <Row label={t("discountTotal")} value={formatMoney(-order.discountTotal, locale)} muted />
             )}
             <Separator />
             <Row label={t("grandTotal")} value={formatMoney(order.grandTotal, locale)} emphasis />
