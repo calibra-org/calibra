@@ -13,9 +13,9 @@ import type { AdminRegionalCounty, AdminRegionalProvinceDetail } from "#/lib/typ
 import { CountyList } from "./county-list";
 import { countyKey, countyLabel } from "./county-names";
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
-import { useMapPalette } from "./map-theme";
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
+import { useMapPalette } from "./map-theme";
 import { MapTooltip } from "./map-tooltip";
 import { MapZoomWrapper } from "./map-zoom-wrapper";
 import { SVG_CROSSFADE_DURATION, svgVariants } from "./motion-variants";

@@ -36,7 +36,6 @@ export function SeaDecorations({ locale: _locale }: SeaDecorationsProps) {
     );
 }
 
-
 interface ProvinceSeaProps {
     code: string;
 }

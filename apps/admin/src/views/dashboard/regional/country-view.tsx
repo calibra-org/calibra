@@ -11,10 +11,10 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import type { AdminRegionalCountry } from "#/lib/types";
 
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
-import { useMapPalette } from "./map-theme";
 import { KpiTile } from "./kpi-tile";
 import { MapLegend } from "./map-legend";
 import { MapSvg } from "./map-svg";
+import { useMapPalette } from "./map-theme";
 import { MapTooltip } from "./map-tooltip";
 import { MapZoomWrapper } from "./map-zoom-wrapper";
 import { itemVariants, listVariants, SVG_CROSSFADE_DURATION, svgVariants } from "./motion-variants";

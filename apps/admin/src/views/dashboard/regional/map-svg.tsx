@@ -7,8 +7,8 @@ import { memo, useEffect, useRef } from "react";
 import { IRAN_COUNTRY_PROVINCES, IRAN_COUNTRY_VIEWBOX, type IranProvincePath } from "#/vendor/iran-map";
 
 import { contrastTextColor } from "./contrast";
-import { ProvinceLabels } from "./province-labels";
 import { useMapPalette } from "./map-theme";
+import { ProvinceLabels } from "./province-labels";
 import { SeaDecorations } from "./sea-decorations";
 
 interface MapSvgProps {
