@@ -2950,8 +2950,8 @@
                     "admin": "Admin panel",
                     "api": "API",
                     "import": "CSV import",
-                    "checkout-block": "Checkout page",
-                    "checkout": "Checkout page"
+                    "checkout-block": "Online checkout",
+                    "checkout": "Online checkout"
                 }
             },
             "customerHistory": {
