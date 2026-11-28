@@ -9,6 +9,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useSalesStats, useTopCategoriesLeaderboard, useTopProductsLeaderboard } from "#/lib/queries/analytics";
 
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportErrorState } from "../components/report-error";
 import { ReportSeriesChart } from "../components/report-series-chart";
@@ -81,6 +82,8 @@ export function OverviewView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.overview")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={5} />
 

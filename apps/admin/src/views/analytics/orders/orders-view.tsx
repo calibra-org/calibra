@@ -9,6 +9,7 @@ import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { downloadReportCsv } from "../components/export-csv";
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -141,6 +142,8 @@ export function OrdersView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.orders")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={4} />
 

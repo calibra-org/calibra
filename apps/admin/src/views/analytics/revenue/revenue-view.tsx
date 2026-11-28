@@ -8,6 +8,7 @@ import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type RevenueReportRow, useRevenueTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { downloadReportCsv } from "../components/export-csv";
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -102,6 +103,8 @@ export function RevenueView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.revenue")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={7} />
 

@@ -8,6 +8,7 @@ import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import { type TaxesReportRow, useSalesStats, useTaxesReportTable } from "#/lib/queries/analytics";
 
 import { downloadReportCsv } from "../components/export-csv";
+import { AnalyticsToolbarBar } from "../components/analytics-chrome";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
@@ -79,6 +80,8 @@ export function TaxesView() {
                 <h1 className="font-semibold text-xl tracking-tight">{t("reports.taxes")}</h1>
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
+
+            <AnalyticsToolbarBar />
 
             <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={4} />
 
