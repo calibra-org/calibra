@@ -2,7 +2,16 @@
 
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { cn } from "@calibra/shared";
-import { type ComponentProps, createContext, useContext } from "react";
+import {
+    type ComponentProps,
+    type CSSProperties,
+    createContext,
+    type Ref,
+    useContext,
+    useEffect,
+    useImperativeHandle,
+    useState,
+} from "react";
 
 import { type TabsVariant, tabs } from "./tabs.variants";
 
@@ -38,6 +47,54 @@ export function Tabs({ variant = "default", className, children, ...props }: Tab
 }
 Tabs.displayName = "Tabs";
 
+/** Width of the edge fade that hints at tabs scrolled out of view. */
+const SCROLL_FADE = "1.5rem";
+
+/**
+ * Track whether a horizontally scrolling element has content hidden past its inline start or end
+ * edge (RTL-aware: `scrollLeft` runs negative under `dir="rtl"`) and return a mask that fades only
+ * the edges that actually hide something — the visual cue that the hidden-scrollbar strip scrolls.
+ */
+function useScrollFades(enabled: boolean, forwardedRef: Ref<HTMLDivElement> | undefined) {
+    const [node, setNode] = useState<HTMLDivElement | null>(null);
+    const [edges, setEdges] = useState({ start: false, end: false, rtl: false });
+
+    useEffect(() => {
+        if (!enabled || node === null) return;
+        const measure = () => {
+            const offset = Math.abs(node.scrollLeft);
+            const next = {
+                start: offset > 1,
+                end: offset + node.clientWidth < node.scrollWidth - 1,
+                rtl: getComputedStyle(node).direction === "rtl",
+            };
+            setEdges((prev) => (prev.start === next.start && prev.end === next.end && prev.rtl === next.rtl ? prev : next));
+        };
+        measure();
+        node.addEventListener("scroll", measure, { passive: true });
+        const observer = new ResizeObserver(measure);
+        observer.observe(node);
+        for (const child of Array.from(node.children)) observer.observe(child);
+        return () => {
+            node.removeEventListener("scroll", measure);
+            observer.disconnect();
+        };
+    }, [enabled, node]);
+
+    /** Expose the list element to a caller-supplied `ref` while this hook owns the callback ref. */
+    useImperativeHandle(forwardedRef, () => node as HTMLDivElement, [node]);
+
+    let style: CSSProperties | undefined;
+    if (enabled && (edges.start || edges.end)) {
+        const toEnd = edges.rtl ? "left" : "right";
+        const startStop = edges.start ? `transparent 0, black ${SCROLL_FADE}` : "black 0";
+        const endStop = edges.end ? `black calc(100% - ${SCROLL_FADE}), transparent 100%` : "black 100%";
+        const mask = `linear-gradient(to ${toEnd}, ${startStop}, ${endStop})`;
+        style = { maskImage: mask, WebkitMaskImage: mask };
+    }
+    return { setRef: setNode, style };
+}
+
 export interface TabsListProps extends ComponentProps<typeof BaseTabs.List> {
     variant?: TabsVariant;
     /** Render the {@link TabsIndicator} as a child of the list. Defaults to `true`. */
@@ -49,6 +106,12 @@ export interface TabsListProps extends ComponentProps<typeof BaseTabs.List> {
     withBorder?: boolean | { className?: string };
     /** Extra props to forward to the auto-rendered indicator. */
     indicatorProps?: Omit<ComponentProps<typeof BaseTabs.Indicator>, "variant"> & { variant?: TabsVariant };
+    /**
+     * Keep the tabs on one row that scrolls sideways (hidden scrollbar) instead of growing past
+     * the container, fading whichever edge hides more tabs. Use for status strips whose tab count
+     * outgrows narrow viewports.
+     */
+    scrollable?: boolean;
 }
 
 export function TabsList({
@@ -57,10 +120,14 @@ export function TabsList({
     withIndicator = true,
     withBorder: withBorderProp,
     indicatorProps,
+    scrollable = false,
     children,
+    style,
+    ref,
     ...props
 }: TabsListProps) {
     const variant = useTabsVariant(variantProp);
+    const { setRef: setListRef, style: fadeStyle } = useScrollFades(scrollable, ref);
     const isLine = variant === "line";
     const resolvedBorder = withBorderProp ?? isLine;
     const showBorder = resolvedBorder !== false;
@@ -70,11 +137,24 @@ export function TabsList({
         <BaseTabs.List
             data-slot="tabs-list"
             data-variant={variant}
-            className={cn(tabs({ variant }).list(), className)}
+            className={cn(
+                tabs({ variant }).list(),
+                scrollable &&
+                    "max-w-full flex-nowrap justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                className,
+            )}
+            style={typeof style === "function" ? style : { ...fadeStyle, ...style }}
+            ref={setListRef}
             {...props}
         >
             {children}
-            {withIndicator && <TabsIndicator {...indicatorProps} variant={indicatorProps?.variant ?? variant} />}
+            {withIndicator && (
+                <TabsIndicator
+                    {...indicatorProps}
+                    className={cn(scrollable && isLine && "bottom-0", indicatorProps?.className)}
+                    variant={indicatorProps?.variant ?? variant}
+                />
+            )}
         </BaseTabs.List>
     );
 

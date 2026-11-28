@@ -66,6 +66,11 @@ const EMPTY_BANDS: ReadonlyArray<{ from: number; to: number; color: string }> = 
 /**
  * Build a quantile scale over the non-zero values. Returns a constant zero-paint when no
  * non-zero values exist — the caller renders the legend as "no orders" in that case.
+ *
+ * Quantile cuts are de-duplicated (and rounded up to whole numbers for the count metrics), so a
+ * small or tied dataset collapses to fewer bands instead of degenerate repeats like `1 – 1` three
+ * times. Count bands are contiguous and non-overlapping (`1`, `2 – 4`, `5 – 9`); band colours are
+ * spread across the palette so the ramp keeps its full contrast even with only two or three bands.
  */
 export function buildHeatmapScale(values: ReadonlyArray<number>, metric: HeatmapMetric): HeatmapScale {
     const palette = PALETTES[metric];
@@ -76,17 +81,28 @@ export function buildHeatmapScale(values: ReadonlyArray<number>, metric: Heatmap
             bands: EMPTY_BANDS,
         };
     }
-    const scale: ScaleQuantile<string> = scaleQuantile<string>().domain(nonZero).range(palette);
-    const cuts = scale.quantiles();
+    const integer = metric !== "revenue";
     const min = Math.min(...nonZero);
     const max = Math.max(...nonZero);
-    const bands = palette.map((color, index) => {
+    const quantiles: ScaleQuantile<string> = scaleQuantile<string>().domain(nonZero).range(palette);
+    const cuts = [...new Set(quantiles.quantiles().map((cut) => (integer ? Math.ceil(cut) : cut)))]
+        .filter((cut) => cut > min && cut <= max)
+        .sort((a, b) => a - b);
+    const count = cuts.length + 1;
+    const colorAt = (index: number) =>
+        palette[count === 1 ? palette.length - 1 : Math.round((index * (palette.length - 1)) / (count - 1))] ?? ZERO_COLOR;
+    const bands = Array.from({ length: count }, (_, index) => {
         const from = index === 0 ? min : (cuts[index - 1] ?? min);
-        const to = index === palette.length - 1 ? max : (cuts[index] ?? max);
-        return { from, to, color };
+        const upper = index === count - 1 ? max : (cuts[index] ?? max);
+        const to = integer && index < count - 1 ? Math.max(from, upper - 1) : upper;
+        return { from, to, color: colorAt(index) };
     });
     return {
-        fillFor: (value) => (value <= 0 ? ZERO_COLOR : scale(value)),
+        fillFor: (value) => {
+            if (value <= 0) return ZERO_COLOR;
+            const index = cuts.filter((cut) => value >= cut).length;
+            return colorAt(index);
+        },
         bands,
     };
 }

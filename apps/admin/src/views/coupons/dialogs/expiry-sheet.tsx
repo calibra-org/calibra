@@ -4,10 +4,9 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
+import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 
 interface ExpirySheetProps {
     open: boolean;
@@ -67,12 +66,7 @@ export function ExpirySheet({ open, onOpenChange, currentExpiresAt, onApply }: E
                         </div>
                         <Switch checked={neverExpires} onCheckedChange={setNeverExpires} />
                     </div>
-                    {!neverExpires && (
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="expiry-date">{t("date")}</Label>
-                            <Input id="expiry-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                        </div>
-                    )}
+                    {!neverExpires && <IsoDateField label={t("date")} value={date} onChange={setDate} />}
                 </div>
                 <SheetFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>

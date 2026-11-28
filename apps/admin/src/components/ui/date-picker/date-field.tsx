@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { CalendarDays } from "#/icons";
 import { cn } from "#/lib/utils";
@@ -21,6 +21,10 @@ interface DateFieldProps {
     disabled?: boolean;
     /** Inline form caption rendered under the input. */
     description?: string;
+    /** Marks the trigger invalid for assistive tech (pair with `aria-describedby` pointing at the error). */
+    "aria-invalid"?: boolean;
+    /** Id of an external element (e.g. a field error) that describes the trigger. */
+    "aria-describedby"?: string;
 }
 
 /**
@@ -40,18 +44,29 @@ export function DateField({
     placeholder,
     disabled = false,
     description,
+    "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
 }: DateFieldProps) {
     const t = useTranslations("DatePicker");
     const [open, setOpen] = useState(false);
+    const labelId = useId();
+    const valueId = useId();
 
     const wrapped: DateFilterValue | null = value === null ? null : { operator: "before", granularity: "day", calendar, value };
 
     return (
         <div className="space-y-1">
-            {label !== undefined && <span className="block font-medium text-foreground text-sm">{label}</span>}
+            {label !== undefined && (
+                <span id={labelId} className="block font-medium text-foreground text-sm">
+                    {label}
+                </span>
+            )}
             <button
                 type="button"
                 disabled={disabled}
+                aria-labelledby={label !== undefined ? `${labelId} ${valueId}` : undefined}
+                aria-invalid={ariaInvalid}
+                aria-describedby={ariaDescribedBy}
                 onClick={() => setOpen(true)}
                 className={cn(
                     "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-start text-sm outline-none transition-colors",
@@ -60,7 +75,7 @@ export function DateField({
                 )}
             >
                 <CalendarDays className="size-4 text-muted-foreground" aria-hidden="true" />
-                <span className={cn(value === null && "text-muted-foreground/70")}>
+                <span id={valueId} className={cn(value === null && "text-muted-foreground/70")}>
                     {value === null
                         ? (placeholder ?? t("pickADate"))
                         : wrapped !== null

@@ -160,7 +160,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                         data-slot="command-palette"
                         className={cn(
                             "flex w-full origin-top flex-col overflow-hidden bg-card text-card-foreground outline-none",
-                            "h-dvh sm:h-[min(30rem,calc(100dvh-6rem))] sm:max-w-xl sm:rounded-xl sm:border sm:border-border sm:shadow-modal",
+                            "h-dvh sm:h-auto sm:max-h-[min(30rem,calc(100dvh-6rem))] sm:max-w-xl sm:rounded-xl sm:border sm:border-border sm:shadow-modal",
                             "transition-[opacity,scale,translate] duration-(--duration-overlay) ease-overlay motion-reduce:transition-opacity",
                             "data-[starting-style]:-translate-y-2 data-[starting-style]:scale-97 data-[starting-style]:opacity-0",
                             "data-[ending-style]:scale-98 data-[ending-style]:opacity-0 data-[ending-style]:duration-(--duration-quick)",

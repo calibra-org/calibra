@@ -239,6 +239,13 @@
             "zoomIn": "Zoom in",
             "zoomOut": "Zoom out",
             "zoomReset": "Reset zoom to 100%"
+        },
+        "recentOrdersSubtitle": "The latest orders placed in the store",
+        "recentOrdersColumns": {
+            "order": "Order",
+            "customer": "Customer",
+            "total": "Total",
+            "status": "Status"
         }
     },
     "ProductsExport": {
@@ -2993,7 +3000,6 @@
                 "price": "Unit price",
                 "total": "Total",
                 "addProduct": "Add product",
-                "productId": "Product ID",
                 "productAdded": "Product added to order",
                 "productAddFailed": "Couldn't add product",
                 "addFee": "Add fee",
@@ -3023,7 +3029,8 @@
                 "lockedNotice": "This order is locked — unlock to edit.",
                 "decreaseQuantity": "Decrease quantity",
                 "increaseQuantity": "Increase quantity",
-                "removeLine": "Remove item"
+                "removeLine": "Remove item",
+                "empty": "This order has no items yet."
             },
             "refunds": "Refunds",
             "addRefund": "Issue refund",
@@ -3088,7 +3095,8 @@
             "changeStatus": "Change status",
             "statusUpdated": "Order status updated.",
             "statusUpdateFailed": "Couldn't update the order status.",
-            "notFound": "This order doesn't exist."
+            "notFound": "This order doesn't exist.",
+            "refundsEmpty": "No refunds recorded yet."
         },
         "new": {
             "title": "New order",
@@ -3103,7 +3111,6 @@
             "sameAsBilling": "Shipping same as billing",
             "items": "Items",
             "addProduct": "Add product",
-            "productPlaceholder": "Product ID",
             "quantity": "Quantity",
             "remove": "Remove",
             "payment": "Payment method",
@@ -3122,7 +3129,8 @@
                 "postcode": "Postcode",
                 "country": "Country",
                 "email": "Email"
-            }
+            },
+            "noItems": "No products yet. Search for a product to add it."
         },
         "print": {
             "invoice": "Invoice",
@@ -3135,7 +3143,7 @@
             "quantity": "Qty",
             "unit": "Unit price",
             "total": "Total",
-            "subtotal": "Subtotal",
+            "subtotal": "Items subtotal",
             "shipping": "Shipping",
             "tax": "Tax",
             "discount": "Discount",
@@ -3382,7 +3390,7 @@
                 "excludeSaleItemsHint": "When on, items already on sale don't benefit from this coupon.",
                 "freeShipping": "Free shipping",
                 "freeShippingHint": "Adds free shipping on top of any monetary discount.",
-                "limitUsageToXItems": "Limit discount to first N items",
+                "limitUsageToXItems": "Apply the discount to only the first few cart items",
                 "allItems": "All items",
                 "usageLimitGlobal": "Total usage limit",
                 "usageLimitPerUser": "Per-user limit",
@@ -3403,7 +3411,8 @@
                 "create": "Create and save",
                 "cancel": "Cancel",
                 "dirty": "{count} unsaved changes",
-                "clean": "All changes saved"
+                "clean": "All changes saved",
+                "unsaved": "Not saved yet"
             },
             "saved": "Coupon saved",
             "notFound": {
@@ -3688,7 +3697,7 @@
                     "impersonation": "Impersonation"
                 },
                 "order": {
-                    "summary": "Order #{number} — {status} — {total}"
+                    "summary": "Order #{number}"
                 },
                 "status": {
                     "summary": "{from} → {to}",
@@ -4321,7 +4330,7 @@
             "aov": "Average order value",
             "avgItems": "Avg items per order",
             "discountedOrders": "Discounted orders",
-            "amount": "Amount"
+            "amount": "Discount amount"
         },
         "table": {
             "date": "Date",
@@ -4336,8 +4345,8 @@
             "productsCount": "Products",
             "couponCode": "Coupon code",
             "amountDiscounted": "Amount discounted",
-            "created": "Created",
-            "expires": "Expires",
+            "created": "Created on",
+            "expires": "Expires on",
             "type": "Type",
             "taxCode": "Tax code",
             "rate": "Rate",

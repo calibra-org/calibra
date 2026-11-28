@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "#/components/ui/button";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder } from "#/lib/types";
+import { LtrValue } from "#/views/orders/shared/address-parts";
 
 interface CustomerCardProps {
     order: AdminOrder;
@@ -28,13 +29,13 @@ export function CustomerCard({ order, locale: _locale }: CustomerCardProps) {
                 {order.billingEmail && (
                     <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
                         <Mail className="size-3" aria-hidden="true" />
-                        {order.billingEmail}
+                        <LtrValue>{order.billingEmail}</LtrValue>
                     </span>
                 )}
                 {order.billingAddress.phone && (
                     <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
                         <Phone className="size-3" aria-hidden="true" />
-                        {order.billingAddress.phone}
+                        <LtrValue>{order.billingAddress.phone}</LtrValue>
                     </span>
                 )}
             </div>

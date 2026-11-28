@@ -19,7 +19,7 @@ export function Switch({ className, ...props }: SwitchProps) {
                 "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent outline-none transition-colors",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 "disabled:cursor-not-allowed disabled:opacity-50",
-                "data-[checked]:bg-primary data-[unchecked]:bg-input",
+                "data-[checked]:bg-primary data-[unchecked]:bg-input dark:data-[unchecked]:bg-muted-foreground/35",
                 className,
             )}
             {...props}
@@ -27,7 +27,7 @@ export function Switch({ className, ...props }: SwitchProps) {
             <BaseSwitch.Thumb
                 data-slot="switch-thumb"
                 className={cn(
-                    "pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform",
+                    "pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform dark:data-[unchecked]:bg-foreground/85",
                     "data-[checked]:translate-x-4 data-[unchecked]:translate-x-0 rtl:data-[checked]:-translate-x-4",
                 )}
             />

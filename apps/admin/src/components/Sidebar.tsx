@@ -129,7 +129,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         <nav className="flex flex-col gap-5 px-3 py-4 text-sm">
             {NAV_GROUPS.map((group) => (
                 <div key={group.titleKey} className="flex flex-col gap-1">
-                    <div className="px-3 pb-1 font-medium text-[0.65rem] text-sidebar-foreground/50 uppercase tracking-wider">
+                    <div className="px-3 pb-1 font-medium text-sidebar-foreground/60 text-xs ltr:text-[0.65rem] ltr:uppercase ltr:tracking-wider">
                         {navT(group.titleKey)}
                     </div>
                     {group.items.map(({ href, labelKey, icon: Icon }) => {

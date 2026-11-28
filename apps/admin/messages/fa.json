@@ -62,7 +62,7 @@
         "reviews": "نقد و بررسی‌ها",
         "media": "رسانه‌ها",
         "orders": "سفارش‌ها",
-        "coupons": "کوپن‌ها",
+        "coupons": "کدهای تخفیف",
         "customers": "مشتری‌ها",
         "tax": "مالیات",
         "shipping": "ارسال",
@@ -73,7 +73,7 @@
         "analyticsRevenue": "درآمد",
         "analyticsOrders": "سفارش‌ها",
         "analyticsProducts": "محصولات",
-        "analyticsCategories": "دسته‌ها",
+        "analyticsCategories": "دسته‌بندی‌ها",
         "analyticsCoupons": "کدهای تخفیف",
         "analyticsTaxes": "مالیات",
         "analyticsStock": "انبار"
@@ -239,6 +239,13 @@
             "zoomIn": "بزرگ‌نمایی",
             "zoomOut": "کوچک‌نمایی",
             "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
+        },
+        "recentOrdersSubtitle": "آخرین سفارش‌های ثبت‌شده در فروشگاه",
+        "recentOrdersColumns": {
+            "order": "سفارش",
+            "customer": "مشتری",
+            "total": "مبلغ",
+            "status": "وضعیت"
         }
     },
     "ProductsExport": {
@@ -2678,7 +2685,7 @@
             "loadingTotal": "در حال بارگذاری…",
             "newOrder": "سفارش جدید",
             "secondaryActions": "بیشتر",
-            "refresh": "بروزرسانی",
+            "refresh": "به‌روزرسانی",
             "export": "خروجی",
             "exportRunning": "در حال آماده‌سازی فایل CSV…",
             "exportDone": "{count} سفارش برون‌بری شد",
@@ -2745,7 +2752,7 @@
                 "payment": "پرداخت",
                 "source": "منبع",
                 "items": "تعداد قلم",
-                "coupon": "کوپن",
+                "coupon": "کد تخفیف",
                 "actions": "عملیات"
             },
             "actions": {
@@ -2933,7 +2940,7 @@
                 "totalOrders": "مجموع سفارش‌ها",
                 "totalRevenue": "درآمد کل",
                 "aov": "میانگین مقدار سفارش",
-                "refresh": "تازه‌سازی",
+                "refresh": "به‌روزرسانی",
                 "guest": {
                     "title": "خرید مهمان",
                     "description": "این سفارش بدون حساب کاربری ثبت شده است."
@@ -2993,7 +3000,6 @@
                 "price": "قیمت واحد",
                 "total": "مبلغ",
                 "addProduct": "افزودن آیتم محصول",
-                "productId": "شناسهٔ محصول",
                 "productAdded": "محصول به سفارش افزوده شد",
                 "productAddFailed": "افزودن محصول با خطا مواجه شد",
                 "addFee": "افزودن هزینه",
@@ -3007,10 +3013,10 @@
                 "shipTotal": "هزینه",
                 "shippingAdded": "روش ارسال افزوده شد",
                 "shippingAddFailed": "افزودن روش ارسال با خطا مواجه شد",
-                "applyCoupon": "اعمال کوپن",
-                "couponCode": "کد کوپن",
-                "couponApplied": "کوپن اعمال شد",
-                "couponFailed": "اعمال کوپن با خطا مواجه شد",
+                "applyCoupon": "اعمال کد تخفیف",
+                "couponCode": "کد تخفیف",
+                "couponApplied": "کد تخفیف اعمال شد",
+                "couponFailed": "اعمال کد تخفیف با خطا مواجه شد",
                 "recalculate": "بازنشانی محاسبات",
                 "recalculated": "مجموع‌ها به‌روزرسانی شد",
                 "removed": "آیتم حذف شد",
@@ -3023,7 +3029,8 @@
                 "lockedNotice": "این سفارش قفل است؛ ابتدا قفل را بشکنید.",
                 "decreaseQuantity": "کاهش تعداد",
                 "increaseQuantity": "افزایش تعداد",
-                "removeLine": "حذف آیتم"
+                "removeLine": "حذف آیتم",
+                "empty": "این سفارش هنوز آیتمی ندارد."
             },
             "refunds": "بازگشت وجه",
             "addRefund": "ثبت بازگشت وجه",
@@ -3088,7 +3095,8 @@
             "changeStatus": "تغییر وضعیت",
             "statusUpdated": "وضعیت سفارش به‌روزرسانی شد.",
             "statusUpdateFailed": "به‌روزرسانی وضعیت با خطا مواجه شد.",
-            "notFound": "این سفارش یافت نشد."
+            "notFound": "این سفارش یافت نشد.",
+            "refundsEmpty": "هنوز بازگشت وجهی ثبت نشده است."
         },
         "new": {
             "title": "ثبت سفارش جدید",
@@ -3103,7 +3111,6 @@
             "sameAsBilling": "آدرس ارسال با صورتحساب یکسان است",
             "items": "آیتم‌ها",
             "addProduct": "افزودن محصول",
-            "productPlaceholder": "شناسهٔ محصول",
             "quantity": "تعداد",
             "remove": "حذف",
             "payment": "روش پرداخت",
@@ -3122,7 +3129,8 @@
                 "postcode": "کد پستی",
                 "country": "کشور",
                 "email": "ایمیل"
-            }
+            },
+            "noItems": "هنوز محصولی اضافه نشده است. محصول را جست‌وجو و انتخاب کنید."
         },
         "print": {
             "invoice": "فاکتور",
@@ -3135,7 +3143,7 @@
             "quantity": "تعداد",
             "unit": "قیمت واحد",
             "total": "مبلغ",
-            "subtotal": "جمع کل",
+            "subtotal": "جمع کالاها",
             "shipping": "هزینه ارسال",
             "tax": "مالیات",
             "discount": "تخفیف",
@@ -3180,7 +3188,7 @@
             "used": "استفاده‌شده",
             "disabled": "غیرفعال",
             "expired": "منقضی‌شده",
-            "trashed": "حذف‌شده"
+            "trashed": "حذف‌شده‌ها"
         },
         "table": {
             "code": "کد",
@@ -3250,7 +3258,7 @@
             "extendExpiry": "تمدید انقضا",
             "delete": "حذف",
             "restore": "بازیابی",
-            "deleteConfirm": "این کد تخفیف به سطل زباله منتقل می‌شود. ادامه می‌دهید؟"
+            "deleteConfirm": "این کد تخفیف به حذف‌شده‌ها منتقل می‌شود. ادامه می‌دهید؟"
         },
         "bulk": {
             "selectedCount": "{count} مورد انتخاب شده",
@@ -3262,41 +3270,41 @@
             "expiryDate": "تاریخ انقضا",
             "apply": "اعمال",
             "cancel": "انصراف",
-            "delete": "انتقال به سطل زباله",
+            "delete": "انتقال به حذف‌شده‌ها",
             "restore": "بازیابی",
             "finalDelete": "حذف نهایی",
             "confirmFinalDeleteTitle": "حذف نهایی کدهای تخفیف",
             "confirmFinalDeleteBody": "این {count} کد به‌صورت نهایی حذف خواهد شد. برای تأیید عبارت «{keyword}» را تایپ کنید.",
             "confirmDeleteKeyword": "حذف",
             "duplicate": "تکثیر",
-            "duplicateTitle": "تکثیر کوپن‌ها",
-            "duplicateDescription": "از {count} کوپن انتخاب‌شده یک نسخهٔ غیرفعال با کد جدید ساخته می‌شود.",
+            "duplicateTitle": "تکثیر کدهای تخفیف",
+            "duplicateDescription": "از {count} کد تخفیف انتخاب‌شده یک نسخهٔ غیرفعال با کد جدید ساخته می‌شود.",
             "duplicatePrefix": "پیشوند کد",
-            "duplicatePrefixPlaceholder": "خالی بگذارید تا کد هر کوپن استفاده شود",
+            "duplicatePrefixPlaceholder": "خالی بگذارید تا کد هر کد تخفیف استفاده شود",
             "duplicateExample": "نمونهٔ کد جدید:",
             "duplicateExampleSource": "CODE",
-            "duplicateDone": "{count} کوپن به‌صورت غیرفعال تکثیر شد",
-            "duplicateFailed": "تکثیر کوپن‌های انتخاب‌شده ناموفق بود",
+            "duplicateDone": "{count} کد تخفیف به‌صورت غیرفعال تکثیر شد",
+            "duplicateFailed": "تکثیر کدهای تخفیف انتخاب‌شده ناموفق بود",
             "partial": "{done} مورد انجام شد، {failed} مورد ناموفق بود",
             "activated": "{count} کد تخفیف فعال شد",
             "disabled": "{count} کد تخفیف غیرفعال شد",
             "statusFailed": "تغییر وضعیت کدهای تخفیف انتخاب‌شده انجام نشد",
             "expiryUpdated": "تاریخ انقضای {count} کد تخفیف به‌روزرسانی شد",
             "expiryFailed": "به‌روزرسانی تاریخ انقضای کدهای انتخاب‌شده انجام نشد",
-            "deleted": "{count} کد تخفیف به سطل زباله منتقل شد",
+            "deleted": "{count} کد تخفیف به حذف‌شده‌ها منتقل شد",
             "deleteFailed": "حذف کدهای تخفیف انتخاب‌شده انجام نشد",
             "restored": "{count} کد تخفیف بازیابی شد",
             "restoreFailed": "بازیابی کدهای تخفیف انتخاب‌شده انجام نشد",
-            "confirmTrashTitle": "کدهای تخفیف به سطل زباله منتقل شوند؟",
+            "confirmTrashTitle": "کدهای تخفیف به حذف‌شده‌ها منتقل شوند؟",
             "confirmTrashBody": "{count} کد تخفیف دیگر در پرداخت اعمال نمی‌شود."
         },
         "sort": {
             "asc": "صعودی",
             "desc": "نزولی",
-            "hide": "پنهان‌سازی ستون"
+            "hide": "پنهان کردن ستون"
         },
         "pagination": {
-            "rowsPerPage": "ردیف در هر صفحه",
+            "rowsPerPage": "تعداد در هر صفحه",
             "showing": "نمایش {from}–{to} از {total}",
             "selectedOf": "{selected} از {total} انتخاب شده",
             "first": "ابتدا",
@@ -3310,7 +3318,7 @@
             "titleNew": "افزودن کد تخفیف جدید",
             "titleEdit": "ویرایش کد تخفیف «{code}»",
             "toggleStatus": "تغییر وضعیت",
-            "moreActions": "اقدامات بیشتر",
+            "moreActions": "بیشتر",
             "statusActive": "فعال",
             "statusDisabled": "غیرفعال",
             "trashedBanner": "این کد تخفیف حذف شده است و قابل ویرایش نیست.",
@@ -3321,7 +3329,7 @@
                 "quickTest": "تست سریع",
                 "duplicate": "تکثیر کد",
                 "extendExpiry": "تمدید انقضا",
-                "delete": "انتقال به سطل زباله"
+                "delete": "انتقال به حذف‌شده‌ها"
             },
             "dnd": {
                 "grabHandle": "جابه‌جایی بخش",
@@ -3382,7 +3390,7 @@
                 "excludeSaleItemsHint": "اگر فعال باشد، اقلامی که در حال شرکت در تخفیف ویژه هستند از این کد بهره نمی‌برند.",
                 "freeShipping": "ارسال رایگان",
                 "freeShippingHint": "اگر فعال باشد، علاوه بر تخفیف مبلغ، هزینه ارسال نیز رایگان می‌شود.",
-                "limitUsageToXItems": "محدود کردن تخفیف به N آیتم اول",
+                "limitUsageToXItems": "اعمال تخفیف فقط روی چند آیتم اول سبد",
                 "allItems": "همه آیتم‌ها",
                 "usageLimitGlobal": "محدودیت کل استفاده",
                 "usageLimitPerUser": "محدودیت برای هر کاربر",
@@ -3403,7 +3411,8 @@
                 "create": "ایجاد و ذخیره",
                 "cancel": "انصراف",
                 "dirty": "{count} تغییر ذخیره‌نشده",
-                "clean": "همه تغییرات ذخیره شده‌اند"
+                "clean": "همه تغییرات ذخیره شده‌اند",
+                "unsaved": "هنوز ذخیره نشده"
             },
             "saved": "کد تخفیف ذخیره شد",
             "notFound": {
@@ -3419,7 +3428,7 @@
                 "saveFailed": "ذخیرهٔ کد تخفیف ممکن نشد",
                 "deleteFailed": "حذف کد تخفیف ممکن نشد",
                 "network": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
-                "goneWhileEditing": "این کد تخفیف در حین ویرایش شما حذف یا به سطل زباله منتقل شده است.",
+                "goneWhileEditing": "این کد تخفیف در حین ویرایش شما حذف یا به حذف‌شده‌ها منتقل شده است.",
                 "generic": "در سرور خطایی رخ داد. کمی بعد دوباره تلاش کنید.",
                 "fieldsNeedAttention": "{count, plural, one {# فیلد نیاز به اصلاح دارد — پیام زیر آن را ببینید.} other {# فیلد نیاز به اصلاح دارند — پیام زیر هر کدام را ببینید.}}"
             }
@@ -3466,7 +3475,7 @@
             }
         },
         "detail": {
-            "title": "کوپن «{code}»",
+            "title": "کد تخفیف «{code}»",
             "subtitle": "تنظیمات تخفیف و محدودیت‌های استفاده.",
             "general": "اطلاعات کلی",
             "constraints": "محدودیت‌ها",
@@ -3482,8 +3491,8 @@
             "activateFailed": "فعال‌سازی کد تخفیف انجام نشد",
             "disabled": "کد تخفیف غیرفعال شد",
             "disableFailed": "غیرفعال‌سازی کد تخفیف انجام نشد",
-            "deleted": "کد تخفیف به سطل زباله منتقل شد",
-            "deleteFailed": "انتقال کد تخفیف به سطل زباله انجام نشد",
+            "deleted": "کد تخفیف به حذف‌شده‌ها منتقل شد",
+            "deleteFailed": "انتقال کد تخفیف به حذف‌شده‌ها انجام نشد",
             "restored": "کد تخفیف بازیابی شد",
             "restoreFailed": "بازیابی کد تخفیف انجام نشد",
             "expiryUpdated": "تاریخ انقضا به‌روزرسانی شد",
@@ -3492,7 +3501,7 @@
     },
     "Customers": {
         "title": "مشتری‌ها",
-        "subtitle": "مدیریت پروفایل، آدرس‌ها، تگ‌ها، یادداشت‌ها و دسته‌بندی‌ها.",
+        "subtitle": "مدیریت پروفایل، آدرس‌ها، برچسب‌ها، یادداشت‌ها و دسته‌بندی‌ها.",
         "search": "جستجوی نام، ایمیل، تلفن، کد ملی، شهر یا کد پستی…",
         "newCustomer": "افزودن مشتری",
         "refresh": "بازخوانی",
@@ -3528,7 +3537,7 @@
             "new": "جدید",
             "inactive": "غیرفعال",
             "no_address": "بدون آدرس",
-            "trashed": "حذف‌شده"
+            "trashed": "حذف‌شده‌ها"
         },
         "table": {
             "customer": "مشتری",
@@ -3542,7 +3551,7 @@
             "aov": "میانگین سفارش",
             "lastOrder": "آخرین سفارش",
             "createdAt": "عضو از",
-            "tags": "تگ‌ها",
+            "tags": "برچسب‌ها",
             "status": "وضعیت حساب",
             "actions": "عملیات",
             "channel": "کانال جذب"
@@ -3567,23 +3576,23 @@
         "bulk": {
             "selectedCount": "{count} انتخاب شده",
             "clear": "پاک‌سازی",
-            "tags": "تگ‌ها",
-            "addTag": "افزودن تگ",
-            "removeTag": "حذف تگ",
-            "tagDialogHint": "نام تگ‌ها را با ویرگول جدا کنید.",
+            "tags": "برچسب‌ها",
+            "addTag": "افزودن برچسب",
+            "removeTag": "حذف برچسب",
+            "tagDialogHint": "نام برچسب‌ها را با ویرگول جدا کنید.",
             "suspend": "تعلیق",
             "activate": "فعال‌سازی",
             "delete": "انتقال به حذف‌شده‌ها",
             "cancel": "انصراف",
             "apply": "اعمال",
             "confirmDeleteTitle": "انتقال مشتری‌ها به حذف‌شده‌ها؟",
-            "confirmDeleteBody": "{count} مشتری منتقل می‌شود. بعداً می‌توانید از تب «حذف‌شده» بازیابی کنید.",
+            "confirmDeleteBody": "{count} مشتری منتقل می‌شود. بعداً می‌توانید از تب «حذف‌شده‌ها» بازیابی کنید.",
             "partial": "{done} مورد انجام شد، {failed} مورد ناموفق بود",
             "activated": "{count} مشتری فعال شد",
             "suspended": "{count} مشتری تعلیق شد",
             "statusFailed": "تغییر وضعیت مشتری‌های انتخاب‌شده انجام نشد",
-            "tagsDone": "تگ‌های {count} مشتری به‌روزرسانی شد",
-            "tagsFailed": "به‌روزرسانی تگ‌های مشتری‌های انتخاب‌شده انجام نشد",
+            "tagsDone": "برچسب‌های {count} مشتری به‌روزرسانی شد",
+            "tagsFailed": "به‌روزرسانی برچسب‌های مشتری‌های انتخاب‌شده انجام نشد",
             "deleted": "{count} مشتری به حذف‌شده‌ها منتقل شد",
             "deleteFailed": "انتقال مشتری‌های انتخاب‌شده به حذف‌شده‌ها انجام نشد"
         },
@@ -3610,7 +3619,7 @@
             "addAnother": "افزودن مشتری دیگر"
         },
         "pagination": {
-            "rowsPerPage": "ردیف در هر صفحه",
+            "rowsPerPage": "تعداد در هر صفحه",
             "showing": "نمایش {from}–{to} از {total}",
             "selectedOf": "{selected} از {total} انتخاب شده",
             "first": "ابتدا",
@@ -3635,9 +3644,9 @@
             "noOrders": "هنوز سفارشی ثبت نشده است.",
             "recentOrders": "سفارش‌های اخیر",
             "viewAll": "مشاهده همه ({count})",
-            "tags": "تگ‌ها",
-            "addTag": "افزودن تگ",
-            "noTags": "هنوز تگی ثبت نشده است.",
+            "tags": "برچسب‌ها",
+            "addTag": "افزودن برچسب",
+            "noTags": "هنوز برچسبی ثبت نشده است.",
             "timeline": "خط زمانی فعالیت",
             "notes": "یادداشت‌های داخلی",
             "addNote": "افزودن یادداشت",
@@ -3688,7 +3697,7 @@
                     "impersonation": "ورود ادمین"
                 },
                 "order": {
-                    "summary": "سفارش #{number} — {status} — {total}"
+                    "summary": "سفارش #{number}"
                 },
                 "status": {
                     "summary": "{from} ← {to}",
@@ -3743,7 +3752,7 @@
             "convertFailed": "تبدیل این مشتری به حساب کاربری انجام نشد",
             "deleted": "مشتری به حذف‌شده‌ها منتقل شد",
             "deleteFailed": "انتقال مشتری به حذف‌شده‌ها انجام نشد",
-            "deleteBody": "بعداً می‌توانید از تب «حذف‌شده» بازیابی کنید.",
+            "deleteBody": "بعداً می‌توانید از تب «حذف‌شده‌ها» بازیابی کنید.",
             "restored": "مشتری بازیابی شد",
             "restoreFailed": "بازیابی مشتری انجام نشد"
         }
@@ -4298,7 +4307,7 @@
             "revenue": "درآمد",
             "orders": "سفارش‌ها",
             "products": "محصولات",
-            "categories": "دسته‌ها",
+            "categories": "دسته‌بندی‌ها",
             "coupons": "کدهای تخفیف",
             "taxes": "مالیات",
             "stock": "انبار"
@@ -4321,7 +4330,7 @@
             "aov": "میانگین مقدار سفارش",
             "avgItems": "میانگین موارد هر سفارش",
             "discountedOrders": "سفارش‌های تخفیف‌دار",
-            "amount": "مقدار"
+            "amount": "مبلغ تخفیف"
         },
         "table": {
             "date": "تاریخ",
@@ -4336,14 +4345,14 @@
             "productsCount": "محصولات",
             "couponCode": "کد تخفیف",
             "amountDiscounted": "مبلغ با تخفیف",
-            "created": "ایجاد شد",
-            "expires": "انقضا",
+            "created": "تاریخ ایجاد",
+            "expires": "تاریخ انقضا",
             "type": "نوع",
             "taxCode": "کد مالیات",
             "rate": "نرخ",
             "productTitle": "عنوان محصول",
             "sku": "شناسه محصول",
-            "categories": "دسته‌ها",
+            "categories": "دسته‌بندی‌ها",
             "variations": "متغیرها",
             "stock": "انبار",
             "productVariation": "محصول / متغیر"
@@ -4411,11 +4420,11 @@
         },
         "leaderboards": {
             "topProducts": "محصولات برتر",
-            "topCategories": "دسته‌های برتر",
-            "units": "فروخته‌شده"
+            "topCategories": "دسته‌بندی‌های برتر",
+            "units": "عدد فروش"
         },
         "dateRange": "بازه تاریخی",
-        "refresh": "تازه‌سازی",
+        "refresh": "به‌روزرسانی",
         "export": "دانلود",
         "empty": "هیچ داده‌ای برای محدوده تاریخ انتخاب‌شده وجود ندارد",
         "updated": "به‌روزرسانی {when}",
@@ -4471,7 +4480,7 @@
             "newProduct": "محصول جدید",
             "newOrder": "سفارش جدید",
             "newCustomer": "مشتری جدید",
-            "newCoupon": "کوپن جدید",
+            "newCoupon": "کد تخفیف جدید",
             "importProducts": "درون‌ریزی محصولات",
             "exportProducts": "برون‌بری محصولات",
             "switchLocale": "تغییر به انگلیسی",

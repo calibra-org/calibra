@@ -5,11 +5,27 @@ import { Bell, FileText, Mail, ShoppingBag, UserCog } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { formatMoney, formatRelativeTime } from "#/lib/format";
+import { formatMoney, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { useCustomerTimeline } from "#/lib/queries/customers";
-import type { AdminCustomerTimelineEntry, MoneyMinor } from "#/lib/types";
+import type { AdminCustomerTimelineEntry, MoneyMinor, OrderStatus } from "#/lib/types";
+
+const ORDER_STATUSES: readonly OrderStatus[] = [
+    "draft",
+    "pending",
+    "on_hold",
+    "processing",
+    "completed",
+    "cancelled",
+    "refunded",
+    "failed",
+];
+
+function isOrderStatus(value: string): value is OrderStatus {
+    return (ORDER_STATUSES as readonly string[]).includes(value);
+}
 
 const KINDS: AdminCustomerTimelineEntry["kind"][] = ["order", "note", "status", "marketing", "impersonation"];
 
@@ -38,10 +54,17 @@ type DetailT = ReturnType<typeof useTranslations>;
 function describePayload(entry: AdminCustomerTimelineEntry, locale: Locale, t: DetailT): React.ReactNode {
     const p = entry.payload;
     if (entry.kind === "order") {
-        const number = String(p.number ?? p.order_id ?? "");
+        const rawNumber = Number(p.number ?? p.order_id ?? Number.NaN);
+        const number = Number.isFinite(rawNumber) ? formatOrderNumber(rawNumber, locale) : String(p.number ?? "");
         const total = Number(p.grand_total_minor ?? 0) as MoneyMinor;
         const status = String(p.status ?? "");
-        return t("timelineSection.order.summary", { number, total: formatMoney(total, locale), status });
+        return (
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                <bdi>{t("timelineSection.order.summary", { number })}</bdi>
+                <bdi className="tabular-nums">{formatMoney(total, locale)}</bdi>
+                {isOrderStatus(status) ? <OrderStatusBadge status={status} /> : null}
+            </span>
+        );
     }
     if (entry.kind === "note") {
         return <span className="whitespace-pre-wrap break-words">{String(p.body ?? "")}</span>;

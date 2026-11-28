@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { DateFilterChip, type DateFilterValue } from "#/components/ui/date-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { Slider } from "#/components/ui/slider";
+import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 import type { HeatmapMetric } from "./heatmap-scale";
@@ -67,7 +68,7 @@ export function RegionalMapHeader({
                             <Sliders className="size-3.5 text-muted-foreground" aria-hidden="true" />
                             <span>{t("topProductsLabel")}</span>
                             <span className="h-4 w-px bg-border" aria-hidden="true" />
-                            <span className="font-medium tabular-nums">{topX}</span>
+                            <span className="font-medium tabular-nums">{formatNumber(topX, locale)}</span>
                         </button>
                     )}
                 />
@@ -75,7 +76,7 @@ export function RegionalMapHeader({
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between text-xs">
                             <span>{t("topProductsLabel")}</span>
-                            <span className="font-medium tabular-nums">{topX}</span>
+                            <span className="font-medium tabular-nums">{formatNumber(topX, locale)}</span>
                         </div>
                         <Slider
                             value={[topX]}

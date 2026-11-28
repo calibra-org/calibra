@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useLocale } from "next-intl";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { formatDate, formatMoney } from "#/lib/format";
+import { formatAxisTick, formatDate, formatMoney } from "#/lib/format";
 
 interface SalesAreaChartProps {
     data: { date: string; revenue: number }[];
@@ -31,7 +31,7 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
                     tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                 />
                 <YAxis
-                    tickFormatter={(value: number) => formatMoney(value, locale, { withSymbol: false })}
+                    tickFormatter={(value: number) => formatAxisTick(value, locale, { money: true })}
                     tickLine={false}
                     axisLine={false}
                     width={60}

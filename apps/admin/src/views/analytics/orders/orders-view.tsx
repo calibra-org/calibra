@@ -5,7 +5,7 @@ import { Package, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
-import { formatDate, formatMoney, formatNumber } from "#/lib/format";
+import { formatDate, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { type OrdersReportRow, useOrdersReportTable, useSalesStats } from "#/lib/queries/analytics";
 
 import { downloadReportCsv } from "../components/export-csv";
@@ -77,8 +77,13 @@ export function OrdersView() {
     ];
 
     const columns: TableColumn<OrdersReportRow>[] = [
-        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale) },
-        { id: "number", header: t("table.orderNumber"), cell: (r) => `#${num(r.order_number)}` },
+        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale), className: "whitespace-nowrap" },
+        {
+            id: "number",
+            header: t("table.orderNumber"),
+            cell: (r) => `#${formatOrderNumber(r.order_number, locale)}`,
+            className: "whitespace-nowrap",
+        },
         {
             id: "status",
             header: t("table.status"),
@@ -86,9 +91,28 @@ export function OrdersView() {
                 <StatusBadge tone={STATUS_TONE[r.status] ?? "neutral"}>{t(`orderStatus.${r.status}` as never)}</StatusBadge>
             ),
         },
-        { id: "customer", header: t("table.customer"), cell: (r) => r.customer ?? "—" },
+        {
+            id: "customer",
+            header: t("table.customer"),
+            cell: (r) =>
+                r.customer ? (
+                    <span dir="auto" title={r.customer} className="block max-w-56 truncate [text-align:match-parent]">
+                        {r.customer}
+                    </span>
+                ) : (
+                    "—"
+                ),
+        },
         { id: "type", header: t("table.customerType"), cell: (r) => t(`customerType.${r.customer_type}` as never) },
-        { id: "products", header: t("table.products"), cell: (r) => productsLabel(r.products) },
+        {
+            id: "products",
+            header: t("table.products"),
+            cell: (r) => (
+                <span title={r.products.join("، ")} className="block max-w-64 truncate">
+                    {productsLabel(r.products, locale)}
+                </span>
+            ),
+        },
         { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
         { id: "coupons", header: t("table.coupons"), cell: (r) => (r.coupons.length > 0 ? r.coupons.join(", ") : "—") },
         {
@@ -140,8 +164,8 @@ export function OrdersView() {
     );
 }
 
-function productsLabel(products: string[]): string {
+function productsLabel(products: string[], locale: Locale): string {
     if (products.length === 0) return "—";
     if (products.length === 1) return products[0]!;
-    return `${products[0]} +${products.length - 1}`;
+    return `${products[0]} +${formatNumber(products.length - 1, locale)}`;
 }

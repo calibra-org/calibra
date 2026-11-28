@@ -71,7 +71,12 @@ export function ProductsView() {
                 </Link>
             ),
         },
-        { id: "sku", header: t("table.sku"), cell: (r) => r.sku ?? "—", className: "text-muted-foreground" },
+        {
+            id: "sku",
+            header: t("table.sku"),
+            cell: (r) => (r.sku ? <bdi dir="ltr">{r.sku}</bdi> : "—"),
+            className: "whitespace-nowrap font-mono text-muted-foreground text-xs",
+        },
         { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
         { id: "net", header: t("metrics.netSales"), cell: (r) => money(r.net_sales), className: "text-end" },
         { id: "orders", header: t("metrics.orders"), cell: (r) => num(r.orders), className: "text-end" },
@@ -111,14 +116,6 @@ export function ProductsView() {
                 tone="info"
             />
 
-            <div className="relative max-w-sm">
-                <Search
-                    className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchProducts")} className="ps-8" />
-            </div>
-
             <ReportTableCard<ProductsReportRow>
                 title={t("reports.products")}
                 columns={columns}
@@ -128,6 +125,21 @@ export function ProductsView() {
                 isLoading={table.isPending}
                 {...tableError}
                 onPageChange={setPage}
+                actions={
+                    <div className="relative w-56">
+                        <Search
+                            className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <Input
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            placeholder={t("searchProducts")}
+                            aria-label={t("searchProducts")}
+                            className="h-8 ps-8"
+                        />
+                    </div>
+                }
                 onExport={() => downloadReportCsv("products", { date_from: window.from, date_to: window.to, q: q || undefined })}
             />
         </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { Label } from "#/components/ui/label";
 import { Radio, RadioGroup } from "#/components/ui/radio";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
+import { formatCountry } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateCustomer } from "#/lib/queries/customers";
 import { useCloseSheet } from "#/lib/sheets";
@@ -48,6 +50,7 @@ type FormValues = z.infer<typeof formSchema>;
  */
 export function NewCustomerSheet() {
     const t = useTranslations("Customers");
+    const locale = useLocale() as Locale;
     const closeSheet = useCloseSheet();
     const router = useRouter();
     const create = useCreateCustomer();
@@ -149,13 +152,16 @@ export function NewCustomerSheet() {
                         <Label htmlFor="country_default">{t("new.country")}</Label>
                         <Select value={countryDefault} onValueChange={(v) => setValue("country_default", String(v))}>
                             <SelectTrigger id="country_default">
-                                <SelectValue />
+                                <SelectValue>
+                                    {(value) => (typeof value === "string" ? formatCountry(value, locale) : null)}
+                                </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="IR">IR</SelectItem>
-                                <SelectItem value="US">US</SelectItem>
-                                <SelectItem value="DE">DE</SelectItem>
-                                <SelectItem value="GB">GB</SelectItem>
+                                {["IR", "US", "DE", "GB"].map((code) => (
+                                    <SelectItem key={code} value={code}>
+                                        {formatCountry(code, locale)}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                     </div>

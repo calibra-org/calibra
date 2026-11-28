@@ -89,7 +89,13 @@ export function ActionsCard({ order }: ActionsCardProps) {
                     onValueChange={(value) => setAction(typeof value === "string" ? (value as ActionKey) : "")}
                 >
                     <SelectTrigger id="order-action">
-                        <SelectValue placeholder={t("placeholder")} />
+                        <SelectValue placeholder={t("placeholder")}>
+                            {(value) =>
+                                typeof value === "string" && value !== ""
+                                    ? t(`options.${value as Exclude<ActionKey, "">}`)
+                                    : t("placeholder")
+                            }
+                        </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="resend_confirmation">{t("options.resend_confirmation")}</SelectItem>

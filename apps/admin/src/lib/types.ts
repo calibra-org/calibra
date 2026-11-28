@@ -148,6 +148,8 @@ export interface AdminOrderAddress {
     addressLine2: string | null;
     city: string;
     provinceCode: string;
+    /** Free-text region (province) name snapshotted on the address; `provinceCode` is only the region FK id. */
+    regionText: string | null;
     postcode: string;
     country: string;
     phone: string;

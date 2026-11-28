@@ -12,7 +12,7 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
-import { formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatDate, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
 
@@ -96,7 +96,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             href={`/orders/${order.id}` as never}
                             className="font-medium text-foreground hover:text-primary hover:underline"
                         >
-                            #{formatNumber(order.orderNumber, ctx.locale)}
+                            #{formatOrderNumber(order.orderNumber, ctx.locale)}
                         </Link>
                         <span className="text-muted-foreground text-xs">{ctx.t(`source.${order.createdVia}` as never)}</span>
                     </div>
@@ -149,15 +149,32 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             size: 240,
             cell: ({ row }) => {
                 const order = row.original;
-                const name = order.customerName || order.billingEmail || ctx.t("guest");
+                /** The list adapter falls back to the email for `customerName`; never print the email twice. */
+                const hasName = order.customerName.length > 0 && order.customerName !== order.billingEmail;
+                const name = hasName ? order.customerName : order.billingEmail || ctx.t("guest");
+                const nameIsEmail = !hasName && order.billingEmail.length > 0;
                 return (
                     <HoverCard>
                         <HoverCardTrigger
                             render={
-                                <button type="button" className="flex max-w-full flex-col text-start">
-                                    <span className="truncate font-medium text-sm hover:underline">{name}</span>
-                                    {order.billingEmail.length > 0 && (
-                                        <span className="truncate text-muted-foreground text-xs">{order.billingEmail}</span>
+                                <button
+                                    type="button"
+                                    className="flex w-full min-w-0 flex-col text-start"
+                                    title={order.billingEmail || undefined}
+                                >
+                                    <span
+                                        dir={nameIsEmail ? "ltr" : undefined}
+                                        className="block truncate font-medium text-sm hover:underline [text-align:match-parent]"
+                                    >
+                                        {name}
+                                    </span>
+                                    {hasName && order.billingEmail.length > 0 && (
+                                        <span
+                                            dir="ltr"
+                                            className="block truncate text-muted-foreground text-xs [text-align:match-parent]"
+                                        >
+                                            {order.billingEmail}
+                                        </span>
                                     )}
                                 </button>
                             }
@@ -165,7 +182,11 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                         <HoverCardContent className="w-64">
                             <div className="flex flex-col gap-1.5 text-xs">
                                 <p className="font-medium text-sm">{name}</p>
-                                {order.billingEmail && <p className="text-muted-foreground">{order.billingEmail}</p>}
+                                {hasName && order.billingEmail && (
+                                    <p dir="ltr" className="break-all text-muted-foreground [text-align:match-parent]">
+                                        {order.billingEmail}
+                                    </p>
+                                )}
                                 {order.customerId !== null ? (
                                     <Link
                                         href={`/customers/${order.customerId}` as never}

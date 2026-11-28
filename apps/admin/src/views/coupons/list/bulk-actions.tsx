@@ -14,11 +14,11 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
 import { Calendar, CircleSlash, CopyPlus, Power, Trash2 } from "#/icons";
 import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
 import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
 import { type BulkCouponPayload, type BulkCouponResult, useBulkUpdateCoupons } from "#/lib/queries/coupons";
+import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 
 import { BulkDuplicateDialog } from "./bulk-duplicate-dialog";
 
@@ -274,16 +274,7 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                         <DialogTitle>{t("bulk.setExpiry")}</DialogTitle>
                         <DialogDescription>{t("bulk.setExpiryHint", { count: selectedIds.size })}</DialogDescription>
                     </DialogHeader>
-                    <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="bulk-expiry">{t("bulk.expiryDate")}</Label>
-                        <Input
-                            id="bulk-expiry"
-                            type="date"
-                            value={expiryDate}
-                            onChange={(e) => setExpiryDate(e.target.value)}
-                            autoFocus
-                        />
-                    </div>
+                    <IsoDateField label={t("bulk.expiryDate")} value={expiryDate} onChange={setExpiryDate} />
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setExpiryOpen(false)}>
                             {t("bulk.cancel")}

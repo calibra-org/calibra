@@ -1,8 +1,9 @@
 "use client";
 
+import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Copy } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Textarea } from "#/components/ui/textarea";
+import { formatCountry } from "#/lib/format";
 import type { AdminOrderAddress } from "#/lib/types";
 
 const COUNTRY_OPTIONS = ["IR", "TR", "AE", "DE", "US"] as const;
@@ -84,6 +86,7 @@ interface AddressFormProps {
 export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilling, isSaving }: AddressFormProps) {
     const t = useTranslations("Orders.new.address");
     const tAction = useTranslations("Orders.detail.addressForm");
+    const locale = useLocale() as Locale;
 
     const schema = baseAddressSchema.superRefine((values, ctx) => {
         if (values.country === "IR" && values.national_id && values.national_id.length > 0) {
@@ -121,7 +124,7 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
             address_line_1: initial.addressLine1,
             address_line_2: initial.addressLine2 ?? "",
             city: initial.city,
-            region_text: initial.provinceCode ?? "",
+            region_text: initial.regionText ?? "",
             postcode: initial.postcode ?? "",
             country: initial.country || "IR",
             phone: initial.phone ?? "",
@@ -215,12 +218,14 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
                         }}
                     >
                         <SelectTrigger>
-                            <SelectValue />
+                            <SelectValue>
+                                {(value) => (typeof value === "string" ? formatCountry(value, locale) : null)}
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {COUNTRY_OPTIONS.map((code) => (
                                 <SelectItem key={code} value={code}>
-                                    {code}
+                                    {formatCountry(code, locale)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
