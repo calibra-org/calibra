@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AuthBrand } from "#/components/AuthBrand";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ResetPasswordForm } from "#/components/ResetPasswordForm";
 import { ThemeToggle } from "#/components/ThemeToggle";
+import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { TriangleAlert } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 
 interface PageProps {
@@ -35,25 +38,37 @@ export default async function ResetPasswordPage({ params, searchParams }: PagePr
                 <ThemeToggle />
                 <LocaleSwitch />
             </div>
-            <div className="flex w-full max-w-sm flex-col gap-4">
-                <Card className="border-border/70 shadow-md">
-                    <CardHeader className="items-center text-center">
-                        <CardTitle className="text-xl">{isInvite ? t("inviteTitle") : t("title")}</CardTitle>
-                        <CardDescription>{isInvite ? t("inviteSubtitle") : t("subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {token ? (
-                            <ResetPasswordForm locale={locale} token={token} />
-                        ) : (
-                            <p role="alert" className="text-center text-danger text-sm">
-                                {t("invalidLink")}
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
-                <Link href="/login" className="text-center text-muted-foreground text-xs hover:text-foreground">
-                    {t("backToLogin")}
-                </Link>
+            <div className="flex w-full max-w-sm flex-col gap-6">
+                <AuthBrand />
+                {token ? (
+                    <>
+                        <Card className="border-border/70 shadow-md">
+                            <CardHeader className="items-center pb-4 text-center">
+                                <CardTitle className="text-xl">{isInvite ? t("inviteTitle") : t("title")}</CardTitle>
+                                <CardDescription>{isInvite ? t("inviteSubtitle") : t("subtitle")}</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ResetPasswordForm locale={locale} token={token} />
+                            </CardContent>
+                        </Card>
+                        <Button asChild variant="ghost" size="sm" className="self-center">
+                            <Link href="/login">{t("backToLogin")}</Link>
+                        </Button>
+                    </>
+                ) : (
+                    <Card className="border-border/70 shadow-md">
+                        <CardContent className="flex flex-col items-center gap-3 py-2 text-center" role="alert">
+                            <div className="grid size-11 place-items-center rounded-full bg-danger/10 text-danger">
+                                <TriangleAlert className="size-5" aria-hidden="true" />
+                            </div>
+                            <h1 className="font-semibold text-lg">{t("invalidTitle")}</h1>
+                            <p className="text-balance text-muted-foreground text-sm">{t("invalidLink")}</p>
+                            <Button asChild className="mt-2 w-full">
+                                <Link href="/login">{t("backToLogin")}</Link>
+                            </Button>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </main>
     );

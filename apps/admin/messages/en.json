@@ -4568,8 +4568,9 @@
         "success": "Password saved. Taking you to sign-in…",
         "mismatch": "The passwords don't match.",
         "weakPassword": "Use at least 8 characters with a letter and a number.",
-        "invalidLink": "This link is invalid or has expired. Ask for a new one.",
+        "invalidLink": "This reset link has expired or is incomplete. Ask for a new link to set your password.",
         "failed": "Couldn't save the password. Please try again.",
-        "backToLogin": "Back to sign-in"
+        "backToLogin": "Back to sign-in",
+        "invalidTitle": "This link isn't valid"
     }
 }
