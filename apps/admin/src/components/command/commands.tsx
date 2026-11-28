@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminSchemas } from "@calibra/sdk";
+import { rank } from "@calibra/shared/fuzzy";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,7 +40,6 @@ import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
 
-import { rank } from "./fuzzy";
 import type { PaletteMemory, Remembered } from "./memory";
 import type { Command, CommandPage, PageRows } from "./types";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { rank } from "@calibra/shared/fuzzy";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import {
@@ -10,7 +11,6 @@ import {
 } from "#/components/ui/command-palette";
 
 import { useMakeTools, useRootRows, type Tools } from "./commands";
-import { rank } from "./fuzzy";
 import { boostOf, type PaletteMemory, readMemory, rememberRun } from "./memory";
 import { COMMAND_GROUPS, type Command, type CommandPage, type RunContext } from "./types";
 

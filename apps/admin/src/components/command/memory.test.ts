@@ -1,3 +1,4 @@
+import { createPaletteMemory } from "@calibra/shared/palette-memory";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { boostOf, readMemory, rememberRun } from "./memory";
@@ -43,6 +44,26 @@ describe("palette memory", () => {
 
     it("survives corrupt storage", () => {
         localStorage.setItem("calibra.admin.palette:1", "{not json");
+        expect(readMemory(1)).toEqual({ recent: [], uses: {} });
+    });
+
+    it("keeps each panel's namespace apart", () => {
+        const console = createPaletteMemory("calibra.platform.palette");
+        console.remember(1, "x", { kind: "shop", id: "shop:7", title: "Aurora" });
+        expect(console.read(1).recent.map((r) => r.id)).toEqual(["shop:7"]);
+        expect(readMemory(1).recent).toEqual([]);
+    });
+
+    it("works the same when storage throws", () => {
+        vi.stubGlobal("localStorage", {
+            getItem: () => {
+                throw new Error("blocked");
+            },
+            setItem: () => {
+                throw new Error("blocked");
+            },
+        });
+        expect(rememberRun(1, "a", { kind: "page", id: "page:/", title: "Home" }).recent).toHaveLength(1);
         expect(readMemory(1)).toEqual({ recent: [], uses: {} });
     });
 });
