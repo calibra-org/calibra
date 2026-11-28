@@ -22,6 +22,7 @@ import {
 import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
 import { Globe, Plus, Tag } from "#/icons";
 import { formatNumber } from "#/lib/format";
+import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import {
@@ -101,6 +102,7 @@ const getCustomerRowId = (row: AdminCustomer) => String(row.id);
 export function CustomersListClient() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Customers");
+    const router = useRouter();
     const statusT = useTranslations("Customers.statusBadge");
     const { openRoot: openNewCustomer, prefetch: prefetchNewCustomer } = newCustomerSheet.useSheet();
 
@@ -263,9 +265,7 @@ export function CustomersListClient() {
                 },
                 t: (key, values) => t(key, values),
                 statusT: (key) => statusT(key as never),
-                onOpenPreview: (row) => {
-                    window.location.href = `/customers/${row.id}`;
-                },
+                onOpenPreview: (row) => router.push(`/customers/${row.id}` as never),
                 onSuspend: async (row) => {
                     try {
                         await runWithToast(
@@ -298,6 +298,7 @@ export function CustomersListClient() {
             locale,
             t,
             statusT,
+            router,
             restoreCustomer,
             setCustomerStatus,
             sendPasswordReset,

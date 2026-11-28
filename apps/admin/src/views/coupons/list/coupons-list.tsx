@@ -22,7 +22,7 @@ import {
 import { Download, Plus, Tag } from "#/icons";
 import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
 import {
     type BulkCouponPayload,
@@ -92,6 +92,8 @@ import { CouponStatusTabs } from "./status-tabs";
 export function CouponsListClient() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Coupons");
+    const router = useRouter();
+    const onOpenDetail = useCallback((row: AdminCoupon) => router.push(`/coupons/${row.id}` as never), [router]);
 
     const tv = useTableView(TABLE_VIEW_OPTIONS);
 
@@ -391,9 +393,7 @@ export function CouponsListClient() {
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}
                 hasActiveFilters={hasActiveFilters}
-                onRowOpen={(row) => {
-                    window.location.href = `/coupons/${row.id}`;
-                }}
+                onRowOpen={onOpenDetail}
                 bulkActions={({ selectedIds, clearSelection }) => (
                     <CouponBulkActions
                         selectedIds={selectedIds}
