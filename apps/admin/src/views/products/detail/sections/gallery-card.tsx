@@ -14,7 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ImageIcon, ImagePlus, Star, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { MediaPicker } from "#/components/media-picker";
 import { variantUrl } from "#/lib/media-variants";
@@ -38,11 +38,11 @@ import { useMediaUrlMap } from "./media-url-map";
  */
 export function GalleryBody() {
     const t = useTranslations("Products.detail.gallery");
-    const { watch, setValue } = useFormContext<ProductDetailFormValues>();
+    const { control, setValue } = useFormContext<ProductDetailFormValues>();
     const { getMedia, setManyMedia } = useMediaUrlMap();
     const [pickerOpen, setPickerOpen] = useState(false);
 
-    const ids = watch("imageMediaIds");
+    const ids = useWatch({ control, name: "imageMediaIds" });
     /**
      * Defensive filter: the schema's `sanitizeIds` already drops NaN at the form boundary, but
      * the picker can hand back ids that are temporarily missing from the URL map; never let a

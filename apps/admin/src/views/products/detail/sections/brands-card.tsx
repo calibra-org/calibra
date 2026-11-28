@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { Loader2, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -29,7 +29,7 @@ export function BrandsBody() {
     const t = useTranslations("Products.detail.brands");
     const locale = useLocale() as Locale;
     const radioGroupName = useId();
-    const { watch, setValue } = useFormContext<ProductDetailFormValues>();
+    const { control, setValue } = useFormContext<ProductDetailFormValues>();
     const allQuery = useBrandsList();
     const mostUsedQuery = useMostUsedBrands(20);
     const createInline = useCreateBrandInline();
@@ -37,7 +37,7 @@ export function BrandsBody() {
     const [tab, setTab] = useState<Tab>("all");
     const [query, setQuery] = useState("");
 
-    const selectedId = watch("brandId");
+    const selectedId = useWatch({ control, name: "brandId" });
 
     const rows = allQuery.data ?? [];
 

@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { ChevronsDownUp, ChevronsUpDown, Loader2, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -36,7 +36,7 @@ type Tab = "all" | "mostUsed";
 export function CategoriesBody() {
     const t = useTranslations("Products.detail.categories");
     const locale = useLocale() as Locale;
-    const { watch, setValue } = useFormContext<ProductDetailFormValues>();
+    const { control, setValue } = useFormContext<ProductDetailFormValues>();
     const treeQuery = useCategoriesTree();
     const mostUsedQuery = useMostUsedCategories(20);
     const createInline = useCreateCategoryInline();
@@ -47,7 +47,7 @@ export function CategoriesBody() {
     const [hasInitialised, setHasInitialised] = useState(false);
     const [createParentId, setCreateParentId] = useState<number | null>(null);
 
-    const checkedIds = watch("categoryIds");
+    const checkedIds = useWatch({ control, name: "categoryIds" });
     const checkedSet = useMemo(() => new Set(checkedIds), [checkedIds]);
 
     const rows = treeQuery.data ?? [];

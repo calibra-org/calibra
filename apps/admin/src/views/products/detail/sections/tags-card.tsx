@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { Loader2, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { Input } from "#/components/ui/input";
 import { useCreateTagInline } from "#/lib/products/mutations";
@@ -28,7 +28,7 @@ type Tab = "all" | "mostUsed";
 export function TagsBody() {
     const t = useTranslations("Products.detail.tags");
     const locale = useLocale() as Locale;
-    const { watch, setValue } = useFormContext<ProductDetailFormValues>();
+    const { control, setValue } = useFormContext<ProductDetailFormValues>();
     const allQuery = useTagsList();
     const mostUsedQuery = useMostUsedTags(20);
     const createInline = useCreateTagInline();
@@ -36,7 +36,7 @@ export function TagsBody() {
     const [tab, setTab] = useState<Tab>("all");
     const [query, setQuery] = useState("");
 
-    const tagIds = watch("tagIds");
+    const tagIds = useWatch({ control, name: "tagIds" });
     const tagIdSet = useMemo(() => new Set(tagIds), [tagIds]);
 
     const rows = allQuery.data ?? [];

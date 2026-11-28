@@ -5,8 +5,8 @@ import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Boxes, ExternalLink, Eye, Loader2, Save, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Controller, FormProvider, useForm, useFormContext } from "react-hook-form";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Controller, FormProvider, useForm, useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
@@ -84,8 +84,6 @@ export function ProductDetail({
     shippingClassOptions,
 }: ProductDetailProps) {
     const t = useTranslations("Products.detail");
-    const tStatus = useTranslations("ProductStatus");
-    const tType = useTranslations("Products.detail.types");
     const tDnd = useTranslations("Products.detail.dnd");
     const router = useRouter();
     const locale = useLocale() as Locale;
@@ -139,23 +137,37 @@ export function ProductDetail({
         }
     });
 
+    /**
+     * `handleSubmit` hands back a fresh function every render; the ref keeps the Ctrl/Cmd+S
+     * listener and the save button pointed at the latest one without re-binding either.
+     */
+    const onSubmitRef = useRef(onSubmit);
+    useLayoutEffect(() => {
+        onSubmitRef.current = onSubmit;
+    });
+    const submit = useCallback(() => void onSubmitRef.current(), []);
+
     useEffect(() => {
         const handler = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
                 event.preventDefault();
-                void onSubmit();
+                submit();
             }
         };
         window.addEventListener("keydown", handler);
         return () => window.removeEventListener("keydown", handler);
-    }, [onSubmit]);
+    }, [submit]);
 
-    const type = form.watch("type");
-    const status = form.watch("status");
-    const sku = form.watch("sku");
-    const name = form.watch("name");
-    const isDigital = form.watch("isDigital");
-    const isSubmitting = form.formState.isSubmitting || update.isPending || create.isPending;
+    /**
+     * Only the two fields that decide which sections exist are subscribed here. Every other
+     * watched value (title, slug hint, prices, pickers) is read through `useWatch` /
+     * `useFormState` inside the leaf that renders it — a render-time `watch()` or a
+     * `formState.*` read at this level re-renders the whole editor (and, through
+     * `FormProvider`, every `useFormContext` consumer) on each keystroke.
+     */
+    const type = useWatch({ control: form.control, name: "type" });
+    const isDigital = useWatch({ control: form.control, name: "isDigital" });
+    const isMutating = update.isPending || create.isPending;
 
     const labels = { grabHandle: tDnd("grabHandle"), collapse: tDnd("collapse"), expand: tDnd("expand") };
 
@@ -258,38 +270,8 @@ export function ProductDetail({
 
     const headerActions = (
         <div className="flex items-center gap-2">
-            <Button
-                type="button"
-                onClick={() => void onSubmit()}
-                disabled={(!form.formState.isDirty && !isNew) || isSubmitting}
-                className="min-w-28"
-            >
-                {isSubmitting ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                    <Save className="size-3.5" aria-hidden="true" />
-                )}
-                {isNew ? t("actions.create") : t("actions.save")}
-            </Button>
+            <SaveButton isNew={isNew} isMutating={isMutating} onSave={submit} />
         </div>
-    );
-
-    const titleNode = (
-        <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate">{name || t("untitled")}</span>
-            {sku !== null && sku.length > 0 ? (
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs">{sku}</span>
-            ) : null}
-            <span
-                className={cn(
-                    "rounded border border-border px-1.5 py-0.5 text-muted-foreground text-xs",
-                    type === "variable" && "border-info/40 text-info",
-                )}
-            >
-                {tType(type)}
-            </span>
-            <StatusBadge tone={statusTone[status]}>{tStatus(status)}</StatusBadge>
-        </span>
     );
 
     const initialMediaSeeds = useMemo(
@@ -299,11 +281,11 @@ export function ProductDetail({
 
     return (
         <FormProvider {...form}>
-            <NavigationGuard when={form.formState.isDirty} />
+            <DirtyNavigationGuard />
             <MediaUrlMapProvider initial={initialMediaSeeds}>
                 <form onSubmit={onSubmit}>
                     <DetailPageShell
-                        title={titleNode}
+                        title={<ProductTitle />}
                         subtitle={
                             initial?.updatedAt ? (
                                 <span className="text-muted-foreground text-xs">
@@ -350,6 +332,58 @@ function useFormFromCtx() {
     return useFormContext<ProductDetailFormValues>();
 }
 
+/** Header title: name, SKU chip, type and status. Subscribes to just those four fields. */
+function ProductTitle() {
+    const t = useTranslations("Products.detail");
+    const tStatus = useTranslations("ProductStatus");
+    const tType = useTranslations("Products.detail.types");
+    const { control } = useFormFromCtx();
+    const [name, sku, type, status] = useWatch({ control, name: ["name", "sku", "type", "status"] });
+
+    return (
+        <span className="flex flex-wrap items-center gap-2">
+            <span className="truncate">{name || t("untitled")}</span>
+            {sku !== null && sku.length > 0 ? (
+                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs">{sku}</span>
+            ) : null}
+            <span
+                className={cn(
+                    "rounded border border-border px-1.5 py-0.5 text-muted-foreground text-xs",
+                    type === "variable" && "border-info/40 text-info",
+                )}
+            >
+                {tType(type)}
+            </span>
+            <StatusBadge tone={statusTone[status]}>{tStatus(status)}</StatusBadge>
+        </span>
+    );
+}
+
+/** Save button. Reads `isDirty` / `isSubmitting` through `useFormState` so only it re-renders when they flip. */
+function SaveButton({ isNew, isMutating, onSave }: { isNew: boolean; isMutating: boolean; onSave: () => void }) {
+    const t = useTranslations("Products.detail");
+    const { control } = useFormFromCtx();
+    const { isDirty, isSubmitting: isFormSubmitting } = useFormState({ control });
+    const isSubmitting = isFormSubmitting || isMutating;
+
+    return (
+        <Button type="button" onClick={onSave} disabled={(!isDirty && !isNew) || isSubmitting} className="min-w-28">
+            {isSubmitting ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+                <Save className="size-3.5" aria-hidden="true" />
+            )}
+            {isNew ? t("actions.create") : t("actions.save")}
+        </Button>
+    );
+}
+
+function DirtyNavigationGuard() {
+    const { control } = useFormFromCtx();
+    const { isDirty } = useFormState({ control });
+    return <NavigationGuard when={isDirty} />;
+}
+
 /**
  * Visual divider used inside composite section cards. Renders a subtitle-style heading with a
  * faint top rule so the inner blocks read as siblings sharing one parent concern instead of
@@ -366,12 +400,10 @@ function InnerSection({ title, children }: { title: string; children: ReactNode 
 }
 
 function GeneralBody({ locale }: { locale: Locale }) {
-    const t = useTranslations("Products.detail");
     const tField = useTranslations("Products.detail.fields");
     const tTip = useTranslations("Products.detail.tooltips");
-    const { control, register, watch, formState } = useFormFromCtx();
-    const slug = watch("slug");
-    const slugCheck = useSlugAvailability({ slug, locale });
+    const { control, register } = useFormFromCtx();
+    const { errors } = useFormState({ control, name: ["name", "slug"] });
 
     return (
         <div className="grid grid-cols-12 gap-3">
@@ -379,22 +411,13 @@ function GeneralBody({ locale }: { locale: Locale }) {
                 id="name"
                 label={tField("name")}
                 span="col-span-12"
-                error={formState.errors.name?.message}
+                error={errors.name?.message}
                 helper={<HelperTooltip>{tTip("name")}</HelperTooltip>}
             >
                 <Input id="name" {...register("name")} />
             </Field>
 
-            <Field
-                id="slug"
-                label={tField("slug")}
-                span="col-span-12 md:col-span-6"
-                error={formState.errors.slug?.message}
-                helper={<HelperTooltip>{tTip("slug")}</HelperTooltip>}
-                hint={slugCheck.data === false ? t("slugTaken") : undefined}
-            >
-                <Input id="slug" dir="ltr" className="font-mono" {...register("slug")} />
-            </Field>
+            <SlugField locale={locale} error={errors.slug?.message} />
 
             <Field
                 id="sku"
@@ -448,6 +471,32 @@ function GeneralBody({ locale }: { locale: Locale }) {
                 )}
             />
         </div>
+    );
+}
+
+/**
+ * Slug input plus its availability hint. Owns the `slug` subscription and the availability
+ * query so a keystroke here (or the query resolving) re-renders this field only.
+ */
+function SlugField({ locale, error }: { locale: Locale; error: string | undefined }) {
+    const t = useTranslations("Products.detail");
+    const tField = useTranslations("Products.detail.fields");
+    const tTip = useTranslations("Products.detail.tooltips");
+    const { control, register } = useFormFromCtx();
+    const slug = useWatch({ control, name: "slug" });
+    const slugCheck = useSlugAvailability({ slug, locale });
+
+    return (
+        <Field
+            id="slug"
+            label={tField("slug")}
+            span="col-span-12 md:col-span-6"
+            error={error}
+            helper={<HelperTooltip>{tTip("slug")}</HelperTooltip>}
+            hint={slugCheck.data === false ? t("slugTaken") : undefined}
+        >
+            <Input id="slug" dir="ltr" className="font-mono" {...register("slug")} />
+        </Field>
     );
 }
 

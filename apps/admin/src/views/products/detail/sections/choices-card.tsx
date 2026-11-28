@@ -20,7 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useLocale, useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
-import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 import { Button } from "#/components/ui/button";
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
@@ -67,6 +67,12 @@ export function ChoicesBody({ productType, onRequestVariableType }: ChoicesBodyP
     const locale = useLocale() as Locale;
     const { control, getValues } = useFormContext<ProductDetailFormValues>();
     const links = useFieldArray({ control, name: "attributeLinks" });
+    /**
+     * Subscribes this card to every link edit (term picks, promote/demote flips). The sibling
+     * term counts and the combinations footer below read the live values through `getValues`,
+     * so they need this card to re-render on each change; the editor root no longer does.
+     */
+    useWatch({ control, name: "attributeLinks" });
     const attributes = useGlobalAttributes();
 
     /**
@@ -337,8 +343,8 @@ interface ChoiceRowProps {
 }
 
 function ChoiceRow({ rowId, index, expanded, onToggleExpand, onDemoteToSpec, siblingTermIds, labels }: ChoiceRowProps) {
-    const { control, watch } = useFormContext<ProductDetailFormValues>();
-    const link = watch(`attributeLinks.${index}`);
+    const { control } = useFormContext<ProductDetailFormValues>();
+    const link = useWatch({ control, name: `attributeLinks.${index}` });
     const attributes = useGlobalAttributes();
     const attribute = attributes.data?.find((a) => a.id === link.attributeId);
     const title = attribute?.name ?? `#${link.attributeId}`;
