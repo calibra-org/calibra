@@ -29,7 +29,7 @@ import {
     useTopProducts,
 } from "#/lib/queries/dashboard";
 import { CustomerInsightsCard } from "#/views/dashboard/customer-insights-card";
-import { RegionalMapCard } from "#/views/dashboard/regional/regional-map-card";
+import { LazyRegionalMapCard } from "#/views/dashboard/regional/lazy-regional-map-card";
 
 /**
  * The dashboard renders its full shell on first paint and each widget streams in independently
@@ -89,7 +89,7 @@ export function DashboardClient() {
 
             <CustomerInsightsCard />
 
-            <RegionalMapCard />
+            <LazyRegionalMapCard />
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                 <Card className="xl:col-span-2">
