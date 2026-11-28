@@ -562,7 +562,7 @@ function Field({
     label: string;
     htmlFor: string;
     hint?: string;
-    /** Longer guidance shown in a tooltip beside the label, so a row of fields keeps an even baseline. */
+    /** Longer guidance shown in a tooltip beside the label; the fixed-height label row keeps a row of fields on one baseline. */
     help?: string;
     error?: string;
     className?: string;
@@ -570,7 +570,7 @@ function Field({
 }) {
     return (
         <div className={cn("flex flex-col gap-1.5", className)}>
-            <div className="flex items-center gap-1">
+            <div className="flex h-5 items-center gap-1">
                 <Label htmlFor={htmlFor}>{label}</Label>
                 {help ? <HelperTooltip>{help}</HelperTooltip> : null}
             </div>
