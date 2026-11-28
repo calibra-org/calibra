@@ -20,7 +20,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { cn } from "#/lib/utils";
 
 import { SectionCard } from "./section-card";
-import { loadSectionLayout, reconcileOrder } from "./section-layout";
+import { idsFromSignature, idsSignature, loadSectionLayout, reconcileOrder } from "./section-layout";
 
 /** `useLayoutEffect` on the client; a no-op-safe `useEffect` on the server, where layout effects never run. */
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -82,14 +82,20 @@ interface OrderedState {
  * avoid the layout primitives that move-across-columns would require.
  */
 export function DraggableSectionGrid({ storageKey, sections, labels, onOrderChange }: DraggableSectionGridProps) {
-    const defaultOrder = useMemo(() => sections.map((s) => s.id), [sections]);
+    /**
+     * Callers rebuild `sections` on every render (a form editor does so per keystroke), so the
+     * derived defaults are keyed on primitive signatures instead of the array identity. Same ids in
+     * the same order → same `defaultOrder` reference, and the restore / reconcile effects below stay
+     * quiet.
+     */
+    const orderSignature = idsSignature(sections.map((s) => s.id));
+    const collapsedSignature = idsSignature(sections.filter((s) => s.defaultCollapsed === true).map((s) => s.id));
+    const defaultOrder = useMemo(() => idsFromSignature(orderSignature), [orderSignature]);
     const defaultCollapsed = useMemo(() => {
         const initial: Record<string, boolean> = {};
-        for (const section of sections) {
-            if (section.defaultCollapsed === true) initial[section.id] = true;
-        }
+        for (const id of idsFromSignature(collapsedSignature)) initial[id] = true;
         return initial;
-    }, [sections]);
+    }, [collapsedSignature]);
 
     const orderKey = `${storageKey}.order`;
     const collapsedKey = `${storageKey}.collapsed`;
