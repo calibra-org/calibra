@@ -44,7 +44,7 @@ export function InvoicePrintView({ id }: { id: string }) {
                     </span>
                 </div>
             ) : null}
-            <header className="flex items-start justify-between gap-6 border-black/20 border-b pb-4">
+            <header className="flex items-start justify-between gap-6 border-black/20 border-b pb-4 max-sm:flex-col max-sm:gap-3">
                 <div>
                     <h1 className="flex items-center gap-2 font-bold text-xl">
                         {t("printTitle")}
@@ -71,7 +71,7 @@ export function InvoicePrintView({ id }: { id: string }) {
                         {t("dueAt")}: {formatCalendarDate(inv.due_at, locale)}
                     </p>
                 </div>
-                <div className="text-end">
+                <div className="text-end max-sm:text-start">
                     <p className="font-semibold">{s.legal_name ?? site("name")}</p>
                     {s.legal_name ? null : (
                         <Link href="/settings" className="text-black/60 text-xs underline print:hidden">
@@ -105,9 +105,9 @@ export function InvoicePrintView({ id }: { id: string }) {
                 <thead>
                     <tr className="border-black/30 border-b text-start">
                         <th className="py-1.5 text-start font-semibold">{t("lineDescription")}</th>
-                        <th className="py-1.5 text-end font-semibold">{t("quantity")}</th>
-                        <th className="py-1.5 text-end font-semibold">{t("unitAmount")}</th>
-                        <th className="py-1.5 text-end font-semibold">{t("lineTotal")}</th>
+                        <th className="py-1.5 ps-4 text-end font-semibold">{t("quantity")}</th>
+                        <th className="py-1.5 ps-4 text-end font-semibold">{t("unitAmount")}</th>
+                        <th className="py-1.5 ps-4 text-end font-semibold">{t("lineTotal")}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -116,9 +116,11 @@ export function InvoicePrintView({ id }: { id: string }) {
                             <td className="py-1.5">
                                 <UserText>{line.description}</UserText>
                             </td>
-                            <td className="py-1.5 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
-                            <td className="py-1.5 text-end tabular-nums">{formatMoneyExact(line.unit_amount, locale)}</td>
-                            <td className="py-1.5 text-end tabular-nums">
+                            <td className="py-1.5 ps-4 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
+                            <td className="whitespace-nowrap py-1.5 ps-4 text-end tabular-nums">
+                                {formatMoneyExact(line.unit_amount, locale)}
+                            </td>
+                            <td className="whitespace-nowrap py-1.5 ps-4 text-end tabular-nums">
                                 <Money value={line.line_total} />
                             </td>
                         </tr>
