@@ -3623,7 +3623,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a tax class
-         * @description Hard-deletes the tax-class row. Products referencing it have their `tax_class_id` set to NULL by the foreign-key cascade (see migration `1747200120000_create_products_table.ts`).
+         * @description Hard-deletes the tax-class row. Refused with 409 while any tax rate still references the class. Products referencing it have their `tax_class_id` set to NULL by the foreign-key cascade (see migration `1747200120000_create_products_table.ts`).
          */
         delete: operations["adminTaxClassDelete"];
         options?: never;
@@ -5681,6 +5681,8 @@ export interface components {
             id: number;
             slug: string;
             name: string;
+            /** @description Number of tax rates in this class. Present on list + detail responses; null on write responses. */
+            rate_count?: number | null;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */
@@ -11880,6 +11882,13 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The class still owns tax rates (`tax_rates.tax_class_id` is ON DELETE RESTRICT). Delete its rates first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     adminTaxClassPatch: {
