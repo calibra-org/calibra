@@ -9,13 +9,13 @@ import { Reveal } from "#/components/Reveal";
 import { bandLabel } from "#/components/shop/HealthTab";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
-import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { ShoppingBag, Store, TriangleAlert, Users, Wallet } from "#/icons";
-import { formatBytes, formatCompact, formatMoney, formatNumber } from "#/lib/format";
+import { Store, TriangleAlert, Wallet } from "#/icons";
+import { formatMoney, formatMoneyExact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverview, useTenants } from "#/lib/queries";
 import type { OverviewHealth } from "#/lib/types";
@@ -111,6 +111,8 @@ export function OverviewView() {
     const t = useTranslations("Overview");
     const tt = useTranslations("Tenants");
     const tc = useTranslations("Common");
+    const ta = useTranslations("Attention");
+    const th = useTranslations("Health");
     const locale = useLocale();
     const overview = useOverview();
     const tenants = useTenants({ page: 1 });
@@ -147,21 +149,21 @@ export function OverviewView() {
                 />
             ) : (
                 <Reveal>
-                    <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    {/* Row 1 (§6.2): MRR · Overdue · Due for suspension · Collected 30d · Active shops · Fleet GMV 30d. */}
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                         <BillingKpiTiles billing={overview.data?.billing} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         {overview.isPending || !overview.data ? (
-                            ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-28 rounded-lg" />)
+                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-28 rounded-lg" />)
                         ) : (
                             <>
-                                <StatCard
-                                    label={t("shopsTotal")}
-                                    countUp={{ to: overview.data.shops.total, format: (n) => formatNumber(n, locale) }}
-                                    sublabel={`${formatNumber(overview.data.shops.active, locale)} ${t("shopsActive")}`}
-                                    icon={Store}
-                                    tone="accent"
-                                />
+                                <Link href="/tenants?tab=active" className="block rounded-lg focus-visible:outline-2">
+                                    <StatCard
+                                        label={t("shopsActive")}
+                                        countUp={{ to: overview.data.shops.active, format: (n) => formatNumber(n, locale) }}
+                                        sublabel={ta("trialing", { count: overview.data.billing.trialing_count })}
+                                        icon={Store}
+                                    />
+                                </Link>
                                 <StatCard
                                     label={t("gmv30d")}
                                     value={activeGmv ? formatMoney(activeGmv.amount, activeGmv.currency_code, locale) : "—"}
@@ -186,22 +188,13 @@ export function OverviewView() {
                                                     </button>
                                                 ))}
                                             </fieldset>
-                                        ) : undefined
+                                        ) : (
+                                            t("orders30dShort", { n: formatNumber(overview.data.orders_30d, locale) })
+                                        )
                                     }
                                     trend={fleetTrend !== null ? { value: fleetTrend, label: t("trendVsPrev") } : undefined}
                                     spark={fleetSpark}
                                     icon={Wallet}
-                                />
-                                <StatCard
-                                    label={t("orders30d")}
-                                    countUp={{ to: overview.data.orders_30d, format: (n) => formatNumber(n, locale) }}
-                                    icon={ShoppingBag}
-                                />
-                                <StatCard
-                                    label={t("customersTotal")}
-                                    countUp={{ to: overview.data.customers_total, format: (n) => formatCompact(n, locale) }}
-                                    sublabel={`${formatBytes(overview.data.storage_bytes, locale)} ${t("storage")}`}
-                                    icon={Users}
                                 />
                             </>
                         )}
@@ -240,6 +233,8 @@ export function OverviewView() {
                                     <TableHead>{tt("colName")}</TableHead>
                                     <TableHead>{tt("colStatus")}</TableHead>
                                     <TableHead>{tt("colPlan")}</TableHead>
+                                    <TableHead>{tt("colHealth")}</TableHead>
+                                    <TableHead className="text-end">{tt("colBalance")}</TableHead>
                                     <TableHead className="text-end">{tt("colOrders")}</TableHead>
                                     <TableHead className="text-end">{tt("colRevenue")}</TableHead>
                                 </TableRow>
@@ -248,7 +243,7 @@ export function OverviewView() {
                                 {tenants.isPending ? (
                                     ["r1", "r2", "r3", "r4"].map((k) => (
                                         <TableRow key={k}>
-                                            <TableCell colSpan={5}>
+                                            <TableCell colSpan={7}>
                                                 <Skeleton className="h-5 w-full" />
                                             </TableCell>
                                         </TableRow>
@@ -268,6 +263,31 @@ export function OverviewView() {
                                                 </StatusPill>
                                             </TableCell>
                                             <TableCell className="text-muted-foreground text-sm">{shop.plan.name}</TableCell>
+                                            <TableCell>
+                                                {shop.health ? (
+                                                    <StatusPill tone={healthBandTone(shop.health.band)}>
+                                                        <span className="tabular-nums">
+                                                            {shop.health.score === null
+                                                                ? bandLabel(th, shop.health.band)
+                                                                : formatNumber(shop.health.score, locale)}
+                                                        </span>
+                                                    </StatusPill>
+                                                ) : (
+                                                    <span className="text-muted-foreground/50 text-xs">—</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell
+                                                className={cn(
+                                                    "text-end tabular-nums",
+                                                    shop.billing.overdue_since ? "text-danger" : undefined,
+                                                )}
+                                            >
+                                                {shop.billing.balance_due > 0 ? (
+                                                    formatMoneyExact(shop.billing.balance_due, locale)
+                                                ) : (
+                                                    <span className="text-muted-foreground/50">—</span>
+                                                )}
+                                            </TableCell>
                                             <TableCell className="text-end tabular-nums">
                                                 {formatNumber(shop.kpis.orders_30d, locale)}
                                             </TableCell>
@@ -278,7 +298,7 @@ export function OverviewView() {
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="py-10 text-center text-muted-foreground text-sm">
+                                        <TableCell colSpan={7} className="py-10 text-center text-muted-foreground text-sm">
                                             {t("empty")}
                                         </TableCell>
                                     </TableRow>

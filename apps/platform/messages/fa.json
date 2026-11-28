@@ -67,7 +67,8 @@
         "trendVsPrev": "نسبت به دوره قبل",
         "empty": "هنوز فروشگاهی ثبت نشده است.",
         "currency": "واحد پول",
-        "healthDistribution": "سلامت ناوگان"
+        "healthDistribution": "سلامت ناوگان",
+        "orders30dShort": "{n} سفارش در ۳۰ روز"
     },
     "Tenants": {
         "title": "فروشگاه‌ها",
@@ -112,7 +113,10 @@
         "billingOverdue": "سررسید گذشته",
         "billingFlagged": "در آستانه تعلیق",
         "colHealth": "سلامت",
-        "filterHealth": "سلامت"
+        "filterHealth": "سلامت",
+        "maintenanceOnly": "فقط حالت تعمیرات",
+        "columns": "ستون‌ها",
+        "pageRange": "{from}–{to} از {total}"
     },
     "NewShop": {
         "title": "ایجاد فروشگاه",
@@ -343,7 +347,13 @@
         "suspendTitle": "{name} تعلیق شود؟",
         "activateTitle": "{name} بازگردانی شود؟",
         "suspendBody": "فروشگاه و پنل مدیریت تا زمان بازگردانی فوراً از دسترس خارج می‌شوند.",
-        "activateBody": "فروشگاه و پنل مدیریت فوراً دوباره در دسترس قرار می‌گیرند."
+        "activateBody": "فروشگاه و پنل مدیریت فوراً دوباره در دسترس قرار می‌گیرند.",
+        "goBilling": "رفتن به صورتحساب‌ها",
+        "goOverdue": "رفتن به صورتحساب‌های سررسید گذشته",
+        "billingSettings": "تنظیمات صورتحساب",
+        "recordPayment": "ثبت پرداخت…",
+        "newInvoice": "صورتحساب جدید…",
+        "health": "سلامت"
     },
     "Shortcuts": {
         "title": "میان‌برهای صفحه‌کلید",
@@ -358,7 +368,10 @@
         "shopTabs": "جابه‌جایی بین زبانه‌های فروشگاه",
         "shopStatus": "تعلیق / بازگردانی فروشگاه",
         "goBilling": "صورتحساب‌ها",
-        "goSettings": "تنظیمات"
+        "goSettings": "تنظیمات",
+        "rowActions": "باز کردن عملیات ردیف",
+        "shopPayment": "ثبت پرداخت (فروشگاه)",
+        "shopInvoice": "صورتحساب جدید (فروشگاه)"
     },
     "PanelKit": {
         "close": "بستن",
@@ -847,7 +860,8 @@
         "goingQuiet": "رو به خاموشی",
         "score": "امتیاز {n}",
         "lastActivity": "آخرین فعالیت مدیر {when}",
-        "neverActive": "فعالیتی از مدیر ثبت نشده"
+        "neverActive": "فعالیتی از مدیر ثبت نشده",
+        "extend": "تمدید…"
     },
     "Health": {
         "title": "سلامت",

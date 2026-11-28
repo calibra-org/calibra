@@ -12,6 +12,7 @@ import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/Statu
 import { Button } from "#/components/ui/button";
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
@@ -21,11 +22,15 @@ import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import {
     ChevronDown,
+    ChevronEnd,
+    ChevronStart,
     ChevronsUpDown,
+    Columns3,
     ChevronUp,
     Copy,
     ExternalLink,
@@ -37,7 +42,16 @@ import {
     Wrench,
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { billingTodayIso, calendarDaysBetween, formatBytes, formatMoney, formatMoneyExact, formatNumber } from "#/lib/format";
+import { useColumnPrefs } from "#/lib/column-prefs";
+import {
+    billingTodayIso,
+    calendarDaysBetween,
+    formatBytes,
+    pageRange,
+    formatMoney,
+    formatMoneyExact,
+    formatNumber,
+} from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
@@ -47,6 +61,10 @@ import { cn } from "#/lib/utils";
 
 /** Sentinel value for the "all" / no-filter option (base-ui Select needs a non-empty value). */
 const ALL = "all";
+
+/** Optional columns, hidden by default to recover width (visible on shop detail); toggled via "Columns". */
+type OptionalColumn = "domain" | "storage";
+const OPTIONAL_COLUMNS: Record<OptionalColumn, boolean> = { domain: false, storage: false };
 
 /** Toolbar filter dropdown built on the base-ui `Select` primitive. `all` clears the filter. */
 function FilterSelect({
@@ -149,7 +167,10 @@ export function TenantsListView() {
         sort: sort ? `${sort.field}:${sort.dir}` : undefined,
         billing: url.billing ?? undefined,
         health: url.health ?? undefined,
+        maintenance: url.maintenance ?? undefined,
     });
+    const [columns, setColumn] = useColumnPrefs("platform.tenants.columns", OPTIONAL_COLUMNS);
+    const colCount = 9 + (columns.domain ? 1 : 0) + (columns.storage ? 1 : 0);
     const rows = tenants.data?.data ?? [];
 
     function onSort(field: SortField) {
@@ -181,6 +202,9 @@ export function TenantsListView() {
             } else if (event.key === "Enter" && selected >= 0 && rows[selected]) {
                 event.preventDefault();
                 router.push(`/tenants/${rows[selected].id}`);
+            } else if (event.key === "." && selected >= 0) {
+                event.preventDefault();
+                bodyRef.current?.querySelector<HTMLElement>(`[data-row="${selected}"] [data-row-actions]`)?.click();
             } else if (event.key === "Escape") {
                 setSelected(-1);
             }
@@ -240,6 +264,8 @@ export function TenantsListView() {
                     value={qDraft}
                     onChange={(event) => setQDraft(event.target.value)}
                     placeholder={t("searchPlaceholder")}
+                    aria-label={t("searchPlaceholder")}
+                    data-list-search
                     className="max-w-xs"
                 />
                 <FilterSelect
@@ -273,6 +299,39 @@ export function TenantsListView() {
                     }
                     options={HEALTH_FILTERS.map((band) => ({ value: band, label: bandLabel(thl, band) }))}
                 />
+                <label className="inline-flex items-center gap-2 text-muted-foreground text-sm">
+                    <Switch
+                        checked={url.maintenance === true}
+                        onCheckedChange={(checked) => void setUrl({ maintenance: checked ? true : null, page: null })}
+                    />
+                    {t("maintenanceOnly")}
+                </label>
+                <div className="ms-auto">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button variant="outline" size="sm">
+                                    <Columns3 className="size-4" aria-hidden="true" />
+                                    {t("columns")}
+                                </Button>
+                            }
+                        />
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuCheckboxItem
+                                checked={columns.domain}
+                                onCheckedChange={(checked) => setColumn("domain", checked === true)}
+                            >
+                                {t("colDomain")}
+                            </DropdownMenuCheckboxItem>
+                            <DropdownMenuCheckboxItem
+                                checked={columns.storage}
+                                onCheckedChange={(checked) => setColumn("storage", checked === true)}
+                            >
+                                {t("colStorage")}
+                            </DropdownMenuCheckboxItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
 
             {tenants.isError ? (
@@ -308,10 +367,10 @@ export function TenantsListView() {
                                     onSort={onSort}
                                     className="text-end"
                                 />
-                                <TableHead>{t("colDomain")}</TableHead>
+                                {columns.domain ? <TableHead>{t("colDomain")}</TableHead> : null}
                                 <TableHead className="text-end">{t("colOrders")}</TableHead>
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
-                                <TableHead className="text-end">{t("colStorage")}</TableHead>
+                                {columns.storage ? <TableHead className="text-end">{t("colStorage")}</TableHead> : null}
                                 <TableHead className="text-end">{t("colTrend")}</TableHead>
                                 <TableHead>
                                     <span className="sr-only">{t("colActions")}</span>
@@ -322,7 +381,7 @@ export function TenantsListView() {
                             {tenants.isPending
                                 ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
                                       <TableRow key={k}>
-                                          <TableCell colSpan={11}>
+                                          <TableCell colSpan={colCount}>
                                               <Skeleton className="h-5 w-full" />
                                           </TableCell>
                                       </TableRow>
@@ -336,6 +395,7 @@ export function TenantsListView() {
                                           selected={index === selected}
                                           locale={locale}
                                           t={t}
+                                          columns={columns}
                                       />
                                   ))}
                         </TableBody>
@@ -343,22 +403,30 @@ export function TenantsListView() {
                 </div>
             )}
 
-            {tenants.data && tenants.data.meta.lastPage > 1 ? (
+            {tenants.data && tenants.data.meta.total > 0 ? (
                 <div className="flex items-center justify-end gap-2 text-sm">
-                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                        ‹
-                    </Button>
-                    <span className="text-muted-foreground tabular-nums">
-                        {formatNumber(page, locale)} / {formatNumber(tenants.data.meta.lastPage, locale)}
+                    <span className="me-2 text-muted-foreground tabular-nums">
+                        {t("pageRange", {
+                            ...pageRange(tenants.data.meta.page, tenants.data.meta.limit, tenants.data.meta.total, locale),
+                        })}
                     </span>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={page >= tenants.data.meta.lastPage}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        ›
-                    </Button>
+                    {tenants.data.meta.lastPage > 1 ? (
+                        <>
+                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                                <ChevronStart className="size-4" aria-hidden="true" />
+                                {tc("previous")}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={page >= tenants.data.meta.lastPage}
+                                onClick={() => setPage(page + 1)}
+                            >
+                                {tc("next")}
+                                <ChevronEnd className="size-4" aria-hidden="true" />
+                            </Button>
+                        </>
+                    ) : null}
                 </div>
             ) : null}
 
@@ -374,7 +442,9 @@ function ShopRow({
     locale,
     t,
     onAction,
+    columns,
 }: {
+    columns: Record<OptionalColumn, boolean>;
     shop: TenantListItem;
     onAction: (request: ShopActionRequest) => void;
     index: number;
@@ -437,14 +507,18 @@ function ShopRow({
                     </div>
                 ) : null}
             </TableCell>
-            <TableCell className="max-w-44 truncate font-mono text-muted-foreground text-xs" dir="ltr">
-                {shop.primary_domain ?? "—"}
-            </TableCell>
+            {columns.domain ? (
+                <TableCell className="max-w-44 truncate text-start font-mono text-muted-foreground text-xs" dir="ltr">
+                    {shop.primary_domain ?? "—"}
+                </TableCell>
+            ) : null}
             <TableCell className="text-end tabular-nums">{formatNumber(shop.kpis.orders_30d, locale)}</TableCell>
             <TableCell className="text-end tabular-nums">
                 {formatMoney(shop.kpis.revenue_30d, shop.currency_code, locale)}
             </TableCell>
-            <TableCell className="text-end tabular-nums">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell>
+            {columns.storage ? (
+                <TableCell className="text-end tabular-nums">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell>
+            ) : null}
             <TableCell>
                 <div className="flex justify-end">
                     {shop.spark.some((v) => v > 0) ? (

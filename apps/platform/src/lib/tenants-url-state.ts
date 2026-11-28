@@ -1,4 +1,4 @@
-import { parseAsInteger, parseAsString, parseAsStringLiteral } from "nuqs";
+import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral } from "nuqs";
 
 /** Server-orderable fleet-list columns the console exposes as sortable headers. */
 export const SORT_FIELDS = ["name", "status", "health_score", "billing_balance_due"] as const;
@@ -25,6 +25,8 @@ export const tenantsUrlState = {
     billing: parseAsStringLiteral(["overdue", "flagged"] as const),
     /** Health band filter. */
     health: parseAsStringLiteral(HEALTH_FILTERS),
+    /** "Maintenance only" toggle. */
+    maintenance: parseAsBoolean,
 };
 
 /** Parse a `field:dir` URL sort, ignoring anything that isn't a server-orderable column. */

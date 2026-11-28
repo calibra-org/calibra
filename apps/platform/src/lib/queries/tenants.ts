@@ -31,6 +31,8 @@ export interface TenantsQuery {
     limit?: number;
     billing?: "overdue" | "flagged";
     health?: "healthy" | "warning" | "critical" | "unknown";
+    /** Only shops in maintenance mode. */
+    maintenance?: boolean;
 }
 
 function tenantsQueryString(query: TenantsQuery): string {
@@ -41,6 +43,7 @@ function tenantsQueryString(query: TenantsQuery): string {
     if (query.tab) params.set("tab", query.tab);
     if (query.billing) params.set("billing", query.billing);
     if (query.health) params.set("health", query.health);
+    if (query.maintenance) params.append("filter[]", "maintenance_mode:eq:true");
     if (query.status) params.append("filter[]", `status:eq:${query.status}`);
     if (query.planId) params.append("filter[]", `plan_id:eq:${query.planId}`);
     if (query.sort) params.append("sort[]", query.sort);

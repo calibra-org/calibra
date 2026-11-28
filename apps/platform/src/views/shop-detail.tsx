@@ -79,6 +79,20 @@ export function ShopDetailView({ id }: { id: string }) {
     const [billingDialog, setBillingDialog] = useState<BillingDialogState>(null);
     const openInvoices = useInvoices({ page: 1, tab: "open", limit: 50 }, id);
     const shop = tenant.data;
+    /**
+     * One-shot `?do=pay|invoice` from the command palette: derive the billing dialog it asks for
+     * (no effect), and drop the param as soon as the operator opens or closes any dialog.
+     */
+    const [pending, setPending] = useQueryState("do", parseAsStringLiteral(["pay", "invoice"] as const));
+    const pendingOldest = pending === "pay" ? oldestOpenInvoice(openInvoices.data?.data ?? []) : null;
+    let pendingDialog: BillingDialogState = null;
+    if (pending === "invoice" && shop) pendingDialog = { kind: "new", tenantId: shop.id, tenantName: shop.name };
+    else if (pendingOldest) pendingDialog = { kind: "pay", invoiceId: pendingOldest.id };
+    const activeBillingDialog = billingDialog ?? pendingDialog;
+    const onBillingDialog = (next: BillingDialogState) => {
+        if (pending) void setPending(null);
+        setBillingDialog(next);
+    };
 
     /**
      * `1`–`5` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
@@ -175,7 +189,9 @@ export function ShopDetailView({ id }: { id: string }) {
 
             <div className="mt-5">
                 {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
-                {tab === "billing" ? <ShopBillingTab shop={shop} dialog={billingDialog} onDialog={setBillingDialog} /> : null}
+                {tab === "billing" ? (
+                    <ShopBillingTab shop={shop} dialog={activeBillingDialog} onDialog={onBillingDialog} />
+                ) : null}
                 {tab === "health" ? <HealthTab id={id} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}

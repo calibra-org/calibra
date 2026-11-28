@@ -44,7 +44,10 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
 
             if (event.key === "/") {
                 event.preventDefault();
-                onOpenPalette();
+                /** On a list screen `/` focuses its search box; elsewhere it opens the palette. */
+                const search = document.querySelector<HTMLInputElement>("[data-list-search]");
+                if (search) search.focus();
+                else onOpenPalette();
                 return;
             }
             if (event.key === "?") {
@@ -83,8 +86,11 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
         { keys: ["g", ","], label: t("goSettings") },
         { keys: ["j", "k"], label: t("rowNav") },
         { keys: ["↵"], label: t("rowOpen") },
-        { keys: ["1", "5"], label: t("shopTabs") },
+        { keys: ["."], label: t("rowActions") },
+        { keys: ["1", "6"], label: t("shopTabs") },
         { keys: ["S"], label: t("shopStatus") },
+        { keys: ["P"], label: t("shopPayment") },
+        { keys: ["I"], label: t("shopInvoice") },
         { keys: ["?"], label: t("help") },
     ];
 

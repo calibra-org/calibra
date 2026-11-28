@@ -208,7 +208,15 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                     {data.trials_ending.length > 0 ? (
                         <Section title={t("trialsEnding")} tone="info">
                             {data.trials_ending.map((shop) => (
-                                <ShopRow key={shop.tenant.id} shop={shop}>
+                                <ShopRow
+                                    key={shop.tenant.id}
+                                    shop={shop}
+                                    actions={
+                                        <Button size="sm" variant="ghost" asChild>
+                                            <Link href={`/tenants/${shop.tenant.id}?tab=billing`}>{t("extend")}</Link>
+                                        </Button>
+                                    }
+                                >
                                     <Calendar className="size-3.5" aria-hidden="true" />
                                     {formatCalendarDate(shop.trial_ends_at ?? null, locale)}
                                 </ShopRow>

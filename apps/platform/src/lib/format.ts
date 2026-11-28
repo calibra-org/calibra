@@ -123,3 +123,10 @@ export function formatDateTime(iso: string | null | undefined, locale: string): 
         new Date(iso),
     );
 }
+
+/** `{ from, to, total }` for a "1–20 of 140" pager label, localized (`from` is 0 on an empty list). */
+export function pageRange(page: number, limit: number, total: number, locale: string) {
+    const from = total === 0 ? 0 : (page - 1) * limit + 1;
+    const to = Math.min(total, page * limit);
+    return { from: formatNumber(from, locale), to: formatNumber(to, locale), total: formatNumber(total, locale) };
+}

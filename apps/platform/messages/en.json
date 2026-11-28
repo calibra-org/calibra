@@ -67,7 +67,8 @@
         "trendVsPrev": "vs prev period",
         "empty": "No shops yet.",
         "currency": "Currency",
-        "healthDistribution": "Fleet health"
+        "healthDistribution": "Fleet health",
+        "orders30dShort": "{n} orders in 30 days"
     },
     "Tenants": {
         "title": "Shops",
@@ -112,7 +113,10 @@
         "billingOverdue": "Overdue",
         "billingFlagged": "Due for suspension",
         "colHealth": "Health",
-        "filterHealth": "Health"
+        "filterHealth": "Health",
+        "maintenanceOnly": "Maintenance only",
+        "columns": "Columns",
+        "pageRange": "{from}–{to} of {total}"
     },
     "NewShop": {
         "title": "Provision a shop",
@@ -343,7 +347,13 @@
         "suspendTitle": "Suspend {name}?",
         "activateTitle": "Restore {name}?",
         "suspendBody": "The storefront and admin stop serving immediately until the shop is restored.",
-        "activateBody": "The storefront and admin start serving again immediately."
+        "activateBody": "The storefront and admin start serving again immediately.",
+        "goBilling": "Go to Billing",
+        "goOverdue": "Go to overdue invoices",
+        "billingSettings": "Billing settings",
+        "recordPayment": "Record payment…",
+        "newInvoice": "New invoice…",
+        "health": "Health"
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
@@ -358,7 +368,10 @@
         "shopTabs": "Switch shop tabs",
         "shopStatus": "Suspend / restore shop",
         "goBilling": "Billing",
-        "goSettings": "Settings"
+        "goSettings": "Settings",
+        "rowActions": "Open the row's actions",
+        "shopPayment": "Record a payment (shop)",
+        "shopInvoice": "New invoice (shop)"
     },
     "PanelKit": {
         "close": "Close",
@@ -847,7 +860,8 @@
         "goingQuiet": "Going quiet",
         "score": "score {n}",
         "lastActivity": "last admin activity {when}",
-        "neverActive": "no admin activity recorded"
+        "neverActive": "no admin activity recorded",
+        "extend": "Extend…"
     },
     "Health": {
         "title": "Health",
