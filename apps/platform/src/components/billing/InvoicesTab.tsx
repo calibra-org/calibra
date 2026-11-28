@@ -92,21 +92,25 @@ export function InvoicesTab() {
                         ]}
                     />
                 </div>
-                <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                    <span>{t("issuedFrom")}</span>
-                    <DateInput
-                        ariaLabel={t("issuedFrom")}
-                        max={ito || undefined}
-                        value={ifrom}
-                        onChange={(v) => void setUrl({ ifrom: v || null, ipage: null })}
-                    />
-                    <span>{t("issuedTo")}</span>
-                    <DateInput
-                        ariaLabel={t("issuedTo")}
-                        min={ifrom || undefined}
-                        value={ito}
-                        onChange={(v) => void setUrl({ ito: v || null, ipage: null })}
-                    />
+                <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
+                    <div className="flex items-center gap-2">
+                        <span className="whitespace-nowrap">{t("issuedFrom")}</span>
+                        <DateInput
+                            ariaLabel={t("issuedFrom")}
+                            max={ito || undefined}
+                            value={ifrom}
+                            onChange={(v) => void setUrl({ ifrom: v || null, ipage: null })}
+                        />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="whitespace-nowrap">{t("issuedTo")}</span>
+                        <DateInput
+                            ariaLabel={t("issuedTo")}
+                            min={ifrom || undefined}
+                            value={ito}
+                            onChange={(v) => void setUrl({ ito: v || null, ipage: null })}
+                        />
+                    </div>
                 </div>
             </div>
 
