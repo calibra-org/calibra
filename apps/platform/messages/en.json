@@ -848,7 +848,9 @@
         "sendReminder": "Send reminder",
         "reminderSent": "Reminder sent",
         "reminderSkipped": "Reminder logged (outbound mail is off)",
-        "moreActions": "More actions"
+        "moreActions": "More actions",
+        "draftTitle": "Draft invoice #{id}",
+        "draftCrumb": "Draft #{id}"
     },
     "Payments": {
         "recordTitle": "Record payment",

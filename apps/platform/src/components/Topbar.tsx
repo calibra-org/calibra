@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useState } from "react";
 
 import { useCommandPalette } from "#/components/command/command-provider";
@@ -13,6 +13,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { UserMenu } from "#/components/UserMenu";
 import { ChevronEnd, Menu, Search } from "#/icons";
 import { buildCrumbs, type Crumb, crumbEntity, type CrumbEntityName } from "#/lib/breadcrumbs";
+import { localizeDigits } from "#/lib/format";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { useModKeyLabel } from "#/lib/platform";
 import { useInvoice, useTenant } from "#/lib/queries";
@@ -22,6 +23,8 @@ import { cn } from "#/lib/utils";
 function useCrumbs(): Crumb[] {
     const nav = useTranslations("Nav");
     const tn = useTranslations("NewShop");
+    const ti = useTranslations("Invoices");
+    const locale = useLocale();
     const pathname = usePathname();
     const entity = crumbEntity(pathname);
     /** Same query keys as the detail views, so the name comes from the cache the page already filled. */
@@ -29,7 +32,11 @@ function useCrumbs(): Crumb[] {
     const invoice = useInvoice(entity?.kind === "invoice" ? entity.id : null);
     let named: CrumbEntityName | undefined;
     if (entity?.kind === "tenant") named = { name: tenant.data?.name, pending: tenant.isPending };
-    else if (entity?.kind === "invoice") named = { name: invoice.data?.number, pending: invoice.isPending };
+    else if (entity?.kind === "invoice") {
+        /** A draft has no number yet: name it `Draft #4` (localized digits) rather than a bare Latin id. */
+        const draft = invoice.data ? ti("draftCrumb", { id: localizeDigits(String(invoice.data.id), locale) }) : undefined;
+        named = { name: invoice.data?.number ?? draft, pending: invoice.isPending };
+    }
     return buildCrumbs(
         pathname,
         {

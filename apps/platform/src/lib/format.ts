@@ -8,7 +8,7 @@
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
 /** Localize ASCII digits to Persian when rendering under `fa`. */
-function localizeDigits(value: string, locale: string): string {
+export function localizeDigits(value: string, locale: string): string {
     if (locale !== "fa") return value;
     return value.replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
 }

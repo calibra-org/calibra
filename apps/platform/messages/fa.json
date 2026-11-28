@@ -848,7 +848,9 @@
         "sendReminder": "ارسال یادآوری",
         "reminderSent": "یادآوری ارسال شد",
         "reminderSkipped": "یادآوری ثبت شد (ارسال ایمیل خاموش است)",
-        "moreActions": "عملیات بیشتر"
+        "moreActions": "عملیات بیشتر",
+        "draftTitle": "صورتحساب پیش‌نویس #{id}",
+        "draftCrumb": "پیش‌نویس #{id}"
     },
     "Payments": {
         "recordTitle": "ثبت پرداخت",

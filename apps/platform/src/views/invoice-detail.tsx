@@ -39,7 +39,7 @@ import {
     Wallet,
 } from "#/icons";
 import { serverMessage } from "#/lib/errors";
-import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
+import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber, localizeDigits } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useInvoice, useInvoiceAction, useSaveInvoice, useSendReminder } from "#/lib/queries";
 import type { Invoice } from "#/lib/types";
@@ -100,7 +100,13 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     {t("back")}
                 </Button>
                 <PageHeader
-                    title={inv.number ? <Ltr bare>{inv.number}</Ltr> : t("draftNumber")}
+                    title={
+                        inv.number ? (
+                            <Ltr bare>{inv.number}</Ltr>
+                        ) : (
+                            t("draftTitle", { id: localizeDigits(String(inv.id), locale) })
+                        )
+                    }
                     badges={<InvoiceStatePill state={inv.derived_state} />}
                     description={
                         <span className="flex flex-wrap items-center gap-x-2">
