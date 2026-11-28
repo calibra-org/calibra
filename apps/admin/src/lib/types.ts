@@ -77,6 +77,8 @@ export interface AdminCategory {
     productCount: number;
     imageMediaId: number | null;
     imageUrl: string | null;
+    /** Per-locale description. Absent on reads that don't carry translations (e.g. picker rows). */
+    description?: LocalizedString;
 }
 
 export interface AdminTag {

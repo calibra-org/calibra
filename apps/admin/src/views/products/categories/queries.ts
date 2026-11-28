@@ -25,6 +25,19 @@ function dup(value: string | null | undefined): LocalizedString {
     return { fa: safe, en: safe };
 }
 
+/**
+ * Description per locale from the `translations` rows the admin index carries. Unlike name/slug
+ * (locale-resolved by the API and duplicated by {@link dup}), the description is edited per locale,
+ * so reading the real rows keeps an operator's Persian copy from showing up in the English field.
+ */
+function descriptionByLocale(c: SdkAdminTaxonomy): LocalizedString {
+    const out: LocalizedString = { fa: "", en: "" };
+    for (const row of c.translations ?? []) {
+        if (row.locale === "fa" || row.locale === "en") out[row.locale] = row.description ?? "";
+    }
+    return out;
+}
+
 function toAdminCategory(c: SdkAdminTaxonomy): AdminCategory {
     return {
         id: c.id,
@@ -34,6 +47,7 @@ function toAdminCategory(c: SdkAdminTaxonomy): AdminCategory {
         productCount: c.used_count ?? 0,
         imageMediaId: c.image_media_id ?? null,
         imageUrl: c.image_url ?? null,
+        description: descriptionByLocale(c),
     };
 }
 
@@ -131,7 +145,8 @@ export function useUpdateCategory() {
                             locale,
                             name,
                             ...(slug.length > 0 ? { slug } : {}),
-                            ...(description !== null && description.length > 0 ? { description } : {}),
+                            /** Always sent: an emptied field is an explicit clear, not "leave untouched". */
+                            description: description !== null && description.trim().length > 0 ? description : null,
                         },
                     ],
                 },

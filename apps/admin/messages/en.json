@@ -1744,8 +1744,7 @@
                 },
                 "description": {
                     "label": "Description",
-                    "placeholder": "Optional — appears on the category landing page.",
-                    "todo": "Backend doesn't persist descriptions yet — content is saved locally for preview."
+                    "placeholder": "Optional — appears on the category landing page."
                 }
             },
             "cover": {

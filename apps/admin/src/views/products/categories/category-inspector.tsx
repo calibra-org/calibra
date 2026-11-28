@@ -22,17 +22,8 @@ import { slugify } from "../_taxonomy-shared/slugify";
 import { collectSubtreeIds } from "./build-tree";
 import { ParentPicker } from "./parent-picker";
 
-/**
- * Loose category shape consumable by the inspector. The view binds against {@link AdminCategory}
- * plus a `description` field the API doesn't surface yet — declaring the loose type lets us add
- * the field locally and remove the union once the backend catches up.
- *
- * TODO(api): when `description` lands on the AdminCategory schema, fold it into the canonical
- * type and drop this alias.
- */
-export interface AdminCategoryLike extends AdminCategory {
-    description?: LocalizedString;
-}
+/** Category row as the inspector edits it — kept as an alias so existing imports keep resolving. */
+export type AdminCategoryLike = AdminCategory;
 
 interface CategoryInspectorProps {
     rows: AdminCategoryLike[];
@@ -331,10 +322,6 @@ function InspectorForm({
                         placeholder={t("fields.description.placeholder")}
                         rows={3}
                     />
-                    <p className="text-muted-foreground text-xs">
-                        {/* TODO(api): description isn't persisted yet — wire to /admin/categories/{id} once the field lands. */}
-                        {t("fields.description.todo")}
-                    </p>
                 </div>
 
                 {!isNew && (
