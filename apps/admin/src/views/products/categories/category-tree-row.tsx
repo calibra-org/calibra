@@ -241,9 +241,16 @@ export function CategoryTreeRowView({
                      */}
                 </div>
 
+                {/**
+                 * On phones the subtree badge and inline actions would leave the name no width at
+                 * all; tapping the row opens the inspector, which carries the same actions.
+                 */}
                 <div className="flex shrink-0 items-center gap-2">
                     {row.hasChildren && (
-                        <Badge variant="outline" className="gap-1 border-border/60 px-2 font-normal text-muted-foreground">
+                        <Badge
+                            variant="outline"
+                            className="gap-1 border-border/60 px-2 font-normal text-muted-foreground max-sm:hidden"
+                        >
                             <FolderTree className="size-3" aria-hidden="true" />
                             <span className="tabular-nums">{formatNumber(row.descendantCount, locale)}</span>
                         </Badge>
@@ -262,7 +269,7 @@ export function CategoryTreeRowView({
 
                     <div
                         className={cn(
-                            "flex items-center gap-0.5 opacity-0 transition-opacity",
+                            "flex items-center gap-0.5 opacity-0 transition-opacity max-sm:hidden",
                             "group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100",
                             isActive && "opacity-0",
                         )}
