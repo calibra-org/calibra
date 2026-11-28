@@ -60,10 +60,6 @@ export function LazyRegionalMapCard() {
     useEffect(() => {
         const anchor = anchorRef.current;
         if (near || anchor === null) return;
-        if (typeof IntersectionObserver === "undefined") {
-            setNear(true);
-            return;
-        }
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) setNear(true);
