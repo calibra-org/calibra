@@ -45,6 +45,7 @@ export function flattenCategoryTree(rows: AdminCategory[], expandedIds: Readonly
     }
 
     const descendantCount = countDescendants(byParent);
+    const subtreeProducts = sumSubtreeProducts(byParent);
     const out: CategoryTreeRow[] = [];
 
     const walk = (parentId: number | null, depth: number, chain: number[]) => {
@@ -58,6 +59,7 @@ export function flattenCategoryTree(rows: AdminCategory[], expandedIds: Readonly
                 parentChain: chain,
                 hasChildren: grandchildren.length > 0,
                 descendantCount: descendantCount.get(child.id) ?? 0,
+                subtreeProductCount: subtreeProducts.get(child.id) ?? child.productCount,
                 isExpanded: expanded,
             });
             if (expanded && grandchildren.length > 0) {
@@ -83,6 +85,23 @@ function countDescendants(byParent: Map<number | null, AdminCategory[]>): Map<nu
     };
     for (const bucket of byParent.values()) {
         for (const row of bucket) count(row.id);
+    }
+    return cache;
+}
+
+/** Per-row sum of `productCount` across the row itself and all of its descendants. */
+function sumSubtreeProducts(byParent: Map<number | null, AdminCategory[]>): Map<number, number> {
+    const cache = new Map<number, number>();
+    const sum = (row: AdminCategory): number => {
+        const cached = cache.get(row.id);
+        if (cached !== undefined) return cached;
+        let total = row.productCount;
+        for (const kid of byParent.get(row.id) ?? []) total += sum(kid);
+        cache.set(row.id, total);
+        return total;
+    };
+    for (const bucket of byParent.values()) {
+        for (const row of bucket) sum(row);
     }
     return cache;
 }

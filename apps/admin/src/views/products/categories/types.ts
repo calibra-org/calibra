@@ -17,6 +17,12 @@ export interface CategoryTreeRow {
      */
     descendantCount: number;
     /**
+     * Sum of `productCount` over this row and every descendant. A product filed under several
+     * descendants counts once per category, so this is an upper bound, labelled as such in the UI.
+     * Optional because the picker rows built outside the tree never render the count pill.
+     */
+    subtreeProductCount?: number;
+    /**
      * Visual flag — true when this row is currently expanded so its children render below it.
      * The expand/collapse state lives in the view, not in the data, so a refetch never wipes it.
      */

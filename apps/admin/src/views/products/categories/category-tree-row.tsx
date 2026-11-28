@@ -65,6 +65,18 @@ export function CategoryTreeRowView({
     onToggleChecked,
 }: CategoryTreeRowViewProps) {
     const t = useTranslations("Categories");
+    /**
+     * Parent rows show the rolled-up count (own + descendants) so a parent whose products all
+     * live in its leaves no longer reads "0"; the tooltip spells out direct vs. rolled-up.
+     */
+    const directProductCount = row.category.productCount;
+    const shownProductCount = row.hasChildren ? (row.subtreeProductCount ?? directProductCount) : directProductCount;
+    const productCountTitle = row.hasChildren
+        ? t("productCount.rolledUp", {
+              direct: formatNumber(directProductCount, locale),
+              total: formatNumber(shownProductCount, locale),
+          })
+        : t("productCount.direct", { direct: formatNumber(directProductCount, locale) });
     const direction = useDirection();
     const sortable = useSortable({ id: row.category.id });
     const { setNodeRef, attributes, listeners, transform, transition } = sortable;
@@ -238,12 +250,14 @@ export function CategoryTreeRowView({
                     )}
                     <Badge
                         variant="secondary"
+                        title={productCountTitle}
+                        aria-label={productCountTitle}
                         className={cn(
                             "min-w-9 justify-center bg-secondary/60 font-normal text-foreground/80 tabular-nums",
-                            row.category.productCount === 0 && "bg-secondary/30 text-muted-foreground",
+                            shownProductCount === 0 && "bg-secondary/30 text-muted-foreground",
                         )}
                     >
-                        {formatNumber(row.category.productCount, locale)}
+                        {formatNumber(shownProductCount, locale)}
                     </Badge>
 
                     <div

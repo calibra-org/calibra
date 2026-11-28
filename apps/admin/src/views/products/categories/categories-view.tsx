@@ -3,13 +3,12 @@
 import { useFrozenWhileClosing } from "@calibra/panel-kit";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import {
-    CheckSquare,
     ChevronsDownUp,
     ChevronsUpDown,
     FolderPlus,
     LayoutList,
-    Plus,
     ListTree,
+    Plus,
     Search,
     Sparkles,
     Trash2,
@@ -625,7 +624,6 @@ function TreeSelectionHeader({ allChecked, visibleCount, locale, onToggleAll }: 
     return (
         <div className="flex items-center gap-2 rounded-md border border-border/40 bg-muted/30 px-3 py-1.5 text-xs">
             <Checkbox aria-label={t("selectAllVisible")} checked={allChecked} onCheckedChange={onToggleAll} />
-            <CheckSquare className="size-3.5 text-muted-foreground" aria-hidden="true" />
             <span className="text-muted-foreground">
                 {t("selectAllVisible")} <span className="tabular-nums">({formatNumber(visibleCount, locale)})</span>
             </span>

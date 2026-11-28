@@ -1770,6 +1770,10 @@
             "confirm": "Delete selected",
             "pending": "Deleting…"
         },
+        "productCount": {
+            "direct": "{direct} products in this category",
+            "rolledUp": "{direct} direct products · {total} including subcategories"
+        },
         "hints": {
             "dragRoot": "Drag a row to reorder",
             "dragIndent": "Drag sideways to nest"

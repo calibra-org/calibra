@@ -1770,6 +1770,10 @@
             "confirm": "حذف انتخاب‌شده‌ها",
             "pending": "در حال حذف…"
         },
+        "productCount": {
+            "direct": "{direct} محصول در این دسته",
+            "rolledUp": "{direct} محصول مستقیم · {total} با زیرشاخه‌ها"
+        },
         "hints": {
             "dragRoot": "برای جابه‌جایی، ردیف را بکش",
             "dragIndent": "برای تو رفتن، افقی بکش"
