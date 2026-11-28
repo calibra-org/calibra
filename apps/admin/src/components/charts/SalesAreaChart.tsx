@@ -2,7 +2,7 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale } from "next-intl";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { formatAxisTick, formatDate, formatMoney } from "#/lib/format";
@@ -34,8 +34,23 @@ interface SalesAreaChartProps {
  */
 const CHART_SVG_LTR = "[&_svg]:[direction:ltr]";
 
+/** Room one date tick needs (`Nov 15` / `۲۶ آبان` plus a gap), and the Y-axis gutter it can't use. */
+const X_TICK_SLOT = 56;
+const Y_AXIS_GUTTER = 60;
+
+/**
+ * Fixed stride between date ticks, sized to the plot width. Recharts' default collision skipping
+ * drops labels unevenly (15, 16, 17, 19, 21, 22, 24…); a fixed `interval` keeps the spacing even.
+ */
+function xTickInterval(points: number, width: number): number {
+    if (width <= 0) return 0;
+    const fit = Math.max(2, Math.floor((width - Y_AXIS_GUTTER) / X_TICK_SLOT));
+    return Math.max(0, Math.ceil(points / fit) - 1);
+}
+
 export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
     const locale = useLocale() as Locale;
+    const [width, setWidth] = useState(0);
     const animation = useMountOnlyAnimation();
     const formatXTick = useCallback((value: string) => formatDate(value, locale, AXIS_DATE_OPTIONS), [locale]);
     const formatYTick = useCallback((value: number) => formatAxisTick(value, locale, { money: true }), [locale]);
@@ -45,7 +60,7 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
         [locale],
     );
     return (
-        <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR}>
+        <ResponsiveContainer width="100%" height={height} className={CHART_SVG_LTR} onResize={setWidth}>
             <AreaChart data={data} margin={CHART_MARGIN}>
                 <defs>
                     <linearGradient id="salesArea" x1="0" y1="0" x2="0" y2="1">
@@ -60,7 +75,7 @@ export function SalesAreaChart({ data, height = 260 }: SalesAreaChartProps) {
                     tickLine={false}
                     axisLine={false}
                     tick={AXIS_TICK}
-                    minTickGap={12}
+                    interval={xTickInterval(data.length, width)}
                 />
                 <YAxis tickFormatter={formatYTick} tickLine={false} axisLine={false} width={60} tick={AXIS_TICK} />
                 <Tooltip
