@@ -155,7 +155,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <span className="inline-flex items-center gap-1.5">
+                                            <span className="inline-flex flex-wrap items-center gap-1.5">
                                                 <span className="text-muted-foreground">
                                                     {custom ? t("kindCustom") : t("kindSubdomain")}
                                                 </span>

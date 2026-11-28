@@ -235,7 +235,7 @@
         "detachEllipsis": "جدا کردن…",
         "detachTitle": "این دامنه جدا شود؟",
         "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید.",
-        "tlsWildcard": "گواهی Wildcard (لبه)",
+        "tlsWildcard": "گواهی Wildcard پلتفرم",
         "attachTitle": "اتصال دامنهٔ اختصاصی",
         "dnsManaged": "مدیریت‌شده",
         "certExpires": "انقضا {when}",

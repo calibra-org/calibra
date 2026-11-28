@@ -235,7 +235,7 @@
         "detachEllipsis": "Detach…",
         "detachTitle": "Detach this domain?",
         "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later.",
-        "tlsWildcard": "Wildcard (Edge)",
+        "tlsWildcard": "Platform wildcard",
         "attachTitle": "Connect a custom domain",
         "dnsManaged": "Managed",
         "certExpires": "expires {when}",
