@@ -114,10 +114,7 @@ function SortHeader({
             <button
                 type="button"
                 onClick={() => onSort(field)}
-                className={cn(
-                    "inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground",
-                    className?.includes("text-end") && "flex-row-reverse",
-                )}
+                className="inline-flex items-center gap-1 align-middle outline-none hover:text-foreground focus-visible:text-foreground"
             >
                 {label}
                 <Icon className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/40")} aria-hidden="true" />
