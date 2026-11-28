@@ -397,7 +397,7 @@
             "move": "Move",
             "run": "Open",
             "close": "Close",
-            "toggle": "Palette"
+            "toggle": "Open/close"
         },
         "openNav": "Open navigation"
     },
