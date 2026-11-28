@@ -4180,6 +4180,17 @@
             "year": "Year"
         }
     },
+    "RichTextEditor": {
+        "toolbarLabel": "Formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "bulletList": "Bulleted list",
+        "orderedList": "Numbered list",
+        "blockquote": "Quote",
+        "link": "Link"
+    },
     "Analytics": {
         "reports": {
             "overview": "Overview",

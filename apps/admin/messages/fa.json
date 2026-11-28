@@ -4180,6 +4180,17 @@
             "year": "سال"
         }
     },
+    "RichTextEditor": {
+        "toolbarLabel": "قالب‌بندی",
+        "bold": "پررنگ",
+        "italic": "مورب",
+        "heading2": "عنوان ۲",
+        "heading3": "عنوان ۳",
+        "bulletList": "فهرست نقطه‌ای",
+        "orderedList": "فهرست شماره‌دار",
+        "blockquote": "نقل‌قول",
+        "link": "پیوند"
+    },
     "Analytics": {
         "reports": {
             "overview": "بررسی اجمالی",

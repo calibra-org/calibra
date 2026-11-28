@@ -7,9 +7,10 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import DOMPurify from "isomorphic-dompurify";
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote } from "lucide-react";
-import { useCallback, useEffect } from "react";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useCallback, useEffect } from "react";
 
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 
 const SANITIZER_OPTIONS = {
     ALLOWED_TAGS: ["p", "br", "strong", "em", "ul", "ol", "li", "h2", "h3", "blockquote", "a", "code", "pre"],
@@ -45,6 +46,7 @@ export interface RichTextEditorProps {
  * cleanly instead of fighting the cursor.
  */
 export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minHeightClass = "min-h-44" }: RichTextEditorProps) {
+    const t = useTranslations("RichTextEditor");
     const editor = useEditor({
         extensions: [
             StarterKit.configure({
@@ -98,48 +100,65 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
 
     return (
         <div className="rounded-md border border-border bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
-            <div className="flex flex-wrap items-center gap-0.5 border-border border-b px-1 py-1">
-                <ToolbarButton onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")}>
-                    <Bold className="size-3.5" />
+            <div
+                role="toolbar"
+                aria-label={t("toolbarLabel")}
+                className="flex flex-wrap items-center gap-0.5 border-border border-b px-1 py-1"
+            >
+                <ToolbarButton
+                    label={t("bold")}
+                    onClick={() => editor.chain().focus().toggleBold().run()}
+                    active={editor.isActive("bold")}
+                >
+                    <Bold className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
-                <ToolbarButton onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive("italic")}>
-                    <Italic className="size-3.5" />
+                <ToolbarButton
+                    label={t("italic")}
+                    onClick={() => editor.chain().focus().toggleItalic().run()}
+                    active={editor.isActive("italic")}
+                >
+                    <Italic className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
                 <ToolbarButton
+                    label={t("heading2")}
                     onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
                     active={editor.isActive("heading", { level: 2 })}
                 >
-                    <Heading2 className="size-3.5" />
+                    <Heading2 className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
+                    label={t("heading3")}
                     onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
                     active={editor.isActive("heading", { level: 3 })}
                 >
-                    <Heading3 className="size-3.5" />
+                    <Heading3 className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
                 <ToolbarButton
+                    label={t("bulletList")}
                     onClick={() => editor.chain().focus().toggleBulletList().run()}
                     active={editor.isActive("bulletList")}
                 >
-                    <List className="size-3.5" />
+                    <List className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
+                    label={t("orderedList")}
                     onClick={() => editor.chain().focus().toggleOrderedList().run()}
                     active={editor.isActive("orderedList")}
                 >
-                    <ListOrdered className="size-3.5" />
+                    <ListOrdered className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
+                    label={t("blockquote")}
                     onClick={() => editor.chain().focus().toggleBlockquote().run()}
                     active={editor.isActive("blockquote")}
                 >
-                    <Quote className="size-3.5" />
+                    <Quote className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-                <ToolbarButton onClick={addLink} active={editor.isActive("link")}>
-                    <Link2 className="size-3.5" />
+                <ToolbarButton label={t("link")} onClick={addLink} active={editor.isActive("link")}>
+                    <Link2 className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
             </div>
             <EditorContent editor={editor} />
@@ -147,16 +166,26 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
     );
 }
 
-function ToolbarButton({ children, onClick, active }: { children: React.ReactNode; onClick: () => void; active?: boolean }) {
+interface ToolbarButtonProps {
+    children: ReactNode;
+    /** Accessible name; also the hover/focus tooltip. */
+    label: string;
+    onClick: () => void;
+    /** Whether the mark/node is active at the cursor, exposed as `aria-pressed`. */
+    active?: boolean;
+}
+
+function ToolbarButton({ children, label, onClick, active = false }: ToolbarButtonProps) {
     return (
-        <Button
-            type="button"
+        <IconButton
             variant="ghost"
-            size="icon"
-            className={cn("size-7", active && "bg-accent text-accent-foreground")}
+            size="xs"
+            aria-label={label}
+            aria-pressed={active}
+            className={cn(active && "bg-accent text-accent-foreground")}
             onClick={onClick}
         >
             {children}
-        </Button>
+        </IconButton>
     );
 }
