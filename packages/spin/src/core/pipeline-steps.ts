@@ -94,7 +94,7 @@ export function pipelineSteps(): PipelineStep[] {
         {
             name: "migrate",
             describe: () => "Bootstrap roles + migrate + seed",
-            run: (ctx) => ensureMigrationsAndSeed(ctx.meta),
+            run: (ctx) => ensureMigrationsAndSeed(ctx.meta, ctx.compose),
         },
         {
             name: "startServers",
