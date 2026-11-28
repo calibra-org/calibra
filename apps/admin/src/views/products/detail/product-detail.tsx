@@ -275,8 +275,10 @@ export function ProductDetail({
     );
 
     const titleNode = (
-        <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate">{name || t("untitled")}</span>
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="min-w-0 max-w-full truncate" title={name || undefined} dir="auto">
+                {name || t("untitled")}
+            </span>
             {sku !== null && sku.length > 0 ? (
                 <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground text-xs">{sku}</span>
             ) : null}
