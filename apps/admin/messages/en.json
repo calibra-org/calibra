@@ -3785,7 +3785,7 @@
     },
     "Tax": {
         "title": "Tax",
-        "subtitle": "Tax classes and rates.",
+        "subtitle": "Tax classes, rates and calculation options.",
         "tabs": {
             "classes": "Classes",
             "rates": "Rates",
@@ -4029,7 +4029,7 @@
             "discard": "Discard",
             "saveError": "Couldn't save — try again.",
             "storeAddress": {
-                "title": "Store Address",
+                "title": "Store address",
                 "subtitle": "This address is used to calculate tax and shipping rates.",
                 "address1": "Address line 1",
                 "address2": "Address line 2",
