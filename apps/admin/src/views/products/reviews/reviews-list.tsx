@@ -440,6 +440,7 @@ export function ReviewsList() {
             </Tabs>
 
             <DataTable<AdminReview>
+                caption={t("title")}
                 data={rows}
                 columns={columns}
                 getRowId={(row) => String(row.id)}

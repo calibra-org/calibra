@@ -523,6 +523,7 @@ export function ProductsList() {
             )}
 
             <DataTable<AdminProduct>
+                caption={t("title")}
                 data={rows}
                 columns={columns}
                 getRowId={(row) => String(row.id)}

@@ -411,6 +411,7 @@ export function OrdersList() {
             <StatusTabs value={status} onChange={onTabChange} counts={counts} locale={locale} />
 
             <DataTable<AdminOrder>
+                caption={t("title")}
                 data={rows}
                 columns={columns}
                 getRowId={(row) => String(row.id)}

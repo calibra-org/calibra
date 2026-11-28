@@ -13,7 +13,7 @@ import {
     useTable,
     type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import { AlertTriangle, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     type CSSProperties,
     type KeyboardEvent,
@@ -29,6 +29,7 @@ import {
 
 import { Button } from "#/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { AlertTriangle, type LucideIcon } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { ColumnDragHandleProvider } from "./column-drag-handle-context";
@@ -275,6 +276,12 @@ export interface DataTableProps<TData extends RowData> {
      * existing consumers keep working without touching every call site.
      */
     stickyColumns?: StickyConfig;
+
+    /**
+     * Accessible name of the table, rendered as a visually hidden `<caption>` (usually the page
+     * title, e.g. "Products"). Screen readers announce it when entering the table.
+     */
+    caption?: string;
 }
 
 /**
@@ -294,7 +301,7 @@ export function DataTable<TData extends RowData>({
     limitOptions,
     onPageChange,
     onLimitChange,
-    sort: _sort,
+    sort,
     onSortChange: _onSortChange,
     stickyColumns,
     selectedIds,
@@ -324,7 +331,9 @@ export function DataTable<TData extends RowData>({
     hasActiveFilters,
     onRowOpen,
     rowShortcuts,
+    caption,
 }: DataTableProps<TData>) {
+    const t = useTranslations("DataGrid");
     /**
      * Single-row expansion driven by the controlled `expandedRowId` prop when provided. Falls
      * back to local state for callers that don't need to drive expansion from the outside.
@@ -613,10 +622,11 @@ export function DataTable<TData extends RowData>({
             {/**
              * The wrapper traps `j` / `k` / `x` / `e` / `Enter` for row navigation. Individual
              * rows are focusable (tabIndex 0) and reachable via Tab; the wrapper just listens for
-             * key events bubbling up from the active row.
+             * key events bubbling up from the active row. It carries no role: the inner `<table>`
+             * provides the table semantics, and `role="grid"` would promise cell-level arrow-key
+             * navigation this table doesn't implement.
              */}
-            {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a single <table> can't host the toolbar / pagination siblings; the inner <table> still carries the grid semantics */}
-            <div className="overflow-hidden rounded-lg border border-border bg-card" onKeyDown={onTableKeyDown} role="grid">
+            <div className="overflow-hidden rounded-lg border border-border bg-card" onKeyDown={onTableKeyDown}>
                 {/** Desktop / tablet: real <table>. */}
                 <div className={cn("hidden md:block", renderCard !== undefined && "md:block")}>
                     {/**
@@ -661,7 +671,9 @@ export function DataTable<TData extends RowData>({
                                 <Table
                                     className="min-w-full table-fixed border-collapse"
                                     style={{ ...columnSizeVars, width: table.getTotalSize() }}
+                                    aria-busy={isLoading || undefined}
                                 >
+                                    {caption !== undefined && <caption className="sr-only">{caption}</caption>}
                                     <TableHeader>
                                         {table.getHeaderGroups().map((headerGroup) => (
                                             <TableRow key={headerGroup.id} className="border-border border-b">
@@ -672,6 +684,7 @@ export function DataTable<TData extends RowData>({
                                                         cellClass={cellClass}
                                                         stickyPlan={stickyPlan}
                                                         isMovable={canReorder && movableIds.includes(header.column.id)}
+                                                        sort={sort}
                                                         onKeyDown={onHeaderKeyDown}
                                                     />
                                                 ))}
@@ -748,7 +761,7 @@ export function DataTable<TData extends RowData>({
                                                             secondaryAction={
                                                                 hasActiveFilters === true && onClearFilters !== undefined
                                                                     ? {
-                                                                          label: labels.clearFiltersLabel ?? "Clear",
+                                                                          label: labels.clearFiltersLabel ?? t("clearFilters"),
                                                                           onClick: onClearFilters,
                                                                       }
                                                                     : undefined
@@ -829,6 +842,16 @@ export function DataTable<TData extends RowData>({
     );
 }
 
+function ariaSortFor(direction: "asc" | "desc" | undefined): "ascending" | "descending" | undefined {
+    if (direction === "asc") return "ascending";
+    if (direction === "desc") return "descending";
+    return undefined;
+}
+
+/** Clicks on these open their own thing, never the row. */
+const ROW_CLICK_IGNORE =
+    "button, a, input, select, textarea, label, [role='checkbox'], [role='menuitem'], [role='switch'], [data-no-row-open]";
+
 interface DraggableHeaderProps<TData extends RowData> {
     header: Header<TData, unknown>;
     cellClass: string;
@@ -836,6 +859,8 @@ interface DraggableHeaderProps<TData extends RowData> {
     /** Visible, unpinned, and the grid has a column-order setter. */
     isMovable: boolean;
     onKeyDown: (id: string, event: KeyboardEvent<HTMLTableCellElement>) => boolean;
+    /** Active server sort, mirrored to `aria-sort` on the column that drives it. */
+    sort: SortState | undefined;
 }
 
 /**
@@ -853,7 +878,11 @@ function DraggableHeader<TData extends RowData>({
     stickyPlan,
     isMovable,
     onKeyDown,
+    sort,
 }: DraggableHeaderProps<TData>) {
+    /** The sort key the header renderer reports (see `onSortKey`); falls back to the column id. */
+    const [sortKey, setSortKey] = useState<string | undefined>(undefined);
+    const sortDirection = sort !== undefined && sort.id === (sortKey ?? header.column.id) ? sort.direction : undefined;
     const placement = stickyPlan.get(header.column.id);
     const sticky = resolveStickyHeader(placement);
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -868,10 +897,18 @@ function DraggableHeader<TData extends RowData>({
     const headerMeta = header.column.columnDef.meta as { headerClassName?: string } | undefined;
 
     return (
-        <ColumnDragHandleProvider attributes={attributes} listeners={listeners} isDragging={isDragging} isDraggable={isMovable}>
+        <ColumnDragHandleProvider
+            attributes={attributes}
+            listeners={listeners}
+            isDragging={isDragging}
+            isDraggable={isMovable}
+            onSortKey={setSortKey}
+        >
             <TableHead
                 ref={setNodeRef}
                 data-col={header.column.id}
+                scope="col"
+                aria-sort={ariaSortFor(sortDirection)}
                 {...(sticky?.dataAttrs ?? {})}
                 onKeyDown={isMovable ? (event) => void onKeyDown(header.column.id, event) : undefined}
                 /**
@@ -1055,13 +1092,19 @@ function DataTableBodyRow<TData extends RowData>({
                  */
                 "bg-card outline-none transition-colors focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                 "group/row hover:bg-muted",
+                onRowOpen !== undefined && "cursor-pointer",
                 row.getIsSelected() && "bg-accent",
             )}
             onClick={(event) => {
                 if (onRowOpen === undefined) return;
                 const target = event.target as HTMLElement;
+                /** React bubbles portal clicks (menus, dialogs opened from a cell) up to the row — only real row DOM opens it. */
+                if (!event.currentTarget.contains(target)) return;
                 /** Don't navigate when the click landed on an interactive descendant. */
-                if (target.closest("button, a, input, label, [role='menuitem']") !== null) return;
+                if (target.closest(ROW_CLICK_IGNORE) !== null) return;
+                /** A drag-to-select of cell text is reading, not opening. */
+                if ((window.getSelection()?.toString() ?? "").length > 0) return;
+                onRowOpen(row.original);
             }}
         >
             {row.getVisibleCells().map((cell) => {

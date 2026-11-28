@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, EyeOff, GripVertical } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect } from "react";
 
 import {
     DropdownMenu,
@@ -11,6 +10,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
+import { ArrowDown, ArrowUp, ArrowUpDown, EyeOff, GripVertical } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { useColumnDragHandle } from "./column-drag-handle-context";
@@ -49,6 +49,12 @@ export function DataTableColumnHeader({
     labels,
 }: DataTableColumnHeaderProps) {
     const dragHandle = useColumnDragHandle();
+    const reportSortKey = dragHandle.onSortKey;
+    useLayoutEffect(() => {
+        if (reportSortKey === undefined) return;
+        reportSortKey(canSort ? columnId : "");
+        return () => reportSortKey(undefined);
+    }, [reportSortKey, columnId, canSort]);
 
     const titleNode = (
         <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground text-xs uppercase tracking-wide">{title}</span>

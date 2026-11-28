@@ -347,6 +347,7 @@ export function CustomersListClient() {
             />
 
             <DataTable<AdminCustomer>
+                caption={t("title")}
                 data={result?.data ?? []}
                 columns={columns}
                 getRowId={(row) => String(row.id)}

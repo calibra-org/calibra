@@ -28,7 +28,7 @@ test.describe("DataTable sticky columns", () => {
         await expect(table).toBeVisible();
 
         /** Locate the scroll container (the wrapper the DataTable hooks `scrollLeft` on). */
-        const scroller = page.locator("[role='grid'] >> div.custom-scrollbar").first();
+        const scroller = page.locator("[data-grid]").first();
         const initialSelect = await page.locator('[data-sticky="start"]').first().boundingBox();
         expect(initialSelect).not.toBeNull();
 
@@ -46,7 +46,7 @@ test.describe("DataTable sticky columns", () => {
         await login(page);
         await page.goto("/customers");
 
-        const scroller = page.locator("[role='grid'] >> div.custom-scrollbar").first();
+        const scroller = page.locator("[data-grid]").first();
         const initialActions = await page.locator('[data-sticky="end"]').first().boundingBox();
 
         await scroller.evaluate((el) => el.scrollTo({ left: 500 }));
@@ -72,7 +72,7 @@ test.describe("DataTable sticky columns", () => {
         expect(initialBox?.height ?? 0).toBeGreaterThanOrEqual(14);
 
         /** Scroll to far end and confirm the checkbox is still painted at the same height. */
-        const scroller = page.locator("[role='grid'] >> div.custom-scrollbar").first();
+        const scroller = page.locator("[data-grid]").first();
         await scroller.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
         await page.waitForTimeout(100);
         const finalBox = await checkbox.boundingBox();
@@ -90,7 +90,7 @@ test.describe("DataTable sticky columns", () => {
 
         if (initialSelect === null) test.skip(true, "Coupons list rendered no rows in the seed dataset");
 
-        const scroller = page.locator("[role='grid'] >> div.custom-scrollbar").first();
+        const scroller = page.locator("[data-grid]").first();
         await scroller.evaluate((el) => el.scrollTo({ left: 400 }));
         await page.waitForTimeout(100);
         const afterScrollSelect = await page.locator('[data-sticky="start"]').first().boundingBox();
@@ -103,7 +103,7 @@ test.describe("DataTable sticky columns", () => {
         await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
         const selectCell = page.locator('[data-sticky="start"]').first();
-        const scroller = page.locator("[role='grid'] >> div.custom-scrollbar").first();
+        const scroller = page.locator("[data-grid]").first();
         const cellBox = await selectCell.boundingBox();
         const containerBox = await scroller.boundingBox();
         if (cellBox === null || containerBox === null) return;
@@ -118,7 +118,7 @@ test.describe("DataTable sticky columns", () => {
         await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
         const selectCell = page.locator('[data-sticky="start"]').first();
-        const scroller = page.locator("[role='grid'] >> div.custom-scrollbar").first();
+        const scroller = page.locator("[data-grid]").first();
         const cellBox = await selectCell.boundingBox();
         const containerBox = await scroller.boundingBox();
         if (cellBox === null || containerBox === null) return;

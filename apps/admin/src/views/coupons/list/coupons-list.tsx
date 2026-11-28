@@ -315,6 +315,7 @@ export function CouponsListClient() {
             />
 
             <DataTable<AdminCoupon>
+                caption={t("title")}
                 data={result?.data ?? []}
                 columns={columns}
                 getRowId={(row) => String(row.id)}
