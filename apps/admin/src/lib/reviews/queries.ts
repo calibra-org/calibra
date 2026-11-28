@@ -1,21 +1,14 @@
 "use client";
 
-import type { AdminSchemas } from "@calibra/sdk";
 import type { Locale } from "@calibra/shared/i18n";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import { useCallback } from "react";
 
-import { type AdapterContext, toAdminReview } from "#/lib/adapters/reviews";
 import { apiGet } from "#/lib/queries/api-client";
+import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminReview, LocalizedString, Paginated, ReviewStatus } from "#/lib/types";
-
-type Schemas = AdminSchemas["schemas"];
-
-interface ReviewListEnvelope {
-    data: Schemas["AdminReview"][];
-    meta?: { page: number; limit: number; total: number; lastPage: number };
-}
 
 interface ProductRowEnvelope {
     data: { id: number; name: string; slug: string; translations?: { locale: string; name?: string; slug?: string }[] }[];
@@ -86,6 +79,21 @@ export function useReviewsList(params: ReviewsListParams = {}) {
     const sdkQuery = tableViewQueryToSdkQuery({ ...query, sort: [] });
     const sortSpec = sortSpecFromQuery(query);
 
+    /** Stable across renders: TanStack re-runs `select` whenever its identity changes, which an
+     *  inline arrow did on every parent render (each resize move, row selection). */
+    const select = useCallback(
+        (payload: ReviewListEnvelope) =>
+            selectReviewsPage(payload, {
+                products: productLookup,
+                tab: params.tab,
+                search: params.search,
+                sortSpec,
+                page: query.page,
+                limit: query.limit,
+            }),
+        [productLookup, params.tab, params.search, sortSpec, query.page, query.limit],
+    );
+
     return useQuery<ReviewListEnvelope, Error, Paginated<AdminReview>>({
         queryKey: [
             "admin",
@@ -101,35 +109,7 @@ export function useReviewsList(params: ReviewsListParams = {}) {
         ],
         queryFn: () => apiGet<ReviewListEnvelope>("reviews", { locale, query: sdkQuery }),
         placeholderData: keepPreviousData,
-        select: (payload): Paginated<AdminReview> => {
-            const ctx: AdapterContext = { products: productLookup };
-            const rowsAll = (payload.data ?? []).map((row) => toAdminReview(row, ctx));
-
-            const tabFilter = (row: AdminReview): boolean => {
-                /** Specific tabs are already narrowed server-side via `filter[]=status:eq:…`. Only
-                 *  the "All" view applies the WordPress rule that hides trashed rows. */
-                if (params.tab === undefined || params.tab === "any") return row.status !== "trash";
-                return true;
-            };
-
-            const term = params.search?.trim().toLowerCase() ?? "";
-            const searchFilter = (row: AdminReview): boolean => {
-                if (term.length === 0) return true;
-                /** TODO(api): server-side search across body/reviewer/email — currently a post-filter. */
-                return (
-                    row.reviewerName.toLowerCase().includes(term) ||
-                    row.reviewerEmail.toLowerCase().includes(term) ||
-                    row.body.toLowerCase().includes(term) ||
-                    row.productName.fa.toLowerCase().includes(term) ||
-                    row.productName.en.toLowerCase().includes(term)
-                );
-            };
-
-            const filtered = rowsAll.filter((row) => tabFilter(row) && searchFilter(row));
-            const sorted = sortReviews(filtered, sortSpec);
-            const meta = payload.meta ?? { page: query.page, limit: query.limit, total: filtered.length, lastPage: 1 };
-            return { data: sorted, meta };
-        },
+        select,
     });
 }
 
@@ -138,36 +118,6 @@ function sortSpecFromQuery(query: TableViewQuery): string | undefined {
     const first = query.sort[0];
     if (first === undefined) return undefined;
     return first.dir === "desc" ? `-${first.field}` : first.field;
-}
-
-function sortReviews(rows: AdminReview[], spec: string | undefined): AdminReview[] {
-    if (spec === undefined || spec === "") return rows;
-    const direction = spec.startsWith("-") ? "desc" : "asc";
-    const id = spec.startsWith("-") ? spec.slice(1) : spec;
-    const copy = [...rows];
-    copy.sort((a, b) => {
-        const av = sortValue(a, id);
-        const bv = sortValue(b, id);
-        if (av < bv) return direction === "asc" ? -1 : 1;
-        if (av > bv) return direction === "asc" ? 1 : -1;
-        return 0;
-    });
-    return copy;
-}
-
-function sortValue(row: AdminReview, id: string): number | string {
-    switch (id) {
-        case "rating":
-            return row.rating;
-        case "reviewer":
-            return row.reviewerName.toLowerCase();
-        case "product":
-            return row.productName.fa.toLowerCase();
-        case "date":
-            return row.createdAt;
-        default:
-            return row.id;
-    }
 }
 
 /**

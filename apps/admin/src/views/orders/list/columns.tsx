@@ -93,6 +93,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 return (
                     <div className="flex flex-col">
                         <Link
+                            prefetch={false}
                             href={`/orders/${order.id}` as never}
                             className="font-medium text-foreground hover:text-primary hover:underline"
                         >
@@ -189,6 +190,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                                 )}
                                 {order.customerId !== null ? (
                                     <Link
+                                        prefetch={false}
                                         href={`/customers/${order.customerId}` as never}
                                         className="text-primary hover:underline"
                                     >

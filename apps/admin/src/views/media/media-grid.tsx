@@ -74,8 +74,8 @@ export function MediaGrid({
                         selected={selectedIds.has(row.id)}
                         isActive={activeId === row.id}
                         bulkMode={bulkMode}
-                        onClick={() => (bulkMode ? onTileToggle(row.id) : onTileOpen(row))}
-                        onToggleSelect={() => onTileToggle(row.id)}
+                        onOpen={onTileOpen}
+                        onToggle={onTileToggle}
                     />
                 ))}
             </div>

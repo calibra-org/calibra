@@ -148,6 +148,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                 return (
                     <div className="flex min-w-0 flex-col overflow-hidden">
                         <Link
+                            prefetch={false}
                             href={`/products/${product.id}` as never}
                             dir="auto"
                             title={product.name[ctx.locale] || undefined}
@@ -173,6 +174,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                             </button>
                             <Separator />
                             <Link
+                                prefetch={false}
                                 href={`/product/${product.slug[ctx.locale]}` as never}
                                 target="_blank"
                                 className="shrink-0 text-muted-foreground hover:text-foreground hover:underline"
