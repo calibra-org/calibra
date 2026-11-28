@@ -1,0 +1,9 @@
+title: AdminShippingMethodInput
+description: >
+    Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on
+    create only; use `free_shipping` for a threshold-based free option.
+type: object
+properties:
+    code: { type: string, maxLength: 64, pattern: "^[a-z0-9]+(?:_[a-z0-9]+)*$" }
+    title_default: { type: string, minLength: 1, maxLength: 200 }
+    description_default: { type: [string, "null"], maxLength: 500 }

@@ -72,6 +72,19 @@
             "class_not_found": "The selected tax class does not exist.",
             "region_unknown": "The selected region is not valid.",
             "region_country_mismatch": "The selected region does not belong to this country."
+        },
+        "shipping": {
+            "method_not_found": "Shipping method not found.",
+            "method_code_taken": "This shipping method code is already in use.",
+            "method_in_use": "This method is still offered in one or more zones; remove it from those zones first.",
+            "zone_not_found": "Shipping zone not found.",
+            "zone_method_not_found": "This method isn't offered in the selected zone.",
+            "zone_method_exists": "This zone already offers that shipping method.",
+            "reorder_mismatch": "Send every method of this zone exactly once.",
+            "min_amount_step": "The free-shipping minimum must be a multiple of {step} units.",
+            "fallback_required": "Make another zone the fallback first.",
+            "fallback_delete": "The fallback zone can't be deleted; make another zone the fallback first.",
+            "location_invalid": "Location “{code}” is not valid."
         }
     },
     "order": {

@@ -1,0 +1,41 @@
+operationId: adminShippingZoneMethodReorder
+summary: Reorder a zone's shipping methods
+description: >
+    Sets each instance's `ordering` to its position in `ids`, which must list every instance of the
+    zone exactly once (422 otherwise). Unchanged positions are not written.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: zone_id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [ids]
+                properties:
+                    ids:
+                        type: array
+                        minItems: 1
+                        maxItems: 200
+                        items: { type: integer, minimum: 1 }
+
+responses:
+    "200":
+        description: Instances in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminShippingZoneMethod.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

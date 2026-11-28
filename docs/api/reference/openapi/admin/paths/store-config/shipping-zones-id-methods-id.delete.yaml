@@ -1,0 +1,16 @@
+operationId: adminShippingZoneMethodDelete
+summary: Remove a shipping method from a zone
+description: Deletes the instance. Carts that had selected it lose the selection; placed orders keep their snapshot.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: zone_id, in: path, required: true, schema: { type: integer } }
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

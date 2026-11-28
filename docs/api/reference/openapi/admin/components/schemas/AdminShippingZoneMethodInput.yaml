@@ -1,0 +1,16 @@
+title: AdminShippingZoneMethodInput
+description: >
+    Writable zone-method fields. `method_id` is accepted on create only; `ordering` on PATCH only
+    (new instances append to the end). `settings` keys merge into the stored settings.
+type: object
+properties:
+    method_id: { type: integer, minimum: 1 }
+    title_override: { type: [string, "null"], maxLength: 200 }
+    enabled: { type: boolean }
+    ordering: { type: integer, minimum: 0 }
+    settings:
+        type: object
+        properties:
+            cost: { type: integer, minimum: 0 }
+            min_amount: { type: integer, minimum: 0 }
+            taxable: { type: boolean }

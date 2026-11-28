@@ -1,0 +1,30 @@
+operationId: adminShippingMethodPatch
+summary: Partial-update a shipping method
+description: >
+    Patches `title_default` / `description_default`; `code` is immutable. A PATCH that changes nothing performs no write.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminShippingMethodInput.yaml" }
+
+responses:
+    "200":
+        description: Updated shipping method.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingMethod.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

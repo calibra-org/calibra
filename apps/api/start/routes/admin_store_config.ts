@@ -3,6 +3,9 @@ import router from "@adonisjs/core/services/router";
 import { middleware } from "#start/kernel";
 
 const AdminTaxRatesController = () => import("#controllers/admin/tax_rates_controller");
+const AdminShippingMethodsController = () => import("#controllers/admin/shipping_methods_controller");
+const AdminShippingZonesController = () => import("#controllers/admin/shipping_zones_controller");
+const AdminShippingZoneMethodsController = () => import("#controllers/admin/shipping_zone_methods_controller");
 
 /** Store-configuration surface: tax rates, shipping zones / methods. Admin-only. */
 router
@@ -12,6 +15,34 @@ router
         router.get("/tax-rates/:id", [AdminTaxRatesController, "show"]).as("admin.taxRates.show");
         router.patch("/tax-rates/:id", [AdminTaxRatesController, "update"]).as("admin.taxRates.update");
         router.delete("/tax-rates/:id", [AdminTaxRatesController, "destroy"]).as("admin.taxRates.destroy");
+
+        router.get("/shipping-methods", [AdminShippingMethodsController, "index"]).as("admin.shippingMethods.index");
+        router.post("/shipping-methods", [AdminShippingMethodsController, "store"]).as("admin.shippingMethods.store");
+        router.get("/shipping-methods/:id", [AdminShippingMethodsController, "show"]).as("admin.shippingMethods.show");
+        router.patch("/shipping-methods/:id", [AdminShippingMethodsController, "update"]).as("admin.shippingMethods.update");
+        router.delete("/shipping-methods/:id", [AdminShippingMethodsController, "destroy"]).as("admin.shippingMethods.destroy");
+
+        router.get("/shipping-zones", [AdminShippingZonesController, "index"]).as("admin.shippingZones.index");
+        router.post("/shipping-zones", [AdminShippingZonesController, "store"]).as("admin.shippingZones.store");
+        router.get("/shipping-zones/:id", [AdminShippingZonesController, "show"]).as("admin.shippingZones.show");
+        router.patch("/shipping-zones/:id", [AdminShippingZonesController, "update"]).as("admin.shippingZones.update");
+        router.delete("/shipping-zones/:id", [AdminShippingZonesController, "destroy"]).as("admin.shippingZones.destroy");
+
+        router
+            .get("/shipping-zones/:zone_id/methods", [AdminShippingZoneMethodsController, "index"])
+            .as("admin.shippingZoneMethods.index");
+        router
+            .post("/shipping-zones/:zone_id/methods", [AdminShippingZoneMethodsController, "store"])
+            .as("admin.shippingZoneMethods.store");
+        router
+            .post("/shipping-zones/:zone_id/methods/reorder", [AdminShippingZoneMethodsController, "reorder"])
+            .as("admin.shippingZoneMethods.reorder");
+        router
+            .patch("/shipping-zones/:zone_id/methods/:id", [AdminShippingZoneMethodsController, "update"])
+            .as("admin.shippingZoneMethods.update");
+        router
+            .delete("/shipping-zones/:zone_id/methods/:id", [AdminShippingZoneMethodsController, "destroy"])
+            .as("admin.shippingZoneMethods.destroy");
     })
     .prefix("/api/v1/admin")
     .use(middleware.auth({ guards: ["api"] }))

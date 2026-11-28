@@ -1,0 +1,32 @@
+operationId: adminShippingZoneMethodPatch
+summary: Update a zone's shipping method
+description: >
+    Patches title override, enabled flag, ordering and pricing settings (merged into the stored
+    settings). A same-value PATCH writes nothing and keeps the storefront rate cache.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: zone_id, in: path, required: true, schema: { type: integer } }
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminShippingZoneMethodInput.yaml" }
+
+responses:
+    "200":
+        description: Updated instance.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingZoneMethod.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

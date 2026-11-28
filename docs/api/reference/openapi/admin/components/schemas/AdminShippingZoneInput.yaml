@@ -1,0 +1,12 @@
+title: AdminShippingZoneInput
+description: >
+    Writable zone fields. `locations` replaces the whole set when sent. Setting `is_fallback: true`
+    demotes the current fallback; `is_fallback: false` on the fallback itself is refused (422).
+type: object
+properties:
+    name: { type: string, minLength: 1, maxLength: 120 }
+    is_fallback: { type: boolean }
+    locations:
+        type: array
+        maxItems: 1000
+        items: { $ref: "./AdminShippingZoneLocation.yaml" }

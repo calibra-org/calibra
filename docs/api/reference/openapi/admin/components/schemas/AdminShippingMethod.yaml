@@ -1,0 +1,18 @@
+title: AdminShippingMethod
+description: >
+    A carrier / delivery option in the tenant's catalog. Where it is offered and at what price is set
+    per zone (`AdminShippingZoneMethod`). The immutable `code` drives pricing at checkout:
+    `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
+type: object
+required: [id, code, title_default, description_default, zone_count]
+properties:
+    id: { type: integer }
+    code: { type: string, examples: ["flat_rate"] }
+    title_default: { type: string, description: Checkout title unless a zone overrides it. }
+    description_default: { type: [string, "null"] }
+    zone_count:
+        type: [integer, "null"]
+        minimum: 0
+        description: Number of zones offering this method; null on create responses.
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

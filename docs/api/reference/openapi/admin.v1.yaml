@@ -64,6 +64,8 @@ tags:
       description: Review moderation.
     - name: Admin / Store Config / Tax Rates
       description: Tax-rate CRUD — the per-class rate stack the checkout tax calculator evaluates.
+    - name: Admin / Store Config / Shipping
+      description: Shipping method catalog, zones + locations, and the per-zone methods checkout prices from.
     - name: Admin / Media
       description: Media library — list, upload, edit metadata, delete.
     - name: Admin / Reports
@@ -696,6 +698,55 @@ paths:
             $ref: "./admin/paths/store-config/tax-rates-id.patch.yaml"
         delete:
             $ref: "./admin/paths/store-config/tax-rates-id.delete.yaml"
+
+    /api/v1/admin/shipping-methods:
+        get:
+            $ref: "./admin/paths/store-config/shipping-methods.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/store-config/shipping-methods.post.yaml"
+    /api/v1/admin/shipping-methods/{id}:
+        get:
+            $ref: "./admin/paths/store-config/shipping-methods-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/store-config/shipping-methods-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/store-config/shipping-methods-id.delete.yaml"
+
+    /api/v1/admin/shipping-zones:
+        get:
+            $ref: "./admin/paths/store-config/shipping-zones.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/store-config/shipping-zones.post.yaml"
+    /api/v1/admin/shipping-zones/{id}:
+        get:
+            $ref: "./admin/paths/store-config/shipping-zones-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/store-config/shipping-zones-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/store-config/shipping-zones-id.delete.yaml"
+    /api/v1/admin/shipping-zones/{zone_id}/methods:
+        get:
+            $ref: "./admin/paths/store-config/shipping-zones-id-methods.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/store-config/shipping-zones-id-methods.post.yaml"
+    /api/v1/admin/shipping-zones/{zone_id}/methods/reorder:
+        post:
+            $ref: "./admin/paths/store-config/shipping-zones-id-methods-reorder.post.yaml"
+    /api/v1/admin/shipping-zones/{zone_id}/methods/{id}:
+        patch:
+            $ref: "./admin/paths/store-config/shipping-zones-id-methods-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/store-config/shipping-zones-id-methods-id.delete.yaml"
 
     /api/v1/admin/reviews:
         get:

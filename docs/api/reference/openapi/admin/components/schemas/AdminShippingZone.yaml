@@ -1,0 +1,16 @@
+title: AdminShippingZone
+description: >
+    A geographic shipping zone. Exactly one zone per shop is the fallback, which serves every address
+    no other zone matches.
+type: object
+required: [id, name, is_fallback, locations, method_count]
+properties:
+    id: { type: integer }
+    name: { type: string }
+    is_fallback: { type: boolean }
+    locations:
+        type: array
+        items: { $ref: "./AdminShippingZoneLocation.yaml" }
+    method_count: { type: [integer, "null"], minimum: 0 }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

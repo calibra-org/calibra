@@ -1,0 +1,18 @@
+title: AdminShippingZoneMethod
+description: >
+    A shipping method offered inside one zone, exactly as the checkout rate enumerator reads it:
+    enabled instances in `ordering` order, titled `title_override` falling back to the method default.
+type: object
+required: [id, zone_id, method_id, method_code, title, title_override, enabled, ordering, settings]
+properties:
+    id: { type: integer, description: The id the storefront's shipping-rate selection references. }
+    zone_id: { type: integer }
+    method_id: { type: integer }
+    method_code: { type: string }
+    title: { type: string, description: Checkout-visible title. }
+    title_override: { type: [string, "null"] }
+    enabled: { type: boolean }
+    ordering: { type: integer, minimum: 0 }
+    settings: { $ref: "./AdminShippingZoneMethodSettings.yaml" }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

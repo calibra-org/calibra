@@ -1,0 +1,17 @@
+operationId: adminShippingMethodDelete
+summary: Delete a shipping method
+description: >
+    Deletes the method. Refused with 409 while any zone still offers it.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

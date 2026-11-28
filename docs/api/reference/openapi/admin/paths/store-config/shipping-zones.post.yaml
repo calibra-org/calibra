@@ -1,0 +1,31 @@
+operationId: adminShippingZoneCreate
+summary: Create a shipping zone
+description: >
+    Creates a zone with an optional location set. `is_fallback: true` demotes the current fallback. State codes must be known regions and country codes ISO alpha-2 (422 otherwise). Invalidates cached storefront shipping rates.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                allOf:
+                    - { $ref: "../../components/schemas/AdminShippingZoneInput.yaml" }
+                    - required: [name]
+
+responses:
+    "201":
+        description: Shipping zone created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingZone.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -47,7 +47,7 @@ export interface ShippingRateOption {
  * cart that sees free-shipping when it shouldn't; the {@link bucketShippingTotal} comment is the
  * place to revisit when that day comes.
  */
-const SHIPPING_TOTAL_BUCKET_MINOR = 10_000;
+export const SHIPPING_TOTAL_BUCKET_MINOR = 10_000;
 
 /**
  * Enumerate every shipping rate the storefront should show for `address`. Returns an empty array

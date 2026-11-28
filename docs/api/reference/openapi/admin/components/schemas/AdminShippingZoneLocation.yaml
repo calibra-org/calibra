@@ -1,0 +1,11 @@
+title: AdminShippingZoneLocation
+description: >
+    One address rule on a zone. `country` codes are ISO alpha-2, `state` codes are region codes
+    (e.g. `IR-23`), `postcode` matches exactly. The most specific matching rule wins at checkout
+    (postcode > state > country).
+type: object
+required: [type, code]
+properties:
+    id: { type: integer, description: Present on responses. }
+    type: { type: string, enum: [country, state, postcode] }
+    code: { type: string, minLength: 1, maxLength: 64 }
