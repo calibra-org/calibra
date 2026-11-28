@@ -10,8 +10,8 @@ import { formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type ProductsReportRow, useProductsReportTable, useSalesStats } from "#/lib/queries/analytics";
 
-import { downloadReportCsv } from "../components/export-csv";
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { downloadReportCsv } from "../components/export-csv";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";

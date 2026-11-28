@@ -72,8 +72,7 @@ function InsightsBody({
      * then reports +100% / +total, which reads as growth. Hide the pills instead.
      */
     const noBaseline = data.totalDelta30d === data.total;
-    const delta = (value: number, unit: "absolute" | "percent") =>
-        noBaseline ? undefined : { value, unit, comparison };
+    const delta = (value: number, unit: "absolute" | "percent") => (noBaseline ? undefined : { value, unit, comparison });
     return (
         <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

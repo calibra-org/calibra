@@ -7,8 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type CategoriesReportRow, useCategoriesReportTable, useSalesStats } from "#/lib/queries/analytics";
 
-import { downloadReportCsv } from "../components/export-csv";
 import { AnalyticsToolbarBar } from "../components/analytics-chrome";
+import { downloadReportCsv } from "../components/export-csv";
 import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
