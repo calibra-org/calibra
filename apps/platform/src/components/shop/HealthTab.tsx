@@ -65,10 +65,10 @@ function inputLines(signal: HealthSignal, t: Translate, locale: string): string[
     }
     if (signal.key === "errors") {
         const requests = num(i, "requests") ?? 0;
-        if (i.error_rate_unavailable === "low_traffic") lines.push(t("in_lowTraffic", { n: n(requests) }));
+        if (i.error_rate_unavailable === "low_traffic") lines.push(t("in_lowTraffic", { n: c(requests) }));
         else {
             const rate = num(i, "error_rate_pct") ?? 0;
-            lines.push(t("in_errorRate", { rate: n(rate), requests: n(requests) }));
+            lines.push(t("in_errorRate", { rate: n(rate), requests: c(requests) }));
         }
         lines.push(t("in_jobs", { failed: c(num(i, "jobs_failed") ?? 0), partial: c(num(i, "jobs_partial") ?? 0) }));
         return lines;
@@ -79,7 +79,7 @@ function inputLines(signal: HealthSignal, t: Translate, locale: string): string[
         const cap = num(i, `${key}_cap`);
         if (used === null || cap === null) continue;
         anyCap = true;
-        const fmt = key === "storage_bytes" ? (v: number) => formatBytes(v, locale) : n;
+        const fmt = key === "storage_bytes" ? (v: number) => formatBytes(v, locale) : c;
         lines.push(t("in_limit", { limit: t(`limit_${key}`), used: fmt(used), cap: fmt(cap) }));
     }
     return anyCap ? lines : [t("in_noCaps")];
