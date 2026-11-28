@@ -25,7 +25,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
-import { PackagePlus, Plus, Star } from "#/icons";
+import { Download, PackagePlus, Plus, Star, Upload } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
@@ -509,12 +509,13 @@ export function ProductsList() {
                         />
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => router.push("/products/import" as never)}>
+                                <Upload className="size-3.5" aria-hidden="true" />
                                 {t("import")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => router.push("/products/export" as never)}>
+                                <Download className="size-3.5" aria-hidden="true" />
                                 {t("export")}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => refetch()}>{t("refresh")}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                     <Button onClick={() => router.push("/products/new" as never)}>
