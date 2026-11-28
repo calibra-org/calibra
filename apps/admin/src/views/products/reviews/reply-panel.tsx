@@ -103,7 +103,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             </Label>
                             <Select value={status} onValueChange={(value) => setStatus(value as ReviewStatus)}>
                                 <SelectTrigger id="review-status">
-                                    <SelectValue />
+                                    <SelectValue>{statusT(status)}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {EDITABLE_STATUSES.map((value) => (

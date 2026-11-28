@@ -267,7 +267,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                     <Label htmlFor="attr-order-by">{t("fields.orderBy.label")}</Label>
                     <Select value={draft.orderBy} onValueChange={(v) => handleOrderByChange(v as AdminAttribute["orderBy"])}>
                         <SelectTrigger id="attr-order-by">
-                            <SelectValue />
+                            <SelectValue>{tOrderBy(draft.orderBy)}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {ORDER_BY_OPTIONS.map((opt) => (

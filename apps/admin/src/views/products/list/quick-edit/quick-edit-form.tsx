@@ -269,7 +269,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                         <Field id="status" label={t("status")} error={errors.status?.message} span="col-span-6 md:col-span-3">
                             <Select value={field.value} onValueChange={(value) => field.onChange(value as ProductStatus)}>
                                 <SelectTrigger id="status">
-                                    <SelectValue />
+                                    <SelectValue>{statusT(field.value)}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {STATUSES.map((status) => (
@@ -290,7 +290,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                         <Field id="catalogVisibility" label={t("visibility")} span="col-span-6 md:col-span-3">
                             <Select value={field.value} onValueChange={(value) => field.onChange(value as CatalogVisibility)}>
                                 <SelectTrigger id="catalogVisibility">
-                                    <SelectValue />
+                                    <SelectValue>{visibilityT(field.value)}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {VISIBILITIES.map((value) => (
@@ -387,7 +387,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                                     onValueChange={(value) => field.onChange(value as "no" | "notify" | "yes")}
                                 >
                                     <SelectTrigger id="backorders">
-                                        <SelectValue />
+                                        <SelectValue>{backordersT(field.value)}</SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
                                         {BACKORDER_OPTIONS.map((value) => (
@@ -447,7 +447,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                             <Field id="stockStatus" label={t("stockStatus")} span="col-span-6 md:col-span-4">
                                 <Select value={field.value} onValueChange={(value) => field.onChange(value as StockStatus)}>
                                     <SelectTrigger id="stockStatus">
-                                        <SelectValue />
+                                        <SelectValue>{stockT(field.value)}</SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
                                         {STOCK_STATUSES.map((status) => (
