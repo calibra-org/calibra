@@ -393,7 +393,8 @@
             "run": "Open",
             "close": "Close",
             "toggle": "Palette"
-        }
+        },
+        "openNav": "Open navigation"
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
