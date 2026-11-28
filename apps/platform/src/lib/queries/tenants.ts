@@ -71,10 +71,12 @@ export function useTenants(query: TenantsQuery) {
     });
 }
 
-export function useTenant(id: number | string) {
+/** One shop's detail. `null` disables the query (the top bar asks only on a shop route). */
+export function useTenant(id: number | string | null) {
     return useQuery({
         queryKey: ["tenant", String(id)],
         queryFn: () => platformGet<Envelope<TenantDetail>>(`tenants/${id}`).then((r) => r.data),
+        enabled: id !== null,
     });
 }
 

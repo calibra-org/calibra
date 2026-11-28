@@ -7,37 +7,38 @@ import { useCommandPalette } from "#/components/command/command-provider";
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { IconButton } from "#/components/ui/button";
+import { Skeleton } from "#/components/ui/skeleton";
 import { UserMenu } from "#/components/UserMenu";
 import { ChevronEnd, Search } from "#/icons";
+import { buildCrumbs, type Crumb, crumbEntity, type CrumbEntityName } from "#/lib/breadcrumbs";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { useModKeyLabel } from "#/lib/platform";
+import { useInvoice, useTenant } from "#/lib/queries";
 
-interface Crumb {
-    label: string;
-    href?: string;
-}
-
-/** Derive breadcrumb trail from the locale-stripped pathname. */
+/** Breadcrumb trail for the current route; a shop or invoice detail crumb shows its name, not its id. */
 function useCrumbs(): Crumb[] {
     const nav = useTranslations("Nav");
     const tn = useTranslations("NewShop");
     const pathname = usePathname();
-    const segments = pathname.split("/").filter(Boolean);
-
-    const crumbs: Crumb[] = [{ label: nav("overview"), href: "/" }];
-    if (segments[0] === "tenants") {
-        crumbs.push({ label: nav("tenants"), href: "/tenants" });
-        if (segments[1] === "new") crumbs.push({ label: tn("title") });
-        else if (segments[1]) crumbs.push({ label: `#${segments[1]}` });
-    } else if (segments[0] === "plans") {
-        crumbs.push({ label: nav("plans"), href: "/plans" });
-    } else if (segments[0] === "billing") {
-        crumbs.push({ label: nav("billing"), href: "/billing" });
-        if (segments[1] === "invoices" && segments[2]) crumbs.push({ label: `#${segments[2]}` });
-    } else if (segments[0] === "settings") {
-        crumbs.push({ label: nav("settings"), href: "/settings" });
-    }
-    return crumbs;
+    const entity = crumbEntity(pathname);
+    /** Same query keys as the detail views, so the name comes from the cache the page already filled. */
+    const tenant = useTenant(entity?.kind === "tenant" ? entity.id : null);
+    const invoice = useInvoice(entity?.kind === "invoice" ? entity.id : null);
+    let named: CrumbEntityName | undefined;
+    if (entity?.kind === "tenant") named = { name: tenant.data?.name, pending: tenant.isPending };
+    else if (entity?.kind === "invoice") named = { name: invoice.data?.number, pending: invoice.isPending };
+    return buildCrumbs(
+        pathname,
+        {
+            overview: nav("overview"),
+            tenants: nav("tenants"),
+            newShop: tn("title"),
+            plans: nav("plans"),
+            billing: nav("billing"),
+            settings: nav("settings"),
+        },
+        named,
+    );
 }
 
 /** Console top bar: breadcrumbs (start), a palette-opening search field (center), operator controls (end). Sticky. */
@@ -51,7 +52,7 @@ export function Topbar({ name, email }: { name: string; email: string }) {
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-border border-b bg-background/80 px-6 backdrop-blur">
             <nav aria-label="Breadcrumb" className="flex shrink-0 items-center gap-1.5 text-sm">
                 {crumbs.map((crumb, index) => (
-                    <Fragment key={crumb.label}>
+                    <Fragment key={crumb.href ?? `${index}:${crumb.label}`}>
                         {index > 0 ? (
                             <ChevronEnd className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />
                         ) : null}
@@ -62,8 +63,10 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                             >
                                 {crumb.label}
                             </Link>
+                        ) : crumb.pending ? (
+                            <Skeleton className="h-4 w-24" />
                         ) : (
-                            <span className="truncate font-medium text-foreground">{crumb.label}</span>
+                            <bdi className="inline-block max-w-64 truncate font-medium text-foreground">{crumb.label}</bdi>
                         )}
                     </Fragment>
                 ))}
