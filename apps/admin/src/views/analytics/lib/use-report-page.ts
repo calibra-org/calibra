@@ -16,10 +16,14 @@ export function resolvePage(state: PageState, resetKey: string): number {
 
 /**
  * Serialise everything that changes a report table's result set — the date window, chart interval,
- * comparison bounds, plus any per-report filters — into one reset key.
+ * plus any per-report filters — into one reset key. Comparison bounds are left out on purpose: the
+ * table request never sends them, so toggling the comparison must not throw the operator off their page.
  */
-export function reportResetKey(window: ReportWindow, ...filters: (string | number | undefined)[]): string {
-    return JSON.stringify([window.from, window.to, window.interval, window.compareFrom, window.compareTo, ...filters]);
+export function reportResetKey(
+    window: Pick<ReportWindow, "from" | "to" | "interval">,
+    ...filters: (string | number | undefined)[]
+): string {
+    return JSON.stringify([window.from, window.to, window.interval, ...filters]);
 }
 
 /**
