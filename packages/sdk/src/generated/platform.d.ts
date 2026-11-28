@@ -311,7 +311,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List plan tiers */
+        /**
+         * List plan tiers
+         * @description Plans ordered by `sort_order, id`, each with shop counts. Archived plans are excluded unless `include_archived=1`.
+         */
         get: operations["platformPlansIndex"];
         put?: never;
         /** Create a plan tier */
@@ -350,11 +353,58 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * Delete a plan
+         * @description Hard-deletes a plan nothing references. 409 `E_PLAN_IN_USE` (meta `tenant_count`) while any shop uses it; 409 `E_PLAN_IS_DEFAULT` for the default plan.
+         */
+        delete: operations["platformPlansDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a plan tier
+         * @description Any field except `key`. Changing `db_tier` on a plan that shops use returns 409 `E_DB_TIER_CONFIRM_REQUIRED` (meta `tenant_count`) unless `confirm_db_tier_change` is true; existing shops always keep their current tier. Setting an archived plan as default is 422 `E_PLAN_ARCHIVED`.
+         */
+        patch: operations["platformPlansUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/plans/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a plan
+         * @description Hides the plan from pickers; shops already on it keep it. 409 `E_PLAN_IS_DEFAULT` for the default plan.
+         */
+        post: operations["platformPlansArchive"];
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a plan tier */
-        patch: operations["platformPlansUpdate"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/plans/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unarchive a plan
+         * @description Makes an archived plan selectable again.
+         */
+        post: operations["platformPlansUnarchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -701,7 +751,7 @@ export interface components {
         };
         /**
          * PlatformPlan
-         * @description A subscription plan tier. `limits` is a free-form numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, `max_staff`, …); `db_tier` decides dedicated-database eligibility.
+         * @description A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, `max_staff`, plus custom keys); an absent key means unlimited. Archived plans are hidden from pickers and can't be the default.
          */
         PlatformPlan: {
             id: number;
@@ -709,6 +759,13 @@ export interface components {
             key: string;
             /** @example Starter */
             name: string;
+            description: string | null;
+            monthly_price: components["schemas"]["Money"];
+            yearly_price: components["schemas"]["Money"];
+            /** @example 17 */
+            yearly_discount_pct: number | null;
+            setup_fee: components["schemas"]["Money"];
+            trial_days: number;
             /** @enum {string} */
             db_tier: "shared" | "dedicated";
             is_default: boolean;
@@ -721,6 +778,39 @@ export interface components {
             limits: {
                 [key: string]: number;
             };
+            sort_order: number;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** @description Non-deleted shops on this plan. */
+            tenant_count: number;
+            active_subscription_count: number;
+        };
+        /**
+         * PlatformPlanInput
+         * @description Editable plan fields (all optional on update; `key` is set only on create).
+         */
+        PlatformPlanInput: {
+            name?: string;
+            description?: string | null;
+            monthly_price?: components["schemas"]["Money"];
+            yearly_price?: components["schemas"]["Money"];
+            setup_fee?: components["schemas"]["Money"];
+            trial_days?: number;
+            /** @enum {string} */
+            db_tier?: "shared" | "dedicated";
+            is_default?: boolean;
+            sort_order?: number;
+            limits?: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * PlatformDeleted
+         * @description Acknowledgement for a hard delete.
+         */
+        PlatformDeleted: {
+            /** @enum {boolean} */
+            deleted: true;
         };
     };
     responses: {
@@ -746,8 +836,8 @@ export interface components {
                 };
             };
         };
-        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
-        NotFound: {
+        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -757,8 +847,8 @@ export interface components {
                 };
             };
         };
-        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
-        Conflict: {
+        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -934,6 +1024,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1223,7 +1314,9 @@ export interface operations {
     };
     platformPlansIndex: {
         parameters: {
-            query?: never;
+            query?: {
+                include_archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1253,15 +1346,8 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
+                "application/json": components["schemas"]["PlatformPlanInput"] & {
                     key: string;
-                    name: string;
-                    /** @enum {string} */
-                    db_tier?: "shared" | "dedicated";
-                    is_default?: boolean;
-                    limits?: {
-                        [key: string]: number;
-                    };
                 };
             };
         };
@@ -1282,6 +1368,33 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    platformPlansDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plan deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformDeleted"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     platformPlansUpdate: {
         parameters: {
             query?: never;
@@ -1293,14 +1406,8 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    name?: string;
-                    /** @enum {string} */
-                    db_tier?: "shared" | "dedicated";
-                    is_default?: boolean;
-                    limits?: {
-                        [key: string]: number;
-                    };
+                "application/json": components["schemas"]["PlatformPlanInput"] & {
+                    confirm_db_tier_change?: boolean;
                 };
             };
         };
@@ -1318,7 +1425,61 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformPlansArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformPlansUnarchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }
