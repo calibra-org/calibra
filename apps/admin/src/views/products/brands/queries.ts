@@ -8,6 +8,8 @@ import { useLocale } from "next-intl";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminBrand, LocalizedString, Paginated } from "#/lib/types";
 
+import { deleteEach } from "../_shared/taxonomy-mutations";
+
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminTaxonomy = Schemas["AdminTaxonomy"];
 
@@ -210,9 +212,7 @@ export function useBulkDeleteBrands() {
     const locale = useLocale() as Locale;
     return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], BrandListEnvelope | undefined][] }>({
         mutationFn: async ({ ids }) => {
-            for (const id of ids) {
-                await apiMutate<void>("DELETE", `brands/${id}`, { locale });
-            }
+            await deleteEach(ids, (id) => apiMutate<void>("DELETE", `brands/${id}`, { locale }));
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });

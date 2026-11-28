@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -14,10 +13,12 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import { Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useAttributesList } from "#/lib/queries/attributes";
 import type { AdminAttribute } from "#/lib/types";
 
+import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
 
 import { type AdminAttributeDraft, AttributeInspector } from "./attribute-inspector";
@@ -55,6 +56,7 @@ export function AttributesView() {
  */
 function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
     const t = useTranslations("Attributes");
+    const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
 
     const [search, setSearch] = useState("");
@@ -66,6 +68,12 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
     const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
     const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
 
+    const createMutation = useCreateAttribute();
+    const updateMutation = useUpdateAttribute();
+    const deleteMutation = useDeleteAttribute();
+    const bulkDeleteMutation = useBulkDeleteAttributes();
+    const deleting = deleteMutation.isPending || bulkDeleteMutation.isPending;
+
     const selected = useMemo<AdminAttributeDraft | null>(() => {
         if (selectedId === null) return null;
         const row = rows.find((r) => r.id === selectedId);
@@ -73,13 +81,19 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
         return { ...row, nameDraft: row.name };
     }, [rows, selectedId]);
 
+    /**
+     * Sync the draft with the selected row, keeping an unsaved new (negative-id) draft. While a
+     * delete is in flight the row is only hidden optimistically, so the draft stays put: a failed
+     * delete restores the row, and the inspector must not close under the operator.
+     */
     useEffect(() => {
         if (selected === null) {
+            if (deleting) return;
             setDraft((current) => (current !== null && current.id < 0 ? current : null));
             return;
         }
         setDraft(selected);
-    }, [selected]);
+    }, [deleting, selected]);
 
     const stats = useMemo<AttributesStats>(() => ({ total: rows.length }), [rows]);
 
@@ -88,10 +102,6 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
         [rows, search, sortKey, sortDir, locale],
     );
 
-    const createMutation = useCreateAttribute();
-    const updateMutation = useUpdateAttribute();
-    const deleteMutation = useDeleteAttribute();
-    const bulkDeleteMutation = useBulkDeleteAttributes();
     const submitting = createMutation.isPending || updateMutation.isPending;
 
     const startNew = useCallback(() => {
@@ -124,6 +134,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                         orderBy: next.orderBy,
                     },
                     {
+                        onError: (error) => notifyMutationError(error, tCommon("saveFailed")),
                         onSuccess: (envelope) => {
                             const createdId = envelope.data.id;
                             setSelectedId(createdId);
@@ -132,14 +143,17 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 );
                 return;
             }
-            updateMutation.mutate({
-                id: next.id,
-                name,
-                hasArchives: next.hasArchives,
-                orderBy: next.orderBy,
-            });
+            updateMutation.mutate(
+                {
+                    id: next.id,
+                    name,
+                    hasArchives: next.hasArchives,
+                    orderBy: next.orderBy,
+                },
+                { onError: (error) => notifyMutationError(error, tCommon("saveFailed")) },
+            );
         },
-        [createMutation, locale, updateMutation],
+        [createMutation, locale, updateMutation, tCommon],
     );
 
     const handleDelete = useCallback((id: number) => setPendingDeleteId(id), []);
@@ -150,8 +164,9 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
         deleteMutation.mutate(
             { id },
             {
-                onSettled: () => {
-                    setPendingDeleteId(null);
+                onError: (error) => notifyMutationError(error, tCommon("deleteFailed")),
+                onSettled: () => setPendingDeleteId(null),
+                onSuccess: () => {
                     if (selectedId === id) {
                         setSelectedId(null);
                         setDraft(null);
@@ -165,7 +180,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 },
             },
         );
-    }, [deleteMutation, pendingDeleteId, selectedId]);
+    }, [deleteMutation, pendingDeleteId, selectedId, tCommon]);
 
     const handleToggleSelected = useCallback((id: number) => {
         setSelectedIds((current) => {
@@ -206,8 +221,9 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
         bulkDeleteMutation.mutate(
             { ids },
             {
-                onSettled: () => {
-                    setPendingBulkDelete(false);
+                onError: (error) => notifyMutationError(error, tCommon("deleteFailed")),
+                onSettled: () => setPendingBulkDelete(false),
+                onSuccess: () => {
                     if (selectedId !== null && ids.includes(selectedId)) {
                         setSelectedId(null);
                         setDraft(null);
@@ -216,7 +232,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 },
             },
         );
-    }, [bulkDeleteMutation, selectedId, selectedIds]);
+    }, [bulkDeleteMutation, selectedId, selectedIds, tCommon]);
 
     const handleSort = useCallback((key: AttributeSortKey) => {
         setSortKey((currentKey) => {
