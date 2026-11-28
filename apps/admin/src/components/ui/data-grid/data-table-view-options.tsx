@@ -152,7 +152,8 @@ export function DataTableViewOptions({
                         <p className="px-2 pb-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
                             {labels.columnsHeading}
                         </p>
-                        <ScrollArea viewportClassName="max-h-72">
+                        {/** 19rem stops mid-row (rows are 2rem), so the cut-off row hints that the list scrolls. */}
+                        <ScrollArea viewportClassName="max-h-[19rem]">
                             <DndContext
                                 sensors={sensors}
                                 collisionDetection={closestCenter}
