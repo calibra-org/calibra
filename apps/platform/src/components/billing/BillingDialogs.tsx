@@ -35,12 +35,13 @@ import {
     useSaveInvoice,
     useTenants,
 } from "#/lib/queries";
-import type { PaymentRecorded } from "#/lib/types";
+import type { Invoice, PaymentRecorded } from "#/lib/types";
 
 /** Every billing dialog the console opens from a list row, a header, a palette entry or a shortcut. */
 export type BillingDialogState =
     | { kind: "pay"; invoiceId: number }
     | { kind: "new"; tenantId?: number; tenantName?: string }
+    | { kind: "edit"; invoice: Invoice }
     | { kind: "void" | "uncollectible"; invoiceId: number; tenantId: number; number: string | null }
     | { kind: "reverse"; paymentId: number; label: string }
     | null;
@@ -55,7 +56,8 @@ export type BillingDialogState =
 export function BillingDialogs({ state, onClose }: { state: BillingDialogState; onClose: () => void }) {
     const [restore, setRestore] = useState<ShopActionRequest | null>(null);
     const pay = useDialogTarget(state?.kind === "pay" ? state : null);
-    const draft = useDialogTarget(state?.kind === "new" ? state : null);
+    const draft = useDialogTarget(state?.kind === "new" || state?.kind === "edit" ? state : null);
+    const preset = draft.value?.kind === "new" ? draft.value : null;
     const reason = useDialogTarget(state?.kind === "void" || state?.kind === "uncollectible" ? state : null);
     const reversal = useDialogTarget(state?.kind === "reverse" ? state : null);
     const close = (open: boolean) => {
@@ -75,7 +77,8 @@ export function BillingDialogs({ state, onClose }: { state: BillingDialogState; 
             />
             <NewInvoiceSheet
                 key={`new-${draft.key}`}
-                presetTenant={draft.value?.tenantId ? { id: draft.value.tenantId, name: draft.value.tenantName ?? "" } : null}
+                presetTenant={preset?.tenantId ? { id: preset.tenantId, name: preset.tenantName ?? "" } : null}
+                editing={draft.value?.kind === "edit" ? draft.value.invoice : null}
                 open={draft.open}
                 onOpenChange={close}
             />
@@ -385,12 +388,18 @@ function ShopPicker({
     );
 }
 
+/**
+ * New-invoice sheet; with `editing` it reopens a saved draft pre-filled (lines, due date, notes) and
+ * saves through the draft PATCH. A draft's shop and kind are fixed once saved, so they show read-only.
+ */
 function NewInvoiceSheet({
     presetTenant,
+    editing,
     open,
     onOpenChange,
 }: {
     presetTenant: { id: number; name: string } | null;
+    editing: Invoice | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -399,12 +408,22 @@ function NewInvoiceSheet({
     const locale = useLocale();
     const settings = useBillingSettings();
     const save = useSaveInvoice();
-    const [shop, setShop] = useState(presetTenant);
-    const [kind, setKind] = useState<"manual" | "setup">("manual");
-    const [lines, setLines] = useState<DraftLine[]>([blankLine()]);
-    const [dueAt, setDueAt] = useState("");
-    const [notes, setNotes] = useState("");
-    const [internal, setInternal] = useState("");
+    const [shop, setShop] = useState(editing ? { id: editing.tenant.id, name: editing.tenant.name } : presetTenant);
+    const [kind, setKind] = useState<"manual" | "setup">(editing?.kind === "setup" ? "setup" : "manual");
+    const [lines, setLines] = useState<DraftLine[]>(() =>
+        editing && editing.lines.length > 0
+            ? editing.lines.map((l) => ({
+                  key: ++lineKey,
+                  kind: l.kind,
+                  description: l.description,
+                  quantity: l.quantity,
+                  unit_amount: l.unit_amount,
+              }))
+            : [blankLine()],
+    );
+    const [dueAt, setDueAt] = useState(editing?.due_at ?? "");
+    const [notes, setNotes] = useState(editing?.notes ?? "");
+    const [internal, setInternal] = useState(editing?.internal_note ?? "");
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [formError, setFormError] = useState<string | null>(null);
     const [created, setCreated] = useState<{ id: number; number: string | null } | null>(null);
@@ -415,6 +434,35 @@ function NewInvoiceSheet({
 
     function update(key: number, patch: Partial<DraftLine>) {
         setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+    }
+
+    function onSaveError(err: unknown) {
+        const fields = fieldErrors(err);
+        setErrors(fields);
+        if (Object.keys(fields).length === 0) setFormError(serverMessage(err) ?? tc("error"));
+    }
+
+    function saveEdit() {
+        if (!editing) return;
+        setFormError(null);
+        save.mutate(
+            {
+                id: editing.id,
+                patch: {
+                    lines: lines.map(({ key: _key, ...line }) => ({ ...line, description: line.description.trim() })),
+                    due_at: dueAt || null,
+                    notes: notes.trim() || null,
+                    internal_note: internal.trim() || null,
+                },
+            },
+            {
+                onSuccess: () => {
+                    toast.add({ title: t("draftUpdated"), data: { tone: "success" } });
+                    onOpenChange(false);
+                },
+                onError: onSaveError,
+            },
+        );
     }
 
     function submit(issue: boolean) {
@@ -440,11 +488,7 @@ function NewInvoiceSheet({
                     });
                     setCreated({ id: invoice.id, number: invoice.number });
                 },
-                onError: (err) => {
-                    const fields = fieldErrors(err);
-                    setErrors(fields);
-                    if (Object.keys(fields).length === 0) setFormError(serverMessage(err) ?? tc("error"));
-                },
+                onError: onSaveError,
             },
         );
     }
@@ -453,10 +497,19 @@ function NewInvoiceSheet({
         <Sheet
             open={open}
             onOpenChange={onOpenChange}
-            title={t("newTitle")}
+            title={editing ? t("editTitle") : t("newTitle")}
             size="lg"
             footer={
-                created ? (
+                editing ? (
+                    <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => onOpenChange(false)}>
+                            {tc("cancel")}
+                        </Button>
+                        <Button disabled={!valid} isLoading={save.isPending} onClick={saveEdit}>
+                            {tc("save")}
+                        </Button>
+                    </div>
+                ) : created ? (
                     <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             {tc("dismiss")}
@@ -485,15 +538,25 @@ function NewInvoiceSheet({
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
                         <Label>{t("shop")}</Label>
-                        <ShopPicker value={shop} onChange={setShop} />
+                        {editing ? (
+                            <div className="rounded-md border border-border px-3 py-2 font-medium text-sm">
+                                {editing.tenant.name}
+                            </div>
+                        ) : (
+                            <ShopPicker value={shop} onChange={setShop} />
+                        )}
                         {errors.tenant_id ? <span className="text-danger text-xs">{errors.tenant_id}</span> : null}
                     </div>
                     <div className="flex flex-col gap-1.5">
                         <Label>{t("kind")}</Label>
-                        <SegmentedControl aria-label={t("kind")} size="md" value={kind} onValueChange={setKind}>
-                            <SegmentedControlItem value="manual">{t("kind_manual")}</SegmentedControlItem>
-                            <SegmentedControlItem value="setup">{t("kind_setup")}</SegmentedControlItem>
-                        </SegmentedControl>
+                        {editing ? (
+                            <p className="text-sm">{t(`kind_${editing.kind}`)}</p>
+                        ) : (
+                            <SegmentedControl aria-label={t("kind")} size="md" value={kind} onValueChange={setKind}>
+                                <SegmentedControlItem value="manual">{t("kind_manual")}</SegmentedControlItem>
+                                <SegmentedControlItem value="setup">{t("kind_setup")}</SegmentedControlItem>
+                            </SegmentedControl>
+                        )}
                     </div>
                     <div className="flex flex-col gap-2">
                         <Label>{t("lines")}</Label>

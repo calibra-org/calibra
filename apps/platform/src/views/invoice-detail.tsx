@@ -33,6 +33,7 @@ import {
     FileText,
     Mail,
     MoreHorizontal,
+    Pencil,
     Printer,
     RotateCcw,
     Trash2,
@@ -150,6 +151,12 @@ export function InvoiceDetailView({ id }: { id: string }) {
                                 >
                                     <Mail className="size-4" aria-hidden="true" />
                                     {t("sendReminder")}
+                                </Button>
+                            ) : null}
+                            {inv.can.edit ? (
+                                <Button variant="outline" onClick={() => setDialog({ kind: "edit", invoice: inv })}>
+                                    <Pencil className="size-4" aria-hidden="true" />
+                                    {t("edit")}
                                 </Button>
                             ) : null}
                             {inv.can.issue ? (
