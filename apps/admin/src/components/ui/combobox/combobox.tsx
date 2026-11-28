@@ -123,7 +123,13 @@ export function Combobox({
                 )}
             />
             <BaseCombobox.Portal>
-                <BaseCombobox.Positioner sideOffset={4} align="start" side="bottom" collisionPadding={16} className="z-50">
+                <BaseCombobox.Positioner
+                    sideOffset={4}
+                    align="start"
+                    side="bottom"
+                    collisionPadding={16}
+                    className="z-(--z-popover)"
+                >
                     <BaseCombobox.Popup
                         className={cn(
                             "w-[min(20rem,calc(100vw-2rem))] origin-[var(--transform-origin)]",

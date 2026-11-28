@@ -5,6 +5,7 @@ import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
 import { Check, ChevronsUpDown, Spinner } from "../icons";
+import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
 export function Select(props: ComponentProps<typeof BaseSelect.Root>) {
     return <BaseSelect.Root {...props} />;
@@ -51,7 +52,7 @@ SelectTrigger.displayName = "SelectTrigger";
 export function SelectContent({ className, children, ...props }: ComponentProps<typeof BaseSelect.Popup>) {
     return (
         <BaseSelect.Portal>
-            <BaseSelect.Positioner sideOffset={6} alignItemWithTrigger={false} align="start" className="z-50">
+            <BaseSelect.Positioner sideOffset={6} alignItemWithTrigger={false} align="start" className={FLOATING_LAYER_CLASS}>
                 {/**
                  * Popup is sized to match the trigger:
                  *   - `w-(--anchor-width)` pins width to the trigger's measured width so the
@@ -66,9 +67,8 @@ export function SelectContent({ className, children, ...props }: ComponentProps<
                 <BaseSelect.Popup
                     data-slot="select-content"
                     className={cn(
-                        "max-h-80 w-(--anchor-width) max-w-[min(calc(100vw-1rem),24rem)] origin-[var(--transform-origin)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none",
-                        "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                        "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
+                        "max-h-80 w-(--anchor-width) max-w-[min(calc(100vw-1rem),24rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-popover outline-none",
+                        FLOATING_MOTION_CLASS,
                         className,
                     )}
                     {...props}

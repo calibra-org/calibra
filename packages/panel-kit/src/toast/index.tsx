@@ -2,6 +2,7 @@
 
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import { cn } from "@calibra/shared";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { CheckCircle2, Info, TriangleAlert, X, XCircle } from "../icons";
@@ -23,7 +24,7 @@ export interface ToastAction {
 }
 
 export interface ToasterProps {
-    /** Optional override label for the close button (defaults to plain X icon). */
+    /** Optional override label for the close button. Defaults to the localized `PanelKit.close`. */
     closeLabel?: string;
 }
 
@@ -57,7 +58,9 @@ function toneIcon(tone: ToastTone): ReactNode {
  * `data-[swipe-direction=…]` rules pick the right exit transform so the toast leaves toward the
  * swiped edge instead of jumping straight down.
  */
-function ToastList({ closeLabel = "Close" }: ToasterProps) {
+function ToastList({ closeLabel }: ToasterProps) {
+    const translate = useTranslations("PanelKit");
+    const resolvedCloseLabel = closeLabel ?? translate("close");
     const { toasts } = BaseToast.useToastManager();
     return (
         <>
@@ -71,7 +74,7 @@ function ToastList({ closeLabel = "Close" }: ToasterProps) {
                         swipeDirection={["down", "left", "right"]}
                         className={cn(
                             "absolute end-0 bottom-0 box-border w-full cursor-default select-none",
-                            "rounded-xl border border-border bg-card bg-clip-padding p-4 text-card-foreground shadow-2xl outline-none",
+                            "rounded-xl border border-border bg-card bg-clip-padding p-4 text-card-foreground shadow-modal outline-none",
                             "z-[calc(1090-var(--toast-index))]",
                             "[--gap:0.625rem] [--peek:0.625rem]",
                             "[--scale:calc(max(0,1-(var(--toast-index)*0.1)))]",
@@ -137,7 +140,7 @@ function ToastList({ closeLabel = "Close" }: ToasterProps) {
                                     "hover:bg-muted hover:text-foreground",
                                     "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",
                                 )}
-                                aria-label={closeLabel}
+                                aria-label={resolvedCloseLabel}
                             >
                                 <X className="size-4" aria-hidden="true" />
                             </BaseToast.Close>
@@ -153,14 +156,14 @@ function ToastList({ closeLabel = "Close" }: ToasterProps) {
  * Mounts the toast provider, portal, viewport, and rendered queue. Wrap the authenticated app
  * shell in this once — child components fire toasts via the shared {@link toast} manager.
  *
- * Viewport sits at `z-[1090]`, well above the Dialog backdrop's `z-50`, so toasts emitted from
- * within a modal still surface on top of the backdrop instead of disappearing behind it.
+ * Viewport sits on the toast layer (`z-(--z-toast)`), the top of the z scale, so toasts emitted
+ * from within a sheet or dialog still surface above its backdrop instead of disappearing behind it.
  */
 export function Toaster({ closeLabel }: ToasterProps = {}) {
     return (
         <BaseToast.Provider toastManager={toast} limit={3} timeout={5000}>
             <BaseToast.Portal>
-                <BaseToast.Viewport className="fixed end-4 bottom-4 z-[1090] mx-auto flex w-72 outline-0 sm:end-6 sm:bottom-6 sm:w-80">
+                <BaseToast.Viewport className="fixed end-4 bottom-4 z-(--z-toast) mx-auto flex w-72 outline-0 sm:end-6 sm:bottom-6 sm:w-80">
                     <ToastList closeLabel={closeLabel} />
                 </BaseToast.Viewport>
             </BaseToast.Portal>

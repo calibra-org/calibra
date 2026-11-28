@@ -33,7 +33,7 @@ export function DataTableBulkBar({ children, selectedCount, onClear, label, clea
     return (
         <div
             className={cn(
-                "pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4",
+                "pointer-events-none fixed inset-x-0 bottom-6 z-(--z-sticky) flex justify-center px-4",
                 "transition-transform duration-200",
             )}
         >

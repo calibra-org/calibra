@@ -207,7 +207,10 @@ export function StepReview({ state, onChange, onBackToMapping, onStart }: StepRe
              * grid + uses `pointer-events-none` so it never blocks clicks on the controls below
              * it, and slides in/out without reflowing the page (no layout shift).
              */}
-            <div aria-hidden={!previewLoading} className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center">
+            <div
+                aria-hidden={!previewLoading}
+                className="pointer-events-none fixed inset-x-0 bottom-6 z-(--z-sticky) flex justify-center"
+            >
                 <div
                     data-state={previewLoading ? "open" : "closed"}
                     className={cn(

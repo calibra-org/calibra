@@ -213,7 +213,7 @@ export function MultiCombobox({
                                 align="start"
                                 side="bottom"
                                 collisionPadding={16}
-                                className="z-50"
+                                className="z-(--z-popover)"
                             >
                                 <BaseCombobox.Popup
                                     className={cn(

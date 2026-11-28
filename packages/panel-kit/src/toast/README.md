@@ -31,4 +31,5 @@ await toastPromise(saveProduct(payload), {
 - Stacks up to 3 visible at once; older ones peek behind, full stack expands on hover.
 - Swipe to dismiss (down / left / right depending on which way the operator drags).
 - Auto-dismiss after 5s except `tone: "loading"` (timeout `0`); `toastPromise` clears the loading toast on settle.
-- Viewport sits at `z-[1090]`, above the Dialog backdrop (`z-50`), so toasts emitted from inside a modal stay visible.
+- Viewport sits on the toast layer (`z-(--z-toast)`), the top of the z scale, so toasts emitted from inside a sheet, dialog or open menu stay visible.
+- The close button label defaults to the localized `PanelKit.close` string.

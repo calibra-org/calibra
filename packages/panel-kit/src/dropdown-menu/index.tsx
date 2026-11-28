@@ -4,6 +4,8 @@ import { Menu } from "@base-ui/react/menu";
 import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
+import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
+
 export function DropdownMenu(props: ComponentProps<typeof Menu.Root>) {
     return <Menu.Root {...props} />;
 }
@@ -27,13 +29,12 @@ export interface DropdownMenuContentProps extends ComponentProps<typeof Menu.Pop
 export function DropdownMenuContent({ className, sideOffset = 6, align = "end", children, ...props }: DropdownMenuContentProps) {
     return (
         <Menu.Portal>
-            <Menu.Positioner sideOffset={sideOffset} align={align} className="z-50">
+            <Menu.Positioner sideOffset={sideOffset} align={align} className={FLOATING_LAYER_CLASS}>
                 <Menu.Popup
                     data-slot="dropdown-menu-content"
                     className={cn(
-                        "min-w-44 origin-[var(--transform-origin)] rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-md outline-none",
-                        "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                        "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
+                        "min-w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-popover outline-none",
+                        FLOATING_MOTION_CLASS,
                         className,
                     )}
                     {...props}

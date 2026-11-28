@@ -4,6 +4,8 @@ import { PreviewCard as BasePreviewCard } from "@base-ui/react/preview-card";
 import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
+import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
+
 export function HoverCard(props: ComponentProps<typeof BasePreviewCard.Root>) {
     return <BasePreviewCard.Root {...props} />;
 }
@@ -23,13 +25,12 @@ export interface HoverCardContentProps extends ComponentProps<typeof BasePreview
 export function HoverCardContent({ className, sideOffset = 6, align = "center", ...props }: HoverCardContentProps) {
     return (
         <BasePreviewCard.Portal>
-            <BasePreviewCard.Positioner sideOffset={sideOffset} align={align} className="z-50">
+            <BasePreviewCard.Positioner sideOffset={sideOffset} align={align} className={FLOATING_LAYER_CLASS}>
                 <BasePreviewCard.Popup
                     data-slot="hover-card-content"
                     className={cn(
-                        "min-w-56 origin-[var(--transform-origin)] rounded-md border border-border bg-popover p-3 text-popover-foreground text-sm shadow-md outline-none",
-                        "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                        "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
+                        "min-w-56 rounded-md border border-border bg-popover p-3 text-popover-foreground text-sm shadow-popover outline-none",
+                        FLOATING_MOTION_CLASS,
                         className,
                     )}
                     {...props}

@@ -13,8 +13,8 @@ export interface StickyActionBarProps {
     /** Optional className override for the inner pill — the outer positioning shell stays fixed. */
     className?: string;
     /**
-     * Tailwind z-class for the floating shell. Defaults to `z-40` — below toasts (`z-[1090]`) and
-     * dialog backdrops (`z-50`) so a modal opening over the bar wins the layering fight.
+     * Tailwind z-class for the floating shell. Defaults to the sticky layer (`z-(--z-sticky)`) — below
+     * sheets, dialogs, popovers and toasts, so any overlay opening over the bar wins the layering fight.
      */
     z?: string;
 }
@@ -39,7 +39,7 @@ export function StickyActionBar({
     children,
     ariaLabel = "Selection actions",
     className,
-    z = "z-40",
+    z = "z-(--z-sticky)",
 }: StickyActionBarProps) {
     useEffect(() => {
         if (typeof document === "undefined") return;

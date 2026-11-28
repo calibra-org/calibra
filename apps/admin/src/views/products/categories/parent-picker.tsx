@@ -78,7 +78,7 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
                 <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
             </Menu.Trigger>
             <Menu.Portal>
-                <Menu.Positioner sideOffset={6} align="start" className="z-50 w-[var(--anchor-width)]">
+                <Menu.Positioner sideOffset={6} align="start" className="z-(--z-popover) w-[var(--anchor-width)]">
                     <Menu.Popup
                         className={cn(
                             "flex max-h-80 w-full min-w-72 flex-col gap-1 overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none",

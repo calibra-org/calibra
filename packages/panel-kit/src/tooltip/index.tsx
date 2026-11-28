@@ -4,6 +4,8 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
+import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
+
 export function TooltipProvider(props: ComponentProps<typeof BaseTooltip.Provider>) {
     return <BaseTooltip.Provider delay={150} {...props} />;
 }
@@ -27,13 +29,12 @@ export function TooltipContent({
 }: ComponentProps<typeof BaseTooltip.Popup> & { sideOffset?: number }) {
     return (
         <BaseTooltip.Portal>
-            <BaseTooltip.Positioner sideOffset={sideOffset}>
+            <BaseTooltip.Positioner sideOffset={sideOffset} className={FLOATING_LAYER_CLASS}>
                 <BaseTooltip.Popup
                     data-slot="tooltip-content"
                     className={cn(
-                        "z-50 rounded-md bg-foreground px-2 py-1 text-background text-xs shadow-md",
-                        "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                        "transition-[opacity,scale] duration-100 ease-out motion-reduce:transition-none",
+                        "rounded-md bg-foreground px-2 py-1 text-background text-xs shadow-popover",
+                        FLOATING_MOTION_CLASS,
                         className,
                     )}
                     {...props}

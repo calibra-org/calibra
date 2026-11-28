@@ -45,7 +45,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                 )}
             />
             <Menu.Portal>
-                <Menu.Positioner sideOffset={8} align="end" className="z-50">
+                <Menu.Positioner sideOffset={8} align="end" className="z-(--z-popover)">
                     <Menu.Popup className="min-w-56 rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-md outline-none">
                         <div className="px-2.5 py-1.5">
                             <div className="font-medium">{name}</div>
