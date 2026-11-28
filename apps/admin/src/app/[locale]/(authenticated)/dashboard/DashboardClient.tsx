@@ -386,16 +386,22 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                     >
                         <Link
                             href={`/customers/${customer.id}` as never}
-                            className="flex flex-1 items-center gap-3 hover:underline"
+                            className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
                         >
-                            <span className="grid size-9 place-items-center rounded-full bg-accent font-semibold text-accent-foreground text-xs">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent font-semibold text-accent-foreground text-xs">
                                 {initials || "—"}
                             </span>
                             <div className="flex min-w-0 flex-col">
-                                <span className="truncate font-medium text-sm">
+                                <span dir="auto" className="truncate font-medium text-sm [text-align:match-parent]">
                                     {customer.firstName} {customer.lastName}
                                 </span>
-                                <span className="truncate text-muted-foreground text-xs">{customer.email}</span>
+                                <span
+                                    dir="ltr"
+                                    title={customer.email}
+                                    className="truncate text-muted-foreground text-xs [text-align:match-parent]"
+                                >
+                                    {customer.email}
+                                </span>
                             </div>
                         </Link>
                         <span className="shrink-0 text-muted-foreground text-xs">
