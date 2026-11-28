@@ -59,6 +59,7 @@ test.group("Platform telemetry", (group) => {
         tenantRequestStats.reset();
         await resetPlatformFixtures();
     });
+    group.teardown(() => resetPlatformFixtures());
     group.each.teardown(() => {
         setDomainProbeAdapters(offlineAdapters());
         probeLimits.hardTimeoutMs = 8000;
