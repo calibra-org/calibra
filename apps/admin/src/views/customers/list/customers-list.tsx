@@ -48,6 +48,7 @@ import {
     useTableView,
 } from "#/lib/table-view";
 import type { AdminCustomer } from "#/lib/types";
+import { useMediaQuery } from "#/lib/use-media-query";
 
 import { CustomerBulkActions } from "./bulk-actions";
 import { buildCustomerColumns, CustomerCard } from "./columns";
@@ -55,6 +56,8 @@ import { newCustomerSheet } from "./new-customer-sheet-definition";
 import { CustomerStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.customers.list";
+/** Narrower than xl, where the default column set slides under the pinned actions column. Server renders as wide. */
+const NARROW_QUERY = "(max-width: 1279.98px)";
 
 /** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
 const CUSTOMERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
@@ -117,9 +120,12 @@ export function CustomersListClient() {
 
     const calendar = calendarForLocale(locale === "fa" ? "fa" : "en");
 
+    /** Below xl the default set overflows and the pinned actions column covers the total spent; phone and last order step aside. */
+    const narrow = useMediaQuery(NARROW_QUERY);
     const ui = useColumnState({
         id: TABLE_ID,
         defaultColumnVisibility: {
+            ...(narrow ? { lastOrder: false, phone: false } : {}),
             nationalId: false,
             country: false,
             channel: false,

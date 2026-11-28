@@ -39,6 +39,7 @@ import {
     useTableView,
 } from "#/lib/table-view";
 import type { AdminOrder } from "#/lib/types";
+import { useMediaQuery } from "#/lib/use-media-query";
 import { OrderExportPill } from "#/views/orders/list/order-export-pill";
 import { useTrackedOrderExport } from "#/views/orders/list/use-tracked-order-export";
 
@@ -55,6 +56,8 @@ import { type StatusTabKey, StatusTabs } from "./status-tabs";
 import { TrashOrderDialog } from "./trash-order-dialog";
 
 const TABLE_ID = "orders.list";
+/** Narrower than xl, where the default column set slides under the pinned actions column. Server renders as wide. */
+const NARROW_QUERY = "(max-width: 1279.98px)";
 
 /** Selection rides the start edge and row actions the end edge, so the edge shadows show when columns overflow. */
 const ORDERS_DEFAULT_PINNING = { start: ["select"], end: ["actions"] };
@@ -125,9 +128,17 @@ export function OrdersList() {
 
     const tv = useTableView(TABLE_VIEW_OPTIONS);
 
+    /** Below xl the default set overflows and the pinned actions column covers the customer email; payment and date step aside. */
+    const narrow = useMediaQuery(NARROW_QUERY);
     const ui = useColumnState({
         id: TABLE_ID,
-        defaultColumnVisibility: { shipTo: false, items: false, coupon: false, source: false },
+        defaultColumnVisibility: {
+            shipTo: false,
+            items: false,
+            coupon: false,
+            source: false,
+            ...(narrow ? { payment: false, date: false } : {}),
+        },
         defaultPinning: ORDERS_DEFAULT_PINNING,
     });
 
