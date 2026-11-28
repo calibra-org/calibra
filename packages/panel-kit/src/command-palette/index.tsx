@@ -141,6 +141,18 @@ export function CommandPalette(props: CommandPaletteProps) {
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.nativeEvent.isComposing) return;
+        /**
+         * Enter typed before the rows have committed (⌘K then Enter straight away to re-run the top
+         * recent) runs the row `autoHighlight` will land on, exactly as if the rows were already there.
+         */
+        if (event.key === "Enter" && !rowsReady) {
+            const first = groups.find((g) => g.items.length > 0)?.items[0];
+            if (first) {
+                event.preventDefault();
+                stableRun(first);
+            }
+            return;
+        }
         if (event.key === "Backspace" && event.currentTarget.value === "" && event.currentTarget.selectionStart === 0) {
             if (onBack()) event.preventDefault();
         }
