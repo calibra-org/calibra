@@ -13,7 +13,6 @@ import { DataTable } from "#/components/DataTable";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -38,6 +37,8 @@ import {
     useUpdateTaxRate,
 } from "#/lib/queries/tax";
 import { cn } from "#/lib/utils";
+
+import { BooleanMark } from "../table-cells";
 
 import { TAX_TABS } from "./tax-tabs";
 
@@ -106,7 +107,7 @@ export function TaxRatesView() {
                         value={classId === null ? ANY : String(classId)}
                         onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
                     >
-                        <SelectTrigger className="w-48" aria-label={t("classFilter")}>
+                        <SelectTrigger className="h-8 w-48" aria-label={t("classFilter")}>
                             <SelectValue>
                                 {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
                             </SelectValue>
@@ -151,6 +152,7 @@ export function TaxRatesView() {
                         {
                             id: "label",
                             header: cols.label,
+                            card: "title",
                             cell: (row) => (
                                 <div className="flex flex-col">
                                     <span className="font-medium">{row.label}</span>
@@ -184,14 +186,12 @@ export function TaxRatesView() {
                         {
                             id: "compound",
                             header: cols.compound,
-                            cell: (row) => <Checkbox checked={row.compound} disabled aria-label={cols.compound} />,
+                            cell: (row) => <BooleanMark value={row.compound} />,
                         },
                         {
                             id: "shipping",
                             header: cols.appliesToShipping,
-                            cell: (row) => (
-                                <Checkbox checked={row.applies_to_shipping} disabled aria-label={cols.appliesToShipping} />
-                            ),
+                            cell: (row) => <BooleanMark value={row.applies_to_shipping} />,
                         },
                         {
                             id: "actions",
@@ -218,8 +218,11 @@ export function TaxRatesView() {
                                 </div>
                             ),
                             className: "w-24 text-end",
+                            pinned: "end",
+                            card: "actions",
                         },
                     ]}
+                    stackOnMobile
                     rows={rates.data}
                     getRowKey={(row) => row.id}
                     emptyState={(classes.data ?? []).length === 0 ? t("noClasses") : t("empty")}

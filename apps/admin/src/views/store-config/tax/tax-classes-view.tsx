@@ -23,6 +23,8 @@ import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import { type AdminTaxClass, useCreateTaxClass, useDeleteTaxClass, useTaxClasses, useUpdateTaxClass } from "#/lib/queries/tax";
 
+import { CodeChip } from "../table-cells";
+
 import { TAX_TABS } from "./tax-tabs";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -93,11 +95,16 @@ export function TaxClassesView() {
             ) : (
                 <DataTable<AdminTaxClass>
                     columns={[
-                        { id: "name", header: cols.name, cell: (row) => <span className="font-medium">{row.name}</span> },
+                        {
+                            id: "name",
+                            header: cols.name,
+                            card: "title",
+                            cell: (row) => <span className="font-medium">{row.name}</span>,
+                        },
                         {
                             id: "slug",
                             header: cols.slug,
-                            cell: (row) => <span className="font-mono text-muted-foreground text-xs">{row.slug}</span>,
+                            cell: (row) => <CodeChip>{row.slug}</CodeChip>,
                         },
                         {
                             id: "rates",
@@ -134,8 +141,11 @@ export function TaxClassesView() {
                                 </div>
                             ),
                             className: "w-24 text-end",
+                            pinned: "end",
+                            card: "actions",
                         },
                     ]}
+                    stackOnMobile
                     rows={data}
                     getRowKey={(row) => row.id}
                     emptyState={t("empty")}
