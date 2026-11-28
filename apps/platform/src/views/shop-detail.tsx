@@ -14,12 +14,13 @@ import { Reveal } from "#/components/Reveal";
 import { AccessTab } from "#/components/shop/AccessTab";
 import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
+import { bandLabel, HealthTab } from "#/components/shop/HealthTab";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
-import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
@@ -31,9 +32,7 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
-import { Input } from "#/components/ui/input";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
 import {
     Archive,
@@ -58,7 +57,7 @@ import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-const TABS = ["overview", "billing", "domains", "lifecycle", "access"] as const;
+const TABS = ["overview", "billing", "health", "domains", "lifecycle", "access"] as const;
 
 /** Percent change between the first and last point of a series, rounded. Null when undefined. */
 function trendPct(series: number[]): number | null {
@@ -134,7 +133,7 @@ export function ShopDetailView({ id }: { id: string }) {
                 {t("back")}
             </Button>
 
-            <Header shop={shop} id={id} onAction={setAction} />
+            <Header shop={shop} id={id} onAction={setAction} onHealth={() => void setTab("health")} />
 
             {shop.billing.flagged ? (
                 <FlaggedBanner
@@ -177,6 +176,7 @@ export function ShopDetailView({ id }: { id: string }) {
             <div className="mt-5">
                 {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
                 {tab === "billing" ? <ShopBillingTab shop={shop} dialog={billingDialog} onDialog={setBillingDialog} /> : null}
+                {tab === "health" ? <HealthTab id={id} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}
@@ -229,8 +229,20 @@ function FlaggedBanner({
     );
 }
 
-function Header({ shop, id, onAction }: { shop: TenantDetail; id: string; onAction: (request: ShopActionRequest) => void }) {
+function Header({
+    shop,
+    id,
+    onAction,
+    onHealth,
+}: {
+    shop: TenantDetail;
+    id: string;
+    onAction: (request: ShopActionRequest) => void;
+    onHealth: () => void;
+}) {
     const t = useTranslations("ShopDetail");
+    const thl = useTranslations("Health");
+    const locale = useLocale();
     const tt = useTranslations("Tenants");
     const tl = useTranslations("Lifecycle");
     const th = useTranslations("Handoff");
@@ -253,6 +265,22 @@ function Header({ shop, id, onAction }: { shop: TenantDetail; id: string; onActi
                         <StatusPill tone={tenantStatusTone(shop.status)}>
                             {tt(`status${cap(shop.status)}` as "statusActive")}
                         </StatusPill>
+                        {shop.health ? (
+                            <button
+                                type="button"
+                                onClick={onHealth}
+                                className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                aria-label={thl("title")}
+                            >
+                                <StatusPill tone={healthBandTone(shop.health.band)}>
+                                    <span className="tabular-nums">
+                                        {thl("title")}{" "}
+                                        {shop.health.score === null ? "—" : formatNumber(shop.health.score, locale)}
+                                    </span>
+                                    <span className="sr-only"> · {bandLabel(thl, shop.health.band)}</span>
+                                </StatusPill>
+                            </button>
+                        ) : null}
                         {shop.maintenance_mode ? (
                             <StatusPill tone="warning">
                                 <span className="inline-flex items-center gap-1">

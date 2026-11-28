@@ -3,6 +3,7 @@
  * sites keep importing from `#/lib/queries`.
  */
 export * from "./billing";
+export * from "./health";
 export * from "./invoices";
 export * from "./lifecycle";
 export * from "./plans";

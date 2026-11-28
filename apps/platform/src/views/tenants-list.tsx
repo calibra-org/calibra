@@ -5,9 +5,10 @@ import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { bandLabel } from "#/components/shop/HealthTab";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { Sparkline } from "#/components/Sparkline";
-import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import {
     DropdownMenu,
@@ -40,7 +41,7 @@ import { billingTodayIso, calendarDaysBetween, formatBytes, formatMoney, formatM
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
-import { parseSort, type Sort, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
+import { HEALTH_FILTERS, parseSort, type Sort, type SortField, TENANT_TABS, tenantsUrlState } from "#/lib/tenants-url-state";
 import type { TenantListItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -80,7 +81,7 @@ function FilterSelect({
     );
 }
 
-/** Sortable column header — caret reflects the active direction; only `name` + `status` are server-orderable. */
+/** Sortable column header — caret reflects the active direction (server-orderable columns only). */
 function SortHeader({
     field,
     label,
@@ -88,10 +89,10 @@ function SortHeader({
     onSort,
     className,
 }: {
-    field: "name" | "status";
+    field: SortField;
     label: string;
     sort: Sort;
-    onSort: (field: "name" | "status") => void;
+    onSort: (field: SortField) => void;
     className?: string;
 }) {
     const active = sort?.field === field;
@@ -101,7 +102,10 @@ function SortHeader({
             <button
                 type="button"
                 onClick={() => onSort(field)}
-                className="inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground"
+                className={cn(
+                    "inline-flex items-center gap-1 outline-none hover:text-foreground focus-visible:text-foreground",
+                    className?.includes("text-end") && "flex-row-reverse",
+                )}
             >
                 {label}
                 <Icon className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/40")} aria-hidden="true" />
@@ -113,6 +117,7 @@ function SortHeader({
 export function TenantsListView() {
     const t = useTranslations("Tenants");
     const tc = useTranslations("Common");
+    const thl = useTranslations("Health");
     const locale = useLocale();
     const router = useRouter();
     /**
@@ -143,10 +148,11 @@ export function TenantsListView() {
         planId: planId ? Number(planId) : undefined,
         sort: sort ? `${sort.field}:${sort.dir}` : undefined,
         billing: url.billing ?? undefined,
+        health: url.health ?? undefined,
     });
     const rows = tenants.data?.data ?? [];
 
-    function onSort(field: "name" | "status") {
+    function onSort(field: SortField) {
         const next = sort?.field === field ? { field, dir: sort.dir === "asc" ? "desc" : "asc" } : { field, dir: "asc" };
         void setUrl({ sort: `${next.field}:${next.dir}`, page: null });
     }
@@ -254,6 +260,19 @@ export function TenantsListView() {
                         { value: "flagged", label: t("billingFlagged") },
                     ]}
                 />
+                <FilterSelect
+                    label={t("filterHealth")}
+                    value={url.health ?? ""}
+                    onChange={(next) =>
+                        void setUrl({
+                            health: (HEALTH_FILTERS as readonly string[]).includes(next)
+                                ? (next as (typeof HEALTH_FILTERS)[number])
+                                : null,
+                            page: null,
+                        })
+                    }
+                    options={HEALTH_FILTERS.map((band) => ({ value: band, label: bandLabel(thl, band) }))}
+                />
             </div>
 
             {tenants.isError ? (
@@ -281,7 +300,14 @@ export function TenantsListView() {
                                 <SortHeader field="name" label={t("colName")} sort={sort} onSort={onSort} />
                                 <SortHeader field="status" label={t("colStatus")} sort={sort} onSort={onSort} />
                                 <TableHead>{t("colPlan")}</TableHead>
-                                <TableHead className="text-end">{t("colBalance")}</TableHead>
+                                <SortHeader field="health_score" label={t("colHealth")} sort={sort} onSort={onSort} />
+                                <SortHeader
+                                    field="billing_balance_due"
+                                    label={t("colBalance")}
+                                    sort={sort}
+                                    onSort={onSort}
+                                    className="text-end"
+                                />
                                 <TableHead>{t("colDomain")}</TableHead>
                                 <TableHead className="text-end">{t("colOrders")}</TableHead>
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
@@ -296,7 +322,7 @@ export function TenantsListView() {
                             {tenants.isPending
                                 ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
                                       <TableRow key={k}>
-                                          <TableCell colSpan={10}>
+                                          <TableCell colSpan={11}>
                                               <Skeleton className="h-5 w-full" />
                                           </TableCell>
                                       </TableRow>
@@ -392,6 +418,9 @@ function ShopRow({
                     <div className="text-xs">{t(`cycle_${shop.subscription.billing_cycle}` as "cycle_monthly")}</div>
                 ) : null}
             </TableCell>
+            <TableCell>
+                <HealthCell health={shop.health} locale={locale} />
+            </TableCell>
             <TableCell className="text-end tabular-nums">
                 {shop.billing.balance_due > 0 ? (
                     <span className={shop.billing.overdue_since ? "text-danger" : undefined}>
@@ -478,6 +507,29 @@ function ShopRow({
                 </DropdownMenu>
             </TableCell>
         </TableRow>
+    );
+}
+
+/** Score number + band dot (text + colour, never colour alone); "—" until the shop is first scored. */
+function HealthCell({ health, locale }: { health: TenantListItem["health"]; locale: string }) {
+    const t = useTranslations("Health");
+    if (!health) return <span className="text-muted-foreground/50 text-xs">—</span>;
+    const tone = healthBandTone(health.band);
+    return (
+        <span className="inline-flex items-center gap-1.5 tabular-nums" title={bandLabel(t, health.band)}>
+            <span
+                className={cn(
+                    "size-2 rounded-full",
+                    tone === "success" && "bg-success",
+                    tone === "warning" && "bg-warning",
+                    tone === "danger" && "bg-danger",
+                    tone === "neutral" && "bg-muted-foreground/40",
+                )}
+                aria-hidden="true"
+            />
+            <span className="font-medium">{health.score === null ? "—" : formatNumber(health.score, locale)}</span>
+            <span className="sr-only">{bandLabel(t, health.band)}</span>
+        </span>
     );
 }
 

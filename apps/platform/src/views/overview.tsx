@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AttentionCard, BillingKpiTiles } from "#/components/billing/BillingOverview";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
+import { bandLabel } from "#/components/shop/HealthTab";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
 import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
@@ -17,6 +18,7 @@ import { ShoppingBag, Store, TriangleAlert, Users, Wallet } from "#/icons";
 import { formatBytes, formatCompact, formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverview, useTenants } from "#/lib/queries";
+import type { OverviewHealth } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 /** Segmented bar of the fleet by lifecycle status — active / suspended / archived. */
@@ -50,6 +52,55 @@ function FleetStatusStrip({ active, suspended, archived }: { active: number; sus
                         <span className="text-muted-foreground">{segment.label}</span>
                         <span className="font-medium tabular-nums">{formatNumber(segment.value, locale)}</span>
                     </span>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Fleet health distribution (§6.2): a segmented bar of live shops by band, each segment and legend
+ * entry linking to the shops list filtered to that band. Never-scored shops count as unknown.
+ */
+function HealthDistribution({ health }: { health: OverviewHealth }) {
+    const t = useTranslations("Overview");
+    const th = useTranslations("Health");
+    const locale = useLocale();
+    const total = Math.max(1, health.healthy + health.warning + health.critical + health.unknown);
+    const segments = [
+        { key: "healthy", value: health.healthy, bar: "bg-success" },
+        { key: "warning", value: health.warning, bar: "bg-warning" },
+        { key: "critical", value: health.critical, bar: "bg-danger" },
+        { key: "unknown", value: health.unknown, bar: "bg-muted-foreground/40" },
+    ] as const;
+
+    return (
+        <div className="mission-panel p-4">
+            <p className="mb-3 font-medium text-muted-foreground text-xs uppercase tracking-wide">{t("healthDistribution")}</p>
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                {segments.map((segment) =>
+                    segment.value > 0 ? (
+                        <Link
+                            key={segment.key}
+                            href={`/tenants?health=${segment.key}`}
+                            aria-label={`${bandLabel(th, segment.key)}: ${formatNumber(segment.value, locale)}`}
+                            className={cn("h-full transition-[width] duration-500 hover:opacity-80", segment.bar)}
+                            style={{ width: `${(segment.value / total) * 100}%` }}
+                        />
+                    ) : null,
+                )}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+                {segments.map((segment) => (
+                    <Link
+                        key={segment.key}
+                        href={`/tenants?health=${segment.key}`}
+                        className="inline-flex items-center gap-1.5 text-sm hover:underline"
+                    >
+                        <span className={cn("size-2 rounded-full", segment.bar)} aria-hidden="true" />
+                        <span className="text-muted-foreground">{bandLabel(th, segment.key)}</span>
+                        <span className="font-medium tabular-nums">{formatNumber(segment.value, locale)}</span>
+                    </Link>
                 ))}
             </div>
         </div>
@@ -162,11 +213,14 @@ export function OverviewView() {
                 <Reveal delay={0.05}>
                     <div className="grid gap-3 lg:grid-cols-2">
                         <AttentionCard onSuspend={(shop) => setAction({ action: "suspend", shop })} />
-                        <FleetStatusStrip
-                            active={overview.data.shops.active}
-                            suspended={overview.data.shops.suspended}
-                            archived={overview.data.shops.archived}
-                        />
+                        <div className="flex flex-col gap-3">
+                            <HealthDistribution health={overview.data.health} />
+                            <FleetStatusStrip
+                                active={overview.data.shops.active}
+                                suspended={overview.data.shops.suspended}
+                                archived={overview.data.shops.archived}
+                            />
+                        </div>
                     </div>
                 </Reveal>
             ) : null}

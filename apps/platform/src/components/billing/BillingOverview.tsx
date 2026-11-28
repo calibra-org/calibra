@@ -6,7 +6,7 @@ import { StatCard } from "#/components/StatCard";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Calendar, CheckCircle2, Power, Receipt, TriangleAlert, Wallet, Wrench } from "#/icons";
-import { formatCalendarDate, formatMoneyExact, formatNumber } from "#/lib/format";
+import { formatCalendarDate, formatMoneyExact, formatNumber, formatRelativeDays, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverviewAttention } from "#/lib/queries";
 import type { AttentionShop, Overview } from "#/lib/types";
@@ -106,8 +106,8 @@ function ShopRow({ shop, children, actions }: { shop: AttentionShop; children?: 
 
 /**
  * "Needs attention" (§6.2): grouped sections that only render when non-empty — due for suspension,
- * overdue, trials ending, maintenance (certificates and going-quiet fill in with M6 / M7). A quiet
- * all-clear line when everything is empty.
+ * overdue, certificates, trials ending, going quiet, maintenance. A quiet all-clear line when
+ * everything is empty.
  */
 export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["tenant"]) => void }) {
     const t = useTranslations("Attention");
@@ -180,6 +180,31 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                             ))}
                         </Section>
                     ) : null}
+                    {data.certs.length > 0 ? (
+                        <Section title={t("certs")} tone="warning">
+                            {data.certs.map((cert) => (
+                                <li
+                                    key={`${cert.tenant.id}-${cert.domain}`}
+                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
+                                >
+                                    <Link
+                                        href={`/tenants/${cert.tenant.id}?tab=domains`}
+                                        dir="ltr"
+                                        className="font-medium font-mono text-xs hover:underline"
+                                    >
+                                        {cert.domain}
+                                    </Link>
+                                    <span className="flex flex-1 flex-wrap items-center gap-x-3 text-muted-foreground text-xs">
+                                        <span>{cert.tenant.name}</span>
+                                        <span className={cn(cert.issue === "cert_expiring" ? "text-warning" : "text-danger")}>
+                                            {t(`issue_${cert.issue}`)}
+                                            {cert.cert_expires_at ? ` · ${formatRelativeDays(cert.cert_expires_at, locale)}` : ""}
+                                        </span>
+                                    </span>
+                                </li>
+                            ))}
+                        </Section>
+                    ) : null}
                     {data.trials_ending.length > 0 ? (
                         <Section title={t("trialsEnding")} tone="info">
                             {data.trials_ending.map((shop) => (
@@ -187,6 +212,31 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                                     <Calendar className="size-3.5" aria-hidden="true" />
                                     {formatCalendarDate(shop.trial_ends_at ?? null, locale)}
                                 </ShopRow>
+                            ))}
+                        </Section>
+                    ) : null}
+                    {data.going_quiet.length > 0 ? (
+                        <Section title={t("goingQuiet")} tone="neutral">
+                            {data.going_quiet.map((shop) => (
+                                <li key={shop.tenant.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
+                                    <Link href={`/tenants/${shop.tenant.id}?tab=health`} className="font-medium hover:underline">
+                                        {shop.tenant.name}
+                                    </Link>
+                                    <span className="flex flex-1 flex-wrap items-center gap-x-3 text-muted-foreground text-xs">
+                                        {shop.health_score !== undefined ? (
+                                            <span className="tabular-nums">
+                                                {t("score", { n: formatNumber(shop.health_score, locale) })}
+                                            </span>
+                                        ) : null}
+                                        <span>
+                                            {shop.last_admin_activity_at
+                                                ? t("lastActivity", {
+                                                      when: formatRelativeTime(shop.last_admin_activity_at, locale),
+                                                  })
+                                                : t("neverActive")}
+                                        </span>
+                                    </span>
+                                </li>
                             ))}
                         </Section>
                     ) : null}
