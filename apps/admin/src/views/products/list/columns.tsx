@@ -385,7 +385,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     </div>
                 );
             },
-            size: 150,
+            size: 180,
         },
         {
             id: "views",
