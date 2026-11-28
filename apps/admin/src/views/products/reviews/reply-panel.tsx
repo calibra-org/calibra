@@ -170,7 +170,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             value={body}
                             onChange={(event) => setBody(event.target.value)}
                             rows={8}
-                            dir="auto"
+                            dir={textDir(body)}
                             className="min-h-44 rounded-t-none text-sm"
                         />
                     </section>
@@ -192,7 +192,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                         onChange={(event) => setReply(event.target.value)}
                         placeholder={t("quickEdit.replyPlaceholder")}
                         rows={14}
-                        dir="auto"
+                        dir={textDir(reply)}
                         className="min-h-64 rounded-t-none text-sm"
                     />
                     <p className="text-muted-foreground text-xs">{t("quickEdit.replyHint")}</p>
@@ -237,4 +237,12 @@ function RatingPicker({ value, onChange, label }: RatingPickerProps) {
             ))}
         </fieldset>
     );
+}
+
+/**
+ * `dir="auto"` only once there is text: an empty `auto` textarea resolves to LTR, which flips the
+ * Persian placeholder to the wrong edge. Empty fields inherit the page direction instead.
+ */
+function textDir(value: string): "auto" | undefined {
+    return value.length > 0 ? "auto" : undefined;
 }
