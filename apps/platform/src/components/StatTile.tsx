@@ -8,12 +8,17 @@ import { type LucideIcon, TrendingDown, TrendingUp } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
-/** Animated numeric readout — counts up from zero on mount, springs between values on refetch. */
+/**
+ * Animated numeric readout — counts up from zero on mount, springs between values on refetch. It is
+ * only mounted for a non-zero target, so frames that round to zero show the first step instead: the
+ * zero readout (`صفر` under `fa`) must never flash ahead of a real count.
+ */
 function CountUpValue({ to, format }: { to: number; format: (n: number) => string }) {
     const reduce = useReducedMotion();
     const motionValue = useMotionValue(reduce ? to : 0);
     const spring = useSpring(motionValue, reduce ? { duration: 0 } : { stiffness: 90, damping: 18, mass: 0.6 });
-    const display = useTransform(spring, (latest) => format(Math.round(latest)));
+    const step = Math.sign(to);
+    const display = useTransform(spring, (latest) => format(Math.round(latest) || step));
 
     useEffect(() => {
         motionValue.set(to);
