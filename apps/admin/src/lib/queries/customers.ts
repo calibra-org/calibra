@@ -203,7 +203,8 @@ export function useCustomerTagSuggestions(q: string) {
     const locale = useLocale() as Locale;
     return useQuery<{ data: Parameters<typeof toAdminCustomerTag>[0][] }, Error, AdminCustomerTagRow[]>({
         queryKey: ["admin", "customer-tags", { locale, q }],
-        queryFn: () => apiGet("customer-tags", { locale, query: { q, limit: 50 } }),
+        /** The API rejects an empty `q` (min length 1), so the unfiltered suggestion list omits it. */
+        queryFn: () => apiGet("customer-tags", { locale, query: q.trim() === "" ? { limit: 50 } : { q: q.trim(), limit: 50 } }),
         select: (payload) => payload.data.map(toAdminCustomerTag),
     });
 }
