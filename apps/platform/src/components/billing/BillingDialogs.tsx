@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
+import { SegmentedControl, SegmentedControlItem, useDialogTarget } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -16,6 +16,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Sheet } from "#/components/ui/sheet";
+import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Plus, Trash2, TriangleAlert } from "#/icons";
@@ -45,27 +46,26 @@ export type BillingDialogState =
 
 /**
  * One always-mounted host for the billing sheets and dialogs, driven by `state` (the panel-kit
- * pattern: roots stay mounted, `open` toggles). Each opening re-keys the inner form so it starts
+ * pattern: roots stay mounted, `open` toggles). Each dialog reads its target through
+ * `useDialogTarget`, so a closing dialog keeps showing the record it was opened for (no "Loading…"
+ * or blank title flash during the exit animation) and each new opening re-keys its form so it starts
  * fresh. A payment that clears a non-payment suspension offers a prefilled restore.
  */
 export function BillingDialogs({ state, onClose }: { state: BillingDialogState; onClose: () => void }) {
     const [restore, setRestore] = useState<ShopActionRequest | null>(null);
-    const [openCount, setOpenCount] = useState(0);
-    const [lastState, setLastState] = useState<BillingDialogState>(null);
-    if (state !== lastState) {
-        setLastState(state);
-        if (state !== null) setOpenCount((n) => n + 1);
-    }
-    const kind = state?.kind ?? null;
+    const pay = useDialogTarget(state?.kind === "pay" ? state : null);
+    const draft = useDialogTarget(state?.kind === "new" ? state : null);
+    const reason = useDialogTarget(state?.kind === "void" || state?.kind === "uncollectible" ? state : null);
+    const reversal = useDialogTarget(state?.kind === "reverse" ? state : null);
     const close = (open: boolean) => {
         if (!open) onClose();
     };
     return (
         <>
             <RecordPaymentSheet
-                key={`pay-${openCount}`}
-                invoiceId={state?.kind === "pay" ? state.invoiceId : null}
-                open={kind === "pay"}
+                key={`pay-${pay.key}`}
+                invoiceId={pay.value?.invoiceId ?? null}
+                open={pay.open}
                 onOpenChange={close}
                 onRestore={(request) => {
                     onClose();
@@ -73,21 +73,16 @@ export function BillingDialogs({ state, onClose }: { state: BillingDialogState; 
                 }}
             />
             <NewInvoiceSheet
-                key={`new-${openCount}`}
-                presetTenant={
-                    state?.kind === "new" && state.tenantId ? { id: state.tenantId, name: state.tenantName ?? "" } : null
-                }
-                open={kind === "new"}
+                key={`new-${draft.key}`}
+                presetTenant={draft.value?.tenantId ? { id: draft.value.tenantId, name: draft.value.tenantName ?? "" } : null}
+                open={draft.open}
                 onOpenChange={close}
             />
-            <InvoiceReasonDialog
-                key={`reason-${openCount}`}
-                state={state?.kind === "void" || state?.kind === "uncollectible" ? state : null}
-                onOpenChange={close}
-            />
+            <InvoiceReasonDialog key={`reason-${reason.key}`} state={reason.value} open={reason.open} onOpenChange={close} />
             <ReversePaymentDialog
-                key={`reverse-${openCount}`}
-                state={state?.kind === "reverse" ? state : null}
+                key={`reverse-${reversal.key}`}
+                state={reversal.value}
+                open={reversal.open}
                 onOpenChange={close}
             />
             <ShopActionDialogs request={restore} onClose={() => setRestore(null)} />
@@ -204,7 +199,7 @@ function RecordPaymentSheet({
         </div>
     ) : (
         <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="outline" disabled={record.isPending} onClick={() => onOpenChange(false)}>
                 {tc("cancel")}
             </Button>
             <Button disabled={!valid || (duplicate !== null && !allowDuplicate)} isLoading={record.isPending} onClick={submit}>
@@ -215,8 +210,26 @@ function RecordPaymentSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={t("recordTitle")} footer={footer}>
-            {!inv ? (
-                <p className="text-muted-foreground text-sm">{invoice.isError ? tc("error") : tc("loading")}</p>
+            {invoice.isError && !inv ? (
+                <div role="alert" className="flex flex-col items-start gap-3 text-sm">
+                    <p className="flex items-center gap-1.5 text-danger">
+                        <TriangleAlert className="size-4" aria-hidden="true" />
+                        {tc("error")}
+                    </p>
+                    <Button size="sm" variant="outline" onClick={() => invoice.refetch()}>
+                        {tc("retry")}
+                    </Button>
+                </div>
+            ) : !inv ? (
+                <div className="flex flex-col gap-4" aria-busy="true">
+                    <Skeleton className="h-9 w-full" />
+                    {["amount", "method", "reference"].map((k) => (
+                        <div key={k} className="flex flex-col gap-1.5">
+                            <Skeleton className="h-4 w-20" />
+                            <Skeleton className="h-9 w-full" />
+                        </div>
+                    ))}
+                </div>
             ) : (
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
@@ -605,9 +618,11 @@ function NewInvoiceSheet({
 
 function InvoiceReasonDialog({
     state,
+    open,
     onOpenChange,
 }: {
     state: { kind: "void" | "uncollectible"; invoiceId: number; tenantId: number; number: string | null } | null;
+    open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
     const t = useTranslations("Invoices");
@@ -635,7 +650,7 @@ function InvoiceReasonDialog({
     }
     return (
         <Dialog
-            open={state !== null}
+            open={open}
             onOpenChange={onOpenChange}
             title={t(kind === "void" ? "voidTitle" : "uncollectibleTitle", { number: state?.number ?? "" })}
             description={t(kind === "void" ? "voidBody" : "uncollectibleBody")}
@@ -667,9 +682,11 @@ function InvoiceReasonDialog({
 
 function ReversePaymentDialog({
     state,
+    open,
     onOpenChange,
 }: {
     state: { kind: "reverse"; paymentId: number; label: string } | null;
+    open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
     const t = useTranslations("Payments");
@@ -692,7 +709,7 @@ function ReversePaymentDialog({
     }
     return (
         <Dialog
-            open={state !== null}
+            open={open}
             onOpenChange={onOpenChange}
             title={t("reverseTitle")}
             description={state ? t("reverseBody", { label: state.label }) : undefined}

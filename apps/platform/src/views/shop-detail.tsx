@@ -112,6 +112,8 @@ export function ShopDetailView({ id }: { id: string }) {
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
             if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
+            /** Inside an open dialog (a radio, a segmented control) a letter must not re-open or reset it. */
+            if (event.target instanceof Element && event.target.closest('[role="dialog"],[role="alertdialog"]')) return;
             const index = Number(event.key) - 1;
             if (index >= 0 && index < TABS.length) {
                 event.preventDefault();

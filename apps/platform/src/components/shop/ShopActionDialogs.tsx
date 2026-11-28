@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -61,25 +62,33 @@ export function lifecycleActionFor(status: string): "suspend" | "restore" | "una
 /**
  * One mount point for every reason-gated shop action: suspend / restore / archive / unarchive,
  * maintenance, and impersonation. Callers hold a {@link ShopActionRequest} in state and clear it on
- * close; the dialog is keyed per request so each opening starts blank.
+ * close. The dialog root stays mounted after the first opening and is driven by `open`
+ * (`useDialogTarget`), so it plays its exit animation with the closing request's content still on
+ * screen; every new opening re-keys it so the form starts blank.
  */
 export function ShopActionDialogs({ request, onClose }: { request: ShopActionRequest | null; onClose: () => void }) {
-    if (request === null) return null;
-    const key = `${request.action}:${request.shop.id}`;
-    if (request.action === "impersonate") return <ImpersonateDialog key={key} shop={request.shop} onClose={onClose} />;
-    if (request.action === "maintenance") return <MaintenanceDialog key={key} shop={request.shop} onClose={onClose} />;
+    const target = useDialogTarget(request);
+    const shown = target.value;
+    if (shown === null) return null;
+    const key = `${target.key}:${shown.action}:${shown.shop.id}`;
+    if (shown.action === "impersonate")
+        return <ImpersonateDialog key={key} open={target.open} shop={shown.shop} onClose={onClose} />;
+    if (shown.action === "maintenance")
+        return <MaintenanceDialog key={key} open={target.open} shop={shown.shop} onClose={onClose} />;
     return (
         <LifecycleDialog
             key={key}
-            action={request.action}
-            shop={request.shop}
-            defaultReason={request.defaultReason}
+            open={target.open}
+            action={shown.action}
+            shop={shown.shop}
+            defaultReason={shown.defaultReason}
             onClose={onClose}
         />
     );
 }
 
 function DialogShell({
+    open,
     title,
     description,
     children,
@@ -87,6 +96,7 @@ function DialogShell({
     onClose,
     locked,
 }: {
+    open: boolean;
     title: ReactNode;
     description?: ReactNode;
     children: ReactNode;
@@ -96,7 +106,7 @@ function DialogShell({
 }) {
     return (
         <AlertDialog
-            open
+            open={open}
             onOpenChange={(next, details) => {
                 if (!next && locked) {
                     details.cancel();
@@ -118,11 +128,13 @@ function DialogShell({
 }
 
 function LifecycleDialog({
+    open,
     action,
     shop,
     defaultReason,
     onClose,
 }: {
+    open: boolean;
     action: "suspend" | "restore" | "archive" | "unarchive";
     shop: ShopTarget;
     defaultReason?: string;
@@ -174,6 +186,7 @@ function LifecycleDialog({
 
     return (
         <DialogShell
+            open={open}
             title={t(`title_${action}`, { name: shop.name })}
             description={t(`body_${action}`)}
             onClose={onClose}
@@ -261,7 +274,7 @@ function toLocalInput(iso: string | null | undefined): string {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function MaintenanceDialog({ shop, onClose }: { shop: ShopTarget; onClose: () => void }) {
+function MaintenanceDialog({ open, shop, onClose }: { open: boolean; shop: ShopTarget; onClose: () => void }) {
     const t = useTranslations("Lifecycle");
     const tc = useTranslations("Common");
     const transition = useLifecycleTransition();
@@ -294,6 +307,7 @@ function MaintenanceDialog({ shop, onClose }: { shop: ShopTarget; onClose: () =>
 
     return (
         <DialogShell
+            open={open}
             title={t("maintenanceTitle", { name: shop.name })}
             description={t("maintenanceBody")}
             onClose={onClose}
@@ -349,7 +363,7 @@ function MaintenanceDialog({ shop, onClose }: { shop: ShopTarget; onClose: () =>
 
 const QUICK_REASONS = ["support", "debug", "setup"] as const;
 
-function ImpersonateDialog({ shop, onClose }: { shop: ShopTarget; onClose: () => void }) {
+function ImpersonateDialog({ open, shop, onClose }: { open: boolean; shop: ShopTarget; onClose: () => void }) {
     const t = useTranslations("Impersonate");
     const tc = useTranslations("Common");
     const impersonate = useImpersonateTenant();
@@ -370,6 +384,7 @@ function ImpersonateDialog({ shop, onClose }: { shop: ShopTarget; onClose: () =>
 
     return (
         <DialogShell
+            open={open}
             title={t("title", { name: shop.name })}
             description={t("body")}
             onClose={onClose}
