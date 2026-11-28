@@ -76,7 +76,7 @@
     "Tenants": {
         "title": "فروشگاه‌ها",
         "newShop": "فروشگاه جدید",
-        "searchPlaceholder": "جستجوی نام یا slug…",
+        "searchPlaceholder": "جستجوی نام یا شناسهٔ فروشگاه…",
         "colSlug": "شناسهٔ نشانی",
         "colName": "نام",
         "colStatus": "وضعیت",
@@ -95,7 +95,7 @@
         "filterStatus": "وضعیت",
         "filterPlan": "پلن",
         "empty": "هنوز فروشگاهی نیست.",
-        "open": "باز کردن",
+        "open": "مشاهدهٔ جزئیات",
         "impersonate": "ورود به پنل مشتری",
         "suspend": "تعلیق",
         "activate": "فعال‌سازی",
@@ -120,7 +120,10 @@
         "maintenanceOnly": "فقط حالت تعمیرات",
         "columns": "ستون‌ها",
         "pageRange": "{from}–{to} از {total}",
-        "subtitle": "همهٔ فروشگاه‌های پلتفرم — وضعیت، پلن، سلامت و مانده‌حساب."
+        "subtitle": "همهٔ فروشگاه‌های پلتفرم — وضعیت، پلن، سلامت و مانده‌حساب.",
+        "planAll": "همهٔ پلن‌ها",
+        "billingAll": "همهٔ وضعیت‌ها",
+        "healthAll": "همهٔ سطوح سلامت"
     },
     "NewShop": {
         "title": "ایجاد فروشگاه",

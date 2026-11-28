@@ -76,7 +76,7 @@
     "Tenants": {
         "title": "Shops",
         "newShop": "New shop",
-        "searchPlaceholder": "Search by slug or name…",
+        "searchPlaceholder": "Search by name or slug…",
         "colSlug": "Slug",
         "colName": "Name",
         "colStatus": "Status",
@@ -95,7 +95,7 @@
         "filterStatus": "Status",
         "filterPlan": "Plan",
         "empty": "No shops yet.",
-        "open": "Open",
+        "open": "View details",
         "impersonate": "Open customer panel",
         "suspend": "Suspend",
         "activate": "Activate",
@@ -120,7 +120,10 @@
         "maintenanceOnly": "Maintenance only",
         "columns": "Columns",
         "pageRange": "{from}–{to} of {total}",
-        "subtitle": "Every shop on the platform — status, plan, health and balance."
+        "subtitle": "Every shop on the platform — status, plan, health and balance.",
+        "planAll": "All plans",
+        "billingAll": "All billing states",
+        "healthAll": "All health levels"
     },
     "NewShop": {
         "title": "Provision a shop",

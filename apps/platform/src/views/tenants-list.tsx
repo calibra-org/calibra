@@ -35,7 +35,7 @@ import {
     Columns3,
     ChevronUp,
     Copy,
-    ExternalLink,
+    Eye,
     MoreHorizontal,
     Power,
     Store,
@@ -63,12 +63,15 @@ const OPTIONAL_COLUMNS: Record<OptionalColumn, boolean> = { domain: false, stora
 /** Toolbar filter dropdown built on the base-ui `Select` primitive. `all` clears the filter. */
 function FilterSelect({
     label,
+    allLabel,
     value,
     onChange,
     options,
     loading,
 }: {
     label: string;
+    /** Menu label of the clear-filter item ("All plans"); the trigger still shows `label` when cleared. */
+    allLabel: string;
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
@@ -82,7 +85,7 @@ function FilterSelect({
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value={ALL}>{label}</SelectItem>
+                <SelectItem value={ALL}>{allLabel}</SelectItem>
                 {options.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                         {option.label}
@@ -239,7 +242,7 @@ export function TenantsListView() {
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={
-                                <Button variant="outline">
+                                <Button variant="outline" className="max-sm:hidden">
                                     <Columns3 className="size-4" aria-hidden="true" />
                                     {t("columns")}
                                 </Button>
@@ -268,10 +271,11 @@ export function TenantsListView() {
                     placeholder={t("searchPlaceholder")}
                     aria-label={t("searchPlaceholder")}
                     data-list-search
-                    className="w-full max-w-xs"
+                    className="min-w-full flex-1 sm:min-w-48"
                 />
                 <FilterSelect
                     label={t("filterPlan")}
+                    allLabel={t("planAll")}
                     value={planId}
                     onChange={(next) => void setUrl({ plan: next ? Number(next) : null, page: null })}
                     loading={plans.isPending}
@@ -279,6 +283,7 @@ export function TenantsListView() {
                 />
                 <FilterSelect
                     label={t("filterBilling")}
+                    allLabel={t("billingAll")}
                     value={url.billing ?? ""}
                     onChange={(next) =>
                         void setUrl({ billing: next === "overdue" || next === "flagged" ? next : null, page: null })
@@ -290,6 +295,7 @@ export function TenantsListView() {
                 />
                 <FilterSelect
                     label={t("filterHealth")}
+                    allLabel={t("healthAll")}
                     value={url.health ?? ""}
                     onChange={(next) =>
                         void setUrl({
@@ -347,7 +353,7 @@ export function TenantsListView() {
                                 <TableHead className="text-end">{t("colOrders")}</TableHead>
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
                                 {columns.storage ? <TableHead className="text-end">{t("colStorage")}</TableHead> : null}
-                                <TableHead className="text-end">{t("colTrend")}</TableHead>
+                                <TableHead className="hidden text-end xl:table-cell">{t("colTrend")}</TableHead>
                                 <TableHead className="console-sticky-end">
                                     <span className="sr-only">{t("colActions")}</span>
                                 </TableHead>
@@ -462,7 +468,7 @@ function ShopRow({
                 <Money value={shop.kpis.revenue_30d} currency={shop.currency_code} compact />
             </TableCell>
             {columns.storage ? <TableCell className="text-end">{formatBytes(shop.kpis.storage_bytes, locale)}</TableCell> : null}
-            <TableCell>
+            <TableCell className="hidden xl:table-cell">
                 <div className="flex justify-end">
                     {shop.spark.some((v) => v > 0) ? (
                         <Sparkline data={shop.spark} width={72} height={22} strokeClass="stroke-accent-cyan" />
@@ -482,7 +488,7 @@ function ShopRow({
                     />
                     <DropdownMenuContent>
                         <DropdownMenuItem render={<Link href={`/tenants/${shop.id}`} />}>
-                            <ExternalLink className="size-4" aria-hidden="true" />
+                            <Eye className="size-4" aria-hidden="true" />
                             {t("open")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
