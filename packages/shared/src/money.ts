@@ -44,6 +44,18 @@ function groupThousands(intDigits: string, sep: string): string {
     return intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }
 
+/**
+ * Arabic-script separators (`٬` U+066C, `٫` U+066B) only belong next to Persian digits. A store
+ * configured with them still renders ASCII digits under a non-`fa` locale, so map them back to
+ * `,` / `.` there instead of producing `232٬450`.
+ */
+function separatorForLocale(sep: string, locale: FormatMoneyOptions["locale"]): string {
+    if (locale === "fa") return sep;
+    if (sep === "\u066c") return ",";
+    if (sep === "\u066b") return ".";
+    return sep;
+}
+
 function applyPosition(number: string, symbol: string, position: CurrencyPosition): string {
     if (position === "left") return `${symbol}${number}`;
     if (position === "right") return `${number}${symbol}`;
@@ -67,8 +79,8 @@ export function formatMoney(baseMinor: number, cfg: MoneyFormatConfig, options: 
     const intPart = Math.floor(abs / factor).toString();
     const fracPart = decimals > 0 ? (abs % factor).toString().padStart(decimals, "0") : "";
 
-    const grouped = groupThousands(intPart, cfg.thousandSep);
-    let number = decimals > 0 ? `${grouped}${cfg.decimalSep}${fracPart}` : grouped;
+    const grouped = groupThousands(intPart, separatorForLocale(cfg.thousandSep, locale));
+    let number = decimals > 0 ? `${grouped}${separatorForLocale(cfg.decimalSep, locale)}${fracPart}` : grouped;
     number = sign + number;
     if (locale === "fa") number = toPersianDigits(number);
 
