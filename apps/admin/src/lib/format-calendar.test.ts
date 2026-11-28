@@ -28,6 +28,14 @@ describe("formatWithPattern matches the date picker's DateLib", () => {
         });
     }
 
+    it("localizes the pattern comma per locale", () => {
+        const iso = "2026-05-21T09:00:00Z";
+        expect(formatWithPattern(iso, "MMMM d, yyyy", "en")).toBe("May 21, 2026");
+        expect(formatWithPattern(iso, "MMMM d، yyyy", "en")).toBe("May 21, 2026");
+        expect(formatWithPattern(iso, "MMMM d, yyyy", "fa")).toContain("،");
+        expect(formatWithPattern(iso, "MMMM d, yyyy", "fa")).not.toContain(",");
+    });
+
     it("falls back to the default date format on a malformed pattern", () => {
         const iso = DATES[0] as string;
         expect(formatWithPattern(iso, "yyyy-MM-dd jjj", "en")).toBe(formatWithPattern(iso, "d MMMM yyyy", "en"));

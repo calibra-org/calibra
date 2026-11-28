@@ -214,6 +214,16 @@ function formatInCalendar(date: Date, pattern: string, locale: Locale): string {
 }
 
 /**
+ * Localize the digits and the comma of a formatted date. Patterns store the ASCII comma
+ * (`MMMM d, yyyy`); Persian output swaps it for the Arabic comma `،` and English output swaps a legacy
+ * `،` back to `,`, so one stored pattern reads natively in both locales.
+ */
+function localizeDateOutput(value: string, locale: Locale): string {
+    const punctuated = locale === "fa" ? value.replaceAll(",", "،") : value.replaceAll("،", ",");
+    return toLocaleDigits(punctuated, locale);
+}
+
+/**
  * Render a date through a date-fns format `pattern` in the active calendar — Jalali for `fa`
  * (Persian month names + digits), Gregorian for `en`, exactly as the date picker renders them. A
  * malformed pattern falls back to the default date format rather than throwing.
@@ -221,9 +231,9 @@ function formatInCalendar(date: Date, pattern: string, locale: Locale): string {
 export function formatWithPattern(value: string | Date, pattern: string, locale: Locale): string {
     const date = value instanceof Date ? value : new Date(value);
     try {
-        return toLocaleDigits(formatInCalendar(date, pattern, locale), locale);
+        return localizeDateOutput(formatInCalendar(date, pattern, locale), locale);
     } catch {
-        return toLocaleDigits(formatInCalendar(date, FALLBACK_DATETIME_CONFIG.dateFormat, locale), locale);
+        return localizeDateOutput(formatInCalendar(date, FALLBACK_DATETIME_CONFIG.dateFormat, locale), locale);
     }
 }
 
