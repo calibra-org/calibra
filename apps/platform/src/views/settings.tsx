@@ -337,13 +337,13 @@ function ReminderFields({ draft, set, errors }: FormProps) {
 
     return (
         <div className="flex flex-col gap-5">
-            <label className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
                 <span className="flex flex-col gap-0.5">
-                    <span className="font-medium text-sm">{t("remindersEnabled")}</span>
+                    <Label htmlFor="settings-reminders_enabled">{t("remindersEnabled")}</Label>
                     <span className="text-muted-foreground text-xs">{t("remindersEnabledHint")}</span>
                 </span>
-                <Switch checked={enabled} onCheckedChange={(v) => set("reminders_enabled", v)} />
-            </label>
+                <Switch id="settings-reminders_enabled" checked={enabled} onCheckedChange={(v) => set("reminders_enabled", v)} />
+            </div>
 
             <div className={cn("flex flex-col gap-4", !enabled && "opacity-60")}>
                 <ReminderGroup label={t("groupBefore")}>{before.map((o) => chip(o, t("chipDays", { n: n(o) })))}</ReminderGroup>
