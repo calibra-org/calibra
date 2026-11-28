@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "#/components/ui/button";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder } from "#/lib/types";
-import { LtrValue } from "#/views/orders/shared/address-parts";
+import { LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 interface CustomerCardProps {
     order: AdminOrder;
@@ -25,7 +25,9 @@ export function CustomerCard({ order, locale: _locale }: CustomerCardProps) {
     return (
         <div className="flex flex-col gap-3 text-sm">
             <div className="flex flex-col gap-1">
-                <span className="font-medium">{name}</span>
+                <span className="font-medium">
+                    <UserText value={name} />
+                </span>
                 {order.billingEmail && (
                     <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
                         <Mail className="size-3" aria-hidden="true" />
