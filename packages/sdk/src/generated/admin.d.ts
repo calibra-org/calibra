@@ -6050,10 +6050,12 @@ export interface components {
         };
         /**
          * AdminNotificationsMeta
-         * @description Pagination metadata plus the caller's unread count (the bell badge).
+         * @description Pagination metadata plus the caller's unread count (the bell badge) and live channel.
          */
         AdminNotificationsMeta: components["schemas"]["PaginationMeta"] & {
             unread: number;
+            /** @description Transmit channel for live updates (`notifications/<tenantId>/<userId>`). */
+            channel: string;
         };
         /**
          * AdminNotificationUnread

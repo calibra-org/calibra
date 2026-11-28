@@ -55,6 +55,7 @@ test.group("/api/v1/admin/notifications", (group) => {
         const body = res.body();
         assert.lengthOf(body.data, 2);
         assert.equal(body.meta.unread, 1);
+        assert.equal(body.meta.channel, `notifications/${TEST_TENANT_ID}/${admin.id}`);
         assert.equal(body.data[0].title, "New order #1043");
         assert.equal(body.data[1].body, "Placed by sara@example.com.");
     });
@@ -144,14 +145,12 @@ test.group("admin notification producers", (group) => {
     test("a new storefront review notifies admins", async ({ client, assert }) => {
         await UserFactory.apply("admin").create();
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
-        const res = await client
-            .post(`/api/v1/products/${product.id}/reviews`)
-            .json({
-                reviewer_name: "Mina",
-                reviewer_email: "mina@example.com",
-                body: "Great product, would buy again.",
-                rating: 5,
-            });
+        const res = await client.post(`/api/v1/products/${product.id}/reviews`).json({
+            reviewer_name: "Mina",
+            reviewer_email: "mina@example.com",
+            body: "Great product, would buy again.",
+            rating: 5,
+        });
         res.assertStatus(201);
         const review = await ProductReview.query().orderBy("id", "desc").firstOrFail();
         const row = await AdminNotification.query().where("type", "review.pending").firstOrFail();

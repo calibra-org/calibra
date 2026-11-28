@@ -17,7 +17,10 @@ const listValidator = adminNotificationsView.compileStrict({ defaultLimit: 20, m
  * (on top of tenant RLS), so one admin can never read or mark another's notifications.
  */
 export default class AdminNotificationsController {
-    /** GET /api/v1/admin/notifications — paginated, newest first; `meta.unread` is the badge count. */
+    /**
+     * GET /api/v1/admin/notifications — paginated, newest first; `meta.unread` is the badge count and
+     * `meta.channel` the live-update channel (so the panel never has to know the tenant id).
+     */
     async index(ctx: HttpContext) {
         const user = ctx.auth.getUserOrFail();
         const parsed = await listValidator.validate(ctx.request.qs());
@@ -27,7 +30,15 @@ export default class AdminNotificationsController {
         const { data } = await collection<unknown>(
             AdminNotificationTransformer.transform(rows, translate) as Parameters<typeof collection>[0],
         );
-        return { data, meta: { ...meta, unread: await this.unreadCount(Number(user.id)) } };
+        return {
+            data,
+            meta: {
+                ...meta,
+                unread: await this.unreadCount(Number(user.id)),
+                /** The Transmit channel this admin's bell subscribes to for live updates. */
+                channel: notificationChannel(currentTenantId(), Number(user.id)),
+            },
+        };
     }
 
     /** GET /api/v1/admin/notifications/unread-count — cheap badge poll / post-push refresh. */

@@ -1,8 +1,9 @@
 title: AdminNotificationsMeta
-description: Pagination metadata plus the caller's unread count (the bell badge).
+description: Pagination metadata plus the caller's unread count (the bell badge) and live channel.
 allOf:
     - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
     - type: object
       properties:
           unread: { type: integer, minimum: 0 }
-      required: [unread]
+          channel: { type: string, description: "Transmit channel for live updates (`notifications/<tenantId>/<userId>`)." }
+      required: [unread, channel]
