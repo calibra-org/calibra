@@ -7,7 +7,7 @@ import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/r
 import StarterKit from "@tiptap/starter-kit";
 import DOMPurify from "isomorphic-dompurify";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { type KeyboardEvent, memo, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -107,6 +107,14 @@ function readActiveMarks(editor: Editor | null): ActiveMarks {
  */
 export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minHeightClass = "min-h-44" }: RichTextEditorProps) {
     const t = useTranslations("RichTextEditor");
+    /**
+     * The last value this editor emitted. When it comes straight back through `value` it is our
+     * own echo, so the sync effect skips it instead of serializing the whole document a second
+     * time per keystroke; only a genuinely external value (form reset, server reload) reaches
+     * `setContent`.
+     */
+    const lastEmittedRef = useRef<string | null>(null);
+
     const editor = useEditor({
         extensions: [
             StarterKit.configure({
@@ -116,6 +124,9 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
                 link: false,
                 /** The sanitizer drops `<u>`, so Ctrl+U would underline text that vanishes on save. */
                 underline: false,
+                /** Same for `<s>` (Ctrl+Shift+S) and `<hr>` (the `---` input rule): neither survives sanitizing. */
+                strike: false,
+                horizontalRule: false,
             }),
             Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener nofollow", target: "_blank" } }),
             Placeholder.configure({ placeholder: placeholder ?? t("placeholder") }),
@@ -128,8 +139,9 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
             },
         },
         onUpdate: ({ editor: instance }) => {
-            const html = instance.getHTML();
-            onChange(sanitizeProductHtml(html));
+            const sanitized = sanitizeProductHtml(instance.getHTML());
+            lastEmittedRef.current = sanitized;
+            onChange(sanitized);
         },
         immediatelyRender: false,
     });
@@ -138,89 +150,102 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
 
     useEffect(() => {
         if (!editor) return;
-        const current = editor.getHTML();
-        if (current !== value) {
+        if (value === lastEmittedRef.current) return;
+        lastEmittedRef.current = null;
+        if (editor.getHTML() !== value) {
             editor.commands.setContent(value, { emitUpdate: false });
         }
     }, [value, editor]);
 
+    return (
+        <div className="rounded-md border border-border bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
+            <EditorToolbar editor={editor} active={active} />
+            {editor ? <EditorContent editor={editor} /> : <div className={cn("px-3 py-2", minHeightClass)} aria-hidden="true" />}
+        </div>
+    );
+}
+
+/**
+ * Formatting toolbar. Memoized on the editor instance and the pressed-state object (which
+ * `useEditorState` keeps referentially stable until a flag flips), so typing — which re-renders
+ * the editor host through the form field on every keystroke — leaves the buttons alone.
+ */
+const EditorToolbar = memo(function EditorToolbar({ editor, active }: { editor: Editor | null; active: ActiveMarks }) {
+    const t = useTranslations("RichTextEditor");
     const disabled = editor === null;
     const run = (command: (instance: Editor) => void) => () => {
         if (editor) command(editor);
     };
 
     return (
-        <div className="rounded-md border border-border bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
-            <div
-                role="toolbar"
-                aria-label={t("toolbarLabel")}
-                className="flex flex-wrap items-center gap-0.5 border-border border-b px-1 py-1"
+        <div
+            role="toolbar"
+            aria-label={t("toolbarLabel")}
+            className="flex flex-wrap items-center gap-0.5 border-border border-b px-1 py-1"
+        >
+            <ToolbarButton
+                label={t("bold")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleBold().run())}
+                active={active.bold}
             >
-                <ToolbarButton
-                    label={t("bold")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleBold().run())}
-                    active={active.bold}
-                >
-                    <Bold className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <ToolbarButton
-                    label={t("italic")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleItalic().run())}
-                    active={active.italic}
-                >
-                    <Italic className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-                <ToolbarButton
-                    label={t("heading2")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleHeading({ level: 2 }).run())}
-                    active={active.heading2}
-                >
-                    <Heading2 className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <ToolbarButton
-                    label={t("heading3")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleHeading({ level: 3 }).run())}
-                    active={active.heading3}
-                >
-                    <Heading3 className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-                <ToolbarButton
-                    label={t("bulletList")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleBulletList().run())}
-                    active={active.bulletList}
-                >
-                    <List className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <ToolbarButton
-                    label={t("orderedList")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleOrderedList().run())}
-                    active={active.orderedList}
-                >
-                    <ListOrdered className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <ToolbarButton
-                    label={t("blockquote")}
-                    disabled={disabled}
-                    onClick={run((e) => e.chain().focus().toggleBlockquote().run())}
-                    active={active.blockquote}
-                >
-                    <Quote className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
-                <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-                <LinkControl editor={editor} active={active.link} />
-            </div>
-            {editor ? <EditorContent editor={editor} /> : <div className={cn("px-3 py-2", minHeightClass)} aria-hidden="true" />}
+                <Bold className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+                label={t("italic")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleItalic().run())}
+                active={active.italic}
+            >
+                <Italic className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+            <ToolbarButton
+                label={t("heading2")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleHeading({ level: 2 }).run())}
+                active={active.heading2}
+            >
+                <Heading2 className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+                label={t("heading3")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleHeading({ level: 3 }).run())}
+                active={active.heading3}
+            >
+                <Heading3 className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+            <ToolbarButton
+                label={t("bulletList")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleBulletList().run())}
+                active={active.bulletList}
+            >
+                <List className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+                label={t("orderedList")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleOrderedList().run())}
+                active={active.orderedList}
+            >
+                <ListOrdered className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+                label={t("blockquote")}
+                disabled={disabled}
+                onClick={run((e) => e.chain().focus().toggleBlockquote().run())}
+                active={active.blockquote}
+            >
+                <Quote className="size-3.5" aria-hidden="true" />
+            </ToolbarButton>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+            <LinkControl editor={editor} active={active.link} />
         </div>
     );
-}
+});
 
 interface LinkControlProps {
     editor: Editor | null;
