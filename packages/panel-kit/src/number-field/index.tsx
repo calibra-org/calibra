@@ -108,7 +108,7 @@ export function NumberField({
                 />
                 {suffix !== undefined && (
                     <span
-                        className="pointer-events-none flex shrink-0 items-center border-input border-l px-2 text-muted-foreground text-xs uppercase tracking-wide"
+                        className="pointer-events-none flex shrink-0 items-center border-input border-l px-2 text-muted-foreground text-xs"
                         aria-hidden="true"
                     >
                         {suffix}
