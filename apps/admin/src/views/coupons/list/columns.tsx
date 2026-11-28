@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Check, Copy, MoreHorizontal, Percent, TrendingUp, X } from "lucide-react";
 
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
@@ -17,6 +16,20 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { Progress } from "#/components/ui/progress";
+import {
+    ArchiveRestore,
+    CalendarDays,
+    Check,
+    Copy,
+    CopyPlus,
+    MoreHorizontal,
+    Pencil,
+    Percent,
+    Power,
+    Trash2,
+    TrendingUp,
+    X,
+} from "#/icons";
 import { formatDate, formatMoney, formatNumber, formatPercent, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminCoupon } from "#/lib/types";
@@ -198,37 +211,43 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                             <DropdownMenuItem
                                 render={(props) => (
                                     <Link {...props} href={`/coupons/${row.original.id}` as never}>
+                                        <Pencil className="size-3.5" aria-hidden="true" />
                                         {t("rowActions.edit")}
                                     </Link>
                                 )}
                             />
                             <DropdownMenuItem onClick={() => onDuplicate(row.original)}>
+                                <CopyPlus className="size-3.5" aria-hidden="true" />
                                 {t("rowActions.duplicate")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onCopyCode(row.original.code)}>
-                                <Copy className="me-2 size-4" aria-hidden="true" />
+                                <Copy className="size-3.5" aria-hidden="true" />
                                 {t("rowActions.copyCode")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onQuickTest(row.original)}>
-                                <TrendingUp className="me-2 size-4" aria-hidden="true" />
+                                <TrendingUp className="size-3.5" aria-hidden="true" />
                                 {t("rowActions.quickTest")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {row.original.deletedAt === null ? (
                                 <>
                                     <DropdownMenuItem onClick={() => onToggleStatus(row.original)}>
+                                        <Power className="size-3.5" aria-hidden="true" />
                                         {row.original.status === "active" ? t("rowActions.disable") : t("rowActions.activate")}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => onExtendExpiry(row.original)}>
+                                        <CalendarDays className="size-3.5" aria-hidden="true" />
                                         {t("rowActions.extendExpiry")}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={() => onSoftDelete(row.original)}>
+                                    <DropdownMenuItem onClick={() => onSoftDelete(row.original)} variant="danger">
+                                        <Trash2 className="size-3.5" aria-hidden="true" />
                                         {t("rowActions.delete")}
                                     </DropdownMenuItem>
                                 </>
                             ) : (
                                 <DropdownMenuItem onClick={() => onRestore(row.original)}>
+                                    <ArchiveRestore className="size-3.5" aria-hidden="true" />
                                     {t("rowActions.restore")}
                                 </DropdownMenuItem>
                             )}
@@ -244,14 +263,17 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
 }
 
 function DiscountTypeChip({ type, t }: { type: AdminCoupon["discountType"]; t: (key: string) => string }) {
+    /** Soft tinted tones, matching the status pills elsewhere instead of solid saturated fills. */
     const tone =
         type === "percent"
-            ? "bg-info text-info-foreground"
+            ? "bg-info/12 text-info ring-info/25"
             : type === "free_shipping"
-              ? "bg-success text-success-foreground"
-              : "bg-warning text-warning-foreground";
+              ? "bg-success/12 text-success ring-success/25"
+              : "bg-warning/15 text-warning ring-warning/30";
     return (
-        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs ${tone}`}>
+        <span
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-medium text-xs ring-1 ring-inset ${tone}`}
+        >
             {type === "percent" && <Percent className="size-3" aria-hidden="true" />}
             {t(`discountType.${type}`)}
         </span>
@@ -302,7 +324,7 @@ function UsageCell({
     const percent = limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : null;
     return (
         <div className="flex min-w-[7rem] flex-col gap-1">
-            <div className="flex items-center justify-between text-xs tabular-nums">
+            <div className="flex items-center justify-start gap-1 text-xs tabular-nums">
                 <span className="font-medium">{formatNumber(used, locale)}</span>
                 <span className="text-muted-foreground">/&nbsp;{limit === null ? "∞" : formatNumber(limit, locale)}</span>
             </div>
