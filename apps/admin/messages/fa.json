@@ -4198,7 +4198,7 @@
         "typography": {
             "title": "تایپوگرافی",
             "font": "فونت",
-            "fontHelp": "فونتی که فروشگاه بارگذاری می‌کند."
+            "fontHelp": "فونت متن‌های فروشگاه."
         },
         "fonts": {
             "vazirmatn": "وزیرمتن",
@@ -4209,11 +4209,11 @@
             "subtitle": "رنگ‌ها با فرمت OKLCH ذخیره و پیش از اولین رندر روی فروشگاه اعمال می‌شوند.",
             "background": "پس‌زمینه",
             "foreground": "متن",
-            "muted": "خنثی",
-            "muted_foreground": "متن خنثی",
+            "muted": "پس‌زمینهٔ ملایم",
+            "muted_foreground": "متن کم‌رنگ",
             "border": "حاشیه",
             "accent": "تأکید",
-            "accent_foreground": "متن تأکید"
+            "accent_foreground": "متن روی رنگ تأکید"
         },
         "preview": {
             "title": "پیش‌نمایش زنده",
