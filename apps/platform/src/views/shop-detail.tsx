@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { oldestOpenInvoice, ShopBillingTab } from "#/components/billing/ShopBillingTab";
@@ -12,13 +12,14 @@ import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
 import { AccessTab } from "#/components/shop/AccessTab";
+import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatCard } from "#/components/StatCard";
-import { StatusPill, tenantStatusTone, tlsStatusTone } from "#/components/StatusPill";
+import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import {
@@ -44,10 +45,7 @@ import {
     Mail,
     MoreHorizontal,
     Pencil,
-    Plus,
     Power,
-    RefreshCw,
-    Trash2,
     TriangleAlert,
     UserCheck,
     Wrench,
@@ -56,15 +54,7 @@ import { copyText } from "#/lib/clipboard";
 import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
-import {
-    useAttachDomain,
-    useDetachDomain,
-    useInvoices,
-    useRecheckDomain,
-    useSendOwnerInvite,
-    useTenant,
-    useTenantMetrics,
-} from "#/lib/queries";
+import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/lib/queries";
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
@@ -460,102 +450,6 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                     <GrafanaEmbed tenantId={Number(id)} />
                 </div>
             </details>
-        </div>
-    );
-}
-
-function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
-    const t = useTranslations("Domains");
-    const attach = useAttachDomain(id);
-    const detach = useDetachDomain(id);
-    const recheck = useRecheckDomain(id);
-    const [domain, setDomain] = useState("");
-    const [cname, setCname] = useState<string | null>(null);
-
-    function onAttach(e: FormEvent) {
-        e.preventDefault();
-        attach.mutate(domain, {
-            onSuccess: (res) => {
-                setCname(res.cname_target ?? null);
-                setDomain("");
-            },
-        });
-    }
-
-    return (
-        <div className="flex flex-col gap-4">
-            <form onSubmit={onAttach} className="flex items-end gap-2">
-                <div className="flex flex-1 flex-col gap-1.5">
-                    <Input dir="ltr" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder={t("placeholder")} />
-                </div>
-                <Button type="submit" disabled={attach.isPending || domain.length === 0}>
-                    <Plus className="size-4" aria-hidden="true" />
-                    {t("attach")}
-                </Button>
-            </form>
-
-            {cname ? (
-                <div className="mission-panel bg-muted/40 p-3 text-sm">
-                    <p className="text-muted-foreground text-xs">{t("cnameHint")}</p>
-                    <code className="mt-1 block font-mono text-xs" dir="ltr">
-                        CNAME → {cname}
-                    </code>
-                </div>
-            ) : null}
-
-            {shop.domains.length === 0 ? (
-                <EmptyState icon={TriangleAlert} title={t("empty")} />
-            ) : (
-                <div className="mission-panel overflow-hidden">
-                    <Table className="console-table">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t("domain")}</TableHead>
-                                <TableHead>{t("kind")}</TableHead>
-                                <TableHead>{t("tls")}</TableHead>
-                                <TableHead />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {shop.domains.map((d) => (
-                                <TableRow key={d.id} className="transition-colors hover:bg-accent/40">
-                                    <TableCell dir="ltr" className="font-medium font-mono">
-                                        {d.domain}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground text-sm">{d.kind}</TableCell>
-                                    <TableCell>
-                                        <StatusPill tone={tlsStatusTone(d.tls_status)}>
-                                            {t(`tls${cap(d.tls_status)}` as "tlsPending")}
-                                        </StatusPill>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex justify-end gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={t("recheck")}
-                                                onClick={() => recheck.mutate(d.id)}
-                                            >
-                                                <RefreshCw className="size-4" aria-hidden="true" />
-                                            </Button>
-                                            {!d.is_primary ? (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    aria-label={t("detach")}
-                                                    onClick={() => detach.mutate(d.id)}
-                                                >
-                                                    <Trash2 className="size-4 text-danger" aria-hidden="true" />
-                                                </Button>
-                                            ) : null}
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
         </div>
     );
 }

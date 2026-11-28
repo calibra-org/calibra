@@ -18,7 +18,8 @@
         "dismiss": "Dismiss",
         "httpStatus": "HTTP {status}",
         "previous": "Previous",
-        "next": "Next"
+        "next": "Next",
+        "actions": "Actions"
     },
     "Theme": {
         "toggle": "Toggle theme",
@@ -198,7 +199,25 @@
         "tlsActive": "Active",
         "tlsFailed": "Failed",
         "empty": "No domains yet.",
-        "placeholder": "shop.example.com"
+        "placeholder": "shop.example.com",
+        "cnameHintShort": "Point custom domains at:",
+        "copyCname": "Copy CNAME",
+        "dns": "DNS",
+        "certExpiry": "Certificate",
+        "lastChecked": "Last checked",
+        "neverChecked": "Never",
+        "certExpired": "Expired",
+        "kindCustom": "Custom domain",
+        "kindSubdomain": "Subdomain",
+        "primary": "primary",
+        "dnsUnknown": "Unchecked",
+        "dnsOk": "OK",
+        "dnsMismatch": "Mismatch",
+        "dnsNxdomain": "Not found",
+        "dnsError": "Error",
+        "detachEllipsis": "Detach…",
+        "detachTitle": "Detach this domain?",
+        "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later."
     },
     "PlanLimits": {
         "title": "Plan usage",

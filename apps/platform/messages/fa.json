@@ -18,7 +18,8 @@
         "dismiss": "بستن",
         "httpStatus": "کد HTTP {status}",
         "previous": "قبلی",
-        "next": "بعدی"
+        "next": "بعدی",
+        "actions": "عملیات"
     },
     "Theme": {
         "toggle": "تغییر پوسته",
@@ -198,7 +199,25 @@
         "tlsActive": "فعال",
         "tlsFailed": "ناموفق",
         "empty": "هنوز دامنه‌ای نیست.",
-        "placeholder": "shop.example.com"
+        "placeholder": "shop.example.com",
+        "cnameHintShort": "دامنه‌های اختصاصی را به این نشانی ارجاع دهید:",
+        "copyCname": "کپی CNAME",
+        "dns": "DNS",
+        "certExpiry": "گواهی",
+        "lastChecked": "آخرین بررسی",
+        "neverChecked": "هرگز",
+        "certExpired": "منقضی شده",
+        "kindCustom": "دامنه اختصاصی",
+        "kindSubdomain": "زیردامنه",
+        "primary": "اصلی",
+        "dnsUnknown": "بررسی‌نشده",
+        "dnsOk": "درست",
+        "dnsMismatch": "نادرست",
+        "dnsNxdomain": "یافت نشد",
+        "dnsError": "خطا",
+        "detachEllipsis": "جدا کردن…",
+        "detachTitle": "این دامنه جدا شود؟",
+        "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید."
     },
     "PlanLimits": {
         "title": "مصرف پلن",
