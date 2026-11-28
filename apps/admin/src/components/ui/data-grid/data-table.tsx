@@ -1460,6 +1460,11 @@ function VirtualRowList<TData extends RowData>({
         getItemKey: (index) => rows[index]?.id ?? index,
         overscan: 8,
         scrollMargin,
+        /**
+         * Render rows in the next scheduler slice instead of synchronously inside the scroll
+         * event; the overscan covers the frame it takes.
+         */
+        useFlushSync: false,
         rangeExtractor: (range) => keepInRange(defaultRangeExtractor(range), keepIndex.current, range.count),
     });
     useEffect(() => {
