@@ -539,9 +539,7 @@ function NewInvoiceSheet({
                     <div className="flex flex-col gap-1.5">
                         <Label>{t("shop")}</Label>
                         {editing ? (
-                            <div className="rounded-md border border-border px-3 py-2 font-medium text-sm">
-                                {editing.tenant.name}
-                            </div>
+                            <p className="font-medium text-sm">{editing.tenant.name}</p>
                         ) : (
                             <ShopPicker value={shop} onChange={setShop} />
                         )}
