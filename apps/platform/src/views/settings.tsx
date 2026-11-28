@@ -352,17 +352,16 @@ function ReminderFields({ draft, set, errors }: FormProps) {
                             aria-label={t("customDays")}
                             onValueChange={(v) => setCustomDays(v === null ? null : Math.round(v))}
                         />
-                        <SegmentedControl aria-label={t("customSide")} value={customSide} onValueChange={setCustomSide}>
+                        <SegmentedControl aria-label={t("customSide")} size="md" value={customSide} onValueChange={setCustomSide}>
                             <SegmentedControlItem value="before">{t("sideBefore")}</SegmentedControlItem>
                             <SegmentedControlItem value="after">{t("sideAfter")}</SegmentedControlItem>
                         </SegmentedControl>
                         <Button
-                            size="sm"
                             variant="outline"
                             onClick={addCustom}
                             disabled={!enabled || full || customDays === null || customDays <= 0}
                         >
-                            <Plus className="size-3.5" aria-hidden="true" />
+                            <Plus className="size-4" aria-hidden="true" />
                             {t("addOffset")}
                         </Button>
                     </div>
