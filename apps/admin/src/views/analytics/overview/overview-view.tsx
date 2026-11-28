@@ -145,6 +145,7 @@ function Leaderboard({
     isLoading: boolean;
 } & ReportErrorProps) {
     const t = useTranslations("Analytics");
+    const locale = useLocale() as Locale;
     return (
         <CardRoot>
             <CardHeader>
@@ -169,7 +170,7 @@ function Leaderboard({
                             <li key={`${row.name}-${index}`} className="flex items-center justify-between gap-3 text-sm">
                                 <span className="flex min-w-0 items-center gap-2">
                                     <span className="grid size-5 shrink-0 place-items-center rounded bg-muted text-[0.7rem] text-muted-foreground tabular-nums">
-                                        {index + 1}
+                                        {formatNumber(index + 1, locale)}
                                     </span>
                                     <span className="truncate">{row.name || "—"}</span>
                                 </span>
