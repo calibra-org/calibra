@@ -14,6 +14,10 @@ interface LoginFormProps {
 
 const initialState: { ok: boolean; error: string | null; redirectTo?: string } = { ok: false, error: null };
 
+/** Seed-admin credentials pre-filled only in local dev, so production never ships them in the page. */
+const DEV_PREFILL =
+    process.env.NODE_ENV === "development" ? { email: "admin@bulk.calibra.dev", password: "Passw0rd1!" } : undefined;
+
 export function LoginForm({ locale }: LoginFormProps) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginAction, initialState);
@@ -41,7 +45,7 @@ export function LoginForm({ locale }: LoginFormProps) {
                     name="email"
                     autoComplete="email"
                     required
-                    defaultValue="admin@bulk.calibra.dev"
+                    defaultValue={DEV_PREFILL?.email}
                     aria-invalid={state.error !== null}
                 />
             </div>
@@ -54,7 +58,7 @@ export function LoginForm({ locale }: LoginFormProps) {
                     name="password"
                     autoComplete="current-password"
                     required
-                    defaultValue="Passw0rd1!"
+                    defaultValue={DEV_PREFILL?.password}
                     aria-invalid={state.error !== null}
                 />
             </div>
