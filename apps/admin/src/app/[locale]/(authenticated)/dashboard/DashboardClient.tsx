@@ -2,7 +2,6 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, PiggyBank, ReceiptText, RefreshCw, Truck, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
@@ -15,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { Progress } from "#/components/ui/progress";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { ArrowUpRight, PiggyBank, ReceiptText, RefreshCw, Truck, UserPlus } from "#/icons";
 import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import {
@@ -55,11 +55,14 @@ export function DashboardClient() {
                 </Button>
             </header>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <OrdersTodayCard label={t("ordersToday")} locale={locale} />
-                <RevenueTodayCard label={t("revenueToday")} locale={locale} />
-                <PendingFulfilmentsCard label={t("pendingFulfilments")} locale={locale} />
-                <NewCustomersCard label={t("newCustomers")} locale={locale} />
+            {/** The KPI row steps 1 → 2 → 4 on its own width, not the viewport's: the sidebar takes 16rem, so a viewport breakpoint squeezed four tiles (and their long toman values) into ~14rem each at 1280px. */}
+            <div className="@container">
+                <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+                    <OrdersTodayCard label={t("ordersToday")} locale={locale} />
+                    <RevenueTodayCard label={t("revenueToday")} locale={locale} />
+                    <PendingFulfilmentsCard label={t("pendingFulfilments")} locale={locale} />
+                    <NewCustomersCard label={t("newCustomers")} locale={locale} />
+                </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
