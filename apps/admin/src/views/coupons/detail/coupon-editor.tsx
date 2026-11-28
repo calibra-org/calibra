@@ -567,7 +567,8 @@ export function CouponEditor({ id }: CouponEditorProps) {
             <DetailPageShell
                 title={
                     <span className="flex items-center gap-3">
-                        {isNew ? t("titleNew") : t.rich("titleEdit", { code: form.code, bdi: ltrIsolate })}
+                        {/** One inline box: bare rich-text nodes would each become a flex item, splitting the guillemets off the code. */}
+                        <span>{isNew ? t("titleNew") : t.rich("titleEdit", { code: form.code, bdi: ltrIsolate })}</span>
                         {!isNew && coupon !== undefined && (
                             <StatusChip coupon={coupon} t={(key) => tList(`statusBadge.${key}`)} />
                         )}
