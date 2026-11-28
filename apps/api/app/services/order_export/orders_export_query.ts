@@ -69,7 +69,11 @@ export function fromStoredQuery(stored: StoredOrdersExportQuery): OrdersExportQu
  */
 export function exportFingerprint(stored: StoredOrdersExportQuery, locale: string): string {
     const sortKeys = (map: Record<string, unknown>) =>
-        Object.fromEntries(Object.keys(map).sort().map((key) => [key, map[key]]));
+        Object.fromEntries(
+            Object.keys(map)
+                .sort()
+                .map((key) => [key, map[key]]),
+        );
     const canonical = JSON.stringify({
         filter: sortKeys(stored.filter),
         filterOr: sortKeys(stored.filterOr),
