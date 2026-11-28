@@ -8,7 +8,8 @@ import { useLocale } from "next-intl";
 import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } from "#/lib/adapters/orders";
 import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
-import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
+import { tableViewQueryToSdkQuery } from "#/lib/table-view/to-sdk-query";
+import type { TableViewQuery } from "#/lib/table-view/types";
 import type { AdminOrder, OrderStatus, Paginated } from "#/lib/types";
 
 type Schemas = AdminSchemas["schemas"];
