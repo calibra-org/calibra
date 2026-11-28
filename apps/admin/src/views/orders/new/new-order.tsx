@@ -41,7 +41,7 @@ interface PaymentMethod {
 export function NewOrder() {
     const locale = useLocale() as Locale;
     const tCommon = useTranslations("Common");
-    const { data: gateways, isLoading, isError, refetch } = usePaymentGateways();
+    const { data: gateways, isPending, refetch } = usePaymentGateways();
 
     const paymentMethods = useMemo<PaymentMethod[]>(
         () =>
@@ -53,8 +53,9 @@ export function NewOrder() {
         [gateways, locale],
     );
 
-    if (isLoading) return <NewOrderSkeleton />;
-    if (isError || gateways === undefined) {
+    if (isPending) return <NewOrderSkeleton />;
+    /** Only a failed first load lands here; a failed background refetch keeps the half-filled form mounted. */
+    if (gateways === undefined) {
         return (
             <section className="flex flex-col gap-3 p-6 text-center">
                 <p className="text-muted-foreground text-sm">{tCommon("errorLoading")}</p>

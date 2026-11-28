@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -54,22 +55,12 @@ type FormValues = Record<string, string | number | boolean>;
  * through the sticky save bar (the API no-ops unchanged ones).
  */
 export function GenericSettingsView({ group }: { group: SettingsGroupKey }) {
-    const { data, isLoading, isError, refetch } = useSettingsGroup(group);
-    const commonT = useTranslations("Common");
+    const { data, isPending, refetch } = useSettingsGroup(group);
 
-    if (isLoading) {
+    if (isPending) {
         return <Skeleton className="h-64 w-full rounded-xl" />;
     }
-    if (isError || !data) {
-        return (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
-                <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
-                <Button variant="outline" size="sm" onClick={() => refetch()}>
-                    {commonT("retry")}
-                </Button>
-            </div>
-        );
-    }
+    if (data === undefined) return <QueryErrorState onRetry={() => void refetch()} />;
     return <SettingsGroupForm group={group} data={data} />;
 }
 

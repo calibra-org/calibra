@@ -25,10 +25,16 @@ export function ProductDetailLoader({ productId, isNew = false }: ProductDetailL
     const tCommon = useTranslations("Common");
     const taxClasses = useTaxClassOptions();
     const shippingClasses = useShippingClassOptions();
-    const detail = useProductDetail(isNew ? 0 : (productId ?? 0));
+    const detailId = isNew ? 0 : (productId ?? 0);
+    const detail = useProductDetail(detailId);
 
-    const optionsLoading = taxClasses.isLoading || shippingClasses.isLoading;
-    const optionsError = taxClasses.isError || shippingClasses.isError;
+    /**
+     * `isPending` (not `isLoading`) so a cache still restoring from persistence reads as loading, not
+     * as an error. Failure is "no data after loading", so a failed background refetch keeps the
+     * editor mounted instead of swapping it for the error state.
+     */
+    const optionsLoading = taxClasses.isPending || shippingClasses.isPending;
+    const optionsError = taxClasses.data === undefined || shippingClasses.data === undefined;
 
     if (isNew) {
         if (optionsLoading) return <ProductDetailSkeleton />;
@@ -47,8 +53,9 @@ export function ProductDetailLoader({ productId, isNew = false }: ProductDetailL
         return <ProductDetail isNew taxClassOptions={taxClasses.data ?? []} shippingClassOptions={shippingClasses.data ?? []} />;
     }
 
-    if (detail.isLoading || optionsLoading) return <ProductDetailSkeleton />;
-    if (detail.isError || optionsError || detail.data === undefined) {
+    /** A non-positive id leaves the detail query disabled (pending forever), so it falls through to the error state. */
+    if ((detail.isPending && detailId > 0) || optionsLoading) return <ProductDetailSkeleton />;
+    if (optionsError || detail.data === undefined) {
         return (
             <ErrorState
                 label={tCommon("errorLoading")}

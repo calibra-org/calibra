@@ -18,7 +18,7 @@ interface InvoiceViewProps {
 /**
  * Print-styled invoice. The order is fetched client-side through React Query; the print DOM is only
  * mounted once the data resolves, and `window.print()` (auto-fired when `?print=1` is in the URL)
- * is gated on `!isLoading` so the browser never prints a skeleton. Layout is intentionally austere —
+ * is gated on the order being resolved so the browser never prints a skeleton. Layout is intentionally austere —
  * body uses white, monospaced numbers stay tabular, and the only on-screen chrome (the print
  * button) is hidden by `@media print`.
  */
@@ -27,16 +27,17 @@ export function InvoiceView({ orderId, autoPrint }: InvoiceViewProps) {
     const t = useTranslations("Orders.print");
     const tDetail = useTranslations("Orders.detail");
     const tCommon = useTranslations("Common");
-    const { data: order, isLoading, isError, refetch } = useOrder(orderId);
+    const { data: order, isPending, refetch } = useOrder(orderId);
 
     useEffect(() => {
-        if (!autoPrint || isLoading || order === undefined) return;
+        if (!autoPrint || order === undefined) return;
         const timer = window.setTimeout(() => window.print(), 200);
         return () => window.clearTimeout(timer);
-    }, [autoPrint, isLoading, order]);
+    }, [autoPrint, order]);
 
-    if (isLoading) return <PrintSkeleton />;
-    if (isError || order === undefined) {
+    /** A non-numeric route id leaves the query disabled (pending forever), so it falls through to not-found. */
+    if (isPending && orderId > 0) return <PrintSkeleton />;
+    if (order === undefined) {
         return (
             <section className="mx-auto flex max-w-3xl flex-col gap-3 p-10 text-center">
                 <p className="text-muted-foreground text-sm">{tDetail("notFound")}</p>

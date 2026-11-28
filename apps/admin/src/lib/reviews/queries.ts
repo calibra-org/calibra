@@ -226,6 +226,6 @@ export function useReviewFacets() {
             value: String(id),
             label: entry.name.fa.length > 0 ? entry.name.fa : `#${id}`,
         })),
-        isLoading: isPending,
+        isPending,
     };
 }

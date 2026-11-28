@@ -24,13 +24,13 @@ export function PaymentsView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Payments");
     const commonT = useTranslations("Common");
-    const { data, isLoading, isError, refetch } = usePaymentGateways();
+    const { data, isPending, refetch } = usePaymentGateways();
     const cols = t.raw("table") as Record<string, string>;
 
     const stubBadge = t("stub.badge");
     const stubTooltip = t("stub.tooltip");
 
-    if (isLoading) {
+    if (isPending) {
         return (
             <div className="flex flex-col gap-3">
                 {["a", "b", "c", "d", "e", "f"].map((row) => (
@@ -40,7 +40,7 @@ export function PaymentsView() {
         );
     }
 
-    if (isError || data === undefined) {
+    if (data === undefined) {
         return (
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
                 <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>

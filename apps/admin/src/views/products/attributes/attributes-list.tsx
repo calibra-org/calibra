@@ -320,9 +320,9 @@ interface TermsRowProps {
  */
 function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
     const t = useTranslations("Attributes.table");
-    const { data, isLoading, isError, refetch } = useAttributeTerms({ attributeId });
+    const { data, isPending, refetch } = useAttributeTerms({ attributeId });
 
-    if (isLoading) {
+    if (isPending) {
         return (
             <div className="flex flex-wrap items-center gap-1.5">
                 <Skeleton className="h-5 w-16 rounded-full" />
@@ -332,7 +332,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
         );
     }
 
-    if (isError) {
+    if (data === undefined) {
         return (
             <button type="button" onClick={() => void refetch()} className="text-destructive text-xs hover:underline">
                 {t("termsLoadError")}
@@ -340,7 +340,7 @@ function TermsRow({ attributeId, attributeName, locale }: TermsRowProps) {
         );
     }
 
-    const terms = data ?? [];
+    const terms = data;
     if (terms.length === 0) {
         return (
             // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
