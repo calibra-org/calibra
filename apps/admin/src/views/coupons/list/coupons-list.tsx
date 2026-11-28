@@ -21,7 +21,7 @@ import {
 } from "#/components/ui/data-grid";
 import { Download, Plus, Tag } from "#/icons";
 import { splitBatchOutcome } from "#/lib/bulk/batch-outcome";
-import { formatNumber } from "#/lib/format";
+import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast, toastBatchResult } from "#/lib/mutation-toast";
 import {
@@ -542,10 +542,10 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
                 <span className="font-medium font-mono">{coupon.code}</span>
                 <span className="text-muted-foreground text-xs">
                     {coupon.discountType === "percent"
-                        ? `${coupon.amountPercent}%`
+                        ? formatPercent(coupon.amountPercent ?? 0, locale)
                         : coupon.discountType === "free_shipping"
                           ? t("discountType.free_shipping")
-                          : formatNumber(coupon.amountMinor ?? 0, locale)}
+                          : formatMoney(coupon.amountMinor ?? 0, locale)}
                 </span>
             </div>
             {coupon.description[locale] && (
@@ -557,7 +557,7 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
                     {coupon.usageLimitGlobal !== null ? ` / ${formatNumber(coupon.usageLimitGlobal, locale)}` : " / ∞"}
                 </span>
                 <span className="text-muted-foreground">
-                    {coupon.expiresAt === null ? t("neverExpires") : t("daysToExpiry", { n: relativeDays(coupon.expiresAt) })}
+                    {coupon.expiresAt === null ? t("neverExpires") : t("daysToExpiry", { n: formatNumber(relativeDays(coupon.expiresAt), locale) })}
                 </span>
             </div>
         </Link>
