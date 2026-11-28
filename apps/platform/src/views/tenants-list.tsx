@@ -36,7 +36,7 @@ import {
     Wrench,
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
+import { billingTodayIso, calendarDaysBetween, formatBytes, formatMoney, formatMoneyExact, formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { usePlans, useTenants } from "#/lib/queries";
@@ -269,6 +269,7 @@ export function TenantsListView() {
                                 <SortHeader field="name" label={t("colName")} sort={sort} onSort={onSort} />
                                 <SortHeader field="status" label={t("colStatus")} sort={sort} onSort={onSort} />
                                 <TableHead>{t("colPlan")}</TableHead>
+                                <TableHead className="text-end">{t("colBalance")}</TableHead>
                                 <TableHead>{t("colDomain")}</TableHead>
                                 <TableHead className="text-end">{t("colOrders")}</TableHead>
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
@@ -283,7 +284,7 @@ export function TenantsListView() {
                             {tenants.isPending
                                 ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
                                       <TableRow key={k}>
-                                          <TableCell colSpan={9}>
+                                          <TableCell colSpan={10}>
                                               <Skeleton className="h-5 w-full" />
                                           </TableCell>
                                       </TableRow>
@@ -373,7 +374,28 @@ function ShopRow({
                     ) : null}
                 </span>
             </TableCell>
-            <TableCell className="text-muted-foreground text-sm">{shop.plan.name}</TableCell>
+            <TableCell className="text-muted-foreground text-sm">
+                {shop.plan.name}
+                {shop.subscription ? (
+                    <div className="text-xs">{t(`cycle_${shop.subscription.billing_cycle}` as "cycle_monthly")}</div>
+                ) : null}
+            </TableCell>
+            <TableCell className="text-end tabular-nums">
+                {shop.billing.balance_due > 0 ? (
+                    <span className={shop.billing.overdue_since ? "text-danger" : undefined}>
+                        {formatMoneyExact(shop.billing.balance_due, locale)}
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground/50">—</span>
+                )}
+                {shop.billing.overdue_since ? (
+                    <div className="text-danger text-xs">
+                        {t("overdueDays", {
+                            n: formatNumber(calendarDaysBetween(shop.billing.overdue_since, billingTodayIso()), locale),
+                        })}
+                    </div>
+                ) : null}
+            </TableCell>
             <TableCell className="max-w-44 truncate font-mono text-muted-foreground text-xs" dir="ltr">
                 {shop.primary_domain ?? "—"}
             </TableCell>

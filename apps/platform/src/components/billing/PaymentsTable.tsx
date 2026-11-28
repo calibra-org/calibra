@@ -1,0 +1,123 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+
+import type { BillingDialogState } from "#/components/billing/BillingDialogs";
+import { Ltr } from "#/components/billing/invoice-ui";
+import { StatusPill } from "#/components/StatusPill";
+import { Button } from "#/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
+import { Skeleton } from "#/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { MoreHorizontal, Undo2 } from "#/icons";
+import { formatCalendarDate, formatMoneyExact } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
+import type { Payment } from "#/lib/types";
+
+/** Payments ledger table (billing hub, shop Billing tab). Reversed rows read struck through. */
+export function PaymentsTable({
+    rows,
+    loading,
+    showShop,
+    onDialog,
+}: {
+    rows: Payment[];
+    loading: boolean;
+    showShop: boolean;
+    onDialog: (state: BillingDialogState) => void;
+}) {
+    const t = useTranslations("Payments");
+    const locale = useLocale();
+    return (
+        <div className="mission-panel overflow-hidden">
+            <Table className="console-table">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>{t("paidOn")}</TableHead>
+                        {showShop ? <TableHead>{t("shop")}</TableHead> : null}
+                        <TableHead>{t("invoice")}</TableHead>
+                        <TableHead>{t("method")}</TableHead>
+                        <TableHead>{t("reference")}</TableHead>
+                        <TableHead className="text-end">{t("amount")}</TableHead>
+                        <TableHead>{t("recordedBy")}</TableHead>
+                        <TableHead>{t("status")}</TableHead>
+                        <TableHead>
+                            <span className="sr-only">{t("colActions")}</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {loading
+                        ? ["a", "b", "c"].map((k) => (
+                              <TableRow key={k}>
+                                  <TableCell colSpan={showShop ? 9 : 8}>
+                                      <Skeleton className="h-5 w-full" />
+                                  </TableCell>
+                              </TableRow>
+                          ))
+                        : rows.map((row) => (
+                              <TableRow key={row.id} className="h-10">
+                                  <TableCell className="text-xs">{formatCalendarDate(row.paid_on, locale)}</TableCell>
+                                  {showShop ? (
+                                      <TableCell>
+                                          <Link href={`/tenants/${row.tenant.id}?tab=billing`} className="hover:underline">
+                                              {row.tenant.name}
+                                          </Link>
+                                      </TableCell>
+                                  ) : null}
+                                  <TableCell>
+                                      <Link href={`/billing/invoices/${row.invoice.id}`} className="hover:underline">
+                                          <Ltr>{row.invoice.number ?? "—"}</Ltr>
+                                      </Link>
+                                  </TableCell>
+                                  <TableCell>{t(`method_${row.method}`)}</TableCell>
+                                  <TableCell>{row.reference ? <Ltr className="text-xs">{row.reference}</Ltr> : "—"}</TableCell>
+                                  <TableCell
+                                      className={
+                                          row.status === "reversed"
+                                              ? "text-end tabular-nums line-through"
+                                              : "text-end tabular-nums"
+                                      }
+                                  >
+                                      {formatMoneyExact(row.amount, locale)}
+                                  </TableCell>
+                                  <TableCell className="text-xs">{row.recorded_by?.name ?? "—"}</TableCell>
+                                  <TableCell>
+                                      <StatusPill tone={row.status === "recorded" ? "success" : "neutral"}>
+                                          {t(`status_${row.status}`)}
+                                      </StatusPill>
+                                  </TableCell>
+                                  <TableCell className="text-end">
+                                      <DropdownMenu>
+                                          <DropdownMenuTrigger
+                                              render={
+                                                  <Button variant="ghost" size="icon" aria-label={t("colActions")}>
+                                                      <MoreHorizontal className="size-4" aria-hidden="true" />
+                                                  </Button>
+                                              }
+                                          />
+                                          <DropdownMenuContent>
+                                              <DropdownMenuItem
+                                                  variant="danger"
+                                                  disabled={row.status !== "recorded"}
+                                                  onClick={() =>
+                                                      onDialog({
+                                                          kind: "reverse",
+                                                          paymentId: row.id,
+                                                          label: `${formatMoneyExact(row.amount, locale)} · ${row.invoice.number ?? ""}`,
+                                                      })
+                                                  }
+                                              >
+                                                  <Undo2 className="size-4" aria-hidden="true" />
+                                                  {t("reverse")}
+                                              </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                      </DropdownMenu>
+                                  </TableCell>
+                              </TableRow>
+                          ))}
+                </TableBody>
+            </Table>
+        </div>
+    );
+}

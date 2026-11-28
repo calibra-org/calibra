@@ -33,6 +33,8 @@ type FormState = Required<Pick<ProvisionInput, "slug" | "name" | "currency_code"
     trial_days: number | null;
     custom_price: boolean;
     price_override: number;
+    /** Null until edited — then the plan's setup fee stops being the default. */
+    setup_fee: number | null;
     billing_email: string;
 };
 
@@ -57,6 +59,7 @@ export function NewShopView() {
         trial_days: null,
         custom_price: false,
         price_override: 0,
+        setup_fee: null,
         billing_email: "",
     });
     const [created, setCreated] = useState<ProvisionedTenant | null>(null);
@@ -69,6 +72,7 @@ export function NewShopView() {
     const plan = plans.data?.find((p) => p.key === planKey);
     const listPrice = plan ? (form.billing_cycle === "yearly" ? plan.yearly_price : plan.monthly_price) : 0;
     const trialDays = form.trial_days ?? plan?.trial_days ?? 0;
+    const setupFee = form.setup_fee ?? plan?.setup_fee ?? 0;
 
     function set<K extends keyof FormState>(key: K, value: FormState[K]) {
         setForm((f) => ({ ...f, [key]: value }));
@@ -100,6 +104,7 @@ export function NewShopView() {
                 send_invite: form.owner_email ? form.send_invite : false,
                 billing_cycle: form.billing_cycle,
                 trial_days: trialDays,
+                setup_fee: setupFee,
                 price_override: form.custom_price ? form.price_override : null,
                 billing_email: form.billing_email || undefined,
             },
@@ -127,6 +132,20 @@ export function NewShopView() {
                         <code className="rounded bg-muted px-2 py-1 text-xs" dir="ltr">
                             {created.shop_url}
                         </code>
+                        {created.setup_invoice ? (
+                            <p className="text-sm">
+                                {t("setupInvoiceIssued", {
+                                    number: created.setup_invoice.number,
+                                    amount: formatMoneyExact(created.setup_invoice.total, locale),
+                                })}{" "}
+                                <Link
+                                    href={`/billing/invoices/${created.setup_invoice.id}`}
+                                    className="text-primary hover:underline"
+                                >
+                                    {t("viewInvoice")}
+                                </Link>
+                            </p>
+                        ) : null}
                     </CardContent>
                 </Card>
                 <OwnerHandoffCard
@@ -141,6 +160,11 @@ export function NewShopView() {
                     <Button asChild>
                         <Link href={`/tenants/${created.id}`}>{t("viewDetail")}</Link>
                     </Button>
+                    {created.setup_invoice ? (
+                        <Button asChild variant="outline">
+                            <Link href={`/tenants/${created.id}?tab=billing`}>{t("recordPayment")}</Link>
+                        </Button>
+                    ) : null}
                     <Button asChild variant="outline">
                         <a href={created.shop_url} target="_blank" rel="noopener">
                             {t("openShop")}
@@ -295,6 +319,9 @@ export function NewShopView() {
                                     max={90}
                                     onValueChange={(v) => set("trial_days", Math.max(0, Math.min(90, Math.round(v ?? 0))))}
                                 />
+                            </Field>
+                            <Field id="setup-fee" label={t("setupFee")} hint={t("setupFeeHint")} error={errors.setup_fee}>
+                                <MoneyInput id="setup-fee" value={setupFee} onValueChange={(v) => set("setup_fee", v)} />
                             </Field>
                             <Field
                                 id="billing-email"

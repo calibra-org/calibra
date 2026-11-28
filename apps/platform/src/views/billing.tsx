@@ -3,12 +3,14 @@
 import { useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
+import { InvoicesTab } from "#/components/billing/InvoicesTab";
+import { PaymentsTab } from "#/components/billing/PaymentsTab";
 import { SubscriptionsTab } from "#/components/billing/SubscriptionsTab";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
 import { cn } from "#/lib/utils";
 
-export const BILLING_TABS = ["subscriptions"] as const;
+export const BILLING_TABS = ["invoices", "payments", "subscriptions"] as const;
 
 /**
  * Billing hub (`/billing?tab=`). Each tab owns its own URL-synced filters (prefixed so they never
@@ -39,6 +41,8 @@ export function BillingView() {
                     </button>
                 ))}
             </div>
+            {tab === "invoices" ? <InvoicesTab /> : null}
+            {tab === "payments" ? <PaymentsTab /> : null}
             {tab === "subscriptions" ? <SubscriptionsTab /> : null}
         </Reveal>
     );

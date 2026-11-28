@@ -92,6 +92,7 @@ export interface ProvisionInput {
     trial_days?: number;
     price_override?: number | null;
     billing_email?: string | null;
+    setup_fee?: number;
 }
 
 /** Provision a shop. Field errors render inline on the form, so the global toast is skipped. */

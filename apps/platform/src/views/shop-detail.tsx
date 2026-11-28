@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { type FormEvent, useEffect, useState } from "react";
 
-import { ShopBillingTab } from "#/components/billing/ShopBillingTab";
+import type { BillingDialogState } from "#/components/billing/BillingDialogs";
+import { oldestOpenInvoice, ShopBillingTab } from "#/components/billing/ShopBillingTab";
 import { GrafanaEmbed } from "#/components/GrafanaEmbed";
 import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
@@ -58,6 +59,7 @@ import { isEditableTarget } from "#/lib/keyboard";
 import {
     useAttachDomain,
     useDetachDomain,
+    useInvoices,
     useRecheckDomain,
     useSendOwnerInvite,
     useTenant,
@@ -85,9 +87,14 @@ export function ShopDetailView({ id }: { id: string }) {
     /** Tab lives in the URL (`?tab=`) so reload, back and shared links land on the same view. */
     const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("overview"));
     const [action, setAction] = useState<ShopActionRequest | null>(null);
+    const [billingDialog, setBillingDialog] = useState<BillingDialogState>(null);
+    const openInvoices = useInvoices({ page: 1, tab: "open", limit: 50 }, id);
     const shop = tenant.data;
 
-    /** `1`–`5` switch tabs; `S` opens suspend / restore / unarchive for the current status. */
+    /**
+     * `1`–`5` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
+     * a payment against the oldest open invoice and `I` starts a new invoice (both on the Billing tab).
+     */
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
             if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
@@ -98,11 +105,21 @@ export function ShopDetailView({ id }: { id: string }) {
             } else if (event.key === "s" || event.key === "S") {
                 event.preventDefault();
                 setAction({ action: lifecycleActionFor(shop.status), shop });
+            } else if (event.key === "p" || event.key === "P") {
+                const oldest = oldestOpenInvoice(openInvoices.data?.data ?? []);
+                if (!oldest) return;
+                event.preventDefault();
+                void setTab("billing");
+                setBillingDialog({ kind: "pay", invoiceId: oldest.id });
+            } else if (event.key === "i" || event.key === "I") {
+                event.preventDefault();
+                void setTab("billing");
+                setBillingDialog({ kind: "new", tenantId: shop.id, tenantName: shop.name });
             }
         }
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [shop, setTab]);
+    }, [shop, setTab, openInvoices.data]);
 
     if (tenant.isPending) return <Skeleton className="h-72 w-full rounded-lg" />;
     if (tenant.isError || !shop) {
@@ -157,7 +174,7 @@ export function ShopDetailView({ id }: { id: string }) {
 
             <div className="mt-5">
                 {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
-                {tab === "billing" ? <ShopBillingTab shop={shop} /> : null}
+                {tab === "billing" ? <ShopBillingTab shop={shop} dialog={billingDialog} onDialog={setBillingDialog} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}
