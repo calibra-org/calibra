@@ -3,7 +3,6 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { Package, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
@@ -16,6 +15,7 @@ import { buildDelta, type ReportStat, ReportStatCards } from "../components/repo
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
+import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 const STATUS_TONE: Record<string, StatusTone> = {
     completed: "success",
@@ -32,7 +32,7 @@ export function OrdersView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useReportPage(reportResetKey(window));
     const stats = useSalesStats(window);
     const table = useOrdersReportTable(window, { page, orderBy: "date", orderDir: "desc" });
 

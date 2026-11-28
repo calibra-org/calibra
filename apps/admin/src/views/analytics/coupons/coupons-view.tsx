@@ -3,7 +3,6 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { BadgePercent, CircleDollarSign } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type CouponsReportRow, useCouponsReportTable, useCouponsStats } from "#/lib/queries/analytics";
@@ -15,12 +14,13 @@ import { buildDelta, type ReportStat, ReportStatCards } from "../components/repo
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { couponsSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
+import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 export function CouponsView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useReportPage(reportResetKey(window));
     const stats = useCouponsStats(window);
     const table = useCouponsReportTable(window, { page, orderBy: "amount", orderDir: "desc" });
 

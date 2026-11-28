@@ -17,13 +17,14 @@ import { buildDelta, type ReportStat, ReportStatCards } from "../components/repo
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
+import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 export function ProductsView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
-    const [page, setPage] = useState(1);
     const [q, setQ] = useState("");
+    const [page, setPage] = useReportPage(reportResetKey(window, q));
     const stats = useSalesStats(window);
     const table = useProductsReportTable(window, { page, q: q || undefined, orderBy: "items_sold", orderDir: "desc" });
 
@@ -113,10 +114,7 @@ export function ProductsView() {
                 />
                 <Input
                     value={q}
-                    onChange={(e) => {
-                        setQ(e.target.value);
-                        setPage(1);
-                    }}
+                    onChange={(e) => setQ(e.target.value)}
                     placeholder={t("searchProducts")}
                     className="ps-8"
                 />

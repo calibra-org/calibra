@@ -3,7 +3,6 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { Package, ReceiptText, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { formatMoney, formatNumber } from "#/lib/format";
 import { type CategoriesReportRow, useCategoriesReportTable, useSalesStats } from "#/lib/queries/analytics";
@@ -15,12 +14,13 @@ import { buildDelta, type ReportStat, ReportStatCards } from "../components/repo
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
+import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 export function CategoriesView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useReportPage(reportResetKey(window));
     const stats = useSalesStats(window);
     const table = useCategoriesReportTable(window, { page, orderBy: "items_sold", orderDir: "desc" });
 
