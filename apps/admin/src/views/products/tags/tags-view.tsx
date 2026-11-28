@@ -1,5 +1,6 @@
 "use client";
 
+import { useFrozenWhileClosing } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -330,6 +331,7 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
             </div>
 
             <DeleteOneDialog
+                open={pendingDeleteId !== null}
                 row={pendingDeleteRow}
                 locale={locale}
                 pending={deleteMutation.isPending}
@@ -348,7 +350,13 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
     );
 }
 
+/**
+ * `open` follows the pending id rather than the row: the row disappears from the list the moment the
+ * optimistic delete starts, and the dialog must stay up (showing its pending label) until the request
+ * settles. `row` is frozen to the last one seen so the description never blanks mid-request or mid-exit.
+ */
 interface DeleteOneDialogProps {
+    open: boolean;
     row: AdminTag | null;
     locale: Locale;
     pending: boolean;
@@ -356,9 +364,9 @@ interface DeleteOneDialogProps {
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ row, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, row: liveRow, locale, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
     const t = useTranslations("Tags.deleteDialog");
-    const open = row !== null;
+    const row = useFrozenWhileClosing(liveRow, liveRow !== null);
     return (
         <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
             <AlertDialogContent>
