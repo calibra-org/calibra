@@ -57,6 +57,7 @@
     },
     "Topbar": {
         "search": "جستجو…",
+        "openNavigation": "باز کردن منو",
         "notifications": "اعلان‌ها",
         "signOut": "خروج",
         "account": "حساب کاربری",

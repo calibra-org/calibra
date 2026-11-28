@@ -57,6 +57,7 @@
     },
     "Topbar": {
         "search": "Search…",
+        "openNavigation": "Open navigation",
         "notifications": "Notifications",
         "signOut": "Sign out",
         "account": "Account",
