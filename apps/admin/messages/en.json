@@ -4083,14 +4083,17 @@
             "maxWidth": "Max width",
             "height": "Height",
             "maxHeight": "Max height",
-            "thumbnailCrop": "Crop thumbnails to exact dimensions (normally thumbnails are proportional)",
+            "thumbnailCrop": "Crop thumbnails to exact dimensions",
             "thumbnailHelp": "Fixed dimensions used across lists and galleries.",
             "boundedHelp": "Maximum dimensions; aspect ratio is preserved.",
-            "uploads": "Uploading files",
+            "uploads": "Uploads",
             "organizeByDate": "Organize uploads into month- and year-based folders",
             "organizeHelp": "Uploaded files are stored in year/month folders.",
             "maxUpload": "Maximum upload size",
-            "maxUploadHelp": "The largest size allowed per uploaded file."
+            "maxUploadHelp": "The largest size allowed per uploaded file.",
+            "thumbnailCropHelp": "Normally thumbnails are scaled proportionally.",
+            "unitPx": "px",
+            "unitMb": "MB"
         },
         "groupForms": {
             "unsaved": "Unsaved changes",

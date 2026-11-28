@@ -68,16 +68,22 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                         heightName="thumbnailHeight"
                         widthLabel={t("width")}
                         heightLabel={t("height")}
+                        unit={t("unitPx")}
                     >
                         <Controller
                             control={control}
                             name="thumbnailCrop"
                             render={({ field }) => (
-                                <div className="mt-4 flex max-w-md items-center gap-2.5">
+                                <div className="mt-5 flex items-center justify-between gap-x-8 gap-y-3">
+                                    <div className="flex flex-col gap-0.5">
+                                        <Label htmlFor="thumbnailCrop" className="text-sm">
+                                            {t("thumbnailCrop")}
+                                        </Label>
+                                        <p className="max-w-md text-muted-foreground text-xs leading-relaxed">
+                                            {t("thumbnailCropHelp")}
+                                        </p>
+                                    </div>
                                     <Switch id="thumbnailCrop" checked={field.value} onCheckedChange={field.onChange} />
-                                    <Label htmlFor="thumbnailCrop" className="text-muted-foreground text-xs leading-relaxed">
-                                        {t("thumbnailCrop")}
-                                    </Label>
                                 </div>
                             )}
                         />
@@ -90,6 +96,7 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                         heightName="mediumHeight"
                         widthLabel={t("maxWidth")}
                         heightLabel={t("maxHeight")}
+                        unit={t("unitPx")}
                     />
                     <SizeRow
                         control={control}
@@ -99,6 +106,7 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                         heightName="largeHeight"
                         widthLabel={t("maxWidth")}
                         heightLabel={t("maxHeight")}
+                        unit={t("unitPx")}
                     />
                 </CardContent>
             </Card>
@@ -122,8 +130,8 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                             id="maxUploadMb"
                             min={1}
                             max={100}
-                            suffix="MB"
-                            className="w-32"
+                            suffix={t("unitMb")}
+                            className="w-36"
                         />
                     </SettingRow>
                 </CardContent>
@@ -154,6 +162,8 @@ interface SizeRowProps {
     heightName: "thumbnailHeight" | "mediumHeight" | "largeHeight";
     widthLabel: string;
     heightLabel: string;
+    /** Localized unit chip shown inside both inputs. */
+    unit: string;
     children?: ReactNode;
 }
 
@@ -161,7 +171,7 @@ interface SizeRowProps {
  * One image-size block: title + helper anchored to the start, a tight `width × height` cluster of
  * stepper inputs anchored to the end. `children` (the thumbnail crop toggle) sits under the row.
  */
-function SizeRow({ control, title, help, widthName, heightName, widthLabel, heightLabel, children }: SizeRowProps) {
+function SizeRow({ control, title, help, widthName, heightName, widthLabel, heightLabel, unit, children }: SizeRowProps) {
     return (
         <div className="py-5 first:pt-1 last:pb-1">
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -171,13 +181,13 @@ function SizeRow({ control, title, help, widthName, heightName, widthLabel, heig
                 </div>
                 <div className="flex items-end gap-3">
                     <Caption label={widthLabel}>
-                        <ControlledNumber control={control} name={widthName} min={1} max={4096} suffix="px" className="w-32" />
+                        <ControlledNumber control={control} name={widthName} min={1} max={4096} suffix={unit} className="w-36" />
                     </Caption>
                     <span className="pb-2.5 text-muted-foreground text-sm" aria-hidden="true">
                         ×
                     </span>
                     <Caption label={heightLabel}>
-                        <ControlledNumber control={control} name={heightName} min={1} max={4096} suffix="px" className="w-32" />
+                        <ControlledNumber control={control} name={heightName} min={1} max={4096} suffix={unit} className="w-36" />
                     </Caption>
                 </div>
             </div>
