@@ -495,7 +495,7 @@
                 "noSku": "No column is mapped to <bdi>SKU</bdi> — only new products will be created",
                 "noName": "Product name isn't mapped — are you sure?",
                 "noPrice": "Regular price isn't mapped — are you sure?",
-                "duplicateField": "Field “{field}” is mapped from {count} columns — the later column's value wins"
+                "duplicateField": "Field “<bdi>{field}</bdi>” is mapped from {count} columns — the later column's value wins"
             }
         },
         "review": {
