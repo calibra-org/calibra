@@ -3912,6 +3912,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply to a review as the shop
+         * @description Creates or replaces the review's single public reply. Same text again is a no-op.
+         */
+        post: operations["adminReviewReplyStore"];
+        /**
+         * Remove the shop's reply to a review
+         * @description Idempotent: returns the review without a reply.
+         */
+        delete: operations["adminReviewReplyDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit the shop's reply to a review
+         * @description Edits an existing reply; 404 when the review has no reply yet.
+         */
+        patch: operations["adminReviewReplyUpdate"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5746,6 +5774,17 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * AdminReviewReply
+         * @description The shop's reply to a review, with the staff account that wrote it.
+         */
+        AdminReviewReply: {
+            body: string;
+            /** Format: date-time */
+            replied_at: string | null;
+            /** @description Null once the authoring staff account is removed. */
+            author_user_id: number | null;
+        };
+        /**
          * AdminReview
          * @description Product review row with full moderation fields.
          */
@@ -5763,6 +5802,10 @@ export interface components {
             verified?: boolean;
             /** Format: date-time */
             created_at?: string;
+            /** Format: date-time */
+            updated_at?: string | null;
+            /** @description The shop's public reply, or `null` when there is none. */
+            reply?: components["schemas"]["AdminReviewReply"] | null;
         };
         /**
          * AdminMedia
@@ -12407,6 +12450,110 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReviewReplyStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The review in its admin shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReviewReplyDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review in its admin shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminReviewReplyUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The review in its admin shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
