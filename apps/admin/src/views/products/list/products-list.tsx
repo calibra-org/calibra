@@ -26,7 +26,7 @@ import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
 import { PackagePlus, Plus, Star } from "#/icons";
-import { formatNumber } from "#/lib/format";
+import { formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
 import { type StockLevel, useProductCountsByStatus, useProductsList } from "#/lib/products/queries";
@@ -44,7 +44,7 @@ import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-d
 import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 
 import { BulkActions } from "./bulk-actions";
-import { buildProductColumns } from "./columns";
+import { buildProductColumns, StockCell } from "./columns";
 import { useProductFilters } from "./filters";
 import { QuickEditPanel } from "./quick-edit/quick-edit-panel";
 import { RemoveProductDialog, type RemoveProductTarget } from "./remove-product-dialog";
@@ -579,6 +579,7 @@ export function ProductsList() {
                         onQuickEdit={(product) => onToggleQuickEdit(String(product.id))}
                         onOpenDetail={onOpenDetail}
                     />
+                        locale={locale}
                 )}
                 toolbar={
                     <div className="flex flex-col gap-2">
@@ -703,8 +704,15 @@ interface ProductCardProps {
     onOpenDetail: (row: AdminProduct) => void;
 }
 
-/** Mobile card view — keeps the table headless when the viewport is too narrow for columns. */
-function ProductCard({ row, isFavorite: _isFavorite, onQuickEdit, onOpenDetail }: ProductCardProps) {
+/**
+ * Mobile card view — keeps the table headless when the viewport is too narrow for columns. Carries
+ * the two facts an operator scans for on the go (price + stock) and pins the favourite marker to
+ * the card's end corner.
+ */
+function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: ProductCardProps) {
+    const t = useTranslations("Products.list");
+    const stockT = useTranslations("StockStatus");
+    const name = row.name[locale] || `#${row.id}`;
     return (
         <article className="flex items-start gap-3">
             {row.imageUrl !== null ? (
@@ -721,10 +729,24 @@ function ProductCard({ row, isFavorite: _isFavorite, onQuickEdit, onOpenDetail }
                 >
                     {row.name.fa || `#${row.id}`}
                 </button>
-                <p className="font-mono text-muted-foreground text-xs">{row.sku || "—"}</p>
-                <div className="mt-2 flex items-center gap-2">
-                    <button type="button" onClick={() => onQuickEdit(row)} className="text-primary text-xs hover:underline">
-                        <Star className="me-1 inline size-3" aria-hidden="true" />
+                <p className="truncate font-mono text-muted-foreground text-xs" dir="ltr">
+                    {row.sku || "—"}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-medium text-foreground tabular-nums">
+                        {formatMoney(row.salePrice ?? row.regularPrice, locale)}
+                    </span>
+                    <StockCell
+                        quantity={row.stockQuantity}
+                        stockStatus={row.stockStatus}
+                        lowStock={row.lowStock}
+                        lowStockThreshold={LOW_STOCK_THRESHOLD}
+                        locale={locale}
+                        stockT={stockT}
+                        t={t}
+                    />
+                    <button type="button" onClick={() => onQuickEdit(row)} className="text-primary hover:underline">
+                        {t("actions.quickEdit")}
                     </button>
                 </div>
             </div>
