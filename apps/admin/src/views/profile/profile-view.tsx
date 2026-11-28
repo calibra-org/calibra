@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { PageHeader } from "#/components/PageHeader";
@@ -165,13 +165,13 @@ function PasswordForm() {
         reset,
         setError,
         setValue,
-        watch,
+        control,
         formState: { errors, isSubmitting },
     } = useForm<PasswordValues>({
         resolver: zodResolver(passwordSchema),
         defaultValues: { current_password: "", password: "", password_confirmation: "", revoke_other_sessions: true },
     });
-    const revoke = watch("revoke_other_sessions");
+    const revoke = useWatch({ control, name: "revoke_other_sessions" });
 
     const submit = handleSubmit(async (values) => {
         try {
