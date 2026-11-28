@@ -1,9 +1,11 @@
 operationId: adminPaymentGatewayPatch
 summary: Update a payment gateway
 description: >
-    Patches gateway-level fields: `enabled`, `title`, `description`, `sort_order`, and the
-    free-form `settings` JSON. The adapter `code` is immutable. Disabling a gateway prevents new
-    payment-attempt rows from being initialized against it; in-flight attempts complete normally.
+    Patches gateway-level fields: `enabled`, `ordering`, and the free-form `settings` / `supports`
+    objects (merged key-by-key into the stored JSON, so one key can be rotated without resending the
+    rest). A sensitive settings key sent back as the read-side mask (`***`) is ignored, so a client
+    that round-trips the masked GET response never overwrites a stored secret. The adapter `code` is
+    immutable, and enabling a `stub` gateway is refused with 422.
 tags: [Admin / Payments]
 
 parameters:
@@ -17,13 +19,14 @@ requestBody:
                 type: object
                 properties:
                     enabled: { type: boolean }
-                    name: { type: string }
-                    title: { type: string, description: Customer-facing title shown at checkout. }
-                    description: { type: [string, "null"] }
-                    sort_order: { type: integer }
+                    ordering: { type: integer, minimum: 0, description: Ascending checkout display order. }
                     settings:
                         type: object
-                        description: Free-form per-gateway settings; the adapter validates the shape on read.
+                        description: Free-form per-gateway settings, merged into the stored object; the adapter validates the shape on read.
+                        additionalProperties: true
+                    supports:
+                        type: object
+                        description: Capability overrides, merged into the stored object.
                         additionalProperties: true
 
 responses:
