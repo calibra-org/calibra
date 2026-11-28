@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { NumberField } from "#/components/ui/number-field";
-import { formatMoneyExact, rialToToman, tomanToRial } from "#/lib/format";
+import { formatMoneyExact, formatMoneyZero, rialToToman, tomanToRial } from "#/lib/format";
 
 interface MoneyInputProps {
     /** Stored value in Rial minor units. */
@@ -19,7 +19,8 @@ interface MoneyInputProps {
 /**
  * Money entry for billing surfaces. The operator types **toman**; the field emits **Rial minor
  * units** (× 10) so storage never sees a display unit. Rejects negatives, stays LTR (via
- * `NumberField`), and echoes the exact grouped amount underneath so a missing zero is obvious.
+ * `NumberField`), and echoes the exact grouped amount underneath so a missing zero is obvious (a
+ * zero reads `صفر تومان`, never a lone dot-like `۰`).
  */
 export function MoneyInput({ value, onValueChange, id, disabled, invalid }: MoneyInputProps) {
     const locale = useLocale();
@@ -37,7 +38,9 @@ export function MoneyInput({ value, onValueChange, id, disabled, invalid }: Mone
                 onValueChange={(next) => onValueChange(tomanToRial(Math.max(0, Number(next ?? 0))))}
                 suffix={t("tomanShort")}
             />
-            <span className="text-muted-foreground text-xs tabular-nums">{formatMoneyExact(value, locale)}</span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+                {value === 0 ? formatMoneyZero(locale) : formatMoneyExact(value, locale)}
+            </span>
         </div>
     );
 }

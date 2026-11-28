@@ -43,7 +43,10 @@ type FormState = Required<Pick<ProvisionInput, "slug" | "name" | "currency_code"
 export function NewShopView() {
     const t = useTranslations("NewShop");
     const tc = useTranslations("Common");
+    const tp = useTranslations("Plans");
     const locale = useLocale();
+    /** A zero list price reads "free", the way the plans catalogue shows it — never `۰ تومان`. */
+    const planPrice = (minor: number) => (minor > 0 ? formatMoneyExact(minor, locale) : tp("free"));
     const router = useRouter();
     const plans = usePlans();
     const provision = useProvisionTenant();
@@ -304,8 +307,8 @@ export function NewShopView() {
                         description={
                             plan
                                 ? t("planPrices", {
-                                      monthly: formatMoneyExact(plan.monthly_price, locale),
-                                      yearly: formatMoneyExact(plan.yearly_price, locale),
+                                      monthly: planPrice(plan.monthly_price),
+                                      yearly: planPrice(plan.yearly_price),
                                   })
                                 : undefined
                         }
