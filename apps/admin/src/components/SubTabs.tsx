@@ -25,7 +25,7 @@ export function SubTabs({ namespace, tabs }: SubTabsProps) {
     const t = useTranslations(namespace);
     const pathname = usePathname();
     return (
-        <nav className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground text-sm">
+        <nav className="flex w-fit max-w-full items-center gap-1 overflow-x-auto overflow-y-hidden rounded-lg bg-muted p-1 text-muted-foreground text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => {
                 const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
                 return (
