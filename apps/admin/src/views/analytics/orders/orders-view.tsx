@@ -96,7 +96,7 @@ export function OrdersView() {
             header: t("table.customer"),
             cell: (r) =>
                 r.customer ? (
-                    <span dir="auto" title={r.customer} className="block max-w-56 truncate [text-align:match-parent]">
+                    <span dir="auto" title={r.customer} className="block max-w-44 truncate [text-align:match-parent]">
                         {r.customer}
                     </span>
                 ) : (
@@ -107,14 +107,21 @@ export function OrdersView() {
         {
             id: "products",
             header: t("table.products"),
-            cell: (r) => (
-                <span title={r.products.join("، ")} className="block max-w-64 truncate">
-                    {productsLabel(r.products, locale)}
-                </span>
-            ),
+            cell: (r) => <ProductsCell products={r.products} locale={locale} />,
         },
         { id: "items", header: t("metrics.itemsSold"), cell: (r) => num(r.items_sold), className: "text-end" },
-        { id: "coupons", header: t("table.coupons"), cell: (r) => (r.coupons.length > 0 ? r.coupons.join(", ") : "—") },
+        {
+            id: "coupons",
+            header: t("table.coupons"),
+            cell: (r) =>
+                r.coupons.length > 0 ? (
+                    <bdi dir="ltr" className="whitespace-nowrap font-mono text-xs">
+                        {r.coupons.join(", ")}
+                    </bdi>
+                ) : (
+                    "—"
+                ),
+        },
         {
             id: "net",
             header: t("metrics.netSales"),
@@ -164,8 +171,18 @@ export function OrdersView() {
     );
 }
 
-function productsLabel(products: string[], locale: Locale): string {
+/**
+ * First product name plus a "+N" counter for the rest. The name is bidi-isolated and the counter
+ * is its own element, so a Latin run at the end of a Persian name can't absorb the counter.
+ */
+function ProductsCell({ products, locale }: { products: string[]; locale: Locale }) {
     if (products.length === 0) return "—";
-    if (products.length === 1) return products[0]!;
-    return `${products[0]} +${formatNumber(products.length - 1, locale)}`;
+    return (
+        <span title={products.join("، ")} className="flex max-w-56 items-center gap-1.5">
+            <bdi className="min-w-0 truncate">{products[0]}</bdi>
+            {products.length > 1 && (
+                <span className="shrink-0 text-muted-foreground text-xs">+{formatNumber(products.length - 1, locale)}</span>
+            )}
+        </span>
+    );
 }
