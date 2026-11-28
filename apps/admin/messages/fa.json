@@ -3742,7 +3742,9 @@
                 "expires": "انقضا",
                 "downloadsUsed": "استفاده‌شده",
                 "limit": "محدودیت"
-            }
+            },
+            "lastOrder": "آخرین سفارش",
+            "daysAgo": "{count} روز پیش"
         },
         "feedback": {
             "suspended": "مشتری تعلیق شد",

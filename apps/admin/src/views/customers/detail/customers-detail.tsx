@@ -63,7 +63,13 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
         {
             id: "lifetime-stats",
             title: detailT("lifetimeStats"),
-            body: <LifetimeStatsCard customer={customer} locale={locale} t={(key) => detailT(key as never)} />,
+            body: (
+                <LifetimeStatsCard
+                    customer={customer}
+                    locale={locale}
+                    t={(key, values) => detailT(key as never, values as never)}
+                />
+            ),
         },
         {
             id: "timeline",

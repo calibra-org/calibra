@@ -9,19 +9,26 @@ import type { AdminCustomer } from "#/lib/types";
 interface LifetimeStatsCardProps {
     customer: AdminCustomer;
     locale: Locale;
-    t: (key: string) => string;
+    t: (key: string, values?: Record<string, string>) => string;
 }
 
 export function LifetimeStatsCard({ customer, locale, t }: LifetimeStatsCardProps) {
     return (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label={t("totalOrders")} value={formatNumber(customer.ordersCount, locale)} />
-            <StatCard label={t("totalSpent")} value={formatMoney(customer.totalSpent, locale)} />
-            <StatCard label={t("averageOrder")} value={formatMoney(customer.averageOrderValue, locale)} />
-            <StatCard
-                label={t("daysSinceLastOrder")}
-                value={customer.daysSinceLastOrder === null ? "—" : formatNumber(customer.daysSinceLastOrder, locale)}
-            />
+        /** Container steps, not viewport ones: the card sits in a column whose width varies with the aside. */
+        <div className="@container">
+            <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @3xl:grid-cols-4">
+                <StatCard label={t("totalOrders")} value={formatNumber(customer.ordersCount, locale)} />
+                <StatCard label={t("totalSpent")} value={formatMoney(customer.totalSpent, locale)} />
+                <StatCard label={t("averageOrder")} value={formatMoney(customer.averageOrderValue, locale)} />
+                <StatCard
+                    label={t("lastOrder")}
+                    value={
+                        customer.daysSinceLastOrder === null
+                            ? "—"
+                            : t("daysAgo", { count: formatNumber(customer.daysSinceLastOrder, locale) })
+                    }
+                />
+            </div>
         </div>
     );
 }

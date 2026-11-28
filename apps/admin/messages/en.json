@@ -3742,7 +3742,9 @@
                 "expires": "Expires",
                 "downloadsUsed": "Used",
                 "limit": "Limit"
-            }
+            },
+            "lastOrder": "Last order",
+            "daysAgo": "{count} days ago"
         },
         "feedback": {
             "suspended": "Customer suspended",
