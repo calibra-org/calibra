@@ -518,6 +518,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shop's health score with its per-signal breakdown
+         * @description The latest health snapshot (Domains & SSL, Activity, Errors & jobs, Plan limits), its flags, and 30 days of history. Scored hourly by the `health-compute` schedule.
+         */
+        get: operations["platformTenantsHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/health/recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recompute a shop's health now
+         * @description Synchronously scores the shop, overwrites today's snapshot and the shop's denormalized health columns, and returns the fresh health. At most once per 30 seconds per shop (409 `E_BUSY`).
+         */
+        post: operations["platformTenantsHealthRecompute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/subscription": {
         parameters: {
             query?: never;
@@ -1242,6 +1282,16 @@ export interface components {
             trialing_count: number;
         };
         /**
+         * PlatformOverviewHealth
+         * @description Health distribution over live (non-archived) shops; shops never scored count as `unknown`.
+         */
+        PlatformOverviewHealth: {
+            healthy: number;
+            warning: number;
+            critical: number;
+            unknown: number;
+        };
+        /**
          * PlatformOverview
          * @description Fleet rollup for the console home — shop status counts, 30-day GMV (per currency, since the fleet spans currencies), 30-day orders, total customers, and total stored bytes.
          */
@@ -1263,6 +1313,7 @@ export interface components {
             storage_bytes: number;
             revenue_series: components["schemas"]["PlatformRevenueSeries"][];
             billing: components["schemas"]["PlatformOverviewBilling"];
+            health: components["schemas"]["PlatformOverviewHealth"];
         };
         /**
          * PlatformTenantRef
@@ -1277,7 +1328,7 @@ export interface components {
         };
         /**
          * PlatformAttentionShop
-         * @description A shop in a "needs attention" list. Optional fields appear where they apply (amount / days for billing lists, `trial_ends_at` for trials, `detail` for maintenance).
+         * @description A shop in a "needs attention" list. Optional fields appear where they apply (amount / days for billing lists, `trial_ends_at` for trials, `health_score` + `last_admin_activity_at` for going-quiet shops, `detail` for maintenance).
          */
         PlatformAttentionShop: {
             tenant: components["schemas"]["PlatformTenantRef"];
@@ -1286,11 +1337,13 @@ export interface components {
             /** Format: date */
             trial_ends_at?: string;
             health_score?: number;
+            /** Format: date-time */
+            last_admin_activity_at?: string | null;
             detail?: string | null;
         };
         /**
          * PlatformAttentionDomain
-         * @description A custom domain needing attention (certificate expiring, TLS failed, DNS not ok). Populated once the domain probe lands; empty until then.
+         * @description A custom domain needing attention — its single most urgent issue (expired certificate, failed TLS, misconfigured DNS, or a certificate expiring within 21 days).
          */
         PlatformAttentionDomain: {
             tenant: components["schemas"]["PlatformTenantRef"];
@@ -1302,7 +1355,7 @@ export interface components {
         };
         /**
          * PlatformOverviewAttention
-         * @description What needs an operator today. `flagged` lists every shop due for suspension; `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days; `maintenance` shops in maintenance mode. `certs` and `going_quiet` fill in with the domain probe and health score milestones.
+         * @description What needs an operator today. `flagged` lists every shop due for suspension; `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days; `maintenance` shops in maintenance mode; `certs` custom domains with a certificate expiring within 21 days (or expired), failed TLS or bad DNS, most urgent first; `going_quiet` the 10 lowest-scored shops whose latest health snapshot carries the `going_quiet` flag.
          */
         PlatformOverviewAttention: {
             flagged: components["schemas"]["PlatformAttentionShop"][];
@@ -1324,6 +1377,22 @@ export interface components {
             /** Format: date-time */
             flagged_at: string | null;
         };
+        /**
+         * PlatformHealthBand
+         * @description Health band: ≥ 75 healthy, 50–74 warning, < 50 critical; `unknown` when no signal is available or the shop was never scored.
+         * @enum {string}
+         */
+        PlatformHealthBand: "healthy" | "warning" | "critical" | "unknown";
+        /**
+         * PlatformTenantHealthSummary
+         * @description Denormalized health on a shop row (from the latest snapshot); null until first scored.
+         */
+        PlatformTenantHealthSummary: {
+            score: number | null;
+            band: components["schemas"]["PlatformHealthBand"];
+            /** Format: date-time */
+            computed_at: string;
+        } | null;
         /**
          * PlatformTenantListItem
          * @description One row of the control-plane fleet list — a shop's profile plus 30-day headline KPIs joined from the order/media tables.
@@ -1367,6 +1436,9 @@ export interface components {
             /** @description 14-day daily revenue (oldest → newest, currency minor units) for the inline row sparkline. */
             spark: number[];
             billing: components["schemas"]["PlatformTenantBilling"];
+            health: components["schemas"]["PlatformTenantHealthSummary"];
+            /** Format: date-time */
+            last_admin_activity_at: string | null;
             subscription: {
                 /** @enum {string} */
                 status: "trialing" | "active" | "past_due" | "canceled";
@@ -1486,6 +1558,9 @@ export interface components {
             };
             domains: components["schemas"]["PlatformTenantDomain"][];
             billing: components["schemas"]["PlatformTenantBilling"];
+            health: components["schemas"]["PlatformTenantHealthSummary"];
+            /** Format: date-time */
+            last_admin_activity_at: string | null;
             usage: {
                 products: number;
                 orders_total: number;
@@ -1618,6 +1693,45 @@ export interface components {
             sent: boolean;
             /** Format: date-time */
             expires_at: string;
+        };
+        /**
+         * PlatformHealthSignal
+         * @description One input to the health score. `score` is 0–100, or null when the signal is unavailable (`unavailable_reason`, e.g. `new_shop` for shops under 14 days old). `inputs` are the raw figures behind the score (days since the last admin activity, the 5xx rate, cap usage, …) for the console to phrase in plain language. Weights — domains 25, activity 30, errors 25, limits 20 — are renormalized over the available signals.
+         */
+        PlatformHealthSignal: {
+            /** @enum {string} */
+            key: "domains" | "activity" | "errors" | "limits";
+            score: number | null;
+            weight: number;
+            /** @description Signal-specific raw figures; each value is a number, a string or null. */
+            inputs: {
+                [key: string]: unknown;
+            };
+            flags: string[];
+            unavailable_reason?: string;
+        };
+        /**
+         * PlatformHealthHistoryPoint
+         * @description One day of a shop's health history (Tehran calendar day).
+         */
+        PlatformHealthHistoryPoint: {
+            /** Format: date */
+            day: string;
+            score: number | null;
+            band: components["schemas"]["PlatformHealthBand"];
+        };
+        /**
+         * PlatformTenantHealth
+         * @description A shop's operational health — the latest snapshot's score, band, per-signal breakdown and flags, plus up to 30 days of daily history. `computed_at` is null when the shop has never been scored (the response is then a live, unpersisted computation). Critical flags (`primary_domain_down`, `cert_expired`, `error_spike`) cap the score at 49.
+         */
+        PlatformTenantHealth: {
+            score: number | null;
+            band: components["schemas"]["PlatformHealthBand"];
+            /** Format: date-time */
+            computed_at: string | null;
+            signals: components["schemas"]["PlatformHealthSignal"][];
+            flags: string[];
+            history: components["schemas"]["PlatformHealthHistoryPoint"][];
         };
         /**
          * PlatformSubscriptionPlan
@@ -2183,6 +2297,8 @@ export interface operations {
                 tab?: "live" | "active" | "suspended" | "archived" | "all";
                 /** @description `overdue` = has an overdue open invoice; `flagged` = due for suspension. */
                 billing?: "overdue" | "flagged";
+                /** @description Health band; `unknown` also matches shops that were never scored. */
+                health?: "healthy" | "warning" | "critical" | "unknown";
             };
             header?: never;
             path?: never;
@@ -2819,6 +2935,59 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    platformTenantsHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shop health. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantHealth"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsHealthRecompute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fresh shop health. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantHealth"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     platformTenantsSubscriptionShow: {
