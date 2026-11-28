@@ -76,6 +76,9 @@
         "reviews": {
             "not_found": "Review not found.",
             "reply_not_found": "This review has no reply yet."
+        },
+        "notifications": {
+            "not_found": "Notification not found."
         }
     },
     "order": {
@@ -102,6 +105,36 @@
             "expression_invalid": "Invalid filter expression \"{raw}\"",
             "sort_dir_invalid": "Invalid sort direction \"{dir}\"",
             "field_duplicate": "Field \"{field}\" already has a constraint in this group"
+        }
+    },
+    "notifications": {
+        "order_placed": {
+            "title": "New order #{number}",
+            "body": "Placed by {customer}."
+        },
+        "low_stock": {
+            "title": "Low stock: {product}",
+            "body": "{stock} left (threshold {threshold})."
+        },
+        "import_finished": {
+            "title": "Product import finished",
+            "body": "{file}: {created} created, {updated} updated, {failed} failed."
+        },
+        "import_failed": {
+            "title": "Product import failed",
+            "body": "{file} could not be imported."
+        },
+        "export_finished": {
+            "title": "Product export ready",
+            "body": "{rows} products are ready to download."
+        },
+        "export_failed": {
+            "title": "Product export failed",
+            "body": "The export could not be completed."
+        },
+        "review_pending": {
+            "title": "New review awaiting moderation",
+            "body": "{reviewer} rated a product {rating}/5."
         }
     }
 }

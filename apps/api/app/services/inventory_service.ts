@@ -2,8 +2,10 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import InventoryItem from "#models/inventory_item";
 import InventoryMovement from "#models/inventory_movement";
+import ProductTranslation from "#models/product_translation";
 import ProductVariation from "#models/product_variation";
 import { recordInventoryMovement, recordInventoryOversellAttempt } from "#services/metrics/domain_metrics";
+import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { withTenantTransaction } from "#services/tenant_context";
 
 /** Source-system that triggered an inventory movement; recorded on the ledger row. */
@@ -109,6 +111,7 @@ export default class InventoryService {
          * draft → pending flow) the mutation joins it so a rollback unwinds the stock change. With
          * no caller trx the service opens its own — the original single-op contract.
          */
+        let crossedLowStock: { productId: bigint | number; stock: number; threshold: number } | null = null;
         const run = async (trx: TransactionClientContract): Promise<void> => {
             const item = await this.resolveItemForUpdate(target, trx);
             if (!item) {
@@ -119,6 +122,7 @@ export default class InventoryService {
                 return;
             }
 
+            const previousStock = item.stockQuantity;
             const nextStock = item.stockQuantity + delta;
             if (nextStock < 0 && item.backorders === "no" && delta < 0) {
                 recordInventoryOversellAttempt();
@@ -146,6 +150,12 @@ export default class InventoryService {
             movement.refId = ref.id ?? null;
             await movement.save();
             recordInventoryMovement(kind);
+
+            /** Only the downward crossing notifies — a sale that keeps an already-low item low doesn't. */
+            const threshold = item.lowStockThreshold;
+            if (delta < 0 && threshold !== null && previousStock > threshold && nextStock <= threshold) {
+                crossedLowStock = { productId: item.productId, stock: nextStock, threshold };
+            }
         };
 
         if (externalTrx) {
@@ -153,6 +163,29 @@ export default class InventoryService {
         } else {
             await withTenantTransaction(run);
         }
+
+        if (crossedLowStock !== null) await this.notifyLowStock(crossedLowStock);
+    }
+
+    /**
+     * Bell notification for every admin when an item drops to its low-stock threshold. Deduped per
+     * product while an earlier low-stock notification is still unread, so a busy sale day doesn't
+     * flood the bell.
+     */
+    private async notifyLowStock(input: { productId: bigint | number; stock: number; threshold: number }) {
+        const translations = await ProductTranslation.query()
+            .where("product_id", String(input.productId))
+            .select("locale", "name");
+        const name = translations.find((t) => t.locale === "fa")?.name ?? translations[0]?.name ?? `#${input.productId}`;
+        await notifyAdmins({
+            type: "product.low_stock",
+            titleKey: "notifications.low_stock.title",
+            bodyKey: "notifications.low_stock.body",
+            params: { product: name, stock: input.stock, threshold: input.threshold },
+            entityKind: "product",
+            entityId: input.productId,
+            dedupeKey: `low_stock:product:${input.productId}`,
+        });
     }
 
     private async resolveItemForUpdate(target: InventoryTarget, trx: TransactionClientContract) {

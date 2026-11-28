@@ -1,0 +1,161 @@
+import { test } from "@japa/runner";
+import { DateTime } from "luxon";
+
+import { UserFactory } from "#factories/user_factory";
+import AdminNotification from "#models/admin_notification";
+import InventoryItem from "#models/inventory_item";
+import ProductReview from "#models/product_review";
+import { createTaxableProduct } from "#tests/helpers/cart";
+import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
+
+const URL = "/api/v1/admin/notifications";
+
+async function seedNotification(userId: bigint | number, overrides: Partial<AdminNotification> = {}) {
+    return AdminNotification.create({
+        tenantId: TEST_TENANT_ID,
+        userId,
+        type: "order.placed",
+        titleKey: "notifications.order_placed.title",
+        bodyKey: "notifications.order_placed.body",
+        params: { number: "1042", customer: "sara@example.com" },
+        entityKind: "order",
+        entityId: 42,
+        ...overrides,
+    });
+}
+
+test.group("/api/v1/admin/notifications", (group) => {
+    group.each.setup(async () => {
+        await resetPhase05();
+        await AdminNotification.query().delete();
+    });
+
+    test("requires authentication", async ({ client }) => {
+        const res = await client.get(URL);
+        res.assertStatus(401);
+    });
+
+    test("is forbidden for non-admins", async ({ client }) => {
+        const shopper = await UserFactory.create();
+        const res = await client.get(URL).loginAs(shopper);
+        res.assertStatus(403);
+    });
+
+    test("lists only the caller's notifications, newest first, with an unread count", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const other = await UserFactory.apply("admin").create();
+        await seedNotification(admin.id, { createdAt: DateTime.utc().minus({ hours: 1 }) } as never);
+        await seedNotification(admin.id, { readAt: DateTime.utc(), params: { number: "1043", customer: "x" } } as never);
+        await seedNotification(other.id);
+
+        const res = await client.get(URL).header("accept-language", "en").loginAs(admin);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const body = res.body();
+        assert.lengthOf(body.data, 2);
+        assert.equal(body.meta.unread, 1);
+        assert.equal(body.data[0].title, "New order #1043");
+        assert.equal(body.data[1].body, "Placed by sara@example.com.");
+    });
+
+    test("filters to unread with the TableView grammar and renders Persian copy", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        await seedNotification(admin.id);
+        await seedNotification(admin.id, { readAt: DateTime.utc() } as never);
+        const res = await client.get(URL).qs({ "filter[]": "read_at:isnull" }).header("accept-language", "fa").loginAs(admin);
+        res.assertStatus(200);
+        assert.lengthOf(res.body().data, 1);
+        assert.equal(res.body().data[0].title, "سفارش جدید #1042");
+    });
+
+    test("marks one read idempotently and 404s for another admin's notification", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const other = await UserFactory.apply("admin").create();
+        const mine = await seedNotification(admin.id);
+        const theirs = await seedNotification(other.id);
+
+        const first = await client.post(`${URL}/${mine.id}/read`).loginAs(admin);
+        first.assertStatus(200);
+        first.assertAgainstApiSpec();
+        const readAt = first.body().data.read_at;
+        assert.isString(readAt);
+        const second = await client.post(`${URL}/${mine.id}/read`).loginAs(admin);
+        assert.equal(second.body().data.read_at, readAt);
+
+        const forbidden = await client.post(`${URL}/${theirs.id}/read`).loginAs(admin);
+        forbidden.assertStatus(404);
+    });
+
+    test("marks all read and reports the unread count", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        await seedNotification(admin.id);
+        await seedNotification(admin.id);
+        const res = await client.post(`${URL}/read-all`).loginAs(admin);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.updated, 2);
+        const count = await client.get(`${URL}/unread-count`).loginAs(admin);
+        count.assertStatus(200);
+        count.assertAgainstApiSpec();
+        assert.equal(count.body().data.unread, 0);
+    });
+});
+
+test.group("admin notification producers", (group) => {
+    group.each.setup(async () => {
+        await resetPhase05();
+        await AdminNotification.query().delete();
+    });
+
+    test("placing an order notifies every admin of the shop", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const second = await UserFactory.apply("admin").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const order = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+
+        const res = await client.post(`/api/v1/admin/orders/${order.id}/status`).loginAs(admin).json({ to_status: "pending" });
+        res.assertStatus(200);
+
+        const rows = await AdminNotification.query().where("type", "order.placed");
+        assert.sameMembers(
+            rows.map((r) => Number(r.userId)),
+            [Number(admin.id), Number(second.id)],
+        );
+        assert.equal(Number(rows[0]?.entityId), Number(order.id));
+    });
+
+    test("crossing the low-stock threshold notifies once while unread", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        await InventoryItem.query().where("product_id", String(product.id)).update({ stock_quantity: 6, low_stock_threshold: 5 });
+
+        const first = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 2, price: 1_000_000 });
+        await client.post(`/api/v1/admin/orders/${first.id}/status`).loginAs(admin).json({ to_status: "pending" });
+        const second = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        await client.post(`/api/v1/admin/orders/${second.id}/status`).loginAs(admin).json({ to_status: "pending" });
+
+        const rows = await AdminNotification.query().where("type", "product.low_stock");
+        assert.lengthOf(rows, 1);
+        assert.equal(rows[0]?.dedupeKey, `low_stock:product:${product.id}`);
+        assert.equal(rows[0]?.params.stock, 4);
+    });
+
+    test("a new storefront review notifies admins", async ({ client, assert }) => {
+        await UserFactory.apply("admin").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const res = await client
+            .post(`/api/v1/products/${product.id}/reviews`)
+            .json({
+                reviewer_name: "Mina",
+                reviewer_email: "mina@example.com",
+                body: "Great product, would buy again.",
+                rating: 5,
+            });
+        res.assertStatus(201);
+        const review = await ProductReview.query().orderBy("id", "desc").firstOrFail();
+        const row = await AdminNotification.query().where("type", "review.pending").firstOrFail();
+        assert.equal(Number(row.entityId), Number(review.id));
+        assert.equal(row.params.reviewer, "Mina");
+    });
+});

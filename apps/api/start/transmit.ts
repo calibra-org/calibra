@@ -42,12 +42,22 @@ transmit.authorize<{ exportId: string }>("exports/:exportId", async (ctx, { expo
 });
 
 /**
+ * `notifications/:tenantId/:userId` — one admin's bell. Only that user may subscribe, and only
+ * within their own shop (user ids are global, the tenant segment is defense in depth).
+ */
+transmit.authorize<{ tenantId: string; userId: string }>("notifications/:tenantId/:userId", async (ctx, { tenantId, userId }) => {
+    const user = ctx.auth.user;
+    if (user === undefined || user === null || user.role !== "admin") return false;
+    return String(user.id) === userId && String(user.tenantId) === tenantId;
+});
+
+/**
  * Track active subscribers per channel root. We collapse `imports/123` and `imports/456` to the
  * `imports` channel root so the gauge stays bounded (one series per known root, not one per id).
  * Cardinality is the same handful of roots over the process's lifetime.
  */
 const sseSubscriberCounts = new Map<string, number>();
-const KNOWN_CHANNEL_ROOTS = ["imports", "exports"] as const;
+const KNOWN_CHANNEL_ROOTS = ["imports", "exports", "notifications"] as const;
 for (const root of KNOWN_CHANNEL_ROOTS) {
     sseSubscriberCounts.set(root, 0);
     setSseClients(root, 0);

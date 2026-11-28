@@ -30,6 +30,35 @@ export class AdminAuditLogSchema extends BaseModel {
   declare tenantId: bigint | number
 }
 
+export class AdminNotificationSchema extends BaseModel {
+  static $columns = ['bodyKey', 'createdAt', 'dedupeKey', 'entityId', 'entityKind', 'id', 'params', 'readAt', 'tenantId', 'titleKey', 'type', 'userId'] as const
+  $columns = AdminNotificationSchema.$columns
+  @column()
+  declare bodyKey: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare dedupeKey: string | null
+  @column()
+  declare entityId: bigint | number | null
+  @column()
+  declare entityKind: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare params: any
+  @column.dateTime()
+  declare readAt: DateTime | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare titleKey: string
+  @column()
+  declare type: string
+  @column()
+  declare userId: bigint | number
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns

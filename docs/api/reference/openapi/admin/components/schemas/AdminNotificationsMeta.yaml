@@ -1,0 +1,8 @@
+title: AdminNotificationsMeta
+description: Pagination metadata plus the caller's unread count (the bell badge).
+allOf:
+    - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+    - type: object
+      properties:
+          unread: { type: integer, minimum: 0 }
+      required: [unread]
