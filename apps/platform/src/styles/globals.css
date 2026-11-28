@@ -554,6 +554,22 @@ html[lang="fa"] {
 .console-table thead .console-sticky-end {
     background-image: linear-gradient(hsl(var(--muted) / 0.35), hsl(var(--muted) / 0.35));
 }
+/*
+ * The pinned cell paints its own opaque card background (so columns sliding under it stay hidden),
+ * which would punch a hole in the row's hover / menu-open / keyboard-selected tint. Layer the same
+ * tint over it so the band runs edge to edge. Rows tint with `hover:bg-accent/40` (and the shops
+ * list's selected row with `bg-accent/60`); an open row menu keeps the hover tint on the whole row.
+ */
+.console-table tbody tr:has([data-popup-open]) {
+    background-color: hsl(var(--accent) / 0.4);
+}
+.console-table tbody tr:hover > .console-sticky-end,
+.console-table tbody tr:has([data-popup-open]) > .console-sticky-end {
+    background-image: linear-gradient(hsl(var(--accent) / 0.4), hsl(var(--accent) / 0.4));
+}
+.console-table tbody tr[data-selected] > .console-sticky-end {
+    background-image: linear-gradient(hsl(var(--accent) / 0.6), hsl(var(--accent) / 0.6));
+}
 [data-slot="table-container"]:has(> .console-table) {
     animation: console-table-edge linear both;
     animation-timeline: scroll(self inline);
