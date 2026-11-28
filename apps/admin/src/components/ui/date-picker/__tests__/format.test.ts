@@ -80,7 +80,11 @@ describe("formatDateFilterValue — Jalali / Persian display", () => {
         expect(formatted).toContain("۱۴۰۵");
     });
 
-    it("renders Jalali quarter in Persian", () => {
+    /**
+     * A Jalali quarter *is* a season — the year starts at the vernal equinox, so Q4 is exactly
+     * دی–اسفند = زمستان. Persian speakers name these periods by season, so the picker does too.
+     */
+    it("names a Jalali quarter by its season", () => {
         const value: DateFilterValue = {
             operator: "in",
             granularity: "quarter",
@@ -88,8 +92,24 @@ describe("formatDateFilterValue — Jalali / Persian display", () => {
             value: "1405-Q4",
         };
         const formatted = formatDateFilterValue(value, { locale: "fa" });
-        expect(formatted).toContain("فصل ۴");
+        expect(formatted).toContain("زمستان");
         expect(formatted).toContain("۱۴۰۵");
+    });
+
+    /**
+     * The season mapping belongs to the *calendar*, not the language: Gregorian Q1 straddles winter
+     * and spring, so a Gregorian value under a Persian UI must keep the ordinal form.
+     */
+    it("keeps the ordinal form for a Gregorian quarter under a Persian UI", () => {
+        const value: DateFilterValue = {
+            operator: "in",
+            granularity: "quarter",
+            calendar: "gregorian",
+            value: "2026-Q1",
+        };
+        const formatted = formatDateFilterValue(value, { locale: "fa" });
+        expect(formatted).toContain("فصل ۱");
+        expect(formatted).not.toContain("بهار");
     });
 
     it("renders Jalali half-year in Persian", () => {

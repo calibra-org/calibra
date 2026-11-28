@@ -1,5 +1,7 @@
+import { useLocale } from "next-intl";
 import { useCallback, useMemo } from "react";
 
+import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
 import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { parseDateFilter, serializeDateFilter } from "#/components/ui/date-picker/url";
 
@@ -103,15 +105,23 @@ export function useDateFacetValues(
     rawValues: Record<string, string>,
     facetMap: DateFacetColumnMap,
 ): Record<string, DateFilterValue | null> {
+    const locale = useLocale() as "fa" | "en";
     return useMemo(() => {
         const out: Record<string, DateFilterValue | null> = {};
         for (const [paramKey, spec] of Object.entries(facetMap)) {
             const raw = rawValues[paramKey] ?? "";
-            const calendar = spec.calendar === "auto" || spec.calendar === undefined ? "gregorian" : spec.calendar;
+            /**
+             * `"auto"` means "pair with the active locale" — Persian → Jalali. Resolving it to
+             * Gregorian instead silently mis-parses every Jalali value on read-back: the picker
+             * writes `1405-06-17`, and a Gregorian parse reads that as the year 1405 AD, so the chip
+             * renders "Jun 17, 1405". The URL carries no calendar tag, so this is the only place the
+             * two sides can be kept in agreement.
+             */
+            const calendar = spec.calendar === "auto" || spec.calendar === undefined ? calendarForLocale(locale) : spec.calendar;
             out[paramKey] = parseDateFilter(raw === "" ? null : raw, calendar);
         }
         return out;
-    }, [rawValues, facetMap]);
+    }, [rawValues, facetMap, locale]);
 }
 
 /**

@@ -1,8 +1,9 @@
 "use client";
 
+import { toPersianDigits } from "@calibra/shared/digits";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
-import { type ChevronProps, DayPicker, type DayPickerProps } from "react-day-picker";
+import { type ChevronProps, DayPicker, type DayPickerProps, type Formatters } from "react-day-picker";
 
 import { getDateLib, valueStringToDate } from "../date-lib";
 import type { Calendar, Operator } from "../types";
@@ -73,6 +74,24 @@ export function DayGrid({
     numberOfMonths,
 }: DayGridProps) {
     const dateLib = getDateLib(calendar);
+
+    /**
+     * Persian display digits. RDP renders day numbers, the month caption and the week numbers
+     * straight from the `DateLib`, which emits ASCII regardless of calendar — so a Jalali grid
+     * came out as "شهریور 1405" with Latin day cells. Only the *display* is swapped; every value
+     * the picker commits stays ASCII (see the picker README), so parsing and the URL are untouched.
+     */
+    const formatters = useMemo<Partial<Formatters> | undefined>(() => {
+        if (locale !== "fa") return undefined;
+        return {
+            formatDay: (day) => toPersianDigits(dateLib.format(day, "d")),
+            formatCaption: (month) => toPersianDigits(dateLib.format(month, "LLLL yyyy")),
+            formatYearDropdown: (year) => toPersianDigits(String(year)),
+            formatWeekNumber: (week) => toPersianDigits(String(week)),
+            /** Jalali weekday abbreviations are "۱ش".."۵ش" — the ordinal must be Persian too. */
+            formatWeekdayName: (weekday) => toPersianDigits(dateLib.format(weekday, "EEEEEE")),
+        };
+    }, [locale, dateLib]);
 
     /**
      * In within-mode with a complete range we hand RDP a `{ from, to }` range. With only the
@@ -186,6 +205,7 @@ export function DayGrid({
              * and reads as "this entire month is in the range" when it isn't.
              */
             showOutsideDays={false}
+            formatters={formatters}
             components={{ Chevron: PickerChevron }}
             classNames={{ ...DAY_GRID_CLASS_NAMES }}
         />

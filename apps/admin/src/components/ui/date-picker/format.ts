@@ -18,6 +18,29 @@ interface FormatContext {
     locale: Locale;
 }
 
+/** The Persian seasons, in Jalali quarter order (Q1 = فروردین–خرداد = بهار). */
+const JALALI_SEASONS = ["بهار", "تابستان", "پاییز", "زمستان"] as const;
+
+/**
+ * Label for a 1-based quarter.
+ *
+ * A **Jalali** quarter *is* a season: the calendar starts at the vernal equinox, so Q1 is exactly
+ * فروردین–خرداد = بهار, and so on round the year. Persian speakers name those periods by season, not
+ * by ordinal, so "بهار ۱۴۰۵" reads naturally where "فصل ۱ ۱۴۰۵" reads like a translated spreadsheet.
+ *
+ * The mapping is a property of the Jalali calendar, **not** of the Persian language — Gregorian Q1
+ * (January–March) straddles winter and spring, so a Gregorian picker under a Persian UI keeps the
+ * ordinal form. That is why this takes `calendar` as well as `locale`.
+ */
+export function quarterLabel(quarter: number, locale: Locale, calendar: Calendar): string {
+    if (locale !== "fa") return `Q${quarter}`;
+    if (calendar === "jalali") {
+        const season = JALALI_SEASONS[quarter - 1];
+        if (season !== undefined) return season;
+    }
+    return `فصل ${toPersianDigits(String(quarter))}`;
+}
+
 /**
  * Render a {@link DateFilterValue} as the user-facing string the filter chip surfaces. The result
  * is operator + value (e.g. `"before May 2025"`, `"in Q4 1404"`, `"within May 1 – May 7"`); the
@@ -55,8 +78,8 @@ export function formatValueOnly(value: DateFilterValue, ctx: FormatContext): str
     if (value.granularity === "quarter") {
         const q = value.value.match(/Q([1-4])/i)?.[1] ?? "?";
         const year = String(lib.getYear(anchor));
-        const head = ctx.locale === "fa" ? `فصل ${q}` : `Q${q}`;
-        return toDisplayDigits(`${head} ${year}`, ctx.locale);
+        const head = quarterLabel(Number(q), ctx.locale, value.calendar);
+        return `${head} ${toDisplayDigits(year, ctx.locale)}`;
     }
     if (value.granularity === "half_year") {
         const h = value.value.match(/H([12])/i)?.[1] ?? "?";

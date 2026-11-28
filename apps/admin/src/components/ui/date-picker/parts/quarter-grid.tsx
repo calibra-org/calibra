@@ -1,8 +1,7 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
-
 import { getDateLib, getQuarter } from "../date-lib";
+import { quarterLabel } from "../format";
 import type { Calendar } from "../types";
 
 import { GridContainer } from "./grid-container";
@@ -46,7 +45,7 @@ export function QuarterGrid({ calendar, locale, selected, onPick, minYear, maxYe
                     {QUARTERS.map((q) => {
                         const isSel = selected?.year === year && selected.quarter === q;
                         const isCur = year === todayYear && q === todayQuarter;
-                        const label = locale === "fa" ? `فصل ${toPersianDigits(String(q))}` : `Q${q}`;
+                        const label = quarterLabel(q, locale, calendar);
                         return (
                             <PeriodButton
                                 key={q}
