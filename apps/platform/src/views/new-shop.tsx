@@ -26,6 +26,18 @@ import type { ProvisionedTenant } from "#/lib/types";
 
 const SHOP_SUFFIX = "shops.calibra.app";
 
+/**
+ * Slug suggestion from the shop name: lowercase ASCII letters and digits joined by single hyphens.
+ * A Persian name yields nothing, leaving the slug for the operator to type.
+ */
+function slugFromName(name: string): string {
+    return name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+}
+
 type FormState = Required<Pick<ProvisionInput, "slug" | "name" | "currency_code" | "primary_locale" | "template_key">> & {
     plan_key: string;
     owner_email: string;
@@ -81,6 +93,14 @@ export function NewShopView() {
     const listPrice = plan ? (form.billing_cycle === "yearly" ? plan.yearly_price : plan.monthly_price) : 0;
     const trialDays = form.trial_days ?? plan?.trial_days ?? 0;
     const setupFee = form.setup_fee ?? plan?.setup_fee ?? 0;
+
+    /** Once the operator types a slug it is theirs; until then it follows the name (Latin names only). */
+    const [slugTouched, setSlugTouched] = useState(false);
+
+    function onName(name: string) {
+        set("name", name);
+        if (!slugTouched) set("slug", slugFromName(name));
+    }
 
     function set<K extends keyof FormState>(key: K, value: FormState[K]) {
         setForm((f) => ({ ...f, [key]: value }));
@@ -200,6 +220,15 @@ export function NewShopView() {
                 <div className="flex flex-col divide-y divide-border/60">
                     <FormSection title={t("sectionShop")} description={t("sectionShopHint")}>
                         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                            <Field id="name" label={t("name")} error={errors.name}>
+                                <Input
+                                    id="name"
+                                    required
+                                    value={form.name}
+                                    aria-invalid={Boolean(errors.name)}
+                                    onChange={(e) => onName(e.target.value)}
+                                />
+                            </Field>
                             <Field
                                 id="slug"
                                 label={t("slug")}
@@ -212,17 +241,11 @@ export function NewShopView() {
                                     dir="ltr"
                                     value={form.slug}
                                     aria-invalid={Boolean(errors.slug)}
-                                    onChange={(e) => set("slug", e.target.value.toLowerCase())}
-                                    placeholder="aurora"
-                                />
-                            </Field>
-                            <Field id="name" label={t("name")} error={errors.name}>
-                                <Input
-                                    id="name"
-                                    required
-                                    value={form.name}
-                                    aria-invalid={Boolean(errors.name)}
-                                    onChange={(e) => set("name", e.target.value)}
+                                    onChange={(e) => {
+                                        setSlugTouched(true);
+                                        set("slug", e.target.value.toLowerCase());
+                                    }}
+                                    placeholder="my-shop"
                                 />
                             </Field>
                             <Field id="plan" label={t("plan")} error={errors.plan_key}>
@@ -354,8 +377,7 @@ export function NewShopView() {
                                 />
                             </Field>
                             <div className="flex flex-col gap-1.5">
-                                <label className="flex items-center justify-between gap-2 text-sm">
-                                    <span className="font-medium">{t("customPrice")}</span>
+                                <label className="flex items-center gap-2 text-sm">
                                     <Switch
                                         checked={form.custom_price}
                                         onCheckedChange={(v) => {
@@ -363,6 +385,7 @@ export function NewShopView() {
                                             if (v) set("price_override", listPrice);
                                         }}
                                     />
+                                    {t("customPrice")}
                                 </label>
                                 {form.custom_price ? (
                                     <MoneyInput
