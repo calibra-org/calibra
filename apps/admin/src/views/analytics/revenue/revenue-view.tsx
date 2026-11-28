@@ -86,7 +86,7 @@ export function RevenueView() {
     ];
 
     const columns: TableColumn<RevenueReportRow>[] = [
-        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale) },
+        { id: "date", header: t("table.date"), cell: (r) => formatDate(r.date, locale), className: "whitespace-nowrap" },
         { id: "orders", header: t("metrics.orders"), cell: (r) => formatNumber(r.orders, locale), className: "text-end" },
         { id: "gross", header: t("metrics.grossSales"), cell: (r) => money(r.gross_sales), className: "text-end" },
         { id: "returns", header: t("metrics.returns"), cell: (r) => money(r.returns), className: "text-end" },
