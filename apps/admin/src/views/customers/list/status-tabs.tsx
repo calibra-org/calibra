@@ -48,7 +48,7 @@ function tabCount(counts: AdminCustomerCounts | undefined, key: CustomerTabKey):
 export function CustomerStatusTabs({ value, onChange, counts, locale, t }: CustomerStatusTabsProps) {
     return (
         <Tabs value={value} onValueChange={(next) => onChange(next as CustomerTabKey)} variant="line">
-            <TabsList className="h-10 flex-wrap gap-6 px-0">
+            <TabsList scrollable className="gap-6 px-0">
                 {TAB_ORDER.map((key) => {
                     const count = tabCount(counts, key);
                     return (

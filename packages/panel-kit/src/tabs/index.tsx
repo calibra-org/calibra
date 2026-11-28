@@ -49,6 +49,11 @@ export interface TabsListProps extends ComponentProps<typeof BaseTabs.List> {
     withBorder?: boolean | { className?: string };
     /** Extra props to forward to the auto-rendered indicator. */
     indicatorProps?: Omit<ComponentProps<typeof BaseTabs.Indicator>, "variant"> & { variant?: TabsVariant };
+    /**
+     * Keep the tabs on one row that scrolls sideways (hidden scrollbar) instead of growing past
+     * the container. Use for status strips whose tab count outgrows narrow viewports.
+     */
+    scrollable?: boolean;
 }
 
 export function TabsList({
@@ -57,6 +62,7 @@ export function TabsList({
     withIndicator = true,
     withBorder: withBorderProp,
     indicatorProps,
+    scrollable = false,
     children,
     ...props
 }: TabsListProps) {
@@ -70,11 +76,22 @@ export function TabsList({
         <BaseTabs.List
             data-slot="tabs-list"
             data-variant={variant}
-            className={cn(tabs({ variant }).list(), className)}
+            className={cn(
+                tabs({ variant }).list(),
+                scrollable &&
+                    "max-w-full flex-nowrap justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                className,
+            )}
             {...props}
         >
             {children}
-            {withIndicator && <TabsIndicator {...indicatorProps} variant={indicatorProps?.variant ?? variant} />}
+            {withIndicator && (
+                <TabsIndicator
+                    {...indicatorProps}
+                    className={cn(scrollable && isLine && "bottom-0", indicatorProps?.className)}
+                    variant={indicatorProps?.variant ?? variant}
+                />
+            )}
         </BaseTabs.List>
     );
 
