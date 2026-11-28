@@ -58,6 +58,31 @@ export function formatPercent(value: number, locale: Locale, fractionDigits = 1)
     return `${toLocaleDigits(formatted, locale)}%`;
 }
 
+/** Round a delta to the precision the chip shows (one decimal for percent, whole numbers for counts), normalising `-0` to `0`. */
+export function roundDelta(value: number, unit: "percent" | "absolute"): number {
+    const rounded = unit === "absolute" ? Math.round(value) : Math.round(value * 10) / 10;
+    return rounded === 0 ? 0 : rounded;
+}
+
+/**
+ * Format a signed change (a KPI delta chip) in the locale's own number conventions: `+12.5%` /
+ * `−3.4%` in English, `‎+۱۲٫۵٪` in Persian (Persian digits, decimal separator, and percent sign, with
+ * the CLDR bidi mark so the sign stays on the number's leading edge inside RTL text). `value` is in
+ * percent units for `percent` (12.5 → 12.5%) and a raw count for `absolute`. Zero renders unsigned.
+ */
+export function formatSignedDelta(value: number, locale: Locale, unit: "percent" | "absolute" = "percent"): string {
+    const intlLocale = locale === "fa" ? "fa-IR" : "en-US";
+    if (unit === "absolute") {
+        return new Intl.NumberFormat(intlLocale, { signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(value);
+    }
+    return new Intl.NumberFormat(intlLocale, {
+        style: "percent",
+        signDisplay: "exceptZero",
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    }).format(value / 100);
+}
+
 /**
  * Operator-chosen date/time format patterns (date-fns tokens). Seeded from a server fetch for the
  * first paint, then kept live by the Date & Time settings query — so saving a new format re-renders
