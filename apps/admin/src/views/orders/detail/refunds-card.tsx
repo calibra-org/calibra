@@ -60,7 +60,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
     };
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
             {(refunds.length > 0 || open) && (
                 <div className="flex justify-end">
                     <Button
@@ -74,7 +74,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
                 </div>
             )}
             {open && (
-                <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-muted/30 p-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-muted/30 p-3 @md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                         <Label htmlFor="refund-amount">{t("refundAmount")}</Label>
                         <MoneyInput
@@ -102,7 +102,7 @@ export function RefundsCard({ order, locale }: RefundsCardProps) {
                         />
                         <span>{t("refundRestock")}</span>
                     </div>
-                    <Button onClick={submit} disabled={mutation.isPending} className="md:col-start-2">
+                    <Button onClick={submit} disabled={mutation.isPending} className="@md:col-start-2">
                         {t("refundSubmit")}
                     </Button>
                 </div>
