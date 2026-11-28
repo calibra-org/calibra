@@ -36,8 +36,8 @@ export interface ReviewsListParams {
 
 /**
  * Lightweight product lookup so columns can render the product title instead of `#42`. Pulls
- * the first 200 products through the cached query — enough for the demo dataset; production
- * needs a per-id batch endpoint.
+ * up to 500 products (the endpoint's `maxLimit`) through the cached query — enough for the demo
+ * dataset; production needs a per-id batch endpoint.
  *
  * TODO(api): once `/admin/reviews` includes product `name` / `slug` in the response payload, the
  * lookup query becomes dead weight and can be deleted.
@@ -47,7 +47,7 @@ export function useReviewProductLookup() {
     return useQuery({
         queryKey: ["admin", "reviews", "product-lookup", { locale }],
         queryFn: async (): Promise<Map<number, { name: LocalizedString; slug: LocalizedString }>> => {
-            const payload = await apiGet<ProductRowEnvelope>("products", { locale, query: { limit: 200 } });
+            const payload = await apiGet<ProductRowEnvelope>("products", { locale, query: { limit: 500 } });
             const out = new Map<number, { name: LocalizedString; slug: LocalizedString }>();
             for (const row of payload.data) {
                 const fa = row.translations?.find((t) => t.locale === "fa") ??

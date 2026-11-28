@@ -94,7 +94,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "reviewer",
             header: sortableHeader("reviewer", ctx.t("columns.reviewer")),
-            size: 180,
+            size: 170,
             cell: ({ row }) => {
                 const r = row.original;
                 return (
@@ -116,7 +116,8 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                                     ctx.onCopyEmail?.(r.reviewerEmail);
                                 }}
                                 title={ctx.t("copyEmail")}
-                                className="truncate text-start text-muted-foreground text-xs hover:text-foreground"
+                                dir="ltr"
+                                className="w-fit max-w-full truncate text-start text-muted-foreground text-xs hover:text-foreground"
                             >
                                 {r.reviewerEmail}
                             </button>
@@ -151,8 +152,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             size: 180,
             cell: ({ row }) => {
                 const r = row.original;
-                const name = r.productName[ctx.locale];
-                const label = name.length > 0 ? name : `#${r.productId}`;
+                const label = productLabel(r, ctx.locale);
                 return (
                     <Link
                         prefetch={false}
@@ -169,7 +169,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "body",
             header: staticHeader("body", ctx.t("columns.body")),
-            size: 340,
+            size: 300,
             cell: ({ row }) => {
                 const r = row.original;
                 const isTrashed = r.status === "trash";
@@ -255,7 +255,8 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "status",
             header: staticHeader("status", ctx.t("columns.status")),
-            size: 110,
+            size: 120,
+            minSize: 120,
             cell: ({ row }) => (
                 <StatusBadge tone={reviewStatusTone[row.original.status]}>{ctx.statusT(row.original.status)}</StatusBadge>
             ),
@@ -264,12 +265,13 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "date",
             header: sortableHeader("date", ctx.t("columns.date")),
-            size: 110,
+            size: 120,
+            minSize: 120,
             cell: ({ row }) => (
                 <time
                     dateTime={row.original.createdAt}
                     title={formatDate(row.original.createdAt, ctx.locale)}
-                    className="text-muted-foreground text-xs"
+                    className="whitespace-nowrap text-muted-foreground text-xs"
                 >
                     {formatRelativeTime(row.original.createdAt, ctx.locale)}
                 </time>
@@ -305,6 +307,16 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             size: 56,
         },
     ];
+}
+
+/**
+ * Product cell label: the active locale's name, then the other locale's name, then `#id` — a
+ * product translated into only one language still reads as a name rather than a bare id.
+ */
+function productLabel(review: AdminReview, locale: Locale): string {
+    const other: Locale = locale === "fa" ? "en" : "fa";
+    const name = review.productName[locale] || review.productName[other];
+    return name.length > 0 ? name : `#${review.productId}`;
 }
 
 interface InlineActionProps {
