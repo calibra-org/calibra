@@ -57,11 +57,20 @@ function flatten(node: unknown, prefix: string, into: Set<string>): Set<string> 
     return into;
 }
 
+/**
+ * Every `<file>.json` under `resources/lang/<locale>/`, flattened under its file-name namespace
+ * (`messages.*`, `errors.*`) the same way the fs loader does.
+ */
 async function loadCatalogs(): Promise<Record<(typeof LOCALES)[number], Set<string>>> {
     const entries = await Promise.all(
         LOCALES.map(async (locale) => {
-            const raw = await readFile(app.makePath("resources", "lang", locale, "messages.json"), "utf8");
-            return [locale, flatten(JSON.parse(raw), "messages", new Set())] as const;
+            const dir = app.makePath("resources", "lang", locale);
+            const keys = new Set<string>();
+            for (const name of (await readdir(dir)).filter((n) => n.endsWith(".json"))) {
+                const raw = await readFile(join(dir, name), "utf8");
+                flatten(JSON.parse(raw), name.slice(0, -".json".length), keys);
+            }
+            return [locale, keys] as const;
         }),
     );
     return Object.fromEntries(entries) as Record<(typeof LOCALES)[number], Set<string>>;
@@ -146,6 +155,15 @@ test.group("i18n keys resolve in every catalog (static guard)", () => {
             ]),
         ];
 
+        const missing = LOCALES.flatMap((locale) =>
+            expected.filter((key) => !catalogs[locale].has(key)).map((key) => `[${locale}] ${key}`),
+        );
+        assert.deepEqual(missing, []);
+    });
+
+    test("framework exception identifiers (auth 401, limiter 429) exist in en + fa", async ({ assert }) => {
+        const catalogs = await loadCatalogs();
+        const expected = ["errors.E_UNAUTHORIZED_ACCESS", "errors.E_INVALID_CREDENTIALS", "errors.E_TOO_MANY_REQUESTS"];
         const missing = LOCALES.flatMap((locale) =>
             expected.filter((key) => !catalogs[locale].has(key)).map((key) => `[${locale}] ${key}`),
         );

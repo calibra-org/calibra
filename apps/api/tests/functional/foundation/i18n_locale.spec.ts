@@ -28,13 +28,19 @@ test.group("i18n: errors render in the requested locale", () => {
             locale: "fa",
         });
 
-        const response = await client
-            .get("/api/v1/admin/coupons/counts")
-            .header("Accept-Language", "fa")
-            .withGuard("api")
-            .loginAs(user);
+        const response = await client.get("/api/v1/admin/coupons/counts").withGuard("api").loginAs(user);
         response.assertStatus(403);
         assert.equal(response.body().code, "E_FORBIDDEN_ADMIN");
         assert.equal(response.body().message, "دسترسی مدیریتی لازم است.");
+    });
+
+    test("unauthenticated 401 from the auth guard follows Accept-Language", async ({ client, assert }) => {
+        const fa = await client.get("/api/v1/admin/coupons/counts").header("Accept-Language", "fa");
+        fa.assertStatus(401);
+        assert.equal(fa.body().errors[0].message, "ابتدا باید وارد شوید.");
+
+        const en = await client.get("/api/v1/admin/coupons/counts").header("Accept-Language", "en");
+        en.assertStatus(401);
+        assert.equal(en.body().errors[0].message, "Unauthorized access");
     });
 });
