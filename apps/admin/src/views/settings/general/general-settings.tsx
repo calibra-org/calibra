@@ -12,6 +12,7 @@ import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { NumberField } from "#/components/ui/number-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
@@ -78,7 +79,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                     <CardTitle className="text-base">{t("storeAddress.title")}</CardTitle>
                     <CardDescription>{t("storeAddress.subtitle")}</CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2">
+                <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 pt-6 sm:grid-cols-2">
                     <Field label={t("storeAddress.address1")} className="sm:col-span-2">
                         <Input {...register("storeAddress1")} />
                     </Field>
@@ -263,34 +264,36 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                             ]}
                         />
                     </div>
-                    <div className="flex flex-wrap items-start gap-4">
-                        <Field label={t("currency.thousandSep")} className="w-24">
-                            <Input {...register("thousandSep")} dir="ltr" className="text-center" />
-                        </Field>
-                        <Field
-                            label={t("currency.decimalSep")}
-                            className="w-24"
-                            error={sepEqual ? t("currency.sepEqual") : undefined}
-                        >
-                            <Input {...register("decimalSep")} dir="ltr" className="text-center" aria-invalid={sepEqual} />
-                        </Field>
-                        <Field label={t("currency.numDecimals")} className="w-24">
-                            <Input
-                                type="number"
-                                min={0}
-                                max={4}
-                                {...register("numDecimals", { valueAsNumber: true })}
-                                dir="ltr"
-                                className="text-center"
-                            />
-                        </Field>
-                        <div className="flex min-w-44 flex-1 flex-col gap-1.5">
-                            <Label className="text-sm">{t("currency.preview")}</Label>
-                            <div
-                                className="flex h-9 items-center rounded-md border border-dashed bg-muted/40 px-3 font-medium text-sm tabular-nums"
-                                dir="rtl"
-                            >
-                                {preview}
+                    <div className="@container">
+                        <div className="grid grid-cols-2 items-start gap-4 @2xl:grid-cols-4">
+                            <Field label={t("currency.thousandSep")}>
+                                <Input {...register("thousandSep")} dir="ltr" className="text-center" />
+                            </Field>
+                            <Field label={t("currency.decimalSep")} error={sepEqual ? t("currency.sepEqual") : undefined}>
+                                <Input {...register("decimalSep")} dir="ltr" className="text-center" aria-invalid={sepEqual} />
+                            </Field>
+                            <Field label={t("currency.numDecimals")}>
+                                <Controller
+                                    control={control}
+                                    name="numDecimals"
+                                    render={({ field }) => (
+                                        <NumberField
+                                            value={field.value}
+                                            onValueChange={(next) => field.onChange(next ?? 0)}
+                                            min={0}
+                                            max={4}
+                                        />
+                                    )}
+                                />
+                            </Field>
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-sm">{t("currency.preview")}</Label>
+                                <div
+                                    className="flex h-9 items-center rounded-md border border-dashed bg-muted/40 px-3 font-medium text-sm tabular-nums"
+                                    dir={locale === "fa" ? "rtl" : "ltr"}
+                                >
+                                    {preview}
+                                </div>
                             </div>
                         </div>
                     </div>
