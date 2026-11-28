@@ -139,6 +139,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             <Input
                                 id="review-reviewer-email"
                                 type="email"
+                                dir="ltr"
                                 value={reviewerEmail}
                                 onChange={(event) => setReviewerEmail(event.target.value)}
                             />
@@ -150,6 +151,7 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             <Input
                                 id="review-reviewer-url"
                                 type="url"
+                                dir="ltr"
                                 placeholder="https://"
                                 value={reviewerUrl}
                                 onChange={(event) => setReviewerUrl(event.target.value)}
@@ -168,7 +170,8 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                             value={body}
                             onChange={(event) => setBody(event.target.value)}
                             rows={8}
-                            className="min-h-44 rounded-t-none font-mono text-sm"
+                            dir="auto"
+                            className="min-h-44 rounded-t-none text-sm"
                         />
                     </section>
                 </div>
@@ -189,7 +192,8 @@ export function ReplyPanel({ review, onClose, intent = "reply" }: ReplyPanelProp
                         onChange={(event) => setReply(event.target.value)}
                         placeholder={t("quickEdit.replyPlaceholder")}
                         rows={14}
-                        className="min-h-64 rounded-t-none font-mono text-sm"
+                        dir="auto"
+                        className="min-h-64 rounded-t-none text-sm"
                     />
                     <p className="text-muted-foreground text-xs">{t("quickEdit.replyHint")}</p>
                 </div>
