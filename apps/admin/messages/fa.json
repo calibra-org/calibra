@@ -3744,7 +3744,7 @@
                 "limit": "محدودیت"
             },
             "lastOrder": "آخرین سفارش",
-            "daysAgo": "{count} روز پیش"
+            "daysAgo": "{count, plural, other {# روز پیش}}"
         },
         "feedback": {
             "suspended": "مشتری تعلیق شد",
@@ -3764,7 +3764,7 @@
             "restoreFailed": "بازیابی مشتری انجام نشد"
         },
         "card": {
-            "orders": "{count} سفارش"
+            "orders": "{count, plural, other {# سفارش}}"
         }
     },
     "Tax": {

@@ -3744,7 +3744,7 @@
                 "limit": "Limit"
             },
             "lastOrder": "Last order",
-            "daysAgo": "{count} days ago"
+            "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
         },
         "feedback": {
             "suspended": "Customer suspended",
@@ -3764,7 +3764,7 @@
             "restoreFailed": "Couldn't restore the customer"
         },
         "card": {
-            "orders": "{count} orders"
+            "orders": "{count, plural, one {# order} other {# orders}}"
         }
     },
     "Tax": {

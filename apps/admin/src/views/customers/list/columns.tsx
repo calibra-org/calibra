@@ -35,7 +35,7 @@ interface CustomerCardProps {
     customer: AdminCustomer;
     locale: Locale;
     guestLabel: string;
-    ordersLabel: (count: string) => string;
+    ordersLabel: (count: number) => string;
 }
 
 /**
@@ -65,7 +65,7 @@ export const CustomerCard = memo(function CustomerCard({ customer: c, locale, gu
                     ) : (
                         <span className="truncate">{guestLabel}</span>
                     )}
-                    <span className="shrink-0 whitespace-nowrap">{ordersLabel(formatNumber(c.ordersCount, locale))}</span>
+                    <span className="shrink-0 whitespace-nowrap">{ordersLabel(c.ordersCount)}</span>
                 </div>
             </div>
         </Link>

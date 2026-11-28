@@ -9,7 +9,7 @@ import type { AdminCustomer } from "#/lib/types";
 interface LifetimeStatsCardProps {
     customer: AdminCustomer;
     locale: Locale;
-    t: (key: string, values?: Record<string, string>) => string;
+    t: (key: string, values?: Record<string, number>) => string;
 }
 
 export function LifetimeStatsCard({ customer, locale, t }: LifetimeStatsCardProps) {
@@ -22,11 +22,7 @@ export function LifetimeStatsCard({ customer, locale, t }: LifetimeStatsCardProp
                 <StatCard label={t("averageOrder")} value={formatMoney(customer.averageOrderValue, locale)} />
                 <StatCard
                     label={t("lastOrder")}
-                    value={
-                        customer.daysSinceLastOrder === null
-                            ? "—"
-                            : t("daysAgo", { count: formatNumber(customer.daysSinceLastOrder, locale) })
-                    }
+                    value={customer.daysSinceLastOrder === null ? "—" : t("daysAgo", { count: customer.daysSinceLastOrder })}
                 />
             </div>
         </div>
