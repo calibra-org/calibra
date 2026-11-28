@@ -4,14 +4,14 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { cn } from "@calibra/shared";
 import type { ComponentProps } from "react";
 
-import { Check } from "../icons";
+import { Check, Minus } from "../icons";
 
 export interface CheckboxProps extends ComponentProps<typeof BaseCheckbox.Root> {}
 
 /**
  * Tier-2 checkbox. Wraps Base UI's `Checkbox.Root` + `Indicator` with the admin's input
  * language. Supports `data-[indeterminate]` natively via Base UI — pair with the `indeterminate`
- * prop on the Base UI root for tri-state behaviour.
+ * prop on the Base UI root for tri-state behaviour; the indeterminate state renders a dash, not a check.
  */
 export function Checkbox({ className, ...props }: CheckboxProps) {
     return (
@@ -29,8 +29,10 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
             )}
             {...props}
         >
-            <BaseCheckbox.Indicator className="grid place-items-center text-current">
-                <Check className="size-3.5" aria-hidden="true" />
+            {/** Base UI keeps the indicator mounted for both checked and indeterminate; swap the glyph off its data attribute. */}
+            <BaseCheckbox.Indicator className="group/indicator grid place-items-center text-current">
+                <Check className="size-3.5 group-data-[indeterminate]/indicator:hidden" aria-hidden="true" />
+                <Minus className="hidden size-3.5 group-data-[indeterminate]/indicator:block" aria-hidden="true" />
             </BaseCheckbox.Indicator>
         </BaseCheckbox.Root>
     );

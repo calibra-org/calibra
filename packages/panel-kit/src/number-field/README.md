@@ -1,6 +1,6 @@
 # `NumberField`
 
-Tier-2 numeric input. Wraps Base UI's `NumberField`. Always LTR for editing — digit display in static contexts (money, counts) uses `formatNumber` / `formatMoney` which apply Persian digits under `fa`.
+Tier-2 numeric input. Wraps Base UI's `NumberField`. Always LTR. The formatter defaults to the active next-intl locale, so the value renders in Persian numerals under `fa` (Base UI parses ASCII and Persian input alike); pass `locale="en-US"` to pin ASCII. Stepper labels are localized via the `PanelKit` catalog (`incrementLabel` / `decrementLabel` override them).
 
 ```tsx
 <NumberField value={quantity} onValueChange={setQuantity} min={0} step={1} suffix="pcs" />

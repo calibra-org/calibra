@@ -2,6 +2,7 @@
 
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { cn } from "@calibra/shared";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { ChevronDown, ChevronUp } from "../icons";
@@ -28,15 +29,22 @@ export interface NumberFieldProps {
      * broken.
      */
     format?: Intl.NumberFormatOptions;
-    /** Locale forwarded to Base UI for `format` consistency — defaults to `en-US` for stable grouping. */
+    /**
+     * Locale forwarded to Base UI's formatter. Defaults to the active next-intl locale, so under `fa` the
+     * field renders Persian numerals and separators.
+     */
     locale?: string;
+    /** Overrides the localized increment-button label. */
+    incrementLabel?: string;
+    /** Overrides the localized decrement-button label. */
+    decrementLabel?: string;
 }
 
 /**
- * Tier-2 numeric input. Wraps Base UI's `NumberField`. Always LTR — digits read left-to-right even
- * under Persian UI (the Persian digit rendering happens at the formatter level for *display* of
- * money / counts, not for the input itself; editing numerals always uses ASCII so keyboard +
- * mouse-wheel interactions land on the right glyph).
+ * Tier-2 numeric input. Wraps Base UI's `NumberField`. Always LTR — numerals read left-to-right even
+ * under Persian UI. The formatter follows the active locale, so under `fa` the value renders in
+ * Persian numerals; Base UI's parser accepts both ASCII and Persian/Arabic-Indic input, so typing on
+ * either keyboard layout and wheel / arrow stepping keep working. Pass `locale="en-US"` to pin ASCII.
  *
  * Hover-revealed +/- steppers sit on the trailing side; optional suffix chip (currency, unit) sits
  * before them. Empty input is treated as `null` when `nullable` is `true`, `0` otherwise — matches
@@ -57,8 +65,12 @@ export function NumberField({
     disabled,
     "aria-invalid": ariaInvalid,
     format,
-    locale = "en-US",
+    locale,
+    incrementLabel,
+    decrementLabel,
 }: NumberFieldProps) {
+    const activeLocale = useLocale();
+    const t = useTranslations("PanelKit");
     return (
         <BaseNumberField.Root
             id={id}
@@ -72,7 +84,7 @@ export function NumberField({
             step={step}
             disabled={disabled}
             format={format}
-            locale={locale}
+            locale={locale ?? activeLocale}
             className={cn("w-full", className)}
         >
             <BaseNumberField.Group
@@ -104,7 +116,7 @@ export function NumberField({
                 )}
                 <div className="flex shrink-0 flex-col border-input border-l">
                     <BaseNumberField.Increment
-                        aria-label="Increment"
+                        aria-label={incrementLabel ?? t("increment")}
                         className={cn(
                             "inline-flex h-1/2 w-7 items-center justify-center text-muted-foreground transition-colors",
                             "hover:bg-muted hover:text-foreground",
@@ -114,7 +126,7 @@ export function NumberField({
                         <ChevronUp className="size-3" aria-hidden="true" />
                     </BaseNumberField.Increment>
                     <BaseNumberField.Decrement
-                        aria-label="Decrement"
+                        aria-label={decrementLabel ?? t("decrement")}
                         className={cn(
                             "inline-flex h-1/2 w-7 items-center justify-center border-input border-t text-muted-foreground transition-colors",
                             "hover:bg-muted hover:text-foreground",
