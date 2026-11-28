@@ -620,6 +620,290 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shop's invoices
+         * @description Same grammar as `GET /invoices`, pre-scoped to the shop.
+         */
+        get: operations["platformTenantsInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List invoices
+         * @description Billing hub list with derived-state tabs and open / overdue totals.
+         */
+        get: operations["platformInvoicesIndex"];
+        put?: never;
+        /**
+         * Create an invoice
+         * @description Draft, or issued immediately with `issue=true` (numbered from the settings sequence). 422 `E_EMPTY_TOTAL` when the total is not above zero; 409 `E_SETUP_EXISTS` for a second live setup invoice.
+         */
+        post: operations["platformInvoicesStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invoice detail
+         * @description Lines, payments, reminders, seller block and allowed actions.
+         */
+        get: operations["platformInvoicesShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a draft invoice
+         * @description Drafts only (409 `E_INVOICE_NOT_DRAFT`).
+         */
+        delete: operations["platformInvoicesDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Edit a draft invoice
+         * @description Drafts only (409 `E_INVOICE_NOT_DRAFT`).
+         */
+        patch: operations["platformInvoicesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a draft
+         * @description Assigns the next number and the due date (given, else today + payment terms). 409 `E_INVOICE_NOT_DRAFT`.
+         */
+        post: operations["platformInvoicesIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void an invoice
+         * @description Open invoices with nothing paid only (409 `E_INVOICE_HAS_PAYMENTS` / `E_INVOICE_NOT_OPEN`).
+         */
+        post: operations["platformInvoicesVoid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{id}/mark-uncollectible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write an invoice off
+         * @description Open → uncollectible (409 `E_INVOICE_NOT_OPEN`).
+         */
+        post: operations["platformInvoicesMarkUncollectible"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen an uncollectible invoice
+         * @description Uncollectible → open (409 `E_NOT_UNCOLLECTIBLE`).
+         */
+        post: operations["platformInvoicesReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a payment
+         * @description Manual payment against an open invoice (partial allowed). 422 `E_AMOUNT_EXCEEDS_DUE`, `E_REFERENCE_REQUIRED` (card / bank transfer), `E_PAID_ON_FUTURE`; 409 `E_INVOICE_NOT_OPEN`, `E_DUPLICATE_REFERENCE` (meta `payment_id`, `invoice_number`; override with `allow_duplicate_reference`), `E_BUSY`.
+         */
+        post: operations["platformInvoicesPaymentsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payments ledger
+         * @description TableView grammar over `method`, `paid_on`, `tenant_id`, `invoice_id`, `status`, `amount`, plus `q` (reference, shop, invoice number).
+         */
+        get: operations["platformPaymentsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/payments/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a payment
+         * @description Marks the payment reversed and reopens a paid invoice. 409 `E_ALREADY_REVERSED`.
+         */
+        post: operations["platformPaymentsReverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/billing/settings": {
         parameters: {
             query?: never;
@@ -908,6 +1192,18 @@ export interface components {
             revenue_series: components["schemas"]["PlatformRevenueSeries"][];
         };
         /**
+         * PlatformTenantBilling
+         * @description A shop's denormalized billing state — balance of open invoices (Rial minor units), the oldest overdue due date, and whether it's flagged "due for suspension".
+         */
+        PlatformTenantBilling: {
+            balance_due: components["schemas"]["Money"];
+            /** Format: date */
+            overdue_since: string | null;
+            flagged: boolean;
+            /** Format: date-time */
+            flagged_at: string | null;
+        };
+        /**
          * PlatformTenantListItem
          * @description One row of the control-plane fleet list — a shop's profile plus 30-day headline KPIs joined from the order/media tables.
          */
@@ -949,6 +1245,13 @@ export interface components {
             };
             /** @description 14-day daily revenue (oldest → newest, currency minor units) for the inline row sparkline. */
             spark: number[];
+            billing: components["schemas"]["PlatformTenantBilling"];
+            subscription: {
+                /** @enum {string} */
+                status: "trialing" | "active" | "past_due" | "canceled";
+                /** @enum {string} */
+                billing_cycle: "monthly" | "yearly";
+            } | null;
         };
         /**
          * PaginationMeta
@@ -1051,6 +1354,7 @@ export interface components {
                 };
             };
             domains: components["schemas"]["PlatformTenantDomain"][];
+            billing: components["schemas"]["PlatformTenantBilling"];
             usage: {
                 products: number;
                 orders_total: number;
@@ -1300,6 +1604,194 @@ export interface components {
             auto_invoice_off: number;
         };
         /**
+         * PlatformInvoiceListItem
+         * @description One invoice row. `derived_state` adds the dunning view on top of `status` — an open invoice past due is `in_grace` (≤ grace days), then `overdue`, then `flagged` (≥ the suspension threshold). Money is Rial minor units; `due_at` / periods are billing-timezone calendar dates.
+         */
+        PlatformInvoiceListItem: {
+            id: number;
+            /** @example CAL-001001 */
+            number: string | null;
+            /** @enum {string} */
+            status: "draft" | "open" | "paid" | "void" | "uncollectible";
+            /** @enum {string} */
+            derived_state: "draft" | "open" | "in_grace" | "overdue" | "flagged" | "paid" | "void" | "uncollectible";
+            days_overdue: number;
+            /** @enum {string} */
+            kind: "subscription" | "setup" | "manual";
+            tenant: components["schemas"]["PlatformTenantRef"];
+            currency_code: string;
+            total: components["schemas"]["Money"];
+            amount_paid: components["schemas"]["Money"];
+            amount_due: components["schemas"]["Money"];
+            /** Format: date */
+            period_start: string | null;
+            /** Format: date */
+            period_end: string | null;
+            /** Format: date-time */
+            issued_at: string | null;
+            /** Format: date */
+            due_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * PlatformInvoiceListMeta
+         * @description Pagination meta plus per-tab counts and open / overdue totals (Rial minor units) for the current search scope.
+         */
+        PlatformInvoiceListMeta: components["schemas"]["PaginationMeta"] & {
+            tab_counts: {
+                all: number;
+                draft: number;
+                open: number;
+                overdue: number;
+                flagged: number;
+                paid: number;
+                void: number;
+            };
+            totals: {
+                open: components["schemas"]["Money"];
+                overdue: components["schemas"]["Money"];
+            };
+        };
+        /**
+         * PlatformInvoiceLine
+         * @description An invoice line. `line_total = quantity × unit_amount`, negative for discounts.
+         */
+        PlatformInvoiceLine: {
+            id: number;
+            position: number;
+            /** @enum {string} */
+            kind: "plan" | "setup" | "discount" | "adjustment" | "custom";
+            description: string;
+            quantity: number;
+            unit_amount: components["schemas"]["Money"];
+            /** Format: int64 */
+            line_total: number;
+            plan_id: number | null;
+            /** Format: date */
+            period_start: string | null;
+            /** Format: date */
+            period_end: string | null;
+        };
+        /**
+         * PlatformPayment
+         * @description A manually recorded payment (ledger row). `reference` is the bank tracking number.
+         */
+        PlatformPayment: {
+            id: number;
+            invoice: {
+                id: number;
+                number: string | null;
+            };
+            tenant: components["schemas"]["PlatformTenantRef"];
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            method: "card_to_card" | "bank_transfer" | "cash" | "other" | "gateway";
+            reference: string | null;
+            /** Format: date */
+            paid_on: string;
+            payer_name: string | null;
+            receipt_note: string | null;
+            /** @enum {string} */
+            status: "recorded" | "reversed";
+            /** Format: date-time */
+            reversed_at: string | null;
+            reverse_reason: string | null;
+            recorded_by: {
+                id: number;
+                name: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * PlatformInvoiceReminder
+         * @description One reminder attempt. `offset_days` null means a manual reminder; `skip_reason` explains a `skipped` row (mail_disabled, reminders_disabled, no_recipient, archived).
+         */
+        PlatformInvoiceReminder: {
+            id: number;
+            offset_days: number | null;
+            /** @enum {string} */
+            channel: "email";
+            recipient: string | null;
+            /** @enum {string} */
+            status: "queued" | "skipped" | "failed";
+            skip_reason: string | null;
+            /** Format: date-time */
+            sent_at: string;
+        };
+        /**
+         * PlatformSellerProfile
+         * @description Seller and bank details printed on invoices (from billing settings).
+         */
+        PlatformSellerProfile: {
+            legal_name: string | null;
+            national_id: string | null;
+            economic_code: string | null;
+            address: string | null;
+            phone: string | null;
+            bank_card_number: string | null;
+            bank_iban: string | null;
+            bank_account_holder: string | null;
+            bank_name: string | null;
+            reply_to_email: string | null;
+        };
+        /**
+         * PlatformInvoice
+         * @description Invoice detail — the list fields plus totals, lines, payments, reminders, the seller block, the shop's billing contact, and `can` (which actions the current state allows).
+         */
+        PlatformInvoice: components["schemas"]["PlatformInvoiceListItem"] & {
+            subtotal: components["schemas"]["Money"];
+            discount_total: components["schemas"]["Money"];
+            tax_total: components["schemas"]["Money"];
+            tax_rate_bp: number;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            voided_at: string | null;
+            void_reason: string | null;
+            /** Format: date-time */
+            flagged_at: string | null;
+            notes: string | null;
+            internal_note: string | null;
+            lines: components["schemas"]["PlatformInvoiceLine"][];
+            payments: components["schemas"]["PlatformPayment"][];
+            reminders: components["schemas"]["PlatformInvoiceReminder"][];
+            seller: components["schemas"]["PlatformSellerProfile"];
+            billing_contact: {
+                name: string | null;
+                email: string | null;
+                phone: string | null;
+            };
+            can: {
+                issue: boolean;
+                edit: boolean;
+                delete: boolean;
+                void: boolean;
+                mark_uncollectible: boolean;
+                reopen: boolean;
+                record_payment: boolean;
+                send_reminder: boolean;
+            };
+        };
+        /**
+         * PlatformDeleted
+         * @description Acknowledgement for a hard delete.
+         */
+        PlatformDeleted: {
+            /** @enum {boolean} */
+            deleted: true;
+        };
+        /**
+         * PlatformPaymentRecorded
+         * @description Result of recording a payment. `suggest_restore` is true when the shop is suspended for non-payment and nothing is owed any more — the console offers a restore (it never auto-restores).
+         */
+        PlatformPaymentRecorded: {
+            payment: components["schemas"]["PlatformPayment"];
+            invoice: components["schemas"]["PlatformInvoice"];
+            suggest_restore: boolean;
+        };
+        /**
          * PlatformBillingSettings
          * @description Global billing rules, invoice numbering and the seller / bank profile printed on invoices and reminder mail (a singleton). Billing dates are calendar dates in `timezone`. `tax_rate_bp` is basis points; 0 means no tax line (the v1 default).
          */
@@ -1404,14 +1896,6 @@ export interface components {
             limits?: {
                 [key: string]: number;
             };
-        };
-        /**
-         * PlatformDeleted
-         * @description Acknowledgement for a hard delete.
-         */
-        PlatformDeleted: {
-            /** @enum {boolean} */
-            deleted: true;
         };
     };
     responses: {
@@ -1554,6 +2038,8 @@ export interface operations {
                 q?: string;
                 /** @description Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops. */
                 tab?: "live" | "active" | "suspended" | "archived" | "all";
+                /** @description `overdue` = has an overdue open invoice; `flagged` = due for suspension. */
+                billing?: "overdue" | "flagged";
             };
             header?: never;
             path?: never;
@@ -1620,6 +2106,8 @@ export interface operations {
                     billing_email?: string | null;
                     billing_name?: string | null;
                     billing_phone?: string | null;
+                    /** @description One-off setup fee (Rial minor units); defaults to the plan's. 0 = no setup invoice. */
+                    setup_fee?: number;
                 };
             };
         };
@@ -1632,6 +2120,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformTenantDetail"] & {
+                            /** @description The issued setup-fee invoice, when one applied. */
+                            setup_invoice: {
+                                id: number;
+                                number: string;
+                                total: components["schemas"]["Money"];
+                            } | null;
                             /**
                              * Format: uri
                              * @example https://aurora.shops.calibra.app
@@ -2386,6 +2880,472 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsInvoices: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                /** @description Invoice number, shop name or slug. */
+                q?: string;
+                tab?: "all" | "draft" | "open" | "overdue" | "flagged" | "paid" | "void";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated invoices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoiceListItem"][];
+                        meta: components["schemas"]["PlatformInvoiceListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                /** @description Invoice number, shop name or slug. */
+                q?: string;
+                tab?: "all" | "draft" | "open" | "overdue" | "flagged" | "paid" | "void";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated invoices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoiceListItem"][];
+                        meta: components["schemas"]["PlatformInvoiceListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tenant_id: number;
+                    /** @enum {string} */
+                    kind: "manual" | "setup";
+                    lines: {
+                        /** @enum {string} */
+                        kind: "plan" | "setup" | "discount" | "adjustment" | "custom";
+                        description: string;
+                        quantity: number;
+                        unit_amount: number;
+                    }[];
+                    /** Format: date */
+                    due_at?: string | null;
+                    notes?: string | null;
+                    internal_note?: string | null;
+                    issue: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformInvoicesDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformDeleted"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformInvoicesUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines?: {
+                        /** @enum {string} */
+                        kind: "plan" | "setup" | "discount" | "adjustment" | "custom";
+                        description: string;
+                        quantity: number;
+                        unit_amount: number;
+                    }[];
+                    /** Format: date */
+                    due_at?: string | null;
+                    notes?: string | null;
+                    internal_note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    due_at?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The issued invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesVoid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The voided invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesMarkUncollectible: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInvoicesReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformInvoicesPaymentsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount: number;
+                    /** @enum {string} */
+                    method: "card_to_card" | "bank_transfer" | "cash" | "other";
+                    reference?: string | null;
+                    /** Format: date */
+                    paid_on: string;
+                    payer_name?: string | null;
+                    receipt_note?: string | null;
+                    allow_duplicate_reference?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPaymentRecorded"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformPaymentsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated payments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPayment"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformPaymentsReverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The reversed payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPayment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
