@@ -10,6 +10,8 @@ import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
+import { PrintToolbar, SellerBlock } from "./print-chrome";
+
 interface PackingSlipViewProps {
     orderId: number;
     autoPrint: boolean;
@@ -47,70 +49,70 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
     }
 
     return (
-        <article className="mx-auto flex max-w-3xl flex-col gap-8 bg-white p-10 text-black print:p-0">
-            <style>{`@media print { @page { margin: 16mm; } .no-print { display: none !important; } body { background: white !important; } }`}</style>
-            <header className="flex items-start justify-between gap-4 border-black/10 border-b pb-6">
-                <div>
-                    <h1 className="font-bold text-2xl">{t("packingSlip")}</h1>
-                    <p className="text-black/60 text-sm">
-                        {t("issuedAt")}: {formatDateTime(new Date().toISOString(), locale)}
-                    </p>
-                </div>
-                <div className="text-end">
-                    <p className="font-semibold text-lg">#{formatOrderNumber(order.orderNumber, locale)}</p>
-                    <p className="text-black/60 text-sm">{formatDateTime(order.createdAt, locale)}</p>
-                </div>
-            </header>
+        <div className="mx-auto flex max-w-3xl flex-col gap-3">
+            <PrintToolbar orderId={order.id} />
+            <article className="flex flex-col gap-8 bg-white p-10 text-black print:p-0">
+                <style>{`@media print { @page { margin: 16mm; } .no-print { display: none !important; } body { background: white !important; } }`}</style>
+                <SellerBlock locale={locale} />
+                <header className="flex items-start justify-between gap-4 border-black/10 border-b pb-6">
+                    <div>
+                        <h1 className="font-bold text-2xl">{t("packingSlip")}</h1>
+                        <p className="text-black/60 text-sm">
+                            {t("issuedAt")}: {formatDateTime(new Date().toISOString(), locale)}
+                        </p>
+                    </div>
+                    <div className="text-end">
+                        <p className="font-semibold text-lg">#{formatOrderNumber(order.orderNumber, locale)}</p>
+                        <p className="text-black/60 text-sm">{formatDateTime(order.createdAt, locale)}</p>
+                    </div>
+                </header>
 
-            <section className="text-sm">
-                <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{t("shipTo")}</h3>
-                <p className="font-medium">
-                    <AddressName address={order.shippingAddress} />
-                </p>
-                <p>
-                    <UserText value={order.shippingAddress.addressLine1} locale={locale} digits />
-                </p>
-                {order.shippingAddress.addressLine2 && (
+                <section className="text-sm">
+                    <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{t("shipTo")}</h3>
+                    <p className="font-medium">
+                        <AddressName address={order.shippingAddress} />
+                    </p>
                     <p>
-                        <UserText value={order.shippingAddress.addressLine2} locale={locale} digits />
+                        <UserText value={order.shippingAddress.addressLine1} locale={locale} digits />
                     </p>
-                )}
-                <p className="text-black/70">
-                    <AddressLocality address={order.shippingAddress} locale={locale} />
-                </p>
-                {order.shippingAddress.phone && (
+                    {order.shippingAddress.addressLine2 && (
+                        <p>
+                            <UserText value={order.shippingAddress.addressLine2} locale={locale} digits />
+                        </p>
+                    )}
                     <p className="text-black/70">
-                        <LtrValue>{order.shippingAddress.phone}</LtrValue>
+                        <AddressLocality address={order.shippingAddress} locale={locale} />
                     </p>
-                )}
-            </section>
+                    {order.shippingAddress.phone && (
+                        <p className="text-black/70">
+                            <LtrValue>{order.shippingAddress.phone}</LtrValue>
+                        </p>
+                    )}
+                </section>
 
-            <table className="w-full border-collapse text-sm">
-                <thead>
-                    <tr className="border-black/20 border-b text-start">
-                        <th className="py-2 text-start">{t("item")}</th>
-                        <th className="py-2 text-end">{t("quantity")}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {order.lineItems.map((line) => (
-                        <tr key={line.id} className="border-black/5 border-b">
-                            <td className="py-2">
-                                <div className="font-medium">
-                                    <UserText value={line.name[locale]} />
-                                </div>
-                                {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
-                            </td>
-                            <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
+                <table className="w-full border-collapse text-sm">
+                    <thead>
+                        <tr className="border-black/20 border-b text-start">
+                            <th className="py-2 text-start">{t("item")}</th>
+                            <th className="py-2 text-end">{t("quantity")}</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
-
-            <div className="no-print flex justify-end">
-                <Button onClick={() => window.print()}>{t("print")}</Button>
-            </div>
-        </article>
+                    </thead>
+                    <tbody>
+                        {order.lineItems.map((line) => (
+                            <tr key={line.id} className="border-black/5 border-b">
+                                <td className="py-2">
+                                    <div className="font-medium">
+                                        <UserText value={line.name[locale]} />
+                                    </div>
+                                    {line.sku && <div className="font-mono text-black/60 text-xs">{line.sku}</div>}
+                                </td>
+                                <td className="py-2 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </article>
+        </div>
     );
 }
 

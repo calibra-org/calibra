@@ -3170,7 +3170,8 @@
             "discount": "تخفیف",
             "grandTotal": "مبلغ نهایی",
             "thankYou": "از خرید شما متشکریم.",
-            "print": "چاپ"
+            "print": "چاپ",
+            "backToOrder": "بازگشت به سفارش"
         }
     },
     "OrderStatus": {

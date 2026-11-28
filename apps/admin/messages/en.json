@@ -3170,7 +3170,8 @@
             "discount": "Discount",
             "grandTotal": "Grand total",
             "thankYou": "Thank you for your order.",
-            "print": "Print"
+            "print": "Print",
+            "backToOrder": "Back to order"
         }
     },
     "OrderStatus": {
