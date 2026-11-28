@@ -1,5 +1,5 @@
 import type { MoneyFormatConfig } from "@calibra/shared/money";
-import { z } from "zod";
+import * as z from "zod";
 
 import type { AdminGeneralSettings, AdminGeneralSettingsUpdate } from "#/lib/queries/general-settings";
 

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import type { MediaFieldValue } from "#/components/media-picker";
 import type { AdminBrandingSettings, AdminBrandingSettingsUpdate } from "#/lib/queries/branding";

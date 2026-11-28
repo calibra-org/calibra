@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 /**
  * Zod schema for the Quick Edit form. Field names mirror the React Hook Form value shape; values

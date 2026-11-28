@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
+import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
 import { SubTabs } from "#/components/SubTabs";
