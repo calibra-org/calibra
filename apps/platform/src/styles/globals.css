@@ -666,3 +666,16 @@ html[lang="fa"] {
         scrollbar-width: thin;
     }
 }
+
+/*
+ * Dark-mode "off" switches. The panel-kit switch paints an unchecked track in `--input` with a
+ * `--background` thumb — near-black on dark grey in this palette (~1.3:1), so an off toggle all but
+ * vanished. In dark the off track steps up the ramp and the thumb turns light, which keeps the
+ * control well above 3:1 against the page without brightening every input border.
+ */
+.dark [data-slot="switch"][data-unchecked] {
+    background-color: hsl(var(--color-gray-300));
+}
+.dark [data-slot="switch"][data-unchecked] [data-slot="switch-thumb"] {
+    background-color: hsl(var(--color-gray-600));
+}
