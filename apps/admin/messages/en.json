@@ -995,7 +995,6 @@
             "bulkForceTitle": "Delete permanently?",
             "bulkForceDescription": "{count} products will be permanently deleted. This cannot be undone.",
             "bulkFavoritedTodo": "Bulk favorites coming soon",
-            "bulkCategoryTodo": "Bulk category change coming soon",
             "quickEdit": {
                 "title": "Quick edit",
                 "identity": "Identity",
@@ -1094,6 +1093,20 @@
                 "nameRequired": "Product name is required",
                 "slugRequired": "Slug is required",
                 "numberRequired": "Enter a valid number"
+            },
+            "bulkCategory": {
+                "title": "Change category",
+                "description": "{count, plural, one {Applies to # selected product.} other {Applies to # selected products.}}",
+                "modeLabel": "How to apply",
+                "modeAdd": "Add to existing categories",
+                "modeAddHint": "Keeps each product's current categories and adds the ones you pick.",
+                "modeReplace": "Replace categories",
+                "modeReplaceHint": "Removes each product's current categories and sets exactly the ones you pick.",
+                "pickerLabel": "Categories",
+                "pickerPlaceholder": "Pick one or more categories",
+                "apply": "Apply",
+                "cancel": "Cancel",
+                "success": "{count, plural, one {Categories updated on # product} other {Categories updated on # products}}"
             }
         },
         "detail": {

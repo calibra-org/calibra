@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { apiMutate } from "#/lib/queries/api-client";
+import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminProduct, MoneyMinor, ProductStatus, StockStatus } from "#/lib/types";
 
 export type CatalogVisibility = "visible" | "catalog" | "search" | "hidden";
@@ -219,6 +219,62 @@ export function useBulkUpdateProducts() {
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
             void queryClient.invalidateQueries({ queryKey: ["admin", "product-counts"] });
+        },
+    });
+}
+
+export type BulkCategoryMode = "add" | "replace";
+
+export interface BulkSetCategoriesInput {
+    ids: number[];
+    categoryIds: number[];
+    /** `add` merges into each product's existing categories; `replace` overwrites them. */
+    mode: BulkCategoryMode;
+}
+
+/**
+ * Bulk category assignment through `POST /admin/products/batch` `update[]`. The batch endpoint
+ * replaces `category_ids` wholesale, so `add` mode resolves each product's current categories
+ * first — from the loaded list pages when the row is cached, else one `GET /products/{id}` — and
+ * sends the union. One batch call keeps the whole change in a single API transaction.
+ */
+export function useBulkSetProductCategories() {
+    const queryClient = useQueryClient();
+    const locale = useLocale() as Locale;
+
+    return useMutation<unknown, Error, BulkSetCategoriesInput>({
+        mutationFn: async ({ ids, categoryIds, mode }) => {
+            let current = new Map<number, number[]>();
+            if (mode === "add") {
+                current = new Map(
+                    queryClient
+                        .getQueriesData<{ data: AdminProduct[] }>({ queryKey: ["admin", "products", "list"] })
+                        .flatMap(([, snapshot]) => snapshot?.data ?? [])
+                        .map((row) => [row.id, row.categoryIds] as const),
+                );
+                const missing = ids.filter((id) => !current.has(id));
+                const fetched = await Promise.all(
+                    missing.map((id) =>
+                        apiGet<{ data: { categories?: { id: number }[] } }>(`products/${id}`, { locale }).then(
+                            (payload) => [id, (payload.data.categories ?? []).map((c) => Number(c.id))] as const,
+                        ),
+                    ),
+                );
+                for (const [id, cats] of fetched) current.set(id, cats);
+            }
+            return apiMutate<unknown>("POST", "products/batch", {
+                locale,
+                body: {
+                    update: ids.map((id) => ({
+                        id,
+                        category_ids: mode === "add" ? [...new Set([...(current.get(id) ?? []), ...categoryIds])] : categoryIds,
+                    })),
+                },
+            });
+        },
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: ["admin", "products", "list"] });
+            void queryClient.invalidateQueries({ queryKey: ["admin", "categories"] });
         },
     });
 }

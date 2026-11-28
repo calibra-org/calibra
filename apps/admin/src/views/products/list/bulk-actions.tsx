@@ -1,6 +1,5 @@
 "use client";
 
-import { Copy, Eye, FolderTree, RotateCcw, Sparkles, Star, Trash2, Wand2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -16,6 +15,7 @@ import { Button } from "#/components/ui/button";
 import { DataTableBulkBar } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
+import { Copy, Eye, FolderTree, RotateCcw, Sparkles, Star, Trash2, Wand2 } from "#/icons";
 import {
     type CatalogVisibility,
     useBulkUpdateProducts,
@@ -25,6 +25,8 @@ import {
     useTrashProducts,
 } from "#/lib/products/mutations";
 import type { ProductStatus, StockStatus } from "#/lib/types";
+
+import { BulkCategoryDialog } from "./bulk-category-dialog";
 
 interface BulkActionsProps {
     selectedIds: ReadonlySet<string>;
@@ -50,6 +52,7 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
     const ids = Array.from(selectedIds, (raw) => Number(raw)).filter((n) => Number.isFinite(n));
     const [trashOpen, setTrashOpen] = useState(false);
     const [forceOpen, setForceOpen] = useState(false);
+    const [categoryOpen, setCategoryOpen] = useState(false);
 
     const updateMutation = useBulkUpdateProducts();
     const duplicateMutation = useDuplicateProduct();
@@ -248,7 +251,7 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
                             variant="ghost"
                             size="sm"
                             className="h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background"
-                            onClick={() => toast.add({ title: t("bulkCategoryTodo"), timeout: 2500, data: { tone: "info" } })}
+                            onClick={() => setCategoryOpen(true)}
                         >
                             <FolderTree className="size-3.5" aria-hidden="true" />
                             {t("bulk.category")}
@@ -265,6 +268,8 @@ export function BulkActions({ selectedIds, onClear, onTrashTab = false }: BulkAc
                     </>
                 )}
             </DataTableBulkBar>
+
+            <BulkCategoryDialog open={categoryOpen} onOpenChange={setCategoryOpen} ids={ids} onApplied={onClear} />
 
             <AlertDialog open={trashOpen} onOpenChange={setTrashOpen}>
                 <AlertDialogContent>
