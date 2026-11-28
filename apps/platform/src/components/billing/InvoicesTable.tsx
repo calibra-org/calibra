@@ -78,7 +78,11 @@ export function InvoicesTable({
                                   onClick={() => router.push(`/billing/invoices/${row.id}`)}
                               >
                                   <TableCell>
-                                      <Ltr>{row.number ?? t("draftNumber")}</Ltr>
+                                      {row.number ? (
+                                          <Ltr>{row.number}</Ltr>
+                                      ) : (
+                                          <span className="text-muted-foreground">{t("draftNumber")}</span>
+                                      )}
                                   </TableCell>
                                   {showShop ? (
                                       <TableCell className="font-medium">{row.tenant.name}</TableCell>

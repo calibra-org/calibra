@@ -95,7 +95,7 @@ export function StatTile({
     const tile = (
         <div
             className={cn(
-                "mission-panel flex h-full min-h-[7.5rem] flex-col gap-3 p-4",
+                "mission-panel @container flex h-full min-h-[7.5rem] flex-col gap-3 p-4",
                 tone === "accent" && "mission-panel-accent",
                 href && "transition-colors group-hover:border-border group-hover:bg-accent/30",
                 className,
@@ -122,7 +122,7 @@ export function StatTile({
                         width={84}
                         height={28}
                         strokeClass={tone === "accent" ? "stroke-primary" : "stroke-accent-cyan"}
-                        className="shrink-0"
+                        className="hidden shrink-0 @[17rem]:block"
                     />
                 ) : null}
             </div>
