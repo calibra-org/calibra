@@ -3134,7 +3134,7 @@
             "quantity": "Qty",
             "unit": "Unit price",
             "total": "Total",
-            "subtotal": "Subtotal",
+            "subtotal": "Items subtotal",
             "shipping": "Shipping",
             "tax": "Tax",
             "discount": "Discount",
