@@ -516,6 +516,60 @@ html[lang="fa"] {
     border-color: hsl(var(--border) / 0.6);
 }
 
+/*
+ * Horizontal overflow cues for console tables. A row-actions column marked `.console-sticky-end`
+ * pins to the inline-end edge so the "…" menu never scrolls out of reach; while the table can still
+ * scroll toward that edge, the pinned cell casts a soft shadow over the columns sliding under it.
+ * Tables without a pinned column fade their inline-end edge instead. Both cues are driven by a
+ * scroll timeline, so they disappear once the scroller reaches the end — and never show at all
+ * when the table fits (an inactive timeline leaves the property at its initial value).
+ */
+@property --console-table-edge {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+@keyframes console-table-edge {
+    from {
+        --console-table-edge: 2.5rem;
+    }
+    to {
+        --console-table-edge: 0px;
+    }
+}
+.console-table .console-sticky-end {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    width: 1%;
+    background-color: hsl(var(--card));
+}
+.console-table thead .console-sticky-end {
+    background-image: linear-gradient(hsl(var(--muted) / 0.35), hsl(var(--muted) / 0.35));
+}
+[data-slot="table-container"]:has(> .console-table) {
+    animation: console-table-edge linear both;
+    animation-timeline: scroll(self inline);
+}
+.console-table .console-sticky-end::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    width: calc(var(--console-table-edge) * 0.5);
+    pointer-events: none;
+    background: linear-gradient(to left, hsl(var(--foreground) / 0.1), transparent);
+}
+[dir="rtl"] .console-table .console-sticky-end::before {
+    background: linear-gradient(to right, hsl(var(--foreground) / 0.1), transparent);
+}
+[data-slot="table-container"]:has(> .console-table):not(:has(.console-sticky-end)) {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--console-table-edge)), transparent);
+}
+[dir="rtl"] [data-slot="table-container"]:has(> .console-table):not(:has(.console-sticky-end)) {
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--console-table-edge)), transparent);
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Slim scrollbar styling applied via opt-in `.custom-scrollbar` class. Used    */
 /*  by surfaces where we need a *real* native scrollbar (e.g. tables with sticky */

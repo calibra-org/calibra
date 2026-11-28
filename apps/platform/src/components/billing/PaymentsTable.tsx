@@ -42,7 +42,7 @@ export function PaymentsTable({
                         <TableHead className="text-end">{t("amount")}</TableHead>
                         <TableHead>{t("recordedBy")}</TableHead>
                         <TableHead>{t("status")}</TableHead>
-                        <TableHead>
+                        <TableHead className="console-sticky-end">
                             <span className="sr-only">{t("colActions")}</span>
                         </TableHead>
                     </TableRow>
@@ -95,7 +95,7 @@ export function PaymentsTable({
                                           {t(`status_${row.status}`)}
                                       </StatusPill>
                                   </TableCell>
-                                  <TableCell className="text-end">
+                                  <TableCell className="console-sticky-end text-end">
                                       <DropdownMenu>
                                           <DropdownMenuTrigger
                                               render={

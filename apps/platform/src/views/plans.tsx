@@ -116,7 +116,7 @@ export function PlansView() {
                                 <TableHead>{t("dbTier")}</TableHead>
                                 <TableHead>{t("limits")}</TableHead>
                                 <TableHead className="text-end">{t("colShops")}</TableHead>
-                                <TableHead>
+                                <TableHead className="console-sticky-end">
                                     <span className="sr-only">{t("colActions")}</span>
                                 </TableHead>
                             </TableRow>
@@ -242,7 +242,7 @@ function PlanRow({
                     {formatGrouped(plan.tenant_count, locale)}
                 </Link>
             </TableCell>
-            <TableCell className="text-end" onClick={(e) => e.stopPropagation()}>
+            <TableCell className="console-sticky-end text-end" onClick={(e) => e.stopPropagation()}>
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
@@ -300,7 +300,8 @@ function PriceCell({ value }: { value: number }) {
 /**
  * The four known caps as an aligned mini-grid — value over a short label, the same slot order on
  * every row so a column of plans scans like a table — `∞` for an absent cap, and a "+N" hover card
- * for custom keys.
+ * for custom keys. Counts are all compact (`۵ هزار`, `۱ میلیون`) with the exact figure on hover, and
+ * the grid folds to 2×2 below `xl` so the table fits a laptop panel.
  */
 function LimitChips({ limits }: { limits: Record<string, number> }) {
     const t = useTranslations("Plans");
@@ -308,12 +309,12 @@ function LimitChips({ limits }: { limits: Record<string, number> }) {
     const value = (key: string) => {
         const v = limits[key];
         if (typeof v !== "number") return "∞";
-        return key === "max_storage_bytes" ? formatBytes(v, locale) : formatCompactCount(v, locale);
+        return key === "max_storage_bytes" ? formatBytes(v, locale) : formatCompact(v, locale);
     };
     const custom = Object.entries(limits).filter(([k]) => !KNOWN.includes(k));
     return (
         <div className="flex items-center gap-4">
-            <dl className="grid grid-cols-[repeat(4,minmax(3.75rem,auto))] gap-x-4">
+            <dl className="grid grid-cols-[repeat(2,minmax(3.75rem,auto))] gap-x-4 gap-y-1.5 xl:grid-cols-[repeat(4,minmax(3.75rem,auto))]">
                 {KNOWN.map((key) => (
                     <div key={key} className="flex flex-col">
                         <dd
@@ -353,9 +354,4 @@ function LimitChips({ limits }: { limits: Record<string, number> }) {
             ) : null}
         </div>
     );
-}
-
-/** `5,000` stays exact; `1,000,000` becomes `1M` / `۱ میلیون` so a slot never overflows. */
-function formatCompactCount(n: number, locale: string): string {
-    return n >= 100_000 ? formatCompact(n, locale) : formatGrouped(n, locale);
 }
