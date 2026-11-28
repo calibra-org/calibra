@@ -603,25 +603,28 @@ html[lang="fa"] {
         --tabs-fade-end: 0px;
     }
 }
-.console-tabs-scroller {
-    animation: console-tabs-fade linear both;
-    animation-timeline: scroll(self inline);
-    mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 var(--tabs-fade-start),
-        #000 calc(100% - var(--tabs-fade-end)),
-        transparent
-    );
-}
-[dir="rtl"] .console-tabs-scroller {
-    mask-image: linear-gradient(
-        to left,
-        transparent,
-        #000 var(--tabs-fade-start),
-        #000 calc(100% - var(--tabs-fade-end)),
-        transparent
-    );
+/* Without scroll timelines the animation would freeze on its end frame and fade the first tab forever. */
+@supports (animation-timeline: scroll()) {
+    .console-tabs-scroller {
+        animation: console-tabs-fade linear both;
+        animation-timeline: scroll(self inline);
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--tabs-fade-start),
+            #000 calc(100% - var(--tabs-fade-end)),
+            transparent
+        );
+    }
+    [dir="rtl"] .console-tabs-scroller {
+        mask-image: linear-gradient(
+            to left,
+            transparent,
+            #000 var(--tabs-fade-start),
+            #000 calc(100% - var(--tabs-fade-end)),
+            transparent
+        );
+    }
 }
 
 /* -------------------------------------------------------------------------- */
