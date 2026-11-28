@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useLocale } from "next-intl";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { formatMoney, formatNumber } from "#/lib/format";
+import { formatAxisTick, formatMoney, formatNumber } from "#/lib/format";
 
 interface RevenueBarChartProps {
     data: { label: string; value: number }[];
@@ -25,9 +25,8 @@ export function RevenueBarChart({ data, height = 280, asMoney = true }: RevenueB
                     tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                 />
                 <YAxis
-                    tickFormatter={(value: number) =>
-                        asMoney ? formatMoney(value, locale, { withSymbol: false }) : formatNumber(value, locale)
-                    }
+                    tickFormatter={(value: number) => formatAxisTick(value, locale, { money: asMoney })}
+                    allowDecimals={asMoney}
                     tickLine={false}
                     axisLine={false}
                     width={64}

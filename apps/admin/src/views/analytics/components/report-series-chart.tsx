@@ -7,7 +7,7 @@ import { Area, AreaChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tool
 
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
-import { formatDate, formatMoney, formatNumber } from "#/lib/format";
+import { formatAxisTick, formatDate, formatMoney, formatNumber } from "#/lib/format";
 
 import type { ReportErrorProps } from "../lib/report-query-error";
 
@@ -100,7 +100,8 @@ export function ReportSeriesChart({
                                 tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                             />
                             <YAxis
-                                tickFormatter={(value: number) => fmt(value)}
+                                tickFormatter={(value: number) => formatAxisTick(value, locale, { money: kind === "money" })}
+                                allowDecimals={kind === "money"}
                                 tickLine={false}
                                 axisLine={false}
                                 width={56}

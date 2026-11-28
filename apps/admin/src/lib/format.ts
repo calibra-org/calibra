@@ -60,6 +60,18 @@ export function formatNumber(value: number, locale: Locale): string {
     return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value);
 }
 
+/**
+ * Compact chart-axis label (`18M` / `۱۸ میلیون`). Pass `money: true` for a stored BASE-minor amount;
+ * it is converted to the display currency's major unit first, like {@link formatMoney}.
+ */
+export function formatAxisTick(value: number, locale: Locale, options: { money?: boolean } = {}): string {
+    const ratio = activeMoneyConfig.baseRatio > 0 ? activeMoneyConfig.baseRatio : 1;
+    const major = options.money === true ? value / ratio : value;
+    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
+        major,
+    );
+}
+
 /** Order numbers are identifiers: localized digits, no thousands grouping (`#۱۲۳۰`, not `#۱٬۲۳۰`). */
 export function formatOrderNumber(value: number, locale: Locale): string {
     return toLocaleDigits(String(Math.trunc(value)), locale);
