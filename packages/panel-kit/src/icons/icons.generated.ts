@@ -86,6 +86,8 @@ export {
     Globe2,
     GripVertical,
     Hash,
+    Heading2,
+    Heading3,
     HeartPulse,
     History,
     ImageIcon,
