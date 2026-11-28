@@ -77,12 +77,13 @@ export function TaxRatesView() {
     const [deleting, setDeleting] = useState<AdminTaxRate | null>(null);
 
     const classById = new Map((classes.data ?? []).map((c) => [c.id, c]));
+    const anywhere = <span className="text-muted-foreground">{t("anywhere")}</span>;
     const provinceName = (code: string | null) => {
-        if (code === null) return t("anywhere");
+        if (code === null) return anywhere;
         return settings.data?.options.provinces.find((p) => p.code === code)?.name[locale] ?? code;
     };
     const countryName = (code: string | null) => {
-        if (code === null) return t("anywhere");
+        if (code === null) return anywhere;
         return settings.data?.options.countries.find((c) => c.code === code)?.name[locale] ?? code;
     };
 
@@ -402,38 +403,6 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                 <Field label={cols.label} htmlFor="tax-rate-label" error={formState.errors.label?.message}>
                     <Input id="tax-rate-label" aria-invalid={formState.errors.label !== undefined} {...register("label")} />
                 </Field>
-                <Field label={cols.rate} htmlFor="tax-rate-rate" error={formState.errors.rate?.message}>
-                    <Controller
-                        control={control}
-                        name="rate"
-                        render={({ field }) => (
-                            <NumberField
-                                id="tax-rate-rate"
-                                value={field.value}
-                                onValueChange={(next) => field.onChange(next ?? 0)}
-                                min={0}
-                                max={100}
-                                step={0.25}
-                                suffix="%"
-                                format={{ maximumFractionDigits: 4 }}
-                            />
-                        )}
-                    />
-                </Field>
-                <Field label={cols.priority} htmlFor="tax-rate-priority" hint={t("priorityHelp")}>
-                    <Controller
-                        control={control}
-                        name="priority"
-                        render={({ field }) => (
-                            <NumberField
-                                id="tax-rate-priority"
-                                value={field.value}
-                                onValueChange={(next) => field.onChange(next ?? 1)}
-                                min={1}
-                            />
-                        )}
-                    />
-                </Field>
                 <Field label={cols.country} htmlFor="tax-rate-country">
                     <Controller
                         control={control}
@@ -494,26 +463,60 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                         )}
                     />
                 </Field>
-                <Field label={cols.postcodes} htmlFor="tax-rate-postcodes" hint={t("listHelp")}>
+                <Field label={t("postcodes")} htmlFor="tax-rate-postcodes" hint={t("listHelp")}>
                     <Textarea id="tax-rate-postcodes" rows={3} dir="ltr" {...register("postcodes")} />
                 </Field>
                 <Field label={t("cities")} htmlFor="tax-rate-cities" hint={t("listHelp")}>
                     <Textarea id="tax-rate-cities" rows={3} {...register("cities")} />
                 </Field>
-                <Field label={t("ordering")} htmlFor="tax-rate-ordering" hint={t("orderingHelp")}>
-                    <Controller
-                        control={control}
-                        name="ordering"
-                        render={({ field }) => (
-                            <NumberField
-                                id="tax-rate-ordering"
-                                value={field.value}
-                                onValueChange={(next) => field.onChange(next ?? 0)}
-                                min={0}
-                            />
-                        )}
-                    />
-                </Field>
+                <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
+                    <Field label={cols.rate} htmlFor="tax-rate-rate" error={formState.errors.rate?.message}>
+                        <Controller
+                            control={control}
+                            name="rate"
+                            render={({ field }) => (
+                                <NumberField
+                                    id="tax-rate-rate"
+                                    value={field.value}
+                                    onValueChange={(next) => field.onChange(next ?? 0)}
+                                    min={0}
+                                    max={100}
+                                    step={0.25}
+                                    suffix="%"
+                                    format={{ maximumFractionDigits: 4 }}
+                                />
+                            )}
+                        />
+                    </Field>
+                    <Field label={cols.priority} htmlFor="tax-rate-priority" hint={t("priorityHelp")}>
+                        <Controller
+                            control={control}
+                            name="priority"
+                            render={({ field }) => (
+                                <NumberField
+                                    id="tax-rate-priority"
+                                    value={field.value}
+                                    onValueChange={(next) => field.onChange(next ?? 1)}
+                                    min={1}
+                                />
+                            )}
+                        />
+                    </Field>
+                    <Field label={t("ordering")} htmlFor="tax-rate-ordering" hint={t("orderingHelp")}>
+                        <Controller
+                            control={control}
+                            name="ordering"
+                            render={({ field }) => (
+                                <NumberField
+                                    id="tax-rate-ordering"
+                                    value={field.value}
+                                    onValueChange={(next) => field.onChange(next ?? 0)}
+                                    min={0}
+                                />
+                            )}
+                        />
+                    </Field>
+                </div>
                 <div className="flex flex-col gap-3 sm:col-span-2">
                     <ToggleRow label={cols.compound} description={t("compoundHelp")}>
                         <Controller

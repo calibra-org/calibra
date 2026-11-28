@@ -3792,13 +3792,13 @@
             "editTitle": "Edit tax rate",
             "class": "Tax class",
             "cities": "Cities",
-            "ordering": "Order",
+            "ordering": "Order within priority",
             "empty": "No tax rates match this filter.",
             "noClasses": "Create a tax class first.",
             "labelRequired": "Label is required.",
             "rateRange": "Rate must be between 0 and 100.",
             "priorityHelp": "Only one non-compound rate applies per priority.",
-            "orderingHelp": "Evaluation order within a priority.",
+            "orderingHelp": "Among rates with the same priority, lower numbers are checked first.",
             "listHelp": "One per line or comma-separated. Empty means any.",
             "compoundHelp": "Applied on top of the amount plus lower-priority taxes.",
             "shippingHelp": "Also apply this rate to the shipping cost.",
@@ -3807,7 +3807,8 @@
             "deleted": "Tax rate deleted.",
             "deleteError": "Couldn't delete the tax rate.",
             "deleteTitle": "Delete “{label}”?",
-            "deleteBody": "Placed orders keep their taxes; new orders stop receiving this rate."
+            "deleteBody": "Placed orders keep their taxes; new orders stop receiving this rate.",
+            "postcodes": "Postcodes"
         }
     },
     "Shipping": {
