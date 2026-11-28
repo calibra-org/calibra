@@ -1,7 +1,6 @@
 import {
     columnFilteringFeature,
     columnOrderingFeature,
-    columnResizingFeature,
     columnSizingFeature,
     columnVisibilityFeature,
     createExpandedRowModel,
@@ -23,13 +22,14 @@ import {
  * `manualPagination`), but their features still have to be registered: `manual*` tells the table not
  * to compute the row model itself, it does not remove the state slice or its options.
  *
- * `columnSizingFeature` holds the widths; `columnResizingFeature` adds the drag interaction. v9
- * split what v8 combined, so the grid needs both to keep resizable columns.
+ * `columnSizingFeature` holds the widths. `columnResizingFeature` (v9's drag interaction) is left
+ * out on purpose: it writes the sizing state on every animation frame of a drag, which re-rendered
+ * the page each tick. The grid's own pointer handler (`./column-resize.ts`) paints the drag in the
+ * DOM and commits the width once, on release.
  */
 export const dataGridFeatures = tableFeatures({
     columnFilteringFeature,
     columnOrderingFeature,
-    columnResizingFeature,
     columnSizingFeature,
     columnVisibilityFeature,
     rowExpandingFeature,

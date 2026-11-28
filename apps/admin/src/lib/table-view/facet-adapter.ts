@@ -163,5 +163,16 @@ export function singleSortToTableView(sort: { id: string; direction: "asc" | "de
 export function tableViewToSingleSort(sort: TableViewSort[]): { id: string; direction: "asc" | "desc" } | undefined {
     const first = sort[0];
     if (first === undefined) return undefined;
-    return { id: first.field, direction: first.dir };
+    const cached = singleSortCache.get(sort);
+    if (cached !== undefined && cached.id === first.field && cached.direction === first.dir) return cached;
+    const next = { id: first.field, direction: first.dir };
+    singleSortCache.set(sort, next);
+    return next;
 }
+
+/**
+ * Projections keyed by the source array, so the same `query.sort` (memoized per URL by
+ * `useTableView`) always yields the same object. List pages call this inline and pass the result
+ * into their column memos; a fresh object per render re-built every column and remounted every cell.
+ */
+const singleSortCache = new WeakMap<TableViewSort[], { id: string; direction: "asc" | "desc" }>();

@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 
 import { cn } from "#/lib/utils";
 
+import { columnSizeVar } from "./column-resize";
+
 /**
  * Sticky-column business logic for the admin DataTable. Lives in its own file so the data-table
  * stays focused on render mechanics and consumers can `import { … } from "./sticky-columns"` when
@@ -13,10 +15,11 @@ import { cn } from "#/lib/utils";
  * - **Inline-axis only.** All "start" / "end" terms refer to the *inline* axis, so RTL flips for
  *   free via CSS logical properties (`inset-inline-start`). Don't translate to left/right.
  *
- * - **Offsets are computed from explicit column widths.** Every sticky column must declare a
- *   `size` in its ColumnDef. The plan accumulates widths of earlier-pinned columns on the same
- *   side so the second pinned column lands at `inset-inline-start: <first.size>px`, the third
- *   at `<first.size + second.size>px`, and so on.
+ * - **Offsets are sums of the column width variables.** The plan records which earlier-pinned
+ *   columns on the same side sit between a column and its edge, and the cell's inset is the
+ *   `calc()` sum of their `--col-<id>-size` variables: the second pinned column lands at
+ *   `inset-inline-start: var(--col-first-size)`, the third at the sum of the first two, and so
+ *   on. Resizing a pinned column therefore moves the rest of its cluster with no re-render.
  *
  * - **Only the edge column draws the shadow.** When several adjacent columns are pinned to the
  *   same side, only the one closest to the scrollable band is "the edge". The interior columns
@@ -39,6 +42,11 @@ export interface StickyPlacement {
     side: StickySide;
     /** Pixels offset from the pinned side. 0 for the first pinned column on each side. */
     offsetPx: number;
+    /**
+     * The pinned columns between this one and its edge of the table, whose widths add up to
+     * {@link offsetPx}. Cells render the offset from their width variables (see {@link stickyInset}).
+     */
+    offsetColumns: string[];
     /**
      * `true` when this column is the last pinned one on its side before transitioning to
      * scrollable content. Only edge columns paint the scroll shadow; interior pinned columns
@@ -115,6 +123,7 @@ export function buildStickyPlan(visibleColumns: PlannableColumn[], config: Stick
         plan.set(id, {
             side: "start",
             offsetPx: startOffset,
+            offsetColumns: startIds.slice(0, i),
             isEdge,
             zIndex: isEdge ? Z_EDGE_CELL : Z_INTERIOR_CELL,
         });
@@ -131,6 +140,7 @@ export function buildStickyPlan(visibleColumns: PlannableColumn[], config: Stick
         plan.set(id, {
             side: "end",
             offsetPx: endOffset,
+            offsetColumns: endIds.slice(i + 1),
             isEdge,
             zIndex: isEdge ? Z_EDGE_CELL : Z_INTERIOR_CELL,
         });
@@ -141,30 +151,58 @@ export function buildStickyPlan(visibleColumns: PlannableColumn[], config: Stick
 }
 
 /**
+ * The inset of a pinned cell from its side of the table: the `calc()` sum of the width variables of
+ * the pinned columns before it, so a resize commit (or a live drag that writes a variable) moves
+ * the cluster without touching any cell's inline style.
+ */
+export function stickyInset(placement: StickyPlacement): string {
+    if (placement.offsetColumns.length === 0) return "0px";
+    const sum = placement.offsetColumns.map((id) => `var(${columnSizeVar(id)}, 0)`).join(" + ");
+    return `calc((${sum}) * 1px)`;
+}
+
+/**
  * Tailwind classes applied to a sticky cell (`<td>`). Inline `<th>` headers use
- * {@link stickyHeaderClasses} instead — they need a higher z-index and a different background
+ * {@link resolveStickyHeader} instead — they need a higher z-index and a different background
  * so the header row stays opaque when scrolled under.
+ *
+ * The header background is opaque on purpose: a translucent `backdrop-blur` on every sticky
+ * header made the browser re-blur the rows scrolling beneath each one on every frame.
  */
 const STICKY_CELL_BASE = "sticky bg-inherit";
-const STICKY_HEADER_BASE = "sticky bg-muted/95 supports-[backdrop-filter]:bg-muted/70 backdrop-blur";
+
+/**
+ * Opaque header surface: the colour the old `bg-muted/70` showed over the card at rest, mixed
+ * up front so nothing behind the header has to be composited (or blurred) through it.
+ */
+export const HEADER_SURFACE_CLASS = "bg-[color-mix(in_srgb,var(--color-muted)_70%,var(--color-card))]";
+
+const STICKY_HEADER_BASE = `sticky ${HEADER_SURFACE_CLASS}`;
 
 /**
  * Inline-axis shadow that paints *only* when the cell is the edge AND the scroll container
- * has content hidden in the corresponding direction (data attributes set by the parent's
- * scroll-edge watcher).
+ * has content hidden in the corresponding direction. The scroll container carries
+ * `data-x-scroll-start` / `data-x-scroll-end`, toggled by the data-table's scroll-edge watcher only
+ * when they flip, and a plain descendant selector keys the shadow's opacity off them —
+ * so a row windowed in mid-scroll gets the right shadow from CSS alone, and no per-cell attribute
+ * is rewritten on scroll. An attribute selector restyles only the edge cells when it flips; an
+ * inherited custom property on the container restyled every element of the grid instead. (A grid
+ * nested in another grid's scroll container would also see the outer attributes; none is today.)
  *
  * Both clusters cast one: the start edge column when content is scrolled away behind the start
  * cluster, the end edge column when more content waits behind the end cluster. Each tells the
  * operator there is more to scroll toward that side, so the shadow only shows while there is.
  */
 const SHADOW_START_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-foreground/8 after:to-transparent after:opacity-0 after:transition-opacity after:rtl:bg-gradient-to-r [&[data-sticky-edge-position='edge'][data-sticky-edge='start-shadow']]:after:opacity-100";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-2 after:bg-gradient-to-l after:from-foreground/8 after:to-transparent after:opacity-0 [[data-x-scroll-start]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-r";
 
 const SHADOW_END_EDGE =
-    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-foreground/8 after:to-transparent after:opacity-0 after:transition-opacity after:rtl:bg-gradient-to-l [&[data-sticky-edge-position='edge'][data-sticky-edge='end-shadow']]:after:opacity-100";
+    "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:w-2 after:bg-gradient-to-r after:from-foreground/8 after:to-transparent after:opacity-0 [[data-x-scroll-end]_&]:after:opacity-100 after:transition-opacity after:rtl:bg-gradient-to-l";
 
-function shadowFor(side: StickySide): string {
-    return side === "start" ? SHADOW_START_EDGE : SHADOW_END_EDGE;
+/** Only the edge column of a cluster casts the shadow; interior pinned columns sit flat behind it. */
+function shadowFor(placement: StickyPlacement): string | undefined {
+    if (!placement.isEdge) return undefined;
+    return placement.side === "start" ? SHADOW_START_EDGE : SHADOW_END_EDGE;
 }
 
 export interface StickyCellAttrs {
@@ -183,7 +221,7 @@ export interface StickyCellAttrs {
  */
 export function resolveStickyCell(placement: StickyPlacement | undefined): StickyCellAttrs | undefined {
     if (placement === undefined) return undefined;
-    const inset = `${placement.offsetPx}px`;
+    const inset = stickyInset(placement);
     return {
         /**
          * Don't emit `relative` here. The data-table cell already adds `relative` from its base
@@ -193,7 +231,7 @@ export function resolveStickyCell(placement: StickyPlacement | undefined): Stick
          * `before:` pseudo-divider still anchors correctly when we drop `relative` from the
          * sticky helper and apply `sticky` LAST in the merge.
          */
-        className: cn(STICKY_CELL_BASE, shadowFor(placement.side)),
+        className: cn(STICKY_CELL_BASE, shadowFor(placement)),
         style: {
             insetInlineStart: placement.side === "start" ? inset : undefined,
             insetInlineEnd: placement.side === "end" ? inset : undefined,
@@ -209,9 +247,9 @@ export function resolveStickyCell(placement: StickyPlacement | undefined): Stick
 /** Header counterpart — same offsets but a higher z-index + opaque header background. */
 export function resolveStickyHeader(placement: StickyPlacement | undefined): StickyCellAttrs | undefined {
     if (placement === undefined) return undefined;
-    const inset = `${placement.offsetPx}px`;
+    const inset = stickyInset(placement);
     return {
-        className: cn(STICKY_HEADER_BASE, shadowFor(placement.side)),
+        className: cn(STICKY_HEADER_BASE, shadowFor(placement)),
         style: {
             insetInlineStart: placement.side === "start" ? inset : undefined,
             insetInlineEnd: placement.side === "end" ? inset : undefined,
