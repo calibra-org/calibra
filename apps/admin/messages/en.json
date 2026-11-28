@@ -4166,7 +4166,8 @@
             "newCoupon": "New coupon",
             "importProducts": "Import products",
             "exportProducts": "Export products",
-            "switchLocale": "Switch to Persian"
+            "switchLocale": "Switch to Persian",
+            "profile": "My profile"
         },
         "entities": {
             "order": "Order #{number}"
@@ -4183,6 +4184,51 @@
             "openCustomer": "Open customer",
             "copyEmail": "Copy email",
             "copied": "Copied"
+        }
+    },
+    "Profile": {
+        "title": "Profile",
+        "subtitle": "Your name, contact details and password for this shop's admin.",
+        "loadFailed": "Couldn't load your profile.",
+        "save": "Save changes",
+        "saveFailed": "Couldn't save your profile.",
+        "details": {
+            "title": "Details",
+            "description": "How you appear in the admin and how the shop reaches you.",
+            "displayName": "Display name",
+            "displayNameHint": "Shown in the top bar and on activity you perform. Leave empty to use your email.",
+            "email": "Email (sign-in)",
+            "phone": "Phone",
+            "saved": "Profile saved",
+            "errors": {
+                "email": "Another account of this shop already uses this email.",
+                "phone": "This phone number is already in use or isn't valid.",
+                "emailFormat": "Enter a valid email address."
+            }
+        },
+        "password": {
+            "title": "Password",
+            "description": "You'll need your current password to set a new one.",
+            "current": "Current password",
+            "new": "New password",
+            "confirm": "Repeat new password",
+            "revokeOthers": "Sign out of other devices",
+            "revokeOthersHint": "Ends every other session of your account. This device stays signed in.",
+            "submit": "Change password",
+            "changed": "Password changed",
+            "revoked": "{count, plural, one {Signed out of # other session} other {Signed out of # other sessions}}",
+            "failed": "Couldn't change your password.",
+            "errors": {
+                "current": "Your current password is incorrect.",
+                "mismatch": "The passwords don't match.",
+                "unchanged": "Choose a password different from the current one.",
+                "length": "Use at least 8 characters.",
+                "required": "Required."
+            }
+        },
+        "facts": {
+            "lastLogin": "Last sign-in",
+            "memberSince": "Account created"
         }
     }
 }

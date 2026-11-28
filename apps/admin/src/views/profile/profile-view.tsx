@@ -1,0 +1,280 @@
+"use client";
+
+import type { Locale } from "@calibra/shared/i18n";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { PageHeader } from "#/components/PageHeader";
+import { Button } from "#/components/ui/button";
+import { Card } from "#/components/ui/card";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { Switch } from "#/components/ui/switch";
+import { toast } from "#/components/ui/toast";
+import { refreshSessionIdentityAction } from "#/lib/auth-actions";
+import { formatDateTime } from "#/lib/format";
+import { useRouter } from "#/lib/i18n/navigation";
+import { ProxyError } from "#/lib/queries/api-client";
+import { type AdminProfile, useChangePassword, useProfile, useUpdateProfile } from "#/lib/queries/profile";
+
+const detailsSchema = z.object({
+    display_name: z.string().trim().max(120),
+    email: z.string().trim().email(),
+    phone: z.string().trim().max(32),
+});
+type DetailsValues = z.infer<typeof detailsSchema>;
+
+const passwordSchema = z
+    .object({
+        current_password: z.string().min(1),
+        password: z.string().min(8).max(200),
+        password_confirmation: z.string(),
+        revoke_other_sessions: z.boolean(),
+    })
+    .refine((v) => v.password === v.password_confirmation, { path: ["password_confirmation"], message: "mismatch" })
+    .refine((v) => v.password !== v.current_password, { path: ["password"], message: "unchanged" });
+type PasswordValues = z.infer<typeof passwordSchema>;
+
+/** The `field` an API error points at (`{ errors: [{ field }] }` or a VineJS `{ errors: [{ field }] }`). */
+function errorField(error: unknown): string | null {
+    if (!(error instanceof ProxyError)) return null;
+    const body = error.body as { errors?: { field?: string }[] } | undefined;
+    return body?.errors?.[0]?.field ?? null;
+}
+
+/**
+ * The signed-in admin's profile: identity details (display name, email, phone) and a password
+ * change that signs other devices out by default. Saving details also refreshes the name + email
+ * cached in the session cookie, so the topbar updates without a re-login.
+ */
+export function ProfileView() {
+    const t = useTranslations("Profile");
+    const profile = useProfile();
+
+    return (
+        <section className="mx-auto flex max-w-3xl flex-col gap-6">
+            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+            <Card title={t("details.title")} description={t("details.description")} isLoading={profile.isPending}>
+                {profile.data !== undefined && <DetailsForm profile={profile.data} />}
+                {profile.isError && <p className="text-danger text-sm">{t("loadFailed")}</p>}
+            </Card>
+            <Card title={t("password.title")} description={t("password.description")}>
+                <PasswordForm />
+            </Card>
+            {profile.data !== undefined && <AccountFacts profile={profile.data} />}
+        </section>
+    );
+}
+
+function DetailsForm({ profile }: { profile: AdminProfile }) {
+    const t = useTranslations("Profile");
+    const router = useRouter();
+    const update = useUpdateProfile();
+    const {
+        register,
+        handleSubmit,
+        reset,
+        setError,
+        formState: { errors, isDirty, isSubmitting },
+    } = useForm<DetailsValues>({
+        resolver: zodResolver(detailsSchema),
+        defaultValues: { display_name: profile.display_name ?? "", email: profile.email ?? "", phone: profile.phone ?? "" },
+    });
+
+    useEffect(() => {
+        reset({ display_name: profile.display_name ?? "", email: profile.email ?? "", phone: profile.phone ?? "" });
+    }, [profile, reset]);
+
+    const submit = handleSubmit(async (values) => {
+        try {
+            const { data } = await update.mutateAsync({
+                display_name: values.display_name.length > 0 ? values.display_name : null,
+                email: values.email,
+                phone: values.phone.length > 0 ? values.phone : null,
+            });
+            await refreshSessionIdentityAction({
+                email: data.email ?? values.email,
+                displayName: data.display_name ?? data.email ?? values.email,
+            });
+            router.refresh();
+            toast.add({ title: t("details.saved"), timeout: 2500, data: { tone: "success" } });
+        } catch (error) {
+            const field = errorField(error);
+            if (field === "email" || field === "phone") {
+                setError(field, { message: t(`details.errors.${field}`) });
+                return;
+            }
+            toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
+        }
+    });
+
+    return (
+        <form onSubmit={submit} className="grid gap-4" noValidate>
+            <div className="grid gap-2">
+                <Label htmlFor="profile-display-name">{t("details.displayName")}</Label>
+                <Input id="profile-display-name" autoComplete="name" {...register("display_name")} />
+                <p className="text-muted-foreground text-xs">{t("details.displayNameHint")}</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                    <Label htmlFor="profile-email">{t("details.email")}</Label>
+                    <Input
+                        id="profile-email"
+                        type="email"
+                        dir="ltr"
+                        autoComplete="email"
+                        aria-invalid={errors.email !== undefined}
+                        {...register("email")}
+                    />
+                    {errors.email && (
+                        <p className="text-danger text-xs">{errors.email.message || t("details.errors.emailFormat")}</p>
+                    )}
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="profile-phone">{t("details.phone")}</Label>
+                    <Input
+                        id="profile-phone"
+                        type="tel"
+                        dir="ltr"
+                        autoComplete="tel"
+                        placeholder="0912…"
+                        aria-invalid={errors.phone !== undefined}
+                        {...register("phone")}
+                    />
+                    {errors.phone && <p className="text-danger text-xs">{errors.phone.message}</p>}
+                </div>
+            </div>
+            <div className="flex justify-end">
+                <Button type="submit" disabled={!isDirty || isSubmitting} isLoading={isSubmitting}>
+                    {t("save")}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function PasswordForm() {
+    const t = useTranslations("Profile.password");
+    const change = useChangePassword();
+    const {
+        register,
+        handleSubmit,
+        reset,
+        setError,
+        setValue,
+        watch,
+        formState: { errors, isSubmitting },
+    } = useForm<PasswordValues>({
+        resolver: zodResolver(passwordSchema),
+        defaultValues: { current_password: "", password: "", password_confirmation: "", revoke_other_sessions: true },
+    });
+    const revoke = watch("revoke_other_sessions");
+
+    const submit = handleSubmit(async (values) => {
+        try {
+            const { data } = await change.mutateAsync(values);
+            reset();
+            toast.add({
+                title: t("changed"),
+                description: data.revoked_sessions > 0 ? t("revoked", { count: data.revoked_sessions }) : undefined,
+                timeout: 4000,
+                data: { tone: "success" },
+            });
+        } catch (error) {
+            const field = errorField(error);
+            if (field === "current_password") {
+                setError("current_password", { message: t("errors.current") });
+                return;
+            }
+            toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } });
+        }
+    });
+
+    const message = (key: keyof PasswordValues): string | null => {
+        const issue = errors[key];
+        if (issue === undefined) return null;
+        if (issue.message === "mismatch") return t("errors.mismatch");
+        if (issue.message === "unchanged") return t("errors.unchanged");
+        if (key === "password") return t("errors.length");
+        return issue.message || t("errors.required");
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4" noValidate>
+            <div className="grid gap-2 sm:max-w-sm">
+                <Label htmlFor="profile-current-password">{t("current")}</Label>
+                <Input
+                    id="profile-current-password"
+                    type="password"
+                    autoComplete="current-password"
+                    aria-invalid={errors.current_password !== undefined}
+                    {...register("current_password")}
+                />
+                {message("current_password") && <p className="text-danger text-xs">{message("current_password")}</p>}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                    <Label htmlFor="profile-new-password">{t("new")}</Label>
+                    <Input
+                        id="profile-new-password"
+                        type="password"
+                        autoComplete="new-password"
+                        aria-invalid={errors.password !== undefined}
+                        {...register("password")}
+                    />
+                    {message("password") && <p className="text-danger text-xs">{message("password")}</p>}
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="profile-confirm-password">{t("confirm")}</Label>
+                    <Input
+                        id="profile-confirm-password"
+                        type="password"
+                        autoComplete="new-password"
+                        aria-invalid={errors.password_confirmation !== undefined}
+                        {...register("password_confirmation")}
+                    />
+                    {message("password_confirmation") && (
+                        <p className="text-danger text-xs">{message("password_confirmation")}</p>
+                    )}
+                </div>
+            </div>
+            <Label className="flex items-start gap-3 font-normal">
+                <Switch
+                    checked={revoke}
+                    onCheckedChange={(checked) => setValue("revoke_other_sessions", checked)}
+                    className="mt-0.5"
+                />
+                <span className="grid gap-0.5">
+                    <span className="text-sm">{t("revokeOthers")}</span>
+                    <span className="text-muted-foreground text-xs">{t("revokeOthersHint")}</span>
+                </span>
+            </Label>
+            <div className="flex justify-end">
+                <Button type="submit" disabled={isSubmitting} isLoading={isSubmitting}>
+                    {t("submit")}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function AccountFacts({ profile }: { profile: AdminProfile }) {
+    const t = useTranslations("Profile.facts");
+    const locale = useLocale() as Locale;
+    const format = (iso: string | null) => (iso === null ? "—" : formatDateTime(iso, locale));
+    return (
+        <dl className="grid gap-3 rounded-lg border border-border bg-card p-4 text-sm sm:grid-cols-2">
+            <div className="flex flex-col gap-0.5">
+                <dt className="text-muted-foreground text-xs">{t("lastLogin")}</dt>
+                <dd>{format(profile.last_login_at)}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+                <dt className="text-muted-foreground text-xs">{t("memberSince")}</dt>
+                <dd>{format(profile.created_at)}</dd>
+            </div>
+        </dl>
+    );
+}

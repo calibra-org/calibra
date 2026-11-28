@@ -130,6 +130,7 @@ function actionCommands(tools: Tools): Command[] {
             perform: () => tools.customerCreateSheet.openRoot(NEW_ENTITY),
         },
         make("new-coupon", t("actions.newCoupon"), <BadgePercent />, "/coupons/new", ["new coupon", "discount"]),
+        make("profile", t("actions.profile"), <User />, "/profile", ["profile", "account", "password"]),
         make("import-products", t("actions.importProducts"), <Upload />, "/products/import", ["import", "csv"]),
         make("export-products", t("actions.exportProducts"), <Download />, "/products/export", ["export", "csv"]),
         {

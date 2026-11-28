@@ -93,10 +93,12 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
     }
 
     const customer = loginData.customer;
+    const profileName = await fetchProfileDisplayName(loginData.token.value, locale, tenant);
     const displayName =
-        customer && (customer.first_name || customer.last_name)
+        profileName ??
+        (customer && (customer.first_name || customer.last_name)
             ? `${customer.first_name ?? ""} ${customer.last_name ?? ""}`.trim()
-            : loginData.user.email;
+            : loginData.user.email);
 
     const session = {
         token: loginData.token.value,
@@ -135,6 +137,44 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
  * happens client-side (see the `redirectTo` note there) — {@link UserMenu} calls `window.location`
  * with the returned path so the post-logout `/login` render lands on the shop's own `Host`.
  */
+/**
+ * The admin's own `display_name` from `GET /admin/profile`, or `null` when unset or unreachable —
+ * login must never fail because the profile read did, so the caller falls back to the customer
+ * name / email.
+ */
+async function fetchProfileDisplayName(token: string, locale: string, tenant: string): Promise<string | null> {
+    try {
+        const api = createApiClient({
+            baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+            locale,
+            token,
+            headers: { [TENANT_HEADER]: tenant },
+        });
+        const { data } = await api.admin.GET("/api/v1/admin/profile");
+        const name = data?.data.display_name;
+        return typeof name === "string" && name.trim().length > 0 ? name.trim() : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Re-stamps the identity fields cached in the `admin_session` cookie after the admin edits their
+ * profile, so the topbar's name + email update without a re-login. The token and tenant are kept.
+ */
+export async function refreshSessionIdentityAction(identity: { email: string; displayName: string }): Promise<void> {
+    const session = await getSession();
+    if (session === null) return;
+    const store = await cookies();
+    store.set(SESSION_COOKIE, JSON.stringify({ ...session, email: identity.email, displayName: identity.displayName }), {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60 * 24 * 7,
+    });
+}
+
 export async function logoutAction(): Promise<{ redirectTo: string }> {
     const session = await getSession();
     const store = await cookies();
