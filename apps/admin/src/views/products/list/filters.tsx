@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { ImagePlus, Sparkles, Star, Tag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -79,27 +78,27 @@ export function useProductFilters(): { facets: FacetedFilterDef[]; toggles: Togg
         [data, productTypeT, stockT, stockLevelT, visibilityT, t],
     );
 
+    /**
+     * Toggles carry no rail icons: the facets above them have none, and a rail where only the last
+     * four rows have glyphs reads as ragged.
+     */
     const toggles = useMemo<ToggleFilterDef[]>(
         () => [
             {
                 paramKey: "fav",
                 label: t("favorites"),
-                icon: <Star className="size-3.5" aria-hidden="true" />,
             },
             {
                 paramKey: "onSale",
                 label: t("onSale"),
-                icon: <Tag className="size-3.5" aria-hidden="true" />,
             },
             {
                 paramKey: "featured",
                 label: t("featured"),
-                icon: <Sparkles className="size-3.5" aria-hidden="true" />,
             },
             {
                 paramKey: "hasImage",
                 label: t("hasImage"),
-                icon: <ImagePlus className="size-3.5" aria-hidden="true" />,
             },
         ],
         [t],
