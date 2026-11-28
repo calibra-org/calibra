@@ -831,7 +831,7 @@
                 "rollback": "Roll back"
             },
             "stalled": "Stalled",
-            "stalledHint": "This import has made no progress for over 15 minutes. Open its details to cancel or retry it."
+            "stalledHint": "This import has made no progress for over 15 minutes. Open its details to resume or retry it."
         }
     },
     "Products": {
