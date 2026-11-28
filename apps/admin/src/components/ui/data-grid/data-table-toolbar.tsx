@@ -96,7 +96,7 @@ export function DataTableToolbar({
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative max-w-sm flex-1 basis-64">
+            <div className="relative flex-1 basis-full sm:max-w-sm sm:basis-64">
                 <Search
                     className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
