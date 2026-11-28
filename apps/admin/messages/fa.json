@@ -4123,5 +4123,66 @@
         "close": "بستن",
         "increment": "افزایش",
         "decrement": "کاهش"
+    },
+    "Command": {
+        "title": "پالت فرمان",
+        "open": "باز کردن پالت فرمان",
+        "trigger": "جستجو یا رفتن به…",
+        "trail": "صفحه‌های پالت",
+        "close": "بستن",
+        "placeholder": "جستجوی صفحه، عملیات، سفارش، محصول، مشتری…",
+        "results": "{count, plural, =0 {نتیجه‌ای نیست} other {# نتیجه}}",
+        "searching": "در حال جستجو…",
+        "failed": "انجام نشد. دوباره تلاش کنید.",
+        "error": "جستجو ناموفق بود",
+        "retry": "تلاش دوباره",
+        "empty": {
+            "title": "نتیجه‌ای برای «{query}» پیدا نشد",
+            "hint": "شمارهٔ سفارش، نام یا SKU محصول، یا ایمیل مشتری را امتحان کنید.",
+            "idle": "برای جستجو تایپ کنید"
+        },
+        "groups": {
+            "recent": "اخیر",
+            "actions": "عملیات سریع",
+            "pages": "رفتن به",
+            "orders": "سفارش‌ها",
+            "products": "محصولات",
+            "customers": "مشتریان",
+            "steps": "عملیات"
+        },
+        "placeholders": {
+            "steps": "یک عملیات انتخاب کنید…"
+        },
+        "keys": {
+            "move": "جابه‌جایی",
+            "run": "باز کردن",
+            "back": "بازگشت",
+            "close": "بستن"
+        },
+        "actions": {
+            "newProduct": "محصول جدید",
+            "newOrder": "سفارش جدید",
+            "newCustomer": "مشتری جدید",
+            "newCoupon": "کوپن جدید",
+            "importProducts": "درون‌ریزی محصولات",
+            "exportProducts": "برون‌بری محصولات",
+            "switchLocale": "تغییر به انگلیسی"
+        },
+        "entities": {
+            "order": "سفارش #{number}"
+        },
+        "steps": {
+            "previewOrder": "پیش‌نمایش سریع",
+            "openOrder": "باز کردن صفحهٔ سفارش",
+            "printInvoice": "چاپ فاکتور",
+            "resendConfirmation": "ارسال دوبارهٔ ایمیل تأیید",
+            "resendQueued": "ایمیل تأیید در صف ارسال قرار گرفت",
+            "openProduct": "باز کردن محصول",
+            "duplicateProduct": "تکثیر محصول",
+            "duplicated": "محصول تکثیر شد",
+            "openCustomer": "باز کردن مشتری",
+            "copyEmail": "کپی ایمیل",
+            "copied": "کپی شد"
+        }
     }
 }

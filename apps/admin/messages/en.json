@@ -4123,5 +4123,66 @@
         "close": "Close",
         "increment": "Increment",
         "decrement": "Decrement"
+    },
+    "Command": {
+        "title": "Command palette",
+        "open": "Open the command palette",
+        "trigger": "Search or jump to…",
+        "trail": "Palette pages",
+        "close": "Close",
+        "placeholder": "Search pages, actions, orders, products, customers…",
+        "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+        "searching": "Searching…",
+        "failed": "That didn't work. Try again.",
+        "error": "Search failed",
+        "retry": "Retry",
+        "empty": {
+            "title": "No matches for “{query}”",
+            "hint": "Try an order number, a product name or SKU, or a customer's email.",
+            "idle": "Type to search"
+        },
+        "groups": {
+            "recent": "Recent",
+            "actions": "Quick actions",
+            "pages": "Go to",
+            "orders": "Orders",
+            "products": "Products",
+            "customers": "Customers",
+            "steps": "Actions"
+        },
+        "placeholders": {
+            "steps": "Choose an action…"
+        },
+        "keys": {
+            "move": "Move",
+            "run": "Open",
+            "back": "Back",
+            "close": "Close"
+        },
+        "actions": {
+            "newProduct": "New product",
+            "newOrder": "New order",
+            "newCustomer": "New customer",
+            "newCoupon": "New coupon",
+            "importProducts": "Import products",
+            "exportProducts": "Export products",
+            "switchLocale": "Switch to Persian"
+        },
+        "entities": {
+            "order": "Order #{number}"
+        },
+        "steps": {
+            "previewOrder": "Quick preview",
+            "openOrder": "Open order page",
+            "printInvoice": "Print invoice",
+            "resendConfirmation": "Resend confirmation email",
+            "resendQueued": "Confirmation email queued",
+            "openProduct": "Open product",
+            "duplicateProduct": "Duplicate product",
+            "duplicated": "Product duplicated",
+            "openCustomer": "Open customer",
+            "copyEmail": "Copy email",
+            "copied": "Copied"
+        }
     }
 }
