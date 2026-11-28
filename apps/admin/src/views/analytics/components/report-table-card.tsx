@@ -12,6 +12,10 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
+import type { ReportErrorProps } from "../lib/report-query-error";
+
+import { ReportErrorState } from "./report-error";
+
 export interface TableColumn<T> {
     id: string;
     header: ReactNode;
@@ -26,7 +30,7 @@ interface PaginationMeta {
     lastPage: number;
 }
 
-interface ReportTableCardProps<T> {
+interface ReportTableCardProps<T> extends ReportErrorProps {
     title: string;
     columns: TableColumn<T>[];
     rows: T[];
@@ -41,7 +45,8 @@ interface ReportTableCardProps<T> {
 
 /**
  * Card wrapper around {@link DataTable} for report tables: titled header with a CSV export action,
- * per-load skeleton, a totals footer slot, and prev/next pagination driven by the response meta.
+ * per-load skeleton, a totals footer slot, and prev/next pagination driven by the response meta. A
+ * failed load renders an error with Retry in place of the table, never the "no data" empty state.
  */
 export function ReportTableCard<T>({
     title,
@@ -53,6 +58,9 @@ export function ReportTableCard<T>({
     onPageChange,
     onExport,
     footer,
+    isError = false,
+    onRetry,
+    isRetrying,
 }: ReportTableCardProps<T>) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
@@ -73,6 +81,8 @@ export function ReportTableCard<T>({
             <CardContent className="flex flex-col gap-3">
                 {isLoading ? (
                     <Skeleton className="h-64 w-full rounded-md" />
+                ) : isError ? (
+                    <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} className="h-64" />
                 ) : (
                     <>
                         <DataTable<T> columns={columns} rows={rows} getRowKey={getRowKey} emptyState={t("empty")} />

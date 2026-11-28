@@ -1,8 +1,11 @@
+import type { Locale } from "@calibra/shared/i18n";
+import { useLocale } from "next-intl";
 import type { ComponentType, SVGProps } from "react";
 
 import { CardContent, CardRoot } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 import { TrendingDown, TrendingUp } from "#/icons";
+import { formatSignedDelta, roundDelta } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 /**
@@ -82,13 +85,13 @@ export function StatCard({
     tone = "default",
     className,
 }: StatCardProps) {
-    const trendingUp = (delta?.value ?? 0) >= 0;
+    const locale = useLocale() as Locale;
+    const unit = delta?.unit ?? "percent";
+    /** Round first so the arrow and the chip agree: a −0.04% change reads as a flat `0.0%`, not a red arrow on zero. */
+    const shownDelta = roundDelta(delta?.value ?? 0, unit);
+    const trendingUp = shownDelta >= 0;
     const TrendIcon = trendingUp ? TrendingUp : TrendingDown;
-    const formattedDelta = delta
-        ? delta.unit === "absolute"
-            ? `${trendingUp ? "+" : ""}${Math.round(delta.value)}`
-            : `${trendingUp ? "+" : ""}${delta.value.toFixed(1)}%`
-        : null;
+    const formattedDelta = delta ? formatSignedDelta(shownDelta, locale, unit) : null;
 
     return (
         <CardRoot className={cn("@container h-full gap-0 overflow-hidden p-0", className)}>

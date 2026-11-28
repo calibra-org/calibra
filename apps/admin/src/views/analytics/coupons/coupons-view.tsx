@@ -3,7 +3,6 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { BadgePercent, CircleDollarSign } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 import { type CouponsReportRow, useCouponsReportTable, useCouponsStats } from "#/lib/queries/analytics";
@@ -13,17 +12,21 @@ import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { reportQueryError } from "../lib/report-query-error";
 import { couponsSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
+import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 export function CouponsView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useReportPage(reportResetKey(window));
     const stats = useCouponsStats(window);
     const table = useCouponsReportTable(window, { page, orderBy: "amount", orderDir: "desc" });
 
+    const statsError = reportQueryError(stats);
+    const tableError = reportQueryError(table);
     const totals = stats.data?.totals;
     const prior = stats.data?.comparison?.totals;
     const cmp = compare === "previous_year" ? t("compare.vsPrevYear") : t("compare.vsPrevPeriod");
@@ -63,7 +66,7 @@ export function CouponsView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
-            <ReportStatCards items={tiles} isLoading={stats.isPending} columns={2} />
+            <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={2} />
 
             <ReportSeriesChart
                 title={t("metrics.discountedOrders")}
@@ -73,6 +76,7 @@ export function CouponsView() {
                 compareLabel={cmp}
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
+                {...statsError}
                 tone="warning"
             />
 
@@ -83,6 +87,7 @@ export function CouponsView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.code}
                 isLoading={table.isPending}
+                {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("coupons", { date_from: window.from, date_to: window.to })}
             />

@@ -9,6 +9,10 @@ import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/ca
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
 
+import type { ReportErrorProps } from "../lib/report-query-error";
+
+import { ReportErrorState } from "./report-error";
+
 export interface SeriesPoint {
     date: string;
     value: number;
@@ -26,7 +30,7 @@ const TONE_STROKE: Record<SeriesChartTone, string> = {
     danger: "hsl(var(--danger))",
 };
 
-interface ReportSeriesChartProps {
+interface ReportSeriesChartProps extends ReportErrorProps {
     title: string;
     data: SeriesPoint[];
     kind: "money" | "number";
@@ -43,7 +47,7 @@ interface ReportSeriesChartProps {
  * optional dashed comparison overlay; locale-aware money / count formatting on the axis +
  * tooltip; legend appears only when comparison is on. `tone` drives the stroke + gradient colour
  * so charts on the same dashboard read as distinct categories at a glance. Empty windows show an
- * explicit message rather than a stranded axis.
+ * explicit message rather than a stranded axis; a failed load shows an error with Retry instead.
  */
 export function ReportSeriesChart({
     title,
@@ -55,6 +59,9 @@ export function ReportSeriesChart({
     isLoading = false,
     height = 280,
     tone = "default",
+    isError = false,
+    onRetry,
+    isRetrying,
 }: ReportSeriesChartProps) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
@@ -72,6 +79,8 @@ export function ReportSeriesChart({
             <CardContent className="px-2 pb-3">
                 {isLoading ? (
                     <Skeleton className="mx-3 rounded-md" style={{ height }} />
+                ) : isError ? (
+                    <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />
                 ) : hasData ? (
                     <ResponsiveContainer width="100%" height={height}>
                         <AreaChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>

@@ -9,15 +9,10 @@ import type { Calendar, DateFilterValue } from "#/components/ui/date-picker";
 import type { ReportWindow } from "#/lib/queries/analytics";
 import { boundsToDateFilterValue, dateFilterValueToTableViewFilter } from "#/lib/table-view/date-adapter";
 
+import { monthToDate } from "./default-window";
+
 export type CompareMode = "none" | "previous_period" | "previous_year";
 export type IntervalMode = "auto" | "day" | "week" | "month";
-
-/** Default window: month-to-date (first of the current month → now). */
-function monthToDate(): { from: string; to: string } {
-    const now = new Date();
-    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    return { from: from.toISOString().slice(0, 10), to: now.toISOString() };
-}
 
 /** Comparison window for the selected mode — same length immediately before, or the same range a year prior. */
 function comparisonWindow(fromStr: string, toStr: string, mode: CompareMode): { from: string; to: string } | null {
@@ -63,7 +58,7 @@ export interface AnalyticsParams {
 export function useAnalyticsParams(): AnalyticsParams {
     const locale = useLocale() as Locale;
     const calendar: Calendar = locale === "fa" ? "jalali" : "gregorian";
-    const def = useMemo(() => monthToDate(), []);
+    const def = useMemo(() => monthToDate(calendar), [calendar]);
 
     const [params, setParams] = useQueryStates({
         from: parseAsString.withDefault(def.from),

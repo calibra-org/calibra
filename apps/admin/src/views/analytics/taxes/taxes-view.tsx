@@ -3,7 +3,6 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { Calculator, Receipt, ReceiptText, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { formatMoney, formatNumber, formatPercent } from "#/lib/format";
 import { type TaxesReportRow, useSalesStats, useTaxesReportTable } from "#/lib/queries/analytics";
@@ -13,17 +12,21 @@ import { FreshnessChip } from "../components/freshness-chip";
 import { ReportSeriesChart } from "../components/report-series-chart";
 import { buildDelta, type ReportStat, ReportStatCards } from "../components/report-stat-cards";
 import { ReportTableCard, type TableColumn } from "../components/report-table-card";
+import { reportQueryError } from "../lib/report-query-error";
 import { salesSeries } from "../lib/series";
 import { useAnalyticsParams } from "../lib/use-analytics-params";
+import { reportResetKey, useReportPage } from "../lib/use-report-page";
 
 export function TaxesView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics");
     const { window, compare } = useAnalyticsParams();
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useReportPage(reportResetKey(window));
     const stats = useSalesStats(window);
     const table = useTaxesReportTable(window, { page, orderBy: "total_tax", orderDir: "desc" });
 
+    const statsError = reportQueryError(stats);
+    const tableError = reportQueryError(table);
     const totals = stats.data?.totals;
     const prior = stats.data?.comparison?.totals;
     const cmp = compare === "previous_year" ? t("compare.vsPrevYear") : t("compare.vsPrevPeriod");
@@ -77,7 +80,7 @@ export function TaxesView() {
                 <FreshnessChip generatedAt={stats.data?.generated_at} />
             </div>
 
-            <ReportStatCards items={tiles} isLoading={stats.isPending} columns={4} />
+            <ReportStatCards items={tiles} {...statsError} isLoading={stats.isPending} columns={4} />
 
             <ReportSeriesChart
                 title={t("metrics.totalTax")}
@@ -87,6 +90,7 @@ export function TaxesView() {
                 compareLabel={cmp}
                 showCompare={compare !== "none"}
                 isLoading={stats.isPending}
+                {...statsError}
                 tone="info"
             />
 
@@ -97,6 +101,7 @@ export function TaxesView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.code}
                 isLoading={table.isPending}
+                {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("taxes", { date_from: window.from, date_to: window.to })}
             />
