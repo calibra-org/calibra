@@ -98,7 +98,11 @@ export default class PlatformTenantsController {
         } catch (err) {
             const message = err instanceof Error ? err.message : "Provisioning failed";
             const conflict = /reserved|invalid|already|duplicate|unique/i.test(message);
-            return ctx.response.status(conflict ? 422 : 500).send({ errors: [{ message, code: "E_PROVISION_FAILED" }] });
+            /** Slug clashes / reserved slugs are the common 422 — tag the field so the form can show it inline. */
+            const field = /slug|tenants_slug/i.test(message) ? { field: "slug" } : {};
+            return ctx.response
+                .status(conflict ? 422 : 500)
+                .send({ errors: [{ message, code: "E_PROVISION_FAILED", ...(conflict ? field : {}) }] });
         }
 
         const tenant = await loadTenant(result.id);
