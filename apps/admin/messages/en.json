@@ -3663,12 +3663,29 @@
         },
         "methods": {
             "title": "Shipping methods",
-            "subtitle": "Methods you can offer inside zones.",
+            "subtitle": "Your shipping methods; each zone sets where a method is offered and what it costs.",
             "table": {
                 "title": "Title",
                 "code": "Code",
-                "description": "Description"
-            }
+                "description": "Description",
+                "zoneCount": "Zones"
+            },
+            "add": "Add method",
+            "addTitle": "New shipping method",
+            "editTitle": "Edit shipping method",
+            "freeBadge": "Free shipping",
+            "empty": "No shipping methods yet.",
+            "titleRequired": "Title is required.",
+            "codeInvalid": "Use lowercase Latin letters, digits and underscores only.",
+            "codeTaken": "This code is already in use.",
+            "codeHelp": "Unique Latin identifier, e.g. tipax. Use free_shipping for threshold-based free delivery.",
+            "codeLocked": "The code can't change after creation.",
+            "saved": "Shipping method saved.",
+            "saveError": "Couldn't save the shipping method.",
+            "deleted": "Shipping method deleted.",
+            "deleteError": "Couldn't delete the shipping method.",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteBody": "A method still offered in a zone can't be deleted. Placed orders are unaffected."
         }
     },
     "Payments": {

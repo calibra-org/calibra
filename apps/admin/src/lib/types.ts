@@ -491,23 +491,6 @@ export interface AdminShippingZone {
     methodCount: number;
 }
 
-export interface AdminShippingMethod {
-    id: number;
-    code: string;
-    titleDefault: LocalizedString;
-    descriptionDefault: LocalizedString;
-}
-
-export interface AdminShippingZoneMethod {
-    id: number;
-    zoneId: number;
-    methodCode: string;
-    title: LocalizedString;
-    cost: MoneyMinor;
-    enabled: boolean;
-    ordering: number;
-}
-
 export type PaymentGatewayCode = "zarinpal" | "idpay" | "nextpay" | "payir" | "zibal" | "cod" | "bank_transfer";
 
 export type PaymentGatewayImplementationStatus = "stub" | "live";
