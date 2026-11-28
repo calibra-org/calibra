@@ -15,7 +15,8 @@
         "error": "Something went wrong.",
         "errorTitle": "Couldn't load",
         "noData": "No data",
-        "dismiss": "Dismiss"
+        "dismiss": "Dismiss",
+        "httpStatus": "HTTP {status}"
     },
     "Theme": {
         "toggle": "Toggle theme",
@@ -59,7 +60,8 @@
         "recentShops": "Shops",
         "fleetStatus": "Fleet status",
         "trendVsPrev": "vs prev period",
-        "empty": "No shops yet."
+        "empty": "No shops yet.",
+        "currency": "Currency"
     },
     "Tenants": {
         "title": "Shops",
@@ -86,7 +88,8 @@
         "open": "Open",
         "impersonate": "Open customer panel",
         "suspend": "Suspend",
-        "activate": "Activate"
+        "activate": "Activate",
+        "colActions": "Actions"
     },
     "NewShop": {
         "title": "Provision a shop",
@@ -102,9 +105,19 @@
         "ownerPhone": "Owner phone",
         "submit": "Provision shop",
         "success": "Shop provisioned",
-        "successBody": "{name} is live. The owner has been invited.",
+        "successBody": "{name} is live. Hand the owner their credentials below.",
         "openShop": "Open shop",
-        "viewDetail": "View in console"
+        "viewDetail": "View in console",
+        "back": "Shops",
+        "sectionShop": "Shop",
+        "sectionOwner": "Owner",
+        "ownerHint": "Email or phone is required. The owner logs in with it.",
+        "ownerRequired": "Enter an owner email or phone.",
+        "templateKey": "Template key",
+        "currencyIrr": "Rial (IRR)",
+        "currencyIrt": "Toman (IRT)",
+        "sendInvite": "Email the owner a set-password invite",
+        "genericError": "Couldn't provision the shop."
     },
     "ShopDetail": {
         "back": "Shops",
@@ -118,7 +131,17 @@
         "createdAt": "Created",
         "suspend": "Suspend",
         "activate": "Activate",
-        "archive": "Archive"
+        "archive": "Archive",
+        "actions": "Shop actions",
+        "editShop": "Edit shop…",
+        "sendInvite": "Send owner invite",
+        "resetCredentials": "Reset owner credentials…",
+        "suspendTitle": "Suspend {name}?",
+        "activateTitle": "Restore {name}?",
+        "suspendBody": "The storefront and admin stop serving immediately until the shop is restored.",
+        "activateBody": "The storefront and admin start serving again immediately.",
+        "inviteSent": "Invite sent to the owner",
+        "inviteQueuedNoMail": "Invite created, but outbound mail is disabled"
     },
     "Domains": {
         "title": "Domains",
@@ -137,7 +160,7 @@
         "placeholder": "shop.example.com"
     },
     "PlanLimits": {
-        "title": "Plan & limits",
+        "title": "Plan usage",
         "tier": "Tier",
         "dbTier": "Database",
         "limit": "Limit",
@@ -146,7 +169,10 @@
         "orders": "Orders",
         "customers": "Customers",
         "storage": "Storage",
-        "unlimited": "Unlimited"
+        "unlimited": "Unlimited",
+        "ordersMonth": "Orders this month",
+        "staff": "Staff",
+        "overCap": "Over the cap"
     },
     "Metrics": {
         "title": "Metrics",
@@ -192,7 +218,11 @@
         "activate": "Activate",
         "hintOpen": "open",
         "collapseRail": "Collapse rail",
-        "expandRail": "Expand rail"
+        "expandRail": "Expand rail",
+        "suspendTitle": "Suspend {name}?",
+        "activateTitle": "Restore {name}?",
+        "suspendBody": "The storefront and admin stop serving immediately until the shop is restored.",
+        "activateBody": "The storefront and admin start serving again immediately."
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
@@ -209,5 +239,47 @@
         "close": "Close",
         "increment": "Increment",
         "decrement": "Decrement"
+    },
+    "Toasts": {
+        "shopSaved": "Shop updated",
+        "domainAttached": "Domain attached",
+        "domainDetached": "Domain detached",
+        "domainRechecked": "Domain re-checked",
+        "statusChanged": "Shop status updated"
+    },
+    "Handoff": {
+        "adminUrl": "Admin URL",
+        "login": "Login",
+        "password": "Temporary password",
+        "reveal": "Show password",
+        "hide": "Hide password",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Couldn't copy to the clipboard",
+        "onceWarning": "This password is shown only once.",
+        "inviteSent": "Invite sent to {email}",
+        "inviteNotSent": "No invite email was sent.",
+        "sendInvite": "Send invite",
+        "copyMessage": "Copy hand-off message",
+        "message": "Hello! Your shop “{shop}” is ready.\nStorefront: {shopUrl}\nAdmin panel: {adminUrl}\nLogin: {login}\nTemporary password: {password}\nPlease change your password after your first login."
+    },
+    "EditShop": {
+        "title": "Edit shop",
+        "name": "Shop name",
+        "templateKey": "Template key",
+        "currency": "Currency",
+        "currencyWarning": "Only affects new orders; existing orders keep their currency.",
+        "plan": "Plan",
+        "planConfirmTitle": "Change plan?",
+        "planConfirmBody": "Move this shop from {from} to {to}. Its database tier follows the new plan.",
+        "planConfirm": "Change plan"
+    },
+    "ResetCredentials": {
+        "title": "Reset owner credentials",
+        "body": "Sets a new random password, signs the owner out everywhere, and cancels pending invite links.",
+        "reason": "Reason (audited)",
+        "confirm": "Reset credentials",
+        "doneTitle": "New owner credentials",
+        "done": "Done"
     }
 }

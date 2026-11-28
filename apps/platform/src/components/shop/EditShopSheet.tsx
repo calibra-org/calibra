@@ -1,0 +1,155 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { type FormEvent, useState } from "react";
+
+import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { Button } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { Sheet } from "#/components/ui/sheet";
+import { TriangleAlert } from "#/icons";
+import { fieldErrors } from "#/lib/errors";
+import { usePlans, useUpdateTenant } from "#/lib/queries";
+import type { TenantDetail } from "#/lib/types";
+
+interface EditShopSheetProps {
+    shop: TenantDetail;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}
+
+/**
+ * "Edit shop…" (C4/C6): name, template key, currency (new orders only), and the plan. A plan change
+ * goes through a confirm because it also moves the shop's DB tier; the subscription editor (M3)
+ * will take this over. The parent re-keys it per opening so the form seeds from fresh server state.
+ */
+export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) {
+    const t = useTranslations("EditShop");
+    const tc = useTranslations("Common");
+    const plans = usePlans();
+    const update = useUpdateTenant(shop.id);
+    const [name, setName] = useState(shop.name);
+    const [templateKey, setTemplateKey] = useState(shop.template_key);
+    const [currency, setCurrency] = useState(shop.currency_code);
+    const [planKey, setPlanKey] = useState(shop.plan.key);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [confirmPlan, setConfirmPlan] = useState(false);
+
+    const patch: Record<string, unknown> = {};
+    if (name.trim() !== shop.name) patch.name = name.trim();
+    if (templateKey.trim() !== shop.template_key) patch.template_key = templateKey.trim();
+    if (currency !== shop.currency_code) patch.currency_code = currency;
+    if (planKey !== shop.plan.key) patch.plan_key = planKey;
+    const dirty = Object.keys(patch).length > 0;
+
+    function save() {
+        update.mutate(patch, {
+            onSuccess: () => onOpenChange(false),
+            onError: (err) => setErrors(fieldErrors(err)),
+        });
+    }
+
+    function onSubmit(e: FormEvent) {
+        e.preventDefault();
+        if (!dirty) return;
+        if (patch.plan_key !== undefined) {
+            setConfirmPlan(true);
+            return;
+        }
+        save();
+    }
+
+    const nextPlan = plans.data?.find((p) => p.key === planKey);
+
+    return (
+        <>
+            <Sheet
+                open={open}
+                onOpenChange={onOpenChange}
+                title={t("title")}
+                description={shop.slug}
+                footer={
+                    <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => onOpenChange(false)}>
+                            {tc("cancel")}
+                        </Button>
+                        <Button type="submit" form="edit-shop" disabled={!dirty} isLoading={update.isPending}>
+                            {tc("save")}
+                        </Button>
+                    </div>
+                }
+            >
+                <form id="edit-shop" onSubmit={onSubmit} className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="edit-name">{t("name")}</Label>
+                        <Input
+                            id="edit-name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            aria-invalid={Boolean(errors.name)}
+                        />
+                        {errors.name ? <span className="text-danger text-xs">{errors.name}</span> : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="edit-template">{t("templateKey")}</Label>
+                        <Input
+                            id="edit-template"
+                            dir="ltr"
+                            value={templateKey}
+                            onChange={(e) => setTemplateKey(e.target.value)}
+                        />
+                        {errors.template_key ? <span className="text-danger text-xs">{errors.template_key}</span> : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t("currency")}</Label>
+                        <ConsoleSelect
+                            ariaLabel={t("currency")}
+                            value={currency}
+                            onValueChange={setCurrency}
+                            options={[
+                                { value: "IRR", label: "IRR" },
+                                { value: "IRT", label: "IRT" },
+                            ]}
+                        />
+                        {currency !== shop.currency_code ? (
+                            <p className="flex items-center gap-1.5 text-warning text-xs">
+                                <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+                                {t("currencyWarning")}
+                            </p>
+                        ) : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t("plan")}</Label>
+                        <ConsoleSelect
+                            ariaLabel={t("plan")}
+                            value={planKey}
+                            onValueChange={setPlanKey}
+                            options={(plans.data ?? []).map((p) => ({ value: p.key, label: p.name }))}
+                        />
+                        {errors.plan_key ? <span className="text-danger text-xs">{errors.plan_key}</span> : null}
+                    </div>
+                </form>
+            </Sheet>
+            <ConfirmDialog
+                open={confirmPlan}
+                onOpenChange={setConfirmPlan}
+                title={t("planConfirmTitle")}
+                description={t("planConfirmBody", { from: shop.plan.name, to: nextPlan?.name ?? planKey })}
+                confirmLabel={t("planConfirm")}
+                cancelLabel={tc("cancel")}
+                tone="warning"
+                onConfirm={() =>
+                    update.mutateAsync(patch).then(
+                        () => onOpenChange(false),
+                        (err: unknown) => {
+                            setErrors(fieldErrors(err));
+                            throw err;
+                        },
+                    )
+                }
+            />
+        </>
+    );
+}

@@ -1,0 +1,204 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+
+import { platformGet, platformSend } from "#/lib/api-client";
+import type {
+    MetricsRange,
+    OwnerCredentials,
+    OwnerInvite,
+    Overview,
+    Paginated,
+    ProvisionedTenant,
+    TenantDetail,
+    TenantListItem,
+    TenantMetrics,
+} from "#/lib/types";
+
+/** Single envelope unwrap helper — every control-plane response is `{ data, … }`. */
+export type Envelope<T> = { data: T };
+
+/** Toolbar state for the fleet list, serialized to the TableView wire grammar. */
+export interface TenantsQuery {
+    page: number;
+    q?: string;
+    status?: string;
+    planId?: number;
+    sort?: string;
+    /** Lifecycle tab (`live` = active + suspended, the server default). */
+    tab?: string;
+    limit?: number;
+}
+
+function tenantsQueryString(query: TenantsQuery): string {
+    const params = new URLSearchParams();
+    params.set("page", String(query.page));
+    params.set("limit", String(query.limit ?? 20));
+    if (query.q) params.set("q", query.q);
+    if (query.tab) params.set("tab", query.tab);
+    if (query.status) params.append("filter[]", `status:eq:${query.status}`);
+    if (query.planId) params.append("filter[]", `plan_id:eq:${query.planId}`);
+    if (query.sort) params.append("sort[]", query.sort);
+    return params.toString();
+}
+
+/** Invalidate everything a tenant write can change (detail, list, overview rollups). */
+export function invalidateTenant(qc: ReturnType<typeof useQueryClient>, id: number | string): void {
+    qc.invalidateQueries({ queryKey: ["tenant", String(id)] });
+    qc.invalidateQueries({ queryKey: ["tenants"] });
+    qc.invalidateQueries({ queryKey: ["overview"] });
+}
+
+export function useOverview() {
+    return useQuery({
+        queryKey: ["overview"],
+        queryFn: () => platformGet<Envelope<Overview>>("overview").then((r) => r.data),
+    });
+}
+
+export function useTenants(query: TenantsQuery) {
+    return useQuery({
+        queryKey: ["tenants", query],
+        queryFn: () => platformGet<Paginated<TenantListItem>>(`tenants?${tenantsQueryString(query)}`),
+    });
+}
+
+export function useTenant(id: number | string) {
+    return useQuery({
+        queryKey: ["tenant", String(id)],
+        queryFn: () => platformGet<Envelope<TenantDetail>>(`tenants/${id}`).then((r) => r.data),
+    });
+}
+
+export function useTenantMetrics(id: number | string, range: MetricsRange) {
+    return useQuery({
+        queryKey: ["tenant-metrics", String(id), range],
+        queryFn: () => platformGet<Envelope<TenantMetrics>>(`tenants/${id}/metrics?range=${range}`).then((r) => r.data),
+    });
+}
+
+export interface ProvisionInput {
+    slug: string;
+    name: string;
+    plan_key: string;
+    currency_code: string;
+    primary_locale?: string;
+    template_key?: string;
+    owner_email?: string;
+    owner_phone?: string;
+    send_invite?: boolean;
+}
+
+/** Provision a shop. Field errors render inline on the form, so the global toast is skipped. */
+export function useProvisionTenant() {
+    const qc = useQueryClient();
+    return useMutation({
+        meta: { inlineErrors: true },
+        mutationFn: (input: ProvisionInput) =>
+            platformSend<Envelope<ProvisionedTenant>>("POST", "tenants", input).then((r) => r.data),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: ["tenants"] });
+            qc.invalidateQueries({ queryKey: ["overview"] });
+        },
+    });
+}
+
+/** Profile edits (name / template / currency / plan). */
+export function useUpdateTenant(id: number | string) {
+    const qc = useQueryClient();
+    const t = useTranslations("Toasts");
+    return useMutation({
+        meta: { successMessage: t("shopSaved") },
+        mutationFn: (patch: Record<string, unknown>) =>
+            platformSend<Envelope<TenantDetail>>("PATCH", `tenants/${id}`, patch).then((r) => r.data),
+        onSuccess: () => invalidateTenant(qc, id),
+    });
+}
+
+/** Suspend / activate any tenant by id (palette + detail). Replaced by the lifecycle endpoints in M2. */
+export function useSetTenantStatus() {
+    const qc = useQueryClient();
+    const t = useTranslations("Toasts");
+    return useMutation({
+        meta: { successMessage: t("statusChanged") },
+        mutationFn: ({ id, status }: { id: number | string; status: string }) =>
+            platformSend<Envelope<TenantDetail>>("PATCH", `tenants/${id}`, { status }).then((r) => r.data),
+        onSuccess: (_data, { id }) => invalidateTenant(qc, id),
+    });
+}
+
+export function useAttachDomain(id: number | string) {
+    const qc = useQueryClient();
+    const t = useTranslations("Toasts");
+    return useMutation({
+        meta: { successMessage: t("domainAttached") },
+        mutationFn: (domain: string) =>
+            platformSend<Envelope<{ cname_target?: string }>>("POST", `tenants/${id}/domains`, { domain }).then((r) => r.data),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["tenant", String(id)] }),
+    });
+}
+
+export function useDetachDomain(id: number | string) {
+    const qc = useQueryClient();
+    const t = useTranslations("Toasts");
+    return useMutation({
+        meta: { successMessage: t("domainDetached") },
+        mutationFn: (domainId: number) => platformSend("DELETE", `tenants/${id}/domains/${domainId}`),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["tenant", String(id)] }),
+    });
+}
+
+export function useRecheckDomain(id: number | string) {
+    const qc = useQueryClient();
+    const t = useTranslations("Toasts");
+    return useMutation({
+        meta: { successMessage: t("domainRechecked") },
+        mutationFn: (domainId: number) => platformSend("POST", `tenants/${id}/domains/${domainId}/recheck`),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["tenant", String(id)] }),
+    });
+}
+
+export type ImpersonationGrant = { token: { value: string }; admin_url: string };
+
+/**
+ * Impersonation grant where the tenant id (and the audited reason) are mutate variables. Rows,
+ * detail header and palette all act on arbitrary shops, so the id is supplied at call time.
+ */
+export function useImpersonateTenant() {
+    return useMutation({
+        mutationFn: ({ id, reason }: { id: number | string; reason?: string }) =>
+            platformSend<Envelope<ImpersonationGrant>>("POST", `tenants/${id}/impersonate`, reason ? { reason } : {}).then(
+                (r) => r.data,
+            ),
+    });
+}
+
+/**
+ * Open an impersonation grant in a new admin tab (shared by rows, detail header, and the palette).
+ * Targets the admin's `/api/impersonate` hand-off route, which exchanges the token for an
+ * `admin_session` cookie and redirects into the dashboard — so the operator lands logged-in, not
+ * on the login screen.
+ */
+export function openImpersonationTab(grant: ImpersonationGrant): void {
+    const url = new URL("/api/impersonate", grant.admin_url);
+    url.searchParams.set("token", grant.token.value);
+    window.open(url.toString(), "_blank", "noopener");
+}
+
+/** Email the owner a fresh single-use set-password invite. */
+export function useSendOwnerInvite(id: number | string) {
+    return useMutation({
+        mutationFn: () => platformSend<Envelope<OwnerInvite>>("POST", `tenants/${id}/owner/invite`).then((r) => r.data),
+    });
+}
+
+/** Rotate the owner password; the returned secret is shown once in the hand-off card. */
+export function useResetOwnerCredentials(id: number | string) {
+    return useMutation({
+        mutationFn: (reason: string) =>
+            platformSend<Envelope<OwnerCredentials>>("POST", `tenants/${id}/owner/reset-credentials`, { reason }).then(
+                (r) => r.data,
+            ),
+    });
+}

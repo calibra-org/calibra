@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
@@ -62,15 +63,14 @@ export function OverviewView() {
     const tenants = useTenants({ page: 1 });
 
     const gmv = overview.data?.revenue_30d ?? [];
-    const primaryGmv = gmv[0];
+    const [currency, setCurrency] = useState<string | null>(null);
+    /** The selected currency (defaults to the largest), never a cross-currency sum (C9). */
+    const activeGmv = gmv.find((g) => g.currency_code === currency) ?? gmv[0];
 
-    /** Fleet 14-day revenue sparkline — element-wise sum of the loaded shops' per-row sparks. */
-    const fleetSpark = (tenants.data?.data ?? []).reduce<number[]>((acc, shop) => {
-        shop.spark.forEach((value, index) => {
-            acc[index] = (acc[index] ?? 0) + value;
-        });
-        return acc;
-    }, []);
+    /** Fleet 14-day GMV spark for the active currency, computed server-side over the whole fleet. */
+    const fleetSpark =
+        overview.data?.revenue_series.find((s) => s.currency_code === activeGmv?.currency_code)?.points.map((p) => p.amount) ??
+        [];
     /** Week-over-week trend on the fleet spark (last 7 days vs the prior 7). */
     const lastWeek = fleetSpark.slice(7).reduce((a, b) => a + b, 0);
     const priorWeek = fleetSpark.slice(0, 7).reduce((a, b) => a + b, 0);
@@ -107,11 +107,29 @@ export function OverviewView() {
                                 />
                                 <StatCard
                                     label={t("gmv30d")}
-                                    value={primaryGmv ? formatMoney(primaryGmv.amount, primaryGmv.currency_code, locale) : "—"}
+                                    value={activeGmv ? formatMoney(activeGmv.amount, activeGmv.currency_code, locale) : "—"}
                                     sublabel={
-                                        fleetTrend === null && gmv.length > 1
-                                            ? `+${formatNumber(gmv.length - 1, locale)}`
-                                            : undefined
+                                        gmv.length > 1 ? (
+                                            <fieldset className="inline-flex gap-1">
+                                                <legend className="sr-only">{t("currency")}</legend>
+                                                {gmv.map((g) => (
+                                                    <button
+                                                        key={g.currency_code}
+                                                        type="button"
+                                                        aria-pressed={g.currency_code === activeGmv?.currency_code}
+                                                        onClick={() => setCurrency(g.currency_code)}
+                                                        className={cn(
+                                                            "rounded px-1.5 py-0.5 font-mono text-[10px] ring-1 ring-border ring-inset",
+                                                            g.currency_code === activeGmv?.currency_code
+                                                                ? "bg-accent text-foreground"
+                                                                : "text-muted-foreground hover:text-foreground",
+                                                        )}
+                                                    >
+                                                        {g.currency_code}
+                                                    </button>
+                                                ))}
+                                            </fieldset>
+                                        ) : undefined
                                     }
                                     trend={fleetTrend !== null ? { value: fleetTrend, label: t("trendVsPrev") } : undefined}
                                     spark={fleetSpark}

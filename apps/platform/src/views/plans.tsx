@@ -25,13 +25,19 @@ export function PlansView() {
     const [name, setName] = useState("");
     const [dbTier, setDbTier] = useState("shared");
 
-    async function onCreate(e: FormEvent) {
+    function onCreate(e: FormEvent) {
         e.preventDefault();
-        await save.mutateAsync({ input: { key, name, db_tier: dbTier } });
-        setKey("");
-        setName("");
-        setDbTier("shared");
-        setCreating(false);
+        save.mutate(
+            { input: { key, name, db_tier: dbTier } },
+            {
+                onSuccess: () => {
+                    setKey("");
+                    setName("");
+                    setDbTier("shared");
+                    setCreating(false);
+                },
+            },
+        );
     }
 
     return (
