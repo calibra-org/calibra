@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DetailPageShell } from "#/components/sections/detail-page-shell";
 import type { SectionSpec } from "#/components/sections/draggable-section-grid";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
@@ -199,6 +200,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
     const [duplicateOpen, setDuplicateOpen] = useState(false);
     const [expiryOpen, setExpiryOpen] = useState(false);
     const [quickTestOpen, setQuickTestOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
 
     useEffect(() => {
         if (coupon === undefined || isNew) return;
@@ -259,10 +261,16 @@ export function CouponEditor({ id }: CouponEditorProps) {
         setForm(committed);
     };
 
-    const onDelete = async () => {
+    const onDelete = () => setDeleteOpen(true);
+
+    /** Rejects on failure (after the error toast) so the confirm dialog stays open for a retry. */
+    const confirmDelete = async () => {
         if (id === null) return;
-        if (!confirm(tList("rowActions.deleteConfirm"))) return;
-        await deleteMutation.mutateAsync(id);
+        await runWithToast(
+            () => deleteMutation.mutateAsync(id),
+            { success: tList("feedback.deleted"), error: tList("feedback.deleteFailed") },
+            { rethrow: true },
+        );
         router.push("/coupons");
     };
 
@@ -578,6 +586,16 @@ export function CouponEditor({ id }: CouponEditorProps) {
                         onApply={onExtendExpiry}
                     />
                     <QuickTestSheet open={quickTestOpen} onOpenChange={setQuickTestOpen} couponId={Number(coupon.id)} />
+                    <ConfirmDialog
+                        open={deleteOpen}
+                        onOpenChange={setDeleteOpen}
+                        title={tList("rowActions.deleteConfirm")}
+                        description={<bdi dir="ltr">{coupon.code}</bdi>}
+                        confirmLabel={tList("rowActions.delete")}
+                        cancelLabel={tList("bulk.cancel")}
+                        tone="danger"
+                        onConfirm={confirmDelete}
+                    />
                 </>
             )}
         </>
