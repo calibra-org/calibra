@@ -7,6 +7,10 @@ properties:
     id: { type: integer }
     slug: { type: string }
     name: { type: string }
+    rate_count:
+        type: [integer, "null"]
+        minimum: 0
+        description: Number of tax rates in this class. Present on list + detail responses; null on write responses.
     created_at: { type: [string, "null"], format: date-time }
     updated_at: { type: [string, "null"], format: date-time }
 required:

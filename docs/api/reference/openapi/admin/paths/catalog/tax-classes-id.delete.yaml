@@ -1,7 +1,7 @@
 operationId: adminTaxClassDelete
 summary: Delete a tax class
 description: >
-    Hard-deletes the tax-class row. Products referencing it have their `tax_class_id` set to NULL by
+    Hard-deletes the tax-class row. Refused with 409 while any tax rate still references the class. Products referencing it have their `tax_class_id` set to NULL by
     the foreign-key cascade (see migration `1747200120000_create_products_table.ts`).
 tags: [Admin / Catalog / Tax Classes]
 
@@ -14,3 +14,5 @@ responses:
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
     "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409":
+        description: The class still owns tax rates (`tax_rates.tax_class_id` is ON DELETE RESTRICT). Delete its rates first.

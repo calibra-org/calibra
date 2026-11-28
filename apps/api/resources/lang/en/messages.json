@@ -65,6 +65,9 @@
             "rollback_already_done": "This import has already been rolled back.",
             "rollback_window_expired": "The 24-hour rollback window for this import has expired.",
             "snapshot_missing": "Pre-import snapshot is missing."
+        },
+        "tax": {
+            "class_has_rates": "This tax class still has rates; delete its rates first."
         }
     },
     "order": {
