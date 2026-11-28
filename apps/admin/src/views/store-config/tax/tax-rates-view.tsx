@@ -14,6 +14,7 @@ import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
+import { HelperTooltip } from "#/components/ui/helper-tooltip";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
@@ -467,10 +468,10 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                     />
                 </Field>
                 <Field label={t("postcodes")} htmlFor="tax-rate-postcodes" hint={t("listHelp")}>
-                    <Textarea id="tax-rate-postcodes" rows={3} dir="ltr" {...register("postcodes")} />
+                    <Textarea id="tax-rate-postcodes" rows={3} dir="ltr" className="resize-none" {...register("postcodes")} />
                 </Field>
                 <Field label={t("cities")} htmlFor="tax-rate-cities" hint={t("listHelp")}>
-                    <Textarea id="tax-rate-cities" rows={3} {...register("cities")} />
+                    <Textarea id="tax-rate-cities" rows={3} className="resize-none" {...register("cities")} />
                 </Field>
                 <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
                     <Field label={cols.rate} htmlFor="tax-rate-rate" error={formState.errors.rate?.message}>
@@ -485,13 +486,13 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                                     min={0}
                                     max={100}
                                     step={0.25}
-                                    suffix="%"
+                                    suffix={locale === "fa" ? "٪" : "%"}
                                     format={{ maximumFractionDigits: 4 }}
                                 />
                             )}
                         />
                     </Field>
-                    <Field label={cols.priority} htmlFor="tax-rate-priority" hint={t("priorityHelp")}>
+                    <Field label={cols.priority} htmlFor="tax-rate-priority" help={t("priorityHelp")}>
                         <Controller
                             control={control}
                             name="priority"
@@ -505,7 +506,7 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                             )}
                         />
                     </Field>
-                    <Field label={t("ordering")} htmlFor="tax-rate-ordering" hint={t("orderingHelp")}>
+                    <Field label={t("ordering")} htmlFor="tax-rate-ordering" help={t("orderingHelp")}>
                         <Controller
                             control={control}
                             name="ordering"
@@ -553,6 +554,7 @@ function Field({
     label,
     htmlFor,
     hint,
+    help,
     error,
     className,
     children,
@@ -560,13 +562,18 @@ function Field({
     label: string;
     htmlFor: string;
     hint?: string;
+    /** Longer guidance shown in a tooltip beside the label, so a row of fields keeps an even baseline. */
+    help?: string;
     error?: string;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div className={cn("flex flex-col gap-1.5", className)}>
-            <Label htmlFor={htmlFor}>{label}</Label>
+            <div className="flex items-center gap-1">
+                <Label htmlFor={htmlFor}>{label}</Label>
+                {help ? <HelperTooltip>{help}</HelperTooltip> : null}
+            </div>
             {children}
             {error ? (
                 <p className="text-destructive text-xs">{error}</p>
