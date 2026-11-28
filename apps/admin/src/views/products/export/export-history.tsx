@@ -12,6 +12,8 @@ import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#
 import type { ProductExportRow } from "#/lib/exports/types";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 
+import { formatBytes } from "./format-bytes";
+
 /**
  * Export history list. Per-row actions: download (when still within the 24h window),
  * delete-from-history (drops the file + row). Mirrors `ImportHistory` shape so the two pages
@@ -180,10 +182,4 @@ function statusVariant(status: ProductExportRow["status"]): "default" | "seconda
     if (status === "completed_with_errors") return "secondary";
     if (status === "failed") return "destructive";
     return "outline";
-}
-
-function formatBytes(bytes: number, fmt: (n: number) => string): string {
-    if (bytes < 1024) return `${fmt(bytes)} B`;
-    if (bytes < 1024 * 1024) return `${fmt(Math.round(bytes / 102.4) / 10)} KB`;
-    return `${fmt(Math.round(bytes / 1024 / 102.4) / 10)} MB`;
 }

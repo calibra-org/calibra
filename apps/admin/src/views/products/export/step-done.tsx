@@ -12,6 +12,8 @@ import type { ProductExportRow } from "#/lib/exports/types";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
+import { formatBytes } from "./format-bytes";
+
 export interface StepDoneProps {
     exportRow: ProductExportRow;
     token: string | null;
@@ -125,12 +127,6 @@ function Stat({ label, value }: { label: string; value: string }): React.JSX.Ele
             <dd className="mt-1 truncate font-semibold text-sm">{value}</dd>
         </div>
     );
-}
-
-function formatBytes(bytes: number, fmt: (n: number) => string): string {
-    if (bytes < 1024) return `${fmt(bytes)} B`;
-    if (bytes < 1024 * 1024) return `${fmt(Math.round(bytes / 102.4) / 10)} KB`;
-    return `${fmt(Math.round(bytes / 1024 / 102.4) / 10)} MB`;
 }
 
 function computeDuration(row: ProductExportRow): string {

@@ -1,6 +1,7 @@
 "use client";
 
 import { toPersianDigits } from "@calibra/shared/digits";
+import type { Locale } from "@calibra/shared/i18n";
 import { ChevronRight, Loader2, Minimize2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +10,10 @@ import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
 import { cancelExport, getExport, streamExport } from "#/lib/exports/api";
 import type { ProductExportRow, ProductExportStreamEvent } from "#/lib/exports/types";
+import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
+
+import { formatBytes } from "./format-bytes";
 
 export interface StepExportingProps {
     exportRow: ProductExportRow;
@@ -30,7 +34,7 @@ const POLLING_INTERVAL_MS = 1500;
  */
 export function StepExporting({ exportRow, onFinished, onBackToList }: StepExportingProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.exporting");
-    const locale = useLocale();
+    const locale = useLocale() as Locale;
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [row, setRow] = useState<ProductExportRow>(exportRow);
@@ -59,8 +63,8 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
             try {
                 const response = await getExport(exportRow.id, locale);
                 if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-                    new Notification(deriveNotificationTitle(response.data.status), {
-                        body: deriveNotificationBody(response.data),
+                    new Notification(deriveNotificationTitle(response.data.status, t), {
+                        body: deriveNotificationBody(response.data, t, locale),
                     });
                 }
                 /**
@@ -150,7 +154,7 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
          * resubscribe. The handlers reach `row` via `setRow((current) => …)` instead, and the
          * catch-fallback inside `finalize()` uses the immutable `exportRow` prop.
          */
-    }, [exportRow, locale, onFinished]);
+    }, [exportRow, locale, onFinished, t]);
 
     useEffect(() => {
         if (!pollingActive || finishedRef.current) return;
@@ -253,13 +257,18 @@ function ConnectionPill({ state }: { state: "sse" | "polling" | "connecting" }):
     );
 }
 
-function deriveNotificationTitle(status: string): string {
-    if (status === "completed") return "خروجی محصولات آماده شد";
-    if (status === "failed") return "گرفتن خروجی ناموفق بود";
-    if (status === "cancelled") return "گرفتن خروجی لغو شد";
-    return "وضعیت خروجی";
+type NotificationTranslator = (key: string, values?: Record<string, string>) => string;
+
+/** Desktop-notification title for a finished export, in the active locale. */
+function deriveNotificationTitle(status: string, t: NotificationTranslator): string {
+    if (status === "completed") return t("notification.completed");
+    if (status === "failed") return t("notification.failed");
+    if (status === "cancelled") return t("notification.cancelled");
+    return t("notification.status");
 }
 
-function deriveNotificationBody(row: ProductExportRow): string {
-    return `${row.processed_rows} ردیف · ${(row.file_size_bytes / 1024).toFixed(1)} KB`;
+/** Desktop-notification body: exported row count and file size in the active numeral system. */
+function deriveNotificationBody(row: ProductExportRow, t: NotificationTranslator, locale: Locale): string {
+    const fmt = (n: number) => formatNumber(n, locale);
+    return t("notification.body", { rows: fmt(row.processed_rows), size: formatBytes(row.file_size_bytes, fmt) });
 }
