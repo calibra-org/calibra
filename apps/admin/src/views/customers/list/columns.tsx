@@ -17,6 +17,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
+import { ReceiptText, User } from "#/icons";
 import { formatCountry, formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminCustomer } from "#/lib/types";
@@ -309,6 +310,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                                 <DropdownMenuItem
                                     render={(props) => (
                                         <Link prefetch={false} {...props} href={`/customers/${c.id}` as never}>
+                                            <User className="me-2 size-4" aria-hidden="true" />
                                             {t("rowActions.viewProfile")}
                                         </Link>
                                     )}
@@ -316,6 +318,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                                 <DropdownMenuItem
                                     render={(props) => (
                                         <Link prefetch={false} {...props} href={`/orders?customer_id=${c.id}` as never}>
+                                            <ReceiptText className="me-2 size-4" aria-hidden="true" />
                                             {t("rowActions.viewOrders")}
                                         </Link>
                                     )}
