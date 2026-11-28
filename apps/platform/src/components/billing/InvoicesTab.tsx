@@ -84,7 +84,7 @@ export function InvoicesTab() {
                     placeholder={t("search")}
                     className="min-w-48 max-w-none flex-1"
                 />
-                <div className="w-40">
+                <div className="w-full sm:w-40">
                     <ConsoleSelect
                         ariaLabel={t("kind")}
                         value={ikind || "all"}
@@ -97,19 +97,21 @@ export function InvoicesTab() {
                         ]}
                     />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
-                    <div className="flex items-center gap-2">
+                <div className="grid w-full grid-cols-2 gap-2 text-muted-foreground text-sm sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <span className="whitespace-nowrap">{t("issuedFrom")}</span>
                         <DateInput
+                            className="w-full sm:w-40"
                             ariaLabel={t("issuedFrom")}
                             max={ito || undefined}
                             value={ifrom}
                             onChange={(v) => void setUrl({ ifrom: v || null, ipage: null })}
                         />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <span className="whitespace-nowrap">{t("issuedTo")}</span>
                         <DateInput
+                            className="w-full sm:w-40"
                             ariaLabel={t("issuedTo")}
                             min={ifrom || undefined}
                             value={ito}

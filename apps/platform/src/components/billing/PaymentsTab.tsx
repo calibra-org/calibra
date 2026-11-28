@@ -33,7 +33,7 @@ export function PaymentsTab() {
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
                 <DebouncedSearch value={pq} onCommit={onSearch} placeholder={t("search")} />
-                <div className="w-44">
+                <div className="w-full sm:w-44">
                     <ConsoleSelect
                         ariaLabel={t("method")}
                         value={pmethod || "all"}
