@@ -7,7 +7,8 @@ import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 
 import { dateFilterValueToTableViewFilter } from "./date-adapter";
-import { parseTableViewQuery, serializeTableViewQuery } from "./serialize";
+import { mergeTableViewSearch } from "./merge-search";
+import { parseTableViewQuery } from "./serialize";
 import type { TableViewFilter, TableViewQuery, TableViewSort } from "./types";
 
 /**
@@ -20,7 +21,7 @@ import type { TableViewFilter, TableViewQuery, TableViewSort } from "./types";
  *    canonical {@link parseTableViewQuery} so the deep-link grammar matches the server's.
  *  - Writes back by re-serialising via {@link serializeTableViewQuery} and calling
  *    `router.replace` with the encoded query string. No history pollution per keystroke (we use
- *    `replace`, not `push`).
+ *    `replace`, not `push`). Params the hook doesn't own (e.g. `?sheets=`) are preserved.
  *  - Resets `page` to `1` on every predicate change. The operator never expects the page index
  *    to survive a filter toggle.
  *  - Optional `extras` carry the endpoint's bespoke top-level params (`q`, `tab`, `trashed`,
@@ -152,26 +153,15 @@ export function useTableView<E extends ExtraParsers | undefined = undefined>(
         return out;
     }, [searchParams, options.extras]);
 
-    /** Single write path: re-encode the TableView wire keys via the canonical serialiser, then
-     * write the extras as plain `?key=value` entries. Empty / default extras are stripped so the
-     * URL stays clean. */
+    /** Single write path: re-encode the TableView wire keys + declared extras via
+     * {@link mergeTableViewSearch}, which carries every param this hook doesn't own (e.g. the
+     * `?sheets=` stack) through untouched. Empty / default extras are stripped so the URL stays clean. */
     const writeAll = useCallback(
         (nextQuery: TableViewQuery, nextExtras: Record<string, unknown>) => {
-            const params = new URLSearchParams();
-            for (const [k, v] of serializeTableViewQuery(nextQuery)) params.append(k, v);
-            if (options.extras !== undefined) {
-                for (const [key, parser] of Object.entries(options.extras)) {
-                    const value = nextExtras[key];
-                    if (value === null || value === undefined || value === parser.defaultValue) continue;
-                    const serialized = parser.serialize(value);
-                    if (serialized === "" || serialized === null) continue;
-                    params.set(key, serialized);
-                }
-            }
-            const qs = params.toString();
+            const qs = mergeTableViewSearch(searchParams, nextQuery, nextExtras, options.extras);
             router.replace(qs.length === 0 ? pathname : `${pathname}?${qs}`);
         },
-        [options.extras, pathname, router],
+        [options.extras, pathname, router, searchParams],
     );
 
     const writeQuery = useCallback((next: TableViewQuery) => writeAll(next, extraValues), [extraValues, writeAll]);

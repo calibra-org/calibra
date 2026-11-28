@@ -19,6 +19,7 @@ export {
     useFacetValuesFromQuery,
     useSetFacetValue,
 } from "./facet-adapter";
+export { mergeTableViewSearch, TABLE_VIEW_WIRE_KEYS } from "./merge-search";
 export {
     applyTableViewPatch,
     EMPTY_TABLE_VIEW_QUERY,
