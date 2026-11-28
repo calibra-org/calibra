@@ -4159,7 +4159,13 @@
         "bulletList": "فهرست نقطه‌ای",
         "orderedList": "فهرست شماره‌دار",
         "blockquote": "نقل‌قول",
-        "link": "پیوند"
+        "link": "پیوند",
+        "placeholder": "شروع به نوشتن کنید…",
+        "linkUrl": "نشانی پیوند",
+        "linkInvalid": "یک نشانی کامل وب (⁨https://…⁩)، پیوند ⁨mailto:⁩ یا ⁨tel:⁩، یا مسیری که با ⁨/⁩ شروع می‌شود وارد کنید.",
+        "linkApply": "اعمال",
+        "linkRemove": "حذف پیوند",
+        "linkCancel": "انصراف"
     },
     "Analytics": {
         "reports": {

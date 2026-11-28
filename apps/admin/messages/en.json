@@ -4159,7 +4159,13 @@
         "bulletList": "Bulleted list",
         "orderedList": "Numbered list",
         "blockquote": "Quote",
-        "link": "Link"
+        "link": "Link",
+        "placeholder": "Start writing…",
+        "linkUrl": "Link address",
+        "linkInvalid": "Enter a full web address (https://…), a mailto: or tel: link, or a path starting with /.",
+        "linkApply": "Apply",
+        "linkRemove": "Remove link",
+        "linkCancel": "Cancel"
     },
     "Analytics": {
         "reports": {

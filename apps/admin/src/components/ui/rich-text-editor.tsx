@@ -3,19 +3,22 @@
 import { cn } from "@calibra/shared";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import DOMPurify from "isomorphic-dompurify";
-import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 
-import { IconButton } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
+import { Input } from "#/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
+import { ALLOWED_LINK_HREF, normalizeLinkHref } from "#/components/ui/rich-text-link";
+import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote } from "#/icons";
 
 const SANITIZER_OPTIONS = {
     ALLOWED_TAGS: ["p", "br", "strong", "em", "ul", "ol", "li", "h2", "h3", "blockquote", "a", "code", "pre"],
     ALLOWED_ATTR: ["href", "target", "rel"],
-    ALLOWED_URI_REGEXP: /^(?:https?:\/\/|mailto:|tel:|\/)/i,
+    ALLOWED_URI_REGEXP: ALLOWED_LINK_HREF,
 };
 
 /**
@@ -37,13 +40,70 @@ export interface RichTextEditorProps {
 }
 
 /**
+ * Element styles for the editable surface. The admin doesn't ship `@tailwindcss/typography`, and
+ * Tailwind's preflight resets headings, list markers and blockquotes to plain text — without these
+ * the H2 / list / quote buttons apply the node but look like they did nothing.
+ */
+const CONTENT_CLASS = cn(
+    "max-w-none px-3 py-2 text-foreground text-sm leading-relaxed focus:outline-none",
+    "[&_p]:my-2 [&_strong]:font-semibold",
+    "[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-lg [&_h2]:leading-snug",
+    "[&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_h3]:text-base [&_h3]:leading-snug",
+    "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5",
+    "[&_li]:my-0.5 [&_li_p]:my-0 [&_li]:marker:text-muted-foreground",
+    "[&_blockquote]:my-2 [&_blockquote]:border-border [&_blockquote]:border-s-2 [&_blockquote]:ps-3 [&_blockquote]:text-muted-foreground",
+    "[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2",
+    "[&>*:first-child]:mt-0",
+);
+
+/** Toolbar pressed flags, re-derived on every editor transaction (typing, clicks, selection moves). */
+interface ActiveMarks {
+    bold: boolean;
+    italic: boolean;
+    heading2: boolean;
+    heading3: boolean;
+    bulletList: boolean;
+    orderedList: boolean;
+    blockquote: boolean;
+    link: boolean;
+}
+
+const NO_ACTIVE_MARKS: ActiveMarks = {
+    bold: false,
+    italic: false,
+    heading2: false,
+    heading3: false,
+    bulletList: false,
+    orderedList: false,
+    blockquote: false,
+    link: false,
+};
+
+function readActiveMarks(editor: Editor | null): ActiveMarks {
+    if (!editor) return NO_ACTIVE_MARKS;
+    return {
+        bold: editor.isActive("bold"),
+        italic: editor.isActive("italic"),
+        heading2: editor.isActive("heading", { level: 2 }),
+        heading3: editor.isActive("heading", { level: 3 }),
+        bulletList: editor.isActive("bulletList"),
+        orderedList: editor.isActive("orderedList"),
+        blockquote: editor.isActive("blockquote"),
+        link: editor.isActive("link"),
+    };
+}
+
+/**
  * Tiptap-based rich-text editor for the product description. Stores sanitized HTML. The toolbar
  * covers the parity surface (bold, italic, link, headings, lists, quote); the storefront renders
  * the stored HTML verbatim through its existing renderer.
  *
  * The Persian default direction means the editor mounts with `dir="rtl"`; pass `dir="ltr"` from
- * the English tab. We re-mount on direction change (key={dir}) so Tiptap's content layout flips
- * cleanly instead of fighting the cursor.
+ * the English tab.
+ *
+ * Tiptap v3 no longer re-renders the host on every transaction, so the toolbar's pressed state
+ * subscribes through `useEditorState` — otherwise the highlight would lag the cursor. The toolbar
+ * also renders (disabled) before the editor mounts so the box doesn't grow when it does.
  */
 export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minHeightClass = "min-h-44" }: RichTextEditorProps) {
     const t = useTranslations("RichTextEditor");
@@ -52,18 +112,18 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
             StarterKit.configure({
                 heading: { levels: [2, 3] },
                 codeBlock: false,
+                /** Registered separately below with our rel/target; StarterKit v3 would add a second copy. */
+                link: false,
+                /** The sanitizer drops `<u>`, so Ctrl+U would underline text that vanishes on save. */
+                underline: false,
             }),
             Link.configure({ openOnClick: false, HTMLAttributes: { rel: "noopener nofollow", target: "_blank" } }),
-            Placeholder.configure({ placeholder: placeholder ?? "" }),
+            Placeholder.configure({ placeholder: placeholder ?? t("placeholder") }),
         ],
         content: value,
         editorProps: {
             attributes: {
-                class: cn(
-                    "prose prose-sm dark:prose-invert max-w-none px-3 py-2 focus:outline-none",
-                    minHeightClass,
-                    "[&_h2]:mt-3 [&_h2]:mb-2 [&_h3]:mt-3 [&_h3]:mb-2 [&_p]:my-2",
-                ),
+                class: cn(CONTENT_CLASS, minHeightClass),
                 dir,
             },
         },
@@ -74,6 +134,8 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
         immediatelyRender: false,
     });
 
+    const active = useEditorState({ editor, selector: ({ editor: instance }) => readActiveMarks(instance) }) ?? NO_ACTIVE_MARKS;
+
     useEffect(() => {
         if (!editor) return;
         const current = editor.getHTML();
@@ -82,21 +144,10 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
         }
     }, [value, editor]);
 
-    const addLink = useCallback(() => {
-        if (!editor) return;
-        const previous = editor.getAttributes("link").href ?? "";
-        const url = window.prompt("URL", previous);
-        if (url === null) return;
-        if (url === "") {
-            editor.chain().focus().extendMarkRange("link").unsetLink().run();
-            return;
-        }
-        editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-    }, [editor]);
-
-    if (!editor) {
-        return <div className={cn("rounded-md border border-border bg-card", minHeightClass)} />;
-    }
+    const disabled = editor === null;
+    const run = (command: (instance: Editor) => void) => () => {
+        if (editor) command(editor);
+    };
 
     return (
         <div className="rounded-md border border-border bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
@@ -107,62 +158,182 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
             >
                 <ToolbarButton
                     label={t("bold")}
-                    onClick={() => editor.chain().focus().toggleBold().run()}
-                    active={editor.isActive("bold")}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleBold().run())}
+                    active={active.bold}
                 >
                     <Bold className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
                     label={t("italic")}
-                    onClick={() => editor.chain().focus().toggleItalic().run()}
-                    active={editor.isActive("italic")}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleItalic().run())}
+                    active={active.italic}
                 >
                     <Italic className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
                 <ToolbarButton
                     label={t("heading2")}
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-                    active={editor.isActive("heading", { level: 2 })}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleHeading({ level: 2 }).run())}
+                    active={active.heading2}
                 >
                     <Heading2 className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
                     label={t("heading3")}
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-                    active={editor.isActive("heading", { level: 3 })}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleHeading({ level: 3 }).run())}
+                    active={active.heading3}
                 >
                     <Heading3 className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
                 <ToolbarButton
                     label={t("bulletList")}
-                    onClick={() => editor.chain().focus().toggleBulletList().run()}
-                    active={editor.isActive("bulletList")}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleBulletList().run())}
+                    active={active.bulletList}
                 >
                     <List className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
                     label={t("orderedList")}
-                    onClick={() => editor.chain().focus().toggleOrderedList().run()}
-                    active={editor.isActive("orderedList")}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleOrderedList().run())}
+                    active={active.orderedList}
                 >
                     <ListOrdered className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <ToolbarButton
                     label={t("blockquote")}
-                    onClick={() => editor.chain().focus().toggleBlockquote().run()}
-                    active={editor.isActive("blockquote")}
+                    disabled={disabled}
+                    onClick={run((e) => e.chain().focus().toggleBlockquote().run())}
+                    active={active.blockquote}
                 >
                     <Quote className="size-3.5" aria-hidden="true" />
                 </ToolbarButton>
                 <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-                <ToolbarButton label={t("link")} onClick={addLink} active={editor.isActive("link")}>
-                    <Link2 className="size-3.5" aria-hidden="true" />
-                </ToolbarButton>
+                <LinkControl editor={editor} active={active.link} />
             </div>
-            <EditorContent editor={editor} />
+            {editor ? <EditorContent editor={editor} /> : <div className={cn("px-3 py-2", minHeightClass)} aria-hidden="true" />}
         </div>
+    );
+}
+
+interface LinkControlProps {
+    editor: Editor | null;
+    active: boolean;
+}
+
+/**
+ * Toolbar link button + popover field, replacing the untranslated `window.prompt`. The field is
+ * prefilled with the link under the cursor and validated against the same scheme allowlist the
+ * sanitizer enforces (a bare `example.com` gets `https://`); an empty value removes the link.
+ *
+ * Deliberately not a `<form>`: the popover portals out of the DOM, but React still bubbles its
+ * `submit` into the surrounding product form, which would save the whole product on Enter.
+ */
+function LinkControl({ editor, active }: LinkControlProps) {
+    const t = useTranslations("RichTextEditor");
+    const inputId = useId();
+    const errorId = useId();
+    const [open, setOpen] = useState(false);
+    const [draft, setDraft] = useState("");
+    const [invalid, setInvalid] = useState(false);
+
+    const onOpenChange = (next: boolean) => {
+        if (next && editor) {
+            setDraft((editor.getAttributes("link").href as string | undefined) ?? "");
+            setInvalid(false);
+        }
+        setOpen(next);
+    };
+
+    const removeLink = () => {
+        editor?.chain().focus().extendMarkRange("link").unsetLink().run();
+        setOpen(false);
+    };
+
+    const apply = () => {
+        if (!editor) return;
+        const result = normalizeLinkHref(draft);
+        if (result.kind === "invalid") {
+            setInvalid(true);
+            return;
+        }
+        if (result.kind === "remove") {
+            removeLink();
+            return;
+        }
+        editor.chain().focus().extendMarkRange("link").setLink({ href: result.href }).run();
+        setOpen(false);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        apply();
+    };
+
+    return (
+        <Popover open={open} onOpenChange={onOpenChange}>
+            <PopoverTrigger
+                disabled={editor === null}
+                render={(props) => (
+                    <IconButton
+                        {...props}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        aria-label={t("link")}
+                        aria-pressed={active}
+                        className={cn(active && "bg-accent text-accent-foreground")}
+                    >
+                        <Link2 className="size-3.5" aria-hidden="true" />
+                    </IconButton>
+                )}
+            />
+            <PopoverContent className="flex w-72 flex-col gap-2 p-3">
+                <label htmlFor={inputId} className="font-medium text-xs">
+                    {t("linkUrl")}
+                </label>
+                <Input
+                    id={inputId}
+                    dir="ltr"
+                    inputMode="url"
+                    autoComplete="off"
+                    placeholder="https://"
+                    value={draft}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={invalid ? errorId : undefined}
+                    onChange={(event) => {
+                        setDraft(event.target.value);
+                        setInvalid(false);
+                    }}
+                    onKeyDown={onKeyDown}
+                />
+                {invalid ? (
+                    <p id={errorId} role="alert" className="text-destructive text-xs">
+                        {t("linkInvalid")}
+                    </p>
+                ) : null}
+                <div className="flex items-center justify-end gap-2 pt-1">
+                    {active ? (
+                        <Button type="button" variant="ghost" size="sm" tone="danger" className="me-auto" onClick={removeLink}>
+                            {t("linkRemove")}
+                        </Button>
+                    ) : null}
+                    <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+                        {t("linkCancel")}
+                    </Button>
+                    <Button type="button" size="sm" onClick={apply}>
+                        {t("linkApply")}
+                    </Button>
+                </div>
+            </PopoverContent>
+        </Popover>
     );
 }
 
@@ -173,15 +344,18 @@ interface ToolbarButtonProps {
     onClick: () => void;
     /** Whether the mark/node is active at the cursor, exposed as `aria-pressed`. */
     active?: boolean;
+    disabled?: boolean;
 }
 
-function ToolbarButton({ children, label, onClick, active = false }: ToolbarButtonProps) {
+function ToolbarButton({ children, label, onClick, active = false, disabled = false }: ToolbarButtonProps) {
     return (
         <IconButton
+            type="button"
             variant="ghost"
             size="xs"
             aria-label={label}
             aria-pressed={active}
+            disabled={disabled}
             className={cn(active && "bg-accent text-accent-foreground")}
             onClick={onClick}
         >
