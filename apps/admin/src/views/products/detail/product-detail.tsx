@@ -178,7 +178,7 @@ export function ProductDetail({
                 title: t("sections.productInfo"),
                 body: (
                     <div className="flex flex-col gap-6">
-                        <GeneralBody locale={locale} productId={initial?.id} />
+                        <GeneralBody locale={locale} productId={initial?.id} showIdentifiers={type !== "simple"} />
                         <InnerSection title={t("sections.description")}>
                             <DescriptionBody />
                         </InnerSection>
@@ -366,14 +366,18 @@ function InnerSection({ title, children }: { title: string; children: ReactNode 
 }
 
 /**
- * Identity fields. The slug check excludes the product's own row and skips the saved slug entirely.
+ * Identity fields. SKU + GTIN render here only when the product has no Inventory block (every type
+ * but `simple`); a simple product edits them under Inventory so the form never shows two copies.
+ * The slug check excludes the product's own row and skips the saved slug entirely.
  */
 function GeneralBody({
     locale,
     productId,
+    showIdentifiers,
 }: {
     locale: Locale;
     productId: number | undefined;
+    showIdentifiers: boolean;
 }) {
     const t = useTranslations("Products.detail");
     const tField = useTranslations("Products.detail.fields");
@@ -399,7 +403,7 @@ function GeneralBody({
             <Field
                 id="slug"
                 label={tField("slug")}
-                span="col-span-12 md:col-span-6"
+                span={showIdentifiers ? "col-span-12 md:col-span-6" : "col-span-12"}
                 error={formState.errors.slug?.message}
                 helper={<HelperTooltip>{tTip("slug")}</HelperTooltip>}
                 hint={!isSavedSlug && slugCheck.data === false ? t("slugTaken") : undefined}
@@ -407,6 +411,8 @@ function GeneralBody({
                 <Input id="slug" dir="ltr" {...register("slug")} />
             </Field>
 
+            {showIdentifiers ? (
+                <>
             <Field
                 id="sku"
                 label={tField("sku")}
@@ -434,6 +440,8 @@ function GeneralBody({
                     {...register("gtin", { setValueAs: (v) => (v === "" ? null : v) })}
                 />
             </Field>
+                </>
+            ) : null}
 
             <Field
                 id="shortDescription"
