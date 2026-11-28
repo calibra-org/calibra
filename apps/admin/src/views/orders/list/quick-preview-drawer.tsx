@@ -9,7 +9,7 @@ import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Button } from "#/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Separator } from "#/components/ui/separator";
-import { Sheet, SheetClose, SheetContent } from "#/components/ui/sheet";
+import { SheetRoot, SheetClose, SheetContent } from "#/components/ui/sheet";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
@@ -57,7 +57,7 @@ export function QuickPreviewDrawer({ order, open, onOpenChange, locale, onNaviga
     const view = detail ?? order;
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetRoot open={open} onOpenChange={onOpenChange}>
             <SheetContent side="end" withCloseButton={false} className="w-full max-w-xl overflow-hidden p-0 sm:max-w-xl">
                 {view === null ? (
                     <div className="flex flex-col gap-3 p-6">
@@ -239,7 +239,7 @@ export function QuickPreviewDrawer({ order, open, onOpenChange, locale, onNaviga
                     </>
                 )}
             </SheetContent>
-        </Sheet>
+        </SheetRoot>
     );
 }
 

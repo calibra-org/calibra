@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
+import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
 
 interface ExpirySheetProps {
@@ -48,7 +48,7 @@ export function ExpirySheet({ open, onOpenChange, currentExpiresAt, onApply }: E
     };
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetRoot open={open} onOpenChange={onOpenChange}>
             <SheetContent side="end">
                 <SheetHeader>
                     <SheetTitle>{t("title")}</SheetTitle>
@@ -78,7 +78,7 @@ export function ExpirySheet({ open, onOpenChange, currentExpiresAt, onApply }: E
                     </Button>
                 </SheetFooter>
             </SheetContent>
-        </Sheet>
+        </SheetRoot>
     );
 }
 

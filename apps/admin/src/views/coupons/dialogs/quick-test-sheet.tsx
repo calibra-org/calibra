@@ -9,7 +9,7 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
+import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { formatMoney } from "#/lib/format";
 import { type TestResult, useTestCoupon } from "#/lib/queries/coupons";
 import { ProductPicker } from "#/views/coupons/shared/product-picker";
@@ -98,7 +98,7 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
     };
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetRoot open={open} onOpenChange={onOpenChange}>
             <SheetContent side="end" className="sm:max-w-lg">
                 <SheetHeader>
                     <SheetTitle>{t("title")}</SheetTitle>
@@ -203,7 +203,7 @@ export function QuickTestSheet({ open, onOpenChange, couponId }: QuickTestSheetP
                     </Button>
                 </SheetFooter>
             </SheetContent>
-        </Sheet>
+        </SheetRoot>
     );
 }
 

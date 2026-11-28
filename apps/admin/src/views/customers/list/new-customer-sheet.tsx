@@ -10,7 +10,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Radio, RadioGroup } from "#/components/ui/radio";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
+import { SheetRoot, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateCustomer } from "#/lib/queries/customers";
 
@@ -85,8 +85,8 @@ export function NewCustomerSheet({ open, onOpenChange, t }: NewCustomerSheetProp
     };
 
     return (
-        <Sheet open={open} onOpenChange={(o) => (o ? onOpenChange(true) : closeAndReset())}>
-            <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto p-6 sm:max-w-lg">
+        <SheetRoot open={open} onOpenChange={(o) => (o ? onOpenChange(true) : closeAndReset())}>
+            <SheetContent side="end" className="flex w-full flex-col gap-4 overflow-y-auto p-6 sm:max-w-lg">
                 <SheetHeader>
                     <SheetTitle>{t("new.title")}</SheetTitle>
                     <SheetDescription>{t("new.subtitle")}</SheetDescription>
@@ -190,6 +190,6 @@ export function NewCustomerSheet({ open, onOpenChange, t }: NewCustomerSheetProp
                     </form>
                 )}
             </SheetContent>
-        </Sheet>
+        </SheetRoot>
     );
 }
