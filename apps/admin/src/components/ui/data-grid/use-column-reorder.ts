@@ -13,6 +13,7 @@ import {
 import { useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import type { ColumnMoveTarget } from "./column-drag-handle-context";
 import { ColumnMotion, reorderMovable, resolveKeyboardMove } from "./column-motion";
 
 interface UseColumnReorderOptions {
@@ -27,6 +28,14 @@ interface UseColumnReorderOptions {
 }
 
 const MOVE_KEYS: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
+
+/** A menu move is the keyboard move with the same name, so both paths share the RTL arithmetic. */
+const MENU_MOVE_KEYS: Record<ColumnMoveTarget, string> = {
+    left: "ArrowLeft",
+    right: "ArrowRight",
+    start: "Home",
+    end: "End",
+};
 
 interface PendingFlip {
     before: Map<string, number>;
@@ -106,6 +115,40 @@ export function useColumnReorder({ order, movable, onOrderChange, scrollRef }: U
         [commit, motion],
     );
 
+    const isRtl = useCallback(() => wrapperRef.current !== null && getComputedStyle(wrapperRef.current).direction === "rtl", []);
+
+    /** Index a header-menu move sends `id` to, or `null` when it can't go that way. */
+    const targetOf = useCallback(
+        (id: string, to: ColumnMoveTarget): number | null => {
+            const ids = latest.current.movable;
+            const key = MENU_MOVE_KEYS[to];
+            return resolveKeyboardMove(ids.indexOf(id), ids.length, key, isRtl());
+        },
+        [isRtl],
+    );
+
+    const canMoveTo = useCallback((id: string, to: ColumnMoveTarget) => targetOf(id, to) !== null, [targetOf]);
+
+    /** Header-menu move: same commit + FLIP + announcement as the keyboard path. */
+    const moveTo = useCallback(
+        (id: string, to: ColumnMoveTarget) => {
+            const target = targetOf(id, to);
+            if (target !== null) commit(id, target, motion.snapshot(), true);
+        },
+        [commit, motion, targetOf],
+    );
+
+    /**
+     * Records where every column is now so the next committed layout change (a pin, an unpin)
+     * glides into place instead of jumping. Call right before the state change.
+     */
+    const animateNextCommit = useCallback(
+        (focusId: string | null) => {
+            pendingFlip.current = { before: motion.snapshot(), focusId };
+        },
+        [motion],
+    );
+
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
         useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
@@ -157,6 +200,9 @@ export function useColumnReorder({ order, movable, onOrderChange, scrollRef }: U
         announcement,
         onHeaderKeyDown,
         dragJustEnded,
+        canMoveTo,
+        moveTo,
+        animateNextCommit,
         dndProps: { sensors, onDragStart, onDragMove, onDragEnd, onDragCancel, accessibility },
     };
 }

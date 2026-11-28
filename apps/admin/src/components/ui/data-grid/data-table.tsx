@@ -22,6 +22,7 @@ import {
     type RefObject,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -32,7 +33,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { AlertTriangle, type LucideIcon } from "#/icons";
 import { cn } from "#/lib/utils";
 
-import { ColumnDragHandleProvider } from "./column-drag-handle-context";
+import { ColumnDragHandleProvider, type ColumnMenuActions, type ColumnMoveTarget } from "./column-drag-handle-context";
+import { clampWidth, measureColumnContent, resolveKeyboardResize, type WidthBounds } from "./column-width";
 import { BulkBarOpenContext } from "./data-table-bulk-bar";
 import { DataTableEmpty } from "./data-table-empty";
 import { DataTablePagination } from "./data-table-pagination";
@@ -47,7 +49,7 @@ import {
     type StickyConfig,
     type StickyPlan,
 } from "./sticky-columns";
-import { fitPinning, resolveColumnOrder } from "./table-layout";
+import { fitPinning, pinColumn, type PinSide, pinSideOf, resolveColumnOrder } from "./table-layout";
 import type { ColumnDef, Header, Row, Table as TableInstance } from "./types";
 import {
     type BulkActionsRenderer,
@@ -342,6 +344,7 @@ export function DataTable<TData extends RowData>({
     onRowOpen,
     rowShortcuts,
     caption,
+    onColumnPinningChange,
 }: DataTableProps<TData>) {
     const t = useTranslations("DataGrid");
     /**
@@ -449,7 +452,7 @@ export function DataTable<TData extends RowData>({
         columnResizeMode: "onChange",
         columnResizeDirection: resizeDirection,
         /** Floor/ceiling + a reasonable default so unsized columns don't collapse or sprawl. */
-        defaultColumn: { minSize: 80, size: 150, maxSize: 640 },
+        defaultColumn: { minSize: DEFAULT_MIN_WIDTH, size: 150, maxSize: DEFAULT_MAX_WIDTH },
         onColumnSizingChange: (updater) => {
             const next = typeof updater === "function" ? updater(sizingState) : updater;
             applySizing(next);
@@ -500,6 +503,9 @@ export function DataTable<TData extends RowData>({
         indicatorRef: dropIndicatorRef,
         announcement: reorderAnnouncement,
         onHeaderKeyDown,
+        canMoveTo,
+        moveTo,
+        animateNextCommit,
         dndProps: columnDndProps,
     } = useColumnReorder({
         order: effectiveColumnOrder,
@@ -508,6 +514,48 @@ export function DataTable<TData extends RowData>({
         scrollRef,
     });
     const canReorder = onColumnOrderChange !== undefined && movableIds.length > 1;
+
+    /**
+     * Width + pin actions the header menu and the keyboard-resizable separator call. Read through
+     * a ref so the object handed to every header keeps one identity across renders.
+     */
+    const latestGrid = useRef({ sizingState, applySizing, resolvedStickyConfig, onColumnPinningChange, table });
+    useLayoutEffect(() => {
+        latestGrid.current = { sizingState, applySizing, resolvedStickyConfig, onColumnPinningChange, table };
+    });
+    const gridActions = useMemo<GridColumnActions>(() => {
+        const boundsOf = (id: string) => {
+            const def = latestGrid.current.table.getColumn(id)?.columnDef;
+            return { min: def?.minSize ?? DEFAULT_MIN_WIDTH, max: def?.maxSize ?? DEFAULT_MAX_WIDTH };
+        };
+        const setWidth = (id: string, width: number) => {
+            const { sizingState: widths, applySizing: apply } = latestGrid.current;
+            apply({ ...widths, [id]: clampWidth(width, boundsOf(id)) });
+        };
+        return {
+            canMoveTo,
+            moveTo,
+            boundsOf,
+            setWidth,
+            autoFit: (id) => {
+                const root = motionWrapperRef.current;
+                if (root !== null) setWidth(id, measureColumnContent(root, id));
+            },
+            resetWidth: (id) => {
+                const { sizingState: widths, applySizing: apply } = latestGrid.current;
+                const { [id]: _dropped, ...rest } = widths;
+                apply(rest);
+            },
+            canPin: () => latestGrid.current.onColumnPinningChange !== undefined,
+            pinSideOf: (id) => pinSideOf(latestGrid.current.resolvedStickyConfig, id),
+            pin: (id, side) => {
+                const { onColumnPinningChange: change, resolvedStickyConfig: pins } = latestGrid.current;
+                if (change === undefined) return;
+                animateNextCommit(id);
+                change(pinColumn(pins, id, side));
+            },
+        };
+    }, [canMoveTo, moveTo, animateNextCommit, motionWrapperRef]);
 
     /**
      * Resolves the sticky plan for the currently-visible columns in their currently-ordered
@@ -564,6 +612,15 @@ export function DataTable<TData extends RowData>({
         const target = event.target as HTMLElement;
         // Don't hijack typing inside inputs / contenteditable.
         if (target.matches('input, textarea, [contenteditable="true"]')) return;
+        /**
+         * Row shortcuts belong to rows. A key aimed at a control (a header's sort button, a
+         * column separator, a cell's menu) keeps its native meaning — `Enter` on a button must
+         * press it, not open whichever row was focused last.
+         */
+        const rowElement = target.closest<HTMLElement>("[data-row-index]");
+        const onRow = rowElement !== null && (target === rowElement || target.closest(ROW_KEY_IGNORE) === null);
+        /** `j` / `k` still step rows from anywhere in the table (they have no native meaning on a control). */
+        if (!onRow && event.key !== "j" && event.key !== "k") return;
         /** Sync with a row reached by Tab or click, not only by `j` / `k`, so row keys act on it. */
         const focusedIndex = Number(target.closest<HTMLElement>("[data-row-index]")?.dataset.rowIndex);
         if (Number.isInteger(focusedIndex) && focusedIndex < visibleRows.length) lastFocusedIndex.current = focusedIndex;
@@ -695,6 +752,9 @@ export function DataTable<TData extends RowData>({
                                                         isMovable={canReorder && movableIds.includes(header.column.id)}
                                                         sort={sort}
                                                         onKeyDown={onHeaderKeyDown}
+                                                        actions={gridActions}
+                                                        pinSide={pinSideOf(resolvedStickyConfig, header.column.id)}
+                                                        resizeDirection={resizeDirection}
                                                     />
                                                 ))}
                                             </TableRow>
@@ -857,7 +917,26 @@ function ariaSortFor(direction: "asc" | "desc" | undefined): "ascending" | "desc
     return undefined;
 }
 
+/** What the grid lends every header (stable identity — see `latestGrid`). */
+interface GridColumnActions {
+    canMoveTo: (id: string, to: ColumnMoveTarget) => boolean;
+    moveTo: (id: string, to: ColumnMoveTarget) => void;
+    boundsOf: (id: string) => WidthBounds;
+    setWidth: (id: string, width: number) => void;
+    autoFit: (id: string) => void;
+    resetWidth: (id: string) => void;
+    canPin: () => boolean;
+    pinSideOf: (id: string) => PinSide;
+    pin: (id: string, side: PinSide) => void;
+}
+
+const DEFAULT_MIN_WIDTH = 80;
+const DEFAULT_MAX_WIDTH = 640;
+
 /** Clicks on these open their own thing, never the row. */
+const ROW_KEY_IGNORE =
+    "button, a, select, [role='button'], [role='menuitem'], [role='separator'], [role='checkbox'], [role='switch']";
+
 const ROW_CLICK_IGNORE =
     "button, a, input, select, textarea, label, [role='checkbox'], [role='menuitem'], [role='switch'], [data-no-row-open]";
 
@@ -870,6 +949,10 @@ interface DraggableHeaderProps<TData extends RowData> {
     onKeyDown: (id: string, event: KeyboardEvent<HTMLTableCellElement>) => boolean;
     /** Active server sort, mirrored to `aria-sort` on the column that drives it. */
     sort: SortState | undefined;
+    actions: GridColumnActions;
+    /** Passed (not read from `actions`) so a pin change re-renders the header's menu. */
+    pinSide: PinSide;
+    resizeDirection: "ltr" | "rtl";
 }
 
 /**
@@ -888,7 +971,26 @@ function DraggableHeader<TData extends RowData>({
     isMovable,
     onKeyDown,
     sort,
+    actions,
+    pinSide,
+    resizeDirection,
 }: DraggableHeaderProps<TData>) {
+    const t = useTranslations("DataGrid.columns");
+    const columnId = header.column.id;
+    const canResize = header.column.getCanResize();
+    const menu = useMemo<ColumnMenuActions>(
+        () => ({
+            movable: isMovable,
+            canMove: (to) => actions.canMoveTo(columnId, to),
+            move: (to) => actions.moveTo(columnId, to),
+            pinSide: actions.canPin() ? pinSide : null,
+            pin: (side) => actions.pin(columnId, side),
+            resizable: canResize,
+            autoFit: () => actions.autoFit(columnId),
+            resetWidth: () => actions.resetWidth(columnId),
+        }),
+        [actions, columnId, isMovable, pinSide, canResize],
+    );
     /** The sort key the header renderer reports (see `onSortKey`); falls back to the column id. */
     const [sortKey, setSortKey] = useState<string | undefined>(undefined);
     const sortDirection = sort !== undefined && sort.id === (sortKey ?? header.column.id) ? sort.direction : undefined;
@@ -912,6 +1014,7 @@ function DraggableHeader<TData extends RowData>({
             isDragging={isDragging}
             isDraggable={isMovable}
             onSortKey={setSortKey}
+            menu={menu}
         >
             <TableHead
                 ref={setNodeRef}
@@ -956,18 +1059,46 @@ function DraggableHeader<TData extends RowData>({
                 style={{ ...sticky?.style, ...widthStyle }}
             >
                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                {header.column.getCanResize() && (
-                    /** Decorative pointer-only resize affordance — width is also adjustable from the column-settings popover. */
-                    <span
-                        aria-hidden="true"
+                {canResize && (
+                    /**
+                     * The column's edge: drag to resize, double-click to fit the content. Focusable
+                     * with the splitter pattern — arrows resize (Shift for bigger steps), Enter fits,
+                     * Home restores the declared width.
+                     */
+                    <div
+                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a focusable separator is the ARIA splitter pattern; <hr> can't take focus or keys
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={t("resize")}
+                        aria-valuenow={Math.round(header.getSize())}
+                        aria-valuemin={actions.boundsOf(columnId).min}
+                        aria-valuemax={actions.boundsOf(columnId).max}
+                        tabIndex={0}
                         data-resizing={header.column.getIsResizing()}
                         onMouseDown={header.getResizeHandler()}
                         onTouchStart={header.getResizeHandler()}
-                        onDoubleClick={() => header.column.resetSize()}
+                        onDoubleClick={() => actions.autoFit(columnId)}
                         onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => {
+                            if (event.altKey || event.metaKey || event.ctrlKey) return;
+                            const result = resolveKeyboardResize(
+                                header.getSize(),
+                                event.key,
+                                event.shiftKey,
+                                resizeDirection === "rtl",
+                                actions.boundsOf(columnId),
+                            );
+                            if (result === null) return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (result.kind === "set") actions.setWidth(columnId, result.width);
+                            else if (result.kind === "fit") actions.autoFit(columnId);
+                            else actions.resetWidth(columnId);
+                        }}
                         className={cn(
-                            "absolute inset-y-0 end-0 z-20 block w-1.5 cursor-col-resize touch-none select-none",
+                            "absolute inset-y-0 end-0 z-20 block w-1.5 cursor-col-resize touch-none select-none outline-none",
                             "bg-transparent opacity-0 transition-opacity hover:bg-primary/40 group-hover/header:opacity-100",
+                            "focus-visible:bg-ring focus-visible:opacity-100",
                             "data-[resizing=true]:bg-primary data-[resizing=true]:opacity-100",
                         )}
                     />

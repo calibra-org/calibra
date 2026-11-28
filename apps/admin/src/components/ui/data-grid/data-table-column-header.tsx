@@ -8,9 +8,31 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { ArrowDown, ArrowUp, ArrowUpDown, EyeOff, GripVertical } from "#/icons";
+import {
+    ArrowDown,
+    ArrowLeft,
+    ArrowRight,
+    ArrowUp,
+    ArrowUpDown,
+    ChevronsEnd,
+    ChevronsStart,
+    EyeOff,
+    GripVertical,
+    MoreHorizontal,
+    MoveHorizontal,
+    PanelEnd,
+    PanelStart,
+    Pin,
+    PinOff,
+    RotateCcw,
+    UnfoldHorizontal,
+    X,
+} from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { useColumnDragHandle } from "./column-drag-handle-context";
@@ -48,6 +70,7 @@ export function DataTableColumnHeader({
     className,
     labels,
 }: DataTableColumnHeaderProps) {
+    const t = useTranslations("DataGrid.columns");
     const dragHandle = useColumnDragHandle();
     const reportSortKey = dragHandle.onSortKey;
     useLayoutEffect(() => {
@@ -61,8 +84,10 @@ export function DataTableColumnHeader({
     );
 
     const gripNode = dragHandle.isDraggable ? <ColumnDragGrip /> : null;
+    const menu = dragHandle.menu;
+    const hasGridActions = menu !== undefined && (menu.movable || menu.pinSide !== null || menu.resizable);
 
-    if (!canSort) {
+    if (!canSort && !hasGridActions && onHide === undefined) {
         return (
             <span className={cn("group/header flex w-full min-w-0 items-center gap-0.5", className)}>
                 {titleNode}
@@ -71,10 +96,10 @@ export function DataTableColumnHeader({
         );
     }
 
-    const isActive = sort !== undefined && sort.id === columnId;
+    const isActive = canSort && sort !== undefined && sort.id === columnId;
     const direction = isActive ? sort.direction : undefined;
 
-    const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowUpDown;
+    const Icon = triggerIcon(canSort, direction);
 
     return (
         <span className={cn("group/header flex w-full min-w-0 items-center gap-0.5", className)}>
@@ -86,10 +111,11 @@ export function DataTableColumnHeader({
                         <button
                             type="button"
                             {...props}
-                            aria-label={direction === "asc" ? labels.asc : direction === "desc" ? labels.desc : labels.asc}
+                            aria-label={triggerLabel(canSort, direction, labels, t("menu"))}
                             className={cn(
                                 "grid size-5 shrink-0 place-items-center rounded outline-none transition-colors",
                                 "text-muted-foreground/60 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground",
+                                "data-[popup-open]:bg-muted data-[popup-open]:text-foreground",
                                 isActive && "text-foreground",
                             )}
                         >
@@ -97,24 +123,99 @@ export function DataTableColumnHeader({
                         </button>
                     )}
                 />
-                <DropdownMenuContent align="end" className="min-w-36">
-                    <DropdownMenuItem
-                        onClick={() => onSort({ id: columnId, direction: "asc" })}
-                        className={cn(direction === "asc" && "text-foreground")}
-                    >
-                        <ArrowUp className="size-3.5" aria-hidden="true" />
-                        {labels.asc}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                        onClick={() => onSort({ id: columnId, direction: "desc" })}
-                        className={cn(direction === "desc" && "text-foreground")}
-                    >
-                        <ArrowDown className="size-3.5" aria-hidden="true" />
-                        {labels.desc}
-                    </DropdownMenuItem>
+                <DropdownMenuContent align="end" className="min-w-44">
+                    {canSort && (
+                        <>
+                            <DropdownMenuItem
+                                onClick={() => onSort({ id: columnId, direction: "asc" })}
+                                className={cn(direction === "asc" && "text-foreground")}
+                            >
+                                <ArrowUp className="size-3.5" aria-hidden="true" />
+                                {labels.asc}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => onSort({ id: columnId, direction: "desc" })}
+                                className={cn(direction === "desc" && "text-foreground")}
+                            >
+                                <ArrowDown className="size-3.5" aria-hidden="true" />
+                                {labels.desc}
+                            </DropdownMenuItem>
+                            {isActive && (
+                                <DropdownMenuItem onClick={() => onSort(undefined)}>
+                                    <X className="size-3.5" aria-hidden="true" />
+                                    {t("clearSort")}
+                                </DropdownMenuItem>
+                            )}
+                        </>
+                    )}
+                    {menu !== undefined && hasGridActions && (
+                        <>
+                            {canSort && <DropdownMenuSeparator />}
+                            {menu.movable && (
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <MoveHorizontal className="size-3.5" aria-hidden="true" />
+                                        {t("move")}
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem disabled={!menu.canMove("left")} onClick={() => menu.move("left")}>
+                                            <ArrowLeft className="size-3.5" aria-hidden="true" />
+                                            {t("moveLeft")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem disabled={!menu.canMove("right")} onClick={() => menu.move("right")}>
+                                            <ArrowRight className="size-3.5" aria-hidden="true" />
+                                            {t("moveRight")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem disabled={!menu.canMove("start")} onClick={() => menu.move("start")}>
+                                            <ChevronsStart className="size-3.5" aria-hidden="true" />
+                                            {t("moveStart")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem disabled={!menu.canMove("end")} onClick={() => menu.move("end")}>
+                                            <ChevronsEnd className="size-3.5" aria-hidden="true" />
+                                            {t("moveEnd")}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                            )}
+                            {menu.pinSide !== null && (
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <Pin className="size-3.5" aria-hidden="true" />
+                                        {t("pin")}
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem disabled={menu.pinSide === "start"} onClick={() => menu.pin("start")}>
+                                            <PanelStart className="size-3.5" aria-hidden="true" />
+                                            {t("pinStart")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem disabled={menu.pinSide === "end"} onClick={() => menu.pin("end")}>
+                                            <PanelEnd className="size-3.5" aria-hidden="true" />
+                                            {t("pinEnd")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem disabled={menu.pinSide === "none"} onClick={() => menu.pin("none")}>
+                                            <PinOff className="size-3.5" aria-hidden="true" />
+                                            {t("unpin")}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                            )}
+                            {menu.resizable && (
+                                <>
+                                    <DropdownMenuItem onClick={menu.autoFit}>
+                                        <UnfoldHorizontal className="size-3.5" aria-hidden="true" />
+                                        {t("autoFit")}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={menu.resetWidth}>
+                                        <RotateCcw className="size-3.5" aria-hidden="true" />
+                                        {t("resetWidth")}
+                                    </DropdownMenuItem>
+                                </>
+                            )}
+                        </>
+                    )}
                     {onHide !== undefined && (
                         <>
-                            <DropdownMenuSeparator />
+                            {(canSort || hasGridActions) && <DropdownMenuSeparator />}
                             <DropdownMenuItem onClick={onHide}>
                                 <EyeOff className="size-3.5" aria-hidden="true" />
                                 {labels.hide}
@@ -125,6 +226,23 @@ export function DataTableColumnHeader({
             </DropdownMenu>
         </span>
     );
+}
+
+function triggerIcon(canSort: boolean, direction: "asc" | "desc" | undefined) {
+    if (!canSort) return MoreHorizontal;
+    if (direction === "asc") return ArrowUp;
+    if (direction === "desc") return ArrowDown;
+    return ArrowUpDown;
+}
+
+function triggerLabel(
+    canSort: boolean,
+    direction: "asc" | "desc" | undefined,
+    labels: { asc: string; desc: string },
+    menuLabel: string,
+): string {
+    if (!canSort) return menuLabel;
+    return direction === "desc" ? labels.desc : labels.asc;
 }
 
 /**
