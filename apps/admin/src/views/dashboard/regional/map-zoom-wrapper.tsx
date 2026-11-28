@@ -156,11 +156,11 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
             onPointerCancel={onPointerUp}
             onAuxClick={onAuxClick}
         >
-            {/** The eased transform smooths zoom steps; while dragging it is dropped so the map tracks the cursor 1:1 instead of trailing 150ms behind. */}
+            {/** The eased transform smooths zoom steps; while dragging it is dropped so the map tracks the cursor 1:1 instead of trailing 150ms behind, and the layer is promoted so each move is a compositor-only transform rather than a re-raster of the map. */}
             <div
                 className={cn(
                     "flex h-full w-full origin-center items-center justify-center [&>svg]:max-h-full [&>svg]:w-auto",
-                    !dragging && "transition-transform duration-150 ease-out",
+                    dragging ? "will-change-transform" : "transition-transform duration-150 ease-out",
                 )}
                 style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
             >
