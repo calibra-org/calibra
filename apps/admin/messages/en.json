@@ -4213,7 +4213,9 @@
             "heading": "New season, fresh looks",
             "body": "Discover this week's arrivals, picked for you.",
             "cta": "Shop now",
-            "muted": "Free shipping over a threshold"
+            "muted": "Free shipping over a threshold",
+            "navProducts": "Products",
+            "navAbout": "About"
         },
         "save": "Save changes",
         "saving": "Saving…",

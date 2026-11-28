@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 
 import type { MediaFieldValue } from "#/components/media-picker";
@@ -33,6 +33,7 @@ interface BrandingPreviewProps {
  */
 export function BrandingPreview({ palette, name, tagline, logo, font }: BrandingPreviewProps) {
     const t = useTranslations("Branding.preview");
+    const dir = useLocale() === "fa" ? "rtl" : "ltr";
     const shell: CSSProperties = {
         background: palette.background,
         color: palette.foreground,
@@ -41,7 +42,7 @@ export function BrandingPreview({ palette, name, tagline, logo, font }: Branding
     };
 
     return (
-        <div className="overflow-hidden rounded-xl border shadow-sm" style={shell} dir="rtl">
+        <div className="overflow-hidden rounded-xl border shadow-sm" style={shell} dir={dir}>
             <header className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: palette.border }}>
                 <div className="flex items-center gap-2">
                     {logo ? (
@@ -55,17 +56,17 @@ export function BrandingPreview({ palette, name, tagline, logo, font }: Branding
                             {monogram(name)}
                         </span>
                     )}
-                    <span className="font-semibold text-sm">{name || t("nav")}</span>
+                    <span className="font-semibold text-sm" dir="auto">{name || t("nav")}</span>
                 </div>
                 <nav className="flex items-center gap-3 text-xs" style={{ color: palette.muted_foreground }}>
-                    <span>{t("nav")}</span>
-                    <span style={{ color: palette.foreground }}>{t("cta")}</span>
+                    <span style={{ color: palette.foreground }}>{t("navProducts")}</span>
+                    <span>{t("navAbout")}</span>
                 </nav>
             </header>
 
             <div className="px-4 py-6">
                 <h3 className="font-bold text-lg leading-tight">{t("heading")}</h3>
-                <p className="mt-1 text-sm" style={{ color: palette.muted_foreground }}>
+                <p className="mt-1 text-sm" style={{ color: palette.muted_foreground }} dir="auto">
                     {tagline || t("body")}
                 </p>
                 <button
