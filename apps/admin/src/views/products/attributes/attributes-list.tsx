@@ -16,6 +16,8 @@ import { useAttributeTerms } from "#/lib/queries/attributes";
 import type { AdminAttribute } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { SlugChip } from "../_taxonomy-shared/slug-chip";
+
 import type { AttributeSortKey } from "./attributes-view";
 
 interface AttributesListProps {
@@ -94,7 +96,7 @@ export function AttributesList({
                 <div className="overflow-x-auto rounded-xl border border-border/60">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
+                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs">
                                 <th className="w-10 px-3 py-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -155,12 +157,7 @@ export function AttributesList({
                                                 </button>
                                             </td>
                                             <td className="px-3 py-2">
-                                                <span
-                                                    dir="ltr"
-                                                    className="block max-w-full truncate text-muted-foreground text-xs"
-                                                >
-                                                    {row.code}
-                                                </span>
+                                                <SlugChip value={row.code} />
                                             </td>
                                             <td className="px-3 py-2">
                                                 <span className="text-muted-foreground text-xs">{tOrderBy(row.orderBy)}</span>
@@ -297,7 +294,6 @@ function SortHeader({ label, active, direction, onClick, className }: SortHeader
                 className={cn(
                     "inline-flex items-center gap-1 hover:text-foreground",
                     active ? "text-foreground" : "text-muted-foreground",
-                    className?.includes("text-end") && "flex-row-reverse",
                 )}
             >
                 <span>{label}</span>

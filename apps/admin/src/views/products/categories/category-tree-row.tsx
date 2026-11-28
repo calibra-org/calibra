@@ -15,6 +15,8 @@ import { formatNumber } from "#/lib/format";
 import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
 
+import { SlugChip } from "../_taxonomy-shared/slug-chip";
+
 import { type CategoryTreeRow, TREE_INDENT_PX } from "./types";
 
 interface CategoryTreeRowViewProps {
@@ -231,9 +233,7 @@ export function CategoryTreeRowView({
                     <span className="truncate font-medium text-foreground text-sm">
                         {row.category.name[locale] || t("untitled")}
                     </span>
-                    <span className="hidden truncate text-muted-foreground text-xs sm:inline" dir="ltr">
-                        /{row.category.slug[locale] || "—"}
-                    </span>
+                    <SlugChip value={row.category.slug[locale] ?? ""} className="hidden min-w-0 sm:inline-block" />
                     {/**
                      * The inline "↳ parent" badge previously lived here; it doubled the
                      * caption already attached to the DragOverlay ghost and cluttered the

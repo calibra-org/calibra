@@ -1730,7 +1730,7 @@
     "Categories": {
         "title": "دسته‌بندی‌ها",
         "subtitle": "ساختار درختی محصولات.",
-        "subtitleStats": "{total} دسته • {topLevel} دستهٔ ریشه • {products} محصول دسته‌بندی‌شده",
+        "subtitleStats": "{total} دسته · {topLevel} دستهٔ ریشه · {products} محصول دسته‌بندی‌شده",
         "addCategory": "افزودن دسته",
         "untitled": "بدون نام",
         "untitledHeader": "دستهٔ تازه",

@@ -14,6 +14,8 @@ import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { SlugChip } from "../_taxonomy-shared/slug-chip";
+
 import type { BrandFilterMode, BrandSortKey, BrandsStats } from "./brands-view";
 
 interface BrandsListProps {
@@ -107,7 +109,7 @@ export function BrandsList({
                 <div className="overflow-x-auto rounded-xl border border-border/60">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
+                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs">
                                 <th className="w-10 px-3 py-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -126,6 +128,7 @@ export function BrandsList({
                                     active={sortKey === "slug"}
                                     direction={sortDir}
                                     onClick={() => onSort("slug")}
+                                    className="hidden sm:table-cell"
                                 />
                                 <SortHeader
                                     label={tTable("productCount")}
@@ -174,10 +177,8 @@ export function BrandsList({
                                                 </button>
                                             </div>
                                         </td>
-                                        <td className="px-3 py-2">
-                                            <span dir="ltr" className="block max-w-full truncate text-muted-foreground text-xs">
-                                                {row.slug[locale]}
-                                            </span>
+                                        <td className="hidden px-3 py-2 sm:table-cell">
+                                            <SlugChip value={row.slug[locale] ?? ""} />
                                         </td>
                                         <td className="px-3 py-2 text-end">
                                             <ProductCountPill count={row.productCount} locale={locale} />
@@ -316,7 +317,6 @@ function SortHeader({ label, active, direction, onClick, className }: SortHeader
                 className={cn(
                     "inline-flex items-center gap-1 hover:text-foreground",
                     active ? "text-foreground" : "text-muted-foreground",
-                    className?.includes("text-end") && "flex-row-reverse",
                 )}
             >
                 <span>{label}</span>
@@ -404,8 +404,8 @@ function EmptyList({ hasSearch, totalBrands }: EmptyListProps): ReactNode {
                     <Search className="size-5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-1">
-                    <h3 className="font-medium text-foreground">{t("empty.title")}</h3>
-                    <p className="max-w-sm text-muted-foreground text-sm">{t("empty.description")}</p>
+                    <h3 className="text-balance font-medium text-foreground">{t("empty.title")}</h3>
+                    <p className="max-w-sm text-balance text-muted-foreground text-sm">{t("empty.description")}</p>
                 </div>
             </div>
         );

@@ -14,6 +14,8 @@ import { formatNumber } from "#/lib/format";
 import type { AdminTag } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { SlugChip } from "../_taxonomy-shared/slug-chip";
+
 import type { TagFilterMode, TagSortKey, TagsStats } from "./tags-view";
 
 interface TagsListProps {
@@ -126,6 +128,7 @@ export function TagsList({
                                     active={sortKey === "slug"}
                                     direction={sortDir}
                                     onClick={() => onSort("slug")}
+                                    className="hidden sm:table-cell"
                                 />
                                 <SortHeader
                                     label={tTable("productCount")}
@@ -171,10 +174,8 @@ export function TagsList({
                                                 {row.name[locale] || tTable("untitled")}
                                             </button>
                                         </td>
-                                        <td className="px-3 py-2">
-                                            <span dir="ltr" className="block max-w-full truncate text-muted-foreground text-xs">
-                                                {row.slug[locale]}
-                                            </span>
+                                        <td className="hidden px-3 py-2 sm:table-cell">
+                                            <SlugChip value={row.slug[locale] ?? ""} />
                                         </td>
                                         <td className="px-3 py-2 text-end">
                                             <ProductCountPill count={row.productCount} locale={locale} />

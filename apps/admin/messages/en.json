@@ -1730,7 +1730,7 @@
     "Categories": {
         "title": "Categories",
         "subtitle": "Tree of product categories.",
-        "subtitleStats": "{total} categories • {topLevel} top-level • {products} products organized",
+        "subtitleStats": "{total} categories · {topLevel} top-level · {products} products organized",
         "addCategory": "Add category",
         "untitled": "Untitled category",
         "untitledHeader": "New category",

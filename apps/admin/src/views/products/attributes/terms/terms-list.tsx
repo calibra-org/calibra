@@ -13,6 +13,8 @@ import { formatNumber } from "#/lib/format";
 import type { AdminAttributeTerm } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { SlugChip } from "../../_taxonomy-shared/slug-chip";
+
 import type { TermSortKey } from "./attribute-terms-view";
 
 interface TermsListProps {
@@ -106,7 +108,7 @@ export function TermsList({
                 <div className="overflow-x-auto rounded-xl border border-border/60">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
+                            <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs">
                                 <th className="w-10 px-3 py-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -164,9 +166,7 @@ export function TermsList({
                                             </button>
                                         </td>
                                         <td className="px-3 py-2">
-                                            <span dir="ltr" className="block max-w-full truncate text-muted-foreground text-xs">
-                                                {row.slug}
-                                            </span>
+                                            <SlugChip value={row.slug} />
                                         </td>
                                         <td className="w-32 px-3 py-2 text-end">
                                             <div
@@ -232,7 +232,6 @@ function SortHeader({ label, active, direction, onClick, className }: SortHeader
                 className={cn(
                     "inline-flex items-center gap-1 hover:text-foreground",
                     active ? "text-foreground" : "text-muted-foreground",
-                    className?.includes("text-end") && "flex-row-reverse",
                 )}
             >
                 <span>{label}</span>

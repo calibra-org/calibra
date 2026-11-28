@@ -98,7 +98,7 @@ function InspectorEmpty({ onCreate }: InspectorEmptyProps) {
                 <BookmarkPlus className="size-6" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">
-                <h2 className="font-semibold text-foreground text-lg">{t("title")}</h2>
+                <h2 className="text-balance font-semibold text-foreground text-lg">{t("title")}</h2>
                 <p className="max-w-sm text-muted-foreground text-sm">{t("subtitle")}</p>
             </div>
             <Button onClick={onCreate}>
