@@ -4,7 +4,11 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import PaymentGateway from "#models/payment_gateway";
 import { adminPaymentGatewaysView } from "#table_views/admin/payment_gateways";
-import PaymentGatewayTransformer, { readImplementationStatus } from "#transformers/payment_gateway_transformer";
+import PaymentGatewayTransformer, {
+    readImplementationStatus,
+    SENSITIVE_KEYS,
+    SENSITIVE_MASK,
+} from "#transformers/payment_gateway_transformer";
 import {
     adminPaymentGatewayListValidator,
     adminPaymentGatewayUpdateValidator,
@@ -46,7 +50,8 @@ export default class AdminPaymentGatewaysController {
         if (payload.ordering !== undefined) gateway.ordering = payload.ordering;
         if (payload.settings) {
             const existing = (gateway.settings as Record<string, unknown>) ?? {};
-            gateway.settings = { ...existing, ...payload.settings };
+            const incoming = dropMaskEchoes(payload.settings);
+            if (Object.keys(incoming).length > 0) gateway.settings = { ...existing, ...incoming };
         }
         if (payload.supports) {
             const existing = (gateway.supports as Record<string, unknown>) ?? {};
@@ -67,4 +72,17 @@ export default class AdminPaymentGatewaysController {
         }
         return row;
     }
+}
+
+/**
+ * A client that round-trips the masked GET response would otherwise overwrite a stored secret with
+ * the literal mask. Sensitive keys whose value is exactly the mask are treated as "unchanged".
+ */
+function dropMaskEchoes(settings: Record<string, unknown>): Record<string, unknown> {
+    const kept: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(settings)) {
+        if (SENSITIVE_KEYS.has(key) && value === SENSITIVE_MASK) continue;
+        kept[key] = value;
+    }
+    return kept;
 }

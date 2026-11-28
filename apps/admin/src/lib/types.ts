@@ -483,51 +483,6 @@ export interface AdminCouponCounts {
 
 export type CouponTabKey = "any" | "active" | "disabled" | "expired" | "scheduled" | "used" | "trashed";
 
-export interface AdminTaxClass {
-    id: number;
-    slug: string;
-    name: LocalizedString;
-    rateCount: number;
-}
-
-export interface AdminTaxRate {
-    id: number;
-    taxClassId: number;
-    country: string | null;
-    provinceCode: string | null;
-    cities: string[] | null;
-    ratePercent: number;
-    label: LocalizedString;
-    priority: number;
-    compound: boolean;
-    appliesToShipping: boolean;
-}
-
-export interface AdminShippingZone {
-    id: number;
-    name: LocalizedString;
-    isFallback: boolean;
-    countries: string[];
-    methodCount: number;
-}
-
-export interface AdminShippingMethod {
-    id: number;
-    code: string;
-    titleDefault: LocalizedString;
-    descriptionDefault: LocalizedString;
-}
-
-export interface AdminShippingZoneMethod {
-    id: number;
-    zoneId: number;
-    methodCode: string;
-    title: LocalizedString;
-    cost: MoneyMinor;
-    enabled: boolean;
-    ordering: number;
-}
-
 export type PaymentGatewayCode = "zarinpal" | "idpay" | "nextpay" | "payir" | "zibal" | "cod" | "bank_transfer";
 
 export type PaymentGatewayImplementationStatus = "stub" | "live";
@@ -537,7 +492,6 @@ export interface AdminPaymentGateway {
     code: PaymentGatewayCode;
     title: LocalizedString;
     description: LocalizedString;
-    customerInstructions: LocalizedString;
     enabled: boolean;
     ordering: number;
     supportsRefunds: boolean;
@@ -550,33 +504,6 @@ export interface AdminPaymentGateway {
     settings: Record<string, string>;
 }
 
-export type SettingsGroupKey =
-    | "general"
-    | "datetime"
-    | "media"
-    | "products"
-    | "tax"
-    | "shipping"
-    | "account"
-    | "email"
-    | "advanced";
-
-export interface AdminSettingField {
-    key: string;
-    label: LocalizedString;
-    description: LocalizedString;
-    type: "text" | "select" | "switch" | "number" | "textarea";
-    value: string | boolean | number;
-    options?: { value: string; label: LocalizedString }[];
-}
-
-export interface AdminSettingsGroup {
-    key: SettingsGroupKey;
-    title: LocalizedString;
-    subtitle: LocalizedString;
-    fields: AdminSettingField[];
-}
-
 export interface SalesReport {
     totalRevenue: MoneyMinor;
     netRevenue: MoneyMinor;
@@ -584,11 +511,6 @@ export interface SalesReport {
     averageOrderValue: MoneyMinor;
     orderCount: number;
     series: { date: string; revenue: MoneyMinor; orders: number; refunded: MoneyMinor }[];
-}
-
-export interface TopSellersReport {
-    range: { startDate: string; endDate: string };
-    rows: { productId: number; name: LocalizedString; sku: string; units: number; revenue: MoneyMinor }[];
 }
 
 /**

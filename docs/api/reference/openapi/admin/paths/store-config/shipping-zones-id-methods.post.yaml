@@ -1,0 +1,36 @@
+operationId: adminShippingZoneMethodCreate
+summary: Offer a shipping method in a zone
+description: >
+    Adds a catalog method to the zone, appended after the existing ones. A zone can offer each method
+    once (409 otherwise). A `free_shipping` `min_amount` must be a multiple of 10,000 minor units (422).
+    Invalidates cached storefront shipping rates.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: zone_id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                allOf:
+                    - { $ref: "../../components/schemas/AdminShippingZoneMethodInput.yaml" }
+                    - required: [method_id]
+
+responses:
+    "201":
+        description: Method instance created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingZoneMethod.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

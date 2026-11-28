@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: t("title") };
 }
 
-/** Tax-classes screen — thin server shell rendering the static-fixture {@link TaxClassesView}. */
+/** Tax-classes screen — thin server shell around the live, editable {@link TaxClassesView}. */
 export default async function TaxClassesPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);

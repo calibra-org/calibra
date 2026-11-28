@@ -1,0 +1,31 @@
+operationId: adminTaxRateCreate
+summary: Create a tax rate
+description: >
+    Adds a rate to a tax class. Unset `priority` defaults to 1, `ordering` to 0, flags to false. An unknown tax class or region, or a region outside the given country, is rejected with 422.
+tags: [Admin / Store Config / Tax Rates]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                allOf:
+                    - { $ref: "../../components/schemas/AdminTaxRateInput.yaml" }
+                    - required: [tax_class_id, rate, label]
+
+responses:
+    "201":
+        description: Tax rate created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminTaxRate.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

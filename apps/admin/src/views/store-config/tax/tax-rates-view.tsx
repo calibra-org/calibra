@@ -1,63 +1,579 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 
 import { DataTable } from "#/components/DataTable";
 import { SubTabs } from "#/components/SubTabs";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
-import { TAX_RATES } from "#/lib/fixtures/tax-rates";
+import { Dialog } from "#/components/ui/dialog";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { NumberField } from "#/components/ui/number-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { Skeleton } from "#/components/ui/skeleton";
+import { Switch } from "#/components/ui/switch";
+import { Textarea } from "#/components/ui/textarea";
+import { toast } from "#/components/ui/toast";
+import { Pencil, Plus, Trash2 } from "#/icons";
 import { formatNumber, formatPercent } from "#/lib/format";
-import type { AdminTaxRate } from "#/lib/types";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
+import { useGeneralSettings } from "#/lib/queries/general-settings";
+import {
+    type AdminTaxClass,
+    type AdminTaxRate,
+    type AdminTaxRateInput,
+    useCreateTaxRate,
+    useDeleteTaxRate,
+    useTaxClasses,
+    useTaxRates,
+    useUpdateTaxRate,
+} from "#/lib/queries/tax";
+import { cn } from "#/lib/utils";
+
+import { TAX_TABS } from "./tax-tabs";
+
+/** Select sentinel for "no restriction" — Select values must be non-empty strings. */
+const ANY = "__any__";
+
+/** Splits a comma / newline separated list into trimmed, non-empty entries. */
+function parseList(raw: string): string[] {
+    return raw
+        .split(/[\n,،]/)
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+}
 
 /**
- * Tax-rates table — renders the static {@link TAX_RATES} fixture instantly (there is no first-party
- * tax-rate endpoint yet). Kept as a client view for a consistent client/data shape with the rest of
- * the store-config group.
+ * Tax-rates screen — the live rate stack from `GET /admin/tax-rates`, filterable by tax class (the
+ * classes tab links here with `?class=<id>`), with create / edit / delete. Rows read top to bottom in
+ * the order the checkout calculator evaluates them.
  */
 export function TaxRatesView() {
     const locale = useLocale() as Locale;
-    const ratesT = useTranslations("Tax.rates");
-    const cols = ratesT.raw("table") as Record<string, string>;
+    const t = useTranslations("Tax.rates");
+    const commonT = useTranslations("Common");
+    const cols = t.raw("table") as Record<string, string>;
+    const searchParams = useSearchParams();
+    const initialClass = Number(searchParams.get("class"));
+    const [classId, setClassId] = useState<number | null>(
+        Number.isSafeInteger(initialClass) && initialClass > 0 ? initialClass : null,
+    );
+
+    const classes = useTaxClasses();
+    const rates = useTaxRates(classId);
+    const settings = useGeneralSettings();
+    const remove = useDeleteTaxRate();
+    const [editing, setEditing] = useState<AdminTaxRate | "new" | null>(null);
+    const [deleting, setDeleting] = useState<AdminTaxRate | null>(null);
+
+    const classById = new Map((classes.data ?? []).map((c) => [c.id, c]));
+    const provinceName = (code: string | null) => {
+        if (code === null) return t("anywhere");
+        return settings.data?.options.provinces.find((p) => p.code === code)?.name[locale] ?? code;
+    };
+    const countryName = (code: string | null) => {
+        if (code === null) return t("anywhere");
+        return settings.data?.options.countries.find((c) => c.code === code)?.name[locale] ?? code;
+    };
+
+    const confirmDelete = () => {
+        if (deleting === null) return;
+        remove.mutate(deleting.id, {
+            onSuccess: () => toast.add({ title: t("deleted"), timeout: 2500, data: { tone: "success" } }),
+            onError: (error) =>
+                toast.add({ title: proxyErrorMessage(error) ?? t("deleteError"), timeout: 4000, data: { tone: "error" } }),
+            onSettled: () => setDeleting(null),
+        });
+    };
 
     return (
         <>
-            <SubTabs
-                namespace="Tax.tabs"
-                tabs={[
-                    { href: "/tax/classes", labelKey: "classes" },
-                    { href: "/tax/rates", labelKey: "rates" },
-                ]}
-            />
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <SubTabs namespace="Tax.tabs" tabs={TAX_TABS} />
+                <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                        value={classId === null ? ANY : String(classId)}
+                        onValueChange={(value) => setClassId(value === ANY ? null : Number(value))}
+                    >
+                        <SelectTrigger className="w-48" aria-label={t("classFilter")}>
+                            <SelectValue>
+                                {(value) => (value === ANY ? t("allClasses") : (classById.get(Number(value))?.name ?? ""))}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY}>{t("allClasses")}</SelectItem>
+                            {(classes.data ?? []).map((c) => (
+                                <SelectItem key={c.id} value={String(c.id)}>
+                                    {c.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Button
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => setEditing("new")}
+                        disabled={(classes.data ?? []).length === 0}
+                    >
+                        <Plus className="size-4" aria-hidden="true" />
+                        {t("add")}
+                    </Button>
+                </div>
+            </div>
 
-            <DataTable<AdminTaxRate>
-                columns={[
-                    { id: "label", header: cols.label, cell: (row) => <span className="font-medium">{row.label[locale]}</span> },
-                    { id: "country", header: cols.country, cell: (row) => row.country ?? ratesT("anywhere") },
-                    { id: "province", header: cols.province, cell: (row) => row.provinceCode ?? "—" },
-                    {
-                        id: "rate",
-                        header: cols.rate,
-                        cell: (row) => formatPercent(row.ratePercent, locale, 2),
-                        className: "text-end",
-                    },
-                    {
-                        id: "priority",
-                        header: cols.priority,
-                        cell: (row) => formatNumber(row.priority, locale),
-                        className: "text-end",
-                    },
-                    { id: "compound", header: cols.compound, cell: (row) => <Checkbox checked={row.compound} disabled /> },
-                    {
-                        id: "shipping",
-                        header: cols.appliesToShipping,
-                        cell: (row) => <Checkbox checked={row.appliesToShipping} disabled />,
-                    },
-                ]}
-                rows={TAX_RATES}
-                getRowKey={(row) => row.id}
-                emptyState="—"
+            {rates.isLoading || classes.isLoading ? (
+                <div className="flex flex-col gap-3">
+                    {["a", "b", "c"].map((row) => (
+                        <Skeleton key={row} className="h-12 w-full rounded-md" />
+                    ))}
+                </div>
+            ) : rates.isError || rates.data === undefined ? (
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-12 text-center">
+                    <p className="text-muted-foreground text-sm">{commonT("errorLoading")}</p>
+                    <Button variant="outline" size="sm" onClick={() => rates.refetch()}>
+                        {commonT("retry")}
+                    </Button>
+                </div>
+            ) : (
+                <DataTable<AdminTaxRate>
+                    columns={[
+                        {
+                            id: "label",
+                            header: cols.label,
+                            cell: (row) => (
+                                <div className="flex flex-col">
+                                    <span className="font-medium">{row.label}</span>
+                                    {classId === null ? (
+                                        <span className="text-muted-foreground text-xs">
+                                            {classById.get(row.tax_class_id)?.name ?? "—"}
+                                        </span>
+                                    ) : null}
+                                </div>
+                            ),
+                        },
+                        { id: "country", header: cols.country, cell: (row) => countryName(row.country) },
+                        { id: "province", header: cols.province, cell: (row) => provinceName(row.region_code) },
+                        {
+                            id: "postcodes",
+                            header: cols.postcodes,
+                            cell: (row) => <ListSummary values={[...(row.postcodes ?? []), ...(row.cities ?? [])]} />,
+                        },
+                        {
+                            id: "rate",
+                            header: cols.rate,
+                            cell: (row) => formatPercent(row.rate, locale, 2),
+                            className: "text-end",
+                        },
+                        {
+                            id: "priority",
+                            header: cols.priority,
+                            cell: (row) => formatNumber(row.priority, locale),
+                            className: "text-end",
+                        },
+                        {
+                            id: "compound",
+                            header: cols.compound,
+                            cell: (row) => <Checkbox checked={row.compound} disabled aria-label={cols.compound} />,
+                        },
+                        {
+                            id: "shipping",
+                            header: cols.appliesToShipping,
+                            cell: (row) => (
+                                <Checkbox checked={row.applies_to_shipping} disabled aria-label={cols.appliesToShipping} />
+                            ),
+                        },
+                        {
+                            id: "actions",
+                            header: <span className="sr-only">{commonT("actions")}</span>,
+                            cell: (row) => (
+                                <div className="flex justify-end gap-1">
+                                    <IconButton
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label={commonT("edit")}
+                                        onClick={() => setEditing(row)}
+                                    >
+                                        <Pencil aria-hidden="true" />
+                                    </IconButton>
+                                    <IconButton
+                                        variant="ghost"
+                                        size="sm"
+                                        className="text-destructive"
+                                        aria-label={commonT("delete")}
+                                        onClick={() => setDeleting(row)}
+                                    >
+                                        <Trash2 aria-hidden="true" />
+                                    </IconButton>
+                                </div>
+                            ),
+                            className: "w-24 text-end",
+                        },
+                    ]}
+                    rows={rates.data}
+                    getRowKey={(row) => row.id}
+                    emptyState={(classes.data ?? []).length === 0 ? t("noClasses") : t("empty")}
+                />
+            )}
+
+            {editing !== null && classes.data ? (
+                <TaxRateDialog
+                    rate={editing === "new" ? null : editing}
+                    classes={classes.data}
+                    defaultClassId={classId ?? classes.data[0]?.id ?? 0}
+                    countries={settings.data?.options.countries ?? []}
+                    provinces={settings.data?.options.provinces ?? []}
+                    onClose={() => setEditing(null)}
+                />
+            ) : null}
+
+            <ConfirmDialog
+                open={deleting !== null}
+                onOpenChange={(open) => {
+                    if (!open) setDeleting(null);
+                }}
+                title={t("deleteTitle", { label: deleting?.label ?? "" })}
+                description={t("deleteBody")}
+                confirmLabel={commonT("delete")}
+                cancelLabel={commonT("cancel")}
+                tone="danger"
+                isConfirming={remove.isPending}
+                onConfirm={confirmDelete}
             />
         </>
+    );
+}
+
+/** Compact "first two + N more" rendering for postcode / city restrictions. */
+function ListSummary({ values }: { values: string[] }) {
+    const t = useTranslations("Tax.rates");
+    const locale = useLocale() as Locale;
+    if (values.length === 0) return <span className="text-muted-foreground">{t("anywhere")}</span>;
+    const head = values.slice(0, 2).join("، ");
+    const rest = values.length - 2;
+    return (
+        <span className="text-sm">
+            {head}
+            {rest > 0 ? <span className="text-muted-foreground"> {t("more", { count: formatNumber(rest, locale) })}</span> : null}
+        </span>
+    );
+}
+
+interface Option {
+    code: string;
+    name: { fa: string; en: string };
+    enabled?: boolean;
+}
+
+interface TaxRateDialogProps {
+    rate: AdminTaxRate | null;
+    classes: AdminTaxClass[];
+    defaultClassId: number;
+    countries: Option[];
+    provinces: Option[];
+    onClose: () => void;
+}
+
+/** Create / edit dialog. Mounted per open so the form re-seeds from the row being edited. */
+function TaxRateDialog({ rate, classes, defaultClassId, countries, provinces, onClose }: TaxRateDialogProps) {
+    const locale = useLocale() as Locale;
+    const t = useTranslations("Tax.rates");
+    const cols = t.raw("table") as Record<string, string>;
+    const commonT = useTranslations("Common");
+    const create = useCreateTaxRate();
+    const update = useUpdateTaxRate();
+    const pending = create.isPending || update.isPending;
+
+    const schema = z.object({
+        taxClassId: z.number().int().min(1),
+        label: z.string().trim().min(1, t("labelRequired")).max(200),
+        rate: z.number().min(0, t("rateRange")).max(100, t("rateRange")),
+        country: z.string(),
+        regionCode: z.string(),
+        postcodes: z.string(),
+        cities: z.string(),
+        priority: z.number().int().min(1).max(32767),
+        ordering: z.number().int().min(0),
+        compound: z.boolean(),
+        appliesToShipping: z.boolean(),
+    });
+    type FormValues = z.infer<typeof schema>;
+
+    const form = useForm<FormValues>({
+        resolver: zodResolver(schema),
+        defaultValues: {
+            taxClassId: rate?.tax_class_id ?? defaultClassId,
+            label: rate?.label ?? "",
+            rate: rate?.rate ?? 0,
+            country: rate?.country ?? ANY,
+            regionCode: rate?.region_code ?? ANY,
+            postcodes: (rate?.postcodes ?? []).join("\n"),
+            cities: (rate?.cities ?? []).join("\n"),
+            priority: rate?.priority ?? 1,
+            ordering: rate?.ordering ?? 0,
+            compound: rate?.compound ?? false,
+            appliesToShipping: rate?.applies_to_shipping ?? false,
+        },
+    });
+    const { control, register, handleSubmit, setValue, formState } = form;
+    const country = useWatch({ control, name: "country" });
+    const provincesEnabled = country === "IR";
+
+    const onSubmit = handleSubmit((values) => {
+        const body: AdminTaxRateInput = {
+            tax_class_id: values.taxClassId,
+            label: values.label,
+            rate: values.rate,
+            country: values.country === ANY ? null : values.country,
+            region_code: values.country === "IR" && values.regionCode !== ANY ? values.regionCode : null,
+            postcodes: parseList(values.postcodes),
+            cities: parseList(values.cities),
+            priority: values.priority,
+            ordering: values.ordering,
+            compound: values.compound,
+            applies_to_shipping: values.appliesToShipping,
+        };
+        const handlers = {
+            onSuccess: () => {
+                toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
+                onClose();
+            },
+            onError: (error: unknown) =>
+                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
+        };
+        if (rate === null) create.mutate(body, handlers);
+        else update.mutate({ id: rate.id, body }, handlers);
+    });
+
+    return (
+        <Dialog
+            open
+            size="lg"
+            onOpenChange={(open) => {
+                if (!open) onClose();
+            }}
+            title={rate === null ? t("addTitle") : t("editTitle")}
+            footer={
+                <>
+                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+                        {commonT("cancel")}
+                    </Button>
+                    <Button type="submit" form="tax-rate-form" isLoading={pending}>
+                        {commonT("save")}
+                    </Button>
+                </>
+            }
+        >
+            <form id="tax-rate-form" onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label={t("class")} htmlFor="tax-rate-class">
+                    <Controller
+                        control={control}
+                        name="taxClassId"
+                        render={({ field }) => (
+                            <Select value={String(field.value)} onValueChange={(value) => field.onChange(Number(value))}>
+                                <SelectTrigger id="tax-rate-class">
+                                    <SelectValue>
+                                        {(value) => classes.find((c) => c.id === Number(value))?.name ?? ""}
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {classes.map((c) => (
+                                        <SelectItem key={c.id} value={String(c.id)}>
+                                            {c.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                </Field>
+                <Field label={cols.label} htmlFor="tax-rate-label" error={formState.errors.label?.message}>
+                    <Input id="tax-rate-label" aria-invalid={formState.errors.label !== undefined} {...register("label")} />
+                </Field>
+                <Field label={cols.rate} htmlFor="tax-rate-rate" error={formState.errors.rate?.message}>
+                    <Controller
+                        control={control}
+                        name="rate"
+                        render={({ field }) => (
+                            <NumberField
+                                id="tax-rate-rate"
+                                value={field.value}
+                                onValueChange={(next) => field.onChange(next ?? 0)}
+                                min={0}
+                                max={100}
+                                step={0.25}
+                                suffix="%"
+                                format={{ maximumFractionDigits: 4 }}
+                            />
+                        )}
+                    />
+                </Field>
+                <Field label={cols.priority} htmlFor="tax-rate-priority" hint={t("priorityHelp")}>
+                    <Controller
+                        control={control}
+                        name="priority"
+                        render={({ field }) => (
+                            <NumberField
+                                id="tax-rate-priority"
+                                value={field.value}
+                                onValueChange={(next) => field.onChange(next ?? 1)}
+                                min={1}
+                            />
+                        )}
+                    />
+                </Field>
+                <Field label={cols.country} htmlFor="tax-rate-country">
+                    <Controller
+                        control={control}
+                        name="country"
+                        render={({ field }) => (
+                            <Select
+                                value={field.value}
+                                onValueChange={(value) => {
+                                    field.onChange(value);
+                                    if (value !== "IR") setValue("regionCode", ANY);
+                                }}
+                            >
+                                <SelectTrigger id="tax-rate-country">
+                                    <SelectValue>
+                                        {(value) =>
+                                            value === ANY
+                                                ? t("anywhere")
+                                                : (countries.find((c) => c.code === value)?.name[locale] ?? String(value))
+                                        }
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={ANY}>{t("anywhere")}</SelectItem>
+                                    {countries.map((c) => (
+                                        <SelectItem key={c.code} value={c.code} disabled={c.enabled === false}>
+                                            {c.name[locale]}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                </Field>
+                <Field label={cols.province} htmlFor="tax-rate-province">
+                    <Controller
+                        control={control}
+                        name="regionCode"
+                        render={({ field }) => (
+                            <Select value={field.value} onValueChange={field.onChange} disabled={!provincesEnabled}>
+                                <SelectTrigger id="tax-rate-province">
+                                    <SelectValue>
+                                        {(value) =>
+                                            value === ANY
+                                                ? t("anywhere")
+                                                : (provinces.find((p) => p.code === value)?.name[locale] ?? String(value))
+                                        }
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={ANY}>{t("anywhere")}</SelectItem>
+                                    {provinces.map((p) => (
+                                        <SelectItem key={p.code} value={p.code}>
+                                            {p.name[locale]}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                </Field>
+                <Field label={cols.postcodes} htmlFor="tax-rate-postcodes" hint={t("listHelp")}>
+                    <Textarea id="tax-rate-postcodes" rows={3} dir="ltr" {...register("postcodes")} />
+                </Field>
+                <Field label={t("cities")} htmlFor="tax-rate-cities" hint={t("listHelp")}>
+                    <Textarea id="tax-rate-cities" rows={3} {...register("cities")} />
+                </Field>
+                <Field label={t("ordering")} htmlFor="tax-rate-ordering" hint={t("orderingHelp")}>
+                    <Controller
+                        control={control}
+                        name="ordering"
+                        render={({ field }) => (
+                            <NumberField
+                                id="tax-rate-ordering"
+                                value={field.value}
+                                onValueChange={(next) => field.onChange(next ?? 0)}
+                                min={0}
+                            />
+                        )}
+                    />
+                </Field>
+                <div className="flex flex-col gap-3 sm:col-span-2">
+                    <ToggleRow label={cols.compound} description={t("compoundHelp")}>
+                        <Controller
+                            control={control}
+                            name="compound"
+                            render={({ field }) => (
+                                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={cols.compound} />
+                            )}
+                        />
+                    </ToggleRow>
+                    <ToggleRow label={cols.appliesToShipping} description={t("shippingHelp")}>
+                        <Controller
+                            control={control}
+                            name="appliesToShipping"
+                            render={({ field }) => (
+                                <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    aria-label={cols.appliesToShipping}
+                                />
+                            )}
+                        />
+                    </ToggleRow>
+                </div>
+            </form>
+        </Dialog>
+    );
+}
+
+function Field({
+    label,
+    htmlFor,
+    hint,
+    error,
+    className,
+    children,
+}: {
+    label: string;
+    htmlFor: string;
+    hint?: string;
+    error?: string;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className={cn("flex flex-col gap-1.5", className)}>
+            <Label htmlFor={htmlFor}>{label}</Label>
+            {children}
+            {error ? (
+                <p className="text-destructive text-xs">{error}</p>
+            ) : hint ? (
+                <p className="text-muted-foreground text-xs">{hint}</p>
+            ) : null}
+        </div>
+    );
+}
+
+function ToggleRow({ label, description, children }: { label: string; description: string; children: ReactNode }) {
+    return (
+        <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-0.5">
+                <span className="font-medium text-sm">{label}</span>
+                <span className="text-muted-foreground text-xs">{description}</span>
+            </div>
+            {children}
+        </div>
     );
 }

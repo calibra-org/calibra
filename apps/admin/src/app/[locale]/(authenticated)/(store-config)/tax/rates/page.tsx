@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: t("title") };
 }
 
-/** Tax-rates screen — thin server shell rendering the static-fixture {@link TaxRatesView}. */
+/** Tax-rates screen — thin server shell around the live, editable {@link TaxRatesView}. */
 export default async function TaxRatesPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);

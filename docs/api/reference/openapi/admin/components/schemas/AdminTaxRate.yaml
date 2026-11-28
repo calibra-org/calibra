@@ -1,0 +1,63 @@
+title: AdminTaxRate
+description: >
+    One row of a tax class's rate stack, as evaluated by the checkout tax calculator. Rates are
+    grouped by `priority`; within a priority at most one non-compound rate applies (first match by
+    `ordering`) and every compound rate stacks on top. A null `country` / `region_code` / list
+    matches any address.
+type: object
+required:
+    - id
+    - tax_class_id
+    - country
+    - region_id
+    - region_code
+    - postcodes
+    - cities
+    - rate
+    - label
+    - priority
+    - compound
+    - applies_to_shipping
+    - ordering
+properties:
+    id: { type: integer }
+    tax_class_id: { type: integer }
+    country:
+        type: [string, "null"]
+        description: ISO-3166-1 alpha-2 country code, or null for any country.
+    region_id: { type: [integer, "null"] }
+    region_code:
+        type: [string, "null"]
+        description: Stable `regions.code` (e.g. `IR-23`) the rate is limited to, or null for any region.
+    postcodes:
+        type: [array, "null"]
+        items: { type: string }
+    cities:
+        type: [array, "null"]
+        items: { type: string }
+    rate:
+        type: number
+        minimum: 0
+        maximum: 100
+        description: Percentage, up to four decimals (e.g. `9` for 9%).
+    label: { type: string, description: Name printed on the tax line at checkout. }
+    priority: { type: integer, minimum: 1 }
+    compound: { type: boolean, description: Applies on top of the running total of lower-priority taxes. }
+    applies_to_shipping: { type: boolean, description: Also taxes the shipping line. }
+    ordering: { type: integer, minimum: 0 }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+examples:
+    - id: 1
+      tax_class_id: 1
+      country: IR
+      region_id: null
+      region_code: null
+      postcodes: null
+      cities: null
+      rate: 9
+      label: VAT
+      priority: 1
+      compound: false
+      applies_to_shipping: false
+      ordering: 0

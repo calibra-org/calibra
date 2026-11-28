@@ -1,0 +1,33 @@
+operationId: adminTaxRateIndex
+summary: List tax rates
+description: >
+    Every tax rate across the tenant's tax classes on the unified TableView grammar, defaulting to calculator order (`priority`, `ordering`, `id`). Filter by class with `filter[]=tax_class_id:eq:<id>`.
+
+    **TableView filterable fields**: `id`, `tax_class_id`, `country`, `region_id`, `label`, `priority`, `ordering`, `compound`, `applies_to_shipping`.
+
+    **TableView orderable fields**: `id`, `tax_class_id`, `country`, `region_id`, `label`, `priority`, `ordering`, `compound`, `applies_to_shipping`.
+tags: [Admin / Store Config / Tax Rates]
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit500.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Paginated tax rate list.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminTaxRate.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

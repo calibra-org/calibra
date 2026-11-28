@@ -1,0 +1,32 @@
+operationId: adminShippingMethodCreate
+summary: Create a shipping method
+description: >
+    Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later. Invalidates cached storefront shipping rates.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                allOf:
+                    - { $ref: "../../components/schemas/AdminShippingMethodInput.yaml" }
+                    - required: [code, title_default]
+
+responses:
+    "201":
+        description: Shipping method created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingMethod.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

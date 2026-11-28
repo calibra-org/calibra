@@ -1,13 +1,20 @@
 "use client";
 
 import type { AdminSchemas } from "@calibra/sdk";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { apiGet } from "#/lib/queries/api-client";
+import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminPaymentGateway, LocalizedString, PaymentGatewayCode } from "#/lib/types";
 
 type SdkAdminPaymentGateway = AdminSchemas["schemas"]["AdminPaymentGateway"];
+
+/** PATCH body for `/admin/payment-gateways/:id`; `settings` merges key-by-key server-side. */
+export interface PaymentGatewayUpdate {
+    enabled?: boolean;
+    ordering?: number;
+    settings?: Record<string, string>;
+}
 
 /**
  * Display titles for the gateways the platform recognises. The API stores a bare machine `code`
@@ -43,7 +50,6 @@ export function toAdminPaymentGateway(g: SdkAdminPaymentGateway): AdminPaymentGa
         code: g.code as PaymentGatewayCode,
         title: titles,
         description: dup(""),
-        customerInstructions: dup(""),
         enabled: Boolean(g.enabled),
         ordering: g.ordering ?? 0,
         supportsRefunds: Boolean((g.supports as Record<string, unknown>)?.refunds ?? false),
@@ -82,4 +88,19 @@ export function usePaymentGateway(code: string) {
     const list = usePaymentGateways();
     const gateway = list.data ? (list.data.find((g) => g.code === code) ?? null) : undefined;
     return { ...list, data: gateway };
+}
+
+/**
+ * Saves a gateway's enable flag / ordering / settings. Only the keys the operator changed should be
+ * sent — masked secrets the operator didn't retype must stay out of the payload. Invalidates the
+ * shared gateways list so the table and the detail screen both repaint from the server.
+ */
+export function useUpdatePaymentGateway() {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, body }: { id: number; body: PaymentGatewayUpdate }) =>
+            apiMutate<{ data: SdkAdminPaymentGateway }>("PATCH", `payment-gateways/${id}`, { locale, body }),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "payment-gateways"] }),
+    });
 }

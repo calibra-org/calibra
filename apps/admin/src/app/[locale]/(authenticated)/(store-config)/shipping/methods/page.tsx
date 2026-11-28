@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: t("title") };
 }
 
-/** Shipping-methods screen — thin server shell rendering the static-fixture {@link ShippingMethodsView}. */
+/** Shipping-methods screen — thin server shell around the live, editable {@link ShippingMethodsView}. */
 export default async function ShippingMethodsPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);

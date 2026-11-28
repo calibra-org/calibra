@@ -1,0 +1,27 @@
+title: AdminTaxRateInput
+description: >
+    Writable tax-rate fields. On create, `tax_class_id`, `rate` and `label` are required; on PATCH
+    every field is optional and omitted keys are left alone. A `region_code` with no `country`
+    inherits the region's country; a region outside the given country is rejected with 422. Empty
+    `postcodes` / `cities` lists are stored as null (match any).
+type: object
+properties:
+    tax_class_id: { type: integer, minimum: 1 }
+    country:
+        type: [string, "null"]
+        pattern: "^[A-Za-z]{2}$"
+    region_code: { type: [string, "null"], maxLength: 16 }
+    postcodes:
+        type: [array, "null"]
+        maxItems: 500
+        items: { type: string, minLength: 1, maxLength: 20 }
+    cities:
+        type: [array, "null"]
+        maxItems: 500
+        items: { type: string, minLength: 1, maxLength: 120 }
+    rate: { type: number, minimum: 0, maximum: 100 }
+    label: { type: string, minLength: 1, maxLength: 200 }
+    priority: { type: integer, minimum: 1, maximum: 32767 }
+    compound: { type: boolean }
+    applies_to_shipping: { type: boolean }
+    ordering: { type: integer, minimum: 0 }

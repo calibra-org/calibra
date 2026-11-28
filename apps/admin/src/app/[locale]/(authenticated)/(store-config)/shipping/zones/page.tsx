@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: t("title") };
 }
 
-/** Shipping-zones screen — thin server shell rendering the static-fixture {@link ShippingZonesView}. */
+/** Shipping-zones screen — thin server shell around the live, editable {@link ShippingZonesView}. */
 export default async function ShippingZonesPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);

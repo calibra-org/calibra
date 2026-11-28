@@ -1,0 +1,24 @@
+operationId: adminShippingZoneMethodsIndex
+summary: List a zone's shipping methods
+description: Every method instance in the zone, in checkout display order (`ordering`, then `id`). Not paginated.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: zone_id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Zone method instances.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminShippingZoneMethod.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

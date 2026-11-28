@@ -115,4 +115,24 @@ async function readResponse<T>(res: Response): Promise<T> {
     return (await res.json()) as T;
 }
 
+/**
+ * Pulls the operator-facing message out of a failed proxy call — the API's
+ * `{ errors: [{ message, code }] }` envelope (VineJS 422s and domain errors alike), falling back to
+ * a top-level `message`. Returns `undefined` when the body carries nothing readable so callers can
+ * substitute their own translated copy.
+ */
+export function proxyErrorMessage(error: unknown): string | undefined {
+    if (!(error instanceof ProxyError)) return undefined;
+    const body = error.body as { errors?: Array<{ message?: unknown }>; message?: unknown } | undefined;
+    const first = body?.errors?.[0]?.message;
+    if (typeof first === "string" && first.length > 0) return first;
+    if (typeof body?.message === "string" && body.message.length > 0) return body.message;
+    return undefined;
+}
+
+/** HTTP status of a failed proxy call, or `undefined` for network / non-proxy errors. */
+export function proxyErrorStatus(error: unknown): number | undefined {
+    return error instanceof ProxyError ? error.status : undefined;
+}
+
 export { ProxyError };

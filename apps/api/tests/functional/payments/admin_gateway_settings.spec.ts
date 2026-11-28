@@ -81,4 +81,24 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
         assert.isTrue(reloaded.enabled);
         assert.equal((reloaded.settings as Record<string, unknown>).currency_display, "IRR");
     });
+
+    test("PATCH ignores a sensitive key echoed back as the mask", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const bank = await PaymentGateway.findByOrFail("code", "bank_transfer");
+        bank.settings = { ...(bank.settings as Record<string, unknown> | null), api_key: "real-secret" };
+        await bank.save();
+
+        const response = await client
+            .patch(`/api/v1/admin/payment-gateways/${Number(bank.id)}`)
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ settings: { api_key: "***", bank_name: "Melli" } });
+
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const reloaded = await PaymentGateway.findOrFail(Number(bank.id));
+        const settings = reloaded.settings as Record<string, unknown>;
+        assert.equal(settings.api_key, "real-secret");
+        assert.equal(settings.bank_name, "Melli");
+    });
 });

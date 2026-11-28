@@ -61,7 +61,7 @@ export default class PaymentGatewayTransformer extends BaseTransformer<PaymentGa
     }
 }
 
-export { SENSITIVE_KEYS };
+export { MASK as SENSITIVE_MASK, SENSITIVE_KEYS };
 
 /**
  * Reads the `attributes.implementation_status` flag — `"stub"` means the registry resolves the

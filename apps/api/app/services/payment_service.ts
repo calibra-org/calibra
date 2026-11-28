@@ -16,9 +16,9 @@ import SettingsService from "#services/settings_service";
 import { withTenantTransaction } from "#services/tenant_context";
 import { webhookIdempotencyService } from "#services/webhook_idempotency_service";
 
-const DEFAULT_RETURN_SUCCESS = "http://localhost:3000/checkout/success";
-const DEFAULT_RETURN_FAILED = "http://localhost:3000/checkout/failed";
-const DEFAULT_CALLBACK_BASE = "http://localhost:3333";
+export const DEFAULT_RETURN_SUCCESS = "http://localhost:3000/checkout/success";
+export const DEFAULT_RETURN_FAILED = "http://localhost:3000/checkout/failed";
+export const DEFAULT_CALLBACK_BASE = "http://localhost:3333";
 
 export interface PaymentInitResult {
     attempt: PaymentAttempt;

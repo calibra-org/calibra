@@ -4,7 +4,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "#/components/PageHeader";
-import type { SettingsGroupKey } from "#/lib/types";
 import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
 import { MediaSettings } from "#/views/settings/media/media-settings";
@@ -14,18 +13,25 @@ interface PageProps {
     params: Promise<{ locale: string; group: string }>;
 }
 
-function isSettingsGroupKey(value: string): value is SettingsGroupKey {
-    return ["general", "datetime", "media", "products", "tax", "shipping", "account", "email", "advanced"].includes(value);
+/**
+ * Groups reachable under `/settings/*`. `products` / `advanced` render the registry-driven
+ * {@link GenericSettingsView}; the tax group's options live in the Tax section (`/tax/options`).
+ */
+const GROUPS = ["general", "datetime", "media", "products", "advanced"] as const;
+type PageGroup = (typeof GROUPS)[number];
+
+function isPageGroup(value: string): value is PageGroup {
+    return (GROUPS as readonly string[]).includes(value);
 }
 
 /** Groups with a bespoke client view that fetches its own data + owns its save bar. */
-function isDedicatedView(group: SettingsGroupKey): group is "general" | "datetime" | "media" {
+function isDedicatedView(group: PageGroup): group is "general" | "datetime" | "media" {
     return group === "general" || group === "datetime" || group === "media";
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { locale, group } = await params;
-    if (!isSettingsGroupKey(group)) return { title: "—" };
+    if (!isPageGroup(group)) return { title: "—" };
     const t = await getTranslations({ locale: locale as Locale, namespace: "Settings.groups" });
     return { title: t(group) };
 }
@@ -33,12 +39,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /**
  * Settings group screen — thin server shell. Keeps the server-side `notFound()` gate for unknown
  * group keys, then delegates rendering: `general`/`datetime`/`media` to their bespoke client views,
- * every other (generic) group to {@link GenericSettingsView} over the static fixture.
+ * `products`/`advanced` to the live {@link GenericSettingsView}.
  */
 export default async function SettingsGroupPage({ params }: PageProps) {
     const { locale, group } = await params;
     setRequestLocale(locale);
-    if (!isSettingsGroupKey(group)) notFound();
+    if (!isPageGroup(group)) notFound();
     const t = await getTranslations("Settings");
 
     if (isDedicatedView(group)) {
@@ -50,5 +56,10 @@ export default async function SettingsGroupPage({ params }: PageProps) {
         );
     }
 
-    return <GenericSettingsView group={group} />;
+    return (
+        <div className="flex flex-col gap-6">
+            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+            <GenericSettingsView group={group} />
+        </div>
+    );
 }
