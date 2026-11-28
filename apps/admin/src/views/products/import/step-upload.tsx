@@ -144,7 +144,10 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                     {isUploading ? (
                         <div className="mt-3 w-full max-w-md">
                             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                                <div className="h-full bg-primary transition-all" style={{ width: `${uploadPercent}%` }} />
+                                <div
+                                    className="h-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                                    style={{ width: `${uploadPercent}%` }}
+                                />
                             </div>
                             <p className="mt-2 text-muted-foreground text-xs">{t("uploading", { percent: uploadPercent })}</p>
                         </div>

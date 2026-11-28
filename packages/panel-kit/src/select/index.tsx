@@ -7,8 +7,13 @@ import type { ComponentProps } from "react";
 import { Check, ChevronsUpDown, Spinner } from "../icons";
 import { FLOATING_LAYER_CLASS, FLOATING_MOTION_CLASS } from "../lib/floating";
 
+/**
+ * Select root. Non-modal by default: a modal select locks scrolling on `<html>`, which in these
+ * panels is pointless (the shell is pinned to the viewport and `<main>` is the scroll container) and
+ * toggling it on every open made scrollbars flicker and content shift. Pass `modal` to opt back in.
+ */
 export function Select(props: ComponentProps<typeof BaseSelect.Root>) {
-    return <BaseSelect.Root {...props} />;
+    return <BaseSelect.Root modal={false} {...props} />;
 }
 Select.displayName = "Select";
 

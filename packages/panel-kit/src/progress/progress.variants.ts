@@ -2,7 +2,7 @@ import { tv, type VariantProps } from "tailwind-variants";
 
 /** Progress bar indicator tones. Maps to semantic accent utilities — no raw colour names. */
 export const progressIndicator = tv({
-    base: "h-full rounded-full transition-all duration-300 motion-reduce:transition-none",
+    base: "h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none",
     variants: {
         tone: {
             primary: "bg-primary",

@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Spinner } from "#/components/ui/spinner";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
 import { type AdminMediaSettings, useMediaSettings, useUpdateMediaSettings } from "#/lib/queries/media-settings";
@@ -130,8 +129,7 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>
-                    <Button type="submit" disabled={!canSave} className="gap-2">
-                        {update.isPending ? <Spinner className="size-4" /> : null}
+                    <Button type="submit" disabled={!canSave} isLoading={update.isPending}>
                         {tRoot("save")}
                     </Button>
                 </div>

@@ -7,10 +7,10 @@ import { useState } from "react";
 
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Input } from "#/components/ui/input";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type StockParams, type StockReportRow, useStockReport } from "#/lib/queries/analytics";
-import { cn } from "#/lib/utils";
 
 import { downloadReportCsv } from "../components/export-csv";
 import { ReportTableCard, type TableColumn, TableTotalsFooter } from "../components/report-table-card";
@@ -59,26 +59,20 @@ export function StockView() {
             <h1 className="font-semibold text-xl tracking-tight">{t("reports.stock")}</h1>
 
             <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex h-8 items-center rounded-md border border-input bg-background p-0.5">
+                <SegmentedControl
+                    aria-label={t("reports.stock")}
+                    value={status}
+                    onValueChange={(value) => {
+                        setStatus(value);
+                        setPage(1);
+                    }}
+                >
                     {STATUS_FILTERS.map((value) => (
-                        <button
-                            key={value}
-                            type="button"
-                            onClick={() => {
-                                setStatus(value);
-                                setPage(1);
-                            }}
-                            className={cn(
-                                "inline-flex h-7 items-center rounded-[5px] px-2.5 text-xs transition-colors",
-                                status === value
-                                    ? "bg-accent font-medium text-accent-foreground"
-                                    : "text-muted-foreground hover:text-foreground",
-                            )}
-                        >
+                        <SegmentedControlItem key={value} value={value}>
                             {t(`stockFilter.${value}` as never)}
-                        </button>
+                        </SegmentedControlItem>
                     ))}
-                </div>
+                </SegmentedControl>
                 <div className="relative max-w-xs">
                     <Search
                         className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"

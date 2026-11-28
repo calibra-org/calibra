@@ -4,13 +4,19 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@calibra/shared";
 import type { ComponentProps, ReactNode } from "react";
 
+import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
 
+/**
+ * Root of a dialog. Freezes its children through the exit animation (`useFrozenChildren`) and defers a
+ * mount-time `open` by one frame (`useEnterAnimatedOpen`) so the enter animation always plays.
+ */
 export function DialogRoot({ children, ...props }: ComponentProps<typeof BaseDialog.Root>) {
-    const frozen = useFrozenChildren(props.open, children);
+    const open = useEnterAnimatedOpen(props.open);
+    const frozen = useFrozenChildren(open, children);
     return (
-        <BaseDialog.Root data-slot="dialog-root" {...props}>
+        <BaseDialog.Root data-slot="dialog-root" {...props} open={open}>
             {frozen}
         </BaseDialog.Root>
     );

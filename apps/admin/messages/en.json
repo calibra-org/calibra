@@ -191,6 +191,7 @@
         "regional": {
             "title": "Regional orders",
             "subtitle": "Tune the date range and heatmap metric",
+            "metricLabel": "Map metric",
             "metricOrders": "Orders",
             "metricRevenue": "Revenue",
             "metricCustomers": "Customers",
@@ -2418,6 +2419,7 @@
         "subtitleStats": "{total} items · {images} images · {files} other files",
         "addButton": "Add media",
         "viewToggle": {
+            "label": "View mode",
             "grid": "Grid view",
             "list": "List view"
         },

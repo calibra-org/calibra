@@ -34,6 +34,11 @@ interface StatCardProps {
      */
     loading?: boolean;
     delta?: StatCardDelta;
+    /**
+     * Keep the delta row's height even while there is no delta, so a row of tiles doesn't grow and
+     * push the page down when a comparison is switched on (and collapse again when it's switched off).
+     */
+    reserveDelta?: boolean;
     /** Optional one-line caption rendered under the value (or under the delta when both are set). */
     description?: string;
     icon?: ComponentType<SVGProps<SVGSVGElement>>;
@@ -69,6 +74,7 @@ export function StatCard({
     value,
     loading = false,
     delta,
+    reserveDelta = false,
     description,
     icon: Icon,
     tone = "default",
@@ -112,6 +118,14 @@ export function StatCard({
                                 <span className="tabular-nums">{formattedDelta}</span>
                             </span>
                             <span className="truncate text-muted-foreground">{delta.comparison}</span>
+                        </div>
+                    )}
+                    {delta === undefined && reserveDelta && (
+                        <div aria-hidden="true" className="invisible mt-0.5 flex items-center text-xs">
+                            <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5">
+                                <span className="size-3" />
+                                {"\u00a0"}
+                            </span>
                         </div>
                     )}
                     {description !== undefined && (

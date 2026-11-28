@@ -3,7 +3,6 @@
 import type { ComponentType, SVGProps } from "react";
 
 import { StatCard, type StatCardTone } from "#/components/StatCard";
-import { Skeleton } from "#/components/ui/skeleton";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -19,57 +18,79 @@ export interface ReportStat {
     href?: string;
 }
 
+/**
+ * Column counts keyed on the report column's width (container queries), not the viewport: the
+ * sidebar eats ~16rem, so a viewport breakpoint put five or seven tiles into a column too narrow for
+ * a money value and truncated every number. A tile needs ~15rem (icon + padding + a full amount).
+ */
 const COLS: Record<number, string> = {
-    2: "sm:grid-cols-2",
-    3: "sm:grid-cols-3",
-    4: "sm:grid-cols-2 lg:grid-cols-4",
-    5: "sm:grid-cols-3 lg:grid-cols-5",
-    7: "sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7",
+    2: "@lg:grid-cols-2",
+    3: "@3xl:grid-cols-3",
+    4: "@lg:grid-cols-2 @5xl:grid-cols-4",
+    5: "@lg:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-5",
+    7: "@lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4",
 };
 
-/** A responsive grid of KPI tiles. While `isLoading`, renders matching skeleton cards. */
+/** A responsive grid of KPI tiles. Every tile reserves its delta row, so toggling the comparison never reflows the page. */
 export function ReportStatCards({ items, isLoading, columns }: { items: ReportStat[]; isLoading?: boolean; columns?: number }) {
     const colClass = COLS[columns ?? items.length] ?? COLS[4];
     if (isLoading) {
+        /**
+         * Loading tiles are the real tiles in their loading state (label + icon are already known), so
+         * the row keeps its exact height when the numbers land instead of jumping from a skeleton block.
+         */
         return (
-            <div className={cn("grid grid-cols-1 gap-3", colClass)}>
-                {Array.from({ length: columns ?? items.length ?? 4 }).map((_, i) => (
-                    // oxlint-disable-next-line react/no-array-index-key -- fixed-length skeleton placeholder
-                    <Skeleton key={i} className="h-24 rounded-lg" />
-                ))}
+            <div className="@container">
+                <div className={cn("grid grid-cols-1 gap-3", colClass)} aria-busy="true">
+                    {items.map((item) => (
+                        <StatCard
+                            key={item.label}
+                            label={item.label}
+                            value=""
+                            loading
+                            reserveDelta
+                            icon={item.icon}
+                            tone={item.tone}
+                        />
+                    ))}
+                </div>
             </div>
         );
     }
     return (
-        <div className={cn("grid grid-cols-1 gap-3", colClass)}>
-            {items.map((item) =>
-                item.href ? (
-                    <Link
-                        key={item.label}
-                        href={item.href as never}
-                        className="block h-full rounded-lg outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
-                    >
+        <div className="@container">
+            <div className={cn("grid grid-cols-1 gap-3", colClass)}>
+                {items.map((item) =>
+                    item.href ? (
+                        <Link
+                            key={item.label}
+                            href={item.href as never}
+                            className="block h-full rounded-lg outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <StatCard
+                                label={item.label}
+                                value={item.value}
+                                delta={item.delta}
+                                reserveDelta
+                                description={item.description}
+                                icon={item.icon}
+                                tone={item.tone}
+                            />
+                        </Link>
+                    ) : (
                         <StatCard
+                            key={item.label}
                             label={item.label}
                             value={item.value}
                             delta={item.delta}
+                            reserveDelta
                             description={item.description}
                             icon={item.icon}
                             tone={item.tone}
                         />
-                    </Link>
-                ) : (
-                    <StatCard
-                        key={item.label}
-                        label={item.label}
-                        value={item.value}
-                        delta={item.delta}
-                        description={item.description}
-                        icon={item.icon}
-                        tone={item.tone}
-                    />
-                ),
-            )}
+                    ),
+                )}
+            </div>
         </div>
     );
 }

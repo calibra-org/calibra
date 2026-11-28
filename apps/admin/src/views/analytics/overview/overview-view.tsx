@@ -120,6 +120,9 @@ export function OverviewView() {
     );
 }
 
+/** Placeholder rows while a leaderboard loads — matches the default `limit` of 5. */
+const LEADERBOARD_ROW_KEYS = ["r1", "r2", "r3", "r4", "r5"] as const;
+
 function Leaderboard({
     title,
     rows,
@@ -139,9 +142,14 @@ function Leaderboard({
             </CardHeader>
             <CardContent>
                 {isLoading ? (
-                    <Skeleton className="h-40 w-full rounded-md" />
+                    /** One bar per leaderboard row (same 20px rows, same gap), so the card keeps its height when the rows land. */
+                    <div className="flex flex-col gap-2" aria-busy="true">
+                        {LEADERBOARD_ROW_KEYS.map((key) => (
+                            <Skeleton key={key} className="h-5 w-full rounded" />
+                        ))}
+                    </div>
                 ) : rows.length === 0 ? (
-                    <div className="grid h-40 place-items-center text-muted-foreground text-sm">{t("empty")}</div>
+                    <div className="grid h-[8.25rem] place-items-center text-muted-foreground text-sm">{t("empty")}</div>
                 ) : (
                     <ol className="flex flex-col gap-2">
                         {rows.map((row, index) => (

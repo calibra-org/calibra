@@ -234,7 +234,10 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
                     <span className="font-semibold text-2xl">{fmt(percent)}%</span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+                    <div
+                        className="h-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                        style={{ width: `${percent}%` }}
+                    />
                 </div>
                 {slow ? (
                     <p className="mt-2 flex items-center gap-2 text-warning text-xs">

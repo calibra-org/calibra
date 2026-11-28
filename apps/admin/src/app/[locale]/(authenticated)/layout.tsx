@@ -54,6 +54,11 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                              * and the chrome drifted off-screen. Pinning the shell to exactly one viewport
                              * makes the sidebar and `<main>` the scroll containers instead, so the rail keeps
                              * a fixed height no matter how many nav groups it holds.
+                             *
+                             * `<main>` also takes over the "no horizontal page scroll" guard `globals.css` puts
+                             * on `html, body`: a 1px stray (a hidden fixed input inside a blurred sticky bar)
+                             * would otherwise grow a horizontal scrollbar at its bottom. Wide content scrolls
+                             * inside its own container (the data grid does).
                              */}
                             <div className="flex h-dvh flex-col overflow-hidden">
                                 {/** RULE D — the impersonation banner spans full width above the chrome on every authenticated route. */}
@@ -62,7 +67,9 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                     <Sidebar />
                                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                                         <Topbar user={{ email: session.email, displayName: session.displayName }} />
-                                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/20 p-6">{children}</main>
+                                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6">
+                                            {children}
+                                        </main>
                                     </div>
                                 </div>
                             </div>

@@ -12,7 +12,6 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Spinner } from "#/components/ui/spinner";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { formatWithPattern } from "#/lib/format";
 import { type AdminDateTimeSettings, useDateTimeSettings, useUpdateDateTimeSettings } from "#/lib/queries/datetime-settings";
@@ -109,8 +108,7 @@ function DateTimeSettingsForm({ data }: { data: AdminDateTimeSettings }) {
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>
-                    <Button type="submit" disabled={!canSave} className="gap-2">
-                        {update.isPending ? <Spinner className="size-4" /> : null}
+                    <Button type="submit" disabled={!canSave} isLoading={update.isPending}>
                         {tRoot("save")}
                     </Button>
                 </div>

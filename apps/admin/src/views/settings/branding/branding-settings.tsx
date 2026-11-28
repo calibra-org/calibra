@@ -11,7 +11,6 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Spinner } from "#/components/ui/spinner";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { type AdminBrandingSettings, useBranding, useUpdateBranding } from "#/lib/queries/branding";
 import { cn } from "#/lib/utils";
@@ -175,13 +174,7 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>
-                    <Button
-                        type="submit"
-                        data-testid="branding-save"
-                        disabled={!formState.isDirty || update.isPending}
-                        className="gap-2"
-                    >
-                        {update.isPending ? <Spinner className="size-4" /> : null}
+                    <Button type="submit" data-testid="branding-save" disabled={!formState.isDirty} isLoading={update.isPending}>
                         {t("save")}
                     </Button>
                 </div>

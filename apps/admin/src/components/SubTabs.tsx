@@ -18,28 +18,32 @@ interface SubTabsProps {
 /**
  * Link-based tab strip for sub-routes (settings, tax, shipping). Each tab is a real route, so
  * deep-links work and SSR is preserved. Active state is derived from `usePathname()` with a
- * prefix match.
+ * prefix match, announced with `aria-current="page"`. Keyboard focus shows the token ring rather
+ * than the browser outline.
  */
 export function SubTabs({ namespace, tabs }: SubTabsProps) {
     const t = useTranslations(namespace);
     const pathname = usePathname();
     return (
-        <div className="flex w-fit items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground text-sm">
+        <nav className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground text-sm">
             {tabs.map((tab) => {
                 const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
                 return (
                     <Link
                         key={tab.href}
                         href={tab.href as never}
+                        aria-current={active ? "page" : undefined}
                         className={cn(
-                            "inline-flex h-7 items-center justify-center rounded-md px-3 font-medium transition-colors",
-                            active ? "bg-background text-foreground shadow-sm" : "hover:bg-background/60",
+                            "inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 font-medium outline-none",
+                            "transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-out motion-reduce:transition-none",
+                            "focus-visible:ring-2 focus-visible:ring-ring/50",
+                            active ? "bg-background text-foreground shadow-sm" : "hover:bg-background/60 hover:text-foreground",
                         )}
                     >
                         {t(tab.labelKey as Parameters<typeof t>[0])}
                     </Link>
                 );
             })}
-        </div>
+        </nav>
     );
 }

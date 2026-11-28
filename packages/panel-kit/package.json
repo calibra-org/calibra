@@ -14,6 +14,10 @@
             "types": "./src/icons/index.ts",
             "import": "./src/icons/index.ts"
         },
+        "./motion": {
+            "types": "./src/lib/motion.ts",
+            "import": "./src/lib/motion.ts"
+        },
         "./table": {
             "types": "./src/table.tsx",
             "import": "./src/table.tsx"
