@@ -231,7 +231,11 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                                                     </span>
                                                 )}
                                             </div>
+                                            <Label htmlFor={`qty-${line.productId}`} className="sr-only">
+                                                {t("quantity")}
+                                            </Label>
                                             <NumberField
+                                                id={`qty-${line.productId}`}
                                                 value={line.quantity}
                                                 min={1}
                                                 onValueChange={(next) =>
@@ -244,7 +248,6 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                                                     )
                                                 }
                                                 className="w-28 shrink-0"
-                                                incrementLabel={t("quantity")}
                                             />
                                             <IconButton
                                                 variant="ghost"
