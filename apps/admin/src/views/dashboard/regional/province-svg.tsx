@@ -1,5 +1,6 @@
 "use client";
 
+import type { Locale } from "@calibra/shared/i18n";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -8,6 +9,7 @@ import { IRAN_COUNTRY_PROVINCES } from "#/vendor/iran-map";
 import { loadProvinceGeometry, type ProvinceGeometry } from "#/vendor/iran-map/provinces";
 
 import { contrastTextColor } from "./contrast";
+import { countyLabel } from "./county-names";
 import { buildHeatmapScale, type HeatmapMetric, metricValue } from "./heatmap-scale";
 import { ProvinceSea, SEA_FILL } from "./sea-decorations";
 
@@ -23,6 +25,8 @@ interface ProvinceSvgProps {
     code: string;
     counties: CountyMarker[];
     metric: HeatmapMetric;
+    /** Drives the county label language drawn on the polygons. */
+    locale: Locale;
     onCountyHover: (county: CountyMarker | null) => void;
     onPointerMove: (event: React.PointerEvent<SVGSVGElement>) => void;
 }
@@ -48,7 +52,7 @@ const LABEL_MAX_FONT = 14;
  * already-light bins go white). Labels run through the same point-in-fill contrast pass so each
  * county name flips to black or white depending on its polygon underneath.
  */
-export function ProvinceSvg({ code, counties, metric, onCountyHover, onPointerMove }: ProvinceSvgProps) {
+export function ProvinceSvg({ code, counties, metric, locale, onCountyHover, onPointerMove }: ProvinceSvgProps) {
     const reduce = useReducedMotion();
     const svgRef = useRef<SVGSVGElement | null>(null);
     const pathRefs = useRef(new Map<string, SVGPathElement | null>());
@@ -234,7 +238,7 @@ export function ProvinceSvg({ code, counties, metric, onCountyHover, onPointerMo
                         fill="#0f172a"
                         style={{ fontSize: c.fontSize, fontWeight: 600 }}
                     >
-                        {c.name}
+                        {countyLabel({ fa: c.name }, locale)}
                     </text>
                 ))}
             </g>

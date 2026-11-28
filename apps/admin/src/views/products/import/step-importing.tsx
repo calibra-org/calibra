@@ -1,11 +1,13 @@
 "use client";
 
 import { toPersianDigits } from "@calibra/shared/digits";
+import type { Locale } from "@calibra/shared/i18n";
 import { Bell, ChevronRight, Loader2, Minimize2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { formatNumber } from "#/lib/format";
 import { cancelImport, getImport, streamImport } from "#/lib/imports/api";
 import type { ProductImportRow, ProductImportStreamEvent } from "#/lib/imports/types";
 import { cn } from "#/lib/utils";
@@ -27,7 +29,7 @@ const POLLING_INTERVAL_MS = 1500;
  */
 export function StepImporting({ importRow, onFinished, onBackToList }: StepImportingProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.importing");
-    const locale = useLocale();
+    const locale = useLocale() as Locale;
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
 
     const [row, setRow] = useState<ProductImportRow>(importRow);
@@ -64,8 +66,8 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
             try {
                 const { data } = await getImport(importRow.id, locale);
                 if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-                    new Notification(deriveNotificationTitle(data.status), {
-                        body: deriveNotificationBody(data),
+                    new Notification(deriveNotificationTitle(data.status, t), {
+                        body: deriveNotificationBody(data, t, locale),
                     });
                 }
                 onFinished(data);
@@ -155,7 +157,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
          * resubscribe. The handlers reach `row` via `setRow((current) => …)` instead, and the
          * catch-fallback inside `finalize()` uses the immutable `importRow` prop.
          */
-    }, [importRow, locale, onFinished]);
+    }, [importRow, locale, onFinished, t]);
 
     /** Polling fallback. */
     useEffect(() => {
@@ -276,16 +278,24 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     );
 }
 
-function deriveNotificationTitle(status: string): string {
-    if (status === "completed") return "وارد کردن با موفقیت انجام شد";
-    if (status === "completed_with_errors") return "وارد کردن با هشدار به پایان رسید";
-    if (status === "failed") return "وارد کردن ناموفق بود";
-    if (status === "cancelled") return "وارد کردن لغو شد";
-    return "وضعیت وارد کردن";
+type NotificationTranslator = (key: string, values?: Record<string, string>) => string;
+
+/** Desktop-notification title for a finished import, in the active locale. */
+function deriveNotificationTitle(status: string, t: NotificationTranslator): string {
+    if (status === "completed") return t("notification.completed");
+    if (status === "completed_with_errors") return t("notification.completedWithErrors");
+    if (status === "failed") return t("notification.failed");
+    if (status === "cancelled") return t("notification.cancelled");
+    return t("notification.status");
 }
 
-function deriveNotificationBody(row: ProductImportRow): string {
-    return `${row.created_count} ساخته شد · ${row.updated_count} به‌روزرسانی شد · ${row.failed_count} ناموفق`;
+/** Desktop-notification body: created / updated / failed counts in the active numeral system. */
+function deriveNotificationBody(row: ProductImportRow, t: NotificationTranslator, locale: Locale): string {
+    return t("notification.body", {
+        created: formatNumber(row.created_count, locale),
+        updated: formatNumber(row.updated_count, locale),
+        failed: formatNumber(row.failed_count, locale),
+    });
 }
 
 function Counter({

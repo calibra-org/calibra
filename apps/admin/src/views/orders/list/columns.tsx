@@ -353,7 +353,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             <IconButton
                                 variant="ghost"
                                 size="xs"
-                                className="invisible opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100"
+                                className="invisible opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100 pointer-coarse:visible pointer-coarse:size-8 pointer-coarse:opacity-100"
                                 aria-label={ctx.t("quickComplete")}
                                 disabled={ctx.isMarkingCompleted(order.id)}
                                 onClick={(event) => {
@@ -367,7 +367,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                         <IconButton
                             variant="ghost"
                             size="xs"
-                            className="invisible opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100"
+                            className="invisible opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100 pointer-coarse:visible pointer-coarse:size-8 pointer-coarse:opacity-100"
                             aria-label={ctx.t("quickPreview")}
                             onClick={(event) => {
                                 event.stopPropagation();

@@ -1,16 +1,19 @@
 "use client";
 
+import type { Locale } from "@calibra/shared/i18n";
 import { matchHeader } from "@calibra/shared/import-fields";
 import { ArrowRight, Eraser, Filter, Wand2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
+import { formatNumber } from "#/lib/format";
 import { previewImport } from "#/lib/imports/api";
 import type { PreviewResult } from "#/lib/imports/types";
 
 import { DestinationPicker } from "./destination-picker";
+import { deriveInlineWarnings, type InlineWarning } from "./inline-warnings";
 import type { MappingState, ReviewControls } from "./wizard-state";
 
 export interface StepMappingProps {
@@ -36,7 +39,7 @@ export function StepMapping({ state, onChange, onReview }: StepMappingProps): Re
     const [previewLoading, setPreviewLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const inlineWarnings = useMemo(() => deriveInlineWarnings(state), [state]);
+    const inlineWarnings = useMemo(() => deriveInlineWarnings(state.mapping), [state.mapping]);
 
     const updateMapping = useCallback(
         (header: string, value: string | null) => {
@@ -127,8 +130,11 @@ export function StepMapping({ state, onChange, onReview }: StepMappingProps): Re
                 {inlineWarnings.length > 0 ? (
                     <ul className="mt-4 space-y-2 text-sm">
                         {inlineWarnings.map((warning) => (
-                            <li key={warning} className="rounded-md border border-warning/30 bg-warning/5 p-3 text-warning">
-                                {warning}
+                            <li
+                                key={warning.kind === "duplicateField" ? `${warning.kind}-${warning.field}` : warning.kind}
+                                className="rounded-md border border-warning/30 bg-warning/5 p-3 text-warning"
+                            >
+                                <InlineWarningText warning={warning} />
                             </li>
                         ))}
                     </ul>
@@ -196,22 +202,16 @@ function SamplesLine({ values }: { values: string[] }): React.JSX.Element {
     );
 }
 
-function deriveInlineWarnings(state: MappingState): string[] {
-    const warnings: string[] = [];
-    const skuMapped = Object.values(state.mapping).some((v) => v === "sku");
-    const nameMapped = Object.values(state.mapping).some((v) => v === "name");
-    const priceMapped = Object.values(state.mapping).some((v) => v === "regular_price");
-    if (!skuMapped) warnings.push("هیچ ستونی به SKU تطبیق داده نشده — فقط محصول جدید ساخته می‌شود");
-    if (!nameMapped) warnings.push("نام محصول تطبیق داده نشده — مطمئنید؟");
-    if (!priceMapped) warnings.push("قیمت اصلی تطبیق داده نشده — مطمئنید؟");
-
-    const counts = new Map<string, number>();
-    for (const value of Object.values(state.mapping)) {
-        if (value === null) continue;
-        counts.set(value, (counts.get(value) ?? 0) + 1);
+/** Translated copy for one {@link InlineWarning}; technical terms are bidi-isolated via `<bdi>`. */
+function InlineWarningText({ warning }: { warning: InlineWarning }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.mapping.warnings");
+    const tField = useTranslations("ProductsImport.fields");
+    const locale = useLocale() as Locale;
+    const bdi = (chunks: ReactNode) => <bdi>{chunks}</bdi>;
+    if (warning.kind === "duplicateField") {
+        const labelKey = `${warning.field}.label`;
+        const field = tField.has(labelKey) ? tField(labelKey) : warning.field;
+        return <>{t.rich("duplicateField", { field, count: formatNumber(warning.count, locale), bdi })}</>;
     }
-    for (const [field, count] of counts) {
-        if (count > 1) warnings.push(`فیلد «${field}» با ${count} ستون تطبیق داده شده — مقدار دومی جایگزین می‌شود`);
-    }
-    return warnings;
+    return <>{t.rich(warning.kind, { bdi })}</>;
 }

@@ -15,11 +15,23 @@ import {
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, GripVertical } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "#/lib/utils";
 
 import { SectionCard } from "./section-card";
+import { loadSectionLayout, reconcileOrder } from "./section-layout";
+
+/** `useLayoutEffect` on the client; a no-op-safe `useEffect` on the server, where layout effects never run. */
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function safeLocalStorage(): Storage | null {
+    try {
+        return window.localStorage;
+    } catch {
+        return null;
+    }
+}
 
 export interface SectionSpec {
     /** Stable id used for both DnD identity and persistence keys. */
@@ -55,6 +67,8 @@ export interface DraggableSectionGridProps {
 interface OrderedState {
     order: string[];
     collapsed: Record<string, boolean>;
+    /** False until the saved layout has been read; the grid stays invisible until then. */
+    isRestored: boolean;
 }
 
 /**
@@ -80,28 +94,23 @@ export function DraggableSectionGrid({ storageKey, sections, labels, onOrderChan
     const orderKey = `${storageKey}.order`;
     const collapsedKey = `${storageKey}.collapsed`;
 
-    const [state, setState] = useState<OrderedState>({ order: defaultOrder, collapsed: defaultCollapsed });
-    const hydrated = useRef(false);
+    const [state, setState] = useState<OrderedState>({ order: defaultOrder, collapsed: defaultCollapsed, isRestored: false });
+    const restoredRef = useRef(false);
     const announcement = useRef<string>("");
 
-    /** Hydrate from localStorage once on the client; SSR gets the default order so the first paint is stable. */
-    useEffect(() => {
-        if (typeof window === "undefined" || hydrated.current) return;
-        hydrated.current = true;
-        try {
-            const persistedOrderRaw = window.localStorage.getItem(orderKey);
-            const persistedCollapsedRaw = window.localStorage.getItem(collapsedKey);
-            const persistedOrder = persistedOrderRaw === null ? null : (JSON.parse(persistedOrderRaw) as string[]);
-            const persistedCollapsed =
-                persistedCollapsedRaw === null
-                    ? defaultCollapsed
-                    : (JSON.parse(persistedCollapsedRaw) as Record<string, boolean>);
-            const reconciled = reconcileOrder(defaultOrder, persistedOrder);
-            setState({ order: reconciled, collapsed: { ...defaultCollapsed, ...persistedCollapsed } });
-        } catch {
-            /** Bad JSON or quota issue — fall back to defaults. */
-        }
-    }, [orderKey, collapsedKey, defaultOrder, defaultCollapsed]);
+    /**
+     * Restore the saved layout before the browser paints. A layout effect runs after the DOM is
+     * built but before paint, so on client navigation the grid appears in the operator's order
+     * straight away; on a server render (which can't read localStorage) the grid stays invisible —
+     * keeping its space, so nothing around it shifts — until this effect has reconciled it, instead
+     * of painting the default order and then visibly reshuffling and snapping sections shut.
+     */
+    useIsomorphicLayoutEffect(() => {
+        if (restoredRef.current) return;
+        restoredRef.current = true;
+        const layout = loadSectionLayout(safeLocalStorage(), storageKey, { order: defaultOrder, collapsed: defaultCollapsed });
+        setState({ ...layout, isRestored: true });
+    }, [storageKey, defaultOrder, defaultCollapsed]);
 
     /** Reconcile when `sections` changes (new section added in a future deploy, etc.). */
     useEffect(() => {
@@ -198,7 +207,7 @@ export function DraggableSectionGrid({ storageKey, sections, labels, onOrderChan
     );
 
     return (
-        <div className="flex flex-col gap-2.5">
+        <div className={cn("flex flex-col gap-2.5", !state.isRestored && "invisible")}>
             <DndContext
                 id={storageKey}
                 sensors={sensors}
@@ -287,19 +296,6 @@ export function resetSectionGridStorage(storageKey: string): void {
     } catch {
         /** ignored. */
     }
-}
-
-/**
- * Drop ids that no longer exist in the spec; append newly-introduced sections at the tail. Returns
- * the reconciled order, preserving the user's pinned positions for known ids.
- */
-function reconcileOrder(defaultOrder: string[], persisted: string[] | null | undefined): string[] {
-    if (persisted === null || persisted === undefined || persisted.length === 0) return defaultOrder;
-    const known = new Set(defaultOrder);
-    const ordered = persisted.filter((id) => known.has(id));
-    const seen = new Set(ordered);
-    const appended = defaultOrder.filter((id) => !seen.has(id));
-    return [...ordered, ...appended];
 }
 
 /** Coerce a ReactNode title into a string for aria-live announcements. Best effort — uses the simple text path. */

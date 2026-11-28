@@ -391,6 +391,13 @@
                 "sse": "Live",
                 "polling": "Polling…",
                 "connecting": "Connecting…"
+            },
+            "notification": {
+                "completed": "Product export is ready",
+                "failed": "Export failed",
+                "cancelled": "Export cancelled",
+                "status": "Export status",
+                "body": "Rows: {rows} · {size}"
             }
         },
         "done": {
@@ -509,6 +516,12 @@
             "savePreset": {
                 "label": "Save as preset",
                 "placeholder": "Preset name"
+            },
+            "warnings": {
+                "noSku": "No column is mapped to <bdi>SKU</bdi> — only new products will be created",
+                "noName": "Product name isn't mapped — are you sure?",
+                "noPrice": "Regular price isn't mapped — are you sure?",
+                "duplicateField": "Field “<bdi>{field}</bdi>” is mapped from {count} columns — the later column's value wins"
             }
         },
         "review": {
@@ -736,6 +749,14 @@
                 "sse": "Live",
                 "polling": "Polling…",
                 "connecting": "Connecting…"
+            },
+            "notification": {
+                "completed": "Import finished successfully",
+                "completedWithErrors": "Import finished with warnings",
+                "failed": "Import failed",
+                "cancelled": "Import cancelled",
+                "status": "Import status",
+                "body": "{created} created · {updated} updated · {failed} failed"
             }
         },
         "done": {
@@ -1148,7 +1169,7 @@
             "backToList": "Back to products",
             "untitled": "Untitled product",
             "newProductTitle": "New product",
-            "lastEditedAt": "Last edited: {at}",
+            "lastEditedAt": "Last edited: <time>{at}</time>",
             "slugTaken": "This slug is already taken",
             "unsavedConfirm": "You have unsaved changes. Continue?",
             "trashBanner": "This product is in trash.",

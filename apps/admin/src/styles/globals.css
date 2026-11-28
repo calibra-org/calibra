@@ -10,7 +10,35 @@
  */
 @source "../../../../packages/panel-kit/src/**/*.{ts,tsx}";
 
-@custom-variant dark (&:is(.dark *));
+/**
+ * Dark mode is either the explicit `.dark` class on `<html>` or, while the operator's preference is
+ * "System" (`data-theme="system"` on `<html>`), the OS `prefers-color-scheme`. The media branch lets
+ * the server render a first visit / System preference in the right palette with no boot script and
+ * no flash; `ThemeToggle` then mirrors the OS into `.dark` for code that reads the class.
+ *
+ * `dark:` targets descendants (utilities); `theme-dark` targets `<html>` itself (token blocks).
+ */
+@custom-variant dark {
+    &:is(.dark *) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:is([data-theme="system"] *) {
+            @slot;
+        }
+    }
+}
+
+@custom-variant theme-dark {
+    &:where(.dark) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:where([data-theme="system"]) {
+            @slot;
+        }
+    }
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Palette layer                                                              */
@@ -64,44 +92,46 @@
     --info-foreground-h: 0 0% 100%;
 }
 
-.dark {
-    /**
-     * Dark ramp — Linear-style deep cool-neutral. Surfaces stair-step *lighter* as elevation
-     * increases, but only by 1.5–2% at a time so the UI reads as a single calm slab instead of
-     * stacked cards. Text foreground is pushed brighter (95% lightness) so dense tables stay
-     * readable without raising contrast on every secondary element.
-     */
-    --color-gray-50: 240 12% 4.5%;
-    --color-gray-75: 240 10% 6%;
-    --color-gray-100: 240 9% 7.5%;
-    --color-gray-150: 240 8% 10%;
-    --color-gray-200: 240 7% 13%;
-    --color-gray-300: 240 6% 20%;
-    --color-gray-400: 240 5% 38%;
-    --color-gray-500: 240 5% 62%;
-    --color-gray-600: 240 5% 74%;
-    --color-gray-700: 240 6% 84%;
-    --color-gray-800: 240 8% 92%;
-    --color-gray-900: 240 14% 96%;
+:root {
+    @variant theme-dark {
+        /**
+         * Dark ramp — Linear-style deep cool-neutral. Surfaces stair-step *lighter* as elevation
+         * increases, but only by 1.5–2% at a time so the UI reads as a single calm slab instead of
+         * stacked cards. Text foreground is pushed brighter (95% lightness) so dense tables stay
+         * readable without raising contrast on every secondary element.
+         */
+        --color-gray-50: 240 12% 4.5%;
+        --color-gray-75: 240 10% 6%;
+        --color-gray-100: 240 9% 7.5%;
+        --color-gray-150: 240 8% 10%;
+        --color-gray-200: 240 7% 13%;
+        --color-gray-300: 240 6% 20%;
+        --color-gray-400: 240 5% 38%;
+        --color-gray-500: 240 5% 62%;
+        --color-gray-600: 240 5% 74%;
+        --color-gray-700: 240 6% 84%;
+        --color-gray-800: 240 8% 92%;
+        --color-gray-900: 240 14% 96%;
 
-    --color-brand-100: 232 60% 18%;
-    --color-brand-200: 232 60% 30%;
-    --color-brand-400: 232 60% 55%;
-    --color-brand-500: 232 60% 65%;
-    --color-brand-600: 232 65% 70%;
-    --color-brand-700: 232 70% 80%;
+        --color-brand-100: 232 60% 18%;
+        --color-brand-200: 232 60% 30%;
+        --color-brand-400: 232 60% 55%;
+        --color-brand-500: 232 60% 65%;
+        --color-brand-600: 232 65% 70%;
+        --color-brand-700: 232 70% 80%;
 
-    --success-h: 152 60% 50%;
-    --warning-h: 35 92% 60%;
-    --danger-h: 0 72% 55%;
-    --info-h: 210 95% 65%;
+        --success-h: 152 60% 50%;
+        --warning-h: 35 92% 60%;
+        --danger-h: 0 72% 55%;
+        --info-h: 210 95% 65%;
 
-    /** Dark-mode tone foregrounds — success / warning / info are lighter against the lighter dark
-     * surfaces so flip foregrounds to dark text; danger stays bright enough for white. */
-    --success-foreground-h: 240 12% 4.5%;
-    --warning-foreground-h: 240 12% 4.5%;
-    --danger-foreground-h: 0 0% 100%;
-    --info-foreground-h: 240 12% 4.5%;
+        /** Dark-mode tone foregrounds — success / warning / info are lighter against the lighter dark
+         * surfaces so flip foregrounds to dark text; danger stays bright enough for white. */
+        --success-foreground-h: 240 12% 4.5%;
+        --warning-foreground-h: 240 12% 4.5%;
+        --danger-foreground-h: 0 0% 100%;
+        --info-foreground-h: 240 12% 4.5%;
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -180,69 +210,71 @@
     --sidebar-ring: var(--color-brand-600);
 }
 
-.dark {
-    --background-base: var(--color-gray-50);
-    --background-layer-1: var(--color-gray-75);
-    --background-layer-2: var(--color-gray-100);
-    --background-subdued: var(--color-gray-150);
-    --background-elevated: var(--color-gray-200);
+:root {
+    @variant theme-dark {
+        --background-base: var(--color-gray-50);
+        --background-layer-1: var(--color-gray-75);
+        --background-layer-2: var(--color-gray-100);
+        --background-subdued: var(--color-gray-150);
+        --background-elevated: var(--color-gray-200);
 
-    --foreground-base: var(--color-gray-900);
-    --foreground-subdued: var(--color-gray-500);
-    --foreground-disabled: var(--color-gray-400);
-    --foreground-heading: var(--color-gray-900);
+        --foreground-base: var(--color-gray-900);
+        --foreground-subdued: var(--color-gray-500);
+        --foreground-disabled: var(--color-gray-400);
+        --foreground-heading: var(--color-gray-900);
 
-    --background: var(--background-base);
-    --foreground: var(--foreground-base);
-    --card: var(--background-layer-1);
-    --card-foreground: var(--foreground-base);
-    --popover: var(--background-layer-2);
-    --popover-foreground: var(--foreground-base);
+        --background: var(--background-base);
+        --foreground: var(--foreground-base);
+        --card: var(--background-layer-1);
+        --card-foreground: var(--foreground-base);
+        --popover: var(--background-layer-2);
+        --popover-foreground: var(--foreground-base);
 
-    --primary: var(--color-brand-500);
-    --primary-foreground: var(--color-gray-50);
+        --primary: var(--color-brand-500);
+        --primary-foreground: var(--color-gray-50);
 
-    --secondary: var(--background-subdued);
-    --secondary-foreground: var(--foreground-base);
+        --secondary: var(--background-subdued);
+        --secondary-foreground: var(--foreground-base);
 
-    --muted: var(--background-subdued);
-    --muted-foreground: var(--foreground-subdued);
+        --muted: var(--background-subdued);
+        --muted-foreground: var(--foreground-subdued);
 
-    --accent: var(--background-elevated);
-    --accent-foreground: var(--foreground-base);
+        --accent: var(--background-elevated);
+        --accent-foreground: var(--foreground-base);
 
-    --destructive: var(--danger-h);
-    --destructive-foreground: 0 0% 100%;
+        --destructive: var(--danger-h);
+        --destructive-foreground: 0 0% 100%;
 
-    /** Dark-mode tone foregrounds: success / warning / info are lighter in dark mode, so flip
-     * their foregrounds to dark text. Danger stays saturated enough to need white text. */
-    --success: var(--success-h);
-    --success-foreground: 240 12% 4.5%;
-    --warning: var(--warning-h);
-    --warning-foreground: 240 12% 4.5%;
-    --danger: var(--danger-h);
-    --danger-foreground: 0 0% 100%;
-    --info: var(--info-h);
-    --info-foreground: 240 12% 4.5%;
+        /** Dark-mode tone foregrounds: success / warning / info are lighter in dark mode, so flip
+         * their foregrounds to dark text. Danger stays saturated enough to need white text. */
+        --success: var(--success-h);
+        --success-foreground: 240 12% 4.5%;
+        --warning: var(--warning-h);
+        --warning-foreground: 240 12% 4.5%;
+        --danger: var(--danger-h);
+        --danger-foreground: 0 0% 100%;
+        --info: var(--info-h);
+        --info-foreground: 240 12% 4.5%;
 
-    --border: var(--color-gray-200);
-    --input: var(--color-gray-200);
-    --ring: var(--color-brand-500);
+        --border: var(--color-gray-200);
+        --input: var(--color-gray-200);
+        --ring: var(--color-brand-500);
 
-    --chart-1: var(--color-brand-500);
-    --chart-2: var(--success-h);
-    --chart-3: var(--warning-h);
-    --chart-4: 280 65% 65%;
-    --chart-5: 340 75% 60%;
+        --chart-1: var(--color-brand-500);
+        --chart-2: var(--success-h);
+        --chart-3: var(--warning-h);
+        --chart-4: 280 65% 65%;
+        --chart-5: 340 75% 60%;
 
-    --sidebar: var(--background-base);
-    --sidebar-foreground: var(--color-gray-600);
-    --sidebar-primary: var(--color-brand-500);
-    --sidebar-primary-foreground: var(--color-gray-50);
-    --sidebar-accent: var(--background-elevated);
-    --sidebar-accent-foreground: var(--foreground-base);
-    --sidebar-border: var(--color-gray-200);
-    --sidebar-ring: var(--color-brand-500);
+        --sidebar: var(--background-base);
+        --sidebar-foreground: var(--color-gray-600);
+        --sidebar-primary: var(--color-brand-500);
+        --sidebar-primary-foreground: var(--color-gray-50);
+        --sidebar-accent: var(--background-elevated);
+        --sidebar-accent-foreground: var(--foreground-base);
+        --sidebar-border: var(--color-gray-200);
+        --sidebar-ring: var(--color-brand-500);
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -338,11 +370,13 @@
     --z-toast: 1700;
 }
 
-.dark {
-    --overlay: 240 16% 6% / 0.5;
+:root {
+    @variant theme-dark {
+        --overlay: 240 16% 6% / 0.5;
 
-    --shadow-popover-value: 0 1px 2px hsl(240 16% 6% / 0.3), 0 6px 16px -4px hsl(240 16% 6% / 0.4);
-    --shadow-modal-value: 0 2px 6px hsl(240 16% 6% / 0.3), 0 16px 40px -8px hsl(240 16% 6% / 0.5);
+        --shadow-popover-value: 0 1px 2px hsl(240 16% 6% / 0.3), 0 6px 16px -4px hsl(240 16% 6% / 0.4);
+        --shadow-modal-value: 0 2px 6px hsl(240 16% 6% / 0.3), 0 16px 40px -8px hsl(240 16% 6% / 0.5);
+    }
 }
 
 @theme inline {
@@ -496,9 +530,11 @@ html[lang="fa"] {
     --skeleton-base: hsl(var(--color-gray-150));
     --skeleton-highlight: hsl(var(--color-gray-50));
 }
-.dark {
-    --skeleton-base: hsl(var(--color-gray-150));
-    --skeleton-highlight: hsl(var(--color-gray-300));
+:root {
+    @variant theme-dark {
+        --skeleton-base: hsl(var(--color-gray-150));
+        --skeleton-highlight: hsl(var(--color-gray-300));
+    }
 }
 
 @keyframes shimmer {

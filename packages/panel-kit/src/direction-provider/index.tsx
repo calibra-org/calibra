@@ -3,6 +3,9 @@
 import { DirectionProvider as BaseDirectionProvider } from "@base-ui/react/direction-provider";
 import type { ReactNode } from "react";
 
+/** Reads the reading direction set by the nearest {@link DirectionProvider} (`ltr` when none). */
+export { type TextDirection, useDirection } from "@base-ui/react/direction-provider";
+
 export interface DirectionProviderProps {
     /** The document's reading direction — pass the same value as `<html dir>`. */
     direction: "ltr" | "rtl";

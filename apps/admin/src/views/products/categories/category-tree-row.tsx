@@ -1,5 +1,6 @@
 "use client";
 
+import { useDirection } from "@calibra/panel-kit/direction-provider";
 import type { Locale } from "@calibra/shared/i18n";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -11,6 +12,7 @@ import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { formatNumber } from "#/lib/format";
+import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
 
 import { type CategoryTreeRow, TREE_INDENT_PX } from "./types";
@@ -63,6 +65,7 @@ export function CategoryTreeRowView({
     onToggleChecked,
 }: CategoryTreeRowViewProps) {
     const t = useTranslations("Categories");
+    const direction = useDirection();
     const sortable = useSortable({ id: row.category.id });
     const { setNodeRef, attributes, listeners, transform, transition } = sortable;
 
@@ -79,11 +82,12 @@ export function CategoryTreeRowView({
             event.preventDefault();
             onSelect(row.category.id);
         }
-        if (event.key === "ArrowRight" && row.hasChildren && !row.isExpanded) {
+        const arrow = inlineArrow(event.key, direction);
+        if (arrow === "end" && row.hasChildren && !row.isExpanded) {
             event.preventDefault();
             onToggleExpand(row.category.id);
         }
-        if (event.key === "ArrowLeft" && row.hasChildren && row.isExpanded) {
+        if (arrow === "start" && row.hasChildren && row.isExpanded) {
             event.preventDefault();
             onToggleExpand(row.category.id);
         }
@@ -189,7 +193,7 @@ export function CategoryTreeRowView({
                     onPointerDown={stopPointer}
                     aria-label={row.isExpanded ? t("collapse") : t("expand")}
                     className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors",
+                        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors pointer-coarse:size-8",
                         "hover:bg-muted/70 hover:text-foreground",
                         row.hasChildren ? "opacity-100" : "pointer-events-none opacity-0",
                     )}
@@ -245,7 +249,7 @@ export function CategoryTreeRowView({
                     <div
                         className={cn(
                             "flex items-center gap-0.5 opacity-0 transition-opacity",
-                            "group-focus-within:opacity-100 group-hover:opacity-100",
+                            "group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100",
                             isActive && "opacity-0",
                         )}
                     >
@@ -253,6 +257,7 @@ export function CategoryTreeRowView({
                             type="button"
                             variant="ghost"
                             size="xs"
+                            className="pointer-coarse:size-8"
                             aria-label={t("editAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
@@ -266,6 +271,7 @@ export function CategoryTreeRowView({
                             type="button"
                             variant="ghost"
                             size="xs"
+                            className="pointer-coarse:size-8"
                             aria-label={t("addChildAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
@@ -279,6 +285,7 @@ export function CategoryTreeRowView({
                             type="button"
                             variant="ghost"
                             size="xs"
+                            className="pointer-coarse:size-8"
                             tone="danger"
                             aria-label={t("deleteAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}

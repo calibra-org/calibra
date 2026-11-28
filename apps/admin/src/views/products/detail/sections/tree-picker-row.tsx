@@ -1,11 +1,13 @@
 "use client";
 
+import { useDirection } from "@calibra/panel-kit/direction-provider";
 import type { Locale } from "@calibra/shared/i18n";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { Checkbox } from "#/components/ui/checkbox";
 import { formatNumber } from "#/lib/format";
+import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
 import type { CategoryTreeRow } from "#/views/products/categories/types";
 import { TREE_INDENT_PX } from "#/views/products/categories/types";
@@ -34,7 +36,7 @@ interface TreePickerRowProps {
  * `/products/{id}`. Trades the full categories-admin row (drag handle + edit/add/delete +
  * descendant + product badges + thumbnail) for the minimum the picker needs: indent + chevron +
  * checkbox-or-radio + label + optional count. Keyboard reachable; the row itself is a button so
- * Enter / Space toggle the selection, and Arrow-Right / Arrow-Left expand / collapse when
+ * Enter / Space toggle the selection, and the inline-end / inline-start arrow (mirrored under RTL) expands / collapses when
  * `onToggleExpand` is provided. RTL flips through `paddingInlineStart` and the chevron flip.
  */
 export function TreePickerRow({
@@ -48,6 +50,7 @@ export function TreePickerRow({
     productCount,
     trailing,
 }: TreePickerRowProps) {
+    const direction = useDirection();
     const indentPx = row.depth * TREE_INDENT_PX;
     const label = row.category.name[locale] || `#${row.category.id}`;
 
@@ -58,10 +61,11 @@ export function TreePickerRow({
             return;
         }
         if (onToggleExpand !== undefined && row.hasChildren) {
-            if (event.key === "ArrowRight" && !row.isExpanded) {
+            const arrow = inlineArrow(event.key, direction);
+            if (arrow === "end" && !row.isExpanded) {
                 event.preventDefault();
                 onToggleExpand(row.category.id);
-            } else if (event.key === "ArrowLeft" && row.isExpanded) {
+            } else if (arrow === "start" && row.isExpanded) {
                 event.preventDefault();
                 onToggleExpand(row.category.id);
             }
