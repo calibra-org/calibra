@@ -4003,7 +4003,8 @@
             "notFoundTitle": "Payment gateway not found",
             "notFoundBody": "This payment method doesn't exist or is no longer available in your store.",
             "backToList": "Back to payment methods",
-            "unsaved": "You have unsaved changes"
+            "unsaved": "You have unsaved changes",
+            "subtitleBasic": "Settings for this gateway."
         }
     },
     "Settings": {
