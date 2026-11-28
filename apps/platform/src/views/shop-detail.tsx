@@ -1,28 +1,30 @@
 "use client";
 
-import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { oldestOpenInvoice, ShopBillingTab } from "#/components/billing/ShopBillingTab";
+import { Code } from "#/components/Code";
 import { GrafanaEmbed } from "#/components/GrafanaEmbed";
 import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
+import { Panel } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
+import { Segmented } from "#/components/Segmented";
 import { AccessTab } from "#/components/shop/AccessTab";
 import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
-import { bandLabel, HealthTab } from "#/components/shop/HealthTab";
+import { HealthTab } from "#/components/shop/HealthTab";
 import { LifecycleTab } from "#/components/shop/LifecycleTab";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
-import { StatCard } from "#/components/StatCard";
-import { healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { StatTile } from "#/components/StatTile";
+import { bandLabel, healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
+import { TabStrip } from "#/components/TabStrip";
 import { Button } from "#/components/ui/button";
-import { Card, CardContent } from "#/components/ui/card";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -46,18 +48,27 @@ import {
     Pencil,
     Power,
     TriangleAlert,
+    Server,
+    ShoppingBag,
     UserCheck,
+    UserPlus,
+    Wallet,
     Wrench,
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { formatBytes, formatMoney, formatNumber } from "#/lib/format";
+import { formatBytes, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/lib/queries";
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
-import { cn } from "#/lib/utils";
 
 const TABS = ["overview", "billing", "health", "domains", "lifecycle", "access"] as const;
+
+/** Trend delta for a tile: first → last point, localized; undefined when it can't be computed. */
+function trendOf(series: number[], locale: string, label: string) {
+    const value = trendPct(series);
+    return value === null ? undefined : { value, display: formatNumber(value, locale), label };
+}
 
 /** Percent change between the first and last point of a series, rounded. Null when undefined. */
 function trendPct(series: number[]): number | null {
@@ -141,13 +152,19 @@ export function ShopDetailView({ id }: { id: string }) {
     }
 
     return (
-        <Reveal>
-            <Button variant="ghost" size="sm" className="mb-2" onClick={() => router.push("/tenants")}>
-                <ArrowStart className="size-4" aria-hidden="true" />
-                {t("back")}
-            </Button>
-
-            <Header shop={shop} id={id} onAction={setAction} onHealth={() => void setTab("health")} />
+        <Reveal className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    className="-ms-2 w-fit text-muted-foreground"
+                    onClick={() => router.push("/tenants")}
+                >
+                    <ArrowStart className="size-3.5" aria-hidden="true" />
+                    {t("back")}
+                </Button>
+                <Header shop={shop} id={id} onAction={setAction} onHealth={() => void setTab("health")} />
+            </div>
 
             {shop.billing.flagged ? (
                 <FlaggedBanner
@@ -161,33 +178,15 @@ export function ShopDetailView({ id }: { id: string }) {
                 />
             ) : null}
 
-            <div className="mt-6 flex gap-1 overflow-x-auto border-border border-b" role="tablist">
-                {TABS.map((key, index) => (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === key}
-                        onClick={() => void setTab(key)}
-                        className={cn(
-                            "relative flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-sm transition-colors",
-                            tab === key ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                        )}
-                    >
-                        {t(`tab_${key}`)}
-                        <kbd className="hidden font-mono text-[10px] text-muted-foreground/60 md:inline">{index + 1}</kbd>
-                        {tab === key ? (
-                            <motion.span
-                                layoutId="tab-underline"
-                                className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
-                                aria-hidden="true"
-                            />
-                        ) : null}
-                    </button>
-                ))}
-            </div>
+            <TabStrip
+                label={t("tabsLabel")}
+                value={tab}
+                onChange={(key) => void setTab(key)}
+                hints
+                items={TABS.map((key) => ({ key, label: t(`tab_${key}`) }))}
+            />
 
-            <div className="mt-5">
+            <div>
                 {tab === "overview" ? <MetricsTab id={id} shop={shop} /> : null}
                 {tab === "billing" ? (
                     <ShopBillingTab shop={shop} dialog={activeBillingDialog} onDialog={onBillingDialog} />
@@ -220,7 +219,7 @@ function FlaggedBanner({
     return (
         <div
             role="alert"
-            className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-sm"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-sm"
         >
             <TriangleAlert className="size-4 shrink-0 text-danger" aria-hidden="true" />
             <span className="flex-1">
@@ -275,9 +274,9 @@ function Header({
     return (
         <>
             <PageHeader
-                title={
-                    <span className="flex flex-wrap items-center gap-2">
-                        {shop.name}
+                title={shop.name}
+                badges={
+                    <>
                         <StatusPill tone={tenantStatusTone(shop.status)}>
                             {tt(`status${cap(shop.status)}` as "statusActive")}
                         </StatusPill>
@@ -285,15 +284,14 @@ function Header({
                             <button
                                 type="button"
                                 onClick={onHealth}
-                                className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                aria-label={thl("title")}
+                                className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                aria-label={`${thl("title")} · ${bandLabel(thl, shop.health.band)}`}
                             >
                                 <StatusPill tone={healthBandTone(shop.health.band)}>
                                     <span className="tabular-nums">
                                         {thl("title")}{" "}
                                         {shop.health.score === null ? "—" : formatNumber(shop.health.score, locale)}
                                     </span>
-                                    <span className="sr-only"> · {bandLabel(thl, shop.health.band)}</span>
                                 </StatusPill>
                             </button>
                         ) : null}
@@ -305,14 +303,14 @@ function Header({
                                 </span>
                             </StatusPill>
                         ) : null}
-                    </span>
+                    </>
                 }
                 description={
-                    <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                        <span dir="ltr" className="font-mono">
-                            {primaryDomain ?? shop.slug}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Code>{primaryDomain ?? shop.slug}</Code>
+                        <span aria-hidden="true" className="text-muted-foreground/50">
+                            ·
                         </span>
-                        <span aria-hidden="true">·</span>
                         <span>{shop.plan.name}</span>
                     </span>
                 }
@@ -418,13 +416,14 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="flex gap-1">
-                {(["7d", "30d", "90d", "12m"] as const).map((r) => (
-                    <Button key={r} variant={range === r ? "default" : "outline"} size="sm" onClick={() => setRange(r)}>
-                        {t(`range${r === "12m" ? "12m" : r}` as "range30d")}
-                    </Button>
-                ))}
-            </div>
+            <Segmented
+                ariaLabel={t("range")}
+                value={range}
+                onValueChange={setRange}
+                size="sm"
+                className="self-start"
+                options={(["7d", "30d", "90d", "12m"] as const).map((r) => ({ value: r, label: t(`range${r}` as "range30d") }))}
+            />
 
             {metrics.isError ? (
                 <EmptyState
@@ -438,44 +437,51 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                     }
                 />
             ) : (
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
                     {metrics.isPending || !metrics.data ? (
-                        ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-28 rounded-lg" />)
+                        ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-[7.5rem] rounded-lg" />)
                     ) : (
                         <>
-                            <StatCard
+                            <StatTile
                                 label={t("revenue")}
-                                countUp={{ to: metrics.data.kpis.revenue, format: (n) => formatMoney(n, currencyCode, locale) }}
-                                spark={revenueSeries}
-                                trend={
-                                    trendPct(revenueSeries) !== null ? { value: trendPct(revenueSeries) as number } : undefined
-                                }
+                                icon={Wallet}
                                 tone="accent"
+                                countUp={{
+                                    to: metrics.data.kpis.revenue,
+                                    format: (n: number) => formatMoneyCompact(n, locale, currencyCode),
+                                }}
+                                empty={metrics.data.kpis.revenue === 0}
+                                spark={revenueSeries}
+                                trend={trendOf(revenueSeries, locale, t("trendRange"))}
                             />
-                            <StatCard
+                            <StatTile
                                 label={t("orders")}
-                                countUp={{ to: metrics.data.kpis.orders, format: (n) => formatNumber(n, locale) }}
+                                icon={ShoppingBag}
+                                countUp={{ to: metrics.data.kpis.orders, format: (n: number) => formatNumber(n, locale) }}
+                                empty={metrics.data.kpis.orders === 0}
                                 spark={ordersSeries}
-                                trend={trendPct(ordersSeries) !== null ? { value: trendPct(ordersSeries) as number } : undefined}
+                                trend={trendOf(ordersSeries, locale, t("trendRange"))}
                             />
-                            <StatCard
+                            <StatTile
                                 label={t("customersNew")}
-                                countUp={{ to: metrics.data.kpis.customers_new, format: (n) => formatNumber(n, locale) }}
+                                icon={UserPlus}
+                                countUp={{ to: metrics.data.kpis.customers_new, format: (n: number) => formatNumber(n, locale) }}
+                                empty={metrics.data.kpis.customers_new === 0}
                             />
-                            <StatCard
+                            <StatTile
                                 label={t("storage")}
-                                countUp={{ to: metrics.data.kpis.storage_bytes, format: (n) => formatBytes(n, locale) }}
+                                icon={Server}
+                                value={formatBytes(metrics.data.kpis.storage_bytes, locale)}
+                                empty={metrics.data.kpis.storage_bytes === 0}
                             />
                         </>
                     )}
                 </div>
             )}
 
-            <Card className="mission-panel">
-                <CardContent className="pt-6">
-                    {metrics.data ? <MetricsChart series={metrics.data.series} /> : <Skeleton className="h-64 w-full" />}
-                </CardContent>
-            </Card>
+            <Panel title={t("chartTitle")}>
+                {metrics.data ? <MetricsChart series={metrics.data.series} /> : <Skeleton className="h-64 w-full" />}
+            </Panel>
 
             <PlanUsageCard shop={shop} />
 
