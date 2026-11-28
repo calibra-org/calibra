@@ -3586,7 +3586,21 @@
                 "name": "Name",
                 "slug": "Slug",
                 "rateCount": "Rates"
-            }
+            },
+            "add": "Add class",
+            "addTitle": "New tax class",
+            "editTitle": "Edit tax class",
+            "empty": "No tax classes yet.",
+            "nameRequired": "Name is required.",
+            "slugInvalid": "Use lowercase Latin letters, digits and hyphens only.",
+            "slugTaken": "This slug is already in use.",
+            "slugHelp": "Unique Latin identifier, e.g. reduced-rate.",
+            "saved": "Tax class saved.",
+            "saveError": "Couldn't save the tax class.",
+            "deleted": "Tax class deleted.",
+            "deleteError": "Couldn't delete the tax class.",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteBody": "Products using this class will be left without a tax class. This can't be undone."
         },
         "rates": {
             "title": "Tax rates",
