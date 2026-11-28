@@ -12,7 +12,7 @@ import { Page } from "#/components/Panel";
 import { PlanEditorSheet } from "#/components/plans/PlanEditorSheet";
 import { StatusPill } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -246,9 +246,9 @@ function PlanRow({
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
-                            <Button variant="ghost" size="icon" aria-label={t("rowActions", { name: plan.name })}>
+                            <IconButton variant="ghost" aria-label={t("rowActions", { name: plan.name })}>
                                 <MoreHorizontal className="size-4" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         }
                     />
                     <DropdownMenuContent>

@@ -209,7 +209,10 @@
             "countiesHeading": "Counties",
             "unmatchedCounty": "Unrecognised county",
             "dateRangeLabel": "Date range",
-            "dateRangeAddLabel": "Add date range"
+            "dateRangeAddLabel": "Add date range",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "zoomReset": "Reset zoom to 100%"
         }
     },
     "ProductsExport": {
@@ -1745,7 +1748,8 @@
             "menu": {
                 "createSibling": "Create sibling",
                 "createChild": "Add a child category",
-                "delete": "Delete category"
+                "delete": "Delete category",
+                "more": "More actions"
             },
             "fields": {
                 "name": {
@@ -2953,7 +2957,10 @@
                 "cancelAll": "Cancel all",
                 "savedAll": "All changes saved",
                 "saveAllPartial": "{failed} rows failed to save",
-                "lockedNotice": "This order is locked — unlock to edit."
+                "lockedNotice": "This order is locked — unlock to edit.",
+                "decreaseQuantity": "Decrease quantity",
+                "increaseQuantity": "Increase quantity",
+                "removeLine": "Remove item"
             },
             "refunds": "Refunds",
             "addRefund": "Issue refund",
@@ -2996,7 +3003,8 @@
                 "save": "Mark shipped",
                 "saved": "Shipping saved",
                 "saveFailed": "Couldn't save shipping",
-                "trackingCopied": "Tracking number copied"
+                "trackingCopied": "Tracking number copied",
+                "copyTracking": "Copy tracking number"
             },
             "customerCard": {
                 "title": "Customer",
@@ -4134,6 +4142,17 @@
             "half_year": "Half-year",
             "year": "Year"
         }
+    },
+    "RichTextEditor": {
+        "toolbarLabel": "Formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "bulletList": "Bulleted list",
+        "orderedList": "Numbered list",
+        "blockquote": "Quote",
+        "link": "Link"
     },
     "Analytics": {
         "reports": {

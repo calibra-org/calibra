@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { DateField } from "#/components/ui/date-picker";
 import { Input } from "#/components/ui/input";
@@ -572,14 +572,15 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
                         <Badge variant="outline" className="font-mono text-[10px]">
                             {key}
                         </Badge>
-                        <button
-                            type="button"
+                        <IconButton
+                            variant="ghost"
+                            size="xs"
+                            tone="danger"
                             aria-label={t("remove")}
                             onClick={() => onToggle(key, false)}
-                            className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         >
                             <X className="size-3.5" aria-hidden />
-                        </button>
+                        </IconButton>
                     </li>
                 ))}
             </ul>

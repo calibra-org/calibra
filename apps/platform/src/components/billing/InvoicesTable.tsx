@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { InvoiceStatePill, invoicePrintUrl, Ltr } from "#/components/billing/invoice-ui";
 import { Money } from "#/components/Money";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -120,9 +120,9 @@ export function InvoicesTable({
                                       <DropdownMenu>
                                           <DropdownMenuTrigger
                                               render={
-                                                  <Button variant="ghost" size="icon" aria-label={t("colActions")}>
+                                                  <IconButton variant="ghost" aria-label={t("colActions")}>
                                                       <MoreHorizontal className="size-4" aria-hidden="true" />
-                                                  </Button>
+                                                  </IconButton>
                                               }
                                           />
                                           <DropdownMenuContent>

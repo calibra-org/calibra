@@ -1,8 +1,8 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 import { CardContent, CardRoot } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
+import { TrendingDown, TrendingUp } from "#/icons";
 import { cn } from "#/lib/utils";
 
 /**
@@ -64,7 +64,9 @@ const ICON_STYLES: Record<StatCardTone, string> = {
 /**
  * Universal KPI tile used across the dashboard and the analytics reports. Horizontal layout: a
  * 36×36 tone-coloured icon block on the start edge, then a stacked content column (label, value,
- * delta pill + comparison, optional description). Padding is tight (`p-4`) and the value renders
+ * delta pill + comparison, optional description). The tile is its own size container: below 13rem
+ * the icon stacks above the content, and the value wraps instead of truncating, so a long toman
+ * amount always reads in full. Padding is tight (`p-4`) and the value renders
  * with tabular numerals so a row of tiles always aligns. `h-full` lets a grid row of cards
  * equalize on the tallest sibling (a tile with a description doesn't make every other tile
  * shorter).
@@ -89,8 +91,8 @@ export function StatCard({
         : null;
 
     return (
-        <CardRoot className={cn("h-full gap-0 overflow-hidden p-0", className)}>
-            <CardContent className="flex items-start gap-3 p-4">
+        <CardRoot className={cn("@container h-full gap-0 overflow-hidden p-0", className)}>
+            <CardContent className="flex items-start gap-3 p-4 @max-[13rem]:flex-col @max-[13rem]:gap-2">
                 {Icon !== undefined && (
                     <div className={cn("grid size-9 shrink-0 place-items-center rounded-md", ICON_STYLES[tone])}>
                         <Icon className="size-4" aria-hidden="true" />
@@ -102,7 +104,7 @@ export function StatCard({
                         /** Occupies the value line box exactly (0.1875 + 1 + 0.1875 = 1.375rem = text-base × leading-snug), so a tile is the same height loading and loaded. */
                         <Skeleton className="my-[0.1875rem] h-4 w-20" />
                     ) : (
-                        <span className="truncate font-semibold text-base text-foreground tabular-nums leading-snug tracking-tight">
+                        <span className="text-pretty break-words font-semibold text-base text-foreground tabular-nums leading-snug tracking-tight">
                             {value}
                         </span>
                     )}

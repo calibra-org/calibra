@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Check, Monitor, Moon, Sun } from "#/icons";
 import { cn } from "#/lib/utils";
@@ -69,9 +69,9 @@ export function ThemeToggle() {
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={(props) => (
-                    <Button {...props} variant="outline" size="icon" aria-label={t("toggle")}>
+                    <IconButton {...props} variant="outline" aria-label={t("toggle")}>
                         <ResolvedIcon className="size-4" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 )}
             />
             <DropdownMenuContent className="min-w-40">

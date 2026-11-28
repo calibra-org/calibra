@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { ScrollArea } from "#/components/ui/scroll-area";
 import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, Upload } from "#/icons";
@@ -95,10 +95,9 @@ export function NotificationBell() {
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={(props) => (
-                    <Button
+                    <IconButton
                         {...props}
                         variant="outline"
-                        size="icon"
                         className="relative"
                         aria-label={unread > 0 ? t("labelWithCount", { count: unread }) : t("label")}
                     >
@@ -111,7 +110,7 @@ export function NotificationBell() {
                                 {badge}
                             </span>
                         )}
-                    </Button>
+                    </IconButton>
                 )}
             />
             <PopoverContent align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-1.5rem))] p-0">

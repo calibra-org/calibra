@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
@@ -130,15 +130,9 @@ function MetaRow({ initialKey, initialValue, onSave, onRemove }: MetaRowProps) {
                     if (value !== initialValue) void onSave(initialKey, value);
                 }}
             />
-            <Button
-                variant="ghost"
-                size="icon"
-                className="text-danger hover:bg-danger/10 hover:text-danger"
-                onClick={() => void onRemove(initialKey)}
-                aria-label={t("remove")}
-            >
+            <IconButton variant="ghost" tone="danger" onClick={() => void onRemove(initialKey)} aria-label={t("remove")}>
                 <Trash2 className="size-4" aria-hidden="true" />
-            </Button>
+            </IconButton>
         </li>
     );
 }

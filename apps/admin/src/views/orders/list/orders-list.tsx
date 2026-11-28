@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -47,6 +48,7 @@ import { KeyboardHelpDialog } from "./keyboard-help-dialog";
 import { orderPreviewSheet } from "./order-preview-sheet-definition";
 import { usePublishOrderPreviewRows } from "./preview-rows";
 import { type StatusTabKey, StatusTabs } from "./status-tabs";
+import { TrashOrderDialog } from "./trash-order-dialog";
 
 const TABLE_ID = "orders.list";
 
@@ -232,6 +234,11 @@ export function OrdersList() {
 
     const onOpenDetail = useCallback((order: AdminOrder) => router.push(`/orders/${order.id}` as never), [router]);
 
+    /** The trash confirmation lives at list level so it outlives the row it was opened from. */
+    const [trashing, setTrashing] = useState<AdminOrder | null>(null);
+    const trashDialog = useDialogTarget(trashing);
+    const onRequestTrash = useCallback((order: AdminOrder) => setTrashing(order), []);
+
     /** Track which row's "mark completed" quick action is in flight so the icon stays disabled while pending. */
     const markCompleted = useMarkShipped();
     const [markingId, setMarkingId] = useState<number | null>(null);
@@ -265,12 +272,13 @@ export function OrdersList() {
                 onOpenPreview: openPreview,
                 onOpenDetail,
                 onMarkCompleted,
+                onRequestTrash,
                 isMarkingCompleted: (id) => markingId === id,
                 t,
                 statusT,
                 sortLabels: { asc: t("sortAsc"), desc: t("sortDesc"), hide: t("hideColumn") },
             }),
-        [locale, sort, setSort, onHideColumn, openPreview, onOpenDetail, onMarkCompleted, markingId, t, statusT],
+        [locale, sort, setSort, onHideColumn, openPreview, onOpenDetail, onMarkCompleted, onRequestTrash, markingId, t, statusT],
     );
 
     const columnVisibilityItems = useMemo(
@@ -489,6 +497,13 @@ export function OrdersList() {
             />
 
             <KeyboardHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+            <TrashOrderDialog
+                open={trashDialog.open}
+                order={trashDialog.value}
+                onOpenChange={(open) => {
+                    if (!open) setTrashing(null);
+                }}
+            />
         </section>
     );
 }

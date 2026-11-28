@@ -24,7 +24,7 @@ import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#
 import { StatTile } from "#/components/StatTile";
 import { bandLabel, healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { TabStrip } from "#/components/TabStrip";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -323,9 +323,9 @@ function Header({
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={
-                                    <Button variant="outline" size="icon" aria-label={t("actions")}>
+                                    <IconButton variant="outline" aria-label={t("actions")}>
                                         <MoreHorizontal className="size-4" aria-hidden="true" />
-                                    </Button>
+                                    </IconButton>
                                 }
                             />
                             <DropdownMenuContent>

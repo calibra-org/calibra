@@ -19,6 +19,7 @@ import type { AdminProduct, ProductStatus, StockStatus, TaxonomyKind, TaxonomyRe
 import { cn } from "#/lib/utils";
 
 import { FavoriteToggle } from "./favorite-toggle";
+import type { RemoveProductTarget } from "./remove-product-dialog";
 import { RowActions } from "./row-actions";
 
 const productStatusTone: Record<ProductStatus, StatusTone> = {
@@ -42,6 +43,7 @@ interface ColumnContext {
     /** Called when the row should toggle its inline Quick Edit. Receives the TanStack row id. */
     onToggleQuickEdit: (rowId: string) => void;
     onOpenDetail: (row: AdminProduct) => void;
+    onRequestRemove: (target: RemoveProductTarget) => void;
     /** Opens the editable taxonomy detail sheet for a clicked category/tag/brand chip. */
     onOpenTaxonomy: (kind: TaxonomyKind, term: TaxonomyRef) => void;
     lowStockThreshold: number;
@@ -397,6 +399,7 @@ export function buildProductColumns(ctx: ColumnContext): ColumnDef<AdminProduct>
                     product={row.original}
                     onQuickEdit={() => ctx.onToggleQuickEdit(row.id)}
                     onOpenDetail={() => ctx.onOpenDetail(row.original)}
+                    onRequestRemove={(mode) => ctx.onRequestRemove({ product: row.original, mode })}
                 />
             ),
             enableSorting: false,

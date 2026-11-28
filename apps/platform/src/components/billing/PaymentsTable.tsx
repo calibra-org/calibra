@@ -6,7 +6,7 @@ import type { BillingDialogState } from "#/components/billing/BillingDialogs";
 import { Ltr } from "#/components/billing/invoice-ui";
 import { Money } from "#/components/Money";
 import { StatusPill } from "#/components/StatusPill";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
@@ -99,9 +99,9 @@ export function PaymentsTable({
                                       <DropdownMenu>
                                           <DropdownMenuTrigger
                                               render={
-                                                  <Button variant="ghost" size="icon" aria-label={t("colActions")}>
+                                                  <IconButton variant="ghost" aria-label={t("colActions")}>
                                                       <MoreHorizontal className="size-4" aria-hidden="true" />
-                                                  </Button>
+                                                  </IconButton>
                                               }
                                           />
                                           <DropdownMenuContent>

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { SidebarNav } from "#/components/Sidebar";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { SheetBody, SheetContent, SheetHeader, SheetRoot, SheetTitle } from "#/components/ui/sheet";
 import { Box, Menu } from "#/icons";
 
@@ -19,16 +19,15 @@ export function MobileNav() {
 
     return (
         <SheetRoot open={open} onOpenChange={setOpen}>
-            <Button
+            <IconButton
                 variant="outline"
-                size="icon"
                 className="shrink-0 md:hidden"
                 aria-label={t("openNavigation")}
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
             >
                 <Menu className="size-4" aria-hidden="true" />
-            </Button>
+            </IconButton>
             <SheetContent side="start" size="sm" className="bg-sidebar text-sidebar-foreground">
                 <SheetHeader className="border-sidebar-border border-b">
                     <SheetTitle className="flex items-center gap-2 text-base">

@@ -4,7 +4,7 @@ import { Check, FileIcon, Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
 import { Progress } from "#/components/ui/progress";
 import type { AdminMedia } from "#/lib/types";
@@ -190,14 +190,14 @@ export function UploadDropzone({ open, onClose, onUploaded }: UploadDropzoneProp
                                     <Progress value={entry.percent} />
                                 </div>
                                 {entry.status === "queued" && (
-                                    <button
-                                        type="button"
+                                    <IconButton
+                                        variant="ghost"
+                                        size="xs"
                                         onClick={() => removeEntry(entry.id)}
                                         aria-label={t("remove")}
-                                        className="text-muted-foreground hover:text-foreground"
                                     >
                                         <X className="size-3.5" aria-hidden="true" />
-                                    </button>
+                                    </IconButton>
                                 )}
                             </li>
                         ))}

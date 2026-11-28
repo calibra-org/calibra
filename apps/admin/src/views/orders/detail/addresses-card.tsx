@@ -5,7 +5,7 @@ import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { useUpdateOrderAddress } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderAddress } from "#/lib/types";
@@ -104,16 +104,16 @@ function Block({ heading, address, editing, onEdit, onCancel: _onCancel, childre
         <section className="group/address relative flex flex-col gap-1">
             <div className="flex items-center justify-between">
                 <h4 className="text-muted-foreground text-xs uppercase tracking-wide">{heading}</h4>
-                <Button
+                <IconButton
                     type="button"
-                    size="icon"
                     variant="ghost"
-                    className="size-6 opacity-0 transition-opacity group-focus-within/address:opacity-100 group-hover/address:opacity-100"
+                    size="xs"
+                    className="opacity-0 transition-opacity group-focus-within/address:opacity-100 group-hover/address:opacity-100"
                     aria-label={tAction("edit")}
                     onClick={onEdit}
                 >
                     <Pencil className="size-3.5" aria-hidden="true" />
-                </Button>
+                </IconButton>
             </div>
             <AddressView address={address} />
         </section>

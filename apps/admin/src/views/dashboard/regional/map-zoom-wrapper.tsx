@@ -1,9 +1,10 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
 
 const MIN_ZOOM = 0.5;
@@ -40,6 +41,7 @@ interface DragState {
  * zoom over the map and never propagates to the document scroll.
  */
 export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
+    const t = useTranslations("Dashboard.regional");
     const [zoom, setZoom] = useState(1);
     const [pan, setPan] = useState({ x: 0, y: 0 });
     const [spaceHeld, setSpaceHeld] = useState(false);
@@ -159,41 +161,37 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
                 {children}
             </div>
             <div className="absolute end-2 top-2 flex items-center gap-1 rounded-md border bg-background/95 p-1 shadow-sm backdrop-blur">
-                <Button
+                <IconButton
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Zoom out"
-                    title="Zoom out"
+                    size="xs"
+                    aria-label={t("zoomOut")}
                     onClick={() => setBoundedZoom(zoom / ZOOM_STEP)}
                     disabled={zoom <= MIN_ZOOM + 0.001}
                 >
                     <Minus className="size-3.5" aria-hidden="true" />
-                </Button>
+                </IconButton>
                 <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     className="h-7 px-2 text-[10px] tabular-nums"
-                    aria-label="Reset zoom to 100%"
-                    title="Reset zoom to 100%"
+                    aria-label={t("zoomReset")}
+                    title={t("zoomReset")}
                     onClick={resetAll}
                 >
                     {pct}%
                 </Button>
-                <Button
+                <IconButton
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Zoom in"
-                    title="Zoom in"
+                    size="xs"
+                    aria-label={t("zoomIn")}
                     onClick={() => setBoundedZoom(zoom * ZOOM_STEP)}
                     disabled={zoom >= MAX_ZOOM - 0.001}
                 >
                     <Plus className="size-3.5" aria-hidden="true" />
-                </Button>
+                </IconButton>
             </div>
         </div>
     );

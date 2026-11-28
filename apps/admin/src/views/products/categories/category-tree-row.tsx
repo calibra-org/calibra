@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
@@ -249,48 +249,46 @@ export function CategoryTreeRowView({
                             isActive && "opacity-0",
                         )}
                     >
-                        <Button
+                        <IconButton
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="xs"
                             aria-label={t("editAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 onEdit(row.category.id);
                             }}
-                            className="size-7 text-muted-foreground hover:text-foreground"
                         >
                             <Pencil className="size-3.5" aria-hidden="true" />
-                        </Button>
-                        <Button
+                        </IconButton>
+                        <IconButton
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="xs"
                             aria-label={t("addChildAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 onAddChild(row.category.id);
                             }}
-                            className="size-7 text-muted-foreground hover:text-foreground"
                         >
                             <Plus className="size-3.5" aria-hidden="true" />
-                        </Button>
-                        <Button
+                        </IconButton>
+                        <IconButton
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="xs"
+                            tone="danger"
                             aria-label={t("deleteAria", { name: row.category.name[locale] || t("untitled") })}
                             onPointerDown={stopPointer}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 onDelete(row.category.id);
                             }}
-                            className="size-7 text-muted-foreground hover:text-destructive"
                         >
                             <Trash2 className="size-3.5" aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     </div>
                 </div>
             </div>

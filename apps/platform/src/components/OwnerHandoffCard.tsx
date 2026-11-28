@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Copy, Eye, EyeOff, Mail, TriangleAlert } from "#/icons";
 import { copyText } from "#/lib/clipboard";
 import { useSendOwnerInvite } from "#/lib/queries";
@@ -55,9 +55,8 @@ export function OwnerHandoffCard({ tenantId, shopName, shopUrl, credentials, inv
                     <code dir="ltr" className="flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-sm tabular-nums">
                         {revealed ? credentials.temporary_password : "•".repeat(20)}
                     </code>
-                    <Button
+                    <IconButton
                         variant="ghost"
-                        size="icon"
                         aria-label={revealed ? t("hide") : t("reveal")}
                         onClick={() => setRevealed((v) => !v)}
                     >
@@ -66,15 +65,14 @@ export function OwnerHandoffCard({ tenantId, shopName, shopUrl, credentials, inv
                         ) : (
                             <Eye className="size-4" aria-hidden="true" />
                         )}
-                    </Button>
-                    <Button
+                    </IconButton>
+                    <IconButton
                         variant="ghost"
-                        size="icon"
                         aria-label={t("copy")}
                         onClick={() => copyText(credentials.temporary_password, copied, failed)}
                     >
                         <Copy className="size-4" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
                 <p className="flex items-center gap-1.5 text-danger text-xs">
                     <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
@@ -124,9 +122,9 @@ function Row({ label, value, onCopy }: { label: string; value: string; onCopy: (
                 <code dir="ltr" className="flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-sm">
                     {value}
                 </code>
-                <Button variant="ghost" size="icon" aria-label={t("copy")} onClick={onCopy}>
+                <IconButton variant="ghost" aria-label={t("copy")} onClick={onCopy}>
                     <Copy className="size-4" aria-hidden="true" />
-                </Button>
+                </IconButton>
             </div>
         </div>
     );

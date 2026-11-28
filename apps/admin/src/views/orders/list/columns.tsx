@@ -8,7 +8,7 @@ type TFunction = ReturnType<typeof useTranslations>;
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
@@ -28,6 +28,7 @@ interface ColumnContext {
     onOpenPreview: (row: AdminOrder) => void;
     onOpenDetail: (row: AdminOrder) => void;
     onMarkCompleted: (row: AdminOrder) => void;
+    onRequestTrash: (row: AdminOrder) => void;
     isMarkingCompleted: (orderId: number) => boolean;
     t: TFunction;
     statusT: TFunction;
@@ -349,11 +350,11 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 return (
                     <div className="flex items-center justify-end gap-1">
                         {canMarkCompleted && (
-                            <Button
-                                size="icon"
+                            <IconButton
                                 variant="ghost"
-                                className="invisible size-7 opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100"
-                                title={ctx.t("quickComplete")}
+                                size="xs"
+                                className="invisible opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100"
+                                aria-label={ctx.t("quickComplete")}
                                 disabled={ctx.isMarkingCompleted(order.id)}
                                 onClick={(event) => {
                                     event.stopPropagation();
@@ -361,24 +362,25 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                                 }}
                             >
                                 <Receipt className="size-3.5" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         )}
-                        <Button
-                            size="icon"
+                        <IconButton
                             variant="ghost"
-                            className="invisible size-7 opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100"
-                            title={ctx.t("quickPreview")}
+                            size="xs"
+                            className="invisible opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100"
+                            aria-label={ctx.t("quickPreview")}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 ctx.onOpenPreview(order);
                             }}
                         >
                             <Eye className="size-3.5" aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                         <RowActions
                             order={order}
                             onOpenPreview={() => ctx.onOpenPreview(order)}
                             onOpenDetail={() => ctx.onOpenDetail(order)}
+                            onRequestTrash={() => ctx.onRequestTrash(order)}
                         />
                     </div>
                 );

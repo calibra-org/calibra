@@ -7,7 +7,7 @@ import { Code } from "#/components/Code";
 import { Panel } from "#/components/Panel";
 import { type PillTone, StatusPill, tlsStatusTone } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -111,9 +111,9 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                         <Code bare className="font-medium">
                             {cname}
                         </Code>
-                        <Button variant="ghost" size="icon-xs" aria-label={t("copyCname")} onClick={copyCname}>
+                        <IconButton variant="ghost" size="xs" aria-label={t("copyCname")} onClick={copyCname}>
                             <Copy aria-hidden="true" />
-                        </Button>
+                        </IconButton>
                     </div>
                 </div>
             </Panel>
@@ -217,9 +217,9 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger
                                                     render={
-                                                        <Button variant="ghost" size="icon" aria-label={tc("actions")}>
+                                                        <IconButton variant="ghost" aria-label={tc("actions")}>
                                                             <MoreHorizontal className="size-4" aria-hidden="true" />
-                                                        </Button>
+                                                        </IconButton>
                                                     }
                                                 />
                                                 <DropdownMenuContent>

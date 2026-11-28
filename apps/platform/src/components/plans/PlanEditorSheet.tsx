@@ -6,7 +6,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { MoneyInput } from "#/components/MoneyInput";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
@@ -360,10 +360,10 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                                                 )
                                             }
                                         />
-                                        <Button
+                                        <IconButton
                                             type="button"
                                             variant="ghost"
-                                            size="icon"
+                                            tone="danger"
                                             aria-label={t("removeLimit")}
                                             onClick={() =>
                                                 set(
@@ -373,7 +373,7 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                                             }
                                         >
                                             <Trash2 className="size-4" aria-hidden="true" />
-                                        </Button>
+                                        </IconButton>
                                     </div>
                                 ))}
                                 <Button

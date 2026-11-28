@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { Check, Copy, MoreHorizontal, Percent, TrendingUp, X } from "lucide-react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
 import { DataTableColumnHeader } from "#/components/ui/data-grid/data-table-column-header";
@@ -189,16 +189,9 @@ export function buildCouponColumns(ctx: ColumnContext): ColumnDef<AdminCoupon>[]
                     <DropdownMenu>
                         <DropdownMenuTrigger
                             render={(props) => (
-                                <Button
-                                    {...props}
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8"
-                                    aria-label={t("table.actions")}
-                                >
+                                <IconButton {...props} type="button" variant="ghost" size="sm" aria-label={t("table.actions")}>
                                     <MoreHorizontal className="size-4" aria-hidden="true" />
-                                </Button>
+                                </IconButton>
                             )}
                         />
                         <DropdownMenuContent align="end" className="w-56">

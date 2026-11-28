@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { deleteExport, exportDownloadUrl, getExport, listExportHistory } from "#/lib/exports/api";
 import type { ProductExportRow } from "#/lib/exports/types";
@@ -135,8 +135,7 @@ export function ExportHistory(): React.JSX.Element {
                                                  * memory between visits, so each download is a
                                                  * single round-trip.
                                                  */
-                                                <Button
-                                                    size="icon"
+                                                <IconButton
                                                     variant="ghost"
                                                     aria-label={t("col.download")}
                                                     onClick={async () => {
@@ -154,16 +153,16 @@ export function ExportHistory(): React.JSX.Element {
                                                     }}
                                                 >
                                                     <Download className="size-4" aria-hidden />
-                                                </Button>
+                                                </IconButton>
                                             ) : null}
-                                            <Button
-                                                size="icon"
+                                            <IconButton
                                                 variant="ghost"
+                                                tone="danger"
                                                 aria-label={t("col.delete")}
                                                 onClick={() => handleDelete(row.id)}
                                             >
-                                                <Trash2 className="size-4 text-destructive" aria-hidden />
-                                            </Button>
+                                                <Trash2 className="size-4" aria-hidden />
+                                            </IconButton>
                                         </div>
                                     </td>
                                 </tr>

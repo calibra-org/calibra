@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -45,6 +46,7 @@ import { BulkActions } from "./bulk-actions";
 import { buildProductColumns } from "./columns";
 import { useProductFilters } from "./filters";
 import { QuickEditPanel } from "./quick-edit/quick-edit-panel";
+import { RemoveProductDialog, type RemoveProductTarget } from "./remove-product-dialog";
 import { useProductsListShortcuts } from "./shortcuts";
 
 const TABLE_ID = "products.list";
@@ -281,6 +283,10 @@ export function ProductsList() {
     );
     const onOpenDetail = useCallback((row: AdminProduct) => router.push(`/products/${row.id}` as never), [router]);
 
+    /** The per-row removal confirmation lives at list level so it outlives the row it was opened from. */
+    const [removing, setRemoving] = useState<RemoveProductTarget | null>(null);
+    const removeDialog = useDialogTarget(removing);
+
     /** A taxonomy chip click opens the editable detail as a stacked `?sheets=taxonomy.detail~<kind>:<id>` layer. */
     const { openRoot: openTaxonomyRoot } = taxonomyDetailSheet.useSheet();
     const onOpenTaxonomy = useCallback(
@@ -302,6 +308,7 @@ export function ProductsList() {
                 onHideColumn,
                 onToggleQuickEdit,
                 onOpenDetail,
+                onRequestRemove: setRemoving,
                 onOpenTaxonomy,
                 lowStockThreshold: LOW_STOCK_THRESHOLD,
                 t,
@@ -652,6 +659,13 @@ export function ProductsList() {
                 cancelLabel={t("cancel")}
                 tone="danger"
                 onConfirm={trashSelected}
+            />
+            <RemoveProductDialog
+                open={removeDialog.open}
+                target={removeDialog.value}
+                onOpenChange={(open) => {
+                    if (!open) setRemoving(null);
+                }}
             />
             <ShortcutsDialog
                 open={shortcutsOpen}

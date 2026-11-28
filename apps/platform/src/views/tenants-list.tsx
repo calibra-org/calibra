@@ -13,7 +13,7 @@ import { BalanceCell, ShopNameCell, ShopStatusCell } from "#/components/shop/Sho
 import { Sparkline } from "#/components/Sparkline";
 import { bandLabel, HealthScore } from "#/components/StatusPill";
 import { TabStrip } from "#/components/TabStrip";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -495,14 +495,9 @@ function ShopRow({
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                data-row-actions
-                                aria-label={t("rowActions", { name: shop.name })}
-                            >
+                            <IconButton variant="ghost" data-row-actions aria-label={t("rowActions", { name: shop.name })}>
                                 <MoreHorizontal className="size-4" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         }
                     />
                     <DropdownMenuContent>

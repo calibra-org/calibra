@@ -7,7 +7,7 @@ import { type ChangeEvent, useEffect, useMemo, useState } from "react";
 
 import { MediaFieldPreview, type MediaFieldValue } from "#/components/media-picker";
 import { Badge } from "#/components/ui/badge";
-import { Button } from "#/components/ui/button";
+import { Button, IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -207,24 +207,24 @@ function InspectorForm({
                          * delete button — matching the brand / tag inspectors.
                          */
                         !isNew && (
-                            <Button
+                            <IconButton
                                 type="button"
                                 variant="ghost"
-                                size="icon"
+                                size="sm"
+                                tone="danger"
                                 aria-label={t("menu.delete")}
                                 onClick={() => onDelete(draft.id)}
-                                className="size-8 text-muted-foreground hover:text-destructive"
                             >
                                 <Trash2 className="size-4" aria-hidden="true" />
-                            </Button>
+                            </IconButton>
                         )
                     ) : (
                         <DropdownMenu>
                             <DropdownMenuTrigger
                                 render={(props) => (
-                                    <Button {...props} type="button" variant="ghost" size="icon" className="size-8">
+                                    <IconButton {...props} type="button" variant="ghost" size="sm" aria-label={t("menu.more")}>
                                         <MoreHorizontal className="size-4" aria-hidden="true" />
-                                    </Button>
+                                    </IconButton>
                                 )}
                             />
                             <DropdownMenuContent align="end">
@@ -241,16 +241,9 @@ function InspectorForm({
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("close")}
-                        onClick={onClose}
-                        className="size-8"
-                    >
+                    <IconButton type="button" variant="ghost" size="sm" aria-label={t("close")} onClick={onClose}>
                         <X className="size-4" aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 </div>
             </header>
 

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
-import { Button } from "#/components/ui/button";
+import { IconButton } from "#/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Separator } from "#/components/ui/separator";
 import { SheetClose, SheetTitle } from "#/components/ui/sheet";
@@ -118,33 +118,31 @@ export function QuickPreviewDrawer() {
                                  * "back to the row that was further along the page", not the
                                  * inverse. "Next" mirrors it.
                                  */}
-                                <Button
-                                    size="icon"
+                                <IconButton
                                     variant="ghost"
-                                    className="size-8"
+                                    size="sm"
                                     disabled={!canNavigate.prev}
                                     onClick={() => onNavigate("prev")}
                                     aria-label={t("previous")}
                                 >
                                     <ChevronLeft className="size-4 rtl:hidden" aria-hidden="true" />
                                     <ChevronRight className="hidden size-4 rtl:inline" aria-hidden="true" />
-                                </Button>
-                                <Button
-                                    size="icon"
+                                </IconButton>
+                                <IconButton
                                     variant="ghost"
-                                    className="size-8"
+                                    size="sm"
                                     disabled={!canNavigate.next}
                                     onClick={() => onNavigate("next")}
                                     aria-label={t("next")}
                                 >
                                     <ChevronRight className="size-4 rtl:hidden" aria-hidden="true" />
                                     <ChevronLeft className="hidden size-4 rtl:inline" aria-hidden="true" />
-                                </Button>
+                                </IconButton>
                                 <SheetClose
                                     render={(props) => (
-                                        <Button {...props} size="icon" variant="ghost" className="size-8" aria-label={t("close")}>
+                                        <IconButton {...props} variant="ghost" size="sm" aria-label={t("close")}>
                                             <X className="size-4" aria-hidden="true" />
-                                        </Button>
+                                        </IconButton>
                                     )}
                                 />
                             </div>

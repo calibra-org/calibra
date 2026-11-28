@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
@@ -15,8 +16,9 @@ import { logoutAction } from "#/lib/auth-actions";
 
 /**
  * Top-bar account menu — the same 36px outline control as the admin top bar (square initials chip +
- * name), so the theme / locale / account controls read as one row. Sign-out clears the session
- * server-side then navigates client-side.
+ * name), so the theme / locale / account controls read as one row. Built on the panel-kit
+ * `DropdownMenu`, which is non-modal, so opening it never locks document scroll. Sign-out clears the
+ * session server-side then navigates client-side.
  */
 export function UserMenu({ name, email }: { name: string; email: string }) {
     const t = useTranslations("Nav");
@@ -61,15 +63,10 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                     </bdi>
                 </div>
                 <DropdownMenuSeparator />
-                <button
-                    type="button"
-                    onClick={signOut}
-                    disabled={signingOut}
-                    className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-danger text-sm outline-none hover:bg-accent hover:text-danger focus-visible:bg-accent disabled:opacity-60"
-                >
+                <DropdownMenuItem variant="danger" onClick={signOut} disabled={signingOut}>
                     <LogOut className="size-4" data-rtl-flip aria-hidden="true" />
                     <span>{t("signOut")}</span>
-                </button>
+                </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     );
