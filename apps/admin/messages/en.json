@@ -1802,7 +1802,8 @@
             "above": "Place above {name}",
             "below": "Place below {name}",
             "dragHint": "Drop somewhere to move"
-        }
+        },
+        "moveFailed": "Couldn't save the new position — the tree was put back."
     },
     "Tags": {
         "title": "Tags",

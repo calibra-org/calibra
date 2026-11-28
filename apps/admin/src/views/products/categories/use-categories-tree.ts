@@ -5,7 +5,15 @@ import { useCallback, useMemo, useState } from "react";
 
 import type { AdminCategory } from "#/lib/types";
 
-import { collectSubtreeIds, flattenCategoryTree, moveCategory, projectDrop, sortIntoDfsOrder } from "./build-tree";
+import {
+    type CategoryMovePatch,
+    collectSubtreeIds,
+    computeMovePatches,
+    flattenCategoryTree,
+    moveCategory,
+    projectDrop,
+    sortIntoDfsOrder,
+} from "./build-tree";
 import { type CategoryTreeRow, type DropProjection, NEST_HORIZONTAL_RATIO } from "./types";
 
 interface UseCategoriesTreeArgs {
@@ -18,6 +26,11 @@ interface UseCategoriesTreeArgs {
      * writing direction.
      */
     direction: "ltr" | "rtl";
+    /**
+     * Persists a drop. Receives the minimal patch set; when the returned promise rejects the tree
+     * rolls back to its pre-drag rows. Omit for a purely local tree.
+     */
+    onMove?: (patches: CategoryMovePatch[]) => Promise<unknown>;
 }
 
 interface CategoriesTreeApi {
@@ -56,7 +69,7 @@ interface CategoriesTreeApi {
  * global `pointermove` listener, which fired ~120 Hz and produced enough state churn to trip
  * React's max-update-depth guard during long drags.
  */
-export function useCategoriesTree({ initialRows, direction }: UseCategoriesTreeArgs): CategoriesTreeApi {
+export function useCategoriesTree({ initialRows, direction, onMove }: UseCategoriesTreeArgs): CategoriesTreeApi {
     const [rows, setRows] = useState<AdminCategory[]>(() => sortIntoDfsOrder(initialRows));
     const [expanded, setExpanded] = useState<Set<number>>(() => topLevelIds(initialRows));
     const [activeId, setActiveId] = useState<number | null>(null);
@@ -175,11 +188,18 @@ export function useCategoriesTree({ initialRows, direction }: UseCategoriesTreeA
             resetDrag();
             if (!Number.isFinite(draggedId) || proj === null) return;
             /**
-             * TODO(api): no `PATCH /admin/categories/{id}` with parent / order change is wired
-             * yet. Optimistically rearrange on the client; once the move endpoint lands, fire a
-             * mutation here and roll back the local state if the server rejects.
+             * Optimistic: rearrange locally right away, then persist the minimal patch set
+             * (`parent_id` + renumbered `menu_order`). A rejected write restores the pre-drag rows.
              */
-            setRows((current) => moveCategory(current, draggedId, proj.targetId, proj.kind, proj.parentId));
+            const previous = rows;
+            const { patches, rows: next } = computeMovePatches(
+                moveCategory(previous, draggedId, proj.targetId, proj.kind, proj.parentId),
+                draggedId,
+            );
+            setRows(next);
+            if (onMove !== undefined && patches.length > 0) {
+                onMove(patches).catch(() => setRows(previous));
+            }
             if (proj.kind === "inside") {
                 setExpanded((current) => {
                     if (current.has(proj.targetId)) return current;
@@ -189,7 +209,7 @@ export function useCategoriesTree({ initialRows, direction }: UseCategoriesTreeA
                 });
             }
         },
-        [projection, resetDrag],
+        [projection, resetDrag, rows, onMove],
     );
 
     const onDragCancel = useCallback(() => {
