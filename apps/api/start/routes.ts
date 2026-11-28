@@ -68,5 +68,8 @@ await import("./routes/admin_settings.js");
 await import("./routes/admin_media.js");
 await import("./routes/admin_product_imports.js");
 await import("./routes/admin_product_exports.js");
+await import("./routes/admin_profile.js");
+await import("./routes/admin_review_replies.js");
+await import("./routes/admin_notifications.js");
 await import("./routes/uploads.js");
 await import("./routes/payment.js");

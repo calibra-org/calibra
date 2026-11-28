@@ -4,6 +4,8 @@ import type { NextRequest } from "next/server";
 
 import { CSRF_COOKIE, getSession, SESSION_COOKIE } from "#/lib/auth";
 import { routing } from "#/lib/i18n/routing";
+import { TENANT_HEADER } from "#/lib/tenant/constants";
+import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 
 interface RouteContext {
     params: Promise<{ path: string[] }>;
@@ -56,7 +58,18 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
 
     const init: RequestInit & { duplex?: "half" } = {
         method,
-        headers: buildUpstreamHeaders(session.token, locale, request.headers.get("content-type"), method),
+        headers: buildUpstreamHeaders(
+            session.token,
+            locale,
+            /**
+             * Forward the shop like the `/api/admin/*` proxy does: the upstream `Host` is the API
+             * origin, so without `X-Calibra-Tenant` the auth guard and the channel `authorize`
+             * callbacks would run with no tenant context (and see no rows under RLS).
+             */
+            tenantRefFor(resolveHost(request.headers.get("host"))),
+            request.headers.get("content-type"),
+            method,
+        ),
     };
 
     if (MUTATION_METHODS.has(method)) {
@@ -83,13 +96,22 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }
 
-function buildUpstreamHeaders(token: string, locale: string, contentType: string | null, method: string): Record<string, string> {
+function buildUpstreamHeaders(
+    token: string,
+    locale: string,
+    tenant: string | null,
+    contentType: string | null,
+    method: string,
+): Record<string, string> {
     const headers: Record<string, string> = {
         authorization: `Bearer ${token}`,
         "accept-language": locale,
         /** SSE handshake uses `accept: text/event-stream`; subscribe uses JSON. Default safely. */
         accept: "text/event-stream, application/json",
     };
+    if (tenant !== null) {
+        headers[TENANT_HEADER] = tenant;
+    }
     if (MUTATION_METHODS.has(method) && typeof contentType === "string" && contentType.length > 0) {
         headers["content-type"] = contentType;
     }

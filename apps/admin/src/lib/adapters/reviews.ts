@@ -22,8 +22,6 @@ export interface ProductLookupEntry {
 export interface AdapterContext {
     /** Joined product info keyed by product id. Missing entries fall back to `#{id}`. */
     products?: Map<number, ProductLookupEntry>;
-    /** Replies stored client-side until the API exposes a reply field. */
-    replies?: Record<number, { body: string; updatedAt: string } | undefined>;
 }
 
 /**
@@ -33,7 +31,6 @@ export interface AdapterContext {
 export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): AdminReview {
     const status: ReviewStatus = r.status;
     const product = ctx.products?.get(r.product_id);
-    const reply = ctx.replies?.[r.id];
     return {
         id: r.id,
         productId: r.product_id,
@@ -46,7 +43,7 @@ export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): Admi
         status,
         verified: Boolean(r.verified),
         createdAt: r.created_at ?? new Date().toISOString(),
-        reply: reply?.body ?? null,
-        repliedAt: reply?.updatedAt ?? null,
+        reply: r.reply?.body ?? null,
+        repliedAt: r.reply?.replied_at ?? null,
     };
 }

@@ -1,0 +1,16 @@
+operationId: adminNotificationsReadAll
+summary: Mark all of the signed-in admin's notifications read
+tags: [Admin / Notifications]
+responses:
+    "200":
+        description: How many notifications were marked read.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/AdminNotificationReadAllResult.yaml"
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

@@ -1,11 +1,15 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import type { ComponentType, SVGProps } from "react";
+
+import { ScrollArea } from "#/components/ui/scroll-area";
 import {
     BadgePercent,
     BarChart3,
     Box,
     Boxes,
-    Image as ImageIcon,
+    ImageIcon,
     LayoutDashboard,
     ListTree,
     Package,
@@ -18,26 +22,23 @@ import {
     TrendingUp,
     Users,
     Wallet,
-} from "lucide-react";
-import { useTranslations } from "next-intl";
-import type { ComponentType, SVGProps } from "react";
-
-import { ScrollArea } from "#/components/ui/scroll-area";
+} from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
-interface NavItem {
+export interface NavItem {
     href: string;
     labelKey: string;
     icon: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
-interface NavGroup {
+export interface NavGroup {
     titleKey: "overview" | "catalog" | "sales" | "analytics" | "customersSection" | "configuration";
     items: NavItem[];
 }
 
-const groups: NavGroup[] = [
+/** Every nav destination, grouped. Exported for the command palette's "go to" rows. */
+export const NAV_GROUPS: NavGroup[] = [
     {
         titleKey: "overview",
         items: [{ href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard }],
@@ -104,18 +105,68 @@ function isActive(pathname: string, href: string): boolean {
     return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Sidebar() {
-    const navT = useTranslations("Nav");
+/** The square brand mark + shop name that heads the rail (and the mobile nav sheet). */
+export function SidebarBrand() {
     const siteT = useTranslations("Site");
+    return (
+        <div className="flex items-center gap-2">
+            <div className="grid size-7 place-items-center rounded-md bg-sidebar-primary font-bold text-sidebar-primary-foreground text-sm">
+                <Box className="size-4" aria-hidden="true" />
+            </div>
+            <span className="font-semibold text-sm tracking-tight">{siteT("name")}</span>
+        </div>
+    );
+}
+
+interface SidebarNavProps {
+    /** Fired after a link is activated — the mobile nav sheet closes itself through this. */
+    onNavigate?: () => void;
+}
+
+/** The grouped nav links, shared by the desktop rail and the mobile nav sheet. */
+export function SidebarNav({ onNavigate }: SidebarNavProps) {
+    const navT = useTranslations("Nav");
     const pathname = usePathname();
 
     return (
-        <aside className="hidden h-full w-64 shrink-0 flex-col gap-1 border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
-            <div className="flex h-14 shrink-0 items-center gap-2 border-sidebar-border border-b px-5">
-                <div className="grid size-7 place-items-center rounded-md bg-sidebar-primary font-bold text-sidebar-primary-foreground text-sm">
-                    <Box className="size-4" aria-hidden="true" />
+        <nav className="flex flex-col gap-5 px-3 py-4 text-sm">
+            {NAV_GROUPS.map((group) => (
+                <div key={group.titleKey} className="flex flex-col gap-1">
+                    <div className="px-3 pb-1 font-medium text-[0.65rem] text-sidebar-foreground/50 uppercase tracking-wider">
+                        {navT(group.titleKey)}
+                    </div>
+                    {group.items.map(({ href, labelKey, icon: Icon }) => {
+                        const active = isActive(pathname, href);
+                        return (
+                            <Link
+                                key={href}
+                                /** next-intl `Link` accepts `string` when typed pathnames aren't configured (the default here). */
+                                href={href as never}
+                                onClick={onNavigate}
+                                aria-current={active ? "page" : undefined}
+                                className={cn(
+                                    "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
+                                    active
+                                        ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                                        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                                )}
+                            >
+                                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                                <span>{navT(labelKey as Parameters<typeof navT>[0])}</span>
+                            </Link>
+                        );
+                    })}
                 </div>
-                <span className="font-semibold text-sm tracking-tight">{siteT("name")}</span>
+            ))}
+        </nav>
+    );
+}
+
+export function Sidebar() {
+    return (
+        <aside className="hidden h-full w-64 shrink-0 flex-col gap-1 border-sidebar-border border-e bg-sidebar text-sidebar-foreground md:flex">
+            <div className="flex h-14 shrink-0 items-center border-sidebar-border border-b px-5">
+                <SidebarBrand />
             </div>
 
             {/**
@@ -126,34 +177,7 @@ export function Sidebar() {
              * overflows doesn't permanently carve a native scrollbar out of a 16rem column.
              */}
             <ScrollArea className="min-h-0 flex-1">
-                <nav className="flex flex-col gap-5 px-3 py-4 text-sm">
-                    {groups.map((group) => (
-                        <div key={group.titleKey} className="flex flex-col gap-1">
-                            <div className="px-3 pb-1 font-medium text-[0.65rem] text-sidebar-foreground/50 uppercase tracking-wider">
-                                {navT(group.titleKey)}
-                            </div>
-                            {group.items.map(({ href, labelKey, icon: Icon }) => {
-                                const active = isActive(pathname, href);
-                                return (
-                                    <Link
-                                        key={href}
-                                        /** next-intl `Link` accepts `string` when typed pathnames aren't configured (the default here). */
-                                        href={href as never}
-                                        className={cn(
-                                            "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
-                                            active
-                                                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                                                : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-                                        )}
-                                    >
-                                        <Icon className="size-4 shrink-0" aria-hidden="true" />
-                                        <span>{navT(labelKey as Parameters<typeof navT>[0])}</span>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    ))}
-                </nav>
+                <SidebarNav />
             </ScrollArea>
         </aside>
     );

@@ -1,0 +1,6 @@
+title: AdminNotificationUnread
+description: The bell badge count.
+type: object
+properties:
+    unread: { type: integer, minimum: 0 }
+required: [unread]

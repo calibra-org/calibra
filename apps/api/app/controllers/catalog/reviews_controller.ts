@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import Product from "#models/product";
 import ProductReview from "#models/product_review";
+import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductReviewTransformer from "#transformers/product_review_transformer";
 import { createReviewValidator } from "#validators/catalog/review_validator";
@@ -47,6 +48,15 @@ export default class ReviewsController {
             rating: payload.rating,
             status: "pending",
             verified: false,
+        });
+        /** Every new review waits for moderation — put it in the admins' bell. */
+        await notifyAdmins({
+            type: "review.pending",
+            titleKey: "notifications.review_pending.title",
+            bodyKey: "notifications.review_pending.body",
+            params: { reviewer: review.reviewerName, rating: review.rating },
+            entityKind: "review",
+            entityId: review.id,
         });
         ctx.response.status(201);
         return resource(ProductReviewTransformer.transform(review));

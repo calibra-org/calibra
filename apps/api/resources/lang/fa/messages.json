@@ -88,6 +88,20 @@
         },
         "settings": {
             "unknown_group": "گروه تنظیمات پیدا نشد."
+        },
+        "profile": {
+            "email_taken": "این ایمیل قبلاً استفاده شده است.",
+            "phone_taken": "این شماره تلفن قبلاً استفاده شده است.",
+            "phone_invalid": "شماره تلفن معتبر نیست.",
+            "current_password_invalid": "رمز عبور فعلی نادرست است.",
+            "password_unchanged": "رمز عبور جدید باید با رمز فعلی متفاوت باشد."
+        },
+        "reviews": {
+            "not_found": "دیدگاه پیدا نشد.",
+            "reply_not_found": "این دیدگاه هنوز پاسخی ندارد."
+        },
+        "notifications": {
+            "not_found": "اعلان پیدا نشد."
         }
     },
     "order": {
@@ -114,6 +128,36 @@
             "expression_invalid": "عبارت فیلتر «{raw}» نامعتبر است",
             "sort_dir_invalid": "جهت مرتب‌سازی «{dir}» نامعتبر است",
             "field_duplicate": "فیلد «{field}» قبلاً در این گروه شرط دارد"
+        }
+    },
+    "notifications": {
+        "order_placed": {
+            "title": "سفارش جدید #{number}",
+            "body": "ثبت‌شده توسط {customer}."
+        },
+        "low_stock": {
+            "title": "موجودی کم: {product}",
+            "body": "{stock} عدد باقی مانده (آستانه {threshold})."
+        },
+        "import_finished": {
+            "title": "درون‌ریزی محصولات تمام شد",
+            "body": "{file}: {created} ایجاد، {updated} به‌روزرسانی، {failed} ناموفق."
+        },
+        "import_failed": {
+            "title": "درون‌ریزی محصولات ناموفق بود",
+            "body": "فایل {file} درون‌ریزی نشد."
+        },
+        "export_finished": {
+            "title": "برون‌بری محصولات آماده است",
+            "body": "{rows} محصول آمادهٔ دانلود است."
+        },
+        "export_failed": {
+            "title": "برون‌بری محصولات ناموفق بود",
+            "body": "برون‌بری کامل نشد."
+        },
+        "review_pending": {
+            "title": "دیدگاه جدید در انتظار بررسی",
+            "body": "{reviewer} به محصولی امتیاز {rating} از ۵ داد."
         }
     }
 }

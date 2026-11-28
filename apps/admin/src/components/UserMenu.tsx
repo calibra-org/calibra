@@ -1,6 +1,5 @@
 "use client";
 
-import { LogOut, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 
@@ -12,7 +11,9 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
+import { LogOut, User } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
+import { useRouter } from "#/lib/i18n/navigation";
 
 interface UserMenuProps {
     displayName: string;
@@ -22,6 +23,7 @@ interface UserMenuProps {
 export function UserMenu({ displayName, email }: UserMenuProps) {
     const topbar = useTranslations("Topbar");
     const [signingOut, startSignOut] = useTransition();
+    const router = useRouter();
 
     /**
      * Sign out then navigate on the client. A server-action redirect would sub-render `/login`
@@ -66,7 +68,7 @@ export function UserMenu({ displayName, email }: UserMenuProps) {
                     <div className="truncate text-muted-foreground text-xs">{email}</div>
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem disabled>
+                <DropdownMenuItem onClick={() => router.push("/profile")}>
                     <User className="size-4" aria-hidden="true" />
                     <span>{topbar("profile")}</span>
                 </DropdownMenuItem>

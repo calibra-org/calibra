@@ -57,6 +57,7 @@
     },
     "Topbar": {
         "search": "Search…",
+        "openNavigation": "Open navigation",
         "notifications": "Notifications",
         "signOut": "Sign out",
         "account": "Account",
@@ -144,7 +145,6 @@
         "email": "Email",
         "password": "Password",
         "submit": "Sign in",
-        "demoNotice": "Demo mode — any non-empty email + password is accepted.",
         "highlightSecure": "Secure authentication",
         "highlightBilingual": "Persian + English",
         "highlightTheme": "Light & dark themes",
@@ -995,7 +995,6 @@
             "bulkForceTitle": "Delete permanently?",
             "bulkForceDescription": "{count} products will be permanently deleted. This cannot be undone.",
             "bulkFavoritedTodo": "Bulk favorites coming soon",
-            "bulkCategoryTodo": "Bulk category change coming soon",
             "quickEdit": {
                 "title": "Quick edit",
                 "identity": "Identity",
@@ -1088,12 +1087,32 @@
                 "trash": "Move to trash",
                 "selectAll": "Select all on page",
                 "clearSelection": "Clear selection",
-                "navigate": "Navigate rows"
+                "navigate": "Navigate rows",
+                "page": "Page",
+                "nextRow": "Next row",
+                "previousRow": "Previous row",
+                "openRow": "Open product",
+                "toggleSelect": "Select / deselect row",
+                "selection": "Selection"
             },
             "errors": {
                 "nameRequired": "Product name is required",
                 "slugRequired": "Slug is required",
                 "numberRequired": "Enter a valid number"
+            },
+            "bulkCategory": {
+                "title": "Change category",
+                "description": "{count, plural, one {Applies to # selected product.} other {Applies to # selected products.}}",
+                "modeLabel": "How to apply",
+                "modeAdd": "Add to existing categories",
+                "modeAddHint": "Keeps each product's current categories and adds the ones you pick.",
+                "modeReplace": "Replace categories",
+                "modeReplaceHint": "Removes each product's current categories and sets exactly the ones you pick.",
+                "pickerLabel": "Categories",
+                "pickerPlaceholder": "Pick one or more categories",
+                "apply": "Apply",
+                "cancel": "Cancel",
+                "success": "{count, plural, one {Categories updated on # product} other {Categories updated on # products}}"
             }
         },
         "detail": {
@@ -1744,8 +1763,7 @@
                 },
                 "description": {
                     "label": "Description",
-                    "placeholder": "Optional — appears on the category landing page.",
-                    "todo": "Backend doesn't persist descriptions yet — content is saved locally for preview."
+                    "placeholder": "Optional — appears on the category landing page."
                 }
             },
             "cover": {
@@ -1790,7 +1808,8 @@
             "above": "Place above {name}",
             "below": "Place below {name}",
             "dragHint": "Drop somewhere to move"
-        }
+        },
+        "moveFailed": "Couldn't save the new position — the tree was put back."
     },
     "Tags": {
         "title": "Tags",
@@ -2600,7 +2619,10 @@
             "secondaryActions": "More",
             "refresh": "Refresh",
             "export": "Export",
-            "exportTodo": "Export coming soon",
+            "exportRunning": "Preparing the CSV…",
+            "exportDone": "{count, plural, one {Exported # order} other {Exported # orders}}",
+            "exportTruncated": "Exported the first 20,000 of {total} orders — narrow the filter to export the rest.",
+            "exportFailed": "Couldn't export the orders.",
             "keyboardShortcuts": "Shortcuts",
             "searchPlaceholder": "Search by order number, customer, email or tracking…",
             "viewOptions": "View",
@@ -2700,7 +2722,6 @@
             "bulkStatusChanged": "Status updated for selected orders",
             "bulkTrashed": "Selected orders moved to trash",
             "bulkFailed": "Bulk action failed",
-            "bulkEmailTodo": "Bulk email is coming soon",
             "bulkTrashTitle": "Move to trash?",
             "bulkTrashDescription": "{count} orders will be moved to trash. Continue?",
             "trashTitle": "Move order to trash?",
@@ -2769,6 +2790,12 @@
                 "openHelp": "Show this help",
                 "navigatePreview": "Step between orders in the preview",
                 "closePreview": "Close the preview"
+            },
+            "bulkResend": {
+                "progress": "Resending confirmations… {done}/{total}",
+                "done": "{count, plural, one {# confirmation queued} other {# confirmations queued}}",
+                "partial": "{sent} queued, {failed} failed",
+                "failedIds": "Failed: {ids}"
             }
         },
         "detail": {
@@ -3164,12 +3191,20 @@
             "apply": "Apply",
             "cancel": "Cancel",
             "delete": "Move to trash",
-            "duplicateHint": "Bulk duplicate coming soon",
             "restore": "Restore",
             "finalDelete": "Final delete",
             "confirmFinalDeleteTitle": "Permanently delete coupons",
             "confirmFinalDeleteBody": "{count} coupons will be permanently deleted. Type \"{keyword}\" to confirm.",
-            "confirmDeleteKeyword": "delete"
+            "confirmDeleteKeyword": "delete",
+            "duplicate": "Duplicate",
+            "duplicateTitle": "Duplicate coupons",
+            "duplicateDescription": "{count, plural, one {Creates a disabled copy of # coupon with a new code.} other {Creates disabled copies of # coupons, each with a new code.}}",
+            "duplicatePrefix": "Code prefix",
+            "duplicatePrefixPlaceholder": "Leave empty to reuse each coupon's code",
+            "duplicateExample": "New codes look like",
+            "duplicateExampleSource": "CODE",
+            "duplicateDone": "{count, plural, one {# coupon duplicated as disabled} other {# coupons duplicated as disabled}}",
+            "duplicateFailed": "Couldn't duplicate the selected coupons"
         },
         "sort": {
             "asc": "Ascending",
@@ -4274,5 +4309,127 @@
         "close": "Close",
         "increment": "Increment",
         "decrement": "Decrement"
+    },
+    "Command": {
+        "title": "Command palette",
+        "open": "Open the command palette",
+        "trigger": "Search or jump to…",
+        "trail": "Palette pages",
+        "close": "Close",
+        "placeholder": "Search pages, actions, orders, products, customers…",
+        "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+        "searching": "Searching…",
+        "failed": "That didn't work. Try again.",
+        "error": "Search failed",
+        "retry": "Retry",
+        "empty": {
+            "title": "No matches for “{query}”",
+            "hint": "Try an order number, a product name or SKU, or a customer's email.",
+            "idle": "Type to search"
+        },
+        "groups": {
+            "recent": "Recent",
+            "actions": "Quick actions",
+            "pages": "Go to",
+            "orders": "Orders",
+            "products": "Products",
+            "customers": "Customers",
+            "steps": "Actions"
+        },
+        "placeholders": {
+            "steps": "Choose an action…"
+        },
+        "keys": {
+            "move": "Move",
+            "run": "Open",
+            "back": "Back",
+            "close": "Close"
+        },
+        "actions": {
+            "newProduct": "New product",
+            "newOrder": "New order",
+            "newCustomer": "New customer",
+            "newCoupon": "New coupon",
+            "importProducts": "Import products",
+            "exportProducts": "Export products",
+            "switchLocale": "Switch to Persian",
+            "profile": "My profile"
+        },
+        "entities": {
+            "order": "Order #{number}"
+        },
+        "steps": {
+            "previewOrder": "Quick preview",
+            "openOrder": "Open order page",
+            "printInvoice": "Print invoice",
+            "resendConfirmation": "Resend confirmation email",
+            "resendQueued": "Confirmation email queued",
+            "openProduct": "Open product",
+            "duplicateProduct": "Duplicate product",
+            "duplicated": "Product duplicated",
+            "openCustomer": "Open customer",
+            "copyEmail": "Copy email",
+            "copied": "Copied"
+        }
+    },
+    "Profile": {
+        "title": "Profile",
+        "subtitle": "Your name, contact details and password for this shop's admin.",
+        "loadFailed": "Couldn't load your profile.",
+        "save": "Save changes",
+        "saveFailed": "Couldn't save your profile.",
+        "details": {
+            "title": "Details",
+            "description": "How you appear in the admin and how the shop reaches you.",
+            "displayName": "Display name",
+            "displayNameHint": "Shown in the top bar and on activity you perform. Leave empty to use your email.",
+            "email": "Email (sign-in)",
+            "phone": "Phone",
+            "saved": "Profile saved",
+            "errors": {
+                "email": "Another account of this shop already uses this email.",
+                "phone": "This phone number is already in use or isn't valid.",
+                "emailFormat": "Enter a valid email address."
+            }
+        },
+        "password": {
+            "title": "Password",
+            "description": "You'll need your current password to set a new one.",
+            "current": "Current password",
+            "new": "New password",
+            "confirm": "Repeat new password",
+            "revokeOthers": "Sign out of other devices",
+            "revokeOthersHint": "Ends every other session of your account. This device stays signed in.",
+            "submit": "Change password",
+            "changed": "Password changed",
+            "revoked": "{count, plural, one {Signed out of # other session} other {Signed out of # other sessions}}",
+            "failed": "Couldn't change your password.",
+            "errors": {
+                "current": "Your current password is incorrect.",
+                "mismatch": "The passwords don't match.",
+                "unchanged": "Choose a password different from the current one.",
+                "length": "Use at least 8 characters.",
+                "required": "Required."
+            }
+        },
+        "facts": {
+            "lastLogin": "Last sign-in",
+            "memberSince": "Account created"
+        }
+    },
+    "Notifications": {
+        "label": "Notifications",
+        "labelWithCount": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+        "title": "Notifications",
+        "unread": "{count} unread",
+        "markAllRead": "Mark all read",
+        "emptyTitle": "You're all caught up",
+        "emptyBody": "New orders, low stock, finished imports and reviews to moderate show up here.",
+        "loadFailed": "Couldn't load notifications.",
+        "unreadMarker": "Unread",
+        "groups": {
+            "today": "Today",
+            "earlier": "Earlier"
+        }
     }
 }

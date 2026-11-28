@@ -2,6 +2,7 @@ import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 
+import { CommandMenuProvider } from "#/components/command/command-menu-provider";
 import { ImpersonationBanner } from "#/components/ImpersonationBanner";
 import { SheetsHost } from "#/components/sheets-host";
 import { Sidebar } from "#/components/Sidebar";
@@ -38,34 +39,36 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
             <QueryProvider>
                 <DateTimeFormatProvider config={dateTimeConfig}>
                     <MoneyFormatProvider config={moneyConfig}>
-                        {/**
-                         * `min-w-0` on every flex child along the chain is critical. Without it, a wide
-                         * descendant (like the products table on narrow viewports) pushes the flex column
-                         * past the viewport edge, taking the top bar / page header / toolbar buttons with
-                         * it. `min-w-0` lets the flex child shrink below its content width so `overflow-x`
-                         * actually clips/scrolls instead of expanding the parent.
-                         *
-                         * `min-h-0` is the same trick on the other axis, and the shell is pinned to
-                         * `h-dvh` (not `min-h-dvh`) to make it bite. With `min-h-dvh` the shell grows to
-                         * whatever its tallest child needs, so the *document* scrolls and no descendant
-                         * ever overflows — which is why the sidebar's own `overflow-y-auto` did nothing
-                         * and the chrome drifted off-screen. Pinning the shell to exactly one viewport
-                         * makes the sidebar and `<main>` the scroll containers instead, so the rail keeps
-                         * a fixed height no matter how many nav groups it holds.
-                         */}
-                        <div className="flex h-dvh flex-col overflow-hidden">
-                            {/** RULE D — the impersonation banner spans full width above the chrome on every authenticated route. */}
-                            {impersonatedBy !== null ? <ImpersonationBanner shopName={session.tenantSlug} /> : null}
-                            <div className="flex min-h-0 flex-1">
-                                <Sidebar />
-                                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                                    <Topbar user={{ email: session.email, displayName: session.displayName }} />
-                                    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/20 p-6">{children}</main>
+                        <CommandMenuProvider userId={session.userId}>
+                            {/**
+                             * `min-w-0` on every flex child along the chain is critical. Without it, a wide
+                             * descendant (like the products table on narrow viewports) pushes the flex column
+                             * past the viewport edge, taking the top bar / page header / toolbar buttons with
+                             * it. `min-w-0` lets the flex child shrink below its content width so `overflow-x`
+                             * actually clips/scrolls instead of expanding the parent.
+                             *
+                             * `min-h-0` is the same trick on the other axis, and the shell is pinned to
+                             * `h-dvh` (not `min-h-dvh`) to make it bite. With `min-h-dvh` the shell grows to
+                             * whatever its tallest child needs, so the *document* scrolls and no descendant
+                             * ever overflows — which is why the sidebar's own `overflow-y-auto` did nothing
+                             * and the chrome drifted off-screen. Pinning the shell to exactly one viewport
+                             * makes the sidebar and `<main>` the scroll containers instead, so the rail keeps
+                             * a fixed height no matter how many nav groups it holds.
+                             */}
+                            <div className="flex h-dvh flex-col overflow-hidden">
+                                {/** RULE D — the impersonation banner spans full width above the chrome on every authenticated route. */}
+                                {impersonatedBy !== null ? <ImpersonationBanner shopName={session.tenantSlug} /> : null}
+                                <div className="flex min-h-0 flex-1">
+                                    <Sidebar />
+                                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                                        <Topbar user={{ email: session.email, displayName: session.displayName }} />
+                                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/20 p-6">{children}</main>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <SheetsHost />
-                        <Toaster />
+                            <SheetsHost />
+                            <Toaster />
+                        </CommandMenuProvider>
                     </MoneyFormatProvider>
                 </DateTimeFormatProvider>
             </QueryProvider>

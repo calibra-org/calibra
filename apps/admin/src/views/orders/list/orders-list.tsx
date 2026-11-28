@@ -24,7 +24,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { toast } from "#/components/ui/toast";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
-import { useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
+import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
 import {
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
@@ -196,6 +196,28 @@ export function OrdersList() {
         country: tv.country.length > 0 ? tv.country : undefined,
     });
 
+    const exportOrders = useExportOrders();
+    const runExport = async () => {
+        const toastId = toast.add({ title: t("exportRunning"), timeout: 0, data: { tone: "loading" } });
+        try {
+            const result = await exportOrders.mutateAsync({
+                query: tv.query,
+                q: tv.q.length > 0 ? tv.q : undefined,
+                trashed: tv.trashed ? true : undefined,
+                country: tv.country.length > 0 ? tv.country : undefined,
+            });
+            toast.update(toastId, {
+                title: result.truncated
+                    ? t("exportTruncated", { total: result.total })
+                    : t("exportDone", { count: result.total }),
+                timeout: result.truncated ? 8000 : 3500,
+                data: { tone: result.truncated ? "warning" : "success" },
+            });
+        } catch {
+            toast.update(toastId, { title: t("exportFailed"), timeout: 4000, data: { tone: "error" } });
+        }
+    };
+
     const rows = data?.data ?? [];
     const meta = data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
 
@@ -346,11 +368,7 @@ export function OrdersList() {
                             >
                                 {t("refresh")}
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => {
-                                    toast.add({ title: t("exportTodo"), timeout: 2500, data: { tone: "info" } });
-                                }}
-                            >
+                            <DropdownMenuItem onClick={() => void runExport()} disabled={exportOrders.isPending}>
                                 {t("export")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>

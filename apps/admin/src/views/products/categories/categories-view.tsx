@@ -29,6 +29,7 @@ import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
+import { toast } from "#/components/ui/toast";
 import { formatNumber } from "#/lib/format";
 import type { AdminCategory } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -38,7 +39,14 @@ import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxono
 import { flattenCategoryTree } from "./build-tree";
 import { type AdminCategoryLike, CategoryInspector } from "./category-inspector";
 import { CategoryTree } from "./category-tree";
-import { useBulkDeleteCategories, useCategoriesList, useCreateCategory, useDeleteCategory, useUpdateCategory } from "./queries";
+import {
+    useBulkDeleteCategories,
+    useCategoriesList,
+    useCreateCategory,
+    useDeleteCategory,
+    usePersistCategoryMove,
+    useUpdateCategory,
+} from "./queries";
 import { useCategoriesTree } from "./use-categories-tree";
 
 /**
@@ -83,7 +91,16 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const tBulk = useTranslations("Categories.bulk");
     const locale = useLocale() as Locale;
 
-    const tree = useCategoriesTree({ initialRows, direction: directionFor(locale) });
+    const persistMove = usePersistCategoryMove();
+    const tree = useCategoriesTree({
+        initialRows,
+        direction: directionFor(locale),
+        onMove: (patches) =>
+            persistMove.mutateAsync(patches).catch((error: unknown) => {
+                toast.add({ title: t("moveFailed"), timeout: 5000, data: { tone: "error" } });
+                throw error;
+            }),
+    });
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState<FilterMode>("all");
     const [selectedId, setSelectedId] = useState<number | null>(null);

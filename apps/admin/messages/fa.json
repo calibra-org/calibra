@@ -57,6 +57,7 @@
     },
     "Topbar": {
         "search": "جستجو…",
+        "openNavigation": "باز کردن منو",
         "notifications": "اعلان‌ها",
         "signOut": "خروج",
         "account": "حساب کاربری",
@@ -144,7 +145,6 @@
         "email": "ایمیل",
         "password": "رمز عبور",
         "submit": "ورود",
-        "demoNotice": "حالت دمو: هر ایمیل/رمز عبور غیرخالی پذیرفته می‌شود.",
         "highlightSecure": "احراز هویت امن",
         "highlightBilingual": "فارسی + انگلیسی",
         "highlightTheme": "حالت روشن و تاریک",
@@ -995,7 +995,6 @@
             "bulkForceTitle": "حذف کامل گروهی؟",
             "bulkForceDescription": "{count} محصول برای همیشه حذف خواهد شد. این عملیات قابل بازگشت نیست.",
             "bulkFavoritedTodo": "افزودن گروهی به علاقه‌مندی‌ها به‌زودی",
-            "bulkCategoryTodo": "تغییر دسته‌بندی گروهی به‌زودی",
             "quickEdit": {
                 "title": "ویرایش سریع",
                 "identity": "شناسنامه",
@@ -1088,12 +1087,32 @@
                 "trash": "انتقال به زباله‌دان",
                 "selectAll": "انتخاب همه",
                 "clearSelection": "لغو انتخاب",
-                "navigate": "ناوبری ردیف‌ها"
+                "navigate": "ناوبری ردیف‌ها",
+                "page": "صفحه",
+                "nextRow": "ردیف بعدی",
+                "previousRow": "ردیف قبلی",
+                "openRow": "باز کردن محصول",
+                "toggleSelect": "انتخاب / لغو انتخاب ردیف",
+                "selection": "انتخاب"
             },
             "errors": {
                 "nameRequired": "نام محصول الزامی است",
                 "slugRequired": "نامک الزامی است",
                 "numberRequired": "عدد معتبر وارد کنید"
+            },
+            "bulkCategory": {
+                "title": "تغییر دسته",
+                "description": "روی {count} محصول انتخاب‌شده اعمال می‌شود.",
+                "modeLabel": "نحوهٔ اعمال",
+                "modeAdd": "افزودن به دسته‌های فعلی",
+                "modeAddHint": "دسته‌های فعلی هر محصول حفظ می‌شود و دسته‌های انتخابی اضافه می‌شوند.",
+                "modeReplace": "جایگزینی دسته‌ها",
+                "modeReplaceHint": "دسته‌های فعلی هر محصول حذف و دقیقاً دسته‌های انتخابی تنظیم می‌شوند.",
+                "pickerLabel": "دسته‌ها",
+                "pickerPlaceholder": "یک یا چند دسته انتخاب کنید",
+                "apply": "اعمال",
+                "cancel": "انصراف",
+                "success": "دسته‌های {count} محصول به‌روزرسانی شد"
             }
         },
         "detail": {
@@ -1744,8 +1763,7 @@
                 },
                 "description": {
                     "label": "توضیحات",
-                    "placeholder": "اختیاری — در صفحهٔ دسته نمایش داده می‌شود.",
-                    "todo": "هنوز این فیلد روی بک‌اند ذخیره نمی‌شود — موقتاً برای پیش‌نمایش است."
+                    "placeholder": "اختیاری — در صفحهٔ دسته نمایش داده می‌شود."
                 }
             },
             "cover": {
@@ -1790,7 +1808,8 @@
             "above": "بالای «{name}» قرار بگیرد",
             "below": "زیر «{name}» قرار بگیرد (هم‌سطح)",
             "dragHint": "روی یک ردیف رها کنید"
-        }
+        },
+        "moveFailed": "ذخیرهٔ جایگاه جدید ناموفق بود — درخت به حالت قبل برگشت."
     },
     "Tags": {
         "title": "برچسب‌ها",
@@ -2600,7 +2619,10 @@
             "secondaryActions": "بیشتر",
             "refresh": "بروزرسانی",
             "export": "خروجی",
-            "exportTodo": "خروجی به‌زودی فعال می‌شود",
+            "exportRunning": "در حال آماده‌سازی فایل CSV…",
+            "exportDone": "{count} سفارش برون‌بری شد",
+            "exportTruncated": "۲۰٬۰۰۰ سفارش اول از {total} سفارش برون‌بری شد — برای بقیه فیلتر را محدودتر کنید.",
+            "exportFailed": "برون‌بری سفارش‌ها ناموفق بود.",
             "keyboardShortcuts": "میان‌برها",
             "searchPlaceholder": "جست‌وجوی شماره سفارش، نام مشتری، ایمیل یا کد رهگیری…",
             "viewOptions": "نمایش",
@@ -2700,7 +2722,6 @@
             "bulkStatusChanged": "وضعیت ردیف‌های انتخاب‌شده به‌روزرسانی شد",
             "bulkTrashed": "ردیف‌های انتخاب‌شده حذف شدند",
             "bulkFailed": "اجرای عملیات گروهی با خطا مواجه شد",
-            "bulkEmailTodo": "ارسال گروهی ایمیل به‌زودی فعال می‌شود",
             "bulkTrashTitle": "حذف گروهی؟",
             "bulkTrashDescription": "{count} سفارش به حذف‌شده‌ها منتقل می‌شود. ادامه می‌دهید؟",
             "trashTitle": "حذف سفارش؟",
@@ -2769,6 +2790,12 @@
                 "openHelp": "نمایش این راهنما",
                 "navigatePreview": "حرکت بین سفارش‌ها در پیش‌نمایش",
                 "closePreview": "بستن پیش‌نمایش"
+            },
+            "bulkResend": {
+                "progress": "در حال ارسال دوبارهٔ تأییدیه… {done}/{total}",
+                "done": "{count} تأییدیه در صف ارسال قرار گرفت",
+                "partial": "{sent} در صف قرار گرفت، {failed} ناموفق",
+                "failedIds": "ناموفق: {ids}"
             }
         },
         "detail": {
@@ -3164,12 +3191,20 @@
             "apply": "اعمال",
             "cancel": "انصراف",
             "delete": "انتقال به سطل زباله",
-            "duplicateHint": "تکثیر دسته‌جمعی به‌زودی فعال می‌شود",
             "restore": "بازیابی",
             "finalDelete": "حذف نهایی",
             "confirmFinalDeleteTitle": "حذف نهایی کدهای تخفیف",
             "confirmFinalDeleteBody": "این {count} کد به‌صورت نهایی حذف خواهد شد. برای تأیید عبارت «{keyword}» را تایپ کنید.",
-            "confirmDeleteKeyword": "حذف"
+            "confirmDeleteKeyword": "حذف",
+            "duplicate": "تکثیر",
+            "duplicateTitle": "تکثیر کوپن‌ها",
+            "duplicateDescription": "از {count} کوپن انتخاب‌شده یک نسخهٔ غیرفعال با کد جدید ساخته می‌شود.",
+            "duplicatePrefix": "پیشوند کد",
+            "duplicatePrefixPlaceholder": "خالی بگذارید تا کد هر کوپن استفاده شود",
+            "duplicateExample": "نمونهٔ کد جدید:",
+            "duplicateExampleSource": "CODE",
+            "duplicateDone": "{count} کوپن به‌صورت غیرفعال تکثیر شد",
+            "duplicateFailed": "تکثیر کوپن‌های انتخاب‌شده ناموفق بود"
         },
         "sort": {
             "asc": "صعودی",
@@ -4274,5 +4309,127 @@
         "close": "بستن",
         "increment": "افزایش",
         "decrement": "کاهش"
+    },
+    "Command": {
+        "title": "پالت فرمان",
+        "open": "باز کردن پالت فرمان",
+        "trigger": "جستجو یا رفتن به…",
+        "trail": "صفحه‌های پالت",
+        "close": "بستن",
+        "placeholder": "جستجوی صفحه، عملیات، سفارش، محصول، مشتری…",
+        "results": "{count, plural, =0 {نتیجه‌ای نیست} other {# نتیجه}}",
+        "searching": "در حال جستجو…",
+        "failed": "انجام نشد. دوباره تلاش کنید.",
+        "error": "جستجو ناموفق بود",
+        "retry": "تلاش دوباره",
+        "empty": {
+            "title": "نتیجه‌ای برای «{query}» پیدا نشد",
+            "hint": "شمارهٔ سفارش، نام یا SKU محصول، یا ایمیل مشتری را امتحان کنید.",
+            "idle": "برای جستجو تایپ کنید"
+        },
+        "groups": {
+            "recent": "اخیر",
+            "actions": "عملیات سریع",
+            "pages": "رفتن به",
+            "orders": "سفارش‌ها",
+            "products": "محصولات",
+            "customers": "مشتریان",
+            "steps": "عملیات"
+        },
+        "placeholders": {
+            "steps": "یک عملیات انتخاب کنید…"
+        },
+        "keys": {
+            "move": "جابه‌جایی",
+            "run": "باز کردن",
+            "back": "بازگشت",
+            "close": "بستن"
+        },
+        "actions": {
+            "newProduct": "محصول جدید",
+            "newOrder": "سفارش جدید",
+            "newCustomer": "مشتری جدید",
+            "newCoupon": "کوپن جدید",
+            "importProducts": "درون‌ریزی محصولات",
+            "exportProducts": "برون‌بری محصولات",
+            "switchLocale": "تغییر به انگلیسی",
+            "profile": "پروفایل من"
+        },
+        "entities": {
+            "order": "سفارش #{number}"
+        },
+        "steps": {
+            "previewOrder": "پیش‌نمایش سریع",
+            "openOrder": "باز کردن صفحهٔ سفارش",
+            "printInvoice": "چاپ فاکتور",
+            "resendConfirmation": "ارسال دوبارهٔ ایمیل تأیید",
+            "resendQueued": "ایمیل تأیید در صف ارسال قرار گرفت",
+            "openProduct": "باز کردن محصول",
+            "duplicateProduct": "تکثیر محصول",
+            "duplicated": "محصول تکثیر شد",
+            "openCustomer": "باز کردن مشتری",
+            "copyEmail": "کپی ایمیل",
+            "copied": "کپی شد"
+        }
+    },
+    "Profile": {
+        "title": "پروفایل",
+        "subtitle": "نام، اطلاعات تماس و رمز عبور شما در پنل این فروشگاه.",
+        "loadFailed": "بارگذاری پروفایل ناموفق بود.",
+        "save": "ذخیرهٔ تغییرات",
+        "saveFailed": "ذخیرهٔ پروفایل ناموفق بود.",
+        "details": {
+            "title": "مشخصات",
+            "description": "نحوهٔ نمایش شما در پنل و راه ارتباطی فروشگاه با شما.",
+            "displayName": "نام نمایشی",
+            "displayNameHint": "در نوار بالا و کنار فعالیت‌های شما نمایش داده می‌شود. خالی بگذارید تا ایمیل نمایش داده شود.",
+            "email": "ایمیل (ورود)",
+            "phone": "تلفن",
+            "saved": "پروفایل ذخیره شد",
+            "errors": {
+                "email": "حساب دیگری در این فروشگاه از این ایمیل استفاده می‌کند.",
+                "phone": "این شماره قبلاً استفاده شده یا معتبر نیست.",
+                "emailFormat": "یک ایمیل معتبر وارد کنید."
+            }
+        },
+        "password": {
+            "title": "رمز عبور",
+            "description": "برای تعیین رمز جدید، رمز فعلی لازم است.",
+            "current": "رمز عبور فعلی",
+            "new": "رمز عبور جدید",
+            "confirm": "تکرار رمز عبور جدید",
+            "revokeOthers": "خروج از دستگاه‌های دیگر",
+            "revokeOthersHint": "همهٔ نشست‌های دیگر حساب شما بسته می‌شود. این دستگاه وارد می‌ماند.",
+            "submit": "تغییر رمز عبور",
+            "changed": "رمز عبور تغییر کرد",
+            "revoked": "از {count} نشست دیگر خارج شدید",
+            "failed": "تغییر رمز عبور ناموفق بود.",
+            "errors": {
+                "current": "رمز عبور فعلی نادرست است.",
+                "mismatch": "رمزهای عبور یکسان نیستند.",
+                "unchanged": "رمزی متفاوت از رمز فعلی انتخاب کنید.",
+                "length": "دست‌کم ۸ نویسه وارد کنید.",
+                "required": "الزامی است."
+            }
+        },
+        "facts": {
+            "lastLogin": "آخرین ورود",
+            "memberSince": "ایجاد حساب"
+        }
+    },
+    "Notifications": {
+        "label": "اعلان‌ها",
+        "labelWithCount": "اعلان‌ها، {count} خوانده‌نشده",
+        "title": "اعلان‌ها",
+        "unread": "{count} خوانده‌نشده",
+        "markAllRead": "خواندن همه",
+        "emptyTitle": "اعلان تازه‌ای ندارید",
+        "emptyBody": "سفارش‌های جدید، موجودی کم، پایان درون‌ریزی‌ها و دیدگاه‌های در انتظار بررسی اینجا نمایش داده می‌شوند.",
+        "loadFailed": "بارگذاری اعلان‌ها ناموفق بود.",
+        "unreadMarker": "خوانده‌نشده",
+        "groups": {
+            "today": "امروز",
+            "earlier": "قبل‌تر"
+        }
     }
 }

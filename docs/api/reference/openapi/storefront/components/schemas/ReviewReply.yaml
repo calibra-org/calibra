@@ -1,0 +1,7 @@
+title: ReviewReply
+description: The shop's public reply to a review, threaded under it on the storefront.
+type: object
+properties:
+    body: { type: string }
+    replied_at: { type: [string, "null"], format: date-time }
+required: [body, replied_at]

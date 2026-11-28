@@ -263,6 +263,13 @@ export interface DataTableProps<TData extends RowData> {
     onRowOpen?: (row: TData) => void;
 
     /**
+     * Extra single-key shortcuts that act on the focused row, keyed by `KeyboardEvent.key` (e.g.
+     * `{ d: duplicate, q: quickEdit }`). Checked after the built-in `j`/`k`/`x`/`e`/`Enter`
+     * bindings and ignored while a modifier other than Shift is held.
+     */
+    rowShortcuts?: Record<string, (row: TData) => void>;
+
+    /**
      * Sticky-column plan. See `./sticky-columns.ts` for the full design. Columns listed in
      * `start` pin to the inline-start edge in their declared order; `end` pins to the inline-end
      * edge. Only the edge column of each cluster draws the scroll shadow — interior pinned
@@ -320,6 +327,7 @@ export function DataTable<TData extends RowData>({
     onClearFilters,
     hasActiveFilters,
     onRowOpen,
+    rowShortcuts,
 }: DataTableProps<TData>) {
     /**
      * Single-row expansion driven by the controlled `expandedRowId` prop when provided. Falls
@@ -547,6 +555,9 @@ export function DataTable<TData extends RowData>({
         const target = event.target as HTMLElement;
         // Don't hijack typing inside inputs / contenteditable.
         if (target.matches('input, textarea, [contenteditable="true"]')) return;
+        /** Sync with a row reached by Tab or click, not only by `j` / `k`, so row keys act on it. */
+        const focusedIndex = Number(target.closest<HTMLElement>("[data-row-index]")?.dataset.rowIndex);
+        if (Number.isInteger(focusedIndex) && focusedIndex < visibleRows.length) lastFocusedIndex.current = focusedIndex;
 
         const move = (delta: number) => {
             const next = (lastFocusedIndex.current + delta + visibleRows.length) % visibleRows.length;
@@ -586,6 +597,14 @@ export function DataTable<TData extends RowData>({
                 const row = visibleRows[lastFocusedIndex.current];
                 onRowOpen(row.original);
                 break;
+            }
+            default: {
+                const shortcut = rowShortcuts?.[event.key];
+                if (shortcut === undefined || event.metaKey || event.ctrlKey || event.altKey) return;
+                const row = visibleRows[lastFocusedIndex.current];
+                if (row === undefined) return;
+                event.preventDefault();
+                shortcut(row.original);
             }
         }
     };

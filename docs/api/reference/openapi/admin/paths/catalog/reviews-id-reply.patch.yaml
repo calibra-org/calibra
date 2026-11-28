@@ -1,0 +1,31 @@
+operationId: adminReviewReplyUpdate
+summary: Edit the shop's reply to a review
+description: >
+    Edits an existing reply; 404 when the review has no reply yet.
+tags: [Admin / Catalog / Reviews]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [body]
+                properties:
+                    body: { type: string, minLength: 1, maxLength: 5000 }
+responses:
+    "200":
+        description: The review in its admin shape.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminReview.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

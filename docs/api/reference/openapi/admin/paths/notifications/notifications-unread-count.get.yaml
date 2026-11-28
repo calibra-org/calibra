@@ -1,0 +1,16 @@
+operationId: adminNotificationsUnreadCount
+summary: The signed-in admin's unread notification count
+tags: [Admin / Notifications]
+responses:
+    "200":
+        description: Unread count.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/AdminNotificationUnread.yaml"
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

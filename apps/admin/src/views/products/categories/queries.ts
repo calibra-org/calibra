@@ -5,8 +5,11 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { runBatched } from "#/lib/bulk/run-batched";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminCategory, LocalizedString, Paginated } from "#/lib/types";
+
+import type { CategoryMovePatch } from "./build-tree";
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminTaxonomy = Schemas["AdminTaxonomy"];
@@ -25,6 +28,19 @@ function dup(value: string | null | undefined): LocalizedString {
     return { fa: safe, en: safe };
 }
 
+/**
+ * Description per locale from the `translations` rows the admin index carries. Unlike name/slug
+ * (locale-resolved by the API and duplicated by {@link dup}), the description is edited per locale,
+ * so reading the real rows keeps an operator's Persian copy from showing up in the English field.
+ */
+function descriptionByLocale(c: SdkAdminTaxonomy): LocalizedString {
+    const out: LocalizedString = { fa: "", en: "" };
+    for (const row of c.translations ?? []) {
+        if (row.locale === "fa" || row.locale === "en") out[row.locale] = row.description ?? "";
+    }
+    return out;
+}
+
 function toAdminCategory(c: SdkAdminTaxonomy): AdminCategory {
     return {
         id: c.id,
@@ -34,6 +50,8 @@ function toAdminCategory(c: SdkAdminTaxonomy): AdminCategory {
         productCount: c.used_count ?? 0,
         imageMediaId: c.image_media_id ?? null,
         imageUrl: c.image_url ?? null,
+        description: descriptionByLocale(c),
+        menuOrder: c.menu_order ?? 0,
     };
 }
 
@@ -131,7 +149,8 @@ export function useUpdateCategory() {
                             locale,
                             name,
                             ...(slug.length > 0 ? { slug } : {}),
-                            ...(description !== null && description.length > 0 ? { description } : {}),
+                            /** Always sent: an emptied field is an explicit clear, not "leave untouched". */
+                            description: description !== null && description.trim().length > 0 ? description : null,
                         },
                     ],
                 },
@@ -156,6 +175,28 @@ export function useDeleteCategory() {
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+        },
+    });
+}
+
+/**
+ * Persists a drag-and-drop move: one `PATCH /admin/categories/{id}` per changed row (`parent_id`
+ * on the dragged row, `menu_order` on every renumbered sibling). Rejects when any write fails so
+ * the tree can roll back to its pre-drag state; the list refetches either way.
+ */
+export function usePersistCategoryMove() {
+    const queryClient = useQueryClient();
+    const locale = useLocale() as Locale;
+    return useMutation<void, Error, CategoryMovePatch[]>({
+        mutationFn: async (patches) => {
+            const result = await runBatched(patches, ({ id, ...body }) =>
+                apiMutate<CategoryResourceEnvelope>("PATCH", `categories/${id}`, { locale, body }),
+            );
+            if (result.failed.length > 0) throw new Error("category_move_failed");
+        },
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+            void queryClient.invalidateQueries({ queryKey: ["admin", "categories", "picker"] });
         },
     });
 }

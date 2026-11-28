@@ -1813,6 +1813,15 @@ export interface components {
             }[];
         };
         /**
+         * ReviewReply
+         * @description The shop's public reply to a review, threaded under it on the storefront.
+         */
+        ReviewReply: {
+            body: string;
+            /** Format: date-time */
+            replied_at: string | null;
+        };
+        /**
          * Review
          * @description Product review row. Public listings only include `status: approved`.
          */
@@ -1828,6 +1837,8 @@ export interface components {
             verified: boolean;
             /** Format: date-time */
             created_at?: string | null;
+            /** @description The shop's public reply, or `null` when there is none. */
+            reply?: components["schemas"]["ReviewReply"] | null;
         };
         /**
          * Category

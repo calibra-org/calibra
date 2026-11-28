@@ -5,6 +5,7 @@ import { ExportReadyMail, ImportCompletedMail, ImportFailedMail } from "#mails/p
 import type ProductExport from "#models/product_export";
 import type ProductImport from "#models/product_import";
 import User from "#models/user";
+import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { mintSignedUrl } from "#services/product_export/export_signed_url";
 import env from "#start/env";
 
@@ -27,6 +28,25 @@ export async function notifyImportTerminal(input: {
     durationMs: number;
     failureMessage?: string | null;
 }): Promise<void> {
+    /** In-app bell for the operator who started the run — every finished or failed import. */
+    if (input.status === "completed" || input.status === "completed_with_errors" || input.status === "failed") {
+        const key = input.status === "failed" ? "import_failed" : "import_finished";
+        await notifyAdmins({
+            type: "import.finished",
+            titleKey: `notifications.${key}.title`,
+            bodyKey: `notifications.${key}.body`,
+            params: {
+                file: input.row.originalFilename ?? `#${input.row.id}`,
+                created: input.row.createdCount,
+                updated: input.row.updatedCount,
+                failed: input.row.failedCount,
+            },
+            entityKind: "product_import",
+            entityId: input.row.id,
+            userIds: [input.row.userId],
+        });
+    }
+
     if (!env.get("MAIL_NOTIFICATIONS_ENABLED")) return;
 
     /** Notify only on long runs (>60s) OR on terminal failures with row-level errors. */
@@ -73,6 +93,20 @@ export async function notifyExportTerminal(input: {
     durationMs: number;
     failureMessage?: string | null;
 }): Promise<void> {
+    /** In-app bell for the operator who started the export — ready to download, or failed. */
+    if (input.status === "completed" || input.status === "failed") {
+        const key = input.status === "failed" ? "export_failed" : "export_finished";
+        await notifyAdmins({
+            type: "export.finished",
+            titleKey: `notifications.${key}.title`,
+            bodyKey: `notifications.${key}.body`,
+            params: { rows: Number(input.row.processedRows ?? 0) },
+            entityKind: "product_export",
+            entityId: input.row.id,
+            userIds: [input.row.userId],
+        });
+    }
+
     if (!env.get("MAIL_NOTIFICATIONS_ENABLED")) return;
     if (input.status !== "failed" && input.durationMs < LONG_RUN_THRESHOLD_MS) return;
 

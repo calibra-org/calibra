@@ -1,0 +1,8 @@
+title: AdminReviewReply
+description: The shop's reply to a review, with the staff account that wrote it.
+type: object
+properties:
+    body: { type: string }
+    replied_at: { type: [string, "null"], format: date-time }
+    author_user_id: { type: [integer, "null"], description: "Null once the authoring staff account is removed." }
+required: [body, replied_at, author_user_id]

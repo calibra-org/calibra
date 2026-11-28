@@ -215,3 +215,41 @@ export function moveCategory(
     const adjusted = activeIndex < insertIndex ? insertIndex - 1 : insertIndex;
     return arrayMove(updated, activeIndex, adjusted);
 }
+
+/** One `PATCH /admin/categories/{id}` body produced by a drag. */
+export interface CategoryMovePatch {
+    id: number;
+    parent_id?: number | null;
+    menu_order: number;
+}
+
+/**
+ * Turns a drag result into the minimal set of writes. Sibling rank lives in array order on the
+ * client but in `menu_order` on the server, so every sibling under the dragged row's (new) parent
+ * is renumbered `0..n-1` and only rows whose stored rank changed are patched; the dragged row
+ * always carries its `parent_id` too. Returns the patches plus `rows` with `menuOrder` stamped, so
+ * the next drag diffs against what the server now holds.
+ */
+export function computeMovePatches(
+    rows: AdminCategory[],
+    draggedId: number,
+): { patches: CategoryMovePatch[]; rows: AdminCategory[] } {
+    const dragged = rows.find((r) => r.id === draggedId);
+    if (dragged === undefined) return { patches: [], rows };
+    const siblings = rows.filter((r) => r.parentId === dragged.parentId);
+    const rank = new Map(siblings.map((row, index) => [row.id, index]));
+    const patches: CategoryMovePatch[] = [];
+    for (const sibling of siblings) {
+        const menuOrder = rank.get(sibling.id) ?? 0;
+        if (sibling.id === draggedId) {
+            patches.push({ id: sibling.id, parent_id: sibling.parentId, menu_order: menuOrder });
+        } else if (sibling.menuOrder !== menuOrder) {
+            patches.push({ id: sibling.id, menu_order: menuOrder });
+        }
+    }
+    const stamped = rows.map((row) => {
+        const menuOrder = rank.get(row.id);
+        return menuOrder === undefined || row.menuOrder === menuOrder ? row : { ...row, menuOrder };
+    });
+    return { patches, rows: stamped };
+}

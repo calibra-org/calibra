@@ -30,6 +30,11 @@ function getCsrfToken(): string | undefined {
 
 type QueryValue = string | number | boolean | undefined | null | ReadonlyArray<string | number | boolean>;
 
+/** Same-origin proxy URL for an admin API path + query (array values repeat the key). */
+export function adminProxyUrl(path: string, query?: Record<string, QueryValue>): string {
+    return buildUrl(path, query);
+}
+
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
     const search = new URLSearchParams();
     for (const [k, v] of Object.entries(query ?? {})) {

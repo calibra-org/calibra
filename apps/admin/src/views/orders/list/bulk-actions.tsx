@@ -1,6 +1,5 @@
 "use client";
 
-import { Mail, Printer, Trash2, Wand2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -16,7 +15,9 @@ import { Button } from "#/components/ui/button";
 import { DataTableBulkBar } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { useBulkUpdateOrders } from "#/lib/queries/orders";
+import { Mail, Printer, Trash2, Wand2 } from "#/icons";
+import { runBatched } from "#/lib/bulk/run-batched";
+import { useBulkUpdateOrders, useResendConfirmation } from "#/lib/queries/orders";
 import type { OrderStatus } from "#/lib/types";
 
 const BULK_STATUS_TARGETS: OrderStatus[] = ["processing", "completed", "on_hold", "cancelled"];
@@ -29,8 +30,9 @@ interface BulkActionsProps {
 /**
  * Floating bulk-action pill rendered when ≥1 row is selected. Status changes batch through one
  * `POST /orders/{id}/status` per row inside the mutation (the state machine validates each), the
- * trash action goes through `POST /orders/batch` in one shot. Print + resend are deferred for now
- * (no batch endpoint) — they degrade to per-row work the operator triggers from the row menu.
+ * trash action goes through `POST /orders/batch` in one shot. Print opens one invoice tab per row.
+ * Resend has no batch endpoint, so it loops the per-row `resend-confirmation` call with bounded
+ * concurrency behind a live progress toast that ends in a queued / failed summary.
  */
 export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
     const t = useTranslations("Orders.list");
@@ -39,6 +41,32 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
     const [confirmTrash, setConfirmTrash] = useState(false);
 
     const bulkMutation = useBulkUpdateOrders();
+    const resendMutation = useResendConfirmation();
+    const [resending, setResending] = useState(false);
+
+    const resendAll = async () => {
+        if (resending || ids.length === 0) return;
+        setResending(true);
+        const toastId = toast.add({
+            title: t("bulkResend.progress", { done: 0, total: ids.length }),
+            timeout: 0,
+            data: { tone: "loading" },
+        });
+        const result = await runBatched(ids, (id) => resendMutation.mutateAsync({ id }), {
+            onProgress: (done, total) => toast.update(toastId, { title: t("bulkResend.progress", { done, total }) }),
+        });
+        setResending(false);
+        const failed = result.failed.length;
+        const sent = result.succeeded.length;
+        toast.update(toastId, {
+            title: failed === 0 ? t("bulkResend.done", { count: sent }) : t("bulkResend.partial", { sent, failed }),
+            description:
+                failed === 0 ? undefined : t("bulkResend.failedIds", { ids: result.failed.map((f) => `#${f.item}`).join(", ") }),
+            timeout: failed === 0 ? 4000 : 8000,
+            data: { tone: failed === 0 ? "success" : "warning" },
+        });
+        if (failed === 0) onClear();
+    };
 
     const changeStatus = async (status: OrderStatus) => {
         try {
@@ -112,7 +140,8 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                     variant="ghost"
                     size="sm"
                     className="h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background"
-                    onClick={() => toast.add({ title: t("bulkEmailTodo"), timeout: 2500, data: { tone: "info" } })}
+                    onClick={resendAll}
+                    disabled={resending}
                 >
                     <Mail className="size-3.5" aria-hidden="true" />
                     {t("bulk.resendConfirmation")}

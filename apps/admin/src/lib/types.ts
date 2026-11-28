@@ -77,6 +77,10 @@ export interface AdminCategory {
     productCount: number;
     imageMediaId: number | null;
     imageUrl: string | null;
+    /** Stored sibling rank (`menu_order`). Absent on reads that don't carry it. */
+    menuOrder?: number;
+    /** Per-locale description. Absent on reads that don't carry translations (e.g. picker rows). */
+    description?: LocalizedString;
 }
 
 export interface AdminTag {

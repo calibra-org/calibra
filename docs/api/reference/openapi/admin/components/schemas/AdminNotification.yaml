@@ -1,0 +1,27 @@
+title: AdminNotification
+description: >
+    One notification in the signed-in admin's bell — matches `AdminNotificationTransformer`.
+    `title` / `body` are rendered in the request locale from `title_key` / `body_key` + `params`;
+    `entity_kind` + `entity_id` say what to open on click.
+type: object
+properties:
+    id: { type: integer }
+    type: { type: string, enum: [order.placed, product.low_stock, import.finished, export.finished, review.pending] }
+    title_key: { type: string }
+    body_key: { type: [string, "null"] }
+    params:
+        type: object
+        description: Interpolation values for the title / body keys.
+        additionalProperties:
+            oneOf:
+                - { type: string }
+                - { type: number }
+    title: { type: string }
+    body: { type: [string, "null"] }
+    entity_kind:
+        type: [string, "null"]
+        description: "What to open on click: `order`, `product`, `review`, `product_import` or `product_export`."
+    entity_id: { type: [integer, "null"] }
+    read_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+required: [id, type, title_key, body_key, params, title, body, entity_kind, entity_id, read_at, created_at]

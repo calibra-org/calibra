@@ -2,12 +2,12 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { PackagePlus, Plus, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";
 import { useCallback, useMemo, useState } from "react";
 
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import {
     type Row,
@@ -22,8 +22,11 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
+import { toast } from "#/components/ui/toast";
+import { PackagePlus, Plus, Star } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
 import { type StockLevel, useProductCountsByStatus, useProductsList } from "#/lib/products/queries";
 import {
     type FacetColumnMap,
@@ -339,7 +342,45 @@ export function ProductsList() {
     );
 
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
+    const [trashConfirmOpen, setTrashConfirmOpen] = useState(false);
+    const duplicateMutation = useDuplicateProduct();
+    const trashMutation = useTrashProducts();
+
+    /** Row keys on the focused grid row: `d` duplicates; `q` is a silent alias of the grid's `e` (Quick Edit). */
+    const rowShortcuts = useMemo(
+        () => ({
+            q: (row: AdminProduct) => onToggleQuickEdit(String(row.id)),
+            d: (row: AdminProduct) => {
+                if (onlyTrashed || duplicateMutation.isPending) return;
+                duplicateMutation.mutate(
+                    { id: row.id },
+                    {
+                        onSuccess: () => toast.add({ title: t("bulkDuplicated"), timeout: 2500, data: { tone: "success" } }),
+                        onError: () => toast.add({ title: t("bulkFailed"), timeout: 4000, data: { tone: "error" } }),
+                    },
+                );
+            },
+        }),
+        [onToggleQuickEdit, onlyTrashed, duplicateMutation, t],
+    );
+
+    const trashSelected = async () => {
+        const ids = Array.from(selection.selectedIds, Number).filter((n) => Number.isFinite(n));
+        try {
+            await trashMutation.mutateAsync({ ids });
+            toast.add({ title: t("bulkTrashed"), timeout: 2500, data: { tone: "success" } });
+            selection.setSelected(new Set<string>());
+        } catch (error) {
+            toast.add({ title: t("bulkFailed"), timeout: 4000, data: { tone: "error" } });
+            throw error;
+        }
+    };
+
     useProductsListShortcuts({
+        onSelectAll: () => selection.setSelected(new Set(rows.map((row) => String(row.id)))),
+        onDeleteSelected: () => {
+            if (!onlyTrashed && selection.selectedIds.size > 0) setTrashConfirmOpen(true);
+        },
         onFocusSearch: () => {
             const el = document.querySelector<HTMLInputElement>('input[type="search"], input[placeholder]');
             el?.focus();
@@ -357,22 +398,35 @@ export function ProductsList() {
         const shortcutT = (key: string): string => t(`shortcuts.${key}` as never);
         return [
             {
-                title: shortcutT("navigate"),
+                title: shortcutT("page"),
                 items: [
                     { label: shortcutT("search"), keys: ["/"] },
-                    { label: shortcutT("new"), keys: ["n"] },
-                    { label: shortcutT("refresh"), keys: ["r"] },
+                    { label: shortcutT("new"), keys: ["N"] },
+                    { label: shortcutT("refresh"), keys: ["R"] },
                     { label: shortcutT("open"), keys: ["?"] },
+                ],
+            },
+            {
+                title: shortcutT("navigate"),
+                items: [
+                    { label: shortcutT("nextRow"), keys: ["J"] },
+                    { label: shortcutT("previousRow"), keys: ["K"] },
+                    { label: shortcutT("openRow"), keys: ["Enter"] },
                 ],
             },
             {
                 title: t("rowActionsLabel"),
                 items: [
-                    { label: shortcutT("edit"), keys: ["E"] },
-                    { label: shortcutT("quickEdit"), keys: ["Q"] },
+                    { label: shortcutT("quickEdit"), keys: ["E"] },
                     { label: shortcutT("duplicate"), keys: ["D"] },
-                    { label: shortcutT("trash"), keys: ["Del"] },
+                    { label: shortcutT("toggleSelect"), keys: ["X"] },
+                ],
+            },
+            {
+                title: shortcutT("selection"),
+                items: [
                     { label: shortcutT("selectAll"), keys: ["Shift", "A"] },
+                    { label: shortcutT("trash"), keys: ["Del"] },
                     { label: shortcutT("clearSelection"), keys: ["Esc"] },
                 ],
             },
@@ -486,6 +540,7 @@ export function ProductsList() {
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearAllFilters}
                 onRowOpen={onOpenDetail}
+                rowShortcuts={rowShortcuts}
                 expandedRowId={expandedRowId}
                 onExpandedRowIdChange={setExpandedRowId}
                 renderSubComponent={(row: Row<AdminProduct>) => (
@@ -588,6 +643,16 @@ export function ProductsList() {
                 )}
             />
 
+            <ConfirmDialog
+                open={trashConfirmOpen}
+                onOpenChange={setTrashConfirmOpen}
+                title={t("bulkTrashTitle")}
+                description={t("bulkTrashDescription", { count: selection.selectedIds.size })}
+                confirmLabel={t("bulk.trash")}
+                cancelLabel={t("cancel")}
+                tone="danger"
+                onConfirm={trashSelected}
+            />
             <ShortcutsDialog
                 open={shortcutsOpen}
                 onOpenChange={setShortcutsOpen}

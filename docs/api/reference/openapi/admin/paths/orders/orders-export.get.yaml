@@ -1,0 +1,36 @@
+operationId: adminOrdersExport
+summary: Export the filtered orders list as CSV (admin)
+description: >
+    Synchronous CSV of the current orders view. Accepts exactly the list endpoint's query grammar
+    (`filter[]`, `filterOr[]`, `sort[]`, `q`, `trashed`, `country`) so the panel can forward the
+    URL it already builds; `page` / `limit` are accepted but ignored — every matching order is
+    exported, up to 20,000 rows. UTF-8 with a byte-order mark so spreadsheets render Persian text;
+    the status column is localised from `Accept-Language`; money columns are integer Rial minor
+    units. Cells that could be read as spreadsheet formulas are prefixed with `'`.
+tags: [Admin / Orders]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 } }
+    - { name: trashed, in: query, required: false, schema: { type: boolean } }
+    - { name: country, in: query, required: false, schema: { type: string } }
+responses:
+    "200":
+        description: CSV body — a header row, then one row per matching order.
+        headers:
+            X-Export-Total:
+                schema: { type: integer }
+                description: Orders matching the filter.
+            X-Export-Truncated:
+                schema: { type: string, enum: ["true", "false"] }
+                description: "`true` when more orders matched than the 20,000-row ceiling."
+        content:
+            text/csv:
+                schema: { type: string }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import AdminActionPerformed from "#events/admin_action_performed";
 import AdminAuditLog from "#models/admin_audit_log";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { notifyAdmins } from "#services/notifications/admin_notifier";
 
 /**
  * Wire domain events to their listeners. Each listener does exactly one thing — keeping
@@ -44,6 +45,17 @@ emitter.on("order:status_changed", async ({ order }) => {
 });
 emitter.on("order:placed", async ({ order }) => {
     await CacheInvalidation.customerChanged(order.tenantId, order.customerId as bigint | number | null | undefined);
+});
+/** A new order lands in every admin's notification bell (deep-links to the order preview). */
+emitter.on("order:placed", async ({ order }) => {
+    await notifyAdmins({
+        type: "order.placed",
+        titleKey: "notifications.order_placed.title",
+        bodyKey: "notifications.order_placed.body",
+        params: { number: String(order.orderNumber), customer: order.billingEmail ?? "" },
+        entityKind: "order",
+        entityId: order.id,
+    });
 });
 emitter.on("order:completed", async ({ order }) => {
     await CacheInvalidation.customerChanged(order.tenantId, order.customerId as bigint | number | null | undefined);

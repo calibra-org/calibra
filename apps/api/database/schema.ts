@@ -30,6 +30,35 @@ export class AdminAuditLogSchema extends BaseModel {
   declare tenantId: bigint | number
 }
 
+export class AdminNotificationSchema extends BaseModel {
+  static $columns = ['bodyKey', 'createdAt', 'dedupeKey', 'entityId', 'entityKind', 'id', 'params', 'readAt', 'tenantId', 'titleKey', 'type', 'userId'] as const
+  $columns = AdminNotificationSchema.$columns
+  @column()
+  declare bodyKey: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare dedupeKey: string | null
+  @column()
+  declare entityId: bigint | number | null
+  @column()
+  declare entityKind: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare params: any
+  @column.dateTime()
+  declare readAt: DateTime | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare titleKey: string
+  @column()
+  declare type: string
+  @column()
+  declare userId: bigint | number
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns
@@ -2047,7 +2076,7 @@ export class ProductImportSchema extends BaseModel {
 }
 
 export class ProductReviewSchema extends BaseModel {
-  static $columns = ['body', 'createdAt', 'customerId', 'id', 'productId', 'rating', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'updatedAt', 'verified'] as const
+  static $columns = ['body', 'createdAt', 'customerId', 'id', 'productId', 'rating', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'updatedAt', 'verified'] as const
   $columns = ProductReviewSchema.$columns
   @column()
   declare body: string
@@ -2061,6 +2090,12 @@ export class ProductReviewSchema extends BaseModel {
   declare productId: bigint | number
   @column()
   declare rating: number
+  @column.dateTime()
+  declare repliedAt: DateTime | null
+  @column()
+  declare replyAuthorUserId: bigint | number | null
+  @column()
+  declare replyBody: string | null
   @column()
   declare reviewerEmail: string
   @column()
@@ -2731,12 +2766,14 @@ export class TenantSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare displayName: string | null
   @column()
   declare email: any | null
   @column({ isPrimary: true })

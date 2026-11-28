@@ -4,14 +4,11 @@ import type { AdminSchemas } from "@calibra/sdk";
 import type { Locale } from "@calibra/shared/i18n";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { useEffect, useState } from "react";
 
 import { type AdapterContext, toAdminReview } from "#/lib/adapters/reviews";
 import { apiGet } from "#/lib/queries/api-client";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminReview, LocalizedString, Paginated, ReviewStatus } from "#/lib/types";
-
-import { loadReplies, subscribeToReplies } from "./replies";
 
 type Schemas = AdminSchemas["schemas"];
 
@@ -42,17 +39,6 @@ export interface ReviewsListParams {
     query?: TableViewQuery;
     search?: string;
     tab?: ReviewStatus | "any";
-}
-
-/**
- * Subscribes to the client-side reply store so dependent queries re-run when the operator edits
- * a reply. (Replies are still local until the API ships a reply field; trash/spam are now real
- * server statuses.)
- */
-function useClientReviewReplies(): Record<number, { body: string; updatedAt: string } | undefined> {
-    const [replies, setReplies] = useState(() => loadReplies());
-    useEffect(() => subscribeToReplies(() => setReplies(loadReplies())), []);
-    return replies;
 }
 
 /**
@@ -93,7 +79,6 @@ export function useReviewProductLookup() {
 export function useReviewsList(params: ReviewsListParams = {}) {
     const locale = useLocale() as Locale;
     const query: TableViewQuery = params.query ?? { page: 1, limit: 20, filter: [], filterOr: [], sort: [] };
-    const replies = useClientReviewReplies();
     const { data: productLookup } = useReviewProductLookup();
 
     /** Send filter[] + page + limit only — sort stays client-side (computed columns) and reviews
@@ -117,7 +102,7 @@ export function useReviewsList(params: ReviewsListParams = {}) {
         queryFn: () => apiGet<ReviewListEnvelope>("reviews", { locale, query: sdkQuery }),
         placeholderData: keepPreviousData,
         select: (payload): Paginated<AdminReview> => {
-            const ctx: AdapterContext = { products: productLookup, replies };
+            const ctx: AdapterContext = { products: productLookup };
             const rowsAll = (payload.data ?? []).map((row) => toAdminReview(row, ctx));
 
             const tabFilter = (row: AdminReview): boolean => {

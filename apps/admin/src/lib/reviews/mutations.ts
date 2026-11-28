@@ -6,8 +6,6 @@ import { useLocale } from "next-intl";
 
 import { apiMutate } from "#/lib/queries/api-client";
 
-import { deleteReply, saveReply } from "./replies";
-
 type SdkStatus = "pending" | "approved" | "spam" | "trash";
 
 /**
@@ -118,21 +116,19 @@ export function useDeleteReviews() {
 }
 
 /**
- * Persist an admin reply. The reply is stored client-side — the API has no reply field yet — so
- * this never round-trips to the backend.
- *
- * TODO(api): replace the localStorage call with `POST /admin/reviews/{id}/reply`.
+ * Persist the shop's public reply: `POST /admin/reviews/{id}/reply` writes (create or replace), an
+ * emptied textarea on a review that had a reply sends `DELETE`. Unchanged text sends nothing — the
+ * API would treat it as a no-op anyway.
  */
 export function useSaveReviewReply() {
     const queryClient = useQueryClient();
-    return useMutation<unknown, Error, { id: number; body: string }>({
-        mutationFn: async ({ id, body }) => {
-            if (body.trim().length === 0) {
-                deleteReply(id);
-            } else {
-                saveReply(id, body);
-            }
-            return undefined;
+    const locale = useLocale() as Locale;
+    return useMutation<unknown, Error, { id: number; body: string; previous: string | null }>({
+        mutationFn: async ({ id, body, previous }) => {
+            const next = body.trim();
+            if (next === (previous ?? "").trim()) return undefined;
+            if (next.length === 0) return apiMutate<unknown>("DELETE", `reviews/${id}/reply`, { locale });
+            return apiMutate<unknown>("POST", `reviews/${id}/reply`, { locale, body: { body: next } });
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });
