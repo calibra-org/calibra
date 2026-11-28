@@ -245,7 +245,7 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
 
             <LockedBanner order={order} />
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] [&>*]:min-w-0">
                 <DraggableSectionGrid
                     storageKey={MAIN_GRID_KEY}
                     sections={mainSections}
@@ -276,7 +276,7 @@ function OrderDetailSkeleton() {
                     <Skeleton className="h-8 w-28" />
                 </div>
             </div>
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
                         <Skeleton className="h-5 w-32" />
