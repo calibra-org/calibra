@@ -5,7 +5,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { toAdminCoupon } from "#/lib/adapters/coupons";
+import { isCouponId, toAdminCoupon } from "#/lib/adapters/coupons";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminCoupon, AdminCouponCounts, CouponTabKey, Paginated } from "#/lib/types";
@@ -128,13 +128,17 @@ interface CouponEnvelope {
     data: Schemas["AdminCoupon"];
 }
 
+/**
+ * Loads one coupon. Disabled for the create flow (`null`) and for ids that can't exist, so callers
+ * check {@link isCouponId} before reading `isPending` as "still loading".
+ */
 export function useCoupon(id: number | null) {
     const locale = useLocale() as Locale;
     return useQuery<CouponEnvelope, Error, AdminCoupon>({
         queryKey: ["admin", "coupons", "detail", { locale, id }],
         queryFn: () => apiGet<CouponEnvelope>(`coupons/${id}`, { locale }),
         select: (payload) => toAdminCoupon(payload.data),
-        enabled: id !== null,
+        enabled: isCouponId(id),
     });
 }
 
@@ -252,5 +256,7 @@ export function useCouponRedemptions(id: number, page = 1, limit = 10) {
     return useQuery<RedemptionsEnvelope>({
         queryKey: ["admin", "coupons", "redemptions", { locale, id, page, limit }],
         queryFn: () => apiGet<RedemptionsEnvelope>(`coupons/${id}/redemptions`, { locale, query: { page, limit } }),
+        /** The create flow passes `0` and a malformed URL `NaN` — neither has redemptions to fetch. */
+        enabled: isCouponId(id),
     });
 }

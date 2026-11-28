@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Copy, MoreHorizontal, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -18,14 +17,19 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
+import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Progress } from "#/components/ui/progress";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
+import { toast } from "#/components/ui/toast";
+import { AlertTriangle, Copy, MoreHorizontal, RefreshCw, Save, SearchX, Trash2 } from "#/icons";
+import { isCouponId } from "#/lib/adapters/coupons";
 import { formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
-import { useRouter } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
+import { proxyErrorStatus } from "#/lib/queries/api-client";
 import {
     type CouponWritePayload,
     useCoupon,
@@ -36,6 +40,13 @@ import {
     useUpdateCoupon,
 } from "#/lib/queries/coupons";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
+import {
+    type CouponErrorField,
+    type CouponFieldErrors,
+    type CouponSaveError,
+    hasDetail,
+    parseCouponSaveError,
+} from "#/views/coupons/detail/coupon-save-errors";
 import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { ExpirySheet } from "#/views/coupons/dialogs/expiry-sheet";
 import { QuickTestSheet } from "#/views/coupons/dialogs/quick-test-sheet";
@@ -186,7 +197,8 @@ export function CouponEditor({ id }: CouponEditorProps) {
     const searchParams = useSearchParams();
     const isNew = id === null;
 
-    const { data: coupon, isPending } = useCoupon(id);
+    const validId = isCouponId(id);
+    const { data: coupon, isPending, error: loadError, refetch, isRefetching } = useCoupon(id);
     const createMutation = useCreateCoupon();
     const updateMutation = useUpdateCoupon(id ?? 0);
     const deleteMutation = useDeleteCoupon();
@@ -194,6 +206,8 @@ export function CouponEditor({ id }: CouponEditorProps) {
 
     const [form, setForm] = useState<FormState>(EMPTY_FORM);
     const [committed, setCommitted] = useState<FormState>(EMPTY_FORM);
+    const [fieldErrors, setFieldErrors] = useState<CouponFieldErrors>({});
+    const [saveError, setSaveError] = useState<CouponSaveError | null>(null);
 
     const [duplicateOpen, setDuplicateOpen] = useState(false);
     const [expiryOpen, setExpiryOpen] = useState(false);
@@ -226,6 +240,13 @@ export function CouponEditor({ id }: CouponEditorProps) {
 
     const update = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {
         setForm((prev) => ({ ...prev, [key]: value }));
+        /** Editing a field the server rejected clears its message — the old error no longer describes the value. */
+        setFieldErrors((prev) => {
+            if (!(key in prev)) return prev;
+            const next = { ...prev };
+            delete next[key as CouponErrorField];
+            return next;
+        });
     }, []);
 
     const generateCode = () => {
@@ -243,34 +264,110 @@ export function CouponEditor({ id }: CouponEditorProps) {
         }
     };
 
+    /** Toast copy for a failed write: the server's own message when it sent a readable one, else ours. */
+    const failureDescription = (parsed: CouponSaveError): string => {
+        if (parsed.status === undefined) return t("errors.network");
+        if (parsed.status === 404) return t("errors.goneWhileEditing");
+        return parsed.otherMessages[0] ?? Object.values(parsed.fieldErrors)[0] ?? t("errors.generic");
+    };
+
     const onSave = async () => {
         const payload = serialize(form);
-        if (isNew) {
-            const result = await createMutation.mutateAsync(payload);
-            router.push(`/coupons/${result.data.id}`);
-            return;
+        setSaveError(null);
+        setFieldErrors({});
+        try {
+            if (isNew) {
+                const result = await createMutation.mutateAsync(payload);
+                router.push(`/coupons/${result.data.id}`);
+                return;
+            }
+            await updateMutation.mutateAsync(payload);
+            setCommitted(form);
+            toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
+        } catch (error) {
+            const parsed = parseCouponSaveError(error);
+            setFieldErrors(parsed.fieldErrors);
+            setSaveError(parsed);
+            toast.add({
+                title: t("errors.saveFailed"),
+                description: failureDescription(parsed),
+                timeout: 5000,
+                data: { tone: "error" },
+            });
         }
-        await updateMutation.mutateAsync(payload);
-        setCommitted(form);
     };
 
     const onCancel = () => {
         setForm(committed);
+        setFieldErrors({});
+        setSaveError(null);
     };
 
     const onDelete = async () => {
         if (id === null) return;
         if (!confirm(tList("rowActions.deleteConfirm"))) return;
-        await deleteMutation.mutateAsync(id);
+        try {
+            await deleteMutation.mutateAsync(id);
+        } catch (error) {
+            toast.add({
+                title: t("errors.deleteFailed"),
+                description: failureDescription(parseCouponSaveError(error)),
+                timeout: 5000,
+                data: { tone: "error" },
+            });
+            return;
+        }
         router.push("/coupons");
     };
 
-    const onExtendExpiry = async (nextDate: string | null) => {
-        if (id === null) return;
-        await updateMutation.mutateAsync({ expires_at: nextDate });
+    /** Resolves `false` on failure so the expiry sheet stays open with the operator's choice intact. */
+    const onExtendExpiry = async (nextDate: string | null): Promise<boolean> => {
+        if (id === null) return false;
+        try {
+            await updateMutation.mutateAsync({ expires_at: nextDate });
+        } catch (error) {
+            toast.add({
+                title: t("errors.saveFailed"),
+                description: failureDescription(parseCouponSaveError(error)),
+                timeout: 5000,
+                data: { tone: "error" },
+            });
+            return false;
+        }
         setForm((prev) => ({ ...prev, expiresAt: nextDate?.slice(0, 10) ?? "" }));
         setCommitted((prev) => ({ ...prev, expiresAt: nextDate?.slice(0, 10) ?? "" }));
+        return true;
     };
+
+    /**
+     * An existing-coupon URL whose coupon can't be shown — malformed id, 404 (deleted / never
+     * existed / other tenant) or a failed load. Never fall through to the form: it would render
+     * `EMPTY_FORM` as if editable, and Save would PATCH the id with blank data. A failed
+     * background refetch keeps the cached coupon, so it stays on the form rather than flipping here.
+     */
+    if (!isNew && (!validId || (!isPending && coupon === undefined))) {
+        const notFound = !validId || proxyErrorStatus(loadError) === 404;
+        return (
+            <EmptyState
+                icon={notFound ? SearchX : AlertTriangle}
+                title={notFound ? t("notFound.title") : t("loadError.title")}
+                description={notFound ? t("notFound.description") : t("loadError.description")}
+                action={
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                        {!notFound && (
+                            <Button type="button" size="sm" onClick={() => refetch()} isLoading={isRefetching}>
+                                <RefreshCw className="me-2 size-4" aria-hidden="true" />
+                                {t("loadError.retry")}
+                            </Button>
+                        )}
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/coupons">{t("backToList")}</Link>
+                        </Button>
+                    </div>
+                }
+            />
+        );
+    }
 
     if (isPending && !isNew) {
         return (
@@ -310,6 +407,8 @@ export function CouponEditor({ id }: CouponEditorProps) {
 
     const isTrashed = coupon?.deletedAt !== null && coupon?.deletedAt !== undefined;
     const saving = isNew ? createMutation.isPending : updateMutation.isPending;
+    /** The API refuses writes to a trashed coupon (404), so Save is off rather than failing on click. */
+    const saveBlocked = codeBlocking || isTrashed;
 
     const mainSections: SectionSpec[] = [
         {
@@ -322,6 +421,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                         form,
                         update,
                         t,
+                        errors: fieldErrors,
                         codeAvailable,
                         codeBlocking,
                         codeSuggestion: codeCheck.data?.suggestion ?? null,
@@ -335,19 +435,19 @@ export function CouponEditor({ id }: CouponEditorProps) {
             id: "discount",
             title: t("sections.discount"),
             isCollapsible: true,
-            body: <DiscountSection form={form} update={update} t={t} tList={(key) => tList(key)} />,
+            body: <DiscountSection form={form} update={update} t={t} errors={fieldErrors} tList={(key) => tList(key)} />,
         },
         {
             id: "time",
             title: t("sections.time"),
             isCollapsible: true,
-            body: <TimeSection form={form} update={update} t={t} />,
+            body: <TimeSection form={form} update={update} t={t} errors={fieldErrors} />,
         },
         {
             id: "cart",
             title: t("sections.cart"),
             isCollapsible: true,
-            body: <CartSection form={form} update={update} t={t} />,
+            body: <CartSection form={form} update={update} t={t} errors={fieldErrors} />,
         },
         {
             id: "products",
@@ -414,13 +514,13 @@ export function CouponEditor({ id }: CouponEditorProps) {
             title: t("sections.emails"),
             isCollapsible: true,
             defaultCollapsed: form.emailRestrictions.length === 0,
-            body: <EmailsSection form={form} update={update} t={t} />,
+            body: <EmailsSection form={form} update={update} t={t} errors={fieldErrors} />,
         },
         {
             id: "usageLimits",
             title: t("sections.usageLimits"),
             isCollapsible: true,
-            body: <UsageLimitsSection form={form} update={update} t={t} />,
+            body: <UsageLimitsSection form={form} update={update} t={t} errors={fieldErrors} />,
         },
     ];
 
@@ -435,7 +535,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                     dirty={dirty}
                     dirtyCount={dirtyCount}
                     saving={saving}
-                    disabled={codeBlocking}
+                    disabled={saveBlocked}
                     isNew={isNew}
                     onSave={onSave}
                     onCancel={onCancel}
@@ -531,7 +631,7 @@ export function CouponEditor({ id }: CouponEditorProps) {
                             </DropdownMenu>
                         )}
                         {dirty && (
-                            <Button type="button" onClick={onSave} disabled={saving || codeBlocking} size="sm">
+                            <Button type="button" onClick={onSave} disabled={saving || saveBlocked} size="sm">
                                 <Save className="me-2 size-4" aria-hidden="true" />
                                 {isNew ? t("dirtyBar.create") : t("dirtyBar.save")}
                             </Button>
@@ -539,13 +639,18 @@ export function CouponEditor({ id }: CouponEditorProps) {
                     </div>
                 }
                 banner={
-                    isTrashed ? (
-                        <Card className="border-destructive/40">
-                            <CardContent className="flex items-center justify-between gap-3 py-4 text-sm">
-                                <span className="text-destructive">{t("trashedBanner")}</span>
-                                <Badge variant="outline">{tList("statusBadge.trashed")}</Badge>
-                            </CardContent>
-                        </Card>
+                    isTrashed || saveError !== null ? (
+                        <div className="flex flex-col gap-3">
+                            {isTrashed && (
+                                <Card className="border-destructive/40">
+                                    <CardContent className="flex items-center justify-between gap-3 py-4 text-sm">
+                                        <span className="text-destructive">{t("trashedBanner")}</span>
+                                        <Badge variant="outline">{tList("statusBadge.trashed")}</Badge>
+                                    </CardContent>
+                                </Card>
+                            )}
+                            {saveError !== null && <SaveErrorBanner error={saveError} t={t} />}
+                        </div>
                     ) : null
                 }
                 mainSections={mainSections}
@@ -664,6 +769,7 @@ interface GeneralSectionProps {
     form: FormState;
     update: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
     t: (key: string, values?: Record<string, string | number>) => string;
+    errors: CouponFieldErrors;
     codeAvailable: boolean;
     codeBlocking: boolean;
     codeSuggestion: string | null;
@@ -675,6 +781,7 @@ function GeneralSection({
     form,
     update,
     t,
+    errors,
     codeAvailable,
     codeBlocking,
     codeSuggestion,
@@ -688,6 +795,8 @@ function GeneralSection({
                 <div className="flex items-center gap-2">
                     <Input
                         id="code"
+                        aria-invalid={errors.code !== undefined || undefined}
+                        aria-describedby={errors.code !== undefined ? "code-error" : undefined}
                         value={form.code}
                         onChange={(e) => update("code", e.target.value.toUpperCase())}
                         className="font-mono"
@@ -699,6 +808,7 @@ function GeneralSection({
                         <Copy className="size-4" aria-hidden="true" />
                     </IconButton>
                 </div>
+                <FieldError id="code-error" message={errors.code} />
                 {form.code.length >= 2 && (
                     <p
                         className={
@@ -724,21 +834,27 @@ function GeneralSection({
                 <Label htmlFor="description-fa">{t("fields.descriptionFa")}</Label>
                 <Textarea
                     id="description-fa"
+                    aria-invalid={errors.descriptionFa !== undefined || undefined}
+                    aria-describedby={errors.descriptionFa !== undefined ? "description-fa-error" : undefined}
                     value={form.descriptionFa}
                     onChange={(e) => update("descriptionFa", e.target.value)}
                     rows={3}
                     dir="rtl"
                 />
+                <FieldError id="description-fa-error" message={errors.descriptionFa} />
             </div>
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="description-en">{t("fields.descriptionEn")}</Label>
                 <Textarea
                     id="description-en"
+                    aria-invalid={errors.descriptionEn !== undefined || undefined}
+                    aria-describedby={errors.descriptionEn !== undefined ? "description-en-error" : undefined}
                     value={form.descriptionEn}
                     onChange={(e) => update("descriptionEn", e.target.value)}
                     rows={3}
                     dir="ltr"
                 />
+                <FieldError id="description-en-error" message={errors.descriptionEn} />
             </div>
         </div>
     );
@@ -748,9 +864,11 @@ interface SectionShellProps {
     form: FormState;
     update: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
     t: (key: string, values?: Record<string, string | number>) => string;
+    /** Server-side validation messages from the last rejected save, keyed by form field. */
+    errors: CouponFieldErrors;
 }
 
-function DiscountSection({ form, update, t, tList }: SectionShellProps & { tList: (key: string) => string }) {
+function DiscountSection({ form, update, t, errors, tList }: SectionShellProps & { tList: (key: string) => string }) {
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
@@ -766,12 +884,15 @@ function DiscountSection({ form, update, t, tList }: SectionShellProps & { tList
                     </Button>
                 ))}
             </div>
+            <FieldError id="discount-type-error" message={errors.discountType} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {form.discountType === "percent" && (
                     <div className="flex flex-col gap-1.5">
                         <Label htmlFor="amount-percent">{t("fields.amountPercent")}</Label>
                         <Input
                             id="amount-percent"
+                            aria-invalid={errors.amountPercent !== undefined || undefined}
+                            aria-describedby={errors.amountPercent !== undefined ? "amount-percent-error" : undefined}
                             type="number"
                             step="0.5"
                             min="0"
@@ -779,6 +900,7 @@ function DiscountSection({ form, update, t, tList }: SectionShellProps & { tList
                             value={form.amountPercent}
                             onChange={(e) => update("amountPercent", e.target.value)}
                         />
+                        <FieldError id="amount-percent-error" message={errors.amountPercent} />
                     </div>
                 )}
                 {(form.discountType === "fixed_cart" || form.discountType === "fixed_product") && (
@@ -786,12 +908,15 @@ function DiscountSection({ form, update, t, tList }: SectionShellProps & { tList
                         <Label htmlFor="amount-minor">{t("fields.amountMinor")}</Label>
                         <Input
                             id="amount-minor"
+                            aria-invalid={errors.amountMinor !== undefined || undefined}
+                            aria-describedby={errors.amountMinor !== undefined ? "amount-minor-error" : undefined}
                             type="number"
                             step="1"
                             min="0"
                             value={form.amountMinor}
                             onChange={(e) => update("amountMinor", e.target.value)}
                         />
+                        <FieldError id="amount-minor-error" message={errors.amountMinor} />
                     </div>
                 )}
                 {form.discountType === "free_shipping" && (
@@ -809,7 +934,7 @@ function DiscountSection({ form, update, t, tList }: SectionShellProps & { tList
     );
 }
 
-function TimeSection({ form, update, t }: SectionShellProps) {
+function TimeSection({ form, update, t, errors }: SectionShellProps) {
     const setExpiryRelative = (days: number) => {
         const next = new Date();
         next.setDate(next.getDate() + days);
@@ -819,11 +944,27 @@ function TimeSection({ form, update, t }: SectionShellProps) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="starts-at">{t("fields.startsAt")}</Label>
-                <Input id="starts-at" type="date" value={form.startsAt} onChange={(e) => update("startsAt", e.target.value)} />
+                <Input
+                    id="starts-at"
+                    aria-invalid={errors.startsAt !== undefined || undefined}
+                    aria-describedby={errors.startsAt !== undefined ? "starts-at-error" : undefined}
+                    type="date"
+                    value={form.startsAt}
+                    onChange={(e) => update("startsAt", e.target.value)}
+                />
+                <FieldError id="starts-at-error" message={errors.startsAt} />
             </div>
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="expires-at">{t("fields.expiresAt")}</Label>
-                <Input id="expires-at" type="date" value={form.expiresAt} onChange={(e) => update("expiresAt", e.target.value)} />
+                <Input
+                    id="expires-at"
+                    aria-invalid={errors.expiresAt !== undefined || undefined}
+                    aria-describedby={errors.expiresAt !== undefined ? "expires-at-error" : undefined}
+                    type="date"
+                    value={form.expiresAt}
+                    onChange={(e) => update("expiresAt", e.target.value)}
+                />
+                <FieldError id="expires-at-error" message={errors.expiresAt} />
             </div>
             <div className="flex flex-wrap gap-2 md:col-span-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setExpiryRelative(1)}>
@@ -852,39 +993,48 @@ function TimeSection({ form, update, t }: SectionShellProps) {
     );
 }
 
-function CartSection({ form, update, t }: SectionShellProps) {
+function CartSection({ form, update, t, errors }: SectionShellProps) {
     return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="min-amount">{t("fields.minimumAmount")}</Label>
                 <Input
                     id="min-amount"
+                    aria-invalid={errors.minimumAmount !== undefined || undefined}
+                    aria-describedby={errors.minimumAmount !== undefined ? "min-amount-error" : undefined}
                     type="number"
                     min="0"
                     value={form.minimumAmount}
                     onChange={(e) => update("minimumAmount", e.target.value)}
                 />
+                <FieldError id="min-amount-error" message={errors.minimumAmount} />
             </div>
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="max-amount">{t("fields.maximumAmount")}</Label>
                 <Input
                     id="max-amount"
+                    aria-invalid={errors.maximumAmount !== undefined || undefined}
+                    aria-describedby={errors.maximumAmount !== undefined ? "max-amount-error" : undefined}
                     type="number"
                     min="0"
                     value={form.maximumAmount}
                     onChange={(e) => update("maximumAmount", e.target.value)}
                 />
+                <FieldError id="max-amount-error" message={errors.maximumAmount} />
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2">
                 <Label htmlFor="limit-x">{t("fields.limitUsageToXItems")}</Label>
                 <Input
                     id="limit-x"
+                    aria-invalid={errors.limitUsageToXItems !== undefined || undefined}
+                    aria-describedby={errors.limitUsageToXItems !== undefined ? "limit-x-error" : undefined}
                     type="number"
                     min="0"
                     value={form.limitUsageToXItems}
                     onChange={(e) => update("limitUsageToXItems", e.target.value)}
                     placeholder={t("fields.allItems")}
                 />
+                <FieldError id="limit-x-error" message={errors.limitUsageToXItems} />
             </div>
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 md:col-span-2">
                 <div className="flex flex-col">
@@ -904,7 +1054,7 @@ function CartSection({ form, update, t }: SectionShellProps) {
     );
 }
 
-function EmailsSection({ form, update, t }: SectionShellProps) {
+function EmailsSection({ form, update, t, errors }: SectionShellProps) {
     const [draft, setDraft] = useState("");
     const addOne = () => {
         const trimmed = draft.trim();
@@ -947,41 +1097,100 @@ function EmailsSection({ form, update, t }: SectionShellProps) {
                     }}
                     placeholder="user@example.com"
                     dir="ltr"
+                    aria-label={t("fields.emailsAdd")}
+                    aria-invalid={errors.emailRestrictions !== undefined || undefined}
+                    aria-describedby={errors.emailRestrictions !== undefined ? "emails-error" : undefined}
                 />
                 <Button type="button" variant="outline" onClick={addOne} disabled={draft.trim().length === 0}>
                     {t("fields.emailsAdd")}
                 </Button>
             </div>
+            <FieldError id="emails-error" message={errors.emailRestrictions} />
         </div>
     );
 }
 
-function UsageLimitsSection({ form, update, t }: SectionShellProps) {
+function UsageLimitsSection({ form, update, t, errors }: SectionShellProps) {
     return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="usage-global">{t("fields.usageLimitGlobal")}</Label>
                 <Input
                     id="usage-global"
+                    aria-invalid={errors.usageLimitGlobal !== undefined || undefined}
+                    aria-describedby={errors.usageLimitGlobal !== undefined ? "usage-global-error" : undefined}
                     type="number"
                     min="0"
                     value={form.usageLimitGlobal}
                     onChange={(e) => update("usageLimitGlobal", e.target.value)}
                     placeholder={t("fields.unlimited")}
                 />
+                <FieldError id="usage-global-error" message={errors.usageLimitGlobal} />
             </div>
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="usage-per-user">{t("fields.usageLimitPerUser")}</Label>
                 <Input
                     id="usage-per-user"
+                    aria-invalid={errors.usageLimitPerUser !== undefined || undefined}
+                    aria-describedby={errors.usageLimitPerUser !== undefined ? "usage-per-user-error" : undefined}
                     type="number"
                     min="0"
                     value={form.usageLimitPerUser}
                     onChange={(e) => update("usageLimitPerUser", e.target.value)}
                     placeholder={t("fields.unlimited")}
                 />
+                <FieldError id="usage-per-user-error" message={errors.usageLimitPerUser} />
             </div>
         </div>
+    );
+}
+
+/** Inline server validation message under a field; renders nothing when the field is clean. */
+function FieldError({ id, message }: { id: string; message: string | undefined }) {
+    if (message === undefined) return null;
+    return (
+        <p id={id} className="text-destructive text-xs">
+            {message}
+        </p>
+    );
+}
+
+/**
+ * Summary of the last rejected save, above the sections: field errors are already inline, so this
+ * says how many fields need attention and lists anything that has no input to sit under
+ * (constraint pickers, domain errors). Falls back to network / generic copy when the server said
+ * nothing readable (5xx bodies are never shown).
+ */
+function SaveErrorBanner({
+    error,
+    t,
+}: {
+    error: CouponSaveError;
+    t: (key: string, values?: Record<string, string | number>) => string;
+}) {
+    const fieldCount = Object.keys(error.fieldErrors).length;
+    let fallback: string | null = null;
+    if (error.status === undefined) fallback = t("errors.network");
+    else if (error.status === 404) fallback = t("errors.goneWhileEditing");
+    else if (!hasDetail(error)) fallback = t("errors.generic");
+    return (
+        <Card role="alert" className="border-destructive/40">
+            <CardContent className="flex items-start gap-3 py-4 text-sm">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                <div className="flex min-w-0 flex-col gap-1">
+                    <span className="font-medium text-destructive">{t("errors.saveFailed")}</span>
+                    {fieldCount > 0 && <span>{t("errors.fieldsNeedAttention", { count: fieldCount })}</span>}
+                    {fallback !== null && <span>{fallback}</span>}
+                    {fallback === null && error.otherMessages.length > 0 && (
+                        <ul className="list-disc ps-5">
+                            {error.otherMessages.map((message) => (
+                                <li key={message}>{message}</li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
     );
 }
 
