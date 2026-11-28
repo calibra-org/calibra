@@ -16,6 +16,7 @@ import {
     toAdminCustomerTag,
     toAdminCustomerTimeline,
 } from "#/lib/adapters/customers";
+import { runBatched } from "#/lib/bulk/run-batched";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type {
@@ -508,19 +509,71 @@ export function useRestoreCustomer() {
     });
 }
 
-export function useBulkCustomerAction() {
+/** Bulk soft-delete through `POST /customers/batch` (`delete: ids`) — all-or-nothing in one transaction. */
+export function useBulkDeleteCustomers() {
     const locale = useLocale() as Locale;
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (input: {
-            tag_add?: string[];
-            tag_remove?: string[];
-            status_change?: "active" | "suspended";
-            delete?: number[];
-        }) => apiMutate("POST", "customers/batch", { locale, body: input }),
+        mutationFn: (ids: number[]) => apiMutate("POST", "customers/batch", { locale, body: { delete: ids } }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["admin", "customers"] });
-            qc.invalidateQueries({ queryKey: ["admin", "customers", "counts"] });
+        },
+    });
+}
+
+/**
+ * Bulk status change. The batch endpoint accepts `status_change` but has no id list to apply it
+ * to (it is silently ignored), so this fans out over the per-customer status endpoint and resolves
+ * with the per-id outcome instead of rejecting. A suspend that hits active orders (409) counts as a
+ * failure; the operator can force it from the row menu.
+ */
+export function useBulkCustomerStatus() {
+    const locale = useLocale() as Locale;
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ ids, status }: { ids: number[]; status: "active" | "suspended" }) =>
+            runBatched(ids, (id) => apiMutate("PATCH", `customers/${id}/status`, { locale, body: { status } })),
+        onSettled: () => {
+            qc.invalidateQueries({ queryKey: ["admin", "customers"] });
+        },
+    });
+}
+
+/**
+ * Bulk tag add / remove, fanned out per customer for the same reason as {@link useBulkCustomerStatus}
+ * (`tag_add` / `tag_remove` on the batch endpoint carry no ids). Removal resolves each typed name
+ * to its tag id first because the detach endpoint is keyed by id; names that match no stored tag
+ * are already absent, so they are skipped rather than failed.
+ */
+export function useBulkCustomerTags() {
+    const locale = useLocale() as Locale;
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ ids, mode, tags }: { ids: number[]; mode: "add" | "remove"; tags: string[] }) => {
+            if (mode === "add") {
+                return runBatched(ids, async (id) => {
+                    for (const tag of tags) {
+                        await apiMutate("POST", `customers/${id}/tags`, { locale, body: { tag } });
+                    }
+                });
+            }
+            const tagIds: number[] = [];
+            for (const name of tags) {
+                const payload = await apiGet<{ data: { id: string; name: string }[] }>("customer-tags", {
+                    locale,
+                    query: { q: name, limit: 50 },
+                });
+                const match = payload.data.find((row) => row.name === name);
+                if (match !== undefined) tagIds.push(Number(match.id));
+            }
+            return runBatched(ids, async (id) => {
+                for (const tagId of tagIds) {
+                    await apiMutate("DELETE", `customers/${id}/tags/${tagId}`, { locale });
+                }
+            });
+        },
+        onSettled: () => {
+            qc.invalidateQueries({ queryKey: ["admin", "customers"] });
         },
     });
 }

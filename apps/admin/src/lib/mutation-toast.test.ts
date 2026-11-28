@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const add = vi.fn();
 vi.mock("#/components/ui/toast", () => ({ toast: { add: (...args: unknown[]) => add(...args) } }));
 
-const { runWithToast } = await import("./mutation-toast");
+const { runWithToast, toastBatchResult } = await import("./mutation-toast");
 const { ProxyError } = await import("#/lib/queries/api-client");
 
 const copy = { success: "Saved", error: "Couldn't save" };
@@ -83,5 +83,33 @@ describe("runWithToast", () => {
             { passthroughStatuses: [409] },
         );
         expect(add).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("toastBatchResult", () => {
+    const batchCopy = {
+        success: (n: number) => `${n} done`,
+        partial: (done: number, failed: number) => `${done} done, ${failed} failed`,
+        error: "All failed",
+    };
+
+    it("toasts success when nothing failed", () => {
+        expect(toastBatchResult({ succeeded: [1, 2], failed: [] }, batchCopy)).toBe(true);
+        expect(add.mock.calls[0][0]).toMatchObject({ title: "2 done", data: { tone: "success" } });
+    });
+
+    it("warns with both counts on a partial run", () => {
+        expect(toastBatchResult({ succeeded: [1], failed: [{ item: 2, error: new Error("x") }] }, batchCopy)).toBe(true);
+        expect(add.mock.calls[0][0]).toMatchObject({ title: "1 done, 1 failed", data: { tone: "warning" } });
+    });
+
+    it("errors with the first server message when everything failed", () => {
+        const failure = new ProxyError("boom", 422, { errors: [{ message: "Tag name invalid" }] });
+        expect(toastBatchResult({ succeeded: [], failed: [{ item: 1, error: failure }] }, batchCopy)).toBe(false);
+        expect(add.mock.calls[0][0]).toMatchObject({
+            title: "All failed",
+            description: "Tag name invalid",
+            data: { tone: "error" },
+        });
     });
 });

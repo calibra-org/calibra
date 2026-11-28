@@ -1,4 +1,5 @@
 import { toast } from "#/components/ui/toast";
+import type { BatchedResult } from "#/lib/bulk/run-batched";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 
 export interface MutationToastCopy {
@@ -49,4 +50,39 @@ export async function runWithToast<T>(
         if (options.rethrow === true) throw error;
         return undefined;
     }
+}
+
+export interface BatchToastCopy {
+    /** Every item succeeded. Receives the succeeded count. */
+    success: (count: number) => string;
+    /** Some succeeded, some failed. */
+    partial: (done: number, failed: number) => string;
+    /** Nothing succeeded. */
+    error: string;
+}
+
+/**
+ * Reports a fanned-out bulk action ({@link BatchedResult} from `runBatched`) as one toast: success
+ * when every item went through, a warning with both counts on a partial run, and the error copy
+ * (plus the first server message) when nothing did. Returns `true` when at least one item succeeded,
+ * so the caller knows whether to clear the selection.
+ */
+export function toastBatchResult<T>(result: BatchedResult<T>, copy: BatchToastCopy): boolean {
+    const done = result.succeeded.length;
+    const failed = result.failed.length;
+    if (failed === 0) {
+        toast.add({ title: copy.success(done), timeout: 2500, data: { tone: "success" } });
+        return true;
+    }
+    if (done === 0) {
+        toast.add({
+            title: copy.error,
+            description: proxyErrorMessage(result.failed[0]?.error),
+            timeout: 4000,
+            data: { tone: "error" },
+        });
+        return false;
+    }
+    toast.add({ title: copy.partial(done, failed), timeout: 5000, data: { tone: "warning" } });
+    return true;
 }
