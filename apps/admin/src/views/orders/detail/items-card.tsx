@@ -190,15 +190,15 @@ function LineRow({ line, locale, readOnly, dirty, onPatch, onRemove }: LineRowPr
     const isDirty = dirty !== undefined;
     return (
         <TableRow className={`border-border/40 ${isDirty ? "bg-warning/40" : ""}`}>
-            <TableCell className="px-2 py-3">
+            <TableCell className="min-w-48 whitespace-normal px-2 py-3">
                 <div className="flex items-center gap-3">
                     {line.imageUrl !== null ? (
                         // oxlint-disable-next-line nextjs/no-img-element -- mock CDN
-                        <img src={line.imageUrl} alt="" className="size-10 rounded-md object-cover" />
+                        <img src={line.imageUrl} alt="" className="size-10 shrink-0 rounded-md object-cover" />
                     ) : (
-                        <div className="size-10 rounded-md bg-muted" aria-hidden="true" />
+                        <div className="size-10 shrink-0 rounded-md bg-muted" aria-hidden="true" />
                     )}
-                    <div className="flex flex-col">
+                    <div className="flex min-w-0 flex-col">
                         <Link href={`/products/${line.productId}` as never} className="font-medium hover:underline">
                             {line.name[locale]}
                         </Link>
