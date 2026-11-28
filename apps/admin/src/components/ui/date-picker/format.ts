@@ -112,6 +112,6 @@ export function formatOperator(operator: DateFilterValue["operator"], locale: Lo
     }
     if (operator === "before") return "before";
     if (operator === "after") return "after";
-    if (operator === "within") return "within";
+    if (operator === "within") return "between";
     return "in";
 }

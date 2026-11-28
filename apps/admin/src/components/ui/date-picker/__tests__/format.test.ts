@@ -8,7 +8,7 @@ describe("formatOperator", () => {
         expect(formatOperator("in", "en")).toBe("in");
         expect(formatOperator("before", "en")).toBe("before");
         expect(formatOperator("after", "en")).toBe("after");
-        expect(formatOperator("within", "en")).toBe("within");
+        expect(formatOperator("within", "en")).toBe("between");
     });
 
     it("returns Persian verbs for fa locale", () => {
@@ -50,7 +50,7 @@ describe("formatDateFilterValue — Gregorian", () => {
             end: "2026-05-07",
         };
         const formatted = formatDateFilterValue(value, { locale: "en" });
-        expect(formatted).toContain("within");
+        expect(formatted).toContain("between");
         expect(formatted).toContain("May");
         expect(formatted).toContain("1");
         expect(formatted).toContain("7");
