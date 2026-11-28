@@ -1712,7 +1712,7 @@
         "title": "Categories",
         "subtitle": "Tree of product categories.",
         "subtitleStats": "{total} categories • {topLevel} top-level • {products} products organized",
-        "addCategory": "New category",
+        "addCategory": "Add category",
         "untitled": "Untitled category",
         "untitledHeader": "New category",
         "expand": "Expand",
@@ -1846,7 +1846,7 @@
             "empty": {
                 "title": "Select a category to edit",
                 "subtitle": "Pick a row from the tree, or start a new one. Categories live in a hierarchy — drag rows in the tree to reorder or to nest one under another.",
-                "cta": "Start a new category",
+                "cta": "Add a new category",
                 "tip1": "Drag the grip handle to move a row.",
                 "tip2": "Drag horizontally while moving to nest under a sibling.",
                 "tip3": "Use \"Add child\" inside the row menu for quick branching."
@@ -1948,7 +1948,7 @@
             "empty": {
                 "title": "Pick a tag, or start a new one",
                 "subtitle": "Select a row from the list to edit it, or create a new tag from scratch. Tags are flat — there is no parent / child structure.",
-                "cta": "Add your first tag",
+                "cta": "Add a new tag",
                 "tip1": "Click any row to edit it in place.",
                 "tip2": "Use the language toggle to author both fa and en at once.",
                 "tip3": "Bulk-delete from the list when cleaning up unused tags."
@@ -2062,7 +2062,7 @@
             "empty": {
                 "title": "Select a brand or create a new one",
                 "subtitle": "Pick a row from the list to edit, or start a new brand.",
-                "cta": "Create the first brand",
+                "cta": "Add a new brand",
                 "tip1": "Click any row to edit it inline.",
                 "tip2": "The slug is used in storefront URLs — a short ASCII name reads best.",
                 "tip3": "Use bulk delete to clear out brands with no products."
@@ -2183,10 +2183,10 @@
             "empty": {
                 "title": "Select an attribute or create a new one",
                 "subtitle": "Click any row to edit it, or use the form on the side to add a new attribute.",
-                "cta": "Create the first attribute",
-                "tip1": "The slug is also the attribute's API code — usable from integrations.",
+                "cta": "Add a new attribute",
+                "tip1": "The slug is the attribute's identifier in the API.",
                 "tip2": "Turn on the archive page to surface this attribute as a storefront filter.",
-                "tip3": "Manage each attribute's terms from its row via \"Configure\"."
+                "tip3": "Manage each attribute's terms with the \"Terms\" button on its row."
             }
         },
         "deleteDialog": {
@@ -2288,7 +2288,7 @@
             "empty": {
                 "title": "Select a term or create a new one",
                 "subtitle": "Click any row to edit it, or use the form on the side to add a new term.",
-                "cta": "Create the first term",
+                "cta": "Add a new term",
                 "tip1": "Slugs must be unique among the terms of this attribute.",
                 "tip2": "Use bulk delete to clear out unused terms."
             }

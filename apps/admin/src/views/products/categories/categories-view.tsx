@@ -8,6 +8,7 @@ import {
     ChevronsUpDown,
     FolderPlus,
     LayoutList,
+    Plus,
     ListTree,
     Search,
     Sparkles,
@@ -391,8 +392,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" type="button" onClick={() => handleAddChild(null)}>
-                        <FolderPlus className="size-4" aria-hidden="true" />
+                    <Button type="button" onClick={() => handleAddChild(null)}>
+                        <Plus className="size-4" aria-hidden="true" />
                         {t("addCategory")}
                     </Button>
                 </div>
