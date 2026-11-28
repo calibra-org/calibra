@@ -149,8 +149,8 @@ export function OverviewView() {
                 />
             ) : (
                 <Reveal>
-                    {/* Row 1 (§6.2): MRR · Overdue · Due for suspension · Collected 30d · Active shops · Fleet GMV 30d. */}
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                    {/* Row 1 (§6.2): MRR · Overdue · Due for suspension · Collected 30d · Active shops · Fleet GMV 30d (3 per row below 2xl so exact toman never wraps). */}
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
                         <BillingKpiTiles billing={overview.data?.billing} />
                         {overview.isPending || !overview.data ? (
                             ["s1", "s2"].map((k) => <Skeleton key={k} className="h-28 rounded-lg" />)

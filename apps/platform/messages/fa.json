@@ -225,7 +225,8 @@
         "dnsError": "خطا",
         "detachEllipsis": "جدا کردن…",
         "detachTitle": "این دامنه جدا شود؟",
-        "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید."
+        "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید.",
+        "tlsWildcard": "گواهی سراسری لبه"
     },
     "PlanLimits": {
         "title": "مصرف پلن",
@@ -896,7 +897,7 @@
         "limit_staff": "کارمند",
         "limit_storage_bytes": "فضای ذخیره",
         "in_noCustomDomains": "دامنه اختصاصی ندارد — زیردامنه پلتفرم پوشش می‌دهد.",
-        "in_customDomains": "{n} دامنه اختصاصی، {failing} مورد دارای مشکل",
+        "in_customDomains": "{count, plural, other {# دامنه اختصاصی}}، {failing} مورد دارای مشکل",
         "in_worstDomain": "بدترین: {domain}",
         "in_certDays": "نزدیک‌ترین انقضای گواهی: {n} روز دیگر",
         "in_certExpired": "یک گواهی منقضی شده است",

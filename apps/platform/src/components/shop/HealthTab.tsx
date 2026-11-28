@@ -58,7 +58,7 @@ function inputLines(signal: HealthSignal, t: Translate, locale: string): string[
     if (signal.key === "domains") {
         const count = num(i, "custom_domains") ?? 0;
         if (count === 0) return [t("in_noCustomDomains")];
-        lines.push(t("in_customDomains", { n: n(count), failing: n(num(i, "failing_domains") ?? 0) }));
+        lines.push(t("in_customDomains", { count, failing: n(num(i, "failing_domains") ?? 0) }));
         if (typeof i.worst_domain === "string") lines.push(t("in_worstDomain", { domain: i.worst_domain }));
         const certDays = num(i, "min_cert_days");
         if (certDays !== null) lines.push(certDays < 0 ? t("in_certExpired") : t("in_certDays", { n: n(certDays) }));
@@ -200,7 +200,7 @@ export function HealthTab({ id }: { id: string }) {
                     <span className={cn("font-semibold text-5xl tabular-nums leading-none", scoreTone(data.score))}>
                         {data.score === null ? "—" : formatNumber(data.score, locale)}
                     </span>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col items-start gap-1">
                         <StatusPill tone={healthBandTone(data.band)}>{bandLabel(t, data.band)}</StatusPill>
                         <span className="text-muted-foreground text-xs">
                             {data.computed_at

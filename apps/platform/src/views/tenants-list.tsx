@@ -84,7 +84,7 @@ function FilterSelect({
     const items = [{ value: ALL, label }, ...options];
     return (
         <Select value={value || ALL} onValueChange={(next) => onChange(next === ALL ? "" : String(next))} items={items}>
-            <SelectTrigger className="w-44" loading={loading} aria-label={label}>
+            <SelectTrigger className="w-36" loading={loading} aria-label={label}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>

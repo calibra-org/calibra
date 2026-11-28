@@ -225,7 +225,8 @@
         "dnsError": "Error",
         "detachEllipsis": "Detach…",
         "detachTitle": "Detach this domain?",
-        "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later."
+        "detachBody": "{domain} will stop routing to this shop immediately. You can attach it again later.",
+        "tlsWildcard": "Edge wildcard"
     },
     "PlanLimits": {
         "title": "Plan usage",
@@ -896,7 +897,7 @@
         "limit_staff": "staff",
         "limit_storage_bytes": "storage",
         "in_noCustomDomains": "No custom domains — covered by the platform subdomain.",
-        "in_customDomains": "{n} custom domains, {failing} with issues",
+        "in_customDomains": "{count, plural, one {# custom domain} other {# custom domains}}, {failing} with issues",
         "in_worstDomain": "Worst: {domain}",
         "in_certDays": "Nearest certificate expiry: in {n} days",
         "in_certExpired": "A certificate has expired",

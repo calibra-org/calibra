@@ -168,9 +168,13 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <StatusPill tone={tlsStatusTone(d.tls_status)}>
-                                                {t(TLS_KEYS[d.tls_status])}
-                                            </StatusPill>
+                                            {custom ? (
+                                                <StatusPill tone={tlsStatusTone(d.tls_status)}>
+                                                    {t(TLS_KEYS[d.tls_status])}
+                                                </StatusPill>
+                                            ) : (
+                                                <span className="text-muted-foreground text-xs">{t("tlsWildcard")}</span>
+                                            )}
                                             {d.cert_issuer ? (
                                                 <div className="mt-0.5 text-muted-foreground text-xs">{d.cert_issuer}</div>
                                             ) : null}
