@@ -219,7 +219,12 @@ export function CommandPalette(props: CommandPaletteProps) {
                                     autoComplete="off"
                                     autoCorrect="off"
                                     spellCheck={false}
-                                    dir="auto"
+                                    /**
+                                     * `dir="auto"` on an empty field falls back to LTR, which flips the Persian
+                                     * placeholder (ellipsis on the wrong end). Inherit the page direction until
+                                     * there is text, then let the typed query pick its own direction.
+                                     */
+                                    dir={query.length > 0 ? "auto" : undefined}
                                     onKeyDown={onKeyDown}
                                     className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-start placeholder:text-muted-foreground max-sm:h-14 max-sm:text-base"
                                 />

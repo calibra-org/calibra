@@ -591,3 +591,18 @@ html[lang="fa"] {
         animation: none;
     }
 }
+
+/**
+ * Thin, token-coloured scrollbars everywhere by default. Without this, every `overflow-auto`
+ * surface that forgot an opt-in class drew the OS scrollbar — on Windows a wide grey track with
+ * arrow buttons (command palette list, tab strips, sheets). The standard properties win over
+ * `::-webkit-scrollbar` in current Chromium and drop the arrow buttons.
+ */
+@layer base {
+    :root {
+        scrollbar-color: hsl(var(--foreground) / 0.22) transparent;
+    }
+    * {
+        scrollbar-width: thin;
+    }
+}
