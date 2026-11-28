@@ -142,16 +142,17 @@ function InspectorForm({
     const isNew = draft.id < 0;
 
     /**
-     * Auto-derive the slug from the name until the user touches the slug field. The parent
-     * remounts this form on row change via `key={draft.id}`, so the touched flag starts fresh
-     * for every selection.
+     * Auto-derive the slug from the name on create only, until the user touches the slug field.
+     * Existing rows keep their stored slug — re-deriving it would silently rewrite a live URL
+     * the moment the row is opened. The parent remounts this form on row change via
+     * `key={draft.id}`, so the touched flag starts fresh for every selection.
      */
     useEffect(() => {
-        if (slugTouched) return;
+        if (!isNew || slugTouched) return;
         const next = slugify(draft.name[locale] ?? "");
         if ((draft.slug[locale] ?? "") === next) return;
         onDraftChange({ ...draft, slug: { ...draft.slug, [locale]: next } });
-    }, [draft, locale, onDraftChange, slugTouched]);
+    }, [draft, isNew, locale, onDraftChange, slugTouched]);
 
     const updateLocalized = (field: "name" | "slug" | "description", value: string, l: Locale) => {
         const current = (draft[field] ?? { fa: "", en: "" }) as LocalizedString;
