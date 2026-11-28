@@ -242,6 +242,23 @@ test.group("POST /api/v1/admin/orders/exports", (group) => {
         afterFinish.assertStatus(202);
         assert.notEqual(afterFinish.body().data.id, id);
     });
+
+    test("an abandoned in-flight export fails instead of blocking the same view forever", async ({ client, assert }) => {
+        const admin = await adminUser();
+        await seedOrders();
+        const first = await client.post(QUEUE_URL).qs({ "filter[]": "status:eq:processing" }).loginAs(admin);
+        const id = first.body().data.id;
+        const longAgo = DateTime.utc().minus({ hours: 3 }).toISO()!;
+        await OrderExport.query().where("id", id).update({ status: "queued", created_at: longAgo });
+
+        const again = await client.post(QUEUE_URL).qs({ "filter[]": "status:eq:processing" }).loginAs(admin);
+        again.assertStatus(202);
+        assert.notEqual(again.body().data.id, id);
+
+        const shown = await client.get(`${QUEUE_URL}/${id}`).loginAs(admin);
+        shown.assertStatus(200);
+        assert.equal(shown.body().data.status, "failed");
+    });
 });
 
 test.group("Order export job", (group) => {

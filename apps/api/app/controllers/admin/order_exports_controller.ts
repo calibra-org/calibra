@@ -28,6 +28,13 @@ import { downloadExportValidator } from "#validators/admin/product_export_valida
 export const EXPORT_QUEUE_REQUIRED = "E_EXPORT_QUEUE_REQUIRED";
 
 /**
+ * An in-flight row older than this is an abandoned run: the job times out after 1h, and a worker
+ * that dies mid-run rolls its transaction back to `queued` with no retry. Left alone, such a row
+ * would also hold the in-flight unique index, so the operator could never export that view again.
+ */
+export const STALE_IN_FLIGHT_MS = 2 * 60 * 60 * 1000;
+
+/**
  * Orders CSV export. Two paths over the same query grammar (`filter[]` / `filterOr[]` / `sort[]`
  * + `q`, `trashed`, `country` — exactly the list endpoint's) and the same CSV format:
  *
@@ -98,6 +105,7 @@ export default class AdminOrderExportsController {
                 .whereIn("status", ["queued", "running"])
                 .first();
 
+        await failAbandonedExports(userId);
         const existing = await inFlight();
         if (existing !== null) return resource(OrderExportTransformer.transform(existing));
 
@@ -186,12 +194,35 @@ export default class AdminOrderExportsController {
  * the caller as its owner. Another shop's id is a 404, another admin's export a 403.
  */
 async function findOwned(ctx: HttpContext): Promise<OrderExport> {
+    await failAbandonedExports(Number(ctx.auth.user!.id));
     const row = await OrderExport.query()
         .where("id", Number(ctx.params.id) || 0)
         .where("tenant_id", String(currentTenantId()))
         .firstOrFail();
     await ctx.bouncer.authorize(ownOrderExport, row);
     return row;
+}
+
+/**
+ * Marks the operator's abandoned in-flight exports (see {@link STALE_IN_FLIGHT_MS}) `failed`.
+ * `SKIP LOCKED` leaves any row a live job still holds alone, so this never waits on a running export.
+ */
+async function failAbandonedExports(userId: number): Promise<void> {
+    const cutoff = DateTime.utc().minus({ milliseconds: STALE_IN_FLIGHT_MS });
+    const stale = await OrderExport.query()
+        .where("user_id", userId)
+        .whereIn("status", ["queued", "running"])
+        .where("created_at", "<", cutoff.toISO()!)
+        .forUpdate()
+        .skipLocked()
+        .select("id");
+    if (stale.length === 0) return;
+    await OrderExport.query()
+        .whereIn(
+            "id",
+            stale.map((row) => Number(row.id)),
+        )
+        .update({ status: "failed", finished_at: DateTime.utc().toISO(), exception: "abandoned: the export job never finished" });
 }
 
 /**
