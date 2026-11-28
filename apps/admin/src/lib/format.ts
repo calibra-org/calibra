@@ -2,7 +2,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { formatMoney as formatMoneyWithConfig, type MoneyFormatConfig } from "@calibra/shared/money";
 
 import { calendarForLocale, getDateLib } from "#/components/ui/date-picker/date-lib";
-import { FALLBACK_MONEY_CONFIG } from "#/lib/currency/config";
+import { FALLBACK_MONEY_CONFIG, localizeMoneyConfig } from "#/lib/currency/config";
 
 /**
  * Locale-aware formatters used across the admin. Money is stored in BASE (Rial) minor units and
@@ -43,14 +43,26 @@ export interface FormatMoneyOptions {
 
 /** Format a stored BASE-minor (Rial) amount using the active store currency config. */
 export function formatMoney(minor: number, locale: Locale, options: FormatMoneyOptions = {}): string {
-    return formatMoneyWithConfig(minor, activeMoneyConfig, {
+    const formatted = formatMoneyWithConfig(Math.abs(minor), localizeMoneyConfig(activeMoneyConfig, locale), {
         locale: locale === "fa" ? "fa" : "en",
         withSymbol: options.withSymbol ?? true,
     });
+    if (minor >= 0 || /^[^1-9۱-۹]*$/.test(formatted)) return formatted;
+    /** LRM + minus keeps the sign on the number's leading edge inside RTL text (CLDR `fa` style). */
+    return locale === "fa" ? `\u200e−${formatted}` : `−${formatted}`;
 }
 
+/**
+ * Locale-native number: `fa` gets Persian digits with the Persian group (`٬`) and decimal (`٫`)
+ * separators, `en` the ASCII ones — never Persian digits with Latin `,` / `.`.
+ */
 export function formatNumber(value: number, locale: Locale): string {
-    return toLocaleDigits(new Intl.NumberFormat("en-US").format(value), locale);
+    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value);
+}
+
+/** Order numbers are identifiers: localized digits, no thousands grouping (`#۱۲۳۰`, not `#۱٬۲۳۰`). */
+export function formatOrderNumber(value: number, locale: Locale): string {
+    return toLocaleDigits(String(Math.trunc(value)), locale);
 }
 
 /**
@@ -71,9 +83,13 @@ export function formatCountry(code: string | null | undefined, locale: Locale): 
     }
 }
 
+/** `value` is in percent units (12.5 → `12.5%` / `۱۲٫۵٪`), formatted with the locale's own separators and sign. */
 export function formatPercent(value: number, locale: Locale, fractionDigits = 1): string {
-    const formatted = value.toFixed(fractionDigits);
-    return `${toLocaleDigits(formatted, locale)}%`;
+    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
+        style: "percent",
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits,
+    }).format(value / 100);
 }
 
 /** Round a delta to the precision the chip shows (one decimal for percent, whole numbers for counts), normalising `-0` to `0`. */

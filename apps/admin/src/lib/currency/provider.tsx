@@ -4,7 +4,7 @@ import { formatMoney, type MoneyFormatConfig } from "@calibra/shared/money";
 import { useLocale } from "next-intl";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
-import { FALLBACK_MONEY_CONFIG } from "#/lib/currency/config";
+import { FALLBACK_MONEY_CONFIG, localizeMoneyConfig } from "#/lib/currency/config";
 import { setActiveMoneyConfig } from "#/lib/format";
 import { type AdminGeneralSettings, useGeneralSettings } from "#/lib/queries/general-settings";
 
@@ -50,7 +50,7 @@ export function useMoney(): MoneyFormatter {
         () => ({
             config,
             format: (baseMinor, options) =>
-                formatMoney(baseMinor, config, {
+                formatMoney(baseMinor, localizeMoneyConfig(config, locale), {
                     locale: locale === "fa" ? "fa" : "en",
                     withSymbol: options?.withSymbol ?? true,
                 }),
