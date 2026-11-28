@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 
 import { Code } from "#/components/Code";
 import { PageHeader } from "#/components/PageHeader";
-import { Page } from "#/components/Panel";
+import { FormSection, Page } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
 import { Segmented } from "#/components/Segmented";
 import { Button } from "#/components/ui/button";
@@ -144,18 +144,18 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
     return (
         <>
             <div className="flex flex-col divide-y divide-border/60">
-                <Section title={t("rulesTitle")} description={t("rulesBody")}>
+                <FormSection title={t("rulesTitle")} description={t("rulesBody")}>
                     <RulesFields {...form} />
-                </Section>
-                <Section title={t("remindersTitle")} description={t("remindersBody")}>
+                </FormSection>
+                <FormSection title={t("remindersTitle")} description={t("remindersBody")}>
                     <ReminderFields {...form} />
-                </Section>
-                <Section title={t("numberingTitle")} description={t("numberingBody")}>
+                </FormSection>
+                <FormSection title={t("numberingTitle")} description={t("numberingBody")}>
                     <NumberingFields {...form} minSeq={settings.next_invoice_seq} />
-                </Section>
-                <Section title={t("sellerTitle")} description={t("sellerBody")}>
+                </FormSection>
+                <FormSection title={t("sellerTitle")} description={t("sellerBody")}>
                     <SellerFields {...form} />
-                </Section>
+                </FormSection>
             </div>
             <StickyActionBar open={dirty} ariaLabel={t("unsaved")}>
                 <div className="flex items-center gap-3">
@@ -176,19 +176,6 @@ interface FormProps {
     draft: Draft;
     set: <K extends keyof Draft>(key: K, value: Draft[K]) => void;
     errors: Record<string, string>;
-}
-
-/** Settings section: title + description on the start column, the controls panel beside it. */
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-    return (
-        <section className="grid gap-4 py-6 first:pt-1 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
-            <div className="flex flex-col gap-1">
-                <h2 className="font-semibold text-sm">{title}</h2>
-                <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
-            </div>
-            <div className="mission-panel p-5">{children}</div>
-        </section>
-    );
 }
 
 function Field({

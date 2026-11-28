@@ -105,3 +105,29 @@ export function Field({ label, children, className }: { label: ReactNode; childr
         </div>
     );
 }
+
+/**
+ * Form / settings section: title + description in a start column, the controls panel beside it
+ * (stacked below `lg`). Stack sections in a `divide-y` list for hairline separators.
+ */
+export function FormSection({
+    title,
+    description,
+    children,
+}: {
+    title: ReactNode;
+    description?: ReactNode;
+    children: ReactNode;
+}) {
+    return (
+        <section className="grid gap-4 py-6 first:pt-1 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+            <div className="flex flex-col gap-1">
+                <h2 className="font-semibold text-sm">{title}</h2>
+                {description !== undefined ? (
+                    <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
+                ) : null}
+            </div>
+            <div className="mission-panel p-5">{children}</div>
+        </section>
+    );
+}

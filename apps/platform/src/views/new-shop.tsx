@@ -3,10 +3,12 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 
+import { Code } from "#/components/Code";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { MoneyInput } from "#/components/MoneyInput";
 import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
+import { FormSection, Page } from "#/components/Panel";
 import { Segmented } from "#/components/Segmented";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
@@ -14,7 +16,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Switch } from "#/components/ui/switch";
-import { ArrowStart, CheckCircle2 } from "#/icons";
+import { ArrowStart, CheckCircle2, Store } from "#/icons";
 import { fieldErrors, serverMessage } from "#/lib/errors";
 import { formatMoneyExact } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
@@ -40,6 +42,7 @@ type FormState = Required<Pick<ProvisionInput, "slug" | "name" | "currency_code"
 
 export function NewShopView() {
     const t = useTranslations("NewShop");
+    const tc = useTranslations("Common");
     const locale = useLocale();
     const router = useRouter();
     const plans = usePlans();
@@ -129,9 +132,7 @@ export function NewShopView() {
                             <h2 className="font-semibold text-lg">{t("success")}</h2>
                             <p className="mt-1 text-muted-foreground text-sm">{t("successBody", { name: created.name })}</p>
                         </div>
-                        <code className="rounded bg-muted px-2 py-1 text-xs" dir="ltr">
-                            {created.shop_url}
-                        </code>
+                        <Code>{created.shop_url}</Code>
                         {created.setup_invoice ? (
                             <p className="text-sm">
                                 {t("setupInvoiceIssued", {
@@ -176,43 +177,49 @@ export function NewShopView() {
     }
 
     return (
-        <div className="mx-auto max-w-2xl">
-            <Button variant="ghost" size="sm" className="mb-2" onClick={() => router.push("/tenants")}>
-                <ArrowStart className="size-4" aria-hidden="true" />
-                {t("back")}
-            </Button>
-            <PageHeader title={t("title")} description={t("subtitle")} />
+        <Page className="max-w-5xl">
+            <div className="flex flex-col gap-2">
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    className="-ms-2 w-fit text-muted-foreground"
+                    onClick={() => router.push("/tenants")}
+                >
+                    <ArrowStart className="size-3.5" aria-hidden="true" />
+                    {t("back")}
+                </Button>
+                <PageHeader title={t("title")} description={t("subtitle")} />
+            </div>
 
-            <Card>
-                <CardContent className="pt-6">
-                    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-                        <h3 className="font-medium text-sm">{t("sectionShop")}</h3>
-                        <Field
-                            id="slug"
-                            label={t("slug")}
-                            hint={`${form.slug || "your-shop"}.${SHOP_SUFFIX}`}
-                            error={errors.slug}
-                        >
-                            <Input
+            <form onSubmit={onSubmit} noValidate>
+                <div className="flex flex-col divide-y divide-border/60">
+                    <FormSection title={t("sectionShop")} description={t("sectionShopHint")}>
+                        <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                            <Field
                                 id="slug"
-                                required
-                                dir="ltr"
-                                value={form.slug}
-                                aria-invalid={Boolean(errors.slug)}
-                                onChange={(e) => set("slug", e.target.value.toLowerCase())}
-                                placeholder="aurora"
-                            />
-                        </Field>
-                        <Field id="name" label={t("name")} error={errors.name}>
-                            <Input
-                                id="name"
-                                required
-                                value={form.name}
-                                aria-invalid={Boolean(errors.name)}
-                                onChange={(e) => set("name", e.target.value)}
-                            />
-                        </Field>
-                        <div className="grid gap-4 sm:grid-cols-2">
+                                label={t("slug")}
+                                hint={<Code bare>{`${form.slug || "your-shop"}.${SHOP_SUFFIX}`}</Code>}
+                                error={errors.slug}
+                            >
+                                <Input
+                                    id="slug"
+                                    required
+                                    dir="ltr"
+                                    value={form.slug}
+                                    aria-invalid={Boolean(errors.slug)}
+                                    onChange={(e) => set("slug", e.target.value.toLowerCase())}
+                                    placeholder="aurora"
+                                />
+                            </Field>
+                            <Field id="name" label={t("name")} error={errors.name}>
+                                <Input
+                                    id="name"
+                                    required
+                                    value={form.name}
+                                    aria-invalid={Boolean(errors.name)}
+                                    onChange={(e) => set("name", e.target.value)}
+                                />
+                            </Field>
                             <Field id="plan" label={t("plan")} error={errors.plan_key}>
                                 <ConsoleSelect
                                     ariaLabel={t("plan")}
@@ -253,52 +260,57 @@ export function NewShopView() {
                                 />
                             </Field>
                         </div>
+                    </FormSection>
 
-                        <h3 className="mt-2 font-medium text-sm">{t("sectionOwner")}</h3>
-                        <p className="-mt-2 text-muted-foreground text-xs">{t("ownerHint")}</p>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Field id="owner-email" label={t("ownerEmail")} error={errors.owner_email}>
-                                <Input
-                                    id="owner-email"
-                                    type="email"
-                                    dir="ltr"
-                                    value={form.owner_email}
-                                    aria-invalid={Boolean(errors.owner_email)}
-                                    onChange={(e) => set("owner_email", e.target.value)}
-                                    placeholder="owner@shop.com"
+                    <FormSection title={t("sectionOwner")} description={t("ownerHint")}>
+                        <div className="flex flex-col gap-5">
+                            <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                                <Field id="owner-email" label={t("ownerEmail")} error={errors.owner_email}>
+                                    <Input
+                                        id="owner-email"
+                                        type="email"
+                                        dir="ltr"
+                                        value={form.owner_email}
+                                        aria-invalid={Boolean(errors.owner_email)}
+                                        onChange={(e) => set("owner_email", e.target.value)}
+                                        placeholder="owner@shop.com"
+                                    />
+                                </Field>
+                                <Field id="owner-phone" label={t("ownerPhone")} error={errors.owner_phone}>
+                                    <Input
+                                        id="owner-phone"
+                                        type="tel"
+                                        dir="ltr"
+                                        value={form.owner_phone}
+                                        aria-invalid={Boolean(errors.owner_phone)}
+                                        onChange={(e) => set("owner_phone", e.target.value)}
+                                        placeholder="+989121234567"
+                                    />
+                                </Field>
+                            </div>
+                            <label className="flex items-center gap-2 text-sm">
+                                <Switch
+                                    checked={form.send_invite && Boolean(form.owner_email)}
+                                    disabled={!form.owner_email}
+                                    onCheckedChange={(v) => set("send_invite", v)}
                                 />
-                            </Field>
-                            <Field id="owner-phone" label={t("ownerPhone")} error={errors.owner_phone}>
-                                <Input
-                                    id="owner-phone"
-                                    type="tel"
-                                    dir="ltr"
-                                    value={form.owner_phone}
-                                    aria-invalid={Boolean(errors.owner_phone)}
-                                    onChange={(e) => set("owner_phone", e.target.value)}
-                                    placeholder="+989121234567"
-                                />
-                            </Field>
+                                {t("sendInvite")}
+                            </label>
                         </div>
-                        <label className="flex items-center gap-2 text-sm">
-                            <Switch
-                                checked={form.send_invite && Boolean(form.owner_email)}
-                                disabled={!form.owner_email}
-                                onCheckedChange={(v) => set("send_invite", v)}
-                            />
-                            {t("sendInvite")}
-                        </label>
+                    </FormSection>
 
-                        <h3 className="mt-2 font-medium text-sm">{t("sectionBilling")}</h3>
-                        {plan ? (
-                            <p className="-mt-2 text-muted-foreground text-xs">
-                                {t("planPrices", {
-                                    monthly: formatMoneyExact(plan.monthly_price, locale),
-                                    yearly: formatMoneyExact(plan.yearly_price, locale),
-                                })}
-                            </p>
-                        ) : null}
-                        <div className="grid gap-4 sm:grid-cols-2">
+                    <FormSection
+                        title={t("sectionBilling")}
+                        description={
+                            plan
+                                ? t("planPrices", {
+                                      monthly: formatMoneyExact(plan.monthly_price, locale),
+                                      yearly: formatMoneyExact(plan.yearly_price, locale),
+                                  })
+                                : undefined
+                        }
+                    >
+                        <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                             <div className="flex flex-col gap-1.5">
                                 <Label>{t("billingCycle")}</Label>
                                 <Segmented
@@ -363,20 +375,25 @@ export function NewShopView() {
                                 )}
                             </div>
                         </div>
+                    </FormSection>
+                </div>
 
-                        {formError ? (
-                            <p role="alert" className="text-danger text-sm">
-                                {formError}
-                            </p>
-                        ) : null}
-
-                        <Button type="submit" isLoading={provision.isPending} className="mt-1">
-                            {t("submit")}
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-        </div>
+                <div className="flex flex-wrap items-center justify-end gap-3 border-border/60 border-t pt-5 lg:ms-[calc(15rem+2.5rem)]">
+                    {formError ? (
+                        <p role="alert" className="me-auto text-danger text-sm">
+                            {formError}
+                        </p>
+                    ) : null}
+                    <Button type="button" variant="ghost" onClick={() => router.push("/tenants")}>
+                        {tc("cancel")}
+                    </Button>
+                    <Button type="submit" isLoading={provision.isPending}>
+                        <Store className="size-4" aria-hidden="true" />
+                        {t("submit")}
+                    </Button>
+                </div>
+            </form>
+        </Page>
     );
 }
 
@@ -389,7 +406,7 @@ function Field({
 }: {
     id: string;
     label: string;
-    hint?: string;
+    hint?: ReactNode;
     error?: string;
     children: ReactNode;
 }) {
@@ -402,9 +419,7 @@ function Field({
                     {error}
                 </span>
             ) : hint ? (
-                <span className="text-muted-foreground text-xs" dir="ltr">
-                    {hint}
-                </span>
+                <span className="text-muted-foreground text-xs">{hint}</span>
             ) : null}
         </div>
     );
