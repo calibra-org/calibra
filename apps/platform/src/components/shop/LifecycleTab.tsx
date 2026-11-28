@@ -65,7 +65,9 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
                     <span className="text-muted-foreground text-xs">{t("maintenance")}</span>
                     {shop.maintenance_mode ? (
                         <div className="flex flex-col gap-0.5 text-sm">
-                            <StatusPill tone="warning">{t("maintenancePill")}</StatusPill>
+                            <span className="w-fit">
+                                <StatusPill tone="warning">{t("maintenancePill")}</StatusPill>
+                            </span>
                             {shop.maintenance_message ? <p className="mt-1">{shop.maintenance_message}</p> : null}
                             {shop.maintenance_until ? (
                                 <p className="text-muted-foreground text-xs">

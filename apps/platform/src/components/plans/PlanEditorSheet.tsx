@@ -39,6 +39,9 @@ interface Draft {
     /** `null` = unlimited (key omitted from `limits`). */
     caps: Record<KnownLimit, number | null>;
     storageUnit: "MB" | "GB";
+    /** Stored byte cap as loaded; re-sent verbatim unless the operator edits storage (avoids MB rounding drift). */
+    storageBytes: number | null;
+    storageTouched: boolean;
     custom: Array<{ id: number; key: string; value: number }>;
 }
 
@@ -65,6 +68,8 @@ function draftFrom(plan: Plan | null, duplicate: boolean): Draft {
             max_storage_bytes: typeof storage === "number" ? storage / (unit === "GB" ? GB : MB) : null,
         },
         storageUnit: unit,
+        storageBytes: typeof storage === "number" ? storage : null,
+        storageTouched: false,
         custom: Object.entries(limits)
             .filter(([k]) => !(KNOWN_LIMITS as readonly string[]).includes(k))
             .map(([key, value]) => ({ id: nextId++, key, value })),
@@ -76,7 +81,14 @@ function toInput(draft: Draft, creating: boolean): PlanInput {
     for (const key of KNOWN_LIMITS) {
         const cap = draft.caps[key];
         if (cap === null) continue;
-        limits[key] = key === "max_storage_bytes" ? Math.round(cap * (draft.storageUnit === "GB" ? GB : MB)) : cap;
+        if (key === "max_storage_bytes") {
+            limits[key] =
+                !draft.storageTouched && draft.storageBytes !== null
+                    ? draft.storageBytes
+                    : Math.round(cap * (draft.storageUnit === "GB" ? GB : MB));
+            continue;
+        }
+        limits[key] = cap;
     }
     for (const row of draft.custom) if (row.key.trim()) limits[row.key.trim()] = row.value;
     return {
@@ -132,7 +144,11 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
     }
 
     function setCap(key: KnownLimit, value: number | null) {
-        setDraft((d) => ({ ...d, caps: { ...d.caps, [key]: value } }));
+        setDraft((d) => ({
+            ...d,
+            caps: { ...d.caps, [key]: value },
+            storageTouched: d.storageTouched || key === "max_storage_bytes",
+        }));
     }
 
     function submit(confirmTier: boolean) {
@@ -298,7 +314,9 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                                             ariaLabel={t("storageUnit")}
                                             className="w-20"
                                             value={draft.storageUnit}
-                                            onValueChange={(v) => set("storageUnit", v as "MB" | "GB")}
+                                            onValueChange={(v) =>
+                                                setDraft((d) => ({ ...d, storageUnit: v as "MB" | "GB", storageTouched: true }))
+                                            }
                                             options={[
                                                 { value: "MB", label: "MB" },
                                                 { value: "GB", label: "GB" },
