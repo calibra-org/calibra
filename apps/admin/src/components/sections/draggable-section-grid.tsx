@@ -213,7 +213,7 @@ export function DraggableSectionGrid({ storageKey, sections, labels, onOrderChan
     );
 
     return (
-        <div className={cn("flex flex-col gap-2.5", !state.isRestored && "invisible")}>
+        <div className={cn("relative flex flex-col gap-2.5", !state.isRestored && "invisible")}>
             <DndContext
                 id={storageKey}
                 sensors={sensors}
