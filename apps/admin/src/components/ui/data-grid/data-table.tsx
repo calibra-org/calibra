@@ -1,5 +1,6 @@
 "use client";
 
+import { useFrozenWhileClosing } from "@calibra/panel-kit";
 import {
     closestCenter,
     DndContext,
@@ -48,6 +49,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { cn } from "#/lib/utils";
 
 import { ColumnDragHandleProvider } from "./column-drag-handle-context";
+import { BulkBarOpenContext } from "./data-table-bulk-bar";
 import { DataTableEmpty } from "./data-table-empty";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableSkeleton } from "./data-table-skeleton";
@@ -790,7 +792,7 @@ export function DataTable<TData extends RowData>({
                     />
                 )}
             </div>
-            {selectedIds.size > 0 && bulkActions !== undefined ? (
+            {bulkActions !== undefined ? (
                 <BulkActionsHost
                     selectedCount={selectedIds.size}
                     render={bulkActions}
@@ -1081,6 +1083,12 @@ interface BulkActionsHostProps<TData extends RowData> {
     onClear: () => void;
 }
 
+/**
+ * Mounts the bulk-actions renderer on the first selection and keeps it mounted afterwards, handing it
+ * the last non-empty selection while closed. Unmounting on an empty selection cut the bar's exit
+ * animation and yanked any dialog it had open (a confirm that clears the selection on success) off
+ * screen mid-close. The bar reads the live open state from `BulkBarOpenContext`.
+ */
 function BulkActionsHost<TData extends RowData>({
     selectedCount,
     selectedIds,
@@ -1088,8 +1096,16 @@ function BulkActionsHost<TData extends RowData>({
     table,
     onClear,
 }: BulkActionsHostProps<TData>) {
-    if (selectedCount === 0) return null;
-    return <>{render({ table, selectedIds, clearSelection: onClear })}</>;
+    const open = selectedCount > 0;
+    const [hasOpened, setHasOpened] = useState(open);
+    if (open && !hasOpened) setHasOpened(true);
+    const shownIds = useFrozenWhileClosing(selectedIds, open);
+    if (!hasOpened) return null;
+    return (
+        <BulkBarOpenContext.Provider value={open}>
+            {render({ table, selectedIds: shownIds, clearSelection: onClear })}
+        </BulkBarOpenContext.Provider>
+    );
 }
 
 /** Re-export a small grab-bag so consumers can avoid deep imports. */
