@@ -188,7 +188,7 @@ function TaxClassDialog({ open, taxClass, onClose }: { open: boolean; taxClass: 
 
     const schema = z.object({
         name: z.string().trim().min(1, t("nameRequired")).max(120),
-        slug: z.string().trim().max(64).regex(SLUG_RE, t("slugInvalid")),
+        slug: z.string().trim().min(1, t("slugRequired")).max(64).regex(SLUG_RE, t("slugInvalid")),
     });
     type FormValues = z.infer<typeof schema>;
 

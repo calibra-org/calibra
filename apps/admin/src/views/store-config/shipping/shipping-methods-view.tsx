@@ -204,7 +204,7 @@ function ShippingMethodDialog({
     const pending = create.isPending || update.isPending;
 
     const schema = z.object({
-        code: z.string().trim().toLowerCase().max(64).regex(CODE_RE, t("codeInvalid")),
+        code: z.string().trim().toLowerCase().min(1, t("codeRequired")).max(64).regex(CODE_RE, t("codeInvalid")),
         title: z.string().trim().min(1, t("titleRequired")).max(200),
         description: z.string().trim().max(500),
     });
