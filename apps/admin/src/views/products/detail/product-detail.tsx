@@ -178,7 +178,7 @@ export function ProductDetail({
                 title: t("sections.productInfo"),
                 body: (
                     <div className="flex flex-col gap-6">
-                        <GeneralBody locale={locale} />
+                        <GeneralBody locale={locale} productId={initial?.id} />
                         <InnerSection title={t("sections.description")}>
                             <DescriptionBody />
                         </InnerSection>
@@ -365,13 +365,24 @@ function InnerSection({ title, children }: { title: string; children: ReactNode 
     );
 }
 
-function GeneralBody({ locale }: { locale: Locale }) {
+/**
+ * Identity fields. The slug check excludes the product's own row and skips the saved slug entirely.
+ */
+function GeneralBody({
+    locale,
+    productId,
+}: {
+    locale: Locale;
+    productId: number | undefined;
+}) {
     const t = useTranslations("Products.detail");
     const tField = useTranslations("Products.detail.fields");
     const tTip = useTranslations("Products.detail.tooltips");
     const { control, register, watch, formState } = useFormFromCtx();
     const slug = watch("slug");
-    const slugCheck = useSlugAvailability({ slug, locale });
+    const savedSlug = formState.defaultValues?.slug ?? "";
+    const isSavedSlug = productId !== undefined && (slug ?? "").trim() === savedSlug.trim();
+    const slugCheck = useSlugAvailability({ slug: isSavedSlug ? null : slug, locale, excludeId: productId });
 
     return (
         <div className="grid grid-cols-12 gap-3">
@@ -391,9 +402,9 @@ function GeneralBody({ locale }: { locale: Locale }) {
                 span="col-span-12 md:col-span-6"
                 error={formState.errors.slug?.message}
                 helper={<HelperTooltip>{tTip("slug")}</HelperTooltip>}
-                hint={slugCheck.data === false ? t("slugTaken") : undefined}
+                hint={!isSavedSlug && slugCheck.data === false ? t("slugTaken") : undefined}
             >
-                <Input id="slug" dir="ltr" className="font-mono" {...register("slug")} />
+                <Input id="slug" dir="ltr" {...register("slug")} />
             </Field>
 
             <Field
