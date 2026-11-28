@@ -243,7 +243,7 @@ function ColorField({
                     <div className="flex items-center gap-2">
                         <span
                             aria-hidden="true"
-                            className="size-9 shrink-0 rounded-md border border-border"
+                            className="size-9 shrink-0 rounded-md border border-foreground/20"
                             style={{ background: fieldState.invalid ? "transparent" : field.value }}
                         />
                         <Input

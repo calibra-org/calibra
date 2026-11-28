@@ -53,7 +53,7 @@ export function MediaFieldPreview({ label, value, onChange, className, aspectCla
             <Label>{label}</Label>
             <div
                 className={cn(
-                    "relative flex items-center justify-center overflow-hidden rounded-xl border border-border/60 border-dashed bg-muted/30 transition-colors hover:border-primary/40 hover:bg-muted/50",
+                    "relative flex items-center justify-center overflow-hidden rounded-xl border border-border border-dashed bg-muted/30 transition-colors hover:border-primary/40 hover:bg-muted/50",
                     aspectClassName ?? "h-32",
                 )}
             >
