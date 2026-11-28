@@ -8,6 +8,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { ChevronEnd, ChevronStart } from "#/icons";
 import { formatNumber } from "#/lib/format";
+import { cn } from "#/lib/utils";
 
 /**
  * Shared list chrome for the billing hub tabs: count-carrying sub-tabs, a debounced search box that
@@ -45,10 +46,12 @@ export function DebouncedSearch({
     value,
     onCommit,
     placeholder,
+    className,
 }: {
     value: string;
     onCommit: (q: string) => void;
     placeholder: string;
+    className?: string;
 }) {
     const [draft, setDraft] = useState(value);
     const [synced, setSynced] = useState(value);
@@ -69,7 +72,7 @@ export function DebouncedSearch({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="w-full max-w-xs"
+            className={cn("w-full max-w-xs", className)}
             data-search-input
         />
     );

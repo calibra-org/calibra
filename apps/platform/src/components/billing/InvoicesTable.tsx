@@ -52,7 +52,7 @@ export function InvoicesTable({
                         <TableHead>{t("colNumber")}</TableHead>
                         {showShop ? <TableHead>{t("shop")}</TableHead> : <TableHead>{t("colPeriod")}</TableHead>}
                         <TableHead>{t("kind")}</TableHead>
-                        <TableHead>{t("colIssued")}</TableHead>
+                        <TableHead className="hidden xl:table-cell">{t("colIssued")}</TableHead>
                         <TableHead>{t("dueAt")}</TableHead>
                         <TableHead className="text-end">{t("total")}</TableHead>
                         <TableHead className="text-end">{t("colDue")}</TableHead>
@@ -81,7 +81,10 @@ export function InvoicesTable({
                                       {row.number ? (
                                           <Ltr>{row.number}</Ltr>
                                       ) : (
-                                          <span className="text-muted-foreground">{t("draftNumber")}</span>
+                                          <span className="text-muted-foreground/60">
+                                              <span aria-hidden="true">—</span>
+                                              <span className="sr-only">{t("draftNumber")}</span>
+                                          </span>
                                       )}
                                   </TableCell>
                                   {showShop ? (
@@ -94,7 +97,9 @@ export function InvoicesTable({
                                       </TableCell>
                                   )}
                                   <TableCell>{t(`kind_${row.kind}`)}</TableCell>
-                                  <TableCell className="text-xs">{formatDate(row.issued_at, locale)}</TableCell>
+                                  <TableCell className="hidden text-xs xl:table-cell">
+                                      {formatDate(row.issued_at, locale)}
+                                  </TableCell>
                                   <TableCell className="text-xs">
                                       <div>{formatCalendarDate(row.due_at, locale)}</div>
                                       {row.days_overdue > 0 ? (

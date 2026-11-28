@@ -78,7 +78,7 @@ export function InvoicesTab() {
             />
 
             <div className="flex flex-wrap items-center gap-2">
-                <DebouncedSearch value={iq} onCommit={onSearch} placeholder={t("search")} />
+                <DebouncedSearch value={iq} onCommit={onSearch} placeholder={t("search")} className="min-w-48 flex-1" />
                 <div className="w-40">
                     <ConsoleSelect
                         ariaLabel={t("kind")}
