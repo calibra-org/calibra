@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } from "#/lib/adapters/orders";
-import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminOrder, OrderStatus, Paginated } from "#/lib/types";
 
@@ -57,6 +57,57 @@ interface OrdersListExtras {
 }
 
 const PER_PAGE_DEFAULT = 25;
+
+export interface OrdersExportResult {
+    /** Orders matching the filter. */
+    total: number;
+    /** More orders matched than the API's synchronous export ceiling. */
+    truncated: boolean;
+}
+
+/**
+ * Downloads the CURRENT filtered orders view as CSV: the same `filter[]` / `sort[]` / extras the
+ * list sends, against `GET /orders/export` (page / limit are ignored server-side). Fetched rather
+ * than linked so `Accept-Language` follows the panel locale — the status column is localised.
+ */
+export function useExportOrders() {
+    const locale = useLocale() as Locale;
+    return useMutation<OrdersExportResult, Error, OrdersListParams>({
+        mutationFn: async (params) => {
+            const query: TableViewQuery = params.query ?? {
+                page: 1,
+                limit: PER_PAGE_DEFAULT,
+                filter: [],
+                filterOr: [],
+                sort: [],
+            };
+            const sdkQuery = tableViewQueryToSdkQuery(query, {
+                q: params.q,
+                trashed: params.trashed === true ? true : undefined,
+                country: params.country,
+            } satisfies OrdersListExtras);
+            const res = await fetch(adminProxyUrl("orders/export", sdkQuery), {
+                headers: { "accept-language": locale, accept: "text/csv" },
+            });
+            if (!res.ok) throw new Error(`orders export failed (${res.status})`);
+            const blob = await res.blob();
+            const disposition = res.headers.get("content-disposition") ?? "";
+            const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "orders.csv";
+            const href = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = href;
+            anchor.download = filename;
+            document.body.append(anchor);
+            anchor.click();
+            anchor.remove();
+            setTimeout(() => URL.revokeObjectURL(href), 10_000);
+            return {
+                total: Number(res.headers.get("x-export-total") ?? 0),
+                truncated: res.headers.get("x-export-truncated") === "true",
+            };
+        },
+    });
+}
 
 /**
  * Paginated admin orders list. The query object handed to the SDK is byte-for-byte what the URL

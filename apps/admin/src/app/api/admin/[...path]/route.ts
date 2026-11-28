@@ -108,7 +108,14 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
      * it the browser falls back to the URL path. `content-length` is preserved so the browser's
      * progress bar works on the export download.
      */
-    for (const key of ["content-type", "content-disposition", "content-length"]) {
+    for (const key of [
+        "content-type",
+        "content-disposition",
+        "content-length",
+        /** Export metadata (row total + truncation flag) the download UI reports to the operator. */
+        "x-export-total",
+        "x-export-truncated",
+    ]) {
         const value = upstream.headers.get(key);
         if (value !== null) responseHeaders.set(key, value);
     }
