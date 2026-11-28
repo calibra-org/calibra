@@ -130,15 +130,17 @@ DialogHeader.displayName = "DialogHeader";
 
 /**
  * Footer slot. While the body above it still has content scrolled out of view (`data-more-below` on the
- * body), it gains a top rule so the actions read as separate from — not the end of — the form.
+ * body), it gains a top rule so the actions read as separate from — not the end of — the form. The rule
+ * is a pseudo-element in the gap above, so toggling it never resizes the footer or the scrolling body.
  */
 export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
             data-slot="dialog-footer"
             className={cn(
-                "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-                "[[data-slot=dialog-body][data-more-below]~&]:border-border [[data-slot=dialog-body][data-more-below]~&]:border-t [[data-slot=dialog-body][data-more-below]~&]:pt-4",
+                "relative flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+                "before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:h-px before:bg-border before:opacity-0",
+                "[[data-slot=dialog-body][data-more-below]~&]:before:opacity-100",
                 className,
             )}
             {...props}
