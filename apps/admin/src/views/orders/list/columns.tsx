@@ -36,6 +36,25 @@ interface ColumnContext {
 }
 
 /**
+ * The list payload carries only the gateway's title snapshot (stored in Persian), not its code, so
+ * the known seeded titles map back to their `payment.*` key and render in the active locale.
+ */
+const PAYMENT_TITLE_KEYS: Record<string, string> = {
+    "پرداخت در محل": "cod",
+    "انتقال بانکی": "bank_transfer",
+    "زرین‌پال": "zarinpal",
+    "آی‌دی‌پی": "idpay",
+    "نکست‌پی": "nextpay",
+    "زیبال": "zibal",
+};
+
+function paymentTitle(title: string, ctx: Pick<ColumnContext, "locale" | "t">): string {
+    if (title.length === 0) return "—";
+    const key = ctx.locale === "fa" ? undefined : PAYMENT_TITLE_KEYS[title];
+    return key === undefined ? title : ctx.t(`payment.${key}` as never);
+}
+
+/**
  * Builds the order table's columns. The first cluster (`select`, `number`, `date`, `status`,
  * `customer`) is the always-visible spine; subsequent columns can be toggled off through the
  * view-options popover and survive across reloads via the DataTable's localStorage layer.
@@ -261,10 +280,10 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             size: 140,
             cell: ({ row }) => {
                 const order = row.original;
-                const title = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa || "—";
+                const title = paymentTitle(order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa, ctx);
                 return (
                     <div className="flex flex-col text-xs">
-                        <span>{title || "—"}</span>
+                        <span>{title}</span>
                         {order.paidAt !== null && (
                             <span className="text-muted-foreground" title={formatDate(order.paidAt, ctx.locale)}>
                                 <ArrowUpRight className="me-1 inline size-3" aria-hidden="true" />

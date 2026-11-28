@@ -2699,7 +2699,7 @@
             "exportQueuedFailed": "The orders export failed.",
             "exportFailed": "Couldn't export the orders.",
             "keyboardShortcuts": "Shortcuts",
-            "searchPlaceholder": "Search by order number, customer, email or tracking…",
+            "searchPlaceholder": "Search order #, email, tracking…",
             "viewOptions": "View",
             "columnsHeading": "Columns",
             "densityHeading": "Density",
