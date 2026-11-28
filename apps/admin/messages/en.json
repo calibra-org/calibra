@@ -3094,7 +3094,6 @@
             "sameAsBilling": "Shipping same as billing",
             "items": "Items",
             "addProduct": "Add product",
-            "productPlaceholder": "Product ID",
             "quantity": "Quantity",
             "remove": "Remove",
             "payment": "Payment method",
@@ -3113,7 +3112,8 @@
                 "postcode": "Postcode",
                 "country": "Country",
                 "email": "Email"
-            }
+            },
+            "noItems": "No products yet. Search for a product to add it."
         },
         "print": {
             "invoice": "Invoice",

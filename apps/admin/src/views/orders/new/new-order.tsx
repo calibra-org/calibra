@@ -9,6 +9,9 @@ import { PageHeader } from "#/components/PageHeader";
 import { Button, IconButton } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
+import { NumberField } from "#/components/ui/number-field";
+import { ProductPicker } from "#/components/business/product-picker";
+import { formatCountry } from "#/lib/format";
 import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -21,10 +24,12 @@ import { usePaymentGateways } from "#/lib/queries/payments";
 
 const COUNTRY_OPTIONS = ["IR", "TR", "AE", "DE"] as const;
 
-let lineCounter = 0;
-function lineKey(): string {
-    lineCounter += 1;
-    return `line-${lineCounter}`;
+interface OrderLine {
+    productId: number;
+    quantity: number;
+    /** Picker option snapshot so the row renders name + SKU without a refetch. */
+    label: string;
+    sublabel?: string;
 }
 
 interface PaymentMethod {
@@ -114,9 +119,7 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
     });
     const [shippingSame, setShippingSame] = useState(true);
     const [shipping, setShipping] = useState<CreateOrderInput["billing_address"]>({ ...billing });
-    const [lines, setLines] = useState<{ key: string; product_id: string; quantity: string }[]>([
-        { key: lineKey(), product_id: "", quantity: "1" },
-    ]);
+    const [lines, setLines] = useState<OrderLine[]>([]);
     const [paymentGatewayId, setPaymentGatewayId] = useState<number | null>(paymentMethods[0]?.id ?? null);
     const [customerNote, setCustomerNote] = useState("");
 
@@ -126,8 +129,8 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
             return;
         }
         const numericLines = lines
-            .map((line) => ({ product_id: Number(line.product_id), quantity: Number(line.quantity) }))
-            .filter((line) => Number.isFinite(line.product_id) && line.product_id > 0 && line.quantity > 0);
+            .map((line) => ({ product_id: line.productId, quantity: line.quantity }))
+            .filter((line) => line.quantity > 0);
         if (numericLines.length === 0) {
             toast.add({ title: t("createFailed"), timeout: 3500, data: { tone: "error" } });
             return;
@@ -186,62 +189,75 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                     </Card>
 
                     <Card>
-                        <CardHeader className="flex items-center justify-between pb-2">
+                        <CardHeader className="pb-2">
                             <CardTitle className="text-sm">{t("items")}</CardTitle>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                    setLines((current) => [...current, { key: lineKey(), product_id: "", quantity: "1" }])
-                                }
-                            >
-                                {t("addProduct")}
-                            </Button>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-2 pt-4">
-                            {lines.map((line, index) => (
-                                <div key={line.key} className="grid grid-cols-[1fr_120px_40px] items-end gap-2">
-                                    <div className="flex flex-col gap-1">
-                                        <Label htmlFor={`product-${index}`}>{t("productPlaceholder")}</Label>
-                                        <Input
-                                            id={`product-${index}`}
-                                            inputMode="numeric"
-                                            value={line.product_id}
-                                            onChange={(event) =>
-                                                setLines((current) =>
-                                                    current.map((row, idx) =>
-                                                        idx === index ? { ...row, product_id: event.target.value } : row,
-                                                    ),
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <Label htmlFor={`qty-${index}`}>{t("quantity")}</Label>
-                                        <Input
-                                            id={`qty-${index}`}
-                                            inputMode="numeric"
-                                            value={line.quantity}
-                                            onChange={(event) =>
-                                                setLines((current) =>
-                                                    current.map((row, idx) =>
-                                                        idx === index ? { ...row, quantity: event.target.value } : row,
-                                                    ),
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                    <IconButton
-                                        variant="ghost"
-                                        tone="danger"
-                                        onClick={() => setLines((current) => current.filter((_, idx) => idx !== index))}
-                                        aria-label={t("remove")}
-                                        disabled={lines.length === 1}
-                                    >
-                                        <Trash2 className="size-4" aria-hidden="true" />
-                                    </IconButton>
-                                </div>
-                            ))}
+                        <CardContent className="flex flex-col gap-3 pt-4">
+                            <ProductPicker
+                                selectedIds={lines.map((line) => line.productId)}
+                                onSelectionChange={(next) => setLines((current) => current.filter((line) => next.includes(line.productId)))}
+                                onAdd={(option) =>
+                                    setLines((current) =>
+                                        current.some((line) => line.productId === Number(option.id))
+                                            ? current
+                                            : [
+                                                  ...current,
+                                                  {
+                                                      productId: Number(option.id),
+                                                      quantity: 1,
+                                                      label: option.label,
+                                                      sublabel: option.sublabel,
+                                                  },
+                                              ],
+                                    )
+                                }
+                                onRemove={(id) => setLines((current) => current.filter((line) => line.productId !== id))}
+                                placeholder={t("addProduct")}
+                                hideChips
+                            />
+                            {lines.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">{t("noItems")}</p>
+                            ) : (
+                                <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+                                    {lines.map((line) => (
+                                        <li key={line.productId} className="flex items-center gap-3 p-2 text-sm">
+                                            <div className="flex min-w-0 grow flex-col">
+                                                <span className="truncate">{line.label}</span>
+                                                {line.sublabel !== undefined && (
+                                                    <span className="truncate text-muted-foreground text-xs" dir="ltr">
+                                                        {line.sublabel}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <NumberField
+                                                value={line.quantity}
+                                                min={1}
+                                                onValueChange={(next) =>
+                                                    setLines((current) =>
+                                                        current.map((row) =>
+                                                            row.productId === line.productId
+                                                                ? { ...row, quantity: Math.max(1, next ?? 1) }
+                                                                : row,
+                                                        ),
+                                                    )
+                                                }
+                                                className="w-28 shrink-0"
+                                                incrementLabel={t("quantity")}
+                                            />
+                                            <IconButton
+                                                variant="ghost"
+                                                tone="danger"
+                                                onClick={() =>
+                                                    setLines((current) => current.filter((row) => row.productId !== line.productId))
+                                                }
+                                                aria-label={t("remove")}
+                                            >
+                                                <Trash2 className="size-4" aria-hidden="true" />
+                                            </IconButton>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -266,7 +282,11 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                                 onValueChange={(value) => setPaymentGatewayId(value ? Number(value) : null)}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder={t("payment")} />
+                                    <SelectValue placeholder={t("payment")}>
+                                        {(value) =>
+                                            paymentMethods.find((method) => String(method.id) === value)?.title ?? t("payment")
+                                        }
+                                    </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {paymentMethods.map((method) => (
@@ -315,6 +335,7 @@ interface AddressFieldsProps {
 }
 
 function AddressFields({ addressT, value, onChange }: AddressFieldsProps) {
+    const locale = useLocale() as Locale;
     const patch = (key: keyof CreateOrderInput["billing_address"], next: string) => onChange({ ...value, [key]: next });
 
     return (
@@ -347,12 +368,12 @@ function AddressFields({ addressT, value, onChange }: AddressFieldsProps) {
                 <Label>{addressT("country")}</Label>
                 <Select value={value.country} onValueChange={(v) => patch("country", typeof v === "string" ? v : "")}>
                     <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue>{(v) => (typeof v === "string" ? formatCountry(v, locale) : null)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {COUNTRY_OPTIONS.map((code) => (
                             <SelectItem key={code} value={code}>
-                                {code}
+                                {formatCountry(code, locale)}
                             </SelectItem>
                         ))}
                     </SelectContent>
