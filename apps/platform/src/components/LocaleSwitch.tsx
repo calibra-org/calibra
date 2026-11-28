@@ -8,10 +8,6 @@ import { Languages } from "#/icons";
 import { getPathname, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
-/**
- * Two-locale toggle (fa ↔ en). Renders as a plain anchor so the browser does a full navigation —
- * cheaper than a client-side router push and guarantees the `<html lang>` / `dir` attributes flip.
- */
 /** The href that reloads the current route in the other locale, plus the switch's label. */
 export function useLocaleSwitch(): { href: string; label: string } {
     const locale = useLocale() as Locale;
@@ -21,6 +17,10 @@ export function useLocaleSwitch(): { href: string; label: string } {
     return { href: getPathname({ href: pathname, locale: nextLocale }), label };
 }
 
+/**
+ * Two-locale toggle (fa ↔ en). Renders as a plain anchor so the browser does a full navigation —
+ * cheaper than a client-side router push and guarantees the `<html lang>` / `dir` attributes flip.
+ */
 export function LocaleSwitch({ className }: { className?: string }) {
     const { href, label } = useLocaleSwitch();
 
