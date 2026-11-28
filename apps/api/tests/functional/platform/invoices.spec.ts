@@ -2,7 +2,15 @@ import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 
 import { addDays, billingToday } from "#services/platform/billing_dates";
-import { admin, createPricedPlan, freePlanKey, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
+import {
+    admin,
+    createPricedPlan,
+    freePlanKey,
+    operatorToken,
+    provisionShop,
+    resetPlatformFixtures,
+    uid,
+} from "#tests/helpers/platform";
 
 /**
  * Invoices (M4): create draft / issue, totals + tax, numbering, the draft-only edit + delete rules,

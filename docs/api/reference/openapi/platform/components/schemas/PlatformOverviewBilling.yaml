@@ -1,0 +1,15 @@
+title: PlatformOverviewBilling
+description: Fleet billing KPIs (Rial minor units). MRR = Σ effective price of active + past-due
+    subscriptions (yearly ÷ 12); trialing subscriptions are excluded and counted in `trialing_count`.
+    `collected_30d` sums recorded payments with `paid_on` in the last 30 days.
+type: object
+properties:
+    mrr: { $ref: "../../../common/components/schemas/Money.yaml" }
+    arr: { $ref: "../../../common/components/schemas/Money.yaml" }
+    open_total: { $ref: "../../../common/components/schemas/Money.yaml" }
+    overdue_total: { $ref: "../../../common/components/schemas/Money.yaml" }
+    overdue_count: { type: integer }
+    collected_30d: { $ref: "../../../common/components/schemas/Money.yaml" }
+    flagged_count: { type: integer }
+    trialing_count: { type: integer }
+required: [mrr, arr, open_total, overdue_total, overdue_count, collected_30d, flagged_count, trialing_count]

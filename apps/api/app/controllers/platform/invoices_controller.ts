@@ -5,9 +5,11 @@ import vine from "@vinejs/vine";
 import { PlatformError } from "#exceptions/platform_error";
 import Invoice from "#models/invoice";
 import { addDays, billingToday } from "#services/platform/billing_dates";
+import { BillingNotifier } from "#services/platform/billing_notifier";
 import { type BillingSettings, BillingSettingsService } from "#services/platform/billing_settings_service";
 import { InvoicePresenter } from "#services/platform/invoice_presenter";
 import { InvoiceService } from "#services/platform/invoice_service";
+import { PlatformAudit } from "#services/platform/platform_audit";
 import { platformInvoicesView } from "#table_views/platform/invoices";
 import {
     createInvoiceValidator,
@@ -163,6 +165,21 @@ export default class PlatformInvoicesController {
         const { reason } = await ctx.request.validateUsing(reasonValidator);
         const id = Number(ctx.params.id);
         await new InvoiceService().markUncollectible(ctx, id, reason);
+        return { data: await InvoicePresenter.detail(id) };
+    }
+
+    /** Manual reminder (one per hour per invoice). Gating outcomes are logged on the invoice. */
+    async sendReminder(ctx: HttpContext) {
+        const id = Number(ctx.params.id);
+        const outcome = await new BillingNotifier().manualRemind(id);
+        const invoice = await admin().from("invoices").where("id", id).select("tenant_id").first();
+        await PlatformAudit.record(ctx, {
+            action: "invoice.send_reminder",
+            entityKind: "invoice",
+            entityId: id,
+            tenantId: Number(invoice.tenant_id),
+            payload: { outcome },
+        });
         return { data: await InvoicePresenter.detail(id) };
     }
 

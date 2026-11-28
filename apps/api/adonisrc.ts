@@ -59,6 +59,7 @@ export default defineConfig({
         () => import("#start/limiter"),
         () => import("#start/events"),
         () => import("#start/metrics"),
+        { file: () => import("#start/schedules"), environment: ["console"] },
     ],
 
     tests: {

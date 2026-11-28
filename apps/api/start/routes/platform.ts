@@ -30,6 +30,7 @@ router
         router
             .group(() => {
                 router.get("/overview", [OverviewController, "show"]).as("platform.overview");
+                router.get("/overview/attention", [OverviewController, "attention"]).as("platform.overview.attention");
 
                 router.get("/tenants", [TenantsController, "index"]).as("platform.tenants.index");
                 router.post("/tenants", [TenantsController, "store"]).as("platform.tenants.store");
@@ -92,6 +93,9 @@ router
                     .post("/invoices/:id/mark-uncollectible", [InvoicesController, "markUncollectible"])
                     .as("platform.invoices.mark_uncollectible");
                 router.post("/invoices/:id/reopen", [InvoicesController, "reopen"]).as("platform.invoices.reopen");
+                router
+                    .post("/invoices/:id/send-reminder", [InvoicesController, "sendReminder"])
+                    .as("platform.invoices.send_reminder");
                 router.post("/invoices/:id/payments", [PaymentsController, "store"]).as("platform.invoices.payments.store");
                 router.get("/payments", [PaymentsController, "index"]).as("platform.payments.index");
                 router.post("/payments/:id/reverse", [PaymentsController, "reverse"]).as("platform.payments.reverse");

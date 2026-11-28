@@ -151,6 +151,10 @@ export class TenantLifecycleService {
             if (command.action === "archive") {
                 await new SubscriptionService().cancelForArchive(trx, tenantId, command.reason, actor);
             }
+            if (command.action === "restore") {
+                const resumed = await new SubscriptionService().resumeAfterSuspension(trx, tenantId, actor);
+                if (resumed) metadata.billing_resumed_on = resumed;
+            }
             await PlatformAudit.record(
                 ctx,
                 {

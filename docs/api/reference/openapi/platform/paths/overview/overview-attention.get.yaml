@@ -1,0 +1,18 @@
+operationId: platformOverviewAttention
+summary: Needs attention
+description: Shops due for suspension, overdue, with trials ending soon, or in maintenance.
+tags: [Platform Overview]
+security:
+    - PlatformAuth: []
+responses:
+    "200":
+        description: Attention lists.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformOverviewAttention.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"

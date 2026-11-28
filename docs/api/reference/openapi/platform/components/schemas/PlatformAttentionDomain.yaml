@@ -1,0 +1,10 @@
+title: PlatformAttentionDomain
+description: A custom domain needing attention (certificate expiring, TLS failed, DNS not ok).
+    Populated once the domain probe lands; empty until then.
+type: object
+properties:
+    tenant: { $ref: "./PlatformTenantRef.yaml" }
+    domain: { type: string }
+    issue: { type: string, enum: [cert_expiring, cert_expired, tls_failed, dns_misconfigured] }
+    cert_expires_at: { type: [string, "null"], format: date-time }
+required: [tenant, domain, issue, cert_expires_at]

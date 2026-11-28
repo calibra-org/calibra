@@ -153,7 +153,51 @@ export default class MainSeeder extends BaseSeeder {
              * tops it up to target rather than duplicating.
              */
             await this.seedTenantDataset(tenantId, app.inTest ? (TEST_VOLUMES[tenant.slug] ?? tenant.volumes) : tenant.volumes);
+            if (tenant.slug === "kasra") await this.ensureOverdueInvoice(tenantId);
         }
+    }
+
+    /**
+     * Fourth demo state for the dunning UI: `kasra` carries an open invoice issued 20 days ago and
+     * due 13 days ago (overdue, one day short of "due for suspension"). Idempotent on its key.
+     */
+    private async ensureOverdueInvoice(tenantId: number): Promise<void> {
+        const { InvoiceService } = await import("#services/platform/invoice_service");
+        const { BillingStateService } = await import("#services/platform/billing_state_service");
+        const { addDays, billingToday } = await import("#services/platform/billing_dates");
+        const admin = db.connection("postgres_admin");
+        const key = `demo:overdue:${tenantId}`;
+        if (await admin.from("invoices").where("idempotency_key", key).first()) return;
+        const today = billingToday("Asia/Tehran");
+        await admin.transaction(async (trx) => {
+            const rows = await trx
+                .table("invoices")
+                .insert({
+                    tenant_id: tenantId,
+                    kind: "manual",
+                    status: "draft",
+                    subtotal: 25_000_000,
+                    total: 25_000_000,
+                    idempotency_key: key,
+                })
+                .returning(["id"]);
+            const id = Number(rows[0].id);
+            await trx.table("invoice_lines").insert({
+                invoice_id: id,
+                position: 0,
+                kind: "custom",
+                description: "پشتیبانی ویژه — نمونه",
+                quantity: 1,
+                unit_amount: 25_000_000,
+                line_total: 25_000_000,
+            });
+            await new InvoiceService().issueInTrx(trx, id, addDays(today, -13));
+            await trx
+                .from("invoices")
+                .where("id", id)
+                .update({ issued_at: DateTime.utc().minus({ days: 20 }).toSQL() });
+            await BillingStateService.reconcile(trx, tenantId);
+        });
     }
 
     /**

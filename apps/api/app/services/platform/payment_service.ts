@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
 import { billingToday } from "#services/platform/billing_dates";
+import { BillingNotifier } from "#services/platform/billing_notifier";
 import { BillingSettingsService } from "#services/platform/billing_settings_service";
 import { BillingStateService } from "#services/platform/billing_state_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
@@ -29,13 +30,6 @@ export interface RecordPaymentInput {
 /** Methods whose bank trail always has a tracking number (کد پیگیری). */
 const REFERENCE_REQUIRED: PaymentMethod[] = ["card_to_card", "bank_transfer"];
 
-/** Hook M5 registers to send `PaymentReceivedMail` after a payment commits. */
-export type PaymentRecordedHook = (paymentId: number) => Promise<void>;
-let paymentRecordedHook: PaymentRecordedHook | null = null;
-export function onPaymentRecorded(hook: PaymentRecordedHook | null): void {
-    paymentRecordedHook = hook;
-}
-
 /**
  * Manual payments (spec §4.5). Recording runs under a per-invoice lock (`invoice:{id}`, 30s) so two
  * operators can't over-pay the same invoice; it validates against the locked row (`amount ≤
@@ -51,13 +45,8 @@ export class PaymentService {
             .createLock(`invoice:${invoiceId}`, "30s")
             .runImmediately(() => this.recordLocked(ctx, invoiceId, input));
         if (!acquired) throw new PlatformError(409, "E_BUSY", "Another change to this invoice is in progress");
-        if (paymentRecordedHook) {
-            try {
-                await paymentRecordedHook(result.paymentId);
-            } catch {
-                /** A receipt mail failure must never undo a recorded payment. */
-            }
-        }
+        /** Receipt mail after commit; best-effort (the notifier never throws). */
+        await new BillingNotifier().paymentReceived(result.paymentId);
         return result;
     }
 

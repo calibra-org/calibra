@@ -520,6 +520,51 @@ export class SubscriptionService {
         });
     }
 
+    /**
+     * Billing pauses while a shop is suspended (the renewal job skips it). On restore, a subscription
+     * whose period ran out during the suspension restarts from the restore date — a fresh period
+     * billed like a reactivation — instead of back-billing the paused time. A period that is still
+     * running is left alone. Returns the new period start, or null when nothing changed.
+     */
+    async resumeAfterSuspension(
+        trx: TransactionClientContract,
+        tenantId: number,
+        actorId: number | null,
+    ): Promise<string | null> {
+        const sub = await this.find(trx, tenantId, true);
+        if (!sub || sub.status === "canceled") return null;
+        const settings = await BillingSettingsService.get(trx);
+        const today = this.today(settings);
+        if (sub.currentPeriodEnd > today) return null;
+        const cycle = sub.pendingBillingCycle ?? sub.billingCycle;
+        const rows = await trx
+            .from("subscriptions")
+            .where("id", sub.id)
+            .update({
+                plan_id: sub.pendingPlanId ?? sub.planId,
+                billing_cycle: cycle,
+                pending_plan_id: null,
+                pending_billing_cycle: null,
+                status: sub.status === "trialing" ? "active" : sub.status,
+                current_period_start: today,
+                current_period_end: addCycle(today, cycle),
+                updated_at: DateTime.utc().toSQL(),
+            })
+            .returning("*");
+        if (sub.pendingPlanId !== null && sub.pendingPlanId !== sub.planId) {
+            const plan = await this.plan(trx, sub.pendingPlanId);
+            await trx.from("tenants").where("id", tenantId).update({ plan_id: plan.id, db_tier: plan.dbTier });
+        }
+        await this.recordEvent(trx, sub, "period_renewed", {
+            from: { current_period_start: sub.currentPeriodStart, current_period_end: sub.currentPeriodEnd },
+            to: { current_period_start: today, current_period_end: addCycle(today, cycle) },
+            actorId,
+            note: "resumed_after_suspension",
+        });
+        await billPeriodStart(trx, subscriptionFromRow(rows[0]), actorId, today);
+        return today;
+    }
+
     /** Push the trial end out (> today, ≤ today + 90). The trial period's end moves with it. */
     async extendTrial(ctx: HttpContext, tenantId: number, until: string): Promise<void> {
         const actorId = ctx.platformUser ? Number(ctx.platformUser.id) : null;

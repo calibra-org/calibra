@@ -65,6 +65,11 @@ paths:
             $ref: "./platform/paths/overview/overview.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/overview/attention:
+        get:
+            $ref: "./platform/paths/overview/overview-attention.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/tenants:
         get:
             $ref: "./platform/paths/tenants/tenants.get.yaml"
@@ -181,6 +186,9 @@ paths:
     /api/v1/platform/invoices/{id}/reopen:
         post:
             $ref: "./platform/paths/invoices/invoices-id-reopen.post.yaml"
+    /api/v1/platform/invoices/{id}/send-reminder:
+        post:
+            $ref: "./platform/paths/invoices/invoices-id-send-reminder.post.yaml"
     /api/v1/platform/invoices/{id}/payments:
         post:
             $ref: "./platform/paths/invoices/invoices-id-payments.post.yaml"
