@@ -2,12 +2,13 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { Pencil } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { useUpdateOrderAddress } from "#/lib/queries/orders";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder, AdminOrderAddress } from "#/lib/types";
 
 import { AddressForm, type AddressFormSubmit } from "./address-form";
@@ -121,6 +122,7 @@ function Block({ heading, address, editing, onEdit, onCancel: _onCancel, childre
 }
 
 function AddressView({ address }: { address: AdminOrderAddress }) {
+    const locale = useLocale() as Locale;
     if (!address.firstName && !address.lastName && !address.addressLine1) {
         return <p className="text-muted-foreground">—</p>;
     }
@@ -133,11 +135,13 @@ function AddressView({ address }: { address: AdminOrderAddress }) {
             <p>{address.addressLine1}</p>
             {address.addressLine2 && <p>{address.addressLine2}</p>}
             <p className="text-muted-foreground">
-                {address.city}
-                {address.provinceCode ? ` · ${address.provinceCode}` : ""}
-                {address.postcode ? ` · ${address.postcode}` : ""} · {address.country}
+                <AddressLocality address={address} locale={locale} />
             </p>
-            {address.phone && <p className="text-muted-foreground">{address.phone}</p>}
+            {address.phone && (
+                <p className="text-muted-foreground">
+                    <LtrValue>{address.phone}</LtrValue>
+                </p>
+            )}
         </div>
     );
 }
@@ -150,7 +154,7 @@ function addressToSubmit(address: AdminOrderAddress, kind: "billing" | "shipping
         address_line_1: address.addressLine1,
         address_line_2: address.addressLine2,
         city: address.city,
-        region_text: address.provinceCode || null,
+        region_text: address.regionText,
         postcode: address.postcode || null,
         country: address.country || "IR",
         phone: address.phone || null,

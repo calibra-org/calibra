@@ -8,6 +8,7 @@ import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDateTime, formatNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 
 interface PackingSlipViewProps {
     orderId: number;
@@ -69,11 +70,13 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                 <p>{order.shippingAddress.addressLine1}</p>
                 {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
                 <p className="text-black/70">
-                    {order.shippingAddress.city}
-                    {order.shippingAddress.postcode ? ` · ${order.shippingAddress.postcode}` : ""} ·{" "}
-                    {order.shippingAddress.country}
+                    <AddressLocality address={order.shippingAddress} locale={locale} />
                 </p>
-                {order.shippingAddress.phone && <p className="text-black/70">{order.shippingAddress.phone}</p>}
+                {order.shippingAddress.phone && (
+                    <p className="text-black/70">
+                        <LtrValue>{order.shippingAddress.phone}</LtrValue>
+                    </p>
+                )}
             </section>
 
             <table className="w-full border-collapse text-sm">

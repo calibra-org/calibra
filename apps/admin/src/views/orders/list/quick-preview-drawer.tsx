@@ -17,6 +17,7 @@ import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrder, useUpdateOrderStatus } from "#/lib/queries/orders";
 import { useOpenSheet, useSheetEntity, useSheetLayer, useSheetStack } from "#/lib/sheets";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder, AdminOrderStatusHistoryEntry, OrderStatus } from "#/lib/types";
 
 import { legalNextStatuses } from "../shared/status-machine";
@@ -269,6 +270,7 @@ function KeyRow({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function AddressBlock({ title, address }: { title: string; address: AdminOrder["billingAddress"] }) {
+    const locale = useLocale() as Locale;
     if (!address.firstName && !address.lastName && !address.addressLine1) {
         return (
             <section className="flex flex-col gap-1 rounded-md border border-border/60 bg-muted/20 p-3">
@@ -287,11 +289,13 @@ function AddressBlock({ title, address }: { title: string; address: AdminOrder["
             <p className="text-sm">{address.addressLine1}</p>
             {address.addressLine2 && <p className="text-sm">{address.addressLine2}</p>}
             <p className="text-muted-foreground text-xs">
-                {address.city}
-                {address.provinceCode ? ` · ${address.provinceCode}` : ""}
-                {address.postcode ? ` · ${address.postcode}` : ""} · {address.country}
+                <AddressLocality address={address} locale={locale} />
             </p>
-            {address.phone && <p className="text-muted-foreground text-xs">{address.phone}</p>}
+            {address.phone && (
+                <p className="text-muted-foreground text-xs">
+                    <LtrValue>{address.phone}</LtrValue>
+                </p>
+            )}
         </section>
     );
 }

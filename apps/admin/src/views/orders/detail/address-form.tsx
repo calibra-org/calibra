@@ -124,7 +124,7 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
             address_line_1: initial.addressLine1,
             address_line_2: initial.addressLine2 ?? "",
             city: initial.city,
-            region_text: initial.provinceCode ?? "",
+            region_text: initial.regionText ?? "",
             postcode: initial.postcode ?? "",
             country: initial.country || "IR",
             phone: initial.phone ?? "",

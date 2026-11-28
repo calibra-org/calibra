@@ -8,6 +8,7 @@ import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
+import { AddressLocality, LtrValue } from "#/views/orders/shared/address-parts";
 import type { AdminOrder } from "#/lib/types";
 
 interface InvoiceViewProps {
@@ -143,6 +144,7 @@ function Row({ label, value, emphasis }: { label: string; value: string; emphasi
 }
 
 function Address({ title, address }: { title: string; address: AdminOrder["billingAddress"] }) {
+    const locale = useLocale() as Locale;
     return (
         <div>
             <h3 className="mb-2 font-semibold text-xs uppercase tracking-wide">{title}</h3>
@@ -153,11 +155,13 @@ function Address({ title, address }: { title: string; address: AdminOrder["billi
             <p>{address.addressLine1}</p>
             {address.addressLine2 && <p>{address.addressLine2}</p>}
             <p className="text-black/70">
-                {address.city}
-                {address.provinceCode ? ` · ${address.provinceCode}` : ""}
-                {address.postcode ? ` · ${address.postcode}` : ""} · {address.country}
+                <AddressLocality address={address} locale={locale} />
             </p>
-            {address.phone && <p className="text-black/70">{address.phone}</p>}
+            {address.phone && (
+                <p className="text-black/70">
+                    <LtrValue>{address.phone}</LtrValue>
+                </p>
+            )}
         </div>
     );
 }
