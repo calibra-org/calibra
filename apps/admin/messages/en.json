@@ -3919,8 +3919,8 @@
             "actions": "Actions"
         },
         "stub": {
-            "badge": "Not implemented",
-            "tooltip": "This PSP is recognised by the platform but not yet integrated. The enable toggle stays off until a real adapter ships."
+            "badge": "Coming soon",
+            "tooltip": "This payment method isn't available yet and can't be enabled for now."
         },
         "detail": {
             "title": "{title}",
@@ -3951,7 +3951,11 @@
                 "password": "Password",
                 "token": "Token",
                 "currency_display": "Amount display currency"
-            }
+            },
+            "notFoundTitle": "Payment gateway not found",
+            "notFoundBody": "This payment method doesn't exist or is no longer available in your store.",
+            "backToList": "Back to payment methods",
+            "unsaved": "You have unsaved changes"
         }
     },
     "Settings": {
