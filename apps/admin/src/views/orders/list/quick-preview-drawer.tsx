@@ -63,12 +63,24 @@ export function QuickPreviewDrawer() {
         /** Only the top layer listens — a sheet stacked above the preview owns the arrow keys. */
         if (!isTopLayer) return;
         const handler = (event: KeyboardEvent) => {
-            if (event.target instanceof HTMLElement && event.target.matches('input, textarea, [contenteditable="true"]')) return;
+            if (
+                event.target instanceof HTMLElement &&
+                event.target.closest(
+                    'input, textarea, [contenteditable="true"], [role="tablist"], [role="listbox"], [role="menu"]',
+                ) !== null
+            ) {
+                return;
+            }
             if (event.key === "ArrowLeft") onNavigate(locale === "fa" ? "next" : "prev");
             if (event.key === "ArrowRight") onNavigate(locale === "fa" ? "prev" : "next");
         };
-        window.addEventListener("keydown", handler);
-        return () => window.removeEventListener("keydown", handler);
+        /**
+         * Capture phase: the Base UI dialog popup stops keydown propagation, so a bubbling window
+         * listener never hears the arrows. Composite widgets that own ←/→ (tabs, listboxes, menus) are
+         * skipped above so their own keyboard navigation keeps working.
+         */
+        window.addEventListener("keydown", handler, true);
+        return () => window.removeEventListener("keydown", handler, true);
     }, [isTopLayer, onNavigate, locale]);
 
     const detail = fullQuery.data ?? null;
