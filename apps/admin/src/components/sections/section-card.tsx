@@ -3,7 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, GripVertical } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
@@ -56,12 +56,22 @@ export function SectionCard({
     });
     const bodyId = useId();
     /**
-     * When THIS card is the drag source, fade the whole card and suppress its body. The real
+     * When THIS card is the drag source, fade the whole card and hide its body. The real
      * preview is rendered inside the {@link DragOverlay}; this faded version stays in the layout
      * so the sortable has a stable slot to swap against. We keep the header mounted so dnd-kit's
      * `setActivatorNodeRef` doesn't lose its DOM binding mid-drag.
      */
     const renderAsPlaceholder = isSourcePlaceholder || isDragging;
+    /**
+     * The body mounts on first open and then stays mounted: collapsing, and turning into the drag
+     * placeholder, only hide it. Unmounting threw away heavy subtrees (the variations table, the
+     * Tiptap editor) that the next expand or drop rebuilt in one synchronous commit inside the
+     * click / pointer handler — a 250–450 ms long task on the product editor. A body that starts
+     * collapsed still waits for its first expand before it mounts.
+     */
+    const [hasOpened, setHasOpened] = useState(isOpen);
+    if (isOpen && !hasOpened) setHasOpened(true);
+    const isBodyVisible = isOpen && !renderAsPlaceholder;
 
     return (
         <div
@@ -123,8 +133,8 @@ export function SectionCard({
                     </IconButton>
                 )}
             </header>
-            {isOpen && !renderAsPlaceholder && (
-                <div id={bodyId} className="px-4 py-3">
+            {hasOpened && (
+                <div id={bodyId} hidden={!isBodyVisible} className="px-4 py-3">
                     {children}
                 </div>
             )}
