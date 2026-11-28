@@ -1,5 +1,6 @@
 "use client";
 
+import { useDirection } from "@calibra/panel-kit/direction-provider";
 import type { Locale } from "@calibra/shared/i18n";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -11,6 +12,7 @@ import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { formatNumber } from "#/lib/format";
+import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
 
 import { type CategoryTreeRow, TREE_INDENT_PX } from "./types";
@@ -63,6 +65,7 @@ export function CategoryTreeRowView({
     onToggleChecked,
 }: CategoryTreeRowViewProps) {
     const t = useTranslations("Categories");
+    const direction = useDirection();
     const sortable = useSortable({ id: row.category.id });
     const { setNodeRef, attributes, listeners, transform, transition } = sortable;
 
@@ -79,11 +82,12 @@ export function CategoryTreeRowView({
             event.preventDefault();
             onSelect(row.category.id);
         }
-        if (event.key === "ArrowRight" && row.hasChildren && !row.isExpanded) {
+        const arrow = inlineArrow(event.key, direction);
+        if (arrow === "end" && row.hasChildren && !row.isExpanded) {
             event.preventDefault();
             onToggleExpand(row.category.id);
         }
-        if (event.key === "ArrowLeft" && row.hasChildren && row.isExpanded) {
+        if (arrow === "start" && row.hasChildren && row.isExpanded) {
             event.preventDefault();
             onToggleExpand(row.category.id);
         }

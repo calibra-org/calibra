@@ -1,7 +1,9 @@
 "use client";
 
+import { useDirection } from "@calibra/panel-kit/direction-provider";
 import { useEffect, useRef } from "react";
 
+import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
 
 import type { Granularity } from "../types";
@@ -18,13 +20,14 @@ interface GranularityTabsProps {
 const ORDER: Granularity[] = ["day", "month", "quarter", "half_year", "year"];
 
 /**
- * Pill-shaped tablist for switching the active period grid. Keyboard support: arrow keys cycle,
+ * Pill-shaped tablist for switching the active period grid. Keyboard support: arrow keys cycle (left / right mirrored under RTL),
  * Home/End jump to the ends — wired through `role="tablist"` + `role="tab"` so the underlying
  * screen-reader behavior is standard.
  */
 export function GranularityTabs({ granularity, allowed, onChange, labelFor, groupLabel }: GranularityTabsProps) {
     const ordered = ORDER.filter((g) => allowed.includes(g));
     const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const direction = useDirection();
 
     useEffect(() => {
         const active = refs.current[granularity];
@@ -36,13 +39,14 @@ export function GranularityTabs({ granularity, allowed, onChange, labelFor, grou
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, current: Granularity) {
         const index = ordered.indexOf(current);
-        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        const arrow = inlineArrow(event.key, direction);
+        if (arrow === "end" || event.key === "ArrowDown") {
             event.preventDefault();
             const next = ordered[(index + 1) % ordered.length];
             onChange(next);
             return;
         }
-        if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        if (arrow === "start" || event.key === "ArrowUp") {
             event.preventDefault();
             const next = ordered[(index - 1 + ordered.length) % ordered.length];
             onChange(next);
