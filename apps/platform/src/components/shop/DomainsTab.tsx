@@ -92,7 +92,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
     return (
         <div className="flex flex-col gap-3">
             <Panel title={t("attachTitle")} description={t("cnameHint")}>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-col items-start gap-3 xl:flex-row xl:items-center xl:justify-between">
                     <form onSubmit={onAttach} className="flex w-full max-w-md items-center gap-2">
                         <Input
                             dir="ltr"
@@ -106,9 +106,9 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             {t("attach")}
                         </Button>
                     </form>
-                    <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted/50 py-1 ps-3 pe-1 text-sm">
+                    <div className="flex min-w-0 max-w-full items-center gap-2 rounded-md bg-muted/50 py-1 ps-3 pe-1 text-sm">
                         <span className="shrink-0 text-muted-foreground text-xs">{t("cname")}</span>
-                        <Code bare className="font-medium">
+                        <Code bare className="font-medium" title={cname}>
                             {cname}
                         </Code>
                         <IconButton variant="ghost" size="xs" aria-label={t("copyCname")} onClick={copyCname}>
@@ -130,7 +130,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                 <TableHead>{t("dns")}</TableHead>
                                 <TableHead>{t("tls")}</TableHead>
                                 <TableHead>{t("lastChecked")}</TableHead>
-                                <TableHead className="w-10">
+                                <TableHead className="console-sticky-end">
                                     <span className="sr-only">{tc("actions")}</span>
                                 </TableHead>
                             </TableRow>
@@ -213,7 +213,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                                 </span>
                                             )}
                                         </TableCell>
-                                        <TableCell className="text-end">
+                                        <TableCell className="console-sticky-end text-end">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger
                                                     render={
