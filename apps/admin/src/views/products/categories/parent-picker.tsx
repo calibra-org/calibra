@@ -1,13 +1,13 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import type { Locale } from "@calibra/shared/i18n";
-import { Check, ChevronDown, FolderTree } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Input } from "#/components/ui/input";
 import { ScrollArea } from "#/components/ui/scroll-area";
+import { Check, ChevronDown, FolderTree } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { flattenCategoryTree } from "./build-tree";
@@ -28,7 +28,8 @@ interface ParentPickerProps {
 /**
  * Compact tree-aware combobox used by the inspector to pick a parent category. Visually a
  * disclosure button + filterable popup; the tree inside the popup is rendered using indented
- * rows (no dashes — that's the whole point of this redesign).
+ * rows (no dashes — that's the whole point of this redesign). Built on the panel-kit
+ * `DropdownMenu`, which is non-modal, so opening it never locks document scroll.
  */
 export function ParentPicker({ rows, excludeId, excludeDescendants, value, onChange, locale, disabled }: ParentPickerProps) {
     const t = useTranslations("Categories.inspector.parent");
@@ -61,8 +62,8 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
     }, [rows, value, locale, t]);
 
     return (
-        <Menu.Root open={open} onOpenChange={setOpen}>
-            <Menu.Trigger
+        <DropdownMenu open={open} onOpenChange={setOpen}>
+            <DropdownMenuTrigger
                 disabled={disabled}
                 className={cn(
                     "inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
@@ -76,57 +77,51 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
                     <span className="truncate text-start">{selectedName}</span>
                 </span>
                 <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </Menu.Trigger>
-            <Menu.Portal>
-                <Menu.Positioner sideOffset={6} align="start" className="z-(--z-popover) w-[var(--anchor-width)]">
-                    <Menu.Popup
-                        className={cn(
-                            "flex max-h-80 w-full min-w-72 flex-col gap-1 overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none",
-                            "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                            "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
-                        )}
-                    >
-                        <div className="p-1">
-                            <Input
-                                value={query}
-                                onChange={(event) => setQuery(event.target.value)}
-                                placeholder={t("searchPlaceholder")}
-                                className="h-8"
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+                sideOffset={6}
+                align="start"
+                className="flex max-h-80 w-[var(--anchor-width)] min-w-72 flex-col gap-1 overflow-hidden"
+            >
+                <div className="p-1">
+                    <Input
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder={t("searchPlaceholder")}
+                        className="h-8"
+                    />
+                </div>
+                <ScrollArea viewportClassName="max-h-60">
+                    <div className="flex flex-col gap-0.5 p-1">
+                        <ParentOption
+                            label={t("none")}
+                            selected={value === null}
+                            depth={0}
+                            onSelect={() => {
+                                onChange(null);
+                                setOpen(false);
+                            }}
+                        />
+                        {flat.map((row) => (
+                            <ParentOption
+                                key={row.category.id}
+                                label={row.category.name[locale] || t("untitled")}
+                                slug={row.category.slug[locale] || undefined}
+                                depth={row.depth + 1}
+                                selected={value === row.category.id}
+                                onSelect={() => {
+                                    onChange(row.category.id);
+                                    setOpen(false);
+                                }}
                             />
-                        </div>
-                        <ScrollArea viewportClassName="max-h-60">
-                            <div className="flex flex-col gap-0.5 p-1">
-                                <ParentOption
-                                    label={t("none")}
-                                    selected={value === null}
-                                    depth={0}
-                                    onSelect={() => {
-                                        onChange(null);
-                                        setOpen(false);
-                                    }}
-                                />
-                                {flat.map((row) => (
-                                    <ParentOption
-                                        key={row.category.id}
-                                        label={row.category.name[locale] || t("untitled")}
-                                        slug={row.category.slug[locale] || undefined}
-                                        depth={row.depth + 1}
-                                        selected={value === row.category.id}
-                                        onSelect={() => {
-                                            onChange(row.category.id);
-                                            setOpen(false);
-                                        }}
-                                    />
-                                ))}
-                                {flat.length === 0 && query.length > 0 && (
-                                    <div className="px-2 py-3 text-center text-muted-foreground text-xs">{t("noMatches")}</div>
-                                )}
-                            </div>
-                        </ScrollArea>
-                    </Menu.Popup>
-                </Menu.Positioner>
-            </Menu.Portal>
-        </Menu.Root>
+                        ))}
+                        {flat.length === 0 && query.length > 0 && (
+                            <div className="px-2 py-3 text-center text-muted-foreground text-xs">{t("noMatches")}</div>
+                        )}
+                    </div>
+                </ScrollArea>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 

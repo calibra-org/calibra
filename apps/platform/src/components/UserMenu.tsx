@@ -1,15 +1,23 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 
-import { Button } from "#/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu";
+import { LogOut } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
-import { cn } from "#/lib/utils";
 
-/** Topbar account menu. Sign-out clears the session server-side then navigates client-side. */
+/**
+ * Topbar account menu. Sign-out clears the session server-side then navigates client-side. Built
+ * on the panel-kit `DropdownMenu`, which is non-modal, so opening it never locks document scroll
+ * (no scrollbar flicker or layout shift in the viewport-pinned shell).
+ */
 export function UserMenu({ name, email }: { name: string; email: string }) {
     const t = useTranslations("Nav");
     const [signingOut, startSignOut] = useTransition();
@@ -29,8 +37,8 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
     }
 
     return (
-        <Menu.Root>
-            <Menu.Trigger
+        <DropdownMenu>
+            <DropdownMenuTrigger
                 render={(props) => (
                     <button
                         {...props}
@@ -44,27 +52,17 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                     </button>
                 )}
             />
-            <Menu.Portal>
-                <Menu.Positioner sideOffset={8} align="end" className="z-(--z-popover)">
-                    <Menu.Popup className="min-w-56 rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-md outline-none">
-                        <div className="px-2.5 py-1.5">
-                            <div className="font-medium">{name}</div>
-                            <div className="truncate text-muted-foreground text-xs">{email}</div>
-                        </div>
-                        <div className="my-1 h-px bg-border" />
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={signOut}
-                            disabled={signingOut}
-                            className={cn("w-full justify-start gap-2 text-danger hover:text-danger")}
-                        >
-                            <LogOut className="size-4" aria-hidden="true" />
-                            <span>{t("signOut")}</span>
-                        </Button>
-                    </Menu.Popup>
-                </Menu.Positioner>
-            </Menu.Portal>
-        </Menu.Root>
+            <DropdownMenuContent sideOffset={8} align="end" className="min-w-56">
+                <div className="px-2.5 py-1.5">
+                    <div className="font-medium">{name}</div>
+                    <div className="truncate text-muted-foreground text-xs">{email}</div>
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="danger" onClick={signOut} disabled={signingOut}>
+                    <LogOut className="size-4" aria-hidden="true" />
+                    <span>{t("signOut")}</span>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
