@@ -279,7 +279,7 @@ export function OverviewView() {
                                             </TableCell>
                                         </TableRow>
                                     ))
-                                ) : tenants.isError ? (
+                                ) : tenants.isError && !tenants.data ? (
                                     <TableRow>
                                         <TableCell colSpan={7} className="py-8 text-center">
                                             <div role="alert" className="flex flex-col items-center gap-3">
