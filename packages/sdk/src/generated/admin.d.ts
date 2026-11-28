@@ -2113,7 +2113,7 @@ export interface paths {
         };
         /**
          * Update a payment gateway
-         * @description Patches gateway-level fields: `enabled`, `title`, `description`, `sort_order`, and the free-form `settings` JSON. The adapter `code` is immutable. Disabling a gateway prevents new payment-attempt rows from being initialized against it; in-flight attempts complete normally.
+         * @description Patches gateway-level fields: `enabled`, `ordering`, and the free-form `settings` / `supports` objects (merged key-by-key into the stored JSON, so one key can be rotated without resending the rest). A sensitive settings key sent back as the read-side mask (`***`) is ignored, so a client that round-trips the masked GET response never overwrites a stored secret. The adapter `code` is immutable, and enabling a `stub` gateway is refused with 422.
          */
         patch: operations["adminPaymentGatewayPatch"];
         trace?: never;
@@ -3651,6 +3651,96 @@ export interface paths {
          * @description Patch the included fields. Slug uniqueness is re-checked when it changes.
          */
         patch: operations["adminTaxClassPatch"];
+        trace?: never;
+    };
+    "/api/v1/admin/tax-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tax rates
+         * @description Every tax rate across the tenant's tax classes on the unified TableView grammar, defaulting to calculator order (`priority`, `ordering`, `id`). Filter by class with `filter[]=tax_class_id:eq:<id>`.
+         *     **TableView filterable fields**: `id`, `tax_class_id`, `country`, `region_id`, `label`, `priority`, `ordering`, `compound`, `applies_to_shipping`.
+         *     **TableView orderable fields**: `id`, `tax_class_id`, `country`, `region_id`, `label`, `priority`, `ordering`, `compound`, `applies_to_shipping`.
+         */
+        get: operations["adminTaxRateIndex"];
+        put?: never;
+        /**
+         * Create a tax rate
+         * @description Adds a rate to a tax class. Unset `priority` defaults to 1, `ordering` to 0, flags to false. An unknown tax class or region, or a region outside the given country, is rejected with 422.
+         */
+        post: operations["adminTaxRateCreate"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tax-rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch a tax rate
+         * @description Returns one tax rate by id.
+         */
+        get: operations["adminTaxRateShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a tax rate
+         * @description Hard-deletes the rate. Orders already placed keep their tax-line snapshot.
+         */
+        delete: operations["adminTaxRateDelete"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Partial-update a tax rate
+         * @description Patches the included fields; omitted keys are left alone. A PATCH that changes nothing performs no write.
+         */
+        patch: operations["adminTaxRatePatch"];
         trace?: never;
     };
     "/api/v1/admin/reviews": {
@@ -5687,6 +5777,67 @@ export interface components {
             created_at?: string | null;
             /** Format: date-time */
             updated_at?: string | null;
+        };
+        /**
+         * AdminTaxRate
+         * @description One row of a tax class's rate stack, as evaluated by the checkout tax calculator. Rates are grouped by `priority`; within a priority at most one non-compound rate applies (first match by `ordering`) and every compound rate stacks on top. A null `country` / `region_code` / list matches any address.
+         * @example {
+         *       "id": 1,
+         *       "tax_class_id": 1,
+         *       "country": "IR",
+         *       "region_id": null,
+         *       "region_code": null,
+         *       "postcodes": null,
+         *       "cities": null,
+         *       "rate": 9,
+         *       "label": "VAT",
+         *       "priority": 1,
+         *       "compound": false,
+         *       "applies_to_shipping": false,
+         *       "ordering": 0
+         *     }
+         */
+        AdminTaxRate: {
+            id: number;
+            tax_class_id: number;
+            /** @description ISO-3166-1 alpha-2 country code, or null for any country. */
+            country: string | null;
+            region_id: number | null;
+            /** @description Stable `regions.code` (e.g. `IR-23`) the rate is limited to, or null for any region. */
+            region_code: string | null;
+            postcodes: string[] | null;
+            cities: string[] | null;
+            /** @description Percentage, up to four decimals (e.g. `9` for 9%). */
+            rate: number;
+            /** @description Name printed on the tax line at checkout. */
+            label: string;
+            priority: number;
+            /** @description Applies on top of the running total of lower-priority taxes. */
+            compound: boolean;
+            /** @description Also taxes the shipping line. */
+            applies_to_shipping: boolean;
+            ordering: number;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminTaxRateInput
+         * @description Writable tax-rate fields. On create, `tax_class_id`, `rate` and `label` are required; on PATCH every field is optional and omitted keys are left alone. A `region_code` with no `country` inherits the region's country; a region outside the given country is rejected with 422. Empty `postcodes` / `cities` lists are stored as null (match any).
+         */
+        AdminTaxRateInput: {
+            tax_class_id?: number;
+            country?: string | null;
+            region_code?: string | null;
+            postcodes?: string[] | null;
+            cities?: string[] | null;
+            rate?: number;
+            label?: string;
+            priority?: number;
+            compound?: boolean;
+            applies_to_shipping?: boolean;
+            ordering?: number;
         };
         /**
          * AdminReview
@@ -9285,13 +9436,14 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled?: boolean;
-                    name?: string;
-                    /** @description Customer-facing title shown at checkout. */
-                    title?: string;
-                    description?: string | null;
-                    sort_order?: number;
-                    /** @description Free-form per-gateway settings; the adapter validates the shape on read. */
+                    /** @description Ascending checkout display order. */
+                    ordering?: number;
+                    /** @description Free-form per-gateway settings, merged into the stored object; the adapter validates the shape on read. */
                     settings?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description Capability overrides, merged into the stored object. */
+                    supports?: {
                         [key: string]: unknown;
                     };
                 };
@@ -11929,6 +12081,168 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminTaxRateIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 500 on selector / tree / taxonomy endpoints whose UIs fetch the whole set in one shot (the standard cap on every other list endpoint is 100). Defaults to the endpoint's natural page size. */
+                limit?: components["parameters"]["Limit500"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated tax rate list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxRate"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminTaxRateCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminTaxRateInput"] & unknown;
+            };
+        };
+        responses: {
+            /** @description Tax rate created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxRate"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminTaxRateShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tax rate detail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxRate"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminTaxRateDelete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminTaxRatePatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminTaxRateInput"];
+            };
+        };
+        responses: {
+            /** @description Updated tax rate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxRate"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
