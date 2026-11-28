@@ -22,7 +22,7 @@ import {
 } from "#/components/ui/data-grid";
 import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
 import { Globe, Plus, Tag } from "#/icons";
-import { formatNumber } from "#/lib/format";
+import { formatCountry, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
@@ -56,12 +56,7 @@ import { CustomerStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.customers.list";
 
-const COUNTRY_FACET_OPTIONS: { value: string; label: string }[] = [
-    { value: "IR", label: "IR" },
-    { value: "US", label: "US" },
-    { value: "DE", label: "DE" },
-    { value: "GB", label: "GB" },
-];
+const COUNTRY_FACET_CODES = ["IR", "US", "DE", "GB"] as const;
 
 const SUSPENSION_FACET_OPTIONS = ["active", "suspended"] as const;
 
@@ -141,7 +136,7 @@ export function CustomersListClient() {
                 label: t("table.country"),
                 multiple: true,
                 icon: <Globe className="size-3.5" aria-hidden="true" />,
-                options: COUNTRY_FACET_OPTIONS,
+                options: COUNTRY_FACET_CODES.map((code) => ({ value: code, label: formatCountry(code, locale) ?? code })),
             },
             {
                 paramKey: "status",
@@ -151,7 +146,7 @@ export function CustomersListClient() {
                 options: SUSPENSION_FACET_OPTIONS.map((s) => ({ value: s, label: statusT(s as never) })),
             },
         ],
-        [t, statusT],
+        [t, statusT, locale],
     );
 
     const dateFacets = useMemo<DateFacetDef[]>(
