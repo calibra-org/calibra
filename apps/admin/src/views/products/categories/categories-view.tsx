@@ -35,6 +35,7 @@ import { formatNumber } from "#/lib/format";
 import type { AdminCategory } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { tabStripClass } from "../_shared/tab-strip";
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
@@ -524,7 +525,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-64 flex-1">
+            <div className="relative min-w-64 flex-1 max-sm:basis-full">
                 <Search
                     className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -547,7 +548,11 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
                 )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/**
+             * On phones the pills scroll sideways in one strip (like the products status tabs) so
+             * the expand/collapse buttons share their row instead of taking a third one.
+             */}
+            <div className={cn("flex items-center gap-1.5 py-0.5 max-sm:min-w-0 max-sm:flex-1 sm:flex-wrap", tabStripClass)}>
                 {filters.map((entry) => {
                     const active = filter === entry.key;
                     return (
@@ -556,7 +561,7 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
                             type="button"
                             onClick={() => onFilterChange(entry.key)}
                             className={cn(
-                                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
+                                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
                                 active
                                     ? "border-primary/40 bg-primary/10 text-primary"
                                     : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
