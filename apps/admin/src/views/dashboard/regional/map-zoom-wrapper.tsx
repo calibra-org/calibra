@@ -1,10 +1,12 @@
 "use client";
 
+import type { Locale } from "@calibra/shared/i18n";
 import { Minus, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
+import { formatPercent } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 const MIN_ZOOM = 0.5;
@@ -42,6 +44,7 @@ interface DragState {
  */
 export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
     const t = useTranslations("Dashboard.regional");
+    const locale = useLocale() as Locale;
     const [zoom, setZoom] = useState(1);
     const [pan, setPan] = useState({ x: 0, y: 0 });
     const [spaceHeld, setSpaceHeld] = useState(false);
@@ -180,7 +183,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
                     title={t("zoomReset")}
                     onClick={resetAll}
                 >
-                    {pct}%
+                    {formatPercent(pct, locale, 0)}
                 </Button>
                 <IconButton
                     type="button"
