@@ -404,6 +404,8 @@ function NumberingFields({ draft, set, errors, minSeq }: FormProps & { minSeq: n
                 <NumberField
                     id="settings-seq"
                     locale="en-US"
+                    format={{ useGrouping: false }}
+                    inputClassName="font-mono"
                     value={draft.next_invoice_seq ?? 1}
                     min={minSeq}
                     onValueChange={(v) => set("next_invoice_seq", Math.max(1, Math.round(v ?? 1)))}
