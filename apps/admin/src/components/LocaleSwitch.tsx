@@ -18,9 +18,9 @@ export function LocaleSwitch() {
     const nextLocale: Locale = locale === "fa" ? "en" : "fa";
 
     return (
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" className="px-3">
             <a href={getPathname({ href: pathname, locale: nextLocale })}>
-                <Languages className="size-3.5" aria-hidden="true" />
+                <Languages className="size-4" aria-hidden="true" />
                 <span>{label}</span>
             </a>
         </Button>

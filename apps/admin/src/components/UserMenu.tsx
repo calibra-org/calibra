@@ -52,9 +52,9 @@ export function UserMenu({ displayName, email }: UserMenuProps) {
                     <button
                         {...props}
                         type="button"
-                        className="flex items-center gap-2 rounded-full bg-accent/60 py-1 ps-1 pe-3 outline-none transition hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                        className="flex h-9 items-center gap-2 rounded-md border border-input bg-background ps-1 pe-1 shadow-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[popup-open]:bg-accent sm:pe-3"
                     >
-                        <span className="grid size-7 place-items-center rounded-full bg-primary font-semibold text-primary-foreground text-xs">
+                        <span className="grid size-7 place-items-center rounded-[calc(var(--radius)-4px)] bg-primary font-semibold text-primary-foreground text-xs">
                             {initials || "A"}
                         </span>
                         <span className="hidden text-sm sm:inline">{displayName}</span>

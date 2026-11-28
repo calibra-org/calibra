@@ -93,7 +93,7 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
             }
         >
             <div className="flex flex-col gap-4">
-                {instances.isLoading ? (
+                {instances.isPending ? (
                     <div className="flex flex-col gap-2">
                         <Skeleton className="h-14 w-full rounded-md" />
                         <Skeleton className="h-14 w-full rounded-md" />
@@ -195,8 +195,7 @@ function ZoneMethodRow({
             <div className="flex flex-col">
                 <IconButton
                     variant="ghost"
-                    size="sm"
-                    className="size-6"
+                    size="xs"
                     aria-label={t("moveUp")}
                     disabled={isFirst || reordering}
                     onClick={() => onMove(-1)}
@@ -205,8 +204,7 @@ function ZoneMethodRow({
                 </IconButton>
                 <IconButton
                     variant="ghost"
-                    size="sm"
-                    className="size-6"
+                    size="xs"
                     aria-label={t("moveDown")}
                     disabled={isLast || reordering}
                     onClick={() => onMove(1)}
@@ -260,7 +258,7 @@ function ZoneMethodRow({
                 <IconButton
                     variant="ghost"
                     size="sm"
-                    className="text-destructive"
+                    tone="danger"
                     aria-label={commonT("remove")}
                     onClick={() => setConfirming(true)}
                 >

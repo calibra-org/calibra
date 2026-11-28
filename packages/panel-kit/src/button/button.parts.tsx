@@ -5,6 +5,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { type ComponentProps, type ReactNode, useCallback, useState } from "react";
 
 import { Spinner } from "../spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip";
 
 import { type ButtonVariants, buttonVariants } from "./button.variants";
 
@@ -83,21 +84,53 @@ export function ButtonRoot({
 ButtonRoot.displayName = "ButtonRoot";
 
 export interface IconButtonProps extends Omit<ButtonRootProps, "size"> {
-    /** Required — `IconButton` has no visible label, so screen readers depend on this. */
+    /** Required — `IconButton` has no visible label, so screen readers depend on this. It is also the tooltip text. */
     "aria-label": string;
-    /** Rendered size. Defaults to `icon` (square 9 × 9). `sm` shrinks to 8 × 8 for dense rows. */
-    size?: "icon" | "sm";
+    /** Square size: `icon` 36px (default), `sm` 32px for table rows, `xs` 28px for dense toolbars and inline chips. */
+    size?: "icon" | "sm" | "xs";
+    /** Show `aria-label` as a hover/focus tooltip. Defaults to `true`; pass `false` where a visible label already sits beside it. */
+    tooltip?: boolean;
 }
 
+const ICON_SIZE = { icon: "icon", sm: "icon-sm", xs: "icon-xs" } as const;
+
 /**
- * Square button for icon-only affordances. Wraps {@link ButtonRoot} with `size="icon"`,
- * a required `aria-label`, and the `[&_svg]:size-4` rule preserved.
+ * Square button for icon-only affordances: a real square hit area at every size (never the text
+ * button's padding collapsed to the glyph), a required `aria-label` that doubles as the tooltip, and
+ * quiet ghost styling — ghost icons rest muted and lift to the foreground on hover; a `danger` ghost
+ * rests muted too and only turns red on hover/focus, so a row of actions doesn't shout.
  */
-export function IconButton({ size = "icon", "aria-label": ariaLabel, children, ...props }: IconButtonProps) {
-    return (
-        <ButtonRoot {...props} size={size === "sm" ? "sm" : "icon"} aria-label={ariaLabel} className={cn("p-0", props.className)}>
+export function IconButton({
+    size = "icon",
+    tooltip = true,
+    "aria-label": ariaLabel,
+    children,
+    className,
+    ...props
+}: IconButtonProps) {
+    const ghost = props.variant === "ghost";
+    const quiet = ghost && (props.tone === undefined || props.tone === "default");
+    const quietDanger = ghost && props.tone === "danger";
+    const button = (
+        <ButtonRoot
+            {...props}
+            size={ICON_SIZE[size]}
+            aria-label={ariaLabel}
+            className={cn(
+                quiet && "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
+                quietDanger && "text-muted-foreground hover:bg-danger/10 hover:text-danger focus-visible:text-danger",
+                className,
+            )}
+        >
             {children}
         </ButtonRoot>
+    );
+    if (!tooltip) return button;
+    return (
+        <Tooltip>
+            <TooltipTrigger render={button} />
+            <TooltipContent>{ariaLabel}</TooltipContent>
+        </Tooltip>
     );
 }
 IconButton.displayName = "IconButton";

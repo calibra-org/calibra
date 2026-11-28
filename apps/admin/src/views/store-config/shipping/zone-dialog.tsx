@@ -193,8 +193,8 @@ export function ZoneDialog({
                                     <span dir={location.type === "postcode" ? "ltr" : undefined}>{labelFor(location)}</span>
                                     <IconButton
                                         variant="ghost"
-                                        size="sm"
-                                        className="size-6"
+                                        size="xs"
+                                        className="size-6 rounded-full"
                                         aria-label={commonT("remove")}
                                         onClick={() => setLocations(locations.filter((l) => l !== location))}
                                     >
