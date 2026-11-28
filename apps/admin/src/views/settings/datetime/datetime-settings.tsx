@@ -192,7 +192,7 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                 <CardTitle className="text-base">{title}</CardTitle>
                 <CardDescription>{subtitle}</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-4 pt-6">
+            <CardContent className="flex flex-col gap-4 pt-2">
                 <RadioGroup value={selected} onValueChange={(v) => handleRadio(String(v))} aria-label={title} className="gap-2.5">
                     {presets.map((preset) => (
                         <RadioCard key={preset.pattern} value={preset.pattern}>

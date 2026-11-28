@@ -76,7 +76,7 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
                             <CardTitle className="text-base">{t("identity.title")}</CardTitle>
                             <CardDescription>{t("identity.subtitle")}</CardDescription>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-4 pt-6">
+                        <CardContent className="flex flex-col gap-4 pt-2">
                             <Field label={t("identity.name")} help={t("identity.nameHelp")}>
                                 <Input dir="auto" {...register("name")} />
                             </Field>
@@ -92,7 +92,7 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
                             <CardTitle className="text-base">{t("assets.title")}</CardTitle>
                             <CardDescription>{t("assets.subtitle")}</CardDescription>
                         </CardHeader>
-                        <CardContent className="grid grid-cols-1 gap-4 pt-6 @lg:grid-cols-2">
+                        <CardContent className="grid grid-cols-1 gap-x-6 gap-y-4 pt-2 @lg:grid-cols-2">
                             <Controller
                                 control={control}
                                 name="logo"
@@ -120,8 +120,8 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
                         <CardHeader className="pb-2">
                             <CardTitle className="text-base">{t("typography.title")}</CardTitle>
                         </CardHeader>
-                        <CardContent className="pt-6">
-                            <Field label={t("typography.font")} help={t("typography.fontHelp")} className="max-w-xs">
+                        <CardContent className="grid grid-cols-1 gap-x-6 gap-y-4 @lg:grid-cols-2">
+                            <Field label={t("typography.font")} help={t("typography.fontHelp")}>
                                 <Controller
                                     control={control}
                                     name="font"
@@ -152,7 +152,7 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
                             <CardTitle className="text-base">{t("palette.title")}</CardTitle>
                             <CardDescription>{t("palette.subtitle")}</CardDescription>
                         </CardHeader>
-                        <CardContent className="grid grid-cols-1 gap-4 pt-6 @lg:grid-cols-2">
+                        <CardContent className="grid grid-cols-1 gap-x-6 gap-y-4 pt-2 @lg:grid-cols-2">
                             {PALETTE_TOKENS.map((token) => (
                                 <ColorField
                                     key={token}

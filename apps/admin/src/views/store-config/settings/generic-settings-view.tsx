@@ -110,7 +110,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                     <CardTitle className="text-base">{t(`${group}.title`)}</CardTitle>
                     <CardDescription>{t(`${group}.subtitle`)}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-6 pt-6">
+                <CardContent className="flex flex-col gap-6 pt-2">
                     {fields.map((field) => {
                         const id = `${group}-${field.key}`;
                         const isToggle = field.kind === "switch";

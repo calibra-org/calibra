@@ -73,7 +73,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                     <CardTitle className="text-base">{t("storeAddress.title")}</CardTitle>
                     <CardDescription>{t("storeAddress.subtitle")}</CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 pt-6 sm:grid-cols-2">
+                <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 pt-2 sm:grid-cols-2">
                     <Field label={t("storeAddress.address1")} className="sm:col-span-2">
                         <Input {...register("storeAddress1")} />
                     </Field>
@@ -137,7 +137,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                         <Input {...register("storeCity")} />
                     </Field>
                     <Field label={t("storeAddress.postcode")}>
-                        <Input {...register("storePostcode")} dir="ltr" className="max-w-40" />
+                        <Input {...register("storePostcode")} dir="ltr" />
                     </Field>
                 </CardContent>
             </Card>
@@ -147,7 +147,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                 <CardHeader className="pb-2">
                     <CardTitle className="text-base">{t("generalOptions.title")}</CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 pt-6 lg:grid-cols-2">
+                <CardContent className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                     <SelectField
                         control={control}
                         name="sellingLocations"
@@ -219,8 +219,8 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                     <CardTitle className="text-base">{t("currency.title")}</CardTitle>
                     <CardDescription>{t("currency.subtitle")}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-5 pt-6">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <CardContent className="flex flex-col gap-5 pt-2">
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                         <Field label={t("currency.currency")}>
                             <Controller
                                 control={control}
@@ -259,7 +259,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                         />
                     </div>
                     <div className="@container">
-                        <div className="grid grid-cols-2 items-start gap-4 @2xl:grid-cols-4">
+                        <div className="grid grid-cols-2 items-start gap-x-6 gap-y-5 @2xl:grid-cols-4">
                             <Field label={t("currency.thousandSep")}>
                                 <Input {...register("thousandSep")} dir="ltr" className="text-center" />
                             </Field>
