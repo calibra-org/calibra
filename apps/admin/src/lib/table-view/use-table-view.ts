@@ -1,12 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { DateFilterValue } from "#/components/ui/date-picker/types";
 import { usePathname, useRouter } from "#/lib/i18n/navigation";
 
 import { dateFilterValueToTableViewFilter } from "./date-adapter";
+import { extrasIdentityKey } from "./extras-key";
 import { mergeTableViewSearch } from "./merge-search";
 import { parseTableViewQuery } from "./serialize";
 import type { TableViewFilter, TableViewQuery, TableViewSort } from "./types";
@@ -132,95 +133,124 @@ export function useTableView<E extends ExtraParsers | undefined = undefined>(
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
+    /**
+     * Callers pass `initial` and `extras` as inline literals, so both are keyed by value: an
+     * identity-keyed memo would re-parse the URL and hand out a new `query`, new extras and new
+     * setters on every render, which re-builds every list's column defs (and remounts every cell).
+     */
+    const initial = useStableByKey(options.initial, JSON.stringify(options.initial ?? null));
+    const extras = useStableByKey(options.extras, extrasIdentityKey(options.extras));
+
     const query = useMemo<TableViewQuery>(() => {
         const parsed = parseTableViewQuery(searchParams);
-        if (options.initial !== undefined && isFreshUrl(searchParams)) {
-            return { ...parsed, ...options.initial };
+        if (initial !== undefined && isFreshUrl(searchParams)) {
+            return { ...parsed, ...initial };
         }
         return parsed;
-    }, [searchParams, options.initial]);
+    }, [searchParams, initial]);
 
-    /** Read every declared extra value once per render. Each parser receives the raw URL string
+    /** Read every declared extra value once per URL. Each parser receives the raw URL string
      * (or null when absent) and yields its typed value plus the default. */
     const extraValues = useMemo<Record<string, unknown>>(() => {
         const out: Record<string, unknown> = {};
-        if (options.extras !== undefined) {
-            for (const [key, parser] of Object.entries(options.extras)) {
+        if (extras !== undefined) {
+            for (const [key, parser] of Object.entries(extras)) {
                 const raw = searchParams.get(key);
                 out[key] = parser.parse(raw === null ? "" : raw) ?? parser.defaultValue;
             }
         }
         return out;
-    }, [searchParams, options.extras]);
+    }, [searchParams, extras]);
+
+    /**
+     * The render's snapshot, read by every mutator. Mutators therefore keep one identity for the
+     * life of the page (they are deps of the lists' column memos), while still composing on the
+     * state of the last committed render — exactly what the closure-captured versions did.
+     */
+    const latest = useRef({ query, extraValues, extras, searchParams, pathname, router });
+    useLayoutEffect(() => {
+        latest.current = { query, extraValues, extras, searchParams, pathname, router };
+    });
 
     /** Single write path: re-encode the TableView wire keys + declared extras via
      * {@link mergeTableViewSearch}, which carries every param this hook doesn't own (e.g. the
      * `?sheets=` stack) through untouched. Empty / default extras are stripped so the URL stays clean. */
-    const writeAll = useCallback(
-        (nextQuery: TableViewQuery, nextExtras: Record<string, unknown>) => {
-            const qs = mergeTableViewSearch(searchParams, nextQuery, nextExtras, options.extras);
-            router.replace(qs.length === 0 ? pathname : `${pathname}?${qs}`);
-        },
-        [options.extras, pathname, router, searchParams],
-    );
+    const writeAll = useCallback((nextQuery: TableViewQuery, nextExtras: Record<string, unknown>) => {
+        const { searchParams: params, extras: parsers, pathname: path, router: r } = latest.current;
+        const qs = mergeTableViewSearch(params, nextQuery, nextExtras, parsers);
+        r.replace(qs.length === 0 ? path : `${path}?${qs}`);
+    }, []);
 
-    const writeQuery = useCallback((next: TableViewQuery) => writeAll(next, extraValues), [extraValues, writeAll]);
+    const writeQuery = useCallback((next: TableViewQuery) => writeAll(next, latest.current.extraValues), [writeAll]);
 
     const setQuery = useCallback((next: TableViewQuery) => writeQuery(next), [writeQuery]);
 
-    const setFilter = useCallback((filter: TableViewFilter[]) => writeQuery({ ...query, filter, page: 1 }), [query, writeQuery]);
-
-    const setFilterOr = useCallback(
-        (filterOr: TableViewFilter[]) => writeQuery({ ...query, filterOr, page: 1 }),
-        [query, writeQuery],
+    const setFilter = useCallback(
+        (filter: TableViewFilter[]) => writeQuery({ ...latest.current.query, filter, page: 1 }),
+        [writeQuery],
     );
 
-    const setSort = useCallback((sort: TableViewSort[]) => writeQuery({ ...query, sort, page: 1 }), [query, writeQuery]);
+    const setFilterOr = useCallback(
+        (filterOr: TableViewFilter[]) => writeQuery({ ...latest.current.query, filterOr, page: 1 }),
+        [writeQuery],
+    );
 
-    const setPage = useCallback((page: number) => writeQuery({ ...query, page }), [query, writeQuery]);
+    const setSort = useCallback((sort: TableViewSort[]) => writeQuery({ ...latest.current.query, sort, page: 1 }), [writeQuery]);
 
-    const setLimit = useCallback((limit: number) => writeQuery({ ...query, limit, page: 1 }), [query, writeQuery]);
+    const setPage = useCallback((page: number) => writeQuery({ ...latest.current.query, page }), [writeQuery]);
+
+    const setLimit = useCallback((limit: number) => writeQuery({ ...latest.current.query, limit, page: 1 }), [writeQuery]);
 
     const upsertDateFilter = useCallback(
         (field: string, value: DateFilterValue | null) => {
-            const remaining = query.filter.filter((f) => f.field !== field);
+            const current = latest.current.query;
+            const remaining = current.filter.filter((f) => f.field !== field);
             if (value === null) {
-                writeQuery({ ...query, filter: remaining, page: 1 });
+                writeQuery({ ...current, filter: remaining, page: 1 });
                 return;
             }
             const mapped = dateFilterValueToTableViewFilter(field, value);
             if (mapped === null) {
-                writeQuery({ ...query, filter: remaining, page: 1 });
+                writeQuery({ ...current, filter: remaining, page: 1 });
                 return;
             }
-            writeQuery({ ...query, filter: [...remaining, mapped], page: 1 });
+            writeQuery({ ...current, filter: [...remaining, mapped], page: 1 });
         },
-        [query, writeQuery],
+        [writeQuery],
     );
 
-    const clearFilters = useCallback(() => writeQuery({ ...query, filter: [], filterOr: [], page: 1 }), [query, writeQuery]);
+    const clearFilters = useCallback(
+        () => writeQuery({ ...latest.current.query, filter: [], filterOr: [], page: 1 }),
+        [writeQuery],
+    );
 
     /** Batched extra writer — merges `partial` into the current extras and writes once, so keys
      * that must move together don't race through separate `router.replace` calls. */
     const setExtras = useCallback(
         (partial: Partial<ExtrasValues<E>>) =>
-            writeAll({ ...query, page: 1 }, { ...extraValues, ...(partial as Record<string, unknown>) }),
-        [query, extraValues, writeAll],
+            writeAll(
+                { ...latest.current.query, page: 1 },
+                { ...latest.current.extraValues, ...(partial as Record<string, unknown>) },
+            ),
+        [writeAll],
     );
 
     const resetFilters = useCallback(
-        (extras: Partial<ExtrasValues<E>> = {}) =>
-            writeAll({ ...query, filter: [], filterOr: [], page: 1 }, { ...extraValues, ...(extras as Record<string, unknown>) }),
-        [query, extraValues, writeAll],
+        (next: Partial<ExtrasValues<E>> = {}) =>
+            writeAll(
+                { ...latest.current.query, filter: [], filterOr: [], page: 1 },
+                { ...latest.current.extraValues, ...(next as Record<string, unknown>) },
+            ),
+        [writeAll],
     );
 
     const patch = useCallback(
         (next: { query?: Partial<TableViewQuery>; extras?: Partial<ExtrasValues<E>> }) =>
             writeAll(
-                { ...query, page: 1, ...next.query },
-                { ...extraValues, ...((next.extras ?? {}) as Record<string, unknown>) },
+                { ...latest.current.query, page: 1, ...next.query },
+                { ...latest.current.extraValues, ...((next.extras ?? {}) as Record<string, unknown>) },
             ),
-        [query, extraValues, writeAll],
+        [writeAll],
     );
 
     /** Build the typed `setX` mutators for each declared extra. Each setter merges into the
@@ -228,33 +258,66 @@ export function useTableView<E extends ExtraParsers | undefined = undefined>(
      * back-to-back filter toggles don't race on URL state. */
     const extraSetters = useMemo<Record<string, (value: unknown) => void>>(() => {
         const out: Record<string, (value: unknown) => void> = {};
-        if (options.extras !== undefined) {
-            for (const key of Object.keys(options.extras)) {
+        if (extras !== undefined) {
+            for (const key of Object.keys(extras)) {
                 const setterName = `set${key.charAt(0).toUpperCase()}${key.slice(1)}`;
                 out[setterName] = (value: unknown) => {
-                    writeAll({ ...query, page: 1 }, { ...extraValues, [key]: value });
+                    writeAll({ ...latest.current.query, page: 1 }, { ...latest.current.extraValues, [key]: value });
                 };
             }
         }
         return out;
-    }, [options.extras, query, extraValues, writeAll]);
+    }, [extras, writeAll]);
 
-    return {
-        query,
-        setQuery,
-        setFilter,
-        setFilterOr,
-        setSort,
-        setPage,
-        setLimit,
-        upsertDateFilter,
-        clearFilters,
-        setExtras,
-        resetFilters,
-        patch,
-        ...(extraValues as ExtrasValues<E>),
-        ...(extraSetters as ExtrasSetters<E>),
-    } as unknown as UseTableViewReturn<E>;
+    /** One object per URL, so pages that list `tv` as a dependency only re-run when the URL moves. */
+    return useMemo(
+        () =>
+            ({
+                query,
+                setQuery,
+                setFilter,
+                setFilterOr,
+                setSort,
+                setPage,
+                setLimit,
+                upsertDateFilter,
+                clearFilters,
+                setExtras,
+                resetFilters,
+                patch,
+                ...(extraValues as ExtrasValues<E>),
+                ...(extraSetters as ExtrasSetters<E>),
+            }) as unknown as UseTableViewReturn<E>,
+        [
+            query,
+            extraValues,
+            extraSetters,
+            setQuery,
+            setFilter,
+            setFilterOr,
+            setSort,
+            setPage,
+            setLimit,
+            upsertDateFilter,
+            clearFilters,
+            setExtras,
+            resetFilters,
+            patch,
+        ],
+    );
+}
+
+/**
+ * Returns the first `value` seen for `key`, and only adopts a new one when `key` changes — a
+ * value-keyed stand-in for an identity-keyed memo when callers pass fresh literals every render.
+ */
+function useStableByKey<T>(value: T, key: string): T {
+    const [held, setHeld] = useState(() => ({ key, value }));
+    if (held.key !== key) {
+        setHeld({ key, value });
+        return value;
+    }
+    return held.value;
 }
 
 /** True when the URL has no TableView-shaped params yet — used to honour `initial` once on mount. */
