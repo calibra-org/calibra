@@ -133,7 +133,7 @@ function DateTimeSaveBar({
     return (
         <StickyActionBar open={isDirty}>
             <div className="flex items-center gap-4">
-                <span className={cn("text-sm", isError ? "text-destructive" : "text-muted-foreground")}>
+                <span className={cn("text-sm", isError ? "text-destructive" : "font-medium text-foreground")}>
                     {isError ? t("saveError") : t("unsaved")}
                 </span>
                 <Button type="button" variant="ghost" onClick={() => reset()} disabled={isPending}>

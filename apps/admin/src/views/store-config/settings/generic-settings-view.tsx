@@ -169,7 +169,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
 
             <StickyActionBar open={formState.isDirty}>
                 <div className="flex items-center gap-4">
-                    <span className={cn("text-sm", update.isError ? "text-destructive" : "text-muted-foreground")}>
+                    <span className={cn("text-sm", update.isError ? "text-destructive" : "font-medium text-foreground")}>
                         {update.isError ? t("saveError") : t("unsaved")}
                     </span>
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>

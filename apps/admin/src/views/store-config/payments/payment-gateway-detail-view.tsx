@@ -313,7 +313,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
 
             <StickyActionBar open={formState.isDirty}>
                 <div className="flex items-center gap-4">
-                    <span className="text-muted-foreground text-sm">{t("unsaved")}</span>
+                    <span className="font-medium text-foreground text-sm">{t("unsaved")}</span>
                     <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
                         {t("discard")}
                     </Button>
