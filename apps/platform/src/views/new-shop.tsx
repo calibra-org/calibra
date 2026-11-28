@@ -10,6 +10,7 @@ import { MoneyInput } from "#/components/MoneyInput";
 import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
 import { FormSection, Page } from "#/components/Panel";
+import { useCurrencyOptions } from "#/components/shop/currency-options";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -44,6 +45,7 @@ export function NewShopView() {
     const t = useTranslations("NewShop");
     const tc = useTranslations("Common");
     const tp = useTranslations("Plans");
+    const currencyOptions = useCurrencyOptions();
     const locale = useLocale();
     /** A zero list price reads "free", the way the plans catalogue shows it — never `۰ تومان`. */
     const planPrice = (minor: number) => (minor > 0 ? formatMoneyExact(minor, locale) : tp("free"));
@@ -236,10 +238,7 @@ export function NewShopView() {
                                     ariaLabel={t("currency")}
                                     value={form.currency_code}
                                     onValueChange={(v) => set("currency_code", v)}
-                                    options={[
-                                        { value: "IRR", label: t("currencyIrr") },
-                                        { value: "IRT", label: t("currencyIrt") },
-                                    ]}
+                                    options={currencyOptions}
                                 />
                             </Field>
                             <Field id="locale" label={t("locale")}>

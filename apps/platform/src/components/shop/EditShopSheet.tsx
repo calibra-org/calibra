@@ -3,7 +3,9 @@
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
+import { Code } from "#/components/Code";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { useCurrencyOptions } from "#/components/shop/currency-options";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -29,6 +31,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
     const t = useTranslations("EditShop");
     const tc = useTranslations("Common");
     const plans = usePlans();
+    const currencyOptions = useCurrencyOptions();
     const update = useUpdateTenant(shop.id);
     const [name, setName] = useState(shop.name);
     const [templateKey, setTemplateKey] = useState(shop.template_key);
@@ -69,7 +72,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
                 open={open}
                 onOpenChange={onOpenChange}
                 title={t("title")}
-                description={shop.slug}
+                description={<Code>{shop.slug}</Code>}
                 footer={
                     <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -108,10 +111,7 @@ export function EditShopSheet({ shop, open, onOpenChange }: EditShopSheetProps) 
                             ariaLabel={t("currency")}
                             value={currency}
                             onValueChange={setCurrency}
-                            options={[
-                                { value: "IRR", label: "IRR" },
-                                { value: "IRT", label: "IRT" },
-                            ]}
+                            options={currencyOptions}
                         />
                         {currency !== shop.currency_code ? (
                             <p className="flex items-center gap-1.5 text-warning text-xs">
