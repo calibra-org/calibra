@@ -46,11 +46,13 @@ export default async function SettingsGroupPage({ params }: PageProps) {
     setRequestLocale(locale);
     if (!isPageGroup(group)) notFound();
     const t = await getTranslations("Settings");
+    /** Each group titles itself, as the branding / tax / shipping / payments sections do. */
+    const header = <PageHeader title={t(`groups.${group}`)} subtitle={t(`groupSubtitles.${group}`)} />;
 
     if (isDedicatedView(group)) {
         return (
             <div className="flex flex-col gap-6">
-                <PageHeader title={t("title")} subtitle={t("subtitle")} />
+                {header}
                 {group === "general" ? <GeneralSettings /> : group === "datetime" ? <DateTimeSettings /> : <MediaSettings />}
             </div>
         );
@@ -58,7 +60,7 @@ export default async function SettingsGroupPage({ params }: PageProps) {
 
     return (
         <div className="flex flex-col gap-6">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+            {header}
             <GenericSettingsView group={group} />
         </div>
     );

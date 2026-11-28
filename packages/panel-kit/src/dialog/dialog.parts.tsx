@@ -2,7 +2,7 @@
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@calibra/shared";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 
 import { useEnterAnimatedOpen } from "../lib/motion";
 import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
@@ -128,11 +128,21 @@ export function DialogHeader({ className, ...props }: ComponentProps<"div">) {
 }
 DialogHeader.displayName = "DialogHeader";
 
+/**
+ * Footer slot. While the body above it still has content scrolled out of view (`data-more-below` on the
+ * body), it gains a top rule so the actions read as separate from — not the end of — the form. The rule
+ * is a pseudo-element in the gap above, so toggling it never resizes the footer or the scrolling body.
+ */
 export function DialogFooter({ className, ...props }: ComponentProps<"div">) {
     return (
         <div
             data-slot="dialog-footer"
-            className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
+            className={cn(
+                "relative flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+                "before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:h-px before:bg-border before:opacity-0",
+                "[[data-slot=dialog-body][data-more-below]~&]:before:opacity-100",
+                className,
+            )}
             {...props}
         />
     );
@@ -158,13 +168,50 @@ export function DialogDescription({ className, ...props }: ComponentProps<typeof
 DialogDescription.displayName = "DialogDescription";
 
 /**
+ * True while a scroll container still hides content below its viewport. Re-measures on scroll, on
+ * resize, and when the subtree changes (fields appearing, async data landing).
+ */
+function useMoreBelow() {
+    const [el, setEl] = useState<HTMLDivElement | null>(null);
+    const [value, setValue] = useState(false);
+    useEffect(() => {
+        if (!el) return;
+        const update = () => setValue(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+        update();
+        el.addEventListener("scroll", update, { passive: true });
+        const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
+        resize?.observe(el);
+        const mutation = new MutationObserver(update);
+        mutation.observe(el, { childList: true, subtree: true });
+        return () => {
+            el.removeEventListener("scroll", update);
+            resize?.disconnect();
+            mutation.disconnect();
+        };
+    }, [el]);
+    return [setEl, value] as const;
+}
+
+/**
  * Body slot — the part that scrolls when the dialog hits its viewport cap (header + footer stay put).
  * Bleeds into the popup's inline padding so the scrollbar sits at the edge. Pass `isLoading` to swap the contents for a `Skeleton` block while the dialog's data
  * loads — the header + footer keep rendering so the open animation doesn't visibly flash empty.
+ * While content is scrolled out of view below, the body fades its bottom edge and the footer gains a rule.
  */
 export function DialogBody({ className, isLoading, children, ...props }: ComponentProps<"div"> & { isLoading?: boolean }) {
+    const [attachBody, moreBelow] = useMoreBelow();
     return (
-        <div data-slot="dialog-body" className={cn("-mx-6 -my-1 min-h-0 shrink overflow-y-auto px-6 py-1", className)} {...props}>
+        <div
+            ref={attachBody}
+            data-slot="dialog-body"
+            data-more-below={moreBelow ? "" : undefined}
+            className={cn(
+                "-mx-6 -my-1 min-h-0 shrink overflow-y-auto px-6 py-1",
+                "data-[more-below]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)]",
+                className,
+            )}
+            {...props}
+        >
             {isLoading ? (
                 <div className="space-y-2">
                     <Skeleton className="h-4 w-3/4" />

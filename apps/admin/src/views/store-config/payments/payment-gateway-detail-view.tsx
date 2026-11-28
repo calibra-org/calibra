@@ -25,6 +25,8 @@ import { Link } from "#/lib/i18n/navigation";
 import { type PaymentGatewayUpdate, usePaymentGateway, useUpdatePaymentGateway } from "#/lib/queries/payments";
 import type { AdminPaymentGateway } from "#/lib/types";
 
+import { BooleanMark } from "../table-cells";
+
 /**
  * Setting keys the API masks on read (mirrors `SENSITIVE_KEYS` in the api's payment-gateway
  * transformer). These render as password inputs that start empty; leaving one empty keeps the
@@ -197,7 +199,10 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
         <form id="gateway-form" onSubmit={onSubmit} className="flex flex-col gap-6">
             <div className="flex flex-col gap-3">
                 <BackToPayments />
-                <PageHeader title={t("title", { title: gateway.title[locale] })} subtitle={t("subtitle")} />
+                <PageHeader
+                    title={t("title", { title: gateway.title[locale] })}
+                    subtitle={t(longKeys.length > 0 ? "subtitle" : "subtitleBasic")}
+                />
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -304,7 +309,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                             </div>
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground">{t("refunds")}</span>
-                                <span>{gateway.supportsRefunds ? commonT("yes") : commonT("no")}</span>
+                                <BooleanMark value={gateway.supportsRefunds} />
                             </div>
                         </CardContent>
                     </Card>

@@ -115,6 +115,8 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                         const id = `${group}-${field.key}`;
                         const isToggle = field.kind === "switch";
                         const error = formState.errors[field.key]?.message;
+                        /** Toggles stack help under their label; other fields put it under the input, as branding and profile do. */
+                        const help = <p className="text-muted-foreground text-xs">{t(`fields.${field.key}.help`)}</p>;
                         return (
                             <div
                                 key={field.key}
@@ -124,7 +126,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                                     <Label htmlFor={id} className="text-sm">
                                         {t(`fields.${field.key}.label`)}
                                     </Label>
-                                    <p className="text-muted-foreground text-xs">{t(`fields.${field.key}.help`)}</p>
+                                    {isToggle ? help : null}
                                 </div>
                                 <div className={cn(isToggle ? "shrink-0" : "w-full max-w-md")}>
                                     {field.kind === "switch" ? (
@@ -159,7 +161,8 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                                             {...register(field.key)}
                                         />
                                     )}
-                                    {error ? <p className="mt-1 text-destructive text-xs">{error}</p> : null}
+                                    {error ? <p className="mt-1.5 text-destructive text-xs">{error}</p> : null}
+                                    {!isToggle && !error ? <div className="mt-1.5">{help}</div> : null}
                                 </div>
                             </div>
                         );

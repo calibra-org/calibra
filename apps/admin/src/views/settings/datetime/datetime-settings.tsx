@@ -232,16 +232,16 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                             placeholder={kind === "date" ? "d MMMM yyyy" : "HH:mm"}
                         />
                         {invalid ? <p className="text-destructive text-xs">{errorText}</p> : null}
+                        {/** Presets show their own sample on the card; only a typed pattern needs this feedback. */}
+                        <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/40 px-3.5 py-2.5">
+                            <Label className="text-muted-foreground text-sm">{t("preview")}:</Label>
+                            <span className="font-medium text-sm" dir="auto">
+                                {!invalid && value.length > 0 ? formatWithPattern(PREVIEW_DATE, value, locale) : "—"}
+                            </span>
+                        </div>
                         <TokenLegend tokens={tokens} t={t} />
                     </div>
                 ) : null}
-
-                <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/40 px-3.5 py-2.5">
-                    <Label className="text-muted-foreground text-sm">{t("preview")}:</Label>
-                    <span className="font-medium text-sm" dir="auto">
-                        {!invalid && value.length > 0 ? formatWithPattern(PREVIEW_DATE, value, locale) : "—"}
-                    </span>
-                </div>
             </CardContent>
         </Card>
     );

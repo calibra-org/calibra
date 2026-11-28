@@ -38,7 +38,8 @@ const CODE_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 /**
  * Shipping-methods screen — the tenant's carrier catalog from `GET /admin/shipping-methods`, with
  * create / rename / delete. Prices and availability are set per zone on the zones tab; a method
- * still offered in a zone can't be deleted (the API answers 409 and the reason surfaces as a toast).
+ * still offered in a zone can't be deleted, so its delete action is `aria-disabled` (still focusable,
+ * so the reason shows as its tooltip); the API's 409 still surfaces as a toast if the count is stale.
  */
 export function ShippingMethodsView() {
     const locale = useLocale() as Locale;
@@ -137,15 +138,27 @@ export function ShippingMethodsView() {
                                     >
                                         <Pencil aria-hidden="true" />
                                     </IconButton>
-                                    <IconButton
-                                        variant="ghost"
-                                        size="sm"
-                                        tone="danger"
-                                        aria-label={commonT("delete")}
-                                        onClick={() => setDeleting(row)}
-                                    >
-                                        <Trash2 aria-hidden="true" />
-                                    </IconButton>
+                                    {(row.zone_count ?? 0) > 0 ? (
+                                        <IconButton
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={t("deleteBlocked")}
+                                            aria-disabled="true"
+                                            className="cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground"
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                        </IconButton>
+                                    ) : (
+                                        <IconButton
+                                            variant="ghost"
+                                            size="sm"
+                                            tone="danger"
+                                            aria-label={commonT("delete")}
+                                            onClick={() => setDeleting(row)}
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                        </IconButton>
+                                    )}
                                 </div>
                             ),
                             className: "w-24 text-end",

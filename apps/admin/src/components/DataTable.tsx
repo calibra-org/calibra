@@ -37,8 +37,13 @@ interface DataTableProps<T> {
     stackOnMobile?: boolean;
 }
 
-/** Opaque header tint for a pinned header cell — the row's translucent `bg-muted/40` laid over the card surface. */
-const PINNED_HEAD = "sticky end-0 z-10 bg-card bg-linear-to-b from-muted/40 to-muted/40";
+/**
+ * Opaque header tint for a pinned header cell — the row's translucent `bg-muted/40` laid over the card surface.
+ * Like the body cells, it fades header text scrolling beneath it: `before:` lays the card fade, `after:` the
+ * row tint over it, so the fade's solid edge matches the pinned cell and a covered header reads as scrolled.
+ */
+const PINNED_HEAD =
+    "sticky end-0 z-10 bg-card bg-linear-to-b from-muted/40 to-muted/40 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r after:pointer-events-none after:absolute after:inset-y-0 after:-start-4 after:w-4 after:bg-linear-to-l after:from-muted/40 after:to-transparent rtl:after:bg-linear-to-r";
 
 /** Pinned body cell: opaque card surface that picks up the row hover tint, plus a fade over content scrolling beneath it. */
 const PINNED_CELL =

@@ -22,6 +22,11 @@ export interface StickyActionBarProps {
 }
 
 const SCROLL_CONTAINER_SELECTOR = "main";
+/**
+ * Opt-in marker for a narrower content column inside the scroll container (e.g. a settings form beside
+ * a tab rail). When present, floating bars centre on it instead of on the whole scroll container.
+ */
+const CONTENT_COLUMN_SELECTOR = "[data-action-bar-column]";
 const RESERVED_SPACE = "5rem";
 const COUNT_ATTRIBUTE = "data-sticky-action-bars";
 
@@ -52,13 +57,14 @@ export function useReservedScrollSpace() {
 
 /**
  * Horizontal insets that line a viewport-fixed shell up with the page's scroll container, so a bar
- * centres on the content column rather than on the viewport (which includes the app sidebar). Tracks
- * container resizes (sidebar collapse, window resize); stays full-width when there is no container.
+ * centres on the content column rather than on the viewport (which includes the app sidebar). A layout
+ * can narrow the target by marking its column with `data-action-bar-column`. Tracks container resizes
+ * (sidebar collapse, window resize); stays full-width when there is no container.
  */
 export function useScrollContainerInsets(): CSSProperties | undefined {
     const [insets, setInsets] = useState<CSSProperties>();
     useEffect(() => {
-        const main = document.querySelector(SCROLL_CONTAINER_SELECTOR);
+        const main = document.querySelector(CONTENT_COLUMN_SELECTOR) ?? document.querySelector(SCROLL_CONTAINER_SELECTOR);
         if (!(main instanceof HTMLElement)) return;
         const measure = () => {
             const box = main.getBoundingClientRect();
