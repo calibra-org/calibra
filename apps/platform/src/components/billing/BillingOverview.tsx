@@ -35,7 +35,7 @@ export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | un
         return (
             <>
                 {["b1", "b2", "b3", "b4"].map((k) => (
-                    <Skeleton key={k} className="h-[7.5rem] rounded-lg" />
+                    <Skeleton key={k} className="h-[8.375rem] rounded-lg" />
                 ))}
             </>
         );

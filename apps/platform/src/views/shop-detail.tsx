@@ -440,7 +440,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
             ) : (
                 <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
                     {metrics.isPending || !metrics.data ? (
-                        ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-[7.5rem] rounded-lg" />)
+                        ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-[8.375rem] rounded-lg" />)
                     ) : (
                         <>
                             <StatTile

@@ -179,7 +179,7 @@ export function OverviewView() {
                     <StatGrid>
                         <BillingKpiTiles billing={overview.data?.billing} />
                         {overview.isPending || !overview.data ? (
-                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-[7.5rem] rounded-lg" />)
+                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-[8.375rem] rounded-lg" />)
                         ) : (
                             <>
                                 <StatTile

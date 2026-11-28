@@ -102,7 +102,7 @@ export function StatTile({
     const tile = (
         <div
             className={cn(
-                "mission-panel @container flex h-full min-h-[7.5rem] flex-col gap-3 p-4",
+                "mission-panel @container flex h-full min-h-[8.375rem] flex-col gap-3 p-4",
                 tone === "accent" && "mission-panel-accent",
                 href && "transition-colors group-hover:border-border group-hover:bg-accent/30",
                 className,
