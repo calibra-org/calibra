@@ -19,7 +19,7 @@ import { NumberField } from "#/components/ui/number-field";
 import { Switch } from "#/components/ui/switch";
 import { ArrowStart, CheckCircle2, Store } from "#/icons";
 import { fieldErrors, serverMessage } from "#/lib/errors";
-import { formatMoneyExact } from "#/lib/format";
+import { formatMoneyExact, formatMoneyZero } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { type ProvisionInput, usePlans, useProvisionTenant } from "#/lib/queries";
 import type { ProvisionedTenant } from "#/lib/types";
@@ -372,7 +372,9 @@ export function NewShopView() {
                                     />
                                 ) : (
                                     <span className="text-muted-foreground text-xs">
-                                        {t("listPrice", { price: formatMoneyExact(listPrice, locale) })}
+                                        {t("listPrice", {
+                                            price: listPrice > 0 ? formatMoneyExact(listPrice, locale) : formatMoneyZero(locale),
+                                        })}
                                     </span>
                                 )}
                             </div>
