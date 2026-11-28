@@ -14,7 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
-import { Check, ExternalLink, Info, MoreHorizontal, Pencil, Receipt, TriangleAlert, X } from "#/icons";
+import { ExternalLink, Info, MoreHorizontal, Pencil, Receipt, TriangleAlert, X } from "#/icons";
 import { formatCalendarDate } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useSubscriptions } from "#/lib/queries";
@@ -166,11 +166,9 @@ export function SubscriptionsTab() {
                                               ) : null}
                                           </TableCell>
                                           <TableCell>
-                                              {row.auto_invoice ? (
-                                                  <Check className="size-4 text-success" aria-label={t("on")} />
-                                              ) : (
-                                                  <X className="size-4 text-muted-foreground" aria-label={t("off")} />
-                                              )}
+                                              <StatusPill tone={row.auto_invoice ? "success" : "neutral"}>
+                                                  {row.auto_invoice ? t("on") : t("off")}
+                                              </StatusPill>
                                           </TableCell>
                                           <TableCell className="console-sticky-end text-end">
                                               <DropdownMenu>
