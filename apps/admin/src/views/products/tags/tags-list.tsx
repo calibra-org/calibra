@@ -174,7 +174,7 @@ export function TagsList({
                                         <td className="px-3 py-2">
                                             <span
                                                 dir="ltr"
-                                                className="block max-w-full truncate font-mono text-muted-foreground text-xs"
+                                                className="block max-w-full truncate text-muted-foreground text-xs"
                                             >
                                                 {row.slug[locale]}
                                             </span>

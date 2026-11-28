@@ -204,7 +204,7 @@ export function QuickEditForm({ product, onClose }: QuickEditFormProps) {
                     span="col-span-6 md:col-span-3"
                     hint={`/${watch("slug") || "product-slug"}`}
                 >
-                    <Input id="slug" dir="ltr" className="font-mono text-xs" {...register("slug")} />
+                    <Input id="slug" dir="ltr" className="text-xs" {...register("slug")} />
                 </Field>
                 <Field
                     id="sku"

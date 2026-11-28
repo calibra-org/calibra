@@ -217,7 +217,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                             placeholder={t("fields.slug.placeholder")}
                             dir="ltr"
                             autoComplete="off"
-                            className="ps-9 font-mono"
+                            className="ps-9"
                         />
                     </div>
                     <p className="text-muted-foreground text-xs">{t("fields.slug.hint")}</p>

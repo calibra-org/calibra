@@ -231,7 +231,7 @@ export function CategoryTreeRowView({
                     <span className="truncate font-medium text-foreground text-sm">
                         {row.category.name[locale] || t("untitled")}
                     </span>
-                    <span className="hidden truncate font-mono text-muted-foreground text-xs sm:inline" dir="ltr">
+                    <span className="hidden truncate text-muted-foreground text-xs sm:inline" dir="ltr">
                         /{row.category.slug[locale] || "—"}
                     </span>
                     {/**

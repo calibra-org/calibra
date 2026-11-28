@@ -32,7 +32,7 @@ export function SlugInput({ id, value, onChange, placeholder }: SlugInputProps) 
                 onChange={onChange}
                 placeholder={placeholder}
                 autoComplete="off"
-                className="ps-9 font-mono"
+                className="ps-9"
             />
         </div>
     );
