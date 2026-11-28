@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 
 import { Money } from "#/components/Money";
+import { UserText } from "#/components/UserText";
 import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
 import { useInvoice } from "#/lib/queries";
 import { formatCardNumber } from "#/views/settings";
@@ -83,7 +84,9 @@ export function InvoicePrintView({ id }: { id: string }) {
                 <tbody>
                     {inv.lines.map((line) => (
                         <tr key={line.id} className="border-black/10 border-b">
-                            <td className="py-1.5">{line.description}</td>
+                            <td className="py-1.5">
+                                <UserText>{line.description}</UserText>
+                            </td>
                             <td className="py-1.5 text-end tabular-nums">{formatNumber(line.quantity, locale)}</td>
                             <td className="py-1.5 text-end tabular-nums">{formatMoneyExact(line.unit_amount, locale)}</td>
                             <td className="py-1.5 text-end tabular-nums">
@@ -123,7 +126,11 @@ export function InvoicePrintView({ id }: { id: string }) {
                 ) : null}
             </dl>
 
-            {inv.notes ? <p className="mt-6 whitespace-pre-wrap">{inv.notes}</p> : null}
+            {inv.notes ? (
+                <p className="mt-6 whitespace-pre-wrap">
+                    <UserText>{inv.notes}</UserText>
+                </p>
+            ) : null}
 
             <footer className="mt-8 border-black/20 border-t pt-4">
                 <h2 className="font-semibold">{t("payTo")}</h2>

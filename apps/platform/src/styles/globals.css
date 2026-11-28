@@ -409,6 +409,13 @@ html[lang="fa"] {
     * {
         @apply border-border;
     }
+    /**
+     * Persian runs inside the English console (operator-typed text via `UserText`) take the
+     * Vazirmatn-first stack. In the base layer so a `font-mono` utility still wins.
+     */
+    [lang="fa"]:not(html) {
+        font-family: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    }
     html,
     body {
         @apply bg-background text-foreground antialiased;
