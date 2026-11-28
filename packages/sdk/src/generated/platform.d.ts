@@ -77,7 +77,7 @@ export interface paths {
         put?: never;
         /**
          * Provision a new shop
-         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL.
+         * @description Creates a tenant end-to-end via the provisioning service (tenant row + primary subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new tenant plus its `<slug>.shops.calibra.app` URL and a one-time owner hand-off (random temporary password, shown once, never stored in plaintext).
          */
         post: operations["platformTenantsStore"];
         delete?: never;
@@ -201,6 +201,46 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/owner/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email the shop owner a set-password invite
+         * @description Issues a single-use invite token (SHA-256 at rest, 7-day TTL, `purpose=invite`) and queues an email linking to the shop admin's `/reset-password?token=…&invite=1`. Older unused invites are revoked. At most 3 invites per shop per hour.
+         */
+        post: operations["platformTenantsOwnerInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/owner/reset-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate the shop owner's password
+         * @description Sets a fresh random password on the owner account, revokes every bearer token and pending reset/invite token for it, and returns the new password exactly once.
+         */
+        post: operations["platformTenantsOwnerResetCredentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -425,6 +465,19 @@ export interface components {
          */
         Money: number;
         /**
+         * PlatformRevenueSeries
+         * @description Fleet GMV for one currency over the trailing 14 Tehran days, zero-filled, oldest first.
+         */
+        PlatformRevenueSeries: {
+            /** @example IRR */
+            currency_code: string;
+            points: {
+                /** Format: date */
+                day: string;
+                amount: components["schemas"]["Money"];
+            }[];
+        };
+        /**
          * PlatformOverview
          * @description Fleet rollup for the console home — shop status counts, 30-day GMV (per currency, since the fleet spans currencies), 30-day orders, total customers, and total stored bytes.
          */
@@ -444,6 +497,7 @@ export interface components {
             customers_total: number;
             /** Format: int64 */
             storage_bytes: number;
+            revenue_series: components["schemas"]["PlatformRevenueSeries"][];
         };
         /**
          * PlatformTenantListItem
@@ -559,10 +613,39 @@ export interface components {
             usage: {
                 products: number;
                 orders_total: number;
+                /** @description Orders since the start of the current Tehran calendar month. */
+                orders_this_month: number;
                 customers_total: number;
+                /** @description Non-deleted shop-admin accounts. */
+                staff: number;
                 /** Format: int64 */
                 storage_bytes: number;
             };
+        };
+        /**
+         * PlatformOwnerCredentials
+         * @description One-time owner login hand-off. `temporary_password` is returned exactly once (at provisioning or after a credentials reset) and is never stored in plaintext or logged.
+         */
+        PlatformOwnerCredentials: {
+            /**
+             * @description Owner email, else phone.
+             * @example owner@aurora.test
+             */
+            login: string;
+            /** @example q3J9xT0bZr8mVw1KcL5a */
+            temporary_password: string;
+            /**
+             * Format: uri
+             * @example https://aurora.admin.calibra.app
+             */
+            admin_url: string;
+        };
+        /**
+         * PlatformProvisionedOwner
+         * @description Owner hand-off returned by provisioning — the one-time credentials plus whether the set-password invite email was queued.
+         */
+        PlatformProvisionedOwner: components["schemas"]["PlatformOwnerCredentials"] & {
+            invite_sent: boolean;
         };
         /**
          * ImpersonationGrant
@@ -606,6 +689,15 @@ export interface components {
                 orders: number;
                 new_customers: number;
             }[];
+        };
+        /**
+         * PlatformOwnerInvite
+         * @description Result of issuing an owner invite. `sent` is false when outbound mail is disabled; the single-use token (7-day TTL) exists either way.
+         */
+        PlatformOwnerInvite: {
+            sent: boolean;
+            /** Format: date-time */
+            expires_at: string;
         };
         /**
          * PlatformPlan
@@ -817,6 +909,8 @@ export interface operations {
                     owner_email?: string;
                     /** @example +989121234567 */
                     owner_phone?: string;
+                    /** @description Email the owner a set-password invite (default true when owner_email is set). */
+                    send_invite?: boolean;
                 };
             };
         };
@@ -834,6 +928,7 @@ export interface operations {
                              * @example https://aurora.shops.calibra.app
                              */
                             shop_url: string;
+                            owner_credentials: components["schemas"]["PlatformProvisionedOwner"];
                         };
                     };
                 };
@@ -965,6 +1060,67 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformTenantMetrics"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsOwnerInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite issued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOwnerInvite"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsOwnerResetCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Credentials rotated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOwnerCredentials"];
                     };
                 };
             };
