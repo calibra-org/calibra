@@ -5,7 +5,9 @@ import { DateTime } from "luxon";
 
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
+import { adminUrlFor } from "#services/platform/admin_url";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
+import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 import { platformTenantsView } from "#table_views/platform/tenants";
 import { toTenantDetail, toTenantListItem } from "#transformers/platform/tenant_transformer";
@@ -81,7 +83,7 @@ export default class PlatformTenantsController {
             });
         }
 
-        let result: { id: number; slug: string };
+        let result: { id: number; slug: string; generatedPassword: string | null };
         try {
             result = await new TenantProvisioningService().provision({
                 slug: payload.slug,
@@ -106,11 +108,33 @@ export default class PlatformTenantsController {
                 .send({ errors: [{ message: "Tenant vanished after provisioning", code: "E_PROVISION_FAILED" }] });
         }
         const usage = await new FleetMetricsService().tenantUsageCounters(Number(tenant.id));
+
+        /**
+         * Owner hand-off: the generated password goes back exactly once in this response (never
+         * logged, never stored in plaintext). The invite is best-effort — a mail hiccup or the hourly
+         * cap must not fail a provisioning that already committed.
+         */
+        const credentials = new OwnerCredentialsService();
+        let inviteSent = false;
+        if (payload.owner_email && payload.send_invite !== false) {
+            try {
+                inviteSent = (await credentials.sendInvite(result.id)).sent;
+            } catch {
+                inviteSent = false;
+            }
+        }
+
         ctx.response.status(201);
         return {
             data: {
                 ...toTenantDetail(tenant, tenant.domains, usage),
                 shop_url: `https://${result.slug}.${SHOP_DOMAIN_SUFFIX}`,
+                owner_credentials: {
+                    login: (payload.owner_email ?? payload.owner_phone) as string,
+                    temporary_password: result.generatedPassword as string,
+                    admin_url: adminUrlFor(result.slug),
+                    invite_sent: inviteSent,
+                },
             },
         };
     }

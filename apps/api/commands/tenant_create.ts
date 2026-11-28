@@ -34,7 +34,7 @@ export default class TenantCreate extends BaseCommand {
     @flags.string({ description: "Owner phone in E.164 (email or phone required)." })
     declare ownerPhone?: string;
 
-    @flags.string({ description: "Owner password. Default: ChangeMe123!" })
+    @flags.string({ description: "Owner password. Default: a random one, printed once." })
     declare ownerPassword?: string;
 
     async run() {
@@ -50,5 +50,8 @@ export default class TenantCreate extends BaseCommand {
             ownerPassword: this.ownerPassword ?? null,
         });
         this.logger.success(`Tenant #${result.id} (${result.slug}) provisioned. Owner user #${result.ownerUserId}.`);
+        if (result.generatedPassword) {
+            this.logger.info(`Temporary owner password (shown once): ${result.generatedPassword}`);
+        }
     }
 }

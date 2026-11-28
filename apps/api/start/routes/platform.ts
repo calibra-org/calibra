@@ -16,6 +16,7 @@ const MetricsController = () => import("#controllers/platform/metrics_controller
 const DomainsController = () => import("#controllers/platform/domains_controller");
 const PlansController = () => import("#controllers/platform/plans_controller");
 const ImpersonationController = () => import("#controllers/platform/impersonation_controller");
+const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
 
 router
     .group(() => {
@@ -31,6 +32,12 @@ router
                 router.patch("/tenants/:id", [TenantsController, "update"]).as("platform.tenants.update");
                 router.post("/tenants/:id/impersonate", [ImpersonationController, "start"]).as("platform.tenants.impersonate");
                 router.get("/tenants/:id/metrics", [MetricsController, "show"]).as("platform.tenants.metrics");
+                router
+                    .post("/tenants/:id/owner/invite", [OwnerCredentialsController, "invite"])
+                    .as("platform.tenants.owner.invite");
+                router
+                    .post("/tenants/:id/owner/reset-credentials", [OwnerCredentialsController, "resetCredentials"])
+                    .as("platform.tenants.owner.reset_credentials");
 
                 router.post("/tenants/:id/domains", [DomainsController, "store"]).as("platform.tenants.domains.store");
                 router

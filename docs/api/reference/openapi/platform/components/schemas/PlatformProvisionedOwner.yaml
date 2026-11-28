@@ -1,0 +1,9 @@
+title: PlatformProvisionedOwner
+description: Owner hand-off returned by provisioning — the one-time credentials plus whether the
+    set-password invite email was queued.
+allOf:
+    - $ref: "./PlatformOwnerCredentials.yaml"
+    - type: object
+      properties:
+          invite_sent: { type: boolean }
+      required: [invite_sent]

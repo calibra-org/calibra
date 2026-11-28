@@ -83,6 +83,12 @@ paths:
             $ref: "./platform/paths/tenants/tenants-id-metrics.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/tenants/{id}/owner/invite:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-owner-invite.post.yaml"
+    /api/v1/platform/tenants/{id}/owner/reset-credentials:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-owner-reset-credentials.post.yaml"
     /api/v1/platform/tenants/{id}/domains:
         post:
             $ref: "./platform/paths/tenants/tenants-id-domains.post.yaml"

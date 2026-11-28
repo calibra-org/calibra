@@ -3,6 +3,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import User from "#models/user";
+import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { runWithTenant } from "#services/tenant_context";
 
@@ -62,6 +63,12 @@ export interface ProvisionResult {
     id: number;
     slug: string;
     ownerUserId: number;
+    /**
+     * The generated owner password, present only when the caller didn't pass `ownerPassword`. The
+     * caller must hand it to the operator exactly once and never log or persist it — only its hash
+     * is stored.
+     */
+    generatedPassword: string | null;
 }
 
 /**
@@ -89,6 +96,13 @@ export class TenantProvisioningService {
         if (!input.ownerEmail && !input.ownerPhone) {
             throw new Error("Tenant owner needs an email or a phone.");
         }
+
+        /**
+         * No caller-supplied password → a random one (never a shared default). Seeders and the CLI may
+         * still pass an explicit password for reproducible demo logins.
+         */
+        const generatedPassword = input.ownerPassword ? null : generateTemporaryPassword();
+        const ownerPassword = input.ownerPassword ?? (generatedPassword as string);
 
         return db.connection("postgres_admin").transaction(async (trx) => {
             const now = DateTime.utc().toSQL()!;
@@ -133,14 +147,14 @@ export class TenantProvisioningService {
                 user.tenantId = tenantId;
                 if (input.ownerEmail) user.email = input.ownerEmail.toLowerCase();
                 if (input.ownerPhone) user.phone = input.ownerPhone;
-                user.passwordHash = input.ownerPassword ?? "ChangeMe123!";
+                user.passwordHash = ownerPassword;
                 user.role = "admin";
                 user.locale = "fa";
                 await user.save();
                 return Number(user.id);
             });
 
-            return { id: tenantId, slug, ownerUserId };
+            return { id: tenantId, slug, ownerUserId, generatedPassword };
         });
     }
 

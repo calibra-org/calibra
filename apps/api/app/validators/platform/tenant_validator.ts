@@ -20,6 +20,15 @@ export const createTenantValidator = vine.compile(
         template_key: vine.string().trim().minLength(1).maxLength(48).optional(),
         owner_email: vine.string().trim().email().maxLength(254).optional(),
         owner_phone: vine.string().trim().maxLength(32).optional(),
+        /** Email the owner a set-password invite. Defaults to true when an owner email is present. */
+        send_invite: vine.boolean().optional(),
+    }),
+);
+
+/** Reason-gated owner credential rotation (audited; the reason never includes the secret). */
+export const resetOwnerCredentialsValidator = vine.compile(
+    vine.object({
+        reason: vine.string().trim().minLength(3).maxLength(500),
     }),
 );
 
