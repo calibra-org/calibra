@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ComponentType, type SVGProps, useEffect, useRef } from "react";
+import { type CSSProperties, type ComponentType, type SVGProps, useEffect, useRef, useState } from "react";
 
 import { Banknote, CalendarDays, ImageIcon, Package, Palette, Settings2, Sliders, Truck, Wallet } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
@@ -33,6 +33,31 @@ const TABS: SettingsTab[] = [
     { href: "/settings/advanced", match: "/settings/advanced", labelKey: "advanced", icon: Sliders },
 ];
 
+/** Width of the edge fade that signals more tabs beyond the strip's visible area. */
+const FADE = "28px";
+
+/**
+ * Physical-edge overflow of a horizontally scrolling strip. `scrollLeft` is negative under RTL in
+ * every engine we support, so the magnitude is compared against the scroll range and mapped back
+ * to the left / right edges through the strip's computed direction.
+ */
+function measureOverflow(strip: HTMLElement): { left: boolean; right: boolean } {
+    const range = strip.scrollWidth - strip.clientWidth;
+    if (range <= 1) return { left: false, right: false };
+    const offset = Math.abs(strip.scrollLeft);
+    const startHidden = offset > 1;
+    const endHidden = offset < range - 1;
+    const rtl = getComputedStyle(strip).direction === "rtl";
+    return rtl ? { left: endHidden, right: startHidden } : { left: startHidden, right: endHidden };
+}
+
+/** Mask that fades only the edges with tabs scrolled out of view, so clipped labels read as "scroll for more". */
+function overflowMask({ left, right }: { left: boolean; right: boolean }): CSSProperties | undefined {
+    if (!left && !right) return undefined;
+    const gradient = `linear-gradient(to right, ${left ? `transparent, #000 ${FADE}` : "#000"}, ${right ? `#000 calc(100% - ${FADE}), transparent` : "#000"})`;
+    return { maskImage: gradient, WebkitMaskImage: gradient };
+}
+
 function isActive(pathname: string, match: string): boolean {
     return pathname === match || pathname.startsWith(`${match}/`);
 }
@@ -50,6 +75,26 @@ export function SettingsNav() {
     const tNav = useTranslations("Settings");
     const pathname = usePathname();
     const activeRef = useRef<HTMLAnchorElement>(null);
+    const stripRef = useRef<HTMLElement>(null);
+    const [overflow, setOverflow] = useState({ left: false, right: false });
+
+    /** Track which edges hide tabs (below `xl` only — the vertical rail never overflows) to drive the fade mask. */
+    useEffect(() => {
+        const strip = stripRef.current;
+        if (!strip) return;
+        const update = () => {
+            const next = measureOverflow(strip);
+            setOverflow((prev) => (prev.left === next.left && prev.right === next.right ? prev : next));
+        };
+        update();
+        strip.addEventListener("scroll", update, { passive: true });
+        const observer = new ResizeObserver(update);
+        observer.observe(strip);
+        return () => {
+            strip.removeEventListener("scroll", update);
+            observer.disconnect();
+        };
+    }, []);
 
     /** Below `xl` the rail is a horizontal strip — bring the active tab into view when it is off-screen. */
     useEffect(() => {
@@ -64,6 +109,8 @@ export function SettingsNav() {
 
     return (
         <nav
+            ref={stripRef}
+            style={overflowMask(overflow)}
             aria-label={tNav("groupsNav")}
             className="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] xl:mx-0 xl:flex-col xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden"
         >
