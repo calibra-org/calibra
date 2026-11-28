@@ -71,9 +71,16 @@ export function formatCountry(code: string | null | undefined, locale: Locale): 
     }
 }
 
+/**
+ * Format a percentage (`value` in percent units: 9 → 9%) in the locale's own conventions — `9.25%`
+ * in English, `۹٫۲۵٪` in Persian (Persian digits, decimal separator and percent sign, so the sign sits
+ * on the correct side inside RTL text). `fractionDigits` is the maximum shown; trailing zeros drop.
+ */
 export function formatPercent(value: number, locale: Locale, fractionDigits = 1): string {
-    const formatted = value.toFixed(fractionDigits);
-    return `${toLocaleDigits(formatted, locale)}%`;
+    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
+        style: "percent",
+        maximumFractionDigits: fractionDigits,
+    }).format(value / 100);
 }
 
 /** Round a delta to the precision the chip shows (one decimal for percent, whole numbers for counts), normalising `-0` to `0`. */

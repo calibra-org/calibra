@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatSignedDelta, roundDelta } from "./format";
+import { formatPercent, formatSignedDelta, roundDelta } from "./format";
 
 const LRM = "\u200e";
 
@@ -24,6 +24,18 @@ describe("formatSignedDelta", () => {
 
     it("never leaves a Latin digit in Persian output", () => {
         expect(formatSignedDelta(98.76, "fa")).not.toMatch(/[0-9]/);
+    });
+});
+
+describe("formatPercent", () => {
+    it.each([
+        [9, "en", 2, "9%"],
+        [9.25, "en", 2, "9.25%"],
+        [9, "fa", 2, "۹٪"],
+        [9.25, "fa", 2, "۹٫۲۵٪"],
+        [12.345, "en", 1, "12.3%"],
+    ] as const)("formats %d under %s (max %d digits) as %s", (value, locale, digits, expected) => {
+        expect(formatPercent(value, locale, digits)).toBe(expected);
     });
 });
 
