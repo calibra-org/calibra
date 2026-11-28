@@ -18,8 +18,15 @@ export function Select(props: ComponentProps<typeof BaseSelect.Root>) {
 }
 Select.displayName = "Select";
 
-export function SelectValue(props: ComponentProps<typeof BaseSelect.Value>) {
-    return <BaseSelect.Value {...props} />;
+/** Single-line trigger label — a long value ellipsis-truncates inside the fixed-height trigger instead of wrapping out of it. */
+export function SelectValue({ className, ...props }: ComponentProps<typeof BaseSelect.Value>) {
+    return (
+        <BaseSelect.Value
+            data-slot="select-value"
+            className={typeof className === "function" ? className : cn("min-w-0 flex-1 truncate text-start", className)}
+            {...props}
+        />
+    );
 }
 SelectValue.displayName = "SelectValue";
 
@@ -33,7 +40,7 @@ export function SelectTrigger({ className, children, loading, ...props }: Select
         <BaseSelect.Trigger
             data-slot="select-trigger"
             className={cn(
-                "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                 "hover:border-ring/40",
                 "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 "data-[popup-open]:border-ring",
@@ -63,8 +70,9 @@ export function SelectContent({ className, children, ...props }: ComponentProps<
                  * Popup is sized to match the trigger:
                  *   - `w-(--anchor-width)` pins width to the trigger's measured width so the
                  *     popup never appears narrower (or wider) than the surface it anchors to.
-                 *   - `max-w-[min(calc(100vw-1rem),24rem)]` caps the absolute width on tiny
-                 *     viewports so an oversized trigger doesn't spill off-screen.
+                 *   - `max-w-[calc(100vw-1rem)]` caps the width on tiny viewports so an oversized
+                 *     trigger doesn't spill off-screen. No fixed rem cap: a wide form trigger must
+                 *     still get a popup that lines up with both of its edges.
                  *
                  * The previous `min-w-[--anchor-width]` was invalid Tailwind v4 syntax (missing
                  * the `var()` wrapper / the parentheses shorthand), so the popup defaulted to
@@ -73,7 +81,7 @@ export function SelectContent({ className, children, ...props }: ComponentProps<
                 <BaseSelect.Popup
                     data-slot="select-content"
                     className={cn(
-                        "max-h-80 w-(--anchor-width) max-w-[min(calc(100vw-1rem),24rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-popover outline-none",
+                        "max-h-80 w-(--anchor-width) max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-popover outline-none",
                         FLOATING_MOTION_CLASS,
                         className,
                     )}

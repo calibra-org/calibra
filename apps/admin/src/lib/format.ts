@@ -95,11 +95,14 @@ export function formatCountry(code: string | null | undefined, locale: Locale): 
     }
 }
 
-/** `value` is in percent units (12.5 → `12.5%` / `۱۲٫۵٪`), formatted with the locale's own separators and sign. */
+/**
+ * Format a percentage (`value` in percent units: 9 → 9%) in the locale's own conventions — `9.25%`
+ * in English, `۹٫۲۵٪` in Persian (Persian digits, decimal separator and percent sign, so the sign sits
+ * on the correct side inside RTL text). `fractionDigits` is the maximum shown; trailing zeros drop.
+ */
 export function formatPercent(value: number, locale: Locale, fractionDigits = 1): string {
     return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
         style: "percent",
-        minimumFractionDigits: fractionDigits,
         maximumFractionDigits: fractionDigits,
     }).format(value / 100);
 }

@@ -40,12 +40,15 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState }: DataTable
     }
 
     return (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-sm">
                 <thead>
                     <tr className="border-border border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
                         {columns.map((column) => (
-                            <th key={column.id} className={cn("px-4 py-3 text-start font-medium", column.className)}>
+                            <th
+                                key={column.id}
+                                className={cn("whitespace-nowrap px-4 py-3 text-start font-medium", column.className)}
+                            >
                                 {column.header}
                             </th>
                         ))}

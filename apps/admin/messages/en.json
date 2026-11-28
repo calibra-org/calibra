@@ -3810,13 +3810,13 @@
             "editTitle": "Edit tax rate",
             "class": "Tax class",
             "cities": "Cities",
-            "ordering": "Order",
+            "ordering": "Order within priority",
             "empty": "No tax rates match this filter.",
             "noClasses": "Create a tax class first.",
             "labelRequired": "Label is required.",
             "rateRange": "Rate must be between 0 and 100.",
             "priorityHelp": "Only one non-compound rate applies per priority.",
-            "orderingHelp": "Evaluation order within a priority.",
+            "orderingHelp": "Among rates with the same priority, lower numbers are checked first.",
             "listHelp": "One per line or comma-separated. Empty means any.",
             "compoundHelp": "Applied on top of the amount plus lower-priority taxes.",
             "shippingHelp": "Also apply this rate to the shipping cost.",
@@ -3825,7 +3825,8 @@
             "deleted": "Tax rate deleted.",
             "deleteError": "Couldn't delete the tax rate.",
             "deleteTitle": "Delete “{label}”?",
-            "deleteBody": "Placed orders keep their taxes; new orders stop receiving this rate."
+            "deleteBody": "Placed orders keep their taxes; new orders stop receiving this rate.",
+            "postcodes": "Postcodes"
         }
     },
     "Shipping": {
@@ -3936,8 +3937,8 @@
             "actions": "Actions"
         },
         "stub": {
-            "badge": "Not implemented",
-            "tooltip": "This PSP is recognised by the platform but not yet integrated. The enable toggle stays off until a real adapter ships."
+            "badge": "Coming soon",
+            "tooltip": "This payment method isn't available yet and can't be enabled for now."
         },
         "detail": {
             "title": "{title}",
@@ -3968,7 +3969,11 @@
                 "password": "Password",
                 "token": "Token",
                 "currency_display": "Amount display currency"
-            }
+            },
+            "notFoundTitle": "Payment gateway not found",
+            "notFoundBody": "This payment method doesn't exist or is no longer available in your store.",
+            "backToList": "Back to payment methods",
+            "unsaved": "You have unsaved changes"
         }
     },
     "Settings": {
@@ -4036,10 +4041,10 @@
                 "subtitle": "The following options affect how prices are displayed on the storefront.",
                 "currency": "Currency",
                 "position": "Currency position",
-                "posLeft": "Left",
-                "posRight": "Right",
-                "posLeftSpace": "Left (with space)",
-                "posRightSpace": "Right (with space)",
+                "posLeft": "Before amount",
+                "posRight": "After amount",
+                "posLeftSpace": "Before amount (with space)",
+                "posRightSpace": "After amount (with space)",
                 "thousandSep": "Thousand separator",
                 "decimalSep": "Decimal separator",
                 "numDecimals": "Number of decimals",
@@ -4100,14 +4105,17 @@
             "maxWidth": "Max width",
             "height": "Height",
             "maxHeight": "Max height",
-            "thumbnailCrop": "Crop thumbnails to exact dimensions (normally thumbnails are proportional)",
+            "thumbnailCrop": "Crop thumbnails to exact dimensions",
             "thumbnailHelp": "Fixed dimensions used across lists and galleries.",
             "boundedHelp": "Maximum dimensions; aspect ratio is preserved.",
-            "uploads": "Uploading files",
+            "uploads": "Uploads",
             "organizeByDate": "Organize uploads into month- and year-based folders",
             "organizeHelp": "Uploaded files are stored in year/month folders.",
             "maxUpload": "Maximum upload size",
-            "maxUploadHelp": "The largest size allowed per uploaded file."
+            "maxUploadHelp": "The largest size allowed per uploaded file.",
+            "thumbnailCropHelp": "Normally thumbnails are scaled proportionally.",
+            "unitPx": "px",
+            "unitMb": "MB"
         },
         "groupForms": {
             "unsaved": "Unsaved changes",
@@ -4172,7 +4180,8 @@
     "NotFound": {
         "title": "Page not found",
         "description": "This URL does not exist or has been removed.",
-        "back": "Back to dashboard"
+        "back": "Back to dashboard",
+        "code": "404"
     },
     "UnknownShop": {
         "title": "Unknown shop",
@@ -4231,7 +4240,9 @@
             "heading": "New season, fresh looks",
             "body": "Discover this week's arrivals, picked for you.",
             "cta": "Shop now",
-            "muted": "Free shipping over a threshold"
+            "muted": "Free shipping over a threshold",
+            "navProducts": "Products",
+            "navAbout": "About"
         },
         "save": "Save changes",
         "saving": "Saving…",
@@ -4521,7 +4532,8 @@
                 "email": "Another account of this shop already uses this email.",
                 "phone": "This phone number is already in use or isn't valid.",
                 "emailFormat": "Enter a valid email address."
-            }
+            },
+            "phonePlaceholder": "0912…"
         },
         "password": {
             "title": "Password",
@@ -4545,7 +4557,8 @@
         },
         "facts": {
             "lastLogin": "Last sign-in",
-            "memberSince": "Account created"
+            "memberSince": "Account created",
+            "dateTime": "{date} at {time}"
         }
     },
     "Notifications": {
@@ -4575,8 +4588,9 @@
         "success": "Password saved. Taking you to sign-in…",
         "mismatch": "The passwords don't match.",
         "weakPassword": "Use at least 8 characters with a letter and a number.",
-        "invalidLink": "This link is invalid or has expired. Ask for a new one.",
+        "invalidLink": "This link has expired or is incomplete. Ask for a new link to set your password.",
         "failed": "Couldn't save the password. Please try again.",
-        "backToLogin": "Back to sign-in"
+        "backToLogin": "Back to sign-in",
+        "invalidTitle": "This link isn't valid"
     }
 }

@@ -15,11 +15,13 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Spinner } from "#/components/ui/spinner";
+import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
+import { ChevronStart, SearchX } from "#/icons";
+import { Link } from "#/lib/i18n/navigation";
 import { type PaymentGatewayUpdate, usePaymentGateway, useUpdatePaymentGateway } from "#/lib/queries/payments";
 import type { AdminPaymentGateway } from "#/lib/types";
 
@@ -98,8 +100,7 @@ function toUpdate(values: GatewayForm, dirty: Partial<Record<keyof GatewayForm, 
  * state when it fails, a not-found state for an unknown code (`null`), and otherwise the editable config.
  */
 export function PaymentGatewayDetailView({ code }: { code: string }) {
-    const commonT = useTranslations("Common");
-    const paymentsT = useTranslations("Payments");
+    const t = useTranslations("Payments.detail");
     const { data: gateway, isPending, refetch } = usePaymentGateway(code);
 
     if (isPending) {
@@ -119,15 +120,34 @@ export function PaymentGatewayDetailView({ code }: { code: string }) {
     if (gateway === null) {
         return (
             <section className="flex flex-col gap-6">
-                <PageHeader title={paymentsT("title")} subtitle={paymentsT("subtitle")} />
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-16 text-center">
-                    <p className="text-muted-foreground text-sm">{commonT("noResults")}</p>
+                <BackToPayments />
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center">
+                    <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
+                    <h1 className="font-semibold text-lg">{t("notFoundTitle")}</h1>
+                    <p className="max-w-sm text-muted-foreground text-sm">{t("notFoundBody")}</p>
+                    <Button asChild variant="outline" size="sm" className="mt-1">
+                        <Link href="/payments">{t("backToList")}</Link>
+                    </Button>
                 </div>
             </section>
         );
     }
 
     return <PaymentGatewayForm gateway={gateway} />;
+}
+
+/** Quiet start-aligned link back to the gateways list, above the page title. */
+function BackToPayments() {
+    const t = useTranslations("Payments.detail");
+    return (
+        <Link
+            href="/payments"
+            className="inline-flex w-fit items-center gap-1 text-muted-foreground text-sm transition-colors hover:text-foreground"
+        >
+            <ChevronStart className="size-4" aria-hidden="true" />
+            {t("backToList")}
+        </Link>
+    );
 }
 
 /**
@@ -173,34 +193,17 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
         );
     });
 
-    const saveButton = (
-        <Button type="submit" form="gateway-form" disabled={isStub || !formState.isDirty || update.isPending} className="gap-2">
-            {update.isPending ? <Spinner className="size-4" /> : null}
-            {t("save")}
-        </Button>
-    );
-
     return (
         <form id="gateway-form" onSubmit={onSubmit} className="flex flex-col gap-6">
-            <PageHeader
-                title={t("title", { title: gateway.title[locale] })}
-                subtitle={t("subtitle")}
-                actions={
-                    <>
-                        {formState.isDirty ? (
-                            <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
-                                {t("discard")}
-                            </Button>
-                        ) : null}
-                        {saveButton}
-                    </>
-                }
-            />
+            <div className="flex flex-col gap-3">
+                <BackToPayments />
+                <PageHeader title={t("title", { title: gateway.title[locale] })} subtitle={t("subtitle")} />
+            </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm">{t("configuration")}</CardTitle>
+                        <CardTitle className="text-base">{t("configuration")}</CardTitle>
                         <CardDescription>{t("configurationHelp")}</CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
@@ -231,7 +234,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                                 />
                             )}
                         </div>
-                        <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-1.5 md:col-span-2">
                             <Label htmlFor={`ordering-${gateway.code}`}>{t("ordering")}</Label>
                             <Controller
                                 control={control}
@@ -275,7 +278,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                     {longKeys.map((key) => (
                         <Card key={key}>
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-sm">{labelFor(key)}</CardTitle>
+                                <CardTitle className="text-base">{labelFor(key)}</CardTitle>
                                 <CardDescription>{t("customerInstructionsHelp")}</CardDescription>
                             </CardHeader>
                             <CardContent className="pt-5">
@@ -287,7 +290,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                     <Card>
                         <CardContent className="flex flex-col gap-2 pt-6 text-sm">
                             <div className="flex items-center justify-between">
-                                <span className="text-muted-foreground">{commonT("active")}</span>
+                                <span className="text-muted-foreground">{paymentsT("table.status")}</span>
                                 {isStub ? (
                                     <StatusBadge tone="warning">{paymentsT("stub.badge")}</StatusBadge>
                                 ) : (
@@ -304,6 +307,18 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                     </Card>
                 </div>
             </div>
+
+            <StickyActionBar open={formState.isDirty}>
+                <div className="flex items-center gap-4">
+                    <span className="text-muted-foreground text-sm">{t("unsaved")}</span>
+                    <Button type="button" variant="ghost" onClick={() => reset()} disabled={update.isPending}>
+                        {t("discard")}
+                    </Button>
+                    <Button type="submit" disabled={isStub || !formState.isDirty} isLoading={update.isPending}>
+                        {t("save")}
+                    </Button>
+                </div>
+            </StickyActionBar>
         </form>
     );
 }

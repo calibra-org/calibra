@@ -183,7 +183,12 @@ function FormatSection({ kind, title, subtitle, presets, value, onChange, custom
                                     {preset.pattern}
                                 </code>
                             </span>
-                            <span className="ms-auto shrink-0 text-muted-foreground text-sm tabular-nums">
+                            <span
+                                className={cn(
+                                    "ms-auto shrink-0 text-muted-foreground text-sm",
+                                    locale === "en" && "tabular-nums",
+                                )}
+                            >
                                 {formatWithPattern(PREVIEW_DATE, preset.pattern, locale)}
                             </span>
                         </RadioCard>

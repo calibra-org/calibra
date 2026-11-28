@@ -18,7 +18,7 @@ export default async function StoreConfigLayout({ children, params }: LayoutProp
     setRequestLocale(locale);
     return (
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-[210px_minmax(0,1fr)]">
-            <aside className="lg:sticky lg:top-6 lg:self-start">
+            <aside className="min-w-0 lg:sticky lg:top-0 lg:self-start">
                 <SettingsNav />
             </aside>
             <div className="min-w-0">{children}</div>

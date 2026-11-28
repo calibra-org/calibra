@@ -61,6 +61,9 @@ const nextConfig: NextConfig = {
             { source: "/:locale(en|fa)/reports/:path*", destination: "/:locale/analytics", permanent: true },
             { source: "/reports", destination: "/analytics", permanent: true },
             { source: "/:locale(en|fa)/reports", destination: "/:locale/analytics", permanent: true },
+            /** Branding lives at `/branding` (beside the settings rail), not under `/settings`; send the guessable URL there. */
+            { source: "/settings/branding", destination: "/branding", permanent: false },
+            { source: "/:locale(en|fa)/settings/branding", destination: "/:locale/branding", permanent: false },
         ];
     },
     turbopack: {
