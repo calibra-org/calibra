@@ -27,13 +27,15 @@ export function BrandingSettings({ initialData }: { initialData?: AdminBrandingS
     const { data, isPending, refetch } = useBranding(initialData);
     if (isPending) {
         return (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <div className="flex flex-col gap-6">
-                    <Skeleton className="h-44 w-full rounded-xl" />
-                    <Skeleton className="h-52 w-full rounded-xl" />
+            <div className="@container">
+                <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+                    <div className="flex flex-col gap-6">
+                        <Skeleton className="h-44 w-full rounded-xl" />
+                        <Skeleton className="h-52 w-full rounded-xl" />
+                        <Skeleton className="h-72 w-full rounded-xl" />
+                    </div>
                     <Skeleton className="h-72 w-full rounded-xl" />
                 </div>
-                <Skeleton className="h-72 w-full rounded-xl" />
             </div>
         );
     }
@@ -61,118 +63,126 @@ function BrandingSettingsForm({ data }: { data: AdminBrandingSettings }) {
     });
 
     return (
-        <form onSubmit={onSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="flex flex-col gap-6">
-                {/* Identity */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("identity.title")}</CardTitle>
-                        <CardDescription>{t("identity.subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4 pt-6">
-                        <Field label={t("identity.name")} help={t("identity.nameHelp")}>
-                            <Input {...register("name")} />
-                        </Field>
-                        <Field label={t("identity.tagline")} help={t("identity.taglineHelp")}>
-                            <Input {...register("tagline")} />
-                        </Field>
-                    </CardContent>
-                </Card>
+        <form onSubmit={onSubmit} className="@container">
+            {/**
+             * Container-relative, not viewport-relative: the settings rail and app sidebar eat most of a
+             * 1024px viewport, so the preview only moves beside the form once the form itself is wide.
+             */}
+            <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="@container flex min-w-0 flex-col gap-6">
+                    {/* Identity */}
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">{t("identity.title")}</CardTitle>
+                            <CardDescription>{t("identity.subtitle")}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-col gap-4 pt-6">
+                            <Field label={t("identity.name")} help={t("identity.nameHelp")}>
+                                <Input dir="auto" {...register("name")} />
+                            </Field>
+                            <Field label={t("identity.tagline")} help={t("identity.taglineHelp")}>
+                                <Input dir="auto" {...register("tagline")} />
+                            </Field>
+                        </CardContent>
+                    </Card>
 
-                {/* Logo & favicon */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("assets.title")}</CardTitle>
-                        <CardDescription>{t("assets.subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2">
-                        <Controller
-                            control={control}
-                            name="logo"
-                            render={({ field }) => (
-                                <MediaFieldPreview label={t("assets.logo")} value={field.value} onChange={field.onChange} />
-                            )}
-                        />
-                        <Controller
-                            control={control}
-                            name="favicon"
-                            render={({ field }) => (
-                                <MediaFieldPreview
-                                    label={t("assets.favicon")}
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    aspectClassName="h-32 w-32"
-                                />
-                            )}
-                        />
-                    </CardContent>
-                </Card>
-
-                {/* Typography */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("typography.title")}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-6">
-                        <Field label={t("typography.font")} help={t("typography.fontHelp")} className="max-w-xs">
+                    {/* Logo & favicon */}
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">{t("assets.title")}</CardTitle>
+                            <CardDescription>{t("assets.subtitle")}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 gap-4 pt-6 @lg:grid-cols-2">
                             <Controller
                                 control={control}
-                                name="font"
+                                name="logo"
                                 render={({ field }) => (
-                                    <Select value={field.value} onValueChange={field.onChange}>
-                                        <SelectTrigger>
-                                            <SelectValue>{(value) => t(`fonts.${value as (typeof FONTS)[number]}`)}</SelectValue>
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {FONTS.map((f) => (
-                                                <SelectItem key={f} value={f}>
-                                                    {t(`fonts.${f}`)}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <MediaFieldPreview label={t("assets.logo")} value={field.value} onChange={field.onChange} />
                                 )}
                             />
-                        </Field>
-                    </CardContent>
-                </Card>
-
-                {/* Palette */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{t("palette.title")}</CardTitle>
-                        <CardDescription>{t("palette.subtitle")}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2">
-                        {PALETTE_TOKENS.map((token) => (
-                            <ColorField
-                                key={token}
+                            <Controller
                                 control={control}
-                                token={token}
-                                label={t(`palette.${token}`)}
-                                invalidHint={t("invalidColor")}
+                                name="favicon"
+                                render={({ field }) => (
+                                    <MediaFieldPreview
+                                        label={t("assets.favicon")}
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        aspectClassName="h-32 w-32"
+                                    />
+                                )}
                             />
-                        ))}
-                    </CardContent>
-                </Card>
-            </div>
+                        </CardContent>
+                    </Card>
 
-            {/* Live preview — sticky beside the form on wide viewports */}
-            <aside className="lg:sticky lg:top-6 lg:self-start">
-                <div className="flex flex-col gap-2">
-                    <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-sm">{t("preview.title")}</span>
-                        <span className="text-muted-foreground text-xs">{t("preview.subtitle")}</span>
-                    </div>
-                    <BrandingPreview
-                        palette={(preview.palette ?? data.palette) as BrandingForm["palette"]}
-                        name={preview.name ?? data.name}
-                        tagline={preview.tagline ?? data.tagline}
-                        logo={(preview.logo ?? data.logo) as MediaFieldValue | null}
-                        font={(preview.font ?? data.font) as BrandingForm["font"]}
-                    />
+                    {/* Typography */}
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">{t("typography.title")}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="pt-6">
+                            <Field label={t("typography.font")} help={t("typography.fontHelp")} className="max-w-xs">
+                                <Controller
+                                    control={control}
+                                    name="font"
+                                    render={({ field }) => (
+                                        <Select value={field.value} onValueChange={field.onChange}>
+                                            <SelectTrigger>
+                                                <SelectValue>
+                                                    {(value) => t(`fonts.${value as (typeof FONTS)[number]}`)}
+                                                </SelectValue>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {FONTS.map((f) => (
+                                                    <SelectItem key={f} value={f}>
+                                                        {t(`fonts.${f}`)}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                />
+                            </Field>
+                        </CardContent>
+                    </Card>
+
+                    {/* Palette */}
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base">{t("palette.title")}</CardTitle>
+                            <CardDescription>{t("palette.subtitle")}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 gap-4 pt-6 @lg:grid-cols-2">
+                            {PALETTE_TOKENS.map((token) => (
+                                <ColorField
+                                    key={token}
+                                    control={control}
+                                    token={token}
+                                    label={t(`palette.${token}`)}
+                                    invalidHint={t("invalidColor")}
+                                />
+                            ))}
+                        </CardContent>
+                    </Card>
                 </div>
-            </aside>
+
+                {/* Live preview — sticky beside the form on wide viewports */}
+                <aside className="@4xl:sticky @4xl:top-0 @4xl:self-start">
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-0.5">
+                            <span className="font-medium text-sm">{t("preview.title")}</span>
+                            <span className="text-muted-foreground text-xs">{t("preview.subtitle")}</span>
+                        </div>
+                        <BrandingPreview
+                            palette={(preview.palette ?? data.palette) as BrandingForm["palette"]}
+                            name={preview.name ?? data.name}
+                            tagline={preview.tagline ?? data.tagline}
+                            logo={(preview.logo ?? data.logo) as MediaFieldValue | null}
+                            font={(preview.font ?? data.font) as BrandingForm["font"]}
+                        />
+                    </div>
+                </aside>
+            </div>
 
             <StickyActionBar open={formState.isDirty}>
                 <div className="flex items-center gap-4">
