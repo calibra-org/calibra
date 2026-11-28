@@ -2,7 +2,7 @@ import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 
 import { addDays, billingToday } from "#services/platform/billing_dates";
-import { admin, createPricedPlan, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
+import { admin, createPricedPlan, freePlanKey, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
 
 /**
  * Invoices (M4): create draft / issue, totals + tax, numbering, the draft-only edit + delete rules,
@@ -32,7 +32,7 @@ test.group("Platform invoices", (group) => {
 
     test("draft → issue assigns sequential numbers and computes totals server-side", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         await api(client, pat, "patch", "billing/settings").json({ tax_rate_bp: 1000 });
 
         const draft = await api(client, pat, "post", "invoices").json({
@@ -75,7 +75,7 @@ test.group("Platform invoices", (group) => {
 
     test("only drafts can be edited, deleted or issued (409 E_INVOICE_NOT_DRAFT)", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const draft = (
             await api(client, pat, "post", "invoices").json({ tenant_id: shop.id, kind: "manual", lines: LINES, issue: false })
         ).body().data;
@@ -110,7 +110,7 @@ test.group("Platform invoices", (group) => {
 
     test("validation: empty total, a second setup invoice, unknown shop", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const empty = await api(client, pat, "post", "invoices").json({
             tenant_id: shop.id,
             kind: "manual",
@@ -143,7 +143,7 @@ test.group("Platform invoices", (group) => {
 
     test("void, mark uncollectible and reopen follow the state machine", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const inv = (
             await api(client, pat, "post", "invoices").json({ tenant_id: shop.id, kind: "manual", lines: LINES, issue: true })
         ).body().data;
@@ -180,7 +180,7 @@ test.group("Platform invoices", (group) => {
 
     test("derived state, tabs, totals and past-due subscription status", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const mk = (dueAt: string) =>
             api(client, pat, "post", "invoices").json({
                 tenant_id: shop.id,
@@ -253,7 +253,7 @@ test.group("Platform invoices", (group) => {
     test("archive with void_open_invoices voids unpaid open invoices", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const slug = uid();
-        const shop = await provisionShop(client, pat, slug, { send_invite: false });
+        const shop = await provisionShop(client, pat, slug, { plan_key: await freePlanKey(), send_invite: false });
         const inv = (
             await api(client, pat, "post", "invoices").json({ tenant_id: shop.id, kind: "manual", lines: LINES, issue: true })
         ).body().data;

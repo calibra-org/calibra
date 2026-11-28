@@ -81,6 +81,14 @@ export async function createPricedPlan(
 }
 
 /**
+ * A free `cp-` plan's key. Billing specs provision on it so no first-period invoice muddies their
+ * numbering / balances — the shared `starter` plan may carry seeded placeholder prices.
+ */
+export async function freePlanKey(): Promise<string> {
+    return (await createPricedPlan({ monthly_price: 0, yearly_price: 0 })).key;
+}
+
+/**
  * Reset the control-plane slate: users (CASCADE), operators, impersonation rows, custom domains,
  * and every `cp-` tenant / plan. `extraTables` lets later milestones add their own global tables.
  */

@@ -2,7 +2,7 @@ import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 
 import { addDays, billingToday } from "#services/platform/billing_dates";
-import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
+import { admin, freePlanKey, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
 
 /**
  * Payments (M4): partial → paid, reversal reopening, every validation code, duplicate references
@@ -45,7 +45,7 @@ test.group("Platform payments", (group) => {
 
     test("partial then full payment marks the invoice paid; reversal reopens it", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const inv = await openInvoice(client, pat, shop.id);
 
         const first = await api(client, pat, "post", `invoices/${inv.id}/payments`).json(pay());
@@ -94,7 +94,7 @@ test.group("Platform payments", (group) => {
 
     test("validation: amount over due, missing reference, future date, gateway method", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const inv = await openInvoice(client, pat, shop.id);
         const post = (body: Record<string, unknown>) => api(client, pat, "post", `invoices/${inv.id}/payments`).json(body);
 
@@ -114,7 +114,7 @@ test.group("Platform payments", (group) => {
 
     test("duplicate reference is 409 with meta unless explicitly allowed", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const a = await openInvoice(client, pat, shop.id);
         const b = await openInvoice(client, pat, shop.id);
         const first = await api(client, pat, "post", `invoices/${a.id}/payments`).json(pay({ reference: "TRK-1" }));
@@ -143,7 +143,7 @@ test.group("Platform payments", (group) => {
             { suspend: null, partial: false, expected: false },
         ];
         for (const row of cases) {
-            const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+            const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
             const inv = await openInvoice(client, pat, shop.id);
             if (row.suspend) {
                 (
@@ -163,7 +163,7 @@ test.group("Platform payments", (group) => {
 
     test("ledger lists payments with search by reference and invoice number", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await provisionShop(client, pat, uid(), { send_invite: false });
+        const shop = await provisionShop(client, pat, uid(), { plan_key: await freePlanKey(), send_invite: false });
         const inv = await openInvoice(client, pat, shop.id);
         await api(client, pat, "post", `invoices/${inv.id}/payments`).json(pay({ reference: "LEDGER-42" }));
         await api(client, pat, "post", `invoices/${inv.id}/payments`).json(
