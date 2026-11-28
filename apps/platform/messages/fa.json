@@ -854,8 +854,8 @@
         "reminderSent": "یادآوری ارسال شد",
         "reminderSkipped": "یادآوری ثبت شد (ارسال ایمیل خاموش است)",
         "moreActions": "عملیات بیشتر",
-        "draftTitle": "صورتحساب پیش‌نویس #{id}",
-        "draftCrumb": "پیش‌نویس #{id}",
+        "draftTitle": "پیش‌نویس شمارهٔ {id}",
+        "draftCrumb": "پیش‌نویس {id}",
         "sellerMissing": "اطلاعات فروشنده را در تنظیمات تکمیل کنید"
     },
     "Payments": {
