@@ -348,7 +348,7 @@ export function TenantsListView() {
                                 <TableHead className="text-end">{t("colRevenue")}</TableHead>
                                 {columns.storage ? <TableHead className="text-end">{t("colStorage")}</TableHead> : null}
                                 <TableHead className="text-end">{t("colTrend")}</TableHead>
-                                <TableHead>
+                                <TableHead className="console-sticky-end">
                                     <span className="sr-only">{t("colActions")}</span>
                                 </TableHead>
                             </TableRow>
@@ -471,7 +471,7 @@ function ShopRow({
                     )}
                 </div>
             </TableCell>
-            <TableCell className="text-end">
+            <TableCell className="console-sticky-end text-end">
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
