@@ -3819,7 +3819,7 @@
             "title": "Tax rates",
             "subtitle": "Rates applied during checkout.",
             "table": {
-                "label": "Label",
+                "label": "Name",
                 "country": "Country",
                 "province": "Province",
                 "rate": "Rate",
@@ -3841,7 +3841,7 @@
             "ordering": "Order within priority",
             "empty": "No tax rates match this filter.",
             "noClasses": "Create a tax class first.",
-            "labelRequired": "Label is required.",
+            "labelRequired": "Name is required.",
             "rateRange": "Rate must be between 0 and 100.",
             "priorityHelp": "Only one non-compound rate applies per priority.",
             "orderingHelp": "Among rates with the same priority, lower numbers are checked first.",
@@ -3905,7 +3905,7 @@
             "title": "Shipping methods",
             "subtitle": "Your shipping methods; each zone sets where a method is offered and what it costs.",
             "table": {
-                "title": "Title",
+                "title": "Name",
                 "code": "Code",
                 "description": "Description",
                 "zoneCount": "Zones"
@@ -3915,7 +3915,7 @@
             "editTitle": "Edit shipping method",
             "freeBadge": "Free shipping",
             "empty": "No shipping methods yet.",
-            "titleRequired": "Title is required.",
+            "titleRequired": "Name is required.",
             "codeRequired": "Code is required.",
             "codeInvalid": "Use lowercase Latin letters, digits and underscores (_) only.",
             "codeTaken": "This code is already in use.",
@@ -3959,7 +3959,7 @@
         "title": "Payment methods",
         "subtitle": "Payment gateways available in the store.",
         "table": {
-            "title": "Title",
+            "title": "Name",
             "code": "Code",
             "status": "Status",
             "supportsRefunds": "Refunds",
