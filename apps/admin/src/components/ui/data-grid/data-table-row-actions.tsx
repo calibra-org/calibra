@@ -15,11 +15,12 @@ interface DataTableRowActionsProps {
 const TRIGGER_CLASS = "size-7 text-foreground/70 hover:bg-accent hover:text-foreground";
 
 /**
- * How the stand-in button handed over to the real menu: `hover` and `focus` arm it before the
- * operator acts (the real trigger then handles the click or key itself), `click` covers a tap that
- * landed before the hover was rendered and opens the menu straight away.
+ * How the stand-in button handed over to the real menu: `focus` arms it as keyboard focus arrives
+ * (the real trigger then handles the key itself), `click` mounts it already open. Hover does not
+ * arm it: a hover render landing just before or during a press swapped the button out under the
+ * pointer, or handed the press to a trigger whose effects had not run yet, and the menu stayed shut.
  */
-type Arming = "hover" | "focus" | "click";
+type Arming = "focus" | "click";
 
 function TriggerButton(props: ComponentProps<typeof Button> & { label: string }) {
     const { label, ...rest } = props;
@@ -34,8 +35,8 @@ function TriggerButton(props: ComponentProps<typeof Button> & { label: string })
  * Sticky-end ⋯ menu trigger used as the row-actions cell. Children are {@link DropdownMenuItem}s.
  *
  * Every windowed row renders one, but the operator opens one at a time, so the menu root (its
- * floating tree, focus manager and listeners) mounts only once the pointer or focus reaches the
- * button. Until then a plain button of the same look stands in, which keeps scrolling a long page
+ * floating tree, focus manager and listeners) mounts only once the button is clicked or reached
+ * by keyboard focus. Until then a plain button of the same look stands in, which keeps scrolling a long page
  * from mounting a menu per row.
  */
 export function DataTableRowActions({ children, label, align = "end" }: DataTableRowActionsProps) {
@@ -53,7 +54,6 @@ export function DataTableRowActions({ children, label, align = "end" }: DataTabl
                 label={label}
                 aria-haspopup="menu"
                 aria-expanded={false}
-                onPointerEnter={() => setArming("hover")}
                 onFocus={(event) => {
                     if (event.currentTarget.matches(":focus-visible")) setArming("focus");
                 }}
