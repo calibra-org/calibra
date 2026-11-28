@@ -1198,7 +1198,7 @@
             "backToList": "بازگشت به فهرست محصولات",
             "untitled": "محصول بدون عنوان",
             "newProductTitle": "محصول جدید",
-            "lastEditedAt": "آخرین ویرایش: <time>{at}</time>",
+            "lastEditedAt": "آخرین ویرایش: <stamp>{date}، ساعت {time}</stamp>",
             "contentLocale": "محتوا: <lang>فارسی</lang>",
             "slugTaken": "این نامک قبلاً استفاده شده است",
             "unsavedConfirm": "تغییرات ذخیره‌نشده دارید. ادامه می‌دهید؟",
@@ -1301,8 +1301,8 @@
                 "none": "بدون مالیات"
             },
             "visibility": {
-                "visible": "همه‌جا",
-                "catalog": "فقط در دسته‌ها",
+                "visible": "فروشگاه و جست‌وجو",
+                "catalog": "فقط فروشگاه",
                 "search": "فقط در جست‌وجو",
                 "hidden": "پنهان"
             },

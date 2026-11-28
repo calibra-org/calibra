@@ -1198,7 +1198,7 @@
             "backToList": "Back to products",
             "untitled": "Untitled product",
             "newProductTitle": "New product",
-            "lastEditedAt": "Last edited: <time>{at}</time>",
+            "lastEditedAt": "Last edited: <stamp>{date} at {time}</stamp>",
             "contentLocale": "Content: <lang>فارسی</lang>",
             "slugTaken": "This slug is already taken",
             "unsavedConfirm": "You have unsaved changes. Continue?",

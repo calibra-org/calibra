@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { type AdminProductDetailView, toAdminProductDetail } from "#/lib/adapters/product-detail";
-import { formatDateTime } from "#/lib/format";
+import { formatDate, formatWithPattern, getActiveDateTimeConfig } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useCreateProduct, useUpdateProduct } from "#/lib/products/mutations";
 import { useProduct, useSlugAvailability } from "#/lib/products/queries";
@@ -308,8 +308,9 @@ export function ProductDetail({
                             initial?.updatedAt ? (
                                 <span className="text-muted-foreground text-xs">
                                     {t.rich("lastEditedAt", {
-                                        at: formatDateTime(initial.updatedAt, locale),
-                                        time: (chunks) => <bdi>{chunks}</bdi>,
+                                        date: formatDate(initial.updatedAt, locale),
+                                        time: formatWithPattern(initial.updatedAt, getActiveDateTimeConfig().timeFormat, locale),
+                                        stamp: (chunks) => <bdi>{chunks}</bdi>,
                                     })}
                                 </span>
                             ) : undefined
