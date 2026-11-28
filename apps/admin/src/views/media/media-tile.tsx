@@ -2,7 +2,7 @@
 
 import { Check, File, FileArchive, FileAudio, FileSpreadsheet, FileText, FileVideo } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { memo } from "react";
+import { memo, useState } from "react";
 
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
@@ -36,6 +36,12 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
     const display = row.title ?? row.filename;
     const category = classifyMediaType(row.mime);
     const ariaLabel = bulkMode ? tTile("selectAria", { name: display }) : tTile("openAria", { name: display });
+    /**
+     * Until the thumbnail has painted, the tile stays a neutral muted square with a quiet caption —
+     * the dark legibility gradient only makes sense over an actual image.
+     */
+    const [loaded, setLoaded] = useState(false);
+    const isImage = category === "image";
     return (
         <div
             className={cn("group relative", selected && "rounded-lg ring-2 ring-primary/70 ring-offset-2 ring-offset-background")}
@@ -46,21 +52,26 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
                 aria-label={ariaLabel}
                 aria-pressed={bulkMode ? selected : undefined}
                 className={cn(
-                    "flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-card text-muted-foreground transition-colors",
+                    "flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border text-muted-foreground transition-colors",
+                    isImage ? "bg-muted" : "bg-card",
                     isActive && !selected && "border-primary/40",
                     !isActive && !selected && "border-border/60 hover:border-border",
                 )}
             >
-                {category === "image" ? (
+                {isImage ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- external thumbnails, no Next/Image loader configured
                     <img
+                        ref={(el) => {
+                            if (el !== null && el.complete && el.naturalWidth > 0) setLoaded(true);
+                        }}
                         src={mediaVariantUrl(row, "medium")}
                         alt={row.alt ?? display}
                         loading="lazy"
                         decoding="async"
                         width={TILE_IMAGE_PX}
                         height={TILE_IMAGE_PX}
-                        className="size-full object-cover"
+                        onLoad={() => setLoaded(true)}
+                        className={cn("size-full object-cover transition-opacity", loaded ? "opacity-100" : "opacity-0")}
                     />
                 ) : (
                     <FilePlaceholder category={category} filename={display} />
@@ -96,9 +107,16 @@ export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulk
                 <Check className="size-4" aria-hidden="true" />
             </button>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg bg-gradient-to-t from-black/70 to-transparent px-2 pt-6 pb-1.5 text-start text-white text-xs">
-                {display}
-            </div>
+            {isImage && (
+                <div
+                    className={cn(
+                        "pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-lg px-2 pt-6 pb-1.5 text-start text-xs",
+                        loaded ? "bg-gradient-to-t from-black/70 to-transparent text-white" : "text-muted-foreground",
+                    )}
+                >
+                    {display}
+                </div>
+            )}
         </div>
     );
 });

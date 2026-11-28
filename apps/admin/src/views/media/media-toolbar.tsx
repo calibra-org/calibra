@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Calendar, CheckSquare, Filter, LayoutGrid, List, Search, Upload, X } from "lucide-react";
+import { Calendar, CheckSquare, Filter, LayoutGrid, List, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "#/components/ui/button";
@@ -24,7 +24,6 @@ interface MediaToolbarProps {
     onViewChange: (value: MediaViewMode) => void;
     bulkMode: boolean;
     onBulkModeChange: (value: boolean) => void;
-    onAdd: () => void;
     locale: Locale;
 }
 
@@ -59,7 +58,6 @@ export function MediaToolbar({
     onViewChange,
     bulkMode,
     onBulkModeChange,
-    onAdd,
     locale,
 }: MediaToolbarProps) {
     const t = useTranslations("Media");
@@ -72,11 +70,6 @@ export function MediaToolbar({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" size="sm" className="h-9 gap-1.5" onClick={onAdd}>
-                    <Upload className="size-3.5" aria-hidden="true" />
-                    {t("addButton")}
-                </Button>
-
                 <Button
                     type="button"
                     variant="outline"
@@ -127,50 +120,53 @@ export function MediaToolbar({
                     )}
                 </div>
 
-                <Select value={type} onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}>
-                    <SelectTrigger className="h-9 w-[14rem] gap-2" aria-label={tTypes("all")}>
-                        <Filter className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <SelectValue className="flex-1 truncate text-start">
-                            {(value) => {
-                                const key = typeof value === "string" && value.length > 0 ? value : "all";
-                                return tTypes(key as Parameters<typeof tTypes>[0]);
-                            }}
-                        </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {TYPE_OPTIONS.map((option) => (
-                            <SelectItem key={option} value={option}>
-                                {tTypes(option as Parameters<typeof tTypes>[0])}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                {/** Two equal columns under the full-width search on phones; inline beside it from `sm`. */}
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                    <Select value={type} onValueChange={(value) => onTypeChange(value as MediaTypeFilter)}>
+                        <SelectTrigger className="h-9 w-full gap-2 sm:w-[14rem]" aria-label={tTypes("all")}>
+                            <Filter className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <SelectValue className="flex-1 truncate text-start">
+                                {(value) => {
+                                    const key = typeof value === "string" && value.length > 0 ? value : "all";
+                                    return tTypes(key as Parameters<typeof tTypes>[0]);
+                                }}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {TYPE_OPTIONS.map((option) => (
+                                <SelectItem key={option} value={option}>
+                                    {tTypes(option as Parameters<typeof tTypes>[0])}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
 
-                <Select
-                    value={month === "" ? "all" : month}
-                    onValueChange={(value) => {
-                        const next = typeof value === "string" ? value : "";
-                        onMonthChange(next === "all" ? "" : next);
-                    }}
-                >
-                    <SelectTrigger className="h-9 w-[14rem] gap-2" aria-label={tDate("all")}>
-                        <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <SelectValue className="flex-1 truncate text-start">
-                            {(value) => {
-                                if (typeof value !== "string" || value.length === 0 || value === "all") return tDate("all");
-                                return formatMonthLabel(value, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]));
-                            }}
-                        </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">{tDate("all")}</SelectItem>
-                        {months.map((bucket) => (
-                            <SelectItem key={bucket} value={bucket}>
-                                {formatMonthLabel(bucket, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]))}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                    <Select
+                        value={month === "" ? "all" : month}
+                        onValueChange={(value) => {
+                            const next = typeof value === "string" ? value : "";
+                            onMonthChange(next === "all" ? "" : next);
+                        }}
+                    >
+                        <SelectTrigger className="h-9 w-full gap-2 sm:w-[14rem]" aria-label={tDate("all")}>
+                            <Calendar className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <SelectValue className="flex-1 truncate text-start">
+                                {(value) => {
+                                    if (typeof value !== "string" || value.length === 0 || value === "all") return tDate("all");
+                                    return formatMonthLabel(value, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]));
+                                }}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">{tDate("all")}</SelectItem>
+                            {months.map((bucket) => (
+                                <SelectItem key={bucket} value={bucket}>
+                                    {formatMonthLabel(bucket, locale, (key) => tMonth(key as Parameters<typeof tMonth>[0]))}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
             </div>
         </div>
     );

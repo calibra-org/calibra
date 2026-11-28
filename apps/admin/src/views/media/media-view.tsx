@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Trash2, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -344,6 +344,10 @@ export function MediaView({ openId }: MediaViewProps) {
                         })}
                     </p>
                 </div>
+                <Button type="button" onClick={() => setUploadOpen(true)}>
+                    <Upload className="size-4" aria-hidden="true" />
+                    {t("addButton")}
+                </Button>
             </header>
 
             <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
@@ -359,7 +363,6 @@ export function MediaView({ openId }: MediaViewProps) {
                     onViewChange={handleViewChange}
                     bulkMode={bulkMode}
                     onBulkModeChange={handleBulkModeChange}
-                    onAdd={() => setUploadOpen(true)}
                     locale={locale}
                 />
 
