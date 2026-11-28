@@ -1,0 +1,8 @@
+title: PlatformSubscriptionListItem
+description: One row of the billing hub's subscriptions list — the subscription plus a shop summary.
+allOf:
+    - $ref: "./PlatformSubscriptionCore.yaml"
+    - type: object
+      properties:
+          tenant: { $ref: "./PlatformTenantRef.yaml" }
+      required: [tenant]

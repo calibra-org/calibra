@@ -18,7 +18,8 @@ interface KeyboardShortcutsProps {
  * Global keyboard manager for the console:
  * - `⌘K` / `Ctrl-K` — open the command palette (works even while typing in a field).
  * - `/` — open the palette as a search (ignored inside inputs).
- * - `g o` / `g s` / `g p` — go to Overview / Shops / Plans (chord, ignored inside inputs).
+ * - `g o` / `g s` / `g b` / `g p` / `g ,` — go to Overview / Shops / Billing / Plans / Settings (chord,
+ *   ignored inside inputs).
  * - `?` — open this shortcuts cheatsheet.
  *
  * Renders the cheatsheet dialog. Mounted once by {@link CommandProvider}.
@@ -55,7 +56,9 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
             const now = Date.now();
             const chord = pendingChord.current;
             if (chord !== null && chord.key === "g" && now - chord.at < 800) {
-                const target = { o: "/", s: "/tenants", p: "/plans" }[event.key];
+                const target = (
+                    { o: "/", s: "/tenants", b: "/billing", p: "/plans", ",": "/settings" } as Record<string, string>
+                )[event.key];
                 if (target !== undefined) {
                     event.preventDefault();
                     router.push(target);
@@ -75,10 +78,12 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
         { keys: ["/"], label: t("search") },
         { keys: ["g", "o"], label: t("goOverview") },
         { keys: ["g", "s"], label: t("goShops") },
+        { keys: ["g", "b"], label: t("goBilling") },
         { keys: ["g", "p"], label: t("goPlans") },
+        { keys: ["g", ","], label: t("goSettings") },
         { keys: ["j", "k"], label: t("rowNav") },
         { keys: ["↵"], label: t("rowOpen") },
-        { keys: ["1", "4"], label: t("shopTabs") },
+        { keys: ["1", "5"], label: t("shopTabs") },
         { keys: ["S"], label: t("shopStatus") },
         { keys: ["?"], label: t("help") },
     ];

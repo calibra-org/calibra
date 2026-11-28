@@ -1,0 +1,18 @@
+title: PlatformSubscriptionListMeta
+description: Pagination meta for the subscriptions list, per-tab counts (honouring `q`), and how
+    many live subscriptions still have auto-invoicing off (migrated rows awaiting review).
+allOf:
+    - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+    - type: object
+      properties:
+          tab_counts:
+              type: object
+              properties:
+                  all: { type: integer }
+                  trialing: { type: integer }
+                  past_due: { type: integer }
+                  trial_ending: { type: integer }
+                  canceled: { type: integer }
+              required: [all, trialing, past_due, trial_ending, canceled]
+          auto_invoice_off: { type: integer }
+      required: [tab_counts, auto_invoice_off]

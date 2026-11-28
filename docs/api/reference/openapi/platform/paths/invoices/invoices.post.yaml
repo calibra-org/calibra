@@ -1,0 +1,37 @@
+operationId: platformInvoicesStore
+summary: Create an invoice
+description: Draft, or issued immediately with `issue=true` (numbered from the settings sequence). 422 `E_EMPTY_TOTAL` when the total is not above zero; 409 `E_SETUP_EXISTS` for a second live setup invoice.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [tenant_id, kind, lines, issue]
+                properties:
+                    tenant_id: { type: integer }
+                    kind: { type: string, enum: [manual, setup] }
+                    lines: { type: array, minItems: 1, maxItems: 50, items: { type: object, required: [kind, description, quantity, unit_amount], properties: { kind: { type: string, enum: [plan, setup, discount, adjustment, custom] }, description: { type: string, minLength: 1, maxLength: 300 }, quantity: { type: integer, minimum: 1 }, unit_amount: { type: integer, minimum: 0 } } } }
+                    due_at: { type: [string, "null"], format: date }
+                    notes: { type: [string, "null"] }
+                    internal_note: { type: [string, "null"] }
+                    issue: { type: boolean }
+responses:
+    "201":
+        description: Created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformInvoice.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

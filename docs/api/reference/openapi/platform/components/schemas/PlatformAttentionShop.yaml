@@ -1,0 +1,12 @@
+title: PlatformAttentionShop
+description: A shop in a "needs attention" list. Optional fields appear where they apply
+    (amount / days for billing lists, `trial_ends_at` for trials, `detail` for maintenance).
+type: object
+properties:
+    tenant: { $ref: "./PlatformTenantRef.yaml" }
+    amount_due: { $ref: "../../../common/components/schemas/Money.yaml" }
+    days_overdue: { type: integer }
+    trial_ends_at: { type: string, format: date }
+    health_score: { type: integer }
+    detail: { type: [string, "null"] }
+required: [tenant]

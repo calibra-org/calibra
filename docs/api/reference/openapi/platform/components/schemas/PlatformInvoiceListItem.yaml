@@ -1,0 +1,23 @@
+title: PlatformInvoiceListItem
+description: One invoice row. `derived_state` adds the dunning view on top of `status` — an open
+    invoice past due is `in_grace` (≤ grace days), then `overdue`, then `flagged` (≥ the suspension
+    threshold). Money is Rial minor units; `due_at` / periods are billing-timezone calendar dates.
+type: object
+properties:
+    id: { type: integer }
+    number: { type: [string, "null"], examples: ["CAL-001001"] }
+    status: { type: string, enum: [draft, open, paid, void, uncollectible] }
+    derived_state: { type: string, enum: [draft, open, in_grace, overdue, flagged, paid, void, uncollectible] }
+    days_overdue: { type: integer }
+    kind: { type: string, enum: [subscription, setup, manual] }
+    tenant: { $ref: "./PlatformTenantRef.yaml" }
+    currency_code: { type: string }
+    total: { $ref: "../../../common/components/schemas/Money.yaml" }
+    amount_paid: { $ref: "../../../common/components/schemas/Money.yaml" }
+    amount_due: { $ref: "../../../common/components/schemas/Money.yaml" }
+    period_start: { type: [string, "null"], format: date }
+    period_end: { type: [string, "null"], format: date }
+    issued_at: { type: [string, "null"], format: date-time }
+    due_at: { type: [string, "null"], format: date }
+    created_at: { type: string, format: date-time }
+required: [id, number, status, derived_state, days_overdue, kind, tenant, currency_code, total, amount_paid, amount_due, period_start, period_end, issued_at, due_at, created_at]

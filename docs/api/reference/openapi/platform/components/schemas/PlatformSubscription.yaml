@@ -1,0 +1,10 @@
+title: PlatformSubscription
+description: Subscription detail for one shop, with its latest 20 history events (newest first).
+allOf:
+    - $ref: "./PlatformSubscriptionCore.yaml"
+    - type: object
+      properties:
+          events:
+              type: array
+              items: { $ref: "./PlatformSubscriptionEvent.yaml" }
+      required: [events]

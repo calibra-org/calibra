@@ -1,0 +1,15 @@
+title: PlatformInvoiceLine
+description: An invoice line. `line_total = quantity × unit_amount`, negative for discounts.
+type: object
+properties:
+    id: { type: integer }
+    position: { type: integer }
+    kind: { type: string, enum: [plan, setup, discount, adjustment, custom] }
+    description: { type: string }
+    quantity: { type: integer, minimum: 1 }
+    unit_amount: { $ref: "../../../common/components/schemas/Money.yaml" }
+    line_total: { type: integer, format: int64 }
+    plan_id: { type: [integer, "null"] }
+    period_start: { type: [string, "null"], format: date }
+    period_end: { type: [string, "null"], format: date }
+required: [id, position, kind, description, quantity, unit_amount, line_total, plan_id, period_start, period_end]

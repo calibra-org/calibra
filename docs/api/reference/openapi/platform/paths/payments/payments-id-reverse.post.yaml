@@ -1,0 +1,38 @@
+operationId: platformPaymentsReverse
+summary: Reverse a payment
+description: Marks the payment reversed and reopens a paid invoice. 409 `E_ALREADY_REVERSED`.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [reason]
+                properties:
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+responses:
+    "200":
+        description: The reversed payment.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformPayment.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

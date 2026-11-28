@@ -1,0 +1,25 @@
+title: PlatformInvoiceListMeta
+description: Pagination meta plus per-tab counts and open / overdue totals (Rial minor units) for the
+    current search scope.
+allOf:
+    - $ref: "../../../common/components/schemas/PaginationMeta.yaml"
+    - type: object
+      properties:
+          tab_counts:
+              type: object
+              properties:
+                  all: { type: integer }
+                  draft: { type: integer }
+                  open: { type: integer }
+                  overdue: { type: integer }
+                  flagged: { type: integer }
+                  paid: { type: integer }
+                  void: { type: integer }
+              required: [all, draft, open, overdue, flagged, paid, void]
+          totals:
+              type: object
+              properties:
+                  open: { $ref: "../../../common/components/schemas/Money.yaml" }
+                  overdue: { $ref: "../../../common/components/schemas/Money.yaml" }
+              required: [open, overdue]
+      required: [tab_counts, totals]

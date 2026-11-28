@@ -1,0 +1,724 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Ltr } from "#/components/billing/invoice-ui";
+import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { MoneyInput } from "#/components/MoneyInput";
+import { Segmented } from "#/components/Segmented";
+import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
+import { Button } from "#/components/ui/button";
+import { Checkbox } from "#/components/ui/checkbox";
+import { Dialog } from "#/components/ui/dialog";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { NumberField } from "#/components/ui/number-field";
+import { Sheet } from "#/components/ui/sheet";
+import { Textarea } from "#/components/ui/textarea";
+import { toast } from "#/components/ui/toast";
+import { Plus, Trash2, TriangleAlert } from "#/icons";
+import { fieldErrors, serverErrorWithCode, serverMessage } from "#/lib/errors";
+import { billingTodayIso, formatCalendarDate, formatMoneyExact } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
+import {
+    type InvoiceLineInput,
+    type PaymentInput,
+    useBillingSettings,
+    useInvoice,
+    useInvoiceAction,
+    useRecordPayment,
+    useReversePayment,
+    useSaveInvoice,
+    useTenants,
+} from "#/lib/queries";
+import type { PaymentRecorded } from "#/lib/types";
+
+/** Every billing dialog the console opens from a list row, a header, a palette entry or a shortcut. */
+export type BillingDialogState =
+    | { kind: "pay"; invoiceId: number }
+    | { kind: "new"; tenantId?: number; tenantName?: string }
+    | { kind: "void" | "uncollectible"; invoiceId: number; tenantId: number; number: string | null }
+    | { kind: "reverse"; paymentId: number; label: string }
+    | null;
+
+/**
+ * One always-mounted host for the billing sheets and dialogs, driven by `state` (the panel-kit
+ * pattern: roots stay mounted, `open` toggles). Each opening re-keys the inner form so it starts
+ * fresh. A payment that clears a non-payment suspension offers a prefilled restore.
+ */
+export function BillingDialogs({ state, onClose }: { state: BillingDialogState; onClose: () => void }) {
+    const [restore, setRestore] = useState<ShopActionRequest | null>(null);
+    const [openCount, setOpenCount] = useState(0);
+    const [lastState, setLastState] = useState<BillingDialogState>(null);
+    if (state !== lastState) {
+        setLastState(state);
+        if (state !== null) setOpenCount((n) => n + 1);
+    }
+    const kind = state?.kind ?? null;
+    const close = (open: boolean) => {
+        if (!open) onClose();
+    };
+    return (
+        <>
+            <RecordPaymentSheet
+                key={`pay-${openCount}`}
+                invoiceId={state?.kind === "pay" ? state.invoiceId : null}
+                open={kind === "pay"}
+                onOpenChange={close}
+                onRestore={(request) => {
+                    onClose();
+                    setRestore(request);
+                }}
+            />
+            <NewInvoiceSheet
+                key={`new-${openCount}`}
+                presetTenant={
+                    state?.kind === "new" && state.tenantId ? { id: state.tenantId, name: state.tenantName ?? "" } : null
+                }
+                open={kind === "new"}
+                onOpenChange={close}
+            />
+            <InvoiceReasonDialog
+                key={`reason-${openCount}`}
+                state={state?.kind === "void" || state?.kind === "uncollectible" ? state : null}
+                onOpenChange={close}
+            />
+            <ReversePaymentDialog
+                key={`reverse-${openCount}`}
+                state={state?.kind === "reverse" ? state : null}
+                onOpenChange={close}
+            />
+            <ShopActionDialogs request={restore} onClose={() => setRestore(null)} />
+        </>
+    );
+}
+
+function FormError({ message }: { message: string | null }) {
+    if (!message) return null;
+    return (
+        <p role="alert" className="text-danger text-sm">
+            {message}
+        </p>
+    );
+}
+
+const METHODS = ["card_to_card", "bank_transfer", "cash", "other"] as const;
+
+function RecordPaymentSheet({
+    invoiceId,
+    open,
+    onOpenChange,
+    onRestore,
+}: {
+    invoiceId: number | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onRestore: (request: ShopActionRequest) => void;
+}) {
+    const t = useTranslations("Payments");
+    const tc = useTranslations("Common");
+    const locale = useLocale();
+    const invoice = useInvoice(invoiceId);
+    const record = useRecordPayment();
+    const [amount, setAmount] = useState<number | null>(null);
+    const [method, setMethod] = useState<(typeof METHODS)[number]>("card_to_card");
+    const [reference, setReference] = useState("");
+    const [paidOn, setPaidOn] = useState(billingTodayIso());
+    const [payer, setPayer] = useState("");
+    const [note, setNote] = useState("");
+    const [allowDuplicate, setAllowDuplicate] = useState(false);
+    const [duplicate, setDuplicate] = useState<{ paymentId: number; invoiceNumber: string | null } | null>(null);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [formError, setFormError] = useState<string | null>(null);
+    const [done, setDone] = useState<PaymentRecorded | null>(null);
+
+    const inv = invoice.data;
+    const due = inv?.amount_due ?? 0;
+    const value = amount ?? due;
+    const needsRef = method === "card_to_card" || method === "bank_transfer";
+    const valid =
+        inv?.status === "open" &&
+        value > 0 &&
+        value <= due &&
+        (!needsRef || reference.trim().length > 0) &&
+        paidOn <= billingTodayIso();
+
+    function submit() {
+        if (!inv) return;
+        setFormError(null);
+        const input: PaymentInput = {
+            amount: value,
+            method,
+            reference: reference.trim() || null,
+            paid_on: paidOn,
+            payer_name: payer.trim() || null,
+            receipt_note: note.trim() || null,
+            allow_duplicate_reference: allowDuplicate || undefined,
+        };
+        record.mutate(
+            { invoiceId: inv.id, input },
+            {
+                onSuccess: (res) => {
+                    toast.add({ title: t("recorded", { number: res.invoice.number ?? "" }), data: { tone: "success" } });
+                    if (res.suggest_restore) {
+                        toast.add({ title: t("suggestRestore"), data: { tone: "info" } });
+                        setDone(res);
+                    } else onOpenChange(false);
+                },
+                onError: (err) => {
+                    const dup = serverErrorWithCode(err, "E_DUPLICATE_REFERENCE");
+                    if (dup) {
+                        setDuplicate({
+                            paymentId: Number(dup.payment_id),
+                            invoiceNumber: (dup.invoice_number as string) ?? null,
+                        });
+                        return;
+                    }
+                    const fields = fieldErrors(err);
+                    setErrors(fields);
+                    if (Object.keys(fields).length === 0) setFormError(serverMessage(err) ?? tc("error"));
+                },
+            },
+        );
+    }
+
+    const footer = done ? (
+        <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <span className="me-auto text-sm">{t("restorePrompt")}</span>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {tc("dismiss")}
+            </Button>
+            <Button
+                onClick={() =>
+                    onRestore({
+                        action: "restore",
+                        shop: done.invoice.tenant,
+                        defaultReason: t("restoreReason", { number: done.invoice.number ?? "" }),
+                    })
+                }
+            >
+                {t("restore")}
+            </Button>
+        </div>
+    ) : (
+        <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {tc("cancel")}
+            </Button>
+            <Button disabled={!valid || (duplicate !== null && !allowDuplicate)} isLoading={record.isPending} onClick={submit}>
+                {t("record")}
+            </Button>
+        </div>
+    );
+
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange} title={t("recordTitle")} footer={footer}>
+            {!inv ? (
+                <p className="text-muted-foreground text-sm">{invoice.isError ? tc("error") : tc("loading")}</p>
+            ) : (
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+                        <span>
+                            <Ltr>{inv.number ?? "—"}</Ltr> · {inv.tenant.name}
+                        </span>
+                        <span className="tabular-nums">
+                            {t("amountDue")}: <strong>{formatMoneyExact(due, locale)}</strong>
+                        </span>
+                    </div>
+                    {inv.status !== "open" ? <p className="text-warning text-sm">{t("notOpen")}</p> : null}
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="pay-amount">{t("amount")}</Label>
+                        <MoneyInput
+                            id="pay-amount"
+                            value={value}
+                            onValueChange={setAmount}
+                            invalid={Boolean(errors.amount) || value > due}
+                        />
+                        <span className="text-muted-foreground text-xs">{value >= due ? t("full") : t("partial")}</span>
+                        {errors.amount ? <span className="text-danger text-xs">{errors.amount}</span> : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t("method")}</Label>
+                        <Segmented
+                            ariaLabel={t("method")}
+                            value={method}
+                            onValueChange={setMethod}
+                            options={METHODS.map((m) => ({ value: m, label: t(`method_${m}`) }))}
+                        />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="pay-ref">
+                                {t("reference")}
+                                {needsRef ? " *" : ""}
+                            </Label>
+                            <Input
+                                id="pay-ref"
+                                dir="ltr"
+                                className="font-mono"
+                                value={reference}
+                                aria-invalid={Boolean(errors.reference)}
+                                onChange={(e) => {
+                                    setReference(e.target.value);
+                                    setDuplicate(null);
+                                    setAllowDuplicate(false);
+                                }}
+                            />
+                            {errors.reference ? <span className="text-danger text-xs">{errors.reference}</span> : null}
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="pay-date">{t("paidOn")}</Label>
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    id="pay-date"
+                                    type="date"
+                                    dir="ltr"
+                                    max={billingTodayIso()}
+                                    value={paidOn}
+                                    onChange={(e) => setPaidOn(e.target.value)}
+                                />
+                            </div>
+                            <span className="text-muted-foreground text-xs">{formatCalendarDate(paidOn, locale)}</span>
+                            {errors.paid_on ? <span className="text-danger text-xs">{errors.paid_on}</span> : null}
+                        </div>
+                    </div>
+                    {duplicate ? (
+                        <div className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                            <p className="flex items-center gap-1.5">
+                                <TriangleAlert className="size-4 text-warning" aria-hidden="true" />
+                                {t("duplicate")} {duplicate.invoiceNumber ? <Ltr>{duplicate.invoiceNumber}</Ltr> : null}
+                            </p>
+                            <label className="flex items-center gap-2">
+                                <Checkbox checked={allowDuplicate} onCheckedChange={(v) => setAllowDuplicate(v === true)} />
+                                {t("recordAnyway")}
+                            </label>
+                        </div>
+                    ) : null}
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="pay-payer">{t("payer")}</Label>
+                        <Input id="pay-payer" value={payer} onChange={(e) => setPayer(e.target.value)} />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="pay-note">{t("note")}</Label>
+                        <Textarea
+                            id="pay-note"
+                            rows={2}
+                            maxLength={1000}
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                        />
+                    </div>
+                    <FormError message={formError} />
+                </div>
+            )}
+        </Sheet>
+    );
+}
+
+const LINE_KINDS = ["custom", "plan", "setup", "adjustment", "discount"] as const;
+type DraftLine = InvoiceLineInput & { key: number };
+
+let lineKey = 0;
+const blankLine = (): DraftLine => ({ key: ++lineKey, kind: "custom", description: "", quantity: 1, unit_amount: 0 });
+
+/** Same math as the server (`computeTotals`), for the live preview only — the server recomputes. */
+export function previewTotals(lines: InvoiceLineInput[], taxRateBp: number) {
+    const totals = lines.map((l) => (l.kind === "discount" ? -1 : 1) * l.quantity * l.unit_amount);
+    const subtotal = totals.filter((v) => v > 0).reduce((s, v) => s + v, 0);
+    const discount = Math.min(-totals.filter((v) => v < 0).reduce((s, v) => s + v, 0), subtotal);
+    const tax = Math.round(((subtotal - discount) * taxRateBp) / 10_000);
+    return { subtotal, discount, tax, total: subtotal - discount + tax };
+}
+
+function ShopPicker({
+    value,
+    onChange,
+}: {
+    value: { id: number; name: string } | null;
+    onChange: (shop: { id: number; name: string } | null) => void;
+}) {
+    const t = useTranslations("Invoices");
+    const [q, setQ] = useState("");
+    const results = useTenants({ page: 1, q: q.trim() || undefined, tab: "all", limit: 8 });
+    if (value) {
+        return (
+            <div className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+                <span className="font-medium">{value.name}</span>
+                <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
+                    {t("changeShop")}
+                </Button>
+            </div>
+        );
+    }
+    return (
+        <div className="flex flex-col gap-1">
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchShop")} aria-label={t("searchShop")} />
+            <ul className="max-h-48 overflow-y-auto rounded-md border border-border">
+                {(results.data?.data ?? []).map((shop) => (
+                    <li key={shop.id}>
+                        <button
+                            type="button"
+                            className="flex w-full items-center justify-between px-3 py-1.5 text-start text-sm hover:bg-muted"
+                            onClick={() => onChange({ id: shop.id, name: shop.name })}
+                        >
+                            <span>{shop.name}</span>
+                            <Ltr className="text-muted-foreground text-xs">{shop.slug}</Ltr>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function NewInvoiceSheet({
+    presetTenant,
+    open,
+    onOpenChange,
+}: {
+    presetTenant: { id: number; name: string } | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const t = useTranslations("Invoices");
+    const tc = useTranslations("Common");
+    const locale = useLocale();
+    const settings = useBillingSettings();
+    const save = useSaveInvoice();
+    const [shop, setShop] = useState(presetTenant);
+    const [kind, setKind] = useState<"manual" | "setup">("manual");
+    const [lines, setLines] = useState<DraftLine[]>([blankLine()]);
+    const [dueAt, setDueAt] = useState("");
+    const [notes, setNotes] = useState("");
+    const [internal, setInternal] = useState("");
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [formError, setFormError] = useState<string | null>(null);
+    const [created, setCreated] = useState<{ id: number; number: string | null } | null>(null);
+
+    const taxBp = settings.data?.tax_rate_bp ?? 0;
+    const totals = previewTotals(lines, taxBp);
+    const valid = shop !== null && totals.total > 0 && lines.every((l) => l.description.trim().length > 0);
+
+    function update(key: number, patch: Partial<DraftLine>) {
+        setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+    }
+
+    function submit(issue: boolean) {
+        if (!shop) return;
+        setFormError(null);
+        save.mutate(
+            {
+                input: {
+                    tenant_id: shop.id,
+                    kind,
+                    lines: lines.map(({ key: _key, ...line }) => ({ ...line, description: line.description.trim() })),
+                    due_at: dueAt || null,
+                    notes: notes.trim() || null,
+                    internal_note: internal.trim() || null,
+                    issue,
+                },
+            },
+            {
+                onSuccess: (invoice) => {
+                    toast.add({
+                        title: issue ? t("issued", { number: invoice.number ?? "" }) : t("draftSaved"),
+                        data: { tone: "success" },
+                    });
+                    setCreated({ id: invoice.id, number: invoice.number });
+                },
+                onError: (err) => {
+                    const fields = fieldErrors(err);
+                    setErrors(fields);
+                    if (Object.keys(fields).length === 0) setFormError(serverMessage(err) ?? tc("error"));
+                },
+            },
+        );
+    }
+
+    return (
+        <Sheet
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t("newTitle")}
+            size="lg"
+            footer={
+                created ? (
+                    <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => onOpenChange(false)}>
+                            {tc("dismiss")}
+                        </Button>
+                        <Button asChild>
+                            <Link href={`/billing/invoices/${created.id}`} onClick={() => onOpenChange(false)}>
+                                {t("view")}
+                            </Link>
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="flex justify-end gap-2">
+                        <Button variant="outline" disabled={!valid} isLoading={save.isPending} onClick={() => submit(false)}>
+                            {t("saveDraft")}
+                        </Button>
+                        <Button disabled={!valid} isLoading={save.isPending} onClick={() => submit(true)}>
+                            {t("issue")}
+                        </Button>
+                    </div>
+                )
+            }
+        >
+            {created ? (
+                <p className="text-sm">{created.number ? t("issued", { number: created.number }) : t("draftSaved")}</p>
+            ) : (
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t("shop")}</Label>
+                        <ShopPicker value={shop} onChange={setShop} />
+                        {errors.tenant_id ? <span className="text-danger text-xs">{errors.tenant_id}</span> : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t("kind")}</Label>
+                        <Segmented
+                            ariaLabel={t("kind")}
+                            value={kind}
+                            onValueChange={setKind}
+                            options={[
+                                { value: "manual", label: t("kind_manual") },
+                                { value: "setup", label: t("kind_setup") },
+                            ]}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                        <Label>{t("lines")}</Label>
+                        {lines.map((line) => (
+                            <div
+                                key={line.key}
+                                className="grid grid-cols-12 items-start gap-2 rounded-md border border-border p-2"
+                            >
+                                <div className="col-span-12 sm:col-span-3">
+                                    <ConsoleSelect
+                                        ariaLabel={t("lineKind")}
+                                        value={line.kind}
+                                        onValueChange={(v) => update(line.key, { kind: v as DraftLine["kind"] })}
+                                        options={LINE_KINDS.map((k) => ({ value: k, label: t(`line_${k}`) }))}
+                                    />
+                                </div>
+                                <div className="col-span-12 sm:col-span-9">
+                                    <Input
+                                        value={line.description}
+                                        maxLength={300}
+                                        placeholder={t("lineDescription")}
+                                        aria-label={t("lineDescription")}
+                                        onChange={(e) => update(line.key, { description: e.target.value })}
+                                    />
+                                </div>
+                                <div className="col-span-4 sm:col-span-3">
+                                    <NumberField
+                                        value={line.quantity}
+                                        min={1}
+                                        onValueChange={(v) => update(line.key, { quantity: Math.max(1, Math.round(v ?? 1)) })}
+                                    />
+                                </div>
+                                <div className="col-span-8 sm:col-span-5">
+                                    <MoneyInput
+                                        value={line.unit_amount}
+                                        onValueChange={(v) => update(line.key, { unit_amount: v })}
+                                    />
+                                </div>
+                                <div className="col-span-10 flex h-9 items-center justify-end text-sm tabular-nums sm:col-span-3">
+                                    {formatMoneyExact(
+                                        (line.kind === "discount" ? -1 : 1) * line.quantity * line.unit_amount,
+                                        locale,
+                                    )}
+                                </div>
+                                <div className="col-span-2 flex justify-end sm:col-span-1">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={t("removeLine")}
+                                        disabled={lines.length <= 1}
+                                        onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
+                                    >
+                                        <Trash2 className="size-4" aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="self-start"
+                            disabled={lines.length >= 50}
+                            onClick={() => setLines((ls) => [...ls, blankLine()])}
+                        >
+                            <Plus className="size-3.5" aria-hidden="true" />
+                            {t("addLine")}
+                        </Button>
+                        {errors.lines ? <span className="text-danger text-xs">{errors.lines}</span> : null}
+                    </div>
+                    <dl className="ms-auto grid w-full max-w-xs grid-cols-2 gap-1 text-sm tabular-nums">
+                        <dt className="text-muted-foreground">{t("subtotal")}</dt>
+                        <dd className="text-end">{formatMoneyExact(totals.subtotal, locale)}</dd>
+                        {totals.discount > 0 ? (
+                            <>
+                                <dt className="text-muted-foreground">{t("discount")}</dt>
+                                <dd className="text-end">−{formatMoneyExact(totals.discount, locale)}</dd>
+                            </>
+                        ) : null}
+                        {taxBp > 0 ? (
+                            <>
+                                <dt className="text-muted-foreground">{t("tax")}</dt>
+                                <dd className="text-end">{formatMoneyExact(totals.tax, locale)}</dd>
+                            </>
+                        ) : null}
+                        <dt className="font-medium">{t("total")}</dt>
+                        <dd className="text-end font-medium">{formatMoneyExact(totals.total, locale)}</dd>
+                    </dl>
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="inv-due">{t("dueAt")}</Label>
+                        <div className="flex items-center gap-2">
+                            <Input
+                                id="inv-due"
+                                type="date"
+                                dir="ltr"
+                                className="w-44"
+                                value={dueAt}
+                                onChange={(e) => setDueAt(e.target.value)}
+                            />
+                            <span className="text-muted-foreground text-xs">
+                                {dueAt ? formatCalendarDate(dueAt, locale) : t("dueDefault")}
+                            </span>
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="inv-notes">{t("notes")}</Label>
+                        <Textarea id="inv-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="inv-internal">{t("internalNote")}</Label>
+                        <Textarea id="inv-internal" rows={2} value={internal} onChange={(e) => setInternal(e.target.value)} />
+                    </div>
+                    <FormError message={formError} />
+                </div>
+            )}
+        </Sheet>
+    );
+}
+
+function InvoiceReasonDialog({
+    state,
+    onOpenChange,
+}: {
+    state: { kind: "void" | "uncollectible"; invoiceId: number; tenantId: number; number: string | null } | null;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const t = useTranslations("Invoices");
+    const tc = useTranslations("Common");
+    const action = useInvoiceAction({ inline: true });
+    const [reason, setReason] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const kind = state?.kind ?? "void";
+    function submit() {
+        if (!state) return;
+        action.mutate(
+            {
+                id: state.invoiceId,
+                tenantId: state.tenantId,
+                request: { action: kind === "void" ? "void" : "mark-uncollectible", reason: reason.trim() },
+            },
+            {
+                onSuccess: () => {
+                    toast.add({ title: t(kind === "void" ? "voided" : "writtenOff"), data: { tone: "success" } });
+                    onOpenChange(false);
+                },
+                onError: (err) => setError(serverMessage(err) ?? tc("error")),
+            },
+        );
+    }
+    return (
+        <Dialog
+            open={state !== null}
+            onOpenChange={onOpenChange}
+            title={t(kind === "void" ? "voidTitle" : "uncollectibleTitle", { number: state?.number ?? "" })}
+            description={t(kind === "void" ? "voidBody" : "uncollectibleBody")}
+            footer={
+                <div className="flex justify-end gap-2">
+                    <Button variant="outline" disabled={action.isPending} onClick={() => onOpenChange(false)}>
+                        {tc("cancel")}
+                    </Button>
+                    <Button tone="danger" disabled={reason.trim().length < 3} isLoading={action.isPending} onClick={submit}>
+                        {t(kind === "void" ? "void" : "markUncollectible")}
+                    </Button>
+                </div>
+            }
+        >
+            <div className="flex flex-col gap-1.5">
+                <Label htmlFor="invoice-reason">{t("reason")}</Label>
+                <Textarea
+                    id="invoice-reason"
+                    rows={3}
+                    maxLength={500}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                />
+                <FormError message={error} />
+            </div>
+        </Dialog>
+    );
+}
+
+function ReversePaymentDialog({
+    state,
+    onOpenChange,
+}: {
+    state: { kind: "reverse"; paymentId: number; label: string } | null;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const t = useTranslations("Payments");
+    const tc = useTranslations("Common");
+    const reverse = useReversePayment();
+    const [reason, setReason] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    function submit() {
+        if (!state) return;
+        reverse.mutate(
+            { id: state.paymentId, reason: reason.trim() },
+            {
+                onSuccess: () => {
+                    toast.add({ title: t("reversed"), data: { tone: "success" } });
+                    onOpenChange(false);
+                },
+                onError: (err) => setError(serverMessage(err) ?? tc("error")),
+            },
+        );
+    }
+    return (
+        <Dialog
+            open={state !== null}
+            onOpenChange={onOpenChange}
+            title={t("reverseTitle")}
+            description={state ? t("reverseBody", { label: state.label }) : undefined}
+            footer={
+                <div className="flex justify-end gap-2">
+                    <Button variant="outline" disabled={reverse.isPending} onClick={() => onOpenChange(false)}>
+                        {tc("cancel")}
+                    </Button>
+                    <Button tone="danger" disabled={reason.trim().length < 3} isLoading={reverse.isPending} onClick={submit}>
+                        {t("reverse")}
+                    </Button>
+                </div>
+            }
+        >
+            <div className="flex flex-col gap-1.5">
+                <Label htmlFor="reverse-reason">{t("reason")}</Label>
+                <Textarea
+                    id="reverse-reason"
+                    rows={3}
+                    maxLength={500}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                />
+                <FormError message={error} />
+            </div>
+        </Dialog>
+    );
+}

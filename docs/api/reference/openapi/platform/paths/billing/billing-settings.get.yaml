@@ -1,0 +1,18 @@
+operationId: platformBillingSettingsShow
+summary: Billing settings
+description: The billing rules, numbering and seller profile singleton.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+responses:
+    "200":
+        description: Current settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformBillingSettings.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"

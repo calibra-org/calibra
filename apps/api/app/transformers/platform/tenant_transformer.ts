@@ -1,6 +1,7 @@
 import type Plan from "#models/plan";
 import type Tenant from "#models/tenant";
 import type TenantDomain from "#models/tenant_domain";
+import { toIsoDate } from "#services/platform/billing_dates";
 import type { HeadlineKpis, TenantUsage } from "#services/platform/fleet_metrics_service";
 
 /**
@@ -42,7 +43,28 @@ function lifecycleOf(tenant: Tenant) {
     };
 }
 
-export function toTenantListItem(tenant: Tenant, primaryDomain: string | null, kpis: HeadlineKpis) {
+/** Denormalized billing state (written by `BillingStateService`). */
+function billingOf(tenant: Tenant) {
+    return {
+        balance_due: Number(tenant.billingBalanceDue ?? 0),
+        overdue_since: toIsoDate(tenant.billingOverdueSince),
+        flagged: tenant.billingFlaggedAt !== null && tenant.billingFlaggedAt !== undefined,
+        flagged_at: tenant.billingFlaggedAt?.toISO() ?? null,
+    };
+}
+
+/** Subscription summary on a fleet row. */
+export interface TenantSubscriptionSummary {
+    status: string;
+    billing_cycle: string;
+}
+
+export function toTenantListItem(
+    tenant: Tenant,
+    primaryDomain: string | null,
+    kpis: HeadlineKpis,
+    subscription: TenantSubscriptionSummary | null = null,
+) {
     return {
         id: Number(tenant.id),
         slug: String(tenant.slug),
@@ -61,6 +83,8 @@ export function toTenantListItem(tenant: Tenant, primaryDomain: string | null, k
         },
         /** 14-day daily revenue (oldest → newest, minor units) for the inline row sparkline. */
         spark: kpis.spark,
+        billing: billingOf(tenant),
+        subscription,
     };
 }
 
@@ -85,6 +109,7 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
             limits: tenant.plan.limits ?? {},
         },
         domains: domains.map((d) => toTenantDomain(d)),
+        billing: billingOf(tenant),
         usage: {
             products: usage.products,
             orders_total: usage.ordersTotal,

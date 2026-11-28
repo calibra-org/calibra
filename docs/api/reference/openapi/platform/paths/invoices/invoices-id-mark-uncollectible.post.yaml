@@ -1,0 +1,38 @@
+operationId: platformInvoicesMarkUncollectible
+summary: Write an invoice off
+description: Open → uncollectible (409 `E_INVOICE_NOT_OPEN`).
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [reason]
+                properties:
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+responses:
+    "200":
+        description: The invoice.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformInvoice.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

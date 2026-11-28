@@ -1,0 +1,38 @@
+operationId: platformSubscriptionsIndex
+summary: List subscriptions
+description: Billing hub list. TableView grammar over `status`, `plan_id`, `billing_cycle`, `current_period_end`, `trial_ends_at`, `auto_invoice`, plus `q` (shop name / slug) and `tab`.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - name: q
+      in: query
+      required: false
+      schema: { type: string, maxLength: 120 }
+    - name: tab
+      in: query
+      required: false
+      description: "`trial_ending` = trialing with the trial ending within 7 days."
+      schema: { type: string, enum: [all, trialing, past_due, trial_ending, canceled] }
+responses:
+    "200":
+        description: Paginated subscriptions.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/PlatformSubscriptionListItem.yaml" }
+                        meta: { $ref: "../../components/schemas/PlatformSubscriptionListMeta.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

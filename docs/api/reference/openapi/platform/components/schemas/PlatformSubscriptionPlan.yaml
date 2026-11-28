@@ -1,0 +1,11 @@
+title: PlatformSubscriptionPlan
+description: The plan summary embedded in a subscription (list prices in Rial minor units).
+type: object
+properties:
+    id: { type: integer }
+    key: { type: string }
+    name: { type: string }
+    monthly_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    yearly_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    archived_at: { type: [string, "null"], format: date-time }
+required: [id, key, name, monthly_price, yearly_price, archived_at]

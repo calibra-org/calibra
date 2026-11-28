@@ -29,6 +29,7 @@ export interface TenantsQuery {
     /** Lifecycle tab (`live` = active + suspended, the server default). */
     tab?: string;
     limit?: number;
+    billing?: "overdue" | "flagged";
 }
 
 function tenantsQueryString(query: TenantsQuery): string {
@@ -37,6 +38,7 @@ function tenantsQueryString(query: TenantsQuery): string {
     params.set("limit", String(query.limit ?? 20));
     if (query.q) params.set("q", query.q);
     if (query.tab) params.set("tab", query.tab);
+    if (query.billing) params.set("billing", query.billing);
     if (query.status) params.append("filter[]", `status:eq:${query.status}`);
     if (query.planId) params.append("filter[]", `plan_id:eq:${query.planId}`);
     if (query.sort) params.append("sort[]", query.sort);
@@ -88,6 +90,11 @@ export interface ProvisionInput {
     owner_email?: string;
     owner_phone?: string;
     send_invite?: boolean;
+    billing_cycle?: "monthly" | "yearly";
+    trial_days?: number;
+    price_override?: number | null;
+    billing_email?: string | null;
+    setup_fee?: number;
 }
 
 /** Provision a shop. Field errors render inline on the form, so the global toast is skipped. */

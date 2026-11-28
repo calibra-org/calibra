@@ -46,8 +46,8 @@ const COLUMN_FIELDS = [
  */
 export class PlanService {
     /**
-     * `tenant_count` = non-deleted shops on the plan. `active_subscription_count` counts active shops
-     * until the subscriptions table lands (M3), at which point it switches to live subscriptions.
+     * `tenant_count` = non-deleted shops on the plan. `active_subscription_count` = subscriptions on
+     * the plan that aren't canceled (trialing, active or past due) for non-deleted shops.
      */
     async counts(planIds: number[]): Promise<Map<number, PlanCounts>> {
         const out = new Map<number, PlanCounts>();
@@ -55,8 +55,10 @@ export class PlanService {
         if (planIds.length === 0) return out;
         const rows = (
             await admin().rawQuery(
-                `SELECT plan_id, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'active')::int AS active
-                 FROM tenants WHERE deleted_at IS NULL AND plan_id = ANY(:ids) GROUP BY plan_id`,
+                `SELECT t.plan_id, COUNT(*)::int AS total,
+                        COUNT(s.id) FILTER (WHERE s.status <> 'canceled')::int AS active
+                 FROM tenants t LEFT JOIN subscriptions s ON s.tenant_id = t.id
+                 WHERE t.deleted_at IS NULL AND t.plan_id = ANY(:ids) GROUP BY t.plan_id`,
                 { ids: planIds },
             )
         ).rows as Array<{ plan_id: string; total: number; active: number }>;
@@ -194,7 +196,8 @@ export class PlanService {
         if (plan.isDefault) throw new PlatformError(409, "E_PLAN_IS_DEFAULT", "The default plan can't be deleted");
         const refs = await admin().from("tenants").where("plan_id", id).count("* as n").first();
         const tenantCount = Number(refs?.n ?? 0);
-        if (tenantCount > 0) {
+        const pending = await admin().from("subscriptions").where("pending_plan_id", id).count("* as n").first();
+        if (tenantCount > 0 || Number(pending?.n ?? 0) > 0) {
             throw new PlatformError(409, "E_PLAN_IN_USE", "Shops still use this plan", { tenant_count: tenantCount });
         }
         await admin().transaction(async (trx) => {

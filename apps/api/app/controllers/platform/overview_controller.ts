@@ -1,5 +1,6 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
+import { BillingOverviewService } from "#services/platform/billing_overview_service";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { toOverview } from "#transformers/platform/metrics_transformer";
 
@@ -11,6 +12,11 @@ import { toOverview } from "#transformers/platform/metrics_transformer";
 export default class PlatformOverviewController {
     async show(_ctx: HttpContext) {
         const overview = await new FleetMetricsService().overview();
-        return { data: toOverview(overview) };
+        return { data: { ...toOverview(overview), billing: await BillingOverviewService.kpis() } };
+    }
+
+    /** GET /overview/attention — what needs an operator today (billing + maintenance; certs / quiet shops later). */
+    async attention(_ctx: HttpContext) {
+        return { data: await BillingOverviewService.attention() };
     }
 }

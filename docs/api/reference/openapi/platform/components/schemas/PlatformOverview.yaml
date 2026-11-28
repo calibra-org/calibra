@@ -25,4 +25,5 @@ properties:
     revenue_series:
         type: array
         items: { $ref: "./PlatformRevenueSeries.yaml" }
-required: [shops, revenue_30d, orders_30d, customers_total, storage_bytes, revenue_series]
+    billing: { $ref: "./PlatformOverviewBilling.yaml" }
+required: [billing, shops, revenue_30d, orders_30d, customers_total, storage_bytes, revenue_series]

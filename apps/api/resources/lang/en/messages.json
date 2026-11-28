@@ -102,6 +102,37 @@
         },
         "notifications": {
             "not_found": "Notification not found."
+        },
+        "platform": {
+            "E_SEQ_DECREASE": "The next invoice number can only increase.",
+            "E_THRESHOLD_BELOW_GRACE": "The suspension threshold can't be shorter than the grace period.",
+            "E_DUPLICATE_OFFSET": "Reminder offsets must be unique.",
+            "E_INVALID_TIMEZONE": "Unknown timezone.",
+            "E_PLAN_ARCHIVED": "This plan is archived.",
+            "E_PLAN_NOT_FOUND": "Plan not found.",
+            "E_ALREADY_CANCELED": "This subscription is already canceled.",
+            "E_NOT_CANCELED": "Only a canceled subscription can be reactivated.",
+            "E_NOT_TRIALING": "Only a subscription in trial can be extended.",
+            "E_TRIAL_RANGE": "The trial can end tomorrow at the earliest and within 90 days.",
+            "E_TENANT_NOT_FOUND": "Shop not found.",
+            "E_INVALID_TRANSITION": "This change isn't allowed in the shop's current state.",
+            "E_INVOICE_NOT_FOUND": "Invoice not found.",
+            "E_INVOICE_NOT_DRAFT": "Only a draft invoice can be changed.",
+            "E_INVOICE_NOT_OPEN": "This invoice isn't open.",
+            "E_INVOICE_HAS_PAYMENTS": "An invoice with payments can't be voided.",
+            "E_EMPTY_TOTAL": "The invoice total must be greater than zero.",
+            "E_SETUP_EXISTS": "This shop already has a setup invoice.",
+            "E_NOT_UNCOLLECTIBLE": "Only an uncollectible invoice can be reopened.",
+            "E_AMOUNT_EXCEEDS_DUE": "The payment is larger than the amount due.",
+            "E_REFERENCE_REQUIRED": "A tracking number is required for this payment method.",
+            "E_PAID_ON_FUTURE": "The payment date can't be in the future.",
+            "E_DUPLICATE_REFERENCE": "A payment with this tracking number is already recorded.",
+            "E_ALREADY_REVERSED": "This payment is already reversed.",
+            "E_PAYMENT_NOT_FOUND": "Payment not found.",
+            "E_BUSY": "Another change is in progress. Try again in a moment.",
+            "E_REMINDER_RATE_LIMITED": "A reminder was sent for this invoice within the last hour.",
+            "E_NO_RECIPIENT": "This shop has no billing email.",
+            "E_DUE_BEFORE_ISSUE": "The due date can't be before today."
         }
     },
     "order": {

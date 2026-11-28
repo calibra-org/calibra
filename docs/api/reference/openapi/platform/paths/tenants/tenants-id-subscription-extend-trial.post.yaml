@@ -1,0 +1,38 @@
+operationId: platformTenantsSubscriptionExtendTrial
+summary: Extend a trial
+description: Only while trialing (409 `E_NOT_TRIALING`). `until` must be after today and within 90 days (422 `E_TRIAL_RANGE`).
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [until]
+                properties:
+                    until: { type: string, format: date }
+responses:
+    "200":
+        description: The subscription after the change.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformSubscription.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

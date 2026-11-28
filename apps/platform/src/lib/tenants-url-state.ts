@@ -14,6 +14,8 @@ export const tenantsUrlState = {
     plan: parseAsInteger,
     sort: parseAsString,
     page: parseAsInteger.withDefault(1),
+    /** Billing quick filter: shops with an overdue invoice, or flagged "due for suspension". */
+    billing: parseAsStringLiteral(["overdue", "flagged"] as const),
 };
 
 /** Parse a `field:dir` URL sort, ignoring anything that isn't a server-orderable column. */

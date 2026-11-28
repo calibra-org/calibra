@@ -1,0 +1,9 @@
+title: PlatformPaymentRecorded
+description: Result of recording a payment. `suggest_restore` is true when the shop is suspended for
+    non-payment and nothing is owed any more — the console offers a restore (it never auto-restores).
+type: object
+properties:
+    payment: { $ref: "./PlatformPayment.yaml" }
+    invoice: { $ref: "./PlatformInvoice.yaml" }
+    suggest_restore: { type: boolean }
+required: [payment, invoice, suggest_restore]

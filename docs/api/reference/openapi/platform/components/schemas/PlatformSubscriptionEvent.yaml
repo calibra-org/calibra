@@ -1,0 +1,20 @@
+title: PlatformSubscriptionEvent
+description: One entry of a subscription's history. `from` / `to` carry only the changed fields.
+    `actor` null means the system (renewal / dunning jobs, backfill).
+type: object
+properties:
+    id: { type: integer }
+    kind:
+        type: string
+        enum: [created, plan_changed, plan_change_scheduled, cycle_changed, price_changed, trial_extended, trial_converted, canceled, reactivated, status_changed, period_renewed]
+    from: { type: [object, "null"], additionalProperties: true }
+    to: { type: [object, "null"], additionalProperties: true }
+    note: { type: [string, "null"] }
+    actor:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            name: { type: string }
+        required: [id, name]
+    occurred_at: { type: string, format: date-time }
+required: [id, kind, from, to, note, actor, occurred_at]

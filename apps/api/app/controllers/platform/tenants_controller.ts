@@ -9,6 +9,7 @@ import { adminUrlFor } from "#services/platform/admin_url";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { SubscriptionService } from "#services/platform/subscription_service";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { loadTenant } from "#services/platform/tenant_presenter";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
@@ -28,6 +29,8 @@ const tenantsListValidator = platformTenantsView.compileStrict({
     extras: {
         q: vine.string().trim().maxLength(120).optional(),
         tab: vine.enum(TABS).optional(),
+        /** Billing quick filters: anything overdue, or flagged "due for suspension". */
+        billing: vine.enum(["overdue", "flagged"] as const).optional(),
     },
 });
 
@@ -54,7 +57,7 @@ export default class PlatformTenantsController {
     /** Paginated fleet list with per-tenant headline KPIs (orders/revenue 30d + storage). */
     async index(ctx: HttpContext) {
         const parsed = await tenantsListValidator.validate(ctx.request.qs());
-        const { q: rawQ, tab = "live" } = parsed as { q?: string; tab?: Tab };
+        const { q: rawQ, tab = "live", billing } = parsed as { q?: string; tab?: Tab; billing?: "overdue" | "flagged" };
         const q = rawQ?.trim();
 
         const builder = Tenant.query({ client: admin() }).whereNull("deleted_at").preload("plan").preload("domains");
@@ -62,20 +65,33 @@ export default class PlatformTenantsController {
             builder.where((b) => b.whereILike("slug", `%${q}%`).orWhereILike("name", `%${q}%`));
         }
         applyTab(builder, tab);
+        if (billing === "overdue") builder.whereNotNull("billing_overdue_since");
+        if (billing === "flagged") builder.whereNotNull("billing_flagged_at");
 
         const { data, meta } = await platformTenantsView.run(builder, parsed);
         const tabCounts = await this.tabCounts(q);
         const tenants = data as Tenant[];
         const kpis = await new FleetMetricsService().headlineKpis(tenants.map((t) => Number(t.id)));
+        const subs = await this.subscriptionSummaries(tenants.map((t) => Number(t.id)));
 
         const items = tenants.map((t) =>
             toTenantListItem(
                 t,
                 primaryDomainOf(t),
                 kpis.get(Number(t.id)) ?? { orders: 0, revenue: 0, storageBytes: 0, spark: [] },
+                subs.get(Number(t.id)) ?? null,
             ),
         );
         return { data: items, meta: { ...meta, tab_counts: tabCounts } };
+    }
+
+    /** `{ status, billing_cycle }` per shop for the fleet rows (one query). */
+    private async subscriptionSummaries(ids: number[]) {
+        const map = new Map<number, { status: string; billing_cycle: string }>();
+        if (ids.length === 0) return map;
+        const rows = await admin().from("subscriptions").whereIn("tenant_id", ids).select("tenant_id", "status", "billing_cycle");
+        for (const row of rows) map.set(Number(row.tenant_id), { status: row.status, billing_cycle: row.billing_cycle });
+        return map;
     }
 
     /** Per-tab counts for the lifecycle tabs, honouring the free-text search (one grouped query). */
@@ -116,7 +132,7 @@ export default class PlatformTenantsController {
             });
         }
 
-        let result: { id: number; slug: string; generatedPassword: string | null };
+        let result: { id: number; slug: string; generatedPassword: string | null; setupInvoiceId: number | null };
         try {
             result = await new TenantProvisioningService().provision({
                 slug: payload.slug,
@@ -127,6 +143,15 @@ export default class PlatformTenantsController {
                 templateKey: payload.template_key,
                 ownerEmail: payload.owner_email ?? null,
                 ownerPhone: payload.owner_phone ?? null,
+                billing: {
+                    billingCycle: payload.billing_cycle,
+                    trialDays: payload.trial_days,
+                    priceOverride: payload.price_override ?? null,
+                    billingEmail: payload.billing_email ?? undefined,
+                    billingName: payload.billing_name ?? null,
+                    billingPhone: payload.billing_phone ?? null,
+                    setupFee: payload.setup_fee,
+                },
             });
         } catch (err) {
             const message = err instanceof Error ? err.message : "Provisioning failed";
@@ -145,13 +170,18 @@ export default class PlatformTenantsController {
                 .send({ errors: [{ message: "Tenant vanished after provisioning", code: "E_PROVISION_FAILED" }] });
         }
         const usage = await new FleetMetricsService().tenantUsageCounters(Number(tenant.id));
-        const { owner_email: ownerEmail, owner_phone: ownerPhone, ...auditable } = payload;
+        const { owner_email: ownerEmail, owner_phone: ownerPhone, billing_email: billingEmail, ...auditable } = payload;
         await PlatformAudit.record(ctx, {
             action: "tenant.provision",
             entityKind: "tenant",
             entityId: result.id,
             tenantId: result.id,
-            payload: { ...auditable, owner_email_set: Boolean(ownerEmail), owner_phone_set: Boolean(ownerPhone) },
+            payload: {
+                ...auditable,
+                owner_email_set: Boolean(ownerEmail),
+                owner_phone_set: Boolean(ownerPhone),
+                billing_email_set: Boolean(billingEmail),
+            },
         });
 
         /**
@@ -174,6 +204,7 @@ export default class PlatformTenantsController {
             data: {
                 ...toTenantDetail(tenant, tenant.domains, usage),
                 shop_url: `https://${result.slug}.${SHOP_DOMAIN_SUFFIX}`,
+                setup_invoice: await this.setupInvoiceSummary(result.setupInvoiceId),
                 owner_credentials: {
                     login: (payload.owner_email ?? payload.owner_phone) as string,
                     temporary_password: result.generatedPassword as string,
@@ -182,6 +213,13 @@ export default class PlatformTenantsController {
                 },
             },
         };
+    }
+
+    /** `{ id, number, total }` of the setup invoice issued at provisioning, or null. */
+    private async setupInvoiceSummary(id: number | null) {
+        if (id === null) return null;
+        const row = await admin().from("invoices").where("id", id).select("id", "number", "total").first();
+        return row ? { id: Number(row.id), number: String(row.number), total: Number(row.total) } : null;
     }
 
     /** Update a shop's name / plan / template / currency. Lifecycle changes use `PlatformLifecycleController`. */
@@ -208,6 +246,10 @@ export default class PlatformTenantsController {
         if (payload.name !== undefined) patch.name = payload.name;
         if (payload.template_key !== undefined) patch.template_key = payload.template_key;
         if (payload.currency_code !== undefined) patch.currency_code = payload.currency_code;
+        /**
+         * A plan change is a subscription change applied now — `SubscriptionService` keeps
+         * `subscriptions.plan_id` and `tenants.plan_id` / `db_tier` in sync and logs the event.
+         */
         if (payload.plan_key !== undefined) {
             const plan = await Plan.query({ client: admin() }).where("key", payload.plan_key).first();
             if (!plan) {
@@ -220,8 +262,7 @@ export default class PlatformTenantsController {
                     errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
                 });
             }
-            patch.plan_id = plan.id;
-            patch.db_tier = plan.dbTier;
+            await new SubscriptionService().update(ctx, Number(tenant.id), { plan_id: Number(plan.id), effective: "now" });
         }
 
         await admin().transaction(async (trx) => {

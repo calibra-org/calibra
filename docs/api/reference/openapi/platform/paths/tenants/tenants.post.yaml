@@ -2,7 +2,7 @@ operationId: platformTenantsStore
 summary: Provision a new shop
 description: Creates a tenant end-to-end via the provisioning service (tenant row + primary
     subdomain + Iran defaults + owner admin). Requires an owner email OR phone. Returns the new
-    tenant plus its `<slug>.shops.calibra.app` URL and a one-time owner hand-off (random temporary
+    tenant plus its `<slug>.shops.calibra.app` URL (and creates its subscription) and a one-time owner hand-off (random temporary
     password, shown once, never stored in plaintext).
 tags: [Platform Tenants]
 security:
@@ -24,6 +24,13 @@ requestBody:
                     owner_email: { type: string, format: email }
                     owner_phone: { type: string, examples: ["+989121234567"] }
                     send_invite: { type: boolean, description: Email the owner a set-password invite (default true when owner_email is set). }
+                    billing_cycle: { type: string, enum: [monthly, yearly], description: Default monthly. }
+                    trial_days: { type: integer, minimum: 0, maximum: 90, description: Default the plan's trial days. }
+                    price_override: { type: [integer, "null"], minimum: 0, description: Custom per-cycle price (Rial minor units). }
+                    billing_email: { type: [string, "null"], format: email, description: Reminder recipient; defaults to owner_email. }
+                    billing_name: { type: [string, "null"] }
+                    billing_phone: { type: [string, "null"] }
+                    setup_fee: { type: integer, minimum: 0, description: One-off setup fee (Rial minor units); defaults to the plan's. 0 = no setup invoice. }
 responses:
     "201":
         description: Shop provisioned.
@@ -37,8 +44,16 @@ responses:
                             allOf:
                                 - $ref: "../../components/schemas/PlatformTenantDetail.yaml"
                                 - type: object
-                                  required: [shop_url, owner_credentials]
+                                  required: [shop_url, owner_credentials, setup_invoice]
                                   properties:
+                                      setup_invoice:
+                                          type: [object, "null"]
+                                          description: The issued setup-fee invoice, when one applied.
+                                          properties:
+                                              id: { type: integer }
+                                              number: { type: string }
+                                              total: { $ref: "../../../common/components/schemas/Money.yaml" }
+                                          required: [id, number, total]
                                       shop_url: { type: string, format: uri, examples: ["https://aurora.shops.calibra.app"] }
                                       owner_credentials: { $ref: "../../components/schemas/PlatformProvisionedOwner.yaml" }
     "401":

@@ -1,0 +1,44 @@
+operationId: platformTenantsSubscriptionUpdate
+summary: Edit a shop's subscription
+description: Plan / cycle change applied `now` (no proration; `hint=consider_manual_invoice` when the price went up) or scheduled for the `next_period` (default). A PATCH that changes nothing is a no-op. 422 `E_PLAN_ARCHIVED`.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    plan_id: { type: integer }
+                    billing_cycle: { type: string, enum: [monthly, yearly] }
+                    effective: { type: string, enum: [now, next_period] }
+                    price_override: { type: [integer, "null"], minimum: 0 }
+                    auto_invoice: { type: boolean }
+                    billing_name: { type: [string, "null"] }
+                    billing_email: { type: [string, "null"], format: email }
+                    billing_phone: { type: [string, "null"] }
+                    notes: { type: [string, "null"] }
+responses:
+    "200":
+        description: The subscription after the change.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, hint]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformSubscription.yaml" }
+                        hint: { type: [string, "null"], enum: [consider_manual_invoice, null] }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

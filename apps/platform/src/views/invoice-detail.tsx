@@ -1,0 +1,370 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { type ReactNode, useState } from "react";
+
+import { BillingDialogs, type BillingDialogState } from "#/components/billing/BillingDialogs";
+import { InvoiceStatePill, invoicePrintUrl, Ltr } from "#/components/billing/invoice-ui";
+import { reminderToast } from "#/components/billing/InvoicesTable";
+import { PaymentsTable } from "#/components/billing/PaymentsTable";
+import { PageHeader } from "#/components/PageHeader";
+import { Reveal } from "#/components/Reveal";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
+import { Button } from "#/components/ui/button";
+import { Card } from "#/components/ui/card";
+import { EmptyState } from "#/components/ui/empty-state";
+import { Skeleton } from "#/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Textarea } from "#/components/ui/textarea";
+import { toast } from "#/components/ui/toast";
+import { ArrowStart, CircleSlash, FileText, Mail, Printer, RotateCcw, Trash2, TriangleAlert, Wallet } from "#/icons";
+import { serverMessage } from "#/lib/errors";
+import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
+import { Link, useRouter } from "#/lib/i18n/navigation";
+import { useInvoice, useInvoiceAction, useSaveInvoice, useSendReminder } from "#/lib/queries";
+import type { Invoice } from "#/lib/types";
+
+/**
+ * Invoice detail (§6.6): header with state and the actions `can` allows, the line table and totals,
+ * payments, the reminders log, and the internal note (editable while draft).
+ */
+export function InvoiceDetailView({ id }: { id: string }) {
+    const t = useTranslations("Invoices");
+    const tc = useTranslations("Common");
+    const locale = useLocale();
+    const router = useRouter();
+    const invoice = useInvoice(id);
+    const action = useInvoiceAction();
+    const remind = useSendReminder();
+    const [dialog, setDialog] = useState<BillingDialogState>(null);
+    const [confirm, setConfirm] = useState<"issue" | "delete" | "reopen" | null>(null);
+
+    if (invoice.isPending) return <Skeleton className="h-96 w-full rounded-lg" />;
+    if (invoice.isError || !invoice.data) {
+        return (
+            <EmptyState
+                icon={TriangleAlert}
+                title={tc("errorTitle")}
+                description={tc("error")}
+                action={
+                    <Button variant="outline" onClick={() => invoice.refetch()}>
+                        {tc("retry")}
+                    </Button>
+                }
+            />
+        );
+    }
+    const inv = invoice.data;
+    const run = (request: Parameters<typeof action.mutateAsync>[0]["request"], success: string) =>
+        action.mutateAsync({ id: inv.id, tenantId: inv.tenant.id, request }).then(
+            () => {
+                toast.add({ title: success, data: { tone: "success" } });
+                if (request.action === "delete") router.push("/billing");
+            },
+            (err: unknown) => {
+                toast.add({ title: serverMessage(err) ?? tc("error"), data: { tone: "error" } });
+                throw err;
+            },
+        );
+
+    return (
+        <Reveal>
+            <Button variant="ghost" size="sm" className="mb-2" onClick={() => router.push("/billing")}>
+                <ArrowStart className="size-4" aria-hidden="true" />
+                {t("back")}
+            </Button>
+            <PageHeader
+                title={
+                    <span className="flex flex-wrap items-center gap-2">
+                        <Ltr>{inv.number ?? t("draftNumber")}</Ltr>
+                        <InvoiceStatePill state={inv.derived_state} />
+                    </span>
+                }
+                description={
+                    <span className="flex flex-wrap items-center gap-x-2">
+                        <Link href={`/tenants/${inv.tenant.id}?tab=billing`} className="hover:underline">
+                            {inv.tenant.name}
+                        </Link>
+                        <span aria-hidden="true">·</span>
+                        {t(`kind_${inv.kind}`)}
+                        {inv.days_overdue > 0 ? (
+                            <span className="text-warning">
+                                · {t("daysOverdue", { n: formatNumber(inv.days_overdue, locale) })}
+                            </span>
+                        ) : null}
+                    </span>
+                }
+                actions={
+                    <>
+                        {inv.can.record_payment ? (
+                            <Button onClick={() => setDialog({ kind: "pay", invoiceId: inv.id })}>
+                                <Wallet className="size-4" aria-hidden="true" />
+                                {t("recordPayment")}
+                            </Button>
+                        ) : null}
+                        {inv.can.send_reminder ? (
+                            <Button
+                                variant="outline"
+                                isLoading={remind.isPending}
+                                onClick={() =>
+                                    remind.mutate(
+                                        { id: inv.id, tenantId: inv.tenant.id },
+                                        {
+                                            onSuccess: (res) =>
+                                                toast.add({
+                                                    title: reminderToast(res.reminders[0]?.status, t),
+                                                    data: { tone: "success" },
+                                                }),
+                                        },
+                                    )
+                                }
+                            >
+                                <Mail className="size-4" aria-hidden="true" />
+                                {t("sendReminder")}
+                            </Button>
+                        ) : null}
+                        {inv.can.issue ? (
+                            <Button onClick={() => setConfirm("issue")}>
+                                <FileText className="size-4" aria-hidden="true" />
+                                {t("issue")}
+                            </Button>
+                        ) : null}
+                        {inv.status !== "draft" ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => window.open(invoicePrintUrl(locale, inv.id), "_blank", "noopener")}
+                            >
+                                <Printer className="size-4" aria-hidden="true" />
+                                {t("print")}
+                            </Button>
+                        ) : null}
+                        {inv.can.reopen ? (
+                            <Button variant="outline" onClick={() => setConfirm("reopen")}>
+                                <RotateCcw className="size-4" aria-hidden="true" />
+                                {t("reopen")}
+                            </Button>
+                        ) : null}
+                        {inv.can.mark_uncollectible ? (
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    setDialog({
+                                        kind: "uncollectible",
+                                        invoiceId: inv.id,
+                                        tenantId: inv.tenant.id,
+                                        number: inv.number,
+                                    })
+                                }
+                            >
+                                {t("markUncollectible")}
+                            </Button>
+                        ) : null}
+                        {inv.can.void ? (
+                            <Button
+                                variant="outline"
+                                tone="danger"
+                                onClick={() =>
+                                    setDialog({ kind: "void", invoiceId: inv.id, tenantId: inv.tenant.id, number: inv.number })
+                                }
+                            >
+                                <CircleSlash className="size-4" aria-hidden="true" />
+                                {t("void")}
+                            </Button>
+                        ) : null}
+                        {inv.can.delete ? (
+                            <Button variant="outline" tone="danger" onClick={() => setConfirm("delete")}>
+                                <Trash2 className="size-4" aria-hidden="true" />
+                                {t("delete")}
+                            </Button>
+                        ) : null}
+                    </>
+                }
+            />
+
+            <div className="grid gap-5 lg:grid-cols-3">
+                <div className="flex flex-col gap-5 lg:col-span-2">
+                    <Card title={t("lines")}>
+                        <LinesTable inv={inv} />
+                    </Card>
+                    <Card title={t("payments")}>
+                        {inv.payments.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">{t("noPayments")}</p>
+                        ) : (
+                            <PaymentsTable rows={inv.payments} loading={false} showShop={false} onDialog={setDialog} />
+                        )}
+                    </Card>
+                    <Card title={t("reminders")}>
+                        {inv.reminders.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">{t("noReminders")}</p>
+                        ) : (
+                            <ul className="flex flex-col gap-1.5 text-sm">
+                                {inv.reminders.map((r) => (
+                                    <li key={r.id} className="flex flex-wrap items-center gap-2">
+                                        <span className="w-28 text-muted-foreground text-xs">
+                                            {formatDateTime(r.sent_at, locale)}
+                                        </span>
+                                        <span>
+                                            {r.offset_days === null
+                                                ? t("reminderManual")
+                                                : t("reminderOffset", { n: formatNumber(r.offset_days, locale) })}
+                                        </span>
+                                        {r.recipient ? <Ltr className="text-xs">{r.recipient}</Ltr> : null}
+                                        <span className={r.status === "queued" ? "text-success text-xs" : "text-warning text-xs"}>
+                                            {t(`reminder_${r.status}`)}
+                                            {r.skip_reason ? ` · ${t(`skip_${r.skip_reason}` as "skip_no_recipient")}` : ""}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+                </div>
+                <div className="flex flex-col gap-5">
+                    <Card title={t("summary")}>
+                        <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                            <Row label={t("colIssued")}>{formatDateTime(inv.issued_at, locale)}</Row>
+                            <Row label={t("dueAt")}>{formatCalendarDate(inv.due_at, locale)}</Row>
+                            {inv.period_start ? (
+                                <Row label={t("colPeriod")}>
+                                    {formatCalendarDate(inv.period_start, locale)} – {formatCalendarDate(inv.period_end, locale)}
+                                </Row>
+                            ) : null}
+                            <Row label={t("total")}>{formatMoneyExact(inv.total, locale)}</Row>
+                            <Row label={t("paid")}>{formatMoneyExact(inv.amount_paid, locale)}</Row>
+                            <Row label={t("colDue")}>
+                                <strong>{formatMoneyExact(inv.amount_due, locale)}</strong>
+                            </Row>
+                            {inv.void_reason ? <Row label={t("reason")}>{inv.void_reason}</Row> : null}
+                        </dl>
+                    </Card>
+                    <Card title={t("billingContact")}>
+                        <p className="text-sm">{inv.billing_contact.name ?? inv.tenant.name}</p>
+                        {inv.billing_contact.email ? (
+                            <Ltr className="text-xs">{inv.billing_contact.email}</Ltr>
+                        ) : (
+                            <p className="text-warning text-xs">{t("noEmail")}</p>
+                        )}
+                    </Card>
+                    {inv.notes ? (
+                        <Card title={t("notes")}>
+                            <p className="whitespace-pre-wrap text-sm">{inv.notes}</p>
+                        </Card>
+                    ) : null}
+                    <InternalNoteCard key={`${inv.id}-${inv.internal_note ?? ""}`} inv={inv} />
+                </div>
+            </div>
+
+            <ConfirmDialog
+                open={confirm !== null}
+                onOpenChange={(open) => !open && setConfirm(null)}
+                title={confirm ? t(`confirm_${confirm}_title`) : ""}
+                description={confirm ? t(`confirm_${confirm}_body`) : undefined}
+                confirmLabel={confirm ? t(confirm === "issue" ? "issue" : confirm === "delete" ? "delete" : "reopen") : ""}
+                cancelLabel={tc("cancel")}
+                tone={confirm === "delete" ? "danger" : "default"}
+                onConfirm={() => {
+                    if (confirm === "issue") return run({ action: "issue" }, t("issuedToast"));
+                    if (confirm === "delete") return run({ action: "delete" }, t("deleted"));
+                    return run({ action: "reopen" }, t("reopened"));
+                }}
+            />
+            <BillingDialogs state={dialog} onClose={() => setDialog(null)} />
+        </Reveal>
+    );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="text-end tabular-nums">{children}</dd>
+        </>
+    );
+}
+
+export function LinesTable({ inv }: { inv: Invoice }) {
+    const t = useTranslations("Invoices");
+    const locale = useLocale();
+    return (
+        <>
+            <Table className="console-table">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>{t("lineDescription")}</TableHead>
+                        <TableHead className="text-end">{t("quantity")}</TableHead>
+                        <TableHead className="text-end">{t("unitAmount")}</TableHead>
+                        <TableHead className="text-end">{t("lineTotal")}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {inv.lines.map((line) => (
+                        <TableRow key={line.id}>
+                            <TableCell>{line.description}</TableCell>
+                            <TableCell className="text-end tabular-nums">{formatNumber(line.quantity, locale)}</TableCell>
+                            <TableCell className="text-end tabular-nums">{formatMoneyExact(line.unit_amount, locale)}</TableCell>
+                            <TableCell className="text-end tabular-nums">
+                                {line.line_total < 0 ? "−" : ""}
+                                {formatMoneyExact(Math.abs(line.line_total), locale)}
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+            <dl className="ms-auto mt-3 grid max-w-xs grid-cols-2 gap-1 text-sm tabular-nums">
+                <dt className="text-muted-foreground">{t("subtotal")}</dt>
+                <dd className="text-end">{formatMoneyExact(inv.subtotal, locale)}</dd>
+                {inv.discount_total > 0 ? (
+                    <>
+                        <dt className="text-muted-foreground">{t("discount")}</dt>
+                        <dd className="text-end">−{formatMoneyExact(inv.discount_total, locale)}</dd>
+                    </>
+                ) : null}
+                {inv.tax_total > 0 ? (
+                    <>
+                        <dt className="text-muted-foreground">{t("tax")}</dt>
+                        <dd className="text-end">{formatMoneyExact(inv.tax_total, locale)}</dd>
+                    </>
+                ) : null}
+                <dt className="font-medium">{t("total")}</dt>
+                <dd className="text-end font-medium">{formatMoneyExact(inv.total, locale)}</dd>
+            </dl>
+        </>
+    );
+}
+
+function InternalNoteCard({ inv }: { inv: Invoice }) {
+    const t = useTranslations("Invoices");
+    const tc = useTranslations("Common");
+    const save = useSaveInvoice();
+    const [note, setNote] = useState(inv.internal_note ?? "");
+    const editable = inv.can.edit;
+    if (!editable && !inv.internal_note) return null;
+    return (
+        <Card title={t("internalNote")}>
+            {editable ? (
+                <div className="flex flex-col gap-2">
+                    <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t("internalNote")} />
+                    <Button
+                        size="sm"
+                        className="self-end"
+                        disabled={note === (inv.internal_note ?? "")}
+                        isLoading={save.isPending}
+                        onClick={() =>
+                            save.mutate(
+                                { id: inv.id, patch: { internal_note: note.trim() || null } },
+                                {
+                                    onError: (err) =>
+                                        toast.add({ title: serverMessage(err) ?? tc("error"), data: { tone: "error" } }),
+                                },
+                            )
+                        }
+                    >
+                        {tc("save")}
+                    </Button>
+                </div>
+            ) : (
+                <p className="whitespace-pre-wrap text-sm">{inv.internal_note}</p>
+            )}
+        </Card>
+    );
+}

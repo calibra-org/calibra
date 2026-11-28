@@ -1,0 +1,44 @@
+operationId: platformInvoicesPaymentsStore
+summary: Record a payment
+description: Manual payment against an open invoice (partial allowed). 422 `E_AMOUNT_EXCEEDS_DUE`, `E_REFERENCE_REQUIRED` (card / bank transfer), `E_PAID_ON_FUTURE`; 409 `E_INVOICE_NOT_OPEN`, `E_DUPLICATE_REFERENCE` (meta `payment_id`, `invoice_number`; override with `allow_duplicate_reference`), `E_BUSY`.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [amount, method, paid_on]
+                properties:
+                    amount: { type: integer, minimum: 1 }
+                    method: { type: string, enum: [card_to_card, bank_transfer, cash, other] }
+                    reference: { type: [string, "null"], maxLength: 120 }
+                    paid_on: { type: string, format: date }
+                    payer_name: { type: [string, "null"] }
+                    receipt_note: { type: [string, "null"], maxLength: 1000 }
+                    allow_duplicate_reference: { type: boolean }
+responses:
+    "201":
+        description: Recorded.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformPaymentRecorded.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

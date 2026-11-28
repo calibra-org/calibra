@@ -3,7 +3,9 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
+import { InvoiceService } from "#services/platform/invoice_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { SubscriptionService } from "#services/platform/subscription_service";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 
 function admin() {
@@ -38,8 +40,9 @@ const EVENT_KIND = { suspend: "suspended", restore: "restored", archive: "archiv
  * applies the change immediately.
  *
  * Rules: maintenance is only valid while `active`; suspending or archiving clears it. Unarchive lands
- * in `suspended` (a deliberate restore is still required). Archive will also cancel the subscription
- * and optionally void open invoices once those tables exist (M3/M4 seams below).
+ * in `suspended` (a deliberate restore is still required). Archive also cancels the subscription
+ * immediately with auto-invoicing off and, with `voidOpenInvoices`, voids every open invoice that has
+ * no payments (partly paid ones stay open until their payment is reversed).
  */
 export class TenantLifecycleService {
     async transition(ctx: HttpContext, tenantId: number, command: LifecycleCommand): Promise<void> {
@@ -125,7 +128,14 @@ export class TenantLifecycleService {
 
             const reasonCode = "reasonCode" in command ? command.reasonCode : null;
             const metadata: Record<string, unknown> = {};
-            if (command.action === "archive") metadata.void_open_invoices = command.voidOpenInvoices === true;
+            if (command.action === "archive") {
+                metadata.void_open_invoices = command.voidOpenInvoices === true;
+                if (command.voidOpenInvoices) {
+                    const { voided, kept } = await new InvoiceService().voidOpenForArchive(trx, tenantId, command.reason);
+                    metadata.invoices_voided = voided;
+                    metadata.invoices_kept_open = kept;
+                }
+            }
             if (tenant.maintenance_mode && rule.to !== "active") metadata.maintenance_cleared = true;
             await trx.table("tenant_lifecycle_events").insert({
                 tenant_id: tenantId,
@@ -138,10 +148,13 @@ export class TenantLifecycleService {
                 metadata: JSON.stringify(metadata),
                 occurred_at: now.toSQL(),
             });
-            /**
-             * TODO(M3/M4): on archive, cancel the subscription immediately (`auto_invoice=false`) and,
-             * when `voidOpenInvoices`, void the shop's open invoices with this reason.
-             */
+            if (command.action === "archive") {
+                await new SubscriptionService().cancelForArchive(trx, tenantId, command.reason, actor);
+            }
+            if (command.action === "restore") {
+                const resumed = await new SubscriptionService().resumeAfterSuspension(trx, tenantId, actor);
+                if (resumed) metadata.billing_resumed_on = resumed;
+            }
             await PlatformAudit.record(
                 ctx,
                 {

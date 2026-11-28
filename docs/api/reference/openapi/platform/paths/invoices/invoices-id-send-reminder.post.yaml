@@ -1,0 +1,32 @@
+operationId: platformInvoicesSendReminder
+summary: Send a payment reminder now
+description: Emails the shop's billing contact (logged on the invoice; when outbound mail is off the
+    attempt is recorded as skipped). At most one per hour per invoice (409
+    `E_REMINDER_RATE_LIMITED`); 422 `E_NO_RECIPIENT` without a billing email; 409
+    `E_INVOICE_NOT_OPEN`.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: The invoice with its updated reminders log.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformInvoice.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

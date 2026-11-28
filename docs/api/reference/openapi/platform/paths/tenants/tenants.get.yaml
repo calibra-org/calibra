@@ -22,6 +22,11 @@ parameters:
       required: false
       description: Lifecycle tab. `live` (default) = active + suspended; `all` includes archived shops.
       schema: { type: string, enum: [live, active, suspended, archived, all] }
+    - name: billing
+      in: query
+      required: false
+      description: "`overdue` = has an overdue open invoice; `flagged` = due for suspension."
+      schema: { type: string, enum: [overdue, flagged] }
 responses:
     "200":
         description: Paginated fleet list.

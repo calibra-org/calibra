@@ -16,8 +16,33 @@ export type OwnerInvite = S["PlatformOwnerInvite"];
 export type LifecycleEvent = S["PlatformLifecycleEvent"];
 export type ImpersonationEvent = S["PlatformImpersonationEvent"];
 export type TenantListMeta = S["PlatformTenantListMeta"];
+export type BillingSettings = S["PlatformBillingSettings"];
+export type Subscription = S["PlatformSubscription"];
+export type SubscriptionListItem = S["PlatformSubscriptionListItem"];
+export type SubscriptionListMeta = S["PlatformSubscriptionListMeta"];
+export type SubscriptionEvent = S["PlatformSubscriptionEvent"];
+export type BillingCycle = "monthly" | "yearly";
+export type Invoice = S["PlatformInvoice"];
+export type InvoiceListItem = S["PlatformInvoiceListItem"];
+export type InvoiceListMeta = S["PlatformInvoiceListMeta"];
+export type InvoiceLine = S["PlatformInvoiceLine"];
+export type Payment = S["PlatformPayment"];
+export type PaymentRecorded = S["PlatformPaymentRecorded"];
+export type TenantBilling = S["PlatformTenantBilling"];
+export type OverviewAttention = S["PlatformOverviewAttention"];
+export type AttentionShop = S["PlatformAttentionShop"];
+/** The provisioning 201's setup-invoice summary. */
+export interface SetupInvoiceSummary {
+    id: number;
+    number: string;
+    total: number;
+}
 /** The provisioning 201 body: tenant detail + shop URL + one-time owner hand-off. */
-export type ProvisionedTenant = TenantDetail & { shop_url: string; owner_credentials: ProvisionedOwner };
+export type ProvisionedTenant = TenantDetail & {
+    shop_url: string;
+    owner_credentials: ProvisionedOwner;
+    setup_invoice: SetupInvoiceSummary | null;
+};
 
 export type TenantStatus = "active" | "suspended" | "archived";
 export type DbTier = "shared" | "dedicated";
