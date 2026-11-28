@@ -51,7 +51,7 @@ export function SettingsNav() {
     const pathname = usePathname();
     const activeRef = useRef<HTMLAnchorElement>(null);
 
-    /** Below `lg` the rail is a horizontal strip — bring the active tab into view when it is off-screen. */
+    /** Below `xl` the rail is a horizontal strip — bring the active tab into view when it is off-screen. */
     useEffect(() => {
         const link = activeRef.current;
         const strip = link?.parentElement;
@@ -65,7 +65,7 @@ export function SettingsNav() {
     return (
         <nav
             aria-label={tNav("groupsNav")}
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] xl:mx-0 xl:flex-col xl:overflow-visible xl:px-0 [&::-webkit-scrollbar]:hidden"
         >
             {TABS.map(({ href, match, labelKey, icon: Icon }) => {
                 const active = isActive(pathname, match);
