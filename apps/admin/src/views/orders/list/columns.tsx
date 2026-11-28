@@ -164,12 +164,15 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                                 >
                                     <span
                                         dir={nameIsEmail ? "ltr" : undefined}
-                                        className="block truncate font-medium text-sm hover:underline rtl:text-right"
+                                        className="block truncate font-medium text-sm hover:underline [text-align:match-parent]"
                                     >
                                         {name}
                                     </span>
                                     {hasName && order.billingEmail.length > 0 && (
-                                        <span dir="ltr" className="block truncate text-muted-foreground text-xs rtl:text-right">
+                                        <span
+                                            dir="ltr"
+                                            className="block truncate text-muted-foreground text-xs [text-align:match-parent]"
+                                        >
                                             {order.billingEmail}
                                         </span>
                                     )}
@@ -180,7 +183,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             <div className="flex flex-col gap-1.5 text-xs">
                                 <p className="font-medium text-sm">{name}</p>
                                 {hasName && order.billingEmail && (
-                                    <p dir="ltr" className="break-all text-muted-foreground rtl:text-right">
+                                    <p dir="ltr" className="break-all text-muted-foreground [text-align:match-parent]">
                                         {order.billingEmail}
                                     </p>
                                 )}

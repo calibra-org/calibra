@@ -96,7 +96,7 @@ export function OrdersView() {
             header: t("table.customer"),
             cell: (r) =>
                 r.customer ? (
-                    <span dir="auto" title={r.customer} className="block max-w-56 truncate rtl:text-right">
+                    <span dir="auto" title={r.customer} className="block max-w-56 truncate [text-align:match-parent]">
                         {r.customer}
                     </span>
                 ) : (
