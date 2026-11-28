@@ -1,6 +1,6 @@
 # `Dialog`
 
-Tier-2 modal primitive. Centred, backdrop-blurred, focus-trapped. Built on Base UI's `Dialog`.
+Tier-2 modal primitive. Centred, over a dimmed scrim (no backdrop blur — it re-rasterises the page on every repaint), focus-trapped. Built on Base UI's `Dialog`.
 
 ## API
 

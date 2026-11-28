@@ -3,10 +3,9 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import dynamic from "next/dynamic";
+import { type ComponentType, type ReactNode, type SVGProps, useEffect } from "react";
 
-import { OrdersByStatusChart } from "#/components/charts/OrdersByStatusChart";
-import { SalesAreaChart } from "#/components/charts/SalesAreaChart";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { StatCard } from "#/components/StatCard";
 import { Button } from "#/components/ui/button";
@@ -31,6 +30,22 @@ import {
 import { CustomerInsightsCard } from "#/views/dashboard/customer-insights-card";
 import { LazyRegionalMapCard } from "#/views/dashboard/regional/lazy-regional-map-card";
 
+/** Same footprint as the widgets' own loading state, so nothing shifts when a chart lands. */
+function ChartSkeleton() {
+    return <Skeleton className="w-full" style={{ height: 260 }} />;
+}
+
+const loadSalesAreaChart = () => import("#/components/charts/SalesAreaChart").then((m) => m.SalesAreaChart);
+const loadOrdersByStatusChart = () => import("#/components/charts/OrdersByStatusChart").then((m) => m.OrdersByStatusChart);
+
+/**
+ * recharts (+ its d3 scales) is the dashboard's heaviest dependency. Split out of the page chunk it
+ * downloads and evaluates beside hydration instead of inside it; client-only, since the charts draw
+ * nothing until they measure their container anyway.
+ */
+const SalesAreaChart = dynamic(loadSalesAreaChart, { ssr: false, loading: ChartSkeleton });
+const OrdersByStatusChart = dynamic(loadOrdersByStatusChart, { ssr: false, loading: ChartSkeleton });
+
 /**
  * The dashboard renders its full shell on first paint and each widget streams in independently
  * through its own `useQuery`. The page never blocks on a single network call, and the Refresh
@@ -41,6 +56,12 @@ export function DashboardClient() {
     const t = useTranslations("Dashboard");
     const tCommon = useTranslations("Common");
     const queryClient = useQueryClient();
+
+    /** Fetch the chart chunks while the widgets' data is still in flight, not after it lands. */
+    useEffect(() => {
+        void loadSalesAreaChart();
+        void loadOrdersByStatusChart();
+    }, []);
 
     return (
         <section className="flex flex-col gap-6">

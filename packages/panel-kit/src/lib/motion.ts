@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
  * Hand back `value` while `open` is true and the last open value once it turns false.
@@ -89,4 +89,24 @@ export function useDialogTarget<T>(target: T | null): DialogTarget<T> {
     const key = generation.current;
     /* oxlint-enable react/refs */
     return { open, value, key };
+}
+
+/**
+ * `false` for the render that opens an overlay, `true` from the next one on (and while it closes, so
+ * the exit animation still shows the content). Gate heavy overlay content on it: the opening input
+ * then commits only the shell (dialog, field, focus) and the content mounts in a transition right
+ * after, landing during the enter animation instead of delaying the first frame. Mounted open, it is
+ * `true` at once.
+ */
+export function useContentAfterOpen(open: boolean): boolean {
+    const [ready, setReady] = useState(open);
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) setReady(false);
+    }
+    useEffect(() => {
+        if (open && !ready) startTransition(() => setReady(true));
+    }, [open, ready]);
+    return ready;
 }

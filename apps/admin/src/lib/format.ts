@@ -1,7 +1,9 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { formatMoney as formatMoneyWithConfig, type MoneyFormatConfig } from "@calibra/shared/money";
+import { format as formatJalali } from "date-fns-jalali";
+import { faIR } from "date-fns-jalali/locale/fa-IR";
+import { defaultDateLib } from "react-day-picker";
 
-import { calendarForLocale, getDateLib } from "#/components/ui/date-picker/date-lib";
 import { FALLBACK_MONEY_CONFIG, localizeMoneyConfig } from "#/lib/currency/config";
 
 /**
@@ -199,19 +201,29 @@ export function getActiveDateTimeConfig(): DateTimeConfig {
     return activeDateTimeConfig;
 }
 
+/** The options the date picker's Jalali `DateLib` formats with (Saturday-first weeks, Persian names). */
+const JALALI_FORMAT_OPTIONS = { weekStartsOn: 6, locale: faIR } as const;
+
+/**
+ * One calendar's `format`: Jalali for `fa`, Gregorian for `en`. Matches the date picker's `DateLib`
+ * output exactly, but imports only `format` from `date-fns-jalali` — this module is part of the shell
+ * on every route, and the picker's `DateLib` takes the whole `date-fns-jalali` namespace.
+ */
+function formatInCalendar(date: Date, pattern: string, locale: Locale): string {
+    return locale === "fa" ? formatJalali(date, pattern, JALALI_FORMAT_OPTIONS) : defaultDateLib.format(date, pattern);
+}
+
 /**
  * Render a date through a date-fns format `pattern` in the active calendar — Jalali for `fa`
- * (Persian month names + digits), Gregorian for `en`. Reuses the same `DateLib` instances the date
- * picker uses, so calendar behaviour is identical everywhere. A malformed pattern falls back to the
- * default date format rather than throwing.
+ * (Persian month names + digits), Gregorian for `en`, exactly as the date picker renders them. A
+ * malformed pattern falls back to the default date format rather than throwing.
  */
 export function formatWithPattern(value: string | Date, pattern: string, locale: Locale): string {
     const date = value instanceof Date ? value : new Date(value);
-    const lib = getDateLib(calendarForLocale(locale));
     try {
-        return toLocaleDigits(lib.format(date, pattern), locale);
+        return toLocaleDigits(formatInCalendar(date, pattern, locale), locale);
     } catch {
-        return toLocaleDigits(lib.format(date, FALLBACK_DATETIME_CONFIG.dateFormat), locale);
+        return toLocaleDigits(formatInCalendar(date, FALLBACK_DATETIME_CONFIG.dateFormat, locale), locale);
     }
 }
 

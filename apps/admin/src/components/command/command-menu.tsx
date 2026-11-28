@@ -1,7 +1,7 @@
 "use client";
 
 import { rank } from "@calibra/shared/fuzzy";
-import { useDeferredValue, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import {
     CommandPalette,
@@ -49,17 +49,41 @@ export function CommandMenu({ open, onOpenChange, userId, session }: CommandMenu
 
     const frame = stack[stack.length - 1] as Frame;
     const depth = stack.length - 1;
-    const close = () => onOpenChange(false);
-    const ctx: RunContext = {
-        navigate: tools.navigate,
-        push: (page) => setStack((s) => [...s, { page, query: "" }]),
-        close,
-    };
-    const back = () => {
-        if (stack.length <= 1) return false;
+
+    /**
+     * Every prop below keeps its identity across renders that don't change it, so the memoised page
+     * skips the re-render a navigation or `?sheets=` change causes here (the URL hooks in
+     * `useMakeTools`) — the closed palette then does no work at all.
+     */
+    const ctx = useMemo<RunContext>(
+        () => ({
+            navigate: tools.navigate,
+            push: (page) => setStack((s) => [...s, { page, query: "" }]),
+            close: () => onOpenChange(false),
+        }),
+        [tools.navigate, onOpenChange],
+    );
+    const back = useCallback(() => {
+        if (depth < 1) return false;
         setStack((s) => s.slice(0, -1));
         return true;
-    };
+    }, [depth]);
+    const crumbs = useMemo(
+        () => [
+            { id: "root", label: tools.t("title") },
+            ...stack.slice(1).map((f, i) => ({ id: `${i}:${f.page?.id ?? ""}`, label: f.page?.title ?? "" })),
+        ],
+        [stack, tools],
+    );
+    const onCrumb = useCallback((index: number) => setStack((s) => s.slice(0, index + 1)), []);
+    const onQuery = useCallback(
+        (query: string) => setStack((s) => [...s.slice(0, -1), { ...(s[s.length - 1] as Frame), query }]),
+        [],
+    );
+    const onRemember = useCallback(
+        (id: string, thing: Command["remember"]) => setMemory(rememberRun(userId, id, thing)),
+        [userId],
+    );
 
     return (
         <PageView
@@ -70,15 +94,12 @@ export function CommandMenu({ open, onOpenChange, userId, session }: CommandMenu
             page={frame.page}
             depth={depth}
             query={frame.query}
-            crumbs={[
-                { id: "root", label: tools.t("title") },
-                ...stack.slice(1).map((f, i) => ({ id: `${i}:${f.page?.id ?? ""}`, label: f.page?.title ?? "" })),
-            ]}
-            onCrumb={(index) => setStack((s) => s.slice(0, index + 1))}
-            onQuery={(query) => setStack((s) => [...s.slice(0, -1), { ...(s[s.length - 1] as Frame), query }])}
+            crumbs={crumbs}
+            onCrumb={onCrumb}
+            onQuery={onQuery}
             onBack={back}
             memory={memory}
-            onRemember={(id, thing) => setMemory(rememberRun(userId, id, thing))}
+            onRemember={onRemember}
             ctx={ctx}
         />
     );
@@ -115,7 +136,7 @@ function useRootPage(tools: Tools, memory: PaletteMemory, boost: (id: string) =>
 }
 
 /** One palette page. Keyed by the stack position, so its rows hook is always the same hook. */
-function PageView({
+const PageView = memo(function PageView({
     open,
     onOpenChange,
     tools,
@@ -149,26 +170,35 @@ function PageView({
     }, [current.ranked, rows.commands, deferred]);
     const byId = useMemo(() => new Map(commands.map((c) => [c.id, c])), [commands]);
 
+    /** Row items apart from the pending counts, so a fetch starting or landing keeps every row's identity. */
+    const itemsByGroup = useMemo(() => {
+        const map = new Map<string, CommandPaletteItem[]>();
+        for (const c of commands) {
+            const list = map.get(c.group) ?? [];
+            list.push({
+                id: c.id,
+                title: c.title,
+                marks: c.marks,
+                subtitle: c.subtitle,
+                icon: c.icon,
+                shortcut: c.shortcut,
+                own: c.own,
+                leadsToPage: c.page !== undefined,
+                busy: busy === c.id,
+            });
+            map.set(c.group, list);
+        }
+        return map;
+    }, [commands, busy]);
+
     const groups = useMemo<CommandPaletteGroup[]>(() => {
         return COMMAND_GROUPS.flatMap((group) => {
-            const items: CommandPaletteItem[] = commands
-                .filter((c) => c.group === group)
-                .map((c) => ({
-                    id: c.id,
-                    title: c.title,
-                    marks: c.marks,
-                    subtitle: c.subtitle,
-                    icon: c.icon,
-                    shortcut: c.shortcut,
-                    own: c.own,
-                    leadsToPage: c.page !== undefined,
-                    busy: busy === c.id,
-                }));
+            const items = itemsByGroup.get(group) ?? [];
             const pending = rows.pending?.[group] ?? 0;
             if (items.length === 0 && pending === 0) return [];
             return [{ id: group, label: t(`groups.${group}`), items, pending: Math.max(0, pending - items.length) }];
         });
-    }, [commands, rows.pending, busy, t]);
+    }, [itemsByGroup, rows.pending, t]);
 
     async function run(item: CommandPaletteItem) {
         const command = byId.get(item.id);
@@ -229,4 +259,4 @@ function PageView({
             onBack={onBack}
         />
     );
-}
+});

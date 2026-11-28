@@ -24,7 +24,7 @@ import {
     Users,
     Wallet,
 } from "#/icons";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { Link, useLinkStatus, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
 export interface NavItem {
@@ -143,12 +143,13 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
                                 onClick={onNavigate}
                                 aria-current={active ? "page" : undefined}
                                 className={cn(
-                                    "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
+                                    "relative isolate flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
                                     active
                                         ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                                         : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                                 )}
                             >
+                                {!active && <PendingHighlight />}
                                 <Icon className="size-4 shrink-0" aria-hidden="true" />
                                 <span>{navT(labelKey as Parameters<typeof navT>[0])}</span>
                             </Link>
@@ -157,6 +158,23 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
                 </div>
             ))}
         </nav>
+    );
+}
+
+/**
+ * Lights the clicked link the moment it is clicked. Every admin route is dynamic, so the App Router
+ * only commits the new URL (and with it `aria-current`) once the destination has rendered — several
+ * hundred ms on the grid pages — and until then the click looked ignored. A fixed, always-rendered
+ * layer behind the label whose opacity follows the link's pending state, so nothing shifts.
+ */
+function PendingHighlight() {
+    const { pending } = useLinkStatus();
+    return (
+        <span
+            aria-hidden="true"
+            data-pending={pending ? "" : undefined}
+            className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-sidebar-accent opacity-0 data-[pending]:opacity-100"
+        />
     );
 }
 

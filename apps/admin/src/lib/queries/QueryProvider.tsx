@@ -1,10 +1,17 @@
 "use client";
 
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PersistQueryClientProvider, removeOldestQuery } from "@tanstack/react-query-persist-client";
+import { type Query, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    type PersistQueryClientOptions,
+    persistQueryClientRestore,
+    persistQueryClientSubscribe,
+    removeOldestQuery,
+} from "@tanstack/react-query-persist-client";
 import { createStore, del, get, set } from "idb-keyval";
-import { lazy, Suspense, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+
+import { skipUnchangedWrites } from "./persist";
 
 const ReactQueryDevtools =
     process.env.NODE_ENV === "development"
@@ -78,7 +85,7 @@ function buildClient(): QueryClient {
 function buildPersister() {
     if (typeof window === "undefined") return undefined;
     const idbStore = createStore(storeName(), "kv");
-    return createAsyncStoragePersister({
+    const persister = createAsyncStoragePersister({
         storage: {
             getItem: async (key) => {
                 const value = await get(key, idbStore);
@@ -92,6 +99,7 @@ function buildPersister() {
         /** Quietly evict the oldest query if the serialized cache grows past browser quotas. */
         retry: removeOldestQuery,
     });
+    return skipUnchangedWrites(persister);
 }
 
 /**
@@ -99,6 +107,46 @@ function buildPersister() {
  * tags survives full reloads; everything else stays in-memory only and refetches on next mount.
  */
 const PERSIST_ROOTS = new Set(["dashboard"]);
+
+function shouldDehydrateQuery(query: Query): boolean {
+    const root = query.queryKey[0];
+    return typeof root === "string" && PERSIST_ROOTS.has(root) && query.state.status === "success";
+}
+
+/**
+ * Restores the persisted snapshot into the live cache *alongside* the first fetches instead of in
+ * front of them, then mirrors later changes back to IndexedDB.
+ *
+ * `PersistQueryClientProvider` holds every `useQuery` in the tree until the restore finishes (IDB
+ * open + read + parse + hydrate), which delayed each route's first API request by 250-600ms at 4x CPU
+ * — for a dashboard-only snapshot most routes never read. Here queries fetch at once; when the
+ * snapshot lands, `hydrate` only fills queries whose cached data is older than the snapshot's, so a
+ * response that already arrived is never overwritten. The subscription starts after the restore, so
+ * the empty pre-restore cache is never written over the stored snapshot.
+ */
+function usePersistedCache(client: QueryClient, persister: ReturnType<typeof buildPersister>): void {
+    useEffect(() => {
+        if (persister === undefined) return;
+        const options: PersistQueryClientOptions = {
+            queryClient: client,
+            persister,
+            maxAge: CACHE_MAX_AGE_MS,
+            buster: PERSIST_BUSTER,
+            dehydrateOptions: { shouldDehydrateQuery },
+        };
+        let active = true;
+        let unsubscribe: (() => void) | undefined;
+        void persistQueryClientRestore(options)
+            .catch(() => undefined)
+            .then(() => {
+                if (active) unsubscribe = persistQueryClientSubscribe(options);
+            });
+        return () => {
+            active = false;
+            unsubscribe?.();
+        };
+    }, [client, persister]);
+}
 
 /**
  * Holds the QueryClient for the authenticated admin tree. Created lazily inside `useState` so each
@@ -135,6 +183,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     const [persister] = useState(buildPersister);
 
     const hydrated = useHydrated();
+    usePersistedCache(client, persister);
 
     const devtools =
         ReactQueryDevtools !== null && hydrated ? (
@@ -143,32 +192,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
             </Suspense>
         ) : null;
 
-    if (persister === undefined) {
-        return (
-            <QueryClientProvider client={client}>
-                {children}
-                {devtools}
-            </QueryClientProvider>
-        );
-    }
-
     return (
-        <PersistQueryClientProvider
-            client={client}
-            persistOptions={{
-                persister,
-                maxAge: CACHE_MAX_AGE_MS,
-                buster: PERSIST_BUSTER,
-                dehydrateOptions: {
-                    shouldDehydrateQuery: (query) => {
-                        const root = query.queryKey[0];
-                        return typeof root === "string" && PERSIST_ROOTS.has(root) && query.state.status === "success";
-                    },
-                },
-            }}
-        >
+        <QueryClientProvider client={client}>
             {children}
             {devtools}
-        </PersistQueryClientProvider>
+        </QueryClientProvider>
     );
 }
