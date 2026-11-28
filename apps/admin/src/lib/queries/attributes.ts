@@ -113,15 +113,35 @@ export interface AttributeTermsParams {
 export function useAttributeTerms(params: AttributeTermsParams) {
     const locale = useLocale() as Locale;
     const { attributeId } = params;
+    return useQuery<TermListEnvelope, Error, AdminAttributeTerm[]>({
+        ...attributeTermsQueryOptions(params, locale),
+        select: (payload) => (payload.data ?? []).map((row) => toAdminTerm(attributeId, row)),
+    });
+}
+
+/**
+ * Total term count for one attribute. Shares the default terms-list cache entry (same key and
+ * fetcher as `useAttributeTerms`) but reads the envelope's `meta.total`, so an attribute with
+ * more terms than one page still reports its real count.
+ */
+export function useAttributeTermCount(params: Pick<AttributeTermsParams, "attributeId" | "enabled">) {
+    const locale = useLocale() as Locale;
+    return useQuery<TermListEnvelope, Error, number>({
+        ...attributeTermsQueryOptions(params, locale),
+        select: (payload) => payload.meta?.total ?? payload.data?.length ?? 0,
+    });
+}
+
+function attributeTermsQueryOptions(params: AttributeTermsParams, locale: Locale) {
+    const { attributeId } = params;
     const page = params.page ?? 1;
     const limit = params.limit ?? 200;
     const search = params.search;
-    return useQuery<TermListEnvelope, Error, AdminAttributeTerm[]>({
+    return {
         queryKey: ["admin", "attribute-terms", attributeId, "list", { locale, page, limit, search }],
-        queryFn: ({ signal }) =>
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
             apiGet<TermListEnvelope>(`attributes/${attributeId}/terms`, { locale, query: { page, limit, q: search }, signal }),
-        select: (payload) => (payload.data ?? []).map((row) => toAdminTerm(attributeId, row)),
         enabled: (params.enabled ?? true) && attributeId > 0,
         staleTime: 30_000,
-    });
+    };
 }

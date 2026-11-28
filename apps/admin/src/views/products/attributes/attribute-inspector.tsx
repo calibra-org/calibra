@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { formatNumber } from "#/lib/format";
-import { useAttributeTerms } from "#/lib/queries/attributes";
+import { useAttributeTermCount } from "#/lib/queries/attributes";
 import type { AdminAttribute, LocalizedString } from "#/lib/types";
 
 import { slugifyAscii } from "../_taxonomy-shared/slugify";
@@ -127,10 +127,10 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
     const tOrderBy = useTranslations("Attributes.orderBy");
     /**
      * The attributes index does not ship a term count (`draft.termCount` is always 0), so the
-     * stat reads the terms list instead — the same query key the list's row-expand uses, so an
-     * expanded row and the inspector share one request.
+     * stat reads the terms list's `meta.total` instead — the same query key the list's
+     * row-expand uses, so an expanded row and the inspector share one request.
      */
-    const terms = useAttributeTerms({ attributeId: draft.id, enabled: !isNew });
+    const termCount = useAttributeTermCount({ attributeId: draft.id, enabled: !isNew });
 
     /**
      * Auto-derive the `code` (slug) from the name on create only — the field is locked on
@@ -293,10 +293,10 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                         <Stat
                             label={t("stats.terms")}
                             value={
-                                terms.isPending ? (
+                                termCount.isPending ? (
                                     <Skeleton className="mt-1 h-4 w-8" />
                                 ) : (
-                                    formatNumber(terms.data?.length ?? 0, locale)
+                                    formatNumber(termCount.data ?? 0, locale)
                                 )
                             }
                         />
