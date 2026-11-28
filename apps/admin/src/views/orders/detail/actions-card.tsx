@@ -82,7 +82,7 @@ export function ActionsCard({ order }: ActionsCardProps) {
         <div className="flex flex-col gap-3 text-sm">
             <div className="flex flex-col gap-2">
                 <label className="text-muted-foreground text-xs" htmlFor="order-action">
-                    {t("placeholder")}
+                    {t("label")}
                 </label>
                 <Select
                     value={action}

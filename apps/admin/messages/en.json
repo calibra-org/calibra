@@ -2920,7 +2920,8 @@
                     "mark_shipped": "Mark as shipped",
                     "print_invoice": "Print invoice",
                     "print_packing": "Print packing slip"
-                }
+                },
+                "label": "Action"
             },
             "sourceCard": {
                 "origin": "Origin",
@@ -3063,7 +3064,10 @@
                 "addNotePlaceholder": "Add a note…",
                 "internal": "Internal",
                 "customer": "Customer-visible",
-                "send": "Post"
+                "send": "Post",
+                "systemReason": {
+                    "orderCreated": "Order created"
+                }
             },
             "shippingCard": {
                 "title": "Shipping",

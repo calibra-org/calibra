@@ -2912,7 +2912,7 @@
                 "shortcuts": "میان‌برهای صفحه‌کلید"
             },
             "actionsCard": {
-                "placeholder": "یک عمل را انتخاب کنید…",
+                "placeholder": "انتخاب عمل…",
                 "apply": "اجرا",
                 "trash": "انتقال به حذف‌شده‌ها",
                 "options": {
@@ -2920,7 +2920,8 @@
                     "mark_shipped": "ثبت ارسال",
                     "print_invoice": "چاپ فاکتور",
                     "print_packing": "چاپ برگه ارسال"
-                }
+                },
+                "label": "عملیات"
             },
             "sourceCard": {
                 "origin": "مبدا",
@@ -3063,7 +3064,10 @@
                 "addNotePlaceholder": "افزودن یادداشت…",
                 "internal": "داخلی",
                 "customer": "قابل‌مشاهده برای مشتری",
-                "send": "ثبت"
+                "send": "ثبت",
+                "systemReason": {
+                    "orderCreated": "سفارش ثبت شد"
+                }
             },
             "shippingCard": {
                 "title": "ارسال",

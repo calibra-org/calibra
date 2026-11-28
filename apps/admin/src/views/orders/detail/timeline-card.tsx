@@ -126,6 +126,20 @@ export function TimelineCard({ order, locale }: TimelineCardProps) {
     );
 }
 
+/**
+ * System-written status reasons are stored as English sentences; the known ones map to a
+ * `systemReason.*` key so they render in the active locale. Anything else is operator-typed and
+ * shows verbatim.
+ */
+const SYSTEM_REASON_KEYS: Record<string, string> = {
+    "Order created": "orderCreated",
+};
+
+function reasonLabel(reason: string, t: ReturnType<typeof useTranslations>): string {
+    const key = SYSTEM_REASON_KEYS[reason];
+    return key === undefined ? reason : t(`systemReason.${key}` as never);
+}
+
 interface TimelineRowProps {
     entry: TimelineEntry;
     locale: Locale;
@@ -172,7 +186,7 @@ function TimelineRow({ entry, locale, tStatus, t }: TimelineRowProps) {
                 </div>
                 {entry.kind === "note" && <p className="text-sm">{entry.body}</p>}
                 {entry.kind === "status" && entry.reason !== null && (
-                    <p className="text-muted-foreground text-xs">{entry.reason}</p>
+                    <p className="text-muted-foreground text-xs">{reasonLabel(entry.reason, t)}</p>
                 )}
                 {entry.kind === "refund" && entry.reason !== null && (
                     <p className="text-muted-foreground text-xs">{entry.reason}</p>
