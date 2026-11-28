@@ -231,8 +231,32 @@ export function InvoiceDetailView({ id }: { id: string }) {
                 />
             </div>
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-                <div className="flex min-w-0 flex-col gap-5 xl:col-span-2">
+            {/** Below `xl` the summary (total / paid / balance due) leads; from `xl` it heads the side column. */}
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
+                <div className="min-w-0 xl:col-start-3 xl:row-start-1">
+                    <Card title={t("summary")}>
+                        <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                            <Row label={t("colIssued")}>{formatDateTime(inv.issued_at, locale)}</Row>
+                            <Row label={t("dueAt")}>{formatCalendarDate(inv.due_at, locale)}</Row>
+                            {inv.period_start ? (
+                                <Row label={t("colPeriod")}>
+                                    {formatCalendarDate(inv.period_start, locale)} – {formatCalendarDate(inv.period_end, locale)}
+                                </Row>
+                            ) : null}
+                            <Row label={t("total")}>
+                                <Money value={inv.total} />
+                            </Row>
+                            <Row label={t("paid")}>
+                                <Money value={inv.amount_paid} />
+                            </Row>
+                            <Row label={t("colDue")}>
+                                <Money value={inv.amount_due} className="font-semibold" />
+                            </Row>
+                            {inv.void_reason ? <Row label={t("reason")}>{inv.void_reason}</Row> : null}
+                        </dl>
+                    </Card>
+                </div>
+                <div className="flex min-w-0 flex-col gap-5 xl:col-span-2 xl:col-start-1 xl:row-span-2 xl:row-start-1">
                     <Card title={t("lines")}>
                         <LinesTable inv={inv} />
                     </Card>
@@ -273,28 +297,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
                         )}
                     </Card>
                 </div>
-                <div className="grid min-w-0 content-start gap-5 md:grid-cols-2 xl:grid-cols-1">
-                    <Card title={t("summary")}>
-                        <dl className="grid grid-cols-2 gap-y-2 text-sm">
-                            <Row label={t("colIssued")}>{formatDateTime(inv.issued_at, locale)}</Row>
-                            <Row label={t("dueAt")}>{formatCalendarDate(inv.due_at, locale)}</Row>
-                            {inv.period_start ? (
-                                <Row label={t("colPeriod")}>
-                                    {formatCalendarDate(inv.period_start, locale)} – {formatCalendarDate(inv.period_end, locale)}
-                                </Row>
-                            ) : null}
-                            <Row label={t("total")}>
-                                <Money value={inv.total} />
-                            </Row>
-                            <Row label={t("paid")}>
-                                <Money value={inv.amount_paid} />
-                            </Row>
-                            <Row label={t("colDue")}>
-                                <Money value={inv.amount_due} className="font-semibold" />
-                            </Row>
-                            {inv.void_reason ? <Row label={t("reason")}>{inv.void_reason}</Row> : null}
-                        </dl>
-                    </Card>
+                <div className="grid min-w-0 content-start items-start gap-5 md:grid-cols-2 xl:col-start-3 xl:row-start-2 xl:grid-cols-1">
                     <Card title={t("billingContact")}>
                         <p className="text-sm">{inv.billing_contact.name ?? inv.tenant.name}</p>
                         {inv.billing_contact.email ? (
