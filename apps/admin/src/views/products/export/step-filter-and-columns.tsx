@@ -161,7 +161,7 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
                 </header>
             </section>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
                 <section className="flex flex-col gap-4">
                     <ScopeToggle state={state} onChange={onChange} t={t} fmt={fmt} count={count} />
                     <FilterPanel state={state} updateFilter={updateFilter} toggleArrayFilter={toggleArrayFilter} t={t} />
@@ -278,12 +278,12 @@ function ScopeToggle({ state, onChange, fmt }: ScopeToggleProps): React.JSX.Elem
                         }}
                         className={cn(
                             "flex flex-col items-start gap-1 rounded-md border p-3 text-start text-sm transition-colors",
-                            state.scope === opt.id ? "border-primary bg-primary/5" : "hover:bg-accent",
-                            opt.disabled && "cursor-not-allowed opacity-50",
+                            state.scope === opt.id ? "border-primary bg-primary/5" : "enabled:hover:bg-accent",
+                            opt.disabled && "cursor-not-allowed",
                         )}
                     >
-                        <span className="font-medium">{opt.label}</span>
-                        <span className="text-muted-foreground text-xs">{opt.help}</span>
+                        <span className={cn("font-medium", opt.disabled && "opacity-60")}>{opt.label}</span>
+                        <span className={cn("text-muted-foreground text-xs", opt.disabled && "opacity-60")}>{opt.help}</span>
                     </button>
                 ))}
             </div>
@@ -549,15 +549,15 @@ function ColumnPicker({ columns, onToggle, onPreset, onReorder }: ColumnPickerPr
             </header>
             <p className="mt-1 text-muted-foreground text-xs">{t("subtitle")}</p>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
                 {COLUMN_PRESET_IDS.map((id) => (
-                    <Button key={id} variant="outline" size="sm" onClick={() => onPreset(id)}>
+                    <Button key={id} variant="outline" size="sm" className="odd:last:col-span-2" onClick={() => onPreset(id)}>
                         {t(`preset.${id}`)}
                     </Button>
                 ))}
             </div>
 
-            <ul className="mt-4 max-h-72 space-y-1 overflow-y-auto pr-1">
+            <ul className="mt-4 max-h-72 space-y-1 overflow-y-auto pe-1">
                 {columns.map((key, idx) => (
                     <li
                         key={key}
