@@ -23,6 +23,15 @@ export function formatNumber(n: number, locale: string): string {
     return formatGrouped(n, locale);
 }
 
+/**
+ * A count for a KPI readout: {@link formatNumber}, except zero is spelled out under `fa` (`صفر`)
+ * because a lone Persian zero (`۰`) is a dot-sized glyph that reads as a blank or a stray mark.
+ */
+export function formatCount(n: number, locale: string): string {
+    if (n === 0 && locale === "fa") return "صفر";
+    return formatNumber(n, locale);
+}
+
 /** Compact magnitude: `47.5B` (en) / `۴۷٫۵ میلیارد` (fa). */
 export function formatCompact(n: number, locale: string): string {
     return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
@@ -79,9 +88,20 @@ export function currencyWord(locale: string, display: "IRT" | "IRR" = "IRT"): st
  * currency (Rial by default); a currency the console can't convert keeps its own code.
  */
 export function formatMoneyCompact(minor: number, locale: string, currency = "IRR"): string {
+    if (minor === 0) return formatMoneyZero(locale, currency);
     if (!(currency in MINOR_PER_MAJOR)) return `${formatCompact(minor, locale)} ${currency}`;
     const rial = minor * (MINOR_PER_MAJOR[currency] ?? 1);
     return `${formatCompact(Math.round(rial / MINOR_PER_MAJOR.IRT), locale)} ${currencyWord(locale)}`;
+}
+
+/**
+ * A zero amount for display surfaces (KPI tiles, compact columns, the `Money` component): `صفر تومان`
+ * under `fa`, because a lone Persian zero (`۰`) is a small dot that reads as a blank or a stray mark;
+ * `0 Toman` under `en`. Exact billing formatters keep the digit.
+ */
+export function formatMoneyZero(locale: string, currency = "IRR"): string {
+    const unit = currency in MINOR_PER_MAJOR ? currencyWord(locale) : currency;
+    return `${locale === "fa" ? "صفر" : "0"} ${unit}`;
 }
 
 /** Exact money in toman from any stored currency the console knows (see {@link formatMoneyCompact}). */
@@ -114,6 +134,19 @@ export function formatRelativeDays(iso: string | null | undefined, locale: strin
 export function formatCalendarDate(ymd: string | null | undefined, locale: string): string {
     if (!ymd) return "—";
     return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
+        new Date(`${ymd.slice(0, 10)}T00:00:00Z`),
+    );
+}
+
+/**
+ * A chart bucket (`YYYY-MM-DD`) → a short localized tick: `Nov 5` / `۵ آبان` for day and week
+ * buckets, `Nov 2026` / `آبان ۱۴۰۵` for month buckets (Jalali under `fa`). UTC, like
+ * {@link formatCalendarDate}, so the browser's timezone never shifts a bucket.
+ */
+export function formatChartTick(ymd: string, locale: string, unit: "day" | "week" | "month" = "day"): string {
+    const options: Intl.DateTimeFormatOptions =
+        unit === "month" ? { year: "numeric", month: "short" } : { month: "short", day: "numeric" };
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { ...options, timeZone: "UTC" }).format(
         new Date(`${ymd.slice(0, 10)}T00:00:00Z`),
     );
 }

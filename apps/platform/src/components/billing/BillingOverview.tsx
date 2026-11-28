@@ -11,6 +11,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Calendar, CheckCircle2, Power, Receipt, TriangleAlert, Wallet, Wrench } from "#/icons";
 import {
     formatCalendarDate,
+    formatCount,
     formatMoneyCompact,
     formatMoneyExact,
     formatNumber,
@@ -34,7 +35,7 @@ export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | un
         return (
             <>
                 {["b1", "b2", "b3", "b4"].map((k) => (
-                    <Skeleton key={k} className="h-[7.5rem] rounded-lg" />
+                    <Skeleton key={k} className="h-[8.375rem] rounded-lg" />
                 ))}
             </>
         );
@@ -62,7 +63,7 @@ export function BillingKpiTiles({ billing }: { billing: Overview["billing"] | un
                 label={t("dueForSuspension")}
                 icon={Power}
                 tone={billing.flagged_count > 0 ? "danger" : "default"}
-                value={formatNumber(billing.flagged_count, locale)}
+                value={formatCount(billing.flagged_count, locale)}
                 empty={billing.flagged_count === 0}
                 sub={t("flaggedSub", { count: billing.flagged_count })}
             />

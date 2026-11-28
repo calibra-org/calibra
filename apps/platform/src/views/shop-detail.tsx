@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
@@ -12,7 +13,6 @@ import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
 import { Panel } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
-import { Segmented } from "#/components/Segmented";
 import { AccessTab } from "#/components/shop/AccessTab";
 import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
@@ -56,7 +56,7 @@ import {
     Wrench,
 } from "#/icons";
 import { copyText } from "#/lib/clipboard";
-import { formatBytes, formatMoneyCompact, formatNumber } from "#/lib/format";
+import { formatBytes, formatCount, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
 import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/lib/queries";
@@ -112,6 +112,8 @@ export function ShopDetailView({ id }: { id: string }) {
     useEffect(() => {
         function onKey(event: KeyboardEvent) {
             if (isEditableTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey || !shop) return;
+            /** Inside an open dialog (a radio, a segmented control) a letter must not re-open or reset it. */
+            if (event.target instanceof Element && event.target.closest('[role="dialog"],[role="alertdialog"]')) return;
             const index = Number(event.key) - 1;
             if (index >= 0 && index < TABS.length) {
                 event.preventDefault();
@@ -416,14 +418,13 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
 
     return (
         <div className="flex flex-col gap-5">
-            <Segmented
-                ariaLabel={t("range")}
-                value={range}
-                onValueChange={setRange}
-                size="sm"
-                className="self-start"
-                options={(["7d", "30d", "90d", "12m"] as const).map((r) => ({ value: r, label: t(`range${r}` as "range30d") }))}
-            />
+            <SegmentedControl aria-label={t("range")} value={range} onValueChange={setRange} className="self-start">
+                {(["7d", "30d", "90d", "12m"] as const).map((r) => (
+                    <SegmentedControlItem key={r} value={r}>
+                        {t(`range${r}` as "range30d")}
+                    </SegmentedControlItem>
+                ))}
+            </SegmentedControl>
 
             {metrics.isError ? (
                 <EmptyState
@@ -439,7 +440,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
             ) : (
                 <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
                     {metrics.isPending || !metrics.data ? (
-                        ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-[7.5rem] rounded-lg" />)
+                        ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-[8.375rem] rounded-lg" />)
                     ) : (
                         <>
                             <StatTile
@@ -457,7 +458,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("orders")}
                                 icon={ShoppingBag}
-                                countUp={{ to: metrics.data.kpis.orders, format: (n: number) => formatNumber(n, locale) }}
+                                countUp={{ to: metrics.data.kpis.orders, format: (n: number) => formatCount(n, locale) }}
                                 empty={metrics.data.kpis.orders === 0}
                                 spark={ordersSeries}
                                 trend={trendOf(ordersSeries, locale, t("trendRange"))}
@@ -465,13 +466,17 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("customersNew")}
                                 icon={UserPlus}
-                                countUp={{ to: metrics.data.kpis.customers_new, format: (n: number) => formatNumber(n, locale) }}
+                                countUp={{ to: metrics.data.kpis.customers_new, format: (n: number) => formatCount(n, locale) }}
                                 empty={metrics.data.kpis.customers_new === 0}
                             />
                             <StatTile
                                 label={t("storage")}
                                 icon={Server}
-                                value={formatBytes(metrics.data.kpis.storage_bytes, locale)}
+                                value={
+                                    metrics.data.kpis.storage_bytes === 0
+                                        ? formatCount(0, locale)
+                                        : formatBytes(metrics.data.kpis.storage_bytes, locale)
+                                }
                                 empty={metrics.data.kpis.storage_bytes === 0}
                             />
                         </>
@@ -480,7 +485,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
             )}
 
             <Panel title={t("chartTitle")}>
-                {metrics.data ? <MetricsChart series={metrics.data.series} /> : <Skeleton className="h-64 w-full" />}
+                {metrics.data ? <MetricsChart metrics={metrics.data} /> : <Skeleton className="h-64 w-full" />}
             </Panel>
 
             <PlanUsageCard shop={shop} />

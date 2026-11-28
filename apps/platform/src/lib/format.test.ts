@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import {
     formatBytes,
+    formatChartTick,
+    formatCount,
     formatGrouped,
     formatMoneyCompact,
     formatMoneyExact,
     formatMoneyIn,
+    formatMoneyZero,
     formatNumber,
     rialToToman,
     tomanToRial,
@@ -40,10 +43,24 @@ describe("money formatting", () => {
         expect(formatMoneyCompact(0, "en")).toBe("0 Toman");
     });
 
+    it("spells a zero amount out under fa so it never reads as a dot", () => {
+        expect(formatMoneyCompact(0, "fa")).toBe("صفر تومان");
+        expect(formatMoneyZero("fa")).toBe("صفر تومان");
+        expect(formatMoneyZero("en", "IRT")).toBe("0 Toman");
+        expect(formatMoneyZero("fa", "USD")).toBe("صفر USD");
+        expect(formatMoneyExact(0, "fa")).toBe("۰ تومان");
+    });
+
     it("keeps an unknown currency's own code instead of mislabelling it toman", () => {
         expect(formatMoneyCompact(2_500_000, "en", "USD")).toBe("2.5M USD");
         expect(formatMoneyIn(1500, "en", "USD")).toBe("1,500 USD");
         expect(formatMoneyIn(15_000_000, "en", "IRR")).toBe("1,500,000 Toman");
+    });
+
+    it("spells a zero count out under fa only", () => {
+        expect(formatCount(0, "fa")).toBe("صفر");
+        expect(formatCount(0, "en")).toBe("0");
+        expect(formatCount(1500, "fa")).toBe("۱٬۵۰۰");
     });
 
     it("uses one grouping style for counts and money", () => {
@@ -54,5 +71,22 @@ describe("money formatting", () => {
         expect(formatBytes(10_000_000_000, "fa")).toBe("\u2066۹٫۳ GB\u2069");
         expect(formatBytes(10_000_000_000, "en")).toBe("9.3 GB");
         expect(formatBytes(0, "en")).toBe("0 B");
+    });
+});
+
+describe("chart ticks", () => {
+    it("shows day buckets as a short Jalali / Gregorian day", () => {
+        expect(formatChartTick("2026-11-05", "fa")).toBe("۱۴ آبان");
+        expect(formatChartTick("2026-11-05", "en")).toBe("Nov 5");
+        expect(formatChartTick("2026-11-05", "en", "week")).toBe("Nov 5");
+    });
+
+    it("shows month buckets with their year", () => {
+        expect(formatChartTick("2026-11-05", "fa", "month")).toBe("آبان ۱۴۰۵");
+        expect(formatChartTick("2026-11-01", "en", "month")).toBe("Nov 2026");
+    });
+
+    it("ignores a time suffix and never shifts the day by timezone", () => {
+        expect(formatChartTick("2026-11-05T23:30:00-05:00", "en")).toBe("Nov 5");
     });
 });

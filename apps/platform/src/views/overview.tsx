@@ -18,7 +18,7 @@ import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ChevronEnd, Store, TriangleAlert, Wallet } from "#/icons";
-import { formatMoneyCompact, formatNumber } from "#/lib/format";
+import { formatCount, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOverview, useTenants } from "#/lib/queries";
 import type { OverviewHealth } from "#/lib/types";
@@ -111,6 +111,30 @@ function FleetPanel({
     );
 }
 
+/** Same frame as {@link FleetPanel} (title + two labelled distributions) so its arrival never shifts the page. */
+function FleetPanelSkeleton() {
+    const t = useTranslations("Overview");
+    return (
+        <Panel title={t("fleetTitle")}>
+            <div className="flex flex-col gap-5" aria-hidden="true">
+                {["health", "status"].map((k, index) => (
+                    <div key={k} className={cn("flex flex-col gap-2", index > 0 && "border-border/60 border-t pt-4")}>
+                        <Skeleton className="h-4 w-28" />
+                        <div className="flex flex-col gap-3">
+                            <Skeleton className="h-2 w-full rounded-full" />
+                            <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+                                {["a", "b", "c"].map((c) => (
+                                    <Skeleton key={c} className="h-7 w-24" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </Panel>
+    );
+}
+
 export function OverviewView() {
     const t = useTranslations("Overview");
     const tt = useTranslations("Tenants");
@@ -155,14 +179,14 @@ export function OverviewView() {
                     <StatGrid>
                         <BillingKpiTiles billing={overview.data?.billing} />
                         {overview.isPending || !overview.data ? (
-                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-[7.5rem] rounded-lg" />)
+                            ["s1", "s2"].map((k) => <Skeleton key={k} className="h-[8.375rem] rounded-lg" />)
                         ) : (
                             <>
                                 <StatTile
                                     href="/tenants?tab=active"
                                     label={t("shopsActive")}
                                     icon={Store}
-                                    countUp={{ to: overview.data.shops.active, format: (n) => formatNumber(n, locale) }}
+                                    countUp={{ to: overview.data.shops.active, format: (n) => formatCount(n, locale) }}
                                     empty={overview.data.shops.active === 0}
                                     sub={ta("trialing", { count: overview.data.billing.trialing_count })}
                                 />
@@ -206,14 +230,18 @@ export function OverviewView() {
                 </Reveal>
             )}
 
-            {overview.data ? (
+            {overview.isError ? null : (
                 <Reveal delay={0.05}>
                     <div className="grid items-start gap-3 lg:grid-cols-2">
                         <AttentionCard onSuspend={(shop) => setAction({ action: "suspend", shop })} />
-                        <FleetPanel health={overview.data.health} shops={overview.data.shops} />
+                        {overview.data ? (
+                            <FleetPanel health={overview.data.health} shops={overview.data.shops} />
+                        ) : (
+                            <FleetPanelSkeleton />
+                        )}
                     </div>
                 </Reveal>
-            ) : null}
+            )}
 
             <Reveal delay={0.1}>
                 <section className="flex flex-col gap-3">
@@ -251,6 +279,17 @@ export function OverviewView() {
                                             </TableCell>
                                         </TableRow>
                                     ))
+                                ) : tenants.isError && !tenants.data ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} className="py-8 text-center">
+                                            <div role="alert" className="flex flex-col items-center gap-3">
+                                                <span className="text-muted-foreground text-sm">{tc("error")}</span>
+                                                <Button size="sm" variant="outline" onClick={() => tenants.refetch()}>
+                                                    {tc("retry")}
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
                                 ) : tenants.data && tenants.data.data.length > 0 ? (
                                     tenants.data.data.slice(0, 8).map((shop) => (
                                         <TableRow key={shop.id} className="transition-colors hover:bg-accent/40">

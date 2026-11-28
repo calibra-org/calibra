@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 
@@ -9,7 +10,6 @@ import { MoneyInput } from "#/components/MoneyInput";
 import { OwnerHandoffCard } from "#/components/OwnerHandoffCard";
 import { PageHeader } from "#/components/PageHeader";
 import { FormSection, Page } from "#/components/Panel";
-import { Segmented } from "#/components/Segmented";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
@@ -313,15 +313,15 @@ export function NewShopView() {
                         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                             <div className="flex flex-col gap-1.5">
                                 <Label>{t("billingCycle")}</Label>
-                                <Segmented
-                                    ariaLabel={t("billingCycle")}
+                                <SegmentedControl
+                                    aria-label={t("billingCycle")}
+                                    size="md"
                                     value={form.billing_cycle}
                                     onValueChange={(v) => set("billing_cycle", v)}
-                                    options={[
-                                        { value: "monthly", label: t("cycleMonthly") },
-                                        { value: "yearly", label: t("cycleYearly") },
-                                    ]}
-                                />
+                                >
+                                    <SegmentedControlItem value="monthly">{t("cycleMonthly")}</SegmentedControlItem>
+                                    <SegmentedControlItem value="yearly">{t("cycleYearly")}</SegmentedControlItem>
+                                </SegmentedControl>
                             </div>
                             <Field id="trial-days" label={t("trialDays")} error={errors.trial_days}>
                                 <NumberField

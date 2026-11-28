@@ -8,18 +8,30 @@ import { type LucideIcon, TrendingDown, TrendingUp } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
-/** Animated numeric readout — counts up from zero on mount, springs between values on refetch. */
+/**
+ * Animated numeric readout — counts up from zero on mount, springs between values on refetch. It is
+ * only mounted for a non-zero target, so frames that round to zero show the first step instead: the
+ * zero readout (`صفر` under `fa`) must never flash ahead of a real count.
+ */
 function CountUpValue({ to, format }: { to: number; format: (n: number) => string }) {
     const reduce = useReducedMotion();
     const motionValue = useMotionValue(reduce ? to : 0);
     const spring = useSpring(motionValue, reduce ? { duration: 0 } : { stiffness: 90, damping: 18, mass: 0.6 });
-    const display = useTransform(spring, (latest) => format(Math.round(latest)));
+    const step = Math.sign(to);
+    const display = useTransform(spring, (latest) => format(Math.round(latest) || step));
 
     useEffect(() => {
         motionValue.set(to);
     }, [to, motionValue]);
 
     return <motion.span>{display}</motion.span>;
+}
+
+/** The tile's readout: the static value, or the count-up (a zero target renders statically — nothing to count). */
+function TileValue({ value, countUp }: Pick<StatTileProps, "value" | "countUp">) {
+    if (!countUp) return <>{value}</>;
+    if (countUp.to === 0) return <>{countUp.format(0)}</>;
+    return <CountUpValue to={countUp.to} format={countUp.format} />;
 }
 
 interface TrendDelta {
@@ -47,7 +59,7 @@ export interface StatTileProps {
     /** Inline sparkline series (oldest → newest); sits beside the value so it never changes height. */
     spark?: number[];
     tone?: StatTone;
-    /** Zero / no data: the value drops to a muted weight so an all-zero row doesn't shout. */
+    /** Zero / no data: the value drops to a smaller, muted, regular-weight line so an all-zero row doesn't shout. */
     empty?: boolean;
     /** Makes the whole tile a link (filtered list behind the number). */
     href?: string;
@@ -95,7 +107,7 @@ export function StatTile({
     const tile = (
         <div
             className={cn(
-                "mission-panel @container flex h-full min-h-[7.5rem] flex-col gap-3 p-4",
+                "mission-panel @container flex h-full min-h-[8.375rem] flex-col gap-3 p-4",
                 tone === "accent" && "mission-panel-accent",
                 href && "transition-colors group-hover:border-border group-hover:bg-accent/30",
                 className,
@@ -111,10 +123,12 @@ export function StatTile({
                 <span
                     className={cn(
                         "min-w-0 truncate tabular-nums leading-none",
-                        empty ? "font-medium text-muted-foreground text-xl" : cn("font-semibold text-2xl", VALUE[effectiveTone]),
+                        empty
+                            ? "font-normal text-base text-muted-foreground"
+                            : cn("font-semibold text-2xl", VALUE[effectiveTone]),
                     )}
                 >
-                    {countUp ? <CountUpValue to={countUp.to} format={countUp.format} /> : value}
+                    <TileValue value={value} countUp={countUp} />
                 </span>
                 {spark && spark.length > 1 && spark.some((v) => v > 0) ? (
                     <Sparkline
