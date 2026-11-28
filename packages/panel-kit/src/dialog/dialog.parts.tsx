@@ -57,12 +57,16 @@ const SIZE_CLASS: Record<NonNullable<DialogContentProps["size"]>, string> = {
 };
 
 /**
- * Shared modal backdrop for `Dialog` and `AlertDialog`: the mellow `bg-overlay` scrim with at most a
- * 2px blur, fading on the overlay curve. Class string only — each primitive renders its own Base UI
+ * Shared modal backdrop for `Dialog`, `AlertDialog` and the command palette: the mellow `bg-overlay`
+ * scrim, fading on the overlay curve. Class string only — each primitive renders its own Base UI
  * `Backdrop` part.
+ *
+ * Deliberately no `backdrop-filter`: a full-viewport blur makes the compositor re-blur the whole page
+ * beneath it on every repaint inside the dialog (a highlighted row, the caret, a spinner) and on every
+ * frame of the fade, which halved the palette's frame rate over a data grid.
  */
 export const MODAL_BACKDROP_CLASS = cn(
-    "fixed inset-0 z-(--z-modal) bg-overlay backdrop-blur-[2px]",
+    "fixed inset-0 z-(--z-modal) bg-overlay",
     "transition-opacity duration-(--duration-overlay) ease-overlay data-[ending-style]:duration-(--duration-quick)",
     "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
 );

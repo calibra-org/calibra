@@ -35,7 +35,7 @@ export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: S
     return (
         <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
             <BaseDialog.Portal>
-                <BaseDialog.Backdrop className="fixed inset-0 z-(--z-modal) bg-overlay backdrop-blur-[2px] transition-opacity duration-(--duration-quick) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
+                <BaseDialog.Backdrop className="fixed inset-0 z-(--z-modal) bg-overlay transition-opacity duration-(--duration-quick) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
                 <BaseDialog.Popup
                     className={cn(
                         "fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-[calc(100dvh-2.5rem)] w-[min(40rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-modal outline-none",
