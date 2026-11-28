@@ -31,13 +31,23 @@ export function toMoneyFormatConfig(cfg: CurrencyConfig): MoneyFormatConfig {
 /** English names for display-currency symbols that the store config only carries in Persian. */
 const ENGLISH_SYMBOLS: Record<string, string> = { تومان: "Toman", ریال: "Rial" };
 
+/** ASCII separators mapped to their Arabic-script twins, which belong next to Persian digits. */
+const PERSIAN_SEPARATORS: Record<string, string> = { ",": "\u066c", ".": "\u066b" };
+
 /**
- * Adapt the store's money config to the UI locale. The store config is authored for Persian
- * (`٬` grouping, `تومان`), so under `en` the separators fall back to `,` / `.` and a Persian symbol
- * is swapped for its English name — otherwise English screens show `22،561،231 تومان`.
+ * Adapt the store's money config to the UI locale. Under `en` the separators fall back to `,` / `.`
+ * and a Persian symbol is swapped for its English name — otherwise English screens show
+ * `22،561،231 تومان`. Under `fa` an ASCII `,` / `.` becomes `٬` / `٫`, so money matches
+ * `formatNumber` instead of mixing Persian digits with Latin separators (`۲۱,۸۶۱`).
  */
 export function localizeMoneyConfig(cfg: MoneyFormatConfig, locale: string): MoneyFormatConfig {
-    if (locale === "fa") return cfg;
+    if (locale === "fa") {
+        return {
+            ...cfg,
+            thousandSep: PERSIAN_SEPARATORS[cfg.thousandSep] ?? cfg.thousandSep,
+            decimalSep: PERSIAN_SEPARATORS[cfg.decimalSep] ?? cfg.decimalSep,
+        };
+    }
     const symbol = ENGLISH_SYMBOLS[cfg.symbol.trim()] ?? cfg.symbol;
     return { ...cfg, thousandSep: ",", decimalSep: ".", symbol };
 }
