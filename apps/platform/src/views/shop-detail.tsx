@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
@@ -12,7 +13,6 @@ import { MetricsChart } from "#/components/MetricsChart";
 import { PageHeader } from "#/components/PageHeader";
 import { Panel } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
-import { Segmented } from "#/components/Segmented";
 import { AccessTab } from "#/components/shop/AccessTab";
 import { DomainsTab } from "#/components/shop/DomainsTab";
 import { EditShopSheet } from "#/components/shop/EditShopSheet";
@@ -416,14 +416,13 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
 
     return (
         <div className="flex flex-col gap-5">
-            <Segmented
-                ariaLabel={t("range")}
-                value={range}
-                onValueChange={setRange}
-                size="sm"
-                className="self-start"
-                options={(["7d", "30d", "90d", "12m"] as const).map((r) => ({ value: r, label: t(`range${r}` as "range30d") }))}
-            />
+            <SegmentedControl aria-label={t("range")} value={range} onValueChange={setRange} className="self-start">
+                {(["7d", "30d", "90d", "12m"] as const).map((r) => (
+                    <SegmentedControlItem key={r} value={r}>
+                        {t(`range${r}` as "range30d")}
+                    </SegmentedControlItem>
+                ))}
+            </SegmentedControl>
 
             {metrics.isError ? (
                 <EmptyState

@@ -1,6 +1,6 @@
 "use client";
 
-import { StickyActionBar } from "@calibra/panel-kit";
+import { SegmentedControl, SegmentedControlItem, StickyActionBar } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -8,7 +8,6 @@ import { Code } from "#/components/Code";
 import { PageHeader } from "#/components/PageHeader";
 import { FormSection, Page } from "#/components/Panel";
 import { Reveal } from "#/components/Reveal";
-import { Segmented } from "#/components/Segmented";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Input } from "#/components/ui/input";
@@ -349,16 +348,10 @@ function ReminderFields({ draft, set, errors }: FormProps) {
                             aria-label={t("customDays")}
                             onValueChange={(v) => setCustomDays(v === null ? null : Math.round(v))}
                         />
-                        <Segmented
-                            ariaLabel={t("customSide")}
-                            size="sm"
-                            value={customSide}
-                            onValueChange={setCustomSide}
-                            options={[
-                                { value: "before", label: t("sideBefore") },
-                                { value: "after", label: t("sideAfter") },
-                            ]}
-                        />
+                        <SegmentedControl aria-label={t("customSide")} value={customSide} onValueChange={setCustomSide}>
+                            <SegmentedControlItem value="before">{t("sideBefore")}</SegmentedControlItem>
+                            <SegmentedControlItem value="after">{t("sideAfter")}</SegmentedControlItem>
+                        </SegmentedControl>
                         <Button
                             size="sm"
                             variant="outline"

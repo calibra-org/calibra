@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -7,7 +8,6 @@ import { Ltr } from "#/components/billing/invoice-ui";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { Money } from "#/components/Money";
 import { MoneyInput } from "#/components/MoneyInput";
-import { Segmented } from "#/components/Segmented";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -241,12 +241,13 @@ function RecordPaymentSheet({
                     </div>
                     <div className="flex flex-col gap-1.5">
                         <Label>{t("method")}</Label>
-                        <Segmented
-                            ariaLabel={t("method")}
-                            value={method}
-                            onValueChange={setMethod}
-                            options={METHODS.map((m) => ({ value: m, label: t(`method_${m}`) }))}
-                        />
+                        <SegmentedControl aria-label={t("method")} size="md" value={method} onValueChange={setMethod}>
+                            {METHODS.map((m) => (
+                                <SegmentedControlItem key={m} value={m}>
+                                    {t(`method_${m}`)}
+                                </SegmentedControlItem>
+                            ))}
+                        </SegmentedControl>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
@@ -478,15 +479,10 @@ function NewInvoiceSheet({
                     </div>
                     <div className="flex flex-col gap-1.5">
                         <Label>{t("kind")}</Label>
-                        <Segmented
-                            ariaLabel={t("kind")}
-                            value={kind}
-                            onValueChange={setKind}
-                            options={[
-                                { value: "manual", label: t("kind_manual") },
-                                { value: "setup", label: t("kind_setup") },
-                            ]}
-                        />
+                        <SegmentedControl aria-label={t("kind")} size="md" value={kind} onValueChange={setKind}>
+                            <SegmentedControlItem value="manual">{t("kind_manual")}</SegmentedControlItem>
+                            <SegmentedControlItem value="setup">{t("kind_setup")}</SegmentedControlItem>
+                        </SegmentedControl>
                     </div>
                     <div className="flex flex-col gap-2">
                         <Label>{t("lines")}</Label>

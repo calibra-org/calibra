@@ -1,11 +1,11 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { MoneyInput } from "#/components/MoneyInput";
-import { Segmented } from "#/components/Segmented";
 import { type PillTone, StatusPill } from "#/components/StatusPill";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
@@ -314,15 +314,10 @@ function EditSubscriptionSheet({
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <Label>{t("cycle")}</Label>
-                    <Segmented
-                        ariaLabel={t("cycle")}
-                        value={cycle}
-                        onValueChange={setCycle}
-                        options={[
-                            { value: "monthly", label: t("cycle_monthly") },
-                            { value: "yearly", label: t("cycle_yearly") },
-                        ]}
-                    />
+                    <SegmentedControl aria-label={t("cycle")} size="md" value={cycle} onValueChange={setCycle}>
+                        <SegmentedControlItem value="monthly">{t("cycle_monthly")}</SegmentedControlItem>
+                        <SegmentedControlItem value="yearly">{t("cycle_yearly")}</SegmentedControlItem>
+                    </SegmentedControl>
                 </div>
                 <fieldset className="flex flex-col gap-2">
                     <legend className="mb-1 font-medium text-sm">{t("effective")}</legend>

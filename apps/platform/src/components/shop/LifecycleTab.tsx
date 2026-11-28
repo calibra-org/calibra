@@ -1,10 +1,10 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { InlineEmpty, Panel } from "#/components/Panel";
-import { Segmented } from "#/components/Segmented";
 import { lifecycleActionFor, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 import { StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
@@ -150,13 +150,13 @@ export function LifecycleTab({ shop, onAction }: { shop: TenantDetail; onAction:
             <Panel
                 title={t("timeline")}
                 action={
-                    <Segmented
-                        ariaLabel={t("sourceFilter")}
-                        size="sm"
-                        value={source}
-                        onValueChange={setSource}
-                        options={SOURCES.map((key) => ({ value: key, label: t(`source_${key}`) }))}
-                    />
+                    <SegmentedControl aria-label={t("sourceFilter")} value={source} onValueChange={setSource}>
+                        {SOURCES.map((key) => (
+                            <SegmentedControlItem key={key} value={key}>
+                                {t(`source_${key}`)}
+                            </SegmentedControlItem>
+                        ))}
+                    </SegmentedControl>
                 }
                 bodyClassName="flex flex-col gap-3"
             >
