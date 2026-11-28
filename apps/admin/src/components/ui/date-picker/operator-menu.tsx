@@ -41,10 +41,7 @@ export function OperatorMenu({ value, onChange, allowed, renderTrigger }: Operat
             <DropdownMenuContent align="start" className="min-w-32">
                 {options.map((op) => (
                     <DropdownMenuItem key={op} onClick={() => handlePick(op)} aria-current={op === value.operator}>
-                        <Check
-                            className={op === value.operator ? "size-4" : "invisible size-4"}
-                            aria-hidden="true"
-                        />
+                        <Check className={op === value.operator ? "size-4" : "invisible size-4"} aria-hidden="true" />
                         {t(op)}
                     </DropdownMenuItem>
                 ))}

@@ -58,7 +58,9 @@ export function DuplicateCouponDialog({ open, onOpenChange, sourceCoupon, source
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{t("title")}</DialogTitle>
-                    <DialogDescription>{t.rich("description", { code: sourceCoupon?.code ?? "", bdi: ltrIsolate })}</DialogDescription>
+                    <DialogDescription>
+                        {t.rich("description", { code: sourceCoupon?.code ?? "", bdi: ltrIsolate })}
+                    </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="duplicate-code">{t("fields.code")}</Label>

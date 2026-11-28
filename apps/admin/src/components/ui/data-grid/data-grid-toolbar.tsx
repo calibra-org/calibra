@@ -2,8 +2,8 @@
 
 import { type ReactNode, useMemo } from "react";
 
-import { ActiveFilterChips, DataTableToolbar } from "#/components/ui/data-grid/data-table-toolbar";
 import type { FilterPanelLabels } from "#/components/ui/data-grid/data-table-filter-panel";
+import { ActiveFilterChips, DataTableToolbar } from "#/components/ui/data-grid/data-table-toolbar";
 import { DataTableViewOptions } from "#/components/ui/data-grid/data-table-view-options";
 import type { DataTableDensity, FacetedFilterDef, ToggleFilterDef } from "#/components/ui/data-grid/types";
 

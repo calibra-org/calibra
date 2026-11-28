@@ -561,7 +561,9 @@ const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps)
                     {coupon.usageLimitGlobal !== null ? ` / ${formatNumber(coupon.usageLimitGlobal, locale)}` : " / ∞"}
                 </span>
                 <span className="text-muted-foreground">
-                    {coupon.expiresAt === null ? t("neverExpires") : t("daysToExpiry", { n: formatNumber(relativeDays(coupon.expiresAt), locale) })}
+                    {coupon.expiresAt === null
+                        ? t("neverExpires")
+                        : t("daysToExpiry", { n: formatNumber(relativeDays(coupon.expiresAt), locale) })}
                 </span>
             </div>
         </Link>

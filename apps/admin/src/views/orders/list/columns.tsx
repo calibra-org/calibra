@@ -42,10 +42,10 @@ interface ColumnContext {
 const PAYMENT_TITLE_KEYS: Record<string, string> = {
     "پرداخت در محل": "cod",
     "انتقال بانکی": "bank_transfer",
-    "زرین‌پال": "zarinpal",
-    "آی‌دی‌پی": "idpay",
-    "نکست‌پی": "nextpay",
-    "زیبال": "zibal",
+    زرین‌پال: "zarinpal",
+    آی‌دی‌پی: "idpay",
+    نکست‌پی: "nextpay",
+    زیبال: "zibal",
 };
 
 function paymentTitle(title: string, ctx: Pick<ColumnContext, "locale" | "t">): string {

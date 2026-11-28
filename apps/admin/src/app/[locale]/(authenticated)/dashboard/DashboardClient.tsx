@@ -332,7 +332,9 @@ function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: Recen
                             <TableCell className="hidden max-w-56 truncate text-muted-foreground sm:table-cell">
                                 {order.customerName}
                             </TableCell>
-                            <TableCell className="whitespace-nowrap text-end font-medium">{formatMoney(order.grandTotal, locale)}</TableCell>
+                            <TableCell className="whitespace-nowrap text-end font-medium">
+                                {formatMoney(order.grandTotal, locale)}
+                            </TableCell>
                             <TableCell className="px-3 text-end sm:px-5">
                                 <OrderStatusBadge status={order.status} />
                             </TableCell>
