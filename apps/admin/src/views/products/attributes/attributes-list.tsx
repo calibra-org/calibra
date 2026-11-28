@@ -116,10 +116,11 @@ export function AttributesList({
                                     active={sortKey === "slug"}
                                     direction={sortDir}
                                     onClick={() => onSort("slug")}
+                                    className="hidden sm:table-cell"
                                 />
-                                <th className="px-3 py-2 text-start font-medium">{tTable("orderBy")}</th>
-                                <th className="px-3 py-2 text-start font-medium">{tTable("termsPreview")}</th>
-                                <th className="w-40 px-3 py-2 text-end font-medium">{tTable("actions")}</th>
+                                <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{tTable("orderBy")}</th>
+                                <th className="whitespace-nowrap px-3 py-2 text-start font-medium">{tTable("termsPreview")}</th>
+                                <th className="w-px whitespace-nowrap px-3 py-2 text-end font-medium sm:w-40">{tTable("actions")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -157,13 +158,13 @@ export function AttributesList({
                                                     {rowName}
                                                 </button>
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="hidden px-3 py-2 sm:table-cell">
                                                 <SlugChip value={row.code} />
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="hidden px-3 py-2 sm:table-cell">
                                                 <span className="text-muted-foreground text-xs">{tOrderBy(row.orderBy)}</span>
                                             </td>
-                                            <td className="px-3 py-2">
+                                            <td className="whitespace-nowrap px-3 py-2">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -180,7 +181,7 @@ export function AttributesList({
                                                     {tTable("termsPreview")}
                                                 </button>
                                             </td>
-                                            <td className="w-40 px-3 py-2 text-end">
+                                            <td className="w-px whitespace-nowrap px-3 py-2 text-end sm:w-40">
                                                 <div
                                                     className={cn(
                                                         "inline-flex items-center gap-1 opacity-50 transition-opacity pointer-coarse:opacity-100",
