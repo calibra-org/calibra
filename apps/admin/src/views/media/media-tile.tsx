@@ -2,6 +2,7 @@
 
 import { Check, File, FileArchive, FileAudio, FileSpreadsheet, FileText, FileVideo } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { memo } from "react";
 
 import { mediaVariantUrl } from "#/lib/media-variants";
 import type { AdminMedia } from "#/lib/types";
@@ -9,22 +10,28 @@ import { cn } from "#/lib/utils";
 
 import { classifyMediaType, type MediaCategory } from "./types";
 
+/** Intrinsic size hint for the `medium` (~300px) rendition; CSS still sizes the tile. */
+const TILE_IMAGE_PX = 300;
+
 interface MediaTileProps {
     row: AdminMedia;
     selected: boolean;
     isActive: boolean;
     bulkMode: boolean;
-    onClick: () => void;
-    onToggleSelect: () => void;
+    /** Plain-mode click: open the details modal for this row. */
+    onOpen: (row: AdminMedia) => void;
+    /** Bulk-mode click and the corner checkbox: flip this row's selection. */
+    onToggle: (id: number) => void;
 }
 
 /**
  * One grid tile. The whole tile is a `<button>` so a single click anywhere selects (in bulk mode)
  * or opens the modal (in plain mode). The select affordance in the top-end corner is duplicated
  * for keyboard users via an explicit `<button>` overlay; in bulk mode it stays visible, in plain
- * mode it appears on hover/focus.
+ * mode it appears on hover/focus. Memoised behind row-keyed callbacks, so selecting or opening one
+ * tile re-renders only the tiles whose `selected` / `isActive` flag flipped.
  */
-export function MediaTile({ row, selected, isActive, bulkMode, onClick, onToggleSelect }: MediaTileProps) {
+export const MediaTile = memo(function MediaTile({ row, selected, isActive, bulkMode, onOpen, onToggle }: MediaTileProps) {
     const tTile = useTranslations("Media.tile");
     const display = row.title ?? row.filename;
     const category = classifyMediaType(row.mime);
@@ -35,7 +42,7 @@ export function MediaTile({ row, selected, isActive, bulkMode, onClick, onToggle
         >
             <button
                 type="button"
-                onClick={onClick}
+                onClick={() => (bulkMode ? onToggle(row.id) : onOpen(row))}
                 aria-label={ariaLabel}
                 aria-pressed={bulkMode ? selected : undefined}
                 className={cn(
@@ -50,6 +57,9 @@ export function MediaTile({ row, selected, isActive, bulkMode, onClick, onToggle
                         src={mediaVariantUrl(row, "medium")}
                         alt={row.alt ?? display}
                         loading="lazy"
+                        decoding="async"
+                        width={TILE_IMAGE_PX}
+                        height={TILE_IMAGE_PX}
                         className="size-full object-cover"
                     />
                 ) : (
@@ -63,7 +73,7 @@ export function MediaTile({ row, selected, isActive, bulkMode, onClick, onToggle
                 onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    onToggleSelect();
+                    onToggle(row.id);
                 }}
                 aria-label={tTile("selectAria", { name: display })}
                 aria-pressed={selected}
@@ -91,7 +101,7 @@ export function MediaTile({ row, selected, isActive, bulkMode, onClick, onToggle
             </div>
         </div>
     );
-}
+});
 
 interface FilePlaceholderProps {
     category: MediaCategory;
