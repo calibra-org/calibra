@@ -1,11 +1,11 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
+import { Check, Monitor, Moon, Sun } from "#/icons";
 import { cn } from "#/lib/utils";
 
 type Theme = "light" | "dark" | "system";
@@ -66,44 +66,27 @@ export function ThemeToggle() {
     const ResolvedIcon = !mounted || theme === "system" ? Monitor : theme === "dark" ? Moon : Sun;
 
     return (
-        <Menu.Root>
-            <Menu.Trigger
+        <DropdownMenu>
+            <DropdownMenuTrigger
                 render={(props) => (
                     <Button {...props} variant="outline" size="icon" aria-label={t("toggle")}>
                         <ResolvedIcon className="size-4" aria-hidden="true" />
                     </Button>
                 )}
             />
-            <Menu.Portal>
-                <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                    <Menu.Popup
-                        className={cn(
-                            "min-w-40 origin-[var(--transform-origin)] rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-md outline-none",
-                            "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                            "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
-                        )}
-                    >
-                        {(["light", "dark", "system"] as const).map((option) => {
-                            const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
-                            const selected = theme === option;
-                            return (
-                                <Menu.Item
-                                    key={option}
-                                    onClick={() => select(option)}
-                                    className={cn(
-                                        "flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 outline-none",
-                                        "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-                                        selected && "font-medium",
-                                    )}
-                                >
-                                    <Icon className="size-4" aria-hidden="true" />
-                                    <span>{t(option)}</span>
-                                </Menu.Item>
-                            );
-                        })}
-                    </Menu.Popup>
-                </Menu.Positioner>
-            </Menu.Portal>
-        </Menu.Root>
+            <DropdownMenuContent className="min-w-40">
+                {(["light", "dark", "system"] as const).map((option) => {
+                    const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
+                    const selected = theme === option;
+                    return (
+                        <DropdownMenuItem key={option} onClick={() => select(option)} className={cn(selected && "font-medium")}>
+                            <Icon className="size-4" aria-hidden="true" />
+                            <span className="flex-1">{t(option)}</span>
+                            {selected ? <Check className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
+                        </DropdownMenuItem>
+                    );
+                })}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
