@@ -25,7 +25,7 @@ export function SalesReportView() {
     const t = useTranslations("Reports");
     const salesT = useTranslations("Reports.sales");
     const tCommon = useTranslations("Common");
-    const { data, isLoading, isError, refetch } = useSalesReport();
+    const { data, isPending, isError, refetch } = useSalesReport();
 
     return (
         <section className="flex flex-col gap-6">
@@ -38,7 +38,7 @@ export function SalesReportView() {
                 ]}
             />
 
-            {isLoading ? (
+            {isPending ? (
                 <ReportSkeleton />
             ) : isError || data === undefined ? (
                 <Card>

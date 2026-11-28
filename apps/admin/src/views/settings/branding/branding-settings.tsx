@@ -21,8 +21,8 @@ import { type BrandingForm, brandingFormSchema, PALETTE_TOKENS, type PaletteToke
 const FONTS = ["vazirmatn", "inter"] as const;
 
 export function BrandingSettings({ initialData }: { initialData?: AdminBrandingSettings }) {
-    const { data, isLoading } = useBranding(initialData);
-    if (isLoading || !data) {
+    const { data, isPending } = useBranding(initialData);
+    if (isPending || !data) {
         return (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="flex flex-col gap-6">

@@ -33,7 +33,7 @@ export function ShippingZonesView() {
     const t = useTranslations("Shipping.zones");
     const commonT = useTranslations("Common");
     const cols = t.raw("table") as Record<string, string>;
-    const { data, isLoading, isError, refetch } = useShippingZones();
+    const { data, isPending, isError, refetch } = useShippingZones();
     const settings = useGeneralSettings();
     const options: LocationOptions = {
         countries: settings.data?.options.countries ?? [],
@@ -74,7 +74,7 @@ export function ShippingZonesView() {
                 </Button>
             </div>
 
-            {isLoading ? (
+            {isPending ? (
                 <div className="flex flex-col gap-3">
                     {["a", "b", "c"].map((row) => (
                         <Skeleton key={row} className="h-12 w-full rounded-md" />
@@ -156,7 +156,7 @@ export function ShippingZonesView() {
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
-                                        className="text-destructive"
+                                        tone="danger"
                                         aria-label={commonT("delete")}
                                         disabled={row.is_fallback}
                                         onClick={() => setDeleting(row)}

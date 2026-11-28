@@ -35,7 +35,7 @@ export function TopSellersView() {
     const commonT = useTranslations("Common");
     const cols = topT.raw("table") as Record<string, string>;
     const [days, setDays] = useState<RangeDays>(30);
-    const { data, isLoading, isError, refetch } = useTopSellers(days);
+    const { data, isPending, isError, refetch } = useTopSellers(days);
 
     const chartData = (data?.rows ?? []).slice(0, CHART_ROWS).map((row) => ({
         label: row.name.length > 16 ? `${row.name.slice(0, 14)}…` : row.name,
@@ -93,7 +93,7 @@ export function TopSellersView() {
                             <CardTitle className="text-base">{topT("chartTitle")}</CardTitle>
                         </CardHeader>
                         <CardContent className="pt-6">
-                            {isLoading ? (
+                            {isPending ? (
                                 <Skeleton className="h-[280px] w-full rounded-md" />
                             ) : chartData.length === 0 ? (
                                 <p className="py-16 text-center text-muted-foreground text-sm">{topT("empty")}</p>
@@ -103,7 +103,7 @@ export function TopSellersView() {
                         </CardContent>
                     </Card>
 
-                    {isLoading ? (
+                    {isPending ? (
                         <Skeleton className="h-64 w-full rounded-lg" />
                     ) : (
                         <DataTable<TopSellerRow>

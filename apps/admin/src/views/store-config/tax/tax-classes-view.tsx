@@ -46,7 +46,7 @@ export function TaxClassesView() {
     const t = useTranslations("Tax.classes");
     const commonT = useTranslations("Common");
     const cols = t.raw("table") as Record<string, string>;
-    const { data, isLoading, isError, refetch } = useTaxClasses();
+    const { data, isPending, isError, refetch } = useTaxClasses();
     const remove = useDeleteTaxClass();
 
     const [editing, setEditing] = useState<AdminTaxClass | "new" | null>(null);
@@ -77,7 +77,7 @@ export function TaxClassesView() {
                 </Button>
             </div>
 
-            {isLoading ? (
+            {isPending ? (
                 <div className="flex flex-col gap-3">
                     {["a", "b", "c"].map((row) => (
                         <Skeleton key={row} className="h-12 w-full rounded-md" />
@@ -125,7 +125,7 @@ export function TaxClassesView() {
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
-                                        className="text-destructive"
+                                        tone="danger"
                                         aria-label={commonT("delete")}
                                         onClick={() => setDeleting(row)}
                                     >

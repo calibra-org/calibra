@@ -24,8 +24,8 @@ import { type GeneralForm, generalFormSchema, previewConfig, toForm, toUpdate } 
 const PREVIEW_AMOUNT = 1_250_000;
 
 export function GeneralSettings() {
-    const { data, isLoading } = useGeneralSettings();
-    if (isLoading || !data) {
+    const { data, isPending } = useGeneralSettings();
+    if (isPending || !data) {
         return (
             <div className="flex flex-col gap-6">
                 <Skeleton className="h-56 w-full rounded-xl" />

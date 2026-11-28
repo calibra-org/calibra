@@ -43,7 +43,7 @@ export function ShippingMethodsView() {
     const t = useTranslations("Shipping.methods");
     const commonT = useTranslations("Common");
     const cols = t.raw("table") as Record<string, string>;
-    const { data, isLoading, isError, refetch } = useShippingMethods();
+    const { data, isPending, isError, refetch } = useShippingMethods();
     const remove = useDeleteShippingMethod();
     const [editing, setEditing] = useState<AdminShippingMethod | "new" | null>(null);
     const editDialog = useDialogTarget(editing);
@@ -75,7 +75,7 @@ export function ShippingMethodsView() {
                 </Button>
             </div>
 
-            {isLoading ? (
+            {isPending ? (
                 <div className="flex flex-col gap-3">
                     {["a", "b", "c"].map((row) => (
                         <Skeleton key={row} className="h-12 w-full rounded-md" />
@@ -137,7 +137,7 @@ export function ShippingMethodsView() {
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
-                                        className="text-destructive"
+                                        tone="danger"
                                         aria-label={commonT("delete")}
                                         onClick={() => setDeleting(row)}
                                     >

@@ -131,7 +131,7 @@ export function TaxRatesView() {
                 </div>
             </div>
 
-            {rates.isLoading || classes.isLoading ? (
+            {rates.isPending || classes.isPending ? (
                 <div className="flex flex-col gap-3">
                     {["a", "b", "c"].map((row) => (
                         <Skeleton key={row} className="h-12 w-full rounded-md" />
@@ -208,7 +208,7 @@ export function TaxRatesView() {
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
-                                        className="text-destructive"
+                                        tone="danger"
                                         aria-label={commonT("delete")}
                                         onClick={() => setDeleting(row)}
                                     >

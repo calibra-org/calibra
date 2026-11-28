@@ -44,8 +44,8 @@ const SORT_COMPARATORS: Record<BrandSortKey, (a: AdminBrand, b: AdminBrand, loca
  * skeleton while in flight / a retry-able error state on failure before mounting the workbench.
  */
 export function BrandsView() {
-    const { data, isLoading, isError, refetch } = useBrandsList({ limit: 200 });
-    if (isLoading || data === undefined) return <TaxonomyWorkbenchSkeleton />;
+    const { data, isPending, isError, refetch } = useBrandsList({ limit: 200 });
+    if (isPending || data === undefined) return <TaxonomyWorkbenchSkeleton />;
     if (isError) return <TaxonomyErrorState onRetry={() => void refetch()} />;
     return <BrandsWorkbench rows={data.data} />;
 }

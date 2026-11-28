@@ -35,8 +35,8 @@ type Preset = AdminDateTimeSettings["presets"]["date"][number];
 type Kind = "date" | "time";
 
 export function DateTimeSettings() {
-    const { data, isLoading } = useDateTimeSettings();
-    if (isLoading || !data) {
+    const { data, isPending } = useDateTimeSettings();
+    if (isPending || !data) {
         return (
             <div className="flex flex-col gap-6">
                 <Skeleton className="h-80 w-full rounded-xl" />

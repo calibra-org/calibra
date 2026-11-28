@@ -18,8 +18,8 @@ import { cn } from "#/lib/utils";
 import { type MediaForm, mediaFormSchema, toForm, toUpdate } from "./schema";
 
 export function MediaSettings() {
-    const { data, isLoading } = useMediaSettings();
-    if (isLoading || !data) {
+    const { data, isPending } = useMediaSettings();
+    if (isPending || !data) {
         return (
             <div className="flex flex-col gap-6">
                 <Skeleton className="h-80 w-full rounded-xl" />
