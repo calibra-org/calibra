@@ -189,6 +189,14 @@
             "title": "Product export failed",
             "body": "The export could not be completed."
         },
+        "order_export_finished": {
+            "title": "Orders export ready",
+            "body": "{rows} orders are ready to download."
+        },
+        "order_export_failed": {
+            "title": "Orders export failed",
+            "body": "The orders export could not be completed."
+        },
         "review_pending": {
             "title": "New review awaiting moderation",
             "body": "{reviewer} rated a product {rating}/5."

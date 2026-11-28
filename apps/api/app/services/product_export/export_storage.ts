@@ -46,7 +46,14 @@ export async function openExportWriter(
     exportId: number,
     extension: ".csv" | ".json",
 ): Promise<{ stream: PassThrough; key: string; uploadDone: Promise<void> }> {
-    const key = exportKey(exportId, extension);
+    return openExportWriterAt(exportKey(exportId, extension));
+}
+
+/**
+ * {@link openExportWriter} for a caller-chosen key — other exporters (orders) share the `exports`
+ * disk under their own key prefix so their ids never collide with product export keys.
+ */
+export async function openExportWriterAt(key: string): Promise<{ stream: PassThrough; key: string; uploadDone: Promise<void> }> {
     const stream = new PassThrough();
     const uploadDone = drive.use(DISK).putStream(key, stream);
     return { stream, key, uploadDone };

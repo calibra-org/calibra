@@ -1,0 +1,25 @@
+operationId: adminOrdersExportsShow
+summary: Get one queued orders export (admin)
+description: >
+    The export's current state — the polling fallback for the Transmit stream. When the file is
+    downloadable a fresh signed `download_token` is minted (invalidating the previous one) so the
+    panel can offer the download even after missing the `complete` event; otherwise it is `null`.
+    Owner only: another admin's export is 403, another shop's is 404.
+tags: [Admin / Orders]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "200":
+        description: The export, plus a download token when it is ready.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, download_token]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminOrderExport.yaml" }
+                        download_token: { type: [string, "null"] }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

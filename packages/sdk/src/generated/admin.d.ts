@@ -4347,9 +4347,105 @@ export interface paths {
         };
         /**
          * Export the filtered orders list as CSV (admin)
-         * @description Synchronous CSV of the current orders view. Accepts exactly the list endpoint's query grammar (`filter[]`, `filterOr[]`, `sort[]`, `q`, `trashed`, `country`) so the panel can forward the URL it already builds; `page` / `limit` are accepted but ignored — every matching order is exported, up to 20,000 rows. UTF-8 with a byte-order mark so spreadsheets render Persian text; the status column is localised from `Accept-Language`; money columns are integer Rial minor units. Cells that could be read as spreadsheet formulas are prefixed with `'`.
+         * @description Synchronous CSV of the current orders view. Accepts exactly the list endpoint's query grammar (`filter[]`, `filterOr[]`, `sort[]`, `q`, `trashed`, `country`) so the panel can forward the URL it already builds; `page` / `limit` are accepted but ignored — every matching order is exported. Above the synchronous ceiling (20,000 orders) nothing is exported: the response is 409 `E_EXPORT_QUEUE_REQUIRED` carrying `total` and `sync_max_rows`, and the panel queues a background export with `POST /api/v1/admin/orders/exports` instead. UTF-8 with a byte-order mark so spreadsheets render Persian text; the status column is localised from `Accept-Language`; money columns are integer Rial minor units. Cells that could be read as spreadsheet formulas are prefixed with `'`.
          */
         get: operations["adminOrdersExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a background orders CSV export (admin)
+         * @description Queues the current orders view as a background CSV export — the path the panel takes when `GET /api/v1/admin/orders/export` answers 409 `E_EXPORT_QUEUE_REQUIRED`. Takes exactly the list endpoint's query grammar in the query string. The file has the same format as the synchronous download (UTF-8 BOM, statuses localised from `Accept-Language`, formula-guarded cells). Idempotent per admin + query + locale: while an identical export is still queued or running, that export is returned with 200 instead of a new one being queued (202). Progress streams on the Transmit channel `order-exports/{id}`; the admin gets a bell notification when it finishes.
+         */
+        post: operations["adminOrdersExportsStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one queued orders export (admin)
+         * @description The export's current state — the polling fallback for the Transmit stream. When the file is downloadable a fresh signed `download_token` is minted (invalidating the previous one) so the panel can offer the download even after missing the `complete` event; otherwise it is `null`. Owner only: another admin's export is 403, another shop's is 404.
+         */
+        get: operations["adminOrdersExportsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/exports/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a finished orders export (admin)
+         * @description Streams the finished CSV when `token` (from the `complete` event or `GET /orders/exports/{id}`) verifies. 410 before the export completed or once the 24h window has closed; 403 for a wrong or superseded token or another admin's export; 404 for another shop's export.
+         */
+        get: operations["adminOrdersExportsDownload"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6620,6 +6716,31 @@ export interface components {
             revoked_sessions: number;
         };
         /**
+         * AdminOrderExport
+         * @description One queued orders CSV export — matches `OrderExportTransformer`. Only exports above the synchronous ceiling are queued. `status` walks `queued` → `running` → `completed` | `failed`; live progress streams on the Transmit channel `order-exports/{id}`. The download token is never part of this shape (see `GET /orders/exports/{id}`).
+         */
+        AdminOrderExport: {
+            id: number;
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "failed";
+            /** @description Language of the localized status column. */
+            locale: string;
+            original_filename: string;
+            file_size_bytes: number;
+            total_rows: number;
+            processed_rows: number;
+            /** @description `true` while the file exists and the 24h download window is open. */
+            is_downloadable: boolean;
+            /** Format: date-time */
+            download_expires_at: string | null;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
          * AdminNotification
          * @description One notification in the signed-in admin's bell — matches `AdminNotificationTransformer`. `title` / `body` are rendered in the request locale from `title_key` / `body_key` + `params`; `entity_kind` + `entity_id` say what to open on click.
          */
@@ -6635,7 +6756,7 @@ export interface components {
             };
             title: string;
             body: string | null;
-            /** @description What to open on click: `order`, `product`, `review`, `product_import` or `product_export`. */
+            /** @description What to open on click: `order`, `product`, `review`, `product_import`, `product_export` or `order_export`. */
             entity_kind: string | null;
             entity_id: number | null;
             /** Format: date-time */
@@ -14108,8 +14229,6 @@ export interface operations {
                 headers: {
                     /** @description Orders matching the filter. */
                     "X-Export-Total"?: number;
-                    /** @description `true` when more orders matched than the 20,000-row ceiling. */
-                    "X-Export-Truncated"?: "true" | "false";
                     [name: string]: unknown;
                 };
                 content: {
@@ -14118,6 +14237,129 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminOrdersExportsStart: {
+        parameters: {
+            query?: {
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                q?: string;
+                trashed?: boolean;
+                country?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An identical export is already in flight — that export. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminOrderExport"];
+                    };
+                };
+            };
+            /** @description The export was queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminOrderExport"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminOrdersExportsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export, plus a download token when it is ready. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminOrderExport"];
+                        download_token: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminOrdersExportsDownload: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file — the same format as the synchronous orders export. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The file is not (or no longer) available. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errors: components["schemas"]["BasicMessage"][];
+                    };
+                };
+            };
             422: components["responses"]["ValidationError"];
         };
     };

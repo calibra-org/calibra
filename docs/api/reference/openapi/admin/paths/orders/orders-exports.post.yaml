@@ -1,0 +1,41 @@
+operationId: adminOrdersExportsStart
+summary: Queue a background orders CSV export (admin)
+description: >
+    Queues the current orders view as a background CSV export — the path the panel takes when
+    `GET /api/v1/admin/orders/export` answers 409 `E_EXPORT_QUEUE_REQUIRED`. Takes exactly the list
+    endpoint's query grammar in the query string. The file has the same format as the synchronous
+    download (UTF-8 BOM, statuses localised from `Accept-Language`, formula-guarded cells).
+    Idempotent per admin + query + locale: while an identical export is still queued or running,
+    that export is returned with 200 instead of a new one being queued (202). Progress streams on
+    the Transmit channel `order-exports/{id}`; the admin gets a bell notification when it finishes.
+tags: [Admin / Orders]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 } }
+    - { name: trashed, in: query, required: false, schema: { type: boolean } }
+    - { name: country, in: query, required: false, schema: { type: string } }
+responses:
+    "200":
+        description: An identical export is already in flight — that export.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminOrderExport.yaml" }
+    "202":
+        description: The export was queued.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminOrderExport.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

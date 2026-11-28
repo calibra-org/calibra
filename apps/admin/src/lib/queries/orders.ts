@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } from "#/lib/adapters/orders";
+import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminOrder, OrderStatus, Paginated } from "#/lib/types";
@@ -58,17 +59,30 @@ interface OrdersListExtras {
 
 const PER_PAGE_DEFAULT = 25;
 
-export interface OrdersExportResult {
-    /** Orders matching the filter. */
-    total: number;
-    /** More orders matched than the API's synchronous export ceiling. */
-    truncated: boolean;
+/**
+ * Outcome of an orders export request. Small views download straight away (`downloaded`); views
+ * above the API's synchronous ceiling come back `queued` with the background export row, whose
+ * progress the list then tracks until the file is ready.
+ */
+export type OrdersExportResult =
+    | { mode: "downloaded"; total: number }
+    | { mode: "queued"; total: number; export: OrderExportRow };
+
+/** Error code `GET /orders/export` answers with when the view must be exported in the background. */
+const EXPORT_QUEUE_REQUIRED = "E_EXPORT_QUEUE_REQUIRED";
+
+interface QueueRequiredBody {
+    errors?: Array<{ code?: string; total?: number }>;
 }
 
 /**
- * Downloads the CURRENT filtered orders view as CSV: the same `filter[]` / `sort[]` / extras the
+ * Exports the CURRENT filtered orders view as CSV: the same `filter[]` / `sort[]` / extras the
  * list sends, against `GET /orders/export` (page / limit are ignored server-side). Fetched rather
  * than linked so `Accept-Language` follows the panel locale — the status column is localised.
+ *
+ * When the API answers 409 `E_EXPORT_QUEUE_REQUIRED` (too many orders for a direct download), the
+ * same query goes to `POST /orders/exports`, which queues a background export — idempotent, so a
+ * second click returns the export that is already running.
  */
 export function useExportOrders() {
     const locale = useLocale() as Locale;
@@ -89,6 +103,13 @@ export function useExportOrders() {
             const res = await fetch(adminProxyUrl("orders/export", sdkQuery), {
                 headers: { "accept-language": locale, accept: "text/csv" },
             });
+            if (res.status === 409) {
+                const body = (await res.json().catch(() => null)) as QueueRequiredBody | null;
+                const error = body?.errors?.[0];
+                if (error?.code !== EXPORT_QUEUE_REQUIRED) throw new Error("orders export failed (409)");
+                const queued = await apiMutate<{ data: OrderExportRow }>("POST", "orders/exports", { locale, query: sdkQuery });
+                return { mode: "queued", total: Number(error.total ?? queued.data.total_rows), export: queued.data };
+            }
             if (!res.ok) throw new Error(`orders export failed (${res.status})`);
             const blob = await res.blob();
             const disposition = res.headers.get("content-disposition") ?? "";
@@ -101,10 +122,7 @@ export function useExportOrders() {
             anchor.click();
             anchor.remove();
             setTimeout(() => URL.revokeObjectURL(href), 10_000);
-            return {
-                total: Number(res.headers.get("x-export-total") ?? 0),
-                truncated: res.headers.get("x-export-truncated") === "true",
-            };
+            return { mode: "downloaded", total: Number(res.headers.get("x-export-total") ?? 0) };
         },
     });
 }

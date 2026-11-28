@@ -1,6 +1,7 @@
 import { Bouncer } from "@adonisjs/bouncer";
 
 import type Order from "#models/order";
+import type OrderExport from "#models/order_export";
 import type Product from "#models/product";
 import type ProductExport from "#models/product_export";
 import type ProductImport from "#models/product_import";
@@ -96,6 +97,14 @@ export const cancelExport = Bouncer.ability((user: User, row: ProductExport) => 
 
 /** Generate a signed-URL download for a completed export. Owner only. */
 export const downloadExport = Bouncer.ability((user: User, row: ProductExport) => Number(row.userId) === Number(user.id));
+
+/**
+ * View / download a queued orders export. Owner only, and within the owner's shop — the tenant
+ * check is defense in depth on top of RLS (user ids are global across tenants).
+ */
+export const ownOrderExport = Bouncer.ability(
+    (user: User, row: OrderExport) => Number(row.userId) === Number(user.id) && String(row.tenantId) === String(user.tenantId),
+);
 
 /**
  * Generic admin gate for endpoints with no per-row owner — duplicates `admin_middleware`'s

@@ -815,6 +815,19 @@ paths:
             $ref: "./admin/paths/orders/orders-export.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/orders/exports:
+        post:
+            $ref: "./admin/paths/orders/orders-exports.post.yaml"
+    /api/v1/admin/orders/exports/{id}:
+        get:
+            $ref: "./admin/paths/orders/orders-exports-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/orders/exports/{id}/download:
+        get:
+            $ref: "./admin/paths/orders/orders-exports-id-download.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/notifications:
         get:
             $ref: "./admin/paths/notifications/notifications.get.yaml"

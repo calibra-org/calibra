@@ -20,7 +20,7 @@ export interface NotifyInput {
     titleKey: string;
     bodyKey?: string | null;
     params?: NotificationParams;
-    entityKind?: "order" | "product" | "review" | "product_import" | "product_export" | null;
+    entityKind?: "order" | "product" | "review" | "product_import" | "product_export" | "order_export" | null;
     entityId?: bigint | number | null;
     /** Skips recipients who still have an unread notification with this key. */
     dedupeKey?: string | null;

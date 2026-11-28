@@ -1049,6 +1049,49 @@ export class OrderDocumentSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class OrderExportSchema extends BaseModel {
+  static $columns = ['createdAt', 'downloadExpiresAt', 'downloadTokenHash', 'exception', 'filePath', 'fileSizeBytes', 'fingerprint', 'finishedAt', 'id', 'locale', 'originalFilename', 'processedRows', 'query', 'startedAt', 'status', 'tenantId', 'totalRows', 'updatedAt', 'userId'] as const
+  $columns = OrderExportSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare downloadExpiresAt: DateTime | null
+  @column()
+  declare downloadTokenHash: string | null
+  @column()
+  declare exception: string | null
+  @column()
+  declare filePath: string | null
+  @column()
+  declare fileSizeBytes: bigint | number
+  @column()
+  declare fingerprint: string
+  @column.dateTime()
+  declare finishedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare originalFilename: string
+  @column()
+  declare processedRows: number
+  @column()
+  declare query: any
+  @column.dateTime()
+  declare startedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare totalRows: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: bigint | number
+}
+
 export class OrderFeeLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'nameSnapshot', 'orderId', 'taxClassIdSnapshot', 'taxable', 'tenantId', 'total', 'totalTax', 'updatedAt'] as const
   $columns = OrderFeeLineSchema.$columns

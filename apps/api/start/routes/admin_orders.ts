@@ -12,8 +12,11 @@ router
         router.get("/counts", [AdminOrdersController, "counts"]).as("admin.orders.counts");
         router.post("/", [AdminOrdersController, "store"]).as("admin.orders.store");
         router.post("/batch", [AdminOrdersController, "batch"]).as("admin.orders.batch");
-        /** Registered before `/:id` so the static segment wins. */
+        /** Registered before `/:id` so the static segments win. */
         router.get("/export", [AdminOrderExportsController, "csv"]).as("admin.orders.export");
+        router.post("/exports", [AdminOrderExportsController, "start"]).as("admin.orders.exports.start");
+        router.get("/exports/:id", [AdminOrderExportsController, "show"]).as("admin.orders.exports.show");
+        router.get("/exports/:id/download", [AdminOrderExportsController, "download"]).as("admin.orders.exports.download");
         router.get("/:id", [AdminOrdersController, "show"]).as("admin.orders.show");
         router.patch("/:id", [AdminOrdersController, "update"]).as("admin.orders.update");
         router.put("/:id", [AdminOrdersController, "update"]).as("admin.orders.put");

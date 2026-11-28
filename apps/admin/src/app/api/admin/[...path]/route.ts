@@ -112,9 +112,8 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
         "content-type",
         "content-disposition",
         "content-length",
-        /** Export metadata (row total + truncation flag) the download UI reports to the operator. */
+        /** Export metadata (matched-row total) the download UI reports to the operator. */
         "x-export-total",
-        "x-export-truncated",
     ]) {
         const value = upstream.headers.get(key);
         if (value !== null) responseHeaders.set(key, value);
