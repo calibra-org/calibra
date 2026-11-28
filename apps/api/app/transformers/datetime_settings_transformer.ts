@@ -30,13 +30,21 @@ export const TIME_PRESETS: readonly FormatPreset[] = [
 const DEFAULT_DATE_FORMAT = "d MMMM yyyy";
 const DEFAULT_TIME_FORMAT = "HH:mm";
 
+/**
+ * Stored patterns from before a preset changed, mapped to the preset that replaced them, so a store
+ * that picked the old `MMMM d، yyyy` preset still sees it selected instead of falling into "custom".
+ */
+const LEGACY_DATE_PATTERNS: Readonly<Record<string, string>> = { "MMMM d، yyyy": "MMMM d, yyyy" };
+
 /** Assemble the admin `GET /api/v1/admin/settings/datetime` response from the `datetime` group. */
 export function toDateTimeSettings(datetime: Record<string, unknown>) {
     const str = (key: string, fallback: string): string =>
         typeof datetime[key] === "string" && datetime[key] !== "" ? (datetime[key] as string) : fallback;
 
+    const dateFormat = str("date_format", DEFAULT_DATE_FORMAT);
+
     return {
-        date_format: str("date_format", DEFAULT_DATE_FORMAT),
+        date_format: LEGACY_DATE_PATTERNS[dateFormat] ?? dateFormat,
         time_format: str("time_format", DEFAULT_TIME_FORMAT),
         presets: {
             date: DATE_PRESETS.map((p) => ({ pattern: p.pattern, label_key: p.label_key })),
