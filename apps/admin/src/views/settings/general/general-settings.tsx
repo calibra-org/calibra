@@ -261,7 +261,11 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                     <div className="@container">
                         <div className="grid grid-cols-2 items-start gap-x-6 gap-y-5 @2xl:grid-cols-4">
                             <Field label={t("currency.thousandSep")}>
-                                <Input {...register("thousandSep")} dir="ltr" className="text-center" />
+                                <Input
+                                    {...register("thousandSep")}
+                                    dir="ltr"
+                                    className={locale === "fa" ? "text-end" : undefined}
+                                />
                             </Field>
                             <SeparatorsGuard control={control}>
                                 {(sepEqual) => (
@@ -269,7 +273,7 @@ function GeneralSettingsForm({ data }: { data: AdminGeneralSettings }) {
                                         <Input
                                             {...register("decimalSep")}
                                             dir="ltr"
-                                            className="text-center"
+                                            className={locale === "fa" ? "text-end" : undefined}
                                             aria-invalid={sepEqual}
                                         />
                                     </Field>
