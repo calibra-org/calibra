@@ -62,6 +62,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/overview/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Needs attention
+         * @description Shops due for suspension, overdue, with trials ending soon, or in maintenance.
+         */
+        get: operations["platformOverviewAttention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants": {
         parameters: {
             query?: never;
@@ -826,6 +864,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/invoices/{id}/send-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a payment reminder now
+         * @description Emails the shop's billing contact (logged on the invoice; when outbound mail is off the attempt is recorded as skipped). At most one per hour per invoice (409 `E_REMINDER_RATE_LIMITED`); 422 `E_NO_RECIPIENT` without a billing email; 409 `E_INVOICE_NOT_OPEN`.
+         */
+        post: operations["platformInvoicesSendReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/invoices/{id}/payments": {
         parameters: {
             query?: never;
@@ -1170,6 +1228,20 @@ export interface components {
             }[];
         };
         /**
+         * PlatformOverviewBilling
+         * @description Fleet billing KPIs (Rial minor units). MRR = Σ effective price of active + past-due subscriptions (yearly ÷ 12); trialing subscriptions are excluded and counted in `trialing_count`. `collected_30d` sums recorded payments with `paid_on` in the last 30 days.
+         */
+        PlatformOverviewBilling: {
+            mrr: components["schemas"]["Money"];
+            arr: components["schemas"]["Money"];
+            open_total: components["schemas"]["Money"];
+            overdue_total: components["schemas"]["Money"];
+            overdue_count: number;
+            collected_30d: components["schemas"]["Money"];
+            flagged_count: number;
+            trialing_count: number;
+        };
+        /**
          * PlatformOverview
          * @description Fleet rollup for the console home — shop status counts, 30-day GMV (per currency, since the fleet spans currencies), 30-day orders, total customers, and total stored bytes.
          */
@@ -1190,6 +1262,55 @@ export interface components {
             /** Format: int64 */
             storage_bytes: number;
             revenue_series: components["schemas"]["PlatformRevenueSeries"][];
+            billing: components["schemas"]["PlatformOverviewBilling"];
+        };
+        /**
+         * PlatformTenantRef
+         * @description Minimal shop reference embedded in billing rows.
+         */
+        PlatformTenantRef: {
+            id: number;
+            name: string;
+            slug: string;
+            /** @enum {string} */
+            status: "active" | "suspended" | "archived";
+        };
+        /**
+         * PlatformAttentionShop
+         * @description A shop in a "needs attention" list. Optional fields appear where they apply (amount / days for billing lists, `trial_ends_at` for trials, `detail` for maintenance).
+         */
+        PlatformAttentionShop: {
+            tenant: components["schemas"]["PlatformTenantRef"];
+            amount_due?: components["schemas"]["Money"];
+            days_overdue?: number;
+            /** Format: date */
+            trial_ends_at?: string;
+            health_score?: number;
+            detail?: string | null;
+        };
+        /**
+         * PlatformAttentionDomain
+         * @description A custom domain needing attention (certificate expiring, TLS failed, DNS not ok). Populated once the domain probe lands; empty until then.
+         */
+        PlatformAttentionDomain: {
+            tenant: components["schemas"]["PlatformTenantRef"];
+            domain: string;
+            /** @enum {string} */
+            issue: "cert_expiring" | "cert_expired" | "tls_failed" | "dns_misconfigured";
+            /** Format: date-time */
+            cert_expires_at: string | null;
+        };
+        /**
+         * PlatformOverviewAttention
+         * @description What needs an operator today. `flagged` lists every shop due for suspension; `overdue` the top 10 other overdue shops by days; `trials_ending` trials ending within 7 days; `maintenance` shops in maintenance mode. `certs` and `going_quiet` fill in with the domain probe and health score milestones.
+         */
+        PlatformOverviewAttention: {
+            flagged: components["schemas"]["PlatformAttentionShop"][];
+            overdue: components["schemas"]["PlatformAttentionShop"][];
+            certs: components["schemas"]["PlatformAttentionDomain"][];
+            trials_ending: components["schemas"]["PlatformAttentionShop"][];
+            going_quiet: components["schemas"]["PlatformAttentionShop"][];
+            maintenance: components["schemas"]["PlatformAttentionShop"][];
         };
         /**
          * PlatformTenantBilling
@@ -1570,17 +1691,6 @@ export interface components {
          */
         PlatformSubscription: components["schemas"]["PlatformSubscriptionCore"] & {
             events: components["schemas"]["PlatformSubscriptionEvent"][];
-        };
-        /**
-         * PlatformTenantRef
-         * @description Minimal shop reference embedded in billing rows.
-         */
-        PlatformTenantRef: {
-            id: number;
-            name: string;
-            slug: string;
-            /** @enum {string} */
-            status: "active" | "suspended" | "archived";
         };
         /**
          * PlatformSubscriptionListItem
@@ -2015,6 +2125,29 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformOverview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformOverviewAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attention lists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformOverviewAttention"];
                     };
                 };
             };
@@ -3234,6 +3367,34 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    platformInvoicesSendReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice with its updated reminders log. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformInvoicesPaymentsStore: {
