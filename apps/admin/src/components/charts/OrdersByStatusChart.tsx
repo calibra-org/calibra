@@ -2,10 +2,13 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useMemo } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 import { formatNumber } from "#/lib/format";
 import type { OrderStatus } from "#/lib/types";
+
+import { useMountOnlyAnimation } from "./use-mount-only-animation";
 
 interface OrdersByStatusChartProps {
     data: { status: OrderStatus; count: number }[];
@@ -23,14 +26,29 @@ const palette: Record<OrderStatus, string> = {
     failed: "hsl(var(--destructive))",
 };
 
+/** Static tooltip box hoisted so recharts sees a stable identity across renders. */
+const TOOLTIP_CONTENT_STYLE = {
+    background: "hsl(var(--popover))",
+    border: "1px solid hsl(var(--border))",
+    borderRadius: 8,
+    color: "hsl(var(--popover-foreground))",
+    fontSize: 12,
+};
+
 export function OrdersByStatusChart({ data, height = 260 }: OrdersByStatusChartProps) {
     const locale = useLocale() as Locale;
     const t = useTranslations("OrderStatus");
+    const animation = useMountOnlyAnimation();
+    const slices = useMemo(() => data.map((row) => ({ ...row, name: t(row.status), value: row.count })), [data, t]);
+    const formatTooltipValue = useCallback(
+        (value: unknown, name: unknown): [string, string] => [formatNumber(Number(value), locale), String(name)],
+        [locale],
+    );
     return (
         <ResponsiveContainer width="100%" height={height}>
             <PieChart>
                 <Pie
-                    data={data.map((row) => ({ ...row, name: t(row.status), value: row.count }))}
+                    data={slices}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
@@ -40,21 +58,13 @@ export function OrdersByStatusChart({ data, height = 260 }: OrdersByStatusChartP
                     paddingAngle={3}
                     stroke="hsl(var(--card))"
                     strokeWidth={2}
+                    {...animation}
                 >
                     {data.map((row) => (
                         <Cell key={row.status} fill={palette[row.status]} />
                     ))}
                 </Pie>
-                <Tooltip
-                    contentStyle={{
-                        background: "hsl(var(--popover))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: 8,
-                        color: "hsl(var(--popover-foreground))",
-                        fontSize: 12,
-                    }}
-                    formatter={(value, name) => [formatNumber(Number(value), locale), name]}
-                />
+                <Tooltip contentStyle={TOOLTIP_CONTENT_STYLE} formatter={formatTooltipValue} />
             </PieChart>
         </ResponsiveContainer>
     );

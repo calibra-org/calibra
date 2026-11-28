@@ -2,9 +2,10 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
+import { useCallback, useId, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { useMountOnlyAnimation } from "#/components/charts/use-mount-only-animation";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDate, formatMoney, formatNumber } from "#/lib/format";
@@ -21,6 +22,21 @@ export interface SeriesPoint {
 
 /** Visual category for the chart — drives the line + gradient colour. Matches StatCard tones. */
 export type SeriesChartTone = "default" | "success" | "info" | "warning" | "danger";
+
+/** Axis tick props, the plot margin, and the tooltip box are static — hoisted so recharts sees stable identities across renders. */
+const CHART_MARGIN = { top: 10, right: 6, left: 0, bottom: 0 };
+const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
+const TOOLTIP_CONTENT_STYLE = {
+    background: "hsl(var(--popover))",
+    border: "1px solid hsl(var(--border))",
+    borderRadius: 8,
+    color: "hsl(var(--popover-foreground))",
+    fontSize: 12,
+};
+const LEGEND_WRAPPER_STYLE = { fontSize: 12, color: "hsl(var(--muted-foreground))", paddingTop: 6 };
+const AREA_ACTIVE_DOT = { r: 4, strokeWidth: 0 };
+const LINE_ACTIVE_DOT = { r: 3, strokeWidth: 0 };
+const AXIS_DATE_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
 const TONE_STROKE: Record<SeriesChartTone, string> = {
     default: "hsl(var(--chart-1))",
@@ -67,9 +83,26 @@ export function ReportSeriesChart({
     const t = useTranslations("Analytics");
     const gradientId = useId();
     const stroke = TONE_STROKE[tone];
-    const fmt = (value: number) =>
-        kind === "money" ? formatMoney(value, locale, { withSymbol: false }) : formatNumber(value, locale);
-    const hasData = data.some((d) => d.value !== 0 || (d.compare ?? 0) !== 0);
+    const animation = useMountOnlyAnimation();
+    const fmt = useCallback(
+        (value: number) => (kind === "money" ? formatMoney(value, locale, { withSymbol: false }) : formatNumber(value, locale)),
+        [kind, locale],
+    );
+    const hasData = useMemo(() => data.some((d) => d.value !== 0 || (d.compare ?? 0) !== 0), [data]);
+    const formatXTick = useCallback((value: string) => formatDate(value, locale, AXIS_DATE_OPTIONS), [locale]);
+    const formatTooltipLabel = useCallback((value: unknown) => formatDate(String(value), locale), [locale]);
+    const formatTooltipValue = useCallback(
+        (value: unknown, key: unknown): [string, string] => [
+            fmt(Number(value)),
+            key === "value" ? currentLabel : (compareLabel ?? ""),
+        ],
+        [fmt, currentLabel, compareLabel],
+    );
+    const formatLegend = useCallback(
+        (key: unknown) => (key === "value" ? currentLabel : compareLabel),
+        [currentLabel, compareLabel],
+    );
+    const cursor = useMemo(() => ({ stroke, strokeDasharray: 3, strokeWidth: 1.5 }), [stroke]);
 
     return (
         <CardRoot className="gap-0 p-0">
@@ -83,7 +116,7 @@ export function ReportSeriesChart({
                     <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} style={{ height }} />
                 ) : hasData ? (
                     <ResponsiveContainer width="100%" height={height}>
-                        <AreaChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                        <AreaChart data={data} margin={CHART_MARGIN}>
                             <defs>
                                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="0%" stopColor={stroke} stopOpacity={0.35} />
@@ -93,41 +126,28 @@ export function ReportSeriesChart({
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                             <XAxis
                                 dataKey="date"
-                                tickFormatter={(value) => formatDate(value, locale, { month: "short", day: "numeric" })}
+                                tickFormatter={formatXTick}
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={6}
-                                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                                tick={AXIS_TICK}
                             />
                             <YAxis
-                                tickFormatter={(value: number) => fmt(value)}
+                                tickFormatter={fmt}
                                 tickLine={false}
                                 axisLine={false}
                                 width={56}
                                 tickMargin={4}
-                                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                                tick={AXIS_TICK}
                             />
                             <Tooltip
-                                cursor={{ stroke, strokeDasharray: 3, strokeWidth: 1.5 }}
-                                contentStyle={{
-                                    background: "hsl(var(--popover))",
-                                    border: "1px solid hsl(var(--border))",
-                                    borderRadius: 8,
-                                    color: "hsl(var(--popover-foreground))",
-                                    fontSize: 12,
-                                }}
-                                labelFormatter={(value) => formatDate(String(value), locale)}
-                                formatter={(value, key) => [
-                                    fmt(Number(value)),
-                                    key === "value" ? currentLabel : (compareLabel ?? ""),
-                                ]}
+                                cursor={cursor}
+                                contentStyle={TOOLTIP_CONTENT_STYLE}
+                                labelFormatter={formatTooltipLabel}
+                                formatter={formatTooltipValue}
                             />
                             {showCompare && compareLabel !== undefined && (
-                                <Legend
-                                    iconType="circle"
-                                    wrapperStyle={{ fontSize: 12, color: "hsl(var(--muted-foreground))", paddingTop: 6 }}
-                                    formatter={(key) => (key === "value" ? currentLabel : compareLabel)}
-                                />
+                                <Legend iconType="circle" wrapperStyle={LEGEND_WRAPPER_STYLE} formatter={formatLegend} />
                             )}
                             <Area
                                 type="monotone"
@@ -135,7 +155,8 @@ export function ReportSeriesChart({
                                 stroke={stroke}
                                 strokeWidth={2.25}
                                 fill={`url(#${gradientId})`}
-                                activeDot={{ r: 4, strokeWidth: 0 }}
+                                activeDot={AREA_ACTIVE_DOT}
+                                {...animation}
                             />
                             {showCompare && (
                                 <Line
@@ -145,7 +166,8 @@ export function ReportSeriesChart({
                                     strokeWidth={1.75}
                                     strokeDasharray="4 4"
                                     dot={false}
-                                    activeDot={{ r: 3, strokeWidth: 0 }}
+                                    activeDot={LINE_ACTIVE_DOT}
+                                    {...animation}
                                 />
                             )}
                         </AreaChart>
