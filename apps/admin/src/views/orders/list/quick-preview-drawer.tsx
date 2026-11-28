@@ -371,7 +371,9 @@ export function StatusFlyout({ orderId, current, successMessage, errorMessage, p
             }}
         >
             <SelectTrigger className="h-8 w-44 text-xs">
-                <SelectValue placeholder={placeholder} />
+                <SelectValue placeholder={placeholder}>
+                    {(value) => (typeof value === "string" ? labelFor(value as OrderStatus) : placeholder)}
+                </SelectValue>
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value={current}>{labelFor(current)}</SelectItem>
