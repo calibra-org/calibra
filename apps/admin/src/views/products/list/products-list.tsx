@@ -35,7 +35,8 @@ import {
 } from "#/lib/table-view";
 import type { AdminProduct, ProductStatus, TaxonomyKind, TaxonomyRef } from "#/lib/types";
 
-import { TaxonomyDetailSheet, type TaxonomyTarget } from "../_taxonomy-shared/taxonomy-detail-sheet";
+import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-definition";
+import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 
 import { BulkActions } from "./bulk-actions";
 import { buildProductColumns } from "./columns";
@@ -277,9 +278,12 @@ export function ProductsList() {
     );
     const onOpenDetail = useCallback((row: AdminProduct) => router.push(`/products/${row.id}` as never), [router]);
 
-    /** The taxonomy chip the operator clicked; drives the editable aside detail sheet. */
-    const [taxonomyTarget, setTaxonomyTarget] = useState<TaxonomyTarget | null>(null);
-    const onOpenTaxonomy = useCallback((kind: TaxonomyKind, term: TaxonomyRef) => setTaxonomyTarget({ kind, id: term.id }), []);
+    /** A taxonomy chip click opens the editable detail as a stacked `?sheets=taxonomy.detail~<kind>:<id>` layer. */
+    const { openRoot: openTaxonomyRoot } = taxonomyDetailSheet.useSheet();
+    const onOpenTaxonomy = useCallback(
+        (kind: TaxonomyKind, term: TaxonomyRef) => openTaxonomyRoot(taxonomyTargetToEntity({ kind, id: term.id })),
+        [openTaxonomyRoot],
+    );
 
     const onHideColumn = useCallback(
         (id: string) => ui.setColumnVisibility({ ...ui.columnVisibility, [id]: false }),
@@ -590,8 +594,6 @@ export function ProductsList() {
                 title={t("shortcuts.title")}
                 groups={shortcutGroups}
             />
-
-            <TaxonomyDetailSheet target={taxonomyTarget} onClose={() => setTaxonomyTarget(null)} />
         </section>
     );
 }

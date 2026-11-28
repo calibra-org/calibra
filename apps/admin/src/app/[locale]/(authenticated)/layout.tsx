@@ -3,6 +3,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 
 import { ImpersonationBanner } from "#/components/ImpersonationBanner";
+import { SheetsHost } from "#/components/sheets-host";
 import { Sidebar } from "#/components/Sidebar";
 import { Topbar } from "#/components/Topbar";
 import { Toaster } from "#/components/ui/toast";
@@ -63,6 +64,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                 </div>
                             </div>
                         </div>
+                        <SheetsHost />
                         <Toaster />
                     </MoneyFormatProvider>
                 </DateTimeFormatProvider>

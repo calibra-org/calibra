@@ -44,10 +44,14 @@ import { BulkActions } from "./bulk-actions";
 import { buildOrderColumns } from "./columns";
 import { useOrderFilters } from "./filters";
 import { KeyboardHelpDialog } from "./keyboard-help-dialog";
-import { QuickPreviewDrawer } from "./quick-preview-drawer";
+import { orderPreviewSheet } from "./order-preview-sheet-definition";
+import { usePublishOrderPreviewRows } from "./preview-rows";
 import { type StatusTabKey, StatusTabs } from "./status-tabs";
 
 const TABLE_ID = "orders.list";
+
+/** Stable empty row list, so the preview-rows store isn't re-published every render while loading. */
+const NO_ROWS: readonly AdminOrder[] = [];
 
 const STATUS_TAB_VALUES: ReadonlyArray<string> = [
     "draft",
@@ -196,33 +200,13 @@ export function OrdersList() {
     const meta = data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
 
     /**
-     * Quick preview drawer. Stores the currently-previewed order so we can render the drawer even
-     * after the underlying row scrolls out — and so the prev/next arrows can pivot to the
-     * neighbouring row without flipping the open/closed state.
+     * Quick preview — a stacked `?sheets=orders.preview~<id>` layer hosted by the layout, so it survives
+     * refresh, deep links and Back. The list publishes its rows so the preview can show the row as an
+     * instant placeholder and step to neighbouring rows.
      */
-    const [previewOrder, setPreviewOrder] = useState<AdminOrder | null>(null);
-    const [previewOpen, setPreviewOpen] = useState(false);
-    const openPreview = useCallback((order: AdminOrder) => {
-        setPreviewOrder(order);
-        setPreviewOpen(true);
-    }, []);
-    const navigatePreview = useCallback(
-        (direction: "prev" | "next") => {
-            if (previewOrder === null) return;
-            const index = rows.findIndex((row) => row.id === previewOrder.id);
-            if (index === -1) return;
-            const targetIndex = direction === "prev" ? index - 1 : index + 1;
-            if (targetIndex < 0 || targetIndex >= rows.length) return;
-            setPreviewOrder(rows[targetIndex]);
-        },
-        [previewOrder, rows],
-    );
-
-    const previewIndex = previewOrder === null ? -1 : rows.findIndex((row) => row.id === previewOrder.id);
-    const canNavigate = useMemo(
-        () => ({ prev: previewIndex > 0, next: previewIndex !== -1 && previewIndex < rows.length - 1 }),
-        [previewIndex, rows.length],
-    );
+    usePublishOrderPreviewRows(data?.data ?? NO_ROWS);
+    const { openRoot: openPreviewRoot } = orderPreviewSheet.useSheet();
+    const openPreview = useCallback((order: AdminOrder) => openPreviewRoot(String(order.id)), [openPreviewRoot]);
 
     const onOpenDetail = useCallback((order: AdminOrder) => router.push(`/orders/${order.id}` as never), [router]);
 
@@ -484,15 +468,6 @@ export function OrdersList() {
                 formatNumber={(value) => formatNumber(value, locale)}
                 skeletonColumnWidths={[1, 2, 2, 2, 3, 2, 2, 2, 1, 1, 2, 2]}
                 bulkActions={(bulk) => <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} />}
-            />
-
-            <QuickPreviewDrawer
-                order={previewOrder}
-                open={previewOpen}
-                onOpenChange={setPreviewOpen}
-                locale={locale}
-                onNavigate={navigatePreview}
-                canNavigate={canNavigate}
             />
 
             <KeyboardHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />

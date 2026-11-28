@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { Globe, Plus, Tag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum } from "nuqs";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/button";
@@ -29,6 +29,7 @@ import {
     useDeleteCustomer,
     useRestoreCustomer,
 } from "#/lib/queries/customers";
+import { NEW_ENTITY } from "#/lib/sheets";
 import {
     boundsToDateFilterValue,
     dateFilterValueToTableViewFilter,
@@ -44,7 +45,7 @@ import type { AdminCustomer } from "#/lib/types";
 
 import { CustomerBulkActions } from "./bulk-actions";
 import { buildCustomerColumns } from "./columns";
-import { NewCustomerSheet } from "./new-customer-sheet";
+import { newCustomerSheet } from "./new-customer-sheet-definition";
 import { CustomerStatusTabs } from "./status-tabs";
 
 const TABLE_ID = "admin.customers.list";
@@ -74,7 +75,7 @@ export function CustomersListClient() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Customers");
     const statusT = useTranslations("Customers.statusBadge");
-    const [newSheetOpen, setNewSheetOpen] = useState(false);
+    const { openRoot: openNewCustomer, prefetch: prefetchNewCustomer } = newCustomerSheet.useSheet();
 
     /**
      * One URL-state hook for everything that lives on the wire: pagination, sort, filter[],
@@ -323,7 +324,11 @@ export function CustomersListClient() {
                 subtitle={t("subtitle")}
                 actions={
                     <div className="flex items-center gap-2">
-                        <Button onClick={() => setNewSheetOpen(true)}>
+                        <Button
+                            onClick={() => openNewCustomer(NEW_ENTITY)}
+                            onPointerEnter={prefetchNewCustomer}
+                            onFocus={prefetchNewCustomer}
+                        >
                             <Plus className="me-2 size-4" aria-hidden="true" />
                             {t("newCustomer")}
                         </Button>
@@ -439,8 +444,6 @@ export function CustomersListClient() {
                 }}
                 formatNumber={(value: number) => formatNumber(value, locale)}
             />
-
-            <NewCustomerSheet open={newSheetOpen} onOpenChange={setNewSheetOpen} t={(key, values) => t(key, values)} />
         </section>
     );
 }

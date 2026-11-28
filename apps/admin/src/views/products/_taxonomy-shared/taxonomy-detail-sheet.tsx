@@ -5,8 +5,9 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
-import { SheetBody, SheetContent, SheetRoot, SheetTitle } from "#/components/ui/sheet";
-import type { LocalizedString, TaxonomyKind } from "#/lib/types";
+import { SheetBody, SheetTitle } from "#/components/ui/sheet";
+import { useCloseSheet, useSheetEntity } from "#/lib/sheets";
+import type { LocalizedString } from "#/lib/types";
 
 import { type AdminBrandDraft, BrandInspector } from "../brands/brand-inspector";
 import { useDeleteBrand, useUpdateBrand } from "../brands/queries";
@@ -15,16 +16,11 @@ import { useCategoriesList, useDeleteCategory, useUpdateCategory } from "../cate
 import { useDeleteTag, useUpdateTag } from "../tags/queries";
 import { type AdminTagDraft, TagInspector } from "../tags/tag-inspector";
 
+import { parseTaxonomyEntity } from "./taxonomy-entity";
 import { useDeleteConfirm } from "./use-delete-confirm";
 import { useTaxonomyTerm } from "./use-taxonomy-term";
 
 type SdkAdminTaxonomy = AdminSchemas["schemas"]["AdminTaxonomy"];
-
-/** A taxonomy term the operator clicked in a product row, identifying what to load + edit. */
-export interface TaxonomyTarget {
-    kind: TaxonomyKind;
-    id: number;
-}
 
 function dup(value: string | null | undefined): LocalizedString {
     const safe = typeof value === "string" ? value : "";
@@ -39,30 +35,34 @@ function descriptionOf(term: SdkAdminTaxonomy, locale: Locale): string {
 }
 
 /**
- * The single reusable editable detail surface for every product taxonomy. Opened from a chip in
- * the products datagrid, it slides in an aside sheet, fetches the clicked term, and hosts the
- * SAME inspector form the dedicated taxonomy management page uses — so editing a brand/category/
- * tag is identical everywhere and there's one code path to maintain. Per-kind wiring lives in the
- * three thin body components below; the shell (sheet chrome + a11y title) is shared.
+ * The single reusable editable detail surface for every product taxonomy — content of the
+ * `taxonomy.detail` stacked sheet (`?sheets=taxonomy.detail~<kind>:<id>`). Opened from a chip in the
+ * products datagrid, it fetches the clicked term and hosts the SAME inspector form the dedicated
+ * taxonomy management page uses — so editing a brand/category/tag is identical everywhere and there's
+ * one code path to maintain. Per-kind wiring lives in the three thin body components below.
  */
-export function TaxonomyDetailSheet({ target, onClose }: { target: TaxonomyTarget | null; onClose: () => void }) {
+export function TaxonomyDetailSheet() {
     const t = useTranslations("Products.list");
-    const open = target !== null;
-    const a11yTitle = target === null ? "" : t(`taxonomySheet.${target.kind}` as never);
+    const target = parseTaxonomyEntity(useSheetEntity());
+    const closeSheet = useCloseSheet();
+    const onClose = () => closeSheet();
+    if (target === null) {
+        return (
+            <>
+                <SheetTitle className="sr-only">{t("taxonomySheet.loadError")}</SheetTitle>
+                <SheetBody>
+                    <p className="text-muted-foreground text-sm">{t("taxonomySheet.loadError")}</p>
+                </SheetBody>
+            </>
+        );
+    }
     return (
-        <SheetRoot
-            open={open}
-            onOpenChange={(next) => {
-                if (!next) onClose();
-            }}
-        >
-            <SheetContent side="end" hideCloseButton className="w-full max-w-md">
-                <SheetTitle className="sr-only">{a11yTitle}</SheetTitle>
-                {target?.kind === "brand" && <BrandSheetBody key={target.id} id={target.id} onClose={onClose} />}
-                {target?.kind === "tag" && <TagSheetBody key={target.id} id={target.id} onClose={onClose} />}
-                {target?.kind === "category" && <CategorySheetBody key={target.id} id={target.id} onClose={onClose} />}
-            </SheetContent>
-        </SheetRoot>
+        <>
+            <SheetTitle className="sr-only">{t(`taxonomySheet.${target.kind}` as never)}</SheetTitle>
+            {target.kind === "brand" && <BrandSheetBody key={target.id} id={target.id} onClose={onClose} />}
+            {target.kind === "tag" && <TagSheetBody key={target.id} id={target.id} onClose={onClose} />}
+            {target.kind === "category" && <CategorySheetBody key={target.id} id={target.id} onClose={onClose} />}
+        </>
     );
 }
 

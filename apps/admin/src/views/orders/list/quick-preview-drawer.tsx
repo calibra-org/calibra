@@ -1,49 +1,67 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, X } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Button } from "#/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Separator } from "#/components/ui/separator";
-import { SheetRoot, SheetClose, SheetContent } from "#/components/ui/sheet";
+import { SheetClose, SheetTitle } from "#/components/ui/sheet";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, X } from "#/icons";
 import { formatDateTime, formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useOrder, useUpdateOrderStatus } from "#/lib/queries/orders";
+import { useOpenSheet, useSheetEntity, useSheetLayer, useSheetStack } from "#/lib/sheets";
 import type { AdminOrder, AdminOrderStatusHistoryEntry, OrderStatus } from "#/lib/types";
 
 import { legalNextStatuses } from "../shared/status-machine";
 
-interface QuickPreviewDrawerProps {
-    order: AdminOrder | null;
-    open: boolean;
-    onOpenChange: (next: boolean) => void;
-    locale: Locale;
-    onNavigate: (direction: "prev" | "next") => void;
-    /** True when the row strip has neighbours in that direction — disables the arrow when there's nothing to jump to. */
-    canNavigate: { prev: boolean; next: boolean };
-}
+import { useOrderPreviewRows } from "./preview-rows";
 
 /**
- * Right-side preview drawer. Loads the full detail through `useOrder` so the tabs (items,
- * addresses, payment, timeline) render against the canonical envelope instead of the trimmed
- * list row. Status changes go through the optimistic mutation and reflect in the badge before
- * the network resolves. Arrow buttons step through neighbouring rows without closing the drawer.
+ * Content of the `orders.preview` stacked sheet (`?sheets=orders.preview~<id>`). Loads the full
+ * detail through `useOrder` so the tabs (items, addresses, payment, timeline) render against the
+ * canonical envelope; the list row (when the list is on screen) is the instant placeholder. Status
+ * changes go through the optimistic mutation and reflect in the badge before the network resolves.
+ *
+ * Arrow buttons and ←/→ step through the list's neighbouring rows by swapping this layer's entity
+ * with a history *replace*, so Back leaves the preview instead of replaying every row visited.
  */
-export function QuickPreviewDrawer({ order, open, onOpenChange, locale, onNavigate, canNavigate }: QuickPreviewDrawerProps) {
+export function QuickPreviewDrawer() {
     const t = useTranslations("Orders.list.preview");
     const detailT = useTranslations("Orders.detail");
     const tStatus = useTranslations("OrderStatus");
-    const fullQuery = useOrder(order?.id ?? 0);
+    const locale = useLocale() as Locale;
+    const orderId = Number(useSheetEntity());
+    const validId = Number.isFinite(orderId) && orderId > 0 ? orderId : 0;
+    const fullQuery = useOrder(validId);
+    const rows = useOrderPreviewRows();
+    const openSheet = useOpenSheet();
+    const layer = useSheetLayer();
+    const [stack] = useSheetStack();
+    const isTopLayer = layer !== null && layer.depth >= 0 && layer.depth === stack.length - 1;
+
+    const order = useMemo(() => rows.find((row) => row.id === validId) ?? null, [rows, validId]);
+    const index = order === null ? -1 : rows.indexOf(order);
+    const canNavigate = { prev: index > 0, next: index !== -1 && index < rows.length - 1 };
+    const onNavigate = useCallback(
+        (direction: "prev" | "next") => {
+            if (index === -1) return;
+            const target = rows[direction === "prev" ? index - 1 : index + 1];
+            if (target === undefined) return;
+            openSheet("orders.preview", String(target.id), { replace: true });
+        },
+        [index, rows, openSheet],
+    );
 
     useEffect(() => {
-        if (!open) return;
+        /** Only the top layer listens — a sheet stacked above the preview owns the arrow keys. */
+        if (!isTopLayer) return;
         const handler = (event: KeyboardEvent) => {
             if (event.target instanceof HTMLElement && event.target.matches('input, textarea, [contenteditable="true"]')) return;
             if (event.key === "ArrowLeft") onNavigate(locale === "fa" ? "next" : "prev");
@@ -51,195 +69,183 @@ export function QuickPreviewDrawer({ order, open, onOpenChange, locale, onNaviga
         };
         window.addEventListener("keydown", handler);
         return () => window.removeEventListener("keydown", handler);
-    }, [open, onNavigate, locale]);
+    }, [isTopLayer, onNavigate, locale]);
 
     const detail = fullQuery.data ?? null;
     const view = detail ?? order;
 
     return (
-        <SheetRoot open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="end" withCloseButton={false} className="w-full max-w-xl overflow-hidden p-0 sm:max-w-xl">
-                {view === null ? (
-                    <div className="flex flex-col gap-3 p-6">
-                        <Skeleton className="h-6 w-40" />
-                        <Skeleton className="h-32 w-full" />
-                    </div>
-                ) : (
-                    <>
-                        <header className="flex flex-col gap-3 border-border border-b bg-card px-6 pt-5 pb-4">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="flex min-w-0 flex-col gap-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-semibold text-xl tabular-nums">
-                                            #{formatNumber(view.orderNumber, locale)}
-                                        </span>
-                                        <OrderStatusBadge status={view.status} />
-                                    </div>
-                                    <p className="text-muted-foreground text-xs">
-                                        {t("subtitle", {
-                                            date: formatDateTime(view.createdAt, locale),
-                                            total: formatMoney(view.grandTotal, locale),
-                                        })}
-                                    </p>
+        <>
+            {view === null ? (
+                <div className="flex flex-col gap-3 p-6">
+                    <Skeleton className="h-6 w-40" />
+                    <Skeleton className="h-32 w-full" />
+                </div>
+            ) : (
+                <>
+                    <header className="flex flex-col gap-3 border-border border-b bg-card px-6 pt-5 pb-4">
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <SheetTitle render={<span />} className="font-semibold text-xl tabular-nums">
+                                        #{formatNumber(view.orderNumber, locale)}
+                                    </SheetTitle>
+                                    <OrderStatusBadge status={view.status} />
                                 </div>
-                                <div className="flex shrink-0 items-center gap-1">
-                                    {/**
-                                     * "Previous" points against reading direction — left in LTR,
-                                     * right in RTL — so the Farsi shopper reads the arrow as
-                                     * "back to the row that was further along the page", not the
-                                     * inverse. "Next" mirrors it.
-                                     */}
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="size-8"
-                                        disabled={!canNavigate.prev}
-                                        onClick={() => onNavigate("prev")}
-                                        aria-label={t("previous")}
-                                    >
-                                        <ChevronLeft className="size-4 rtl:hidden" aria-hidden="true" />
-                                        <ChevronRight className="hidden size-4 rtl:inline" aria-hidden="true" />
-                                    </Button>
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="size-8"
-                                        disabled={!canNavigate.next}
-                                        onClick={() => onNavigate("next")}
-                                        aria-label={t("next")}
-                                    >
-                                        <ChevronRight className="size-4 rtl:hidden" aria-hidden="true" />
-                                        <ChevronLeft className="hidden size-4 rtl:inline" aria-hidden="true" />
-                                    </Button>
-                                    <SheetClose
-                                        render={(props) => (
-                                            <Button
-                                                {...props}
-                                                size="icon"
-                                                variant="ghost"
-                                                className="size-8"
-                                                aria-label={t("close")}
-                                            >
-                                                <X className="size-4" aria-hidden="true" />
-                                            </Button>
-                                        )}
-                                    />
-                                </div>
+                                <p className="text-muted-foreground text-xs">
+                                    {t("subtitle", {
+                                        date: formatDateTime(view.createdAt, locale),
+                                        total: formatMoney(view.grandTotal, locale),
+                                    })}
+                                </p>
                             </div>
-                            <Link
-                                href={`/orders/${view.id}` as never}
-                                className="inline-flex w-fit items-center gap-1 text-primary text-xs hover:underline"
-                            >
-                                <ExternalLink className="size-3" aria-hidden="true" />
-                                {t("openFull")}
-                            </Link>
-                        </header>
+                            <div className="flex shrink-0 items-center gap-1">
+                                {/**
+                                 * "Previous" points against reading direction — left in LTR,
+                                 * right in RTL — so the Farsi shopper reads the arrow as
+                                 * "back to the row that was further along the page", not the
+                                 * inverse. "Next" mirrors it.
+                                 */}
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    disabled={!canNavigate.prev}
+                                    onClick={() => onNavigate("prev")}
+                                    aria-label={t("previous")}
+                                >
+                                    <ChevronLeft className="size-4 rtl:hidden" aria-hidden="true" />
+                                    <ChevronRight className="hidden size-4 rtl:inline" aria-hidden="true" />
+                                </Button>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    disabled={!canNavigate.next}
+                                    onClick={() => onNavigate("next")}
+                                    aria-label={t("next")}
+                                >
+                                    <ChevronRight className="size-4 rtl:hidden" aria-hidden="true" />
+                                    <ChevronLeft className="hidden size-4 rtl:inline" aria-hidden="true" />
+                                </Button>
+                                <SheetClose
+                                    render={(props) => (
+                                        <Button {...props} size="icon" variant="ghost" className="size-8" aria-label={t("close")}>
+                                            <X className="size-4" aria-hidden="true" />
+                                        </Button>
+                                    )}
+                                />
+                            </div>
+                        </div>
+                        <Link
+                            href={`/orders/${view.id}` as never}
+                            className="inline-flex w-fit items-center gap-1 text-primary text-xs hover:underline"
+                        >
+                            <ExternalLink className="size-3" aria-hidden="true" />
+                            {t("openFull")}
+                        </Link>
+                    </header>
 
-                        <Tabs defaultValue="items" className="flex min-h-0 flex-1 flex-col">
-                            <TabsList className="h-10 shrink-0 gap-6 border-border border-b bg-transparent px-6">
-                                <TabsTrigger value="items" className="px-0">
-                                    {t("tabs.items")}
-                                </TabsTrigger>
-                                <TabsTrigger value="addresses" className="px-0">
-                                    {t("tabs.addresses")}
-                                </TabsTrigger>
-                                <TabsTrigger value="payment" className="px-0">
-                                    {t("tabs.payment")}
-                                </TabsTrigger>
-                                <TabsTrigger value="timeline" className="px-0">
-                                    {t("tabs.timeline")}
-                                </TabsTrigger>
-                            </TabsList>
+                    <Tabs defaultValue="items" className="flex min-h-0 flex-1 flex-col">
+                        <TabsList className="h-10 shrink-0 gap-6 border-border border-b bg-transparent px-6">
+                            <TabsTrigger value="items" className="px-0">
+                                {t("tabs.items")}
+                            </TabsTrigger>
+                            <TabsTrigger value="addresses" className="px-0">
+                                {t("tabs.addresses")}
+                            </TabsTrigger>
+                            <TabsTrigger value="payment" className="px-0">
+                                {t("tabs.payment")}
+                            </TabsTrigger>
+                            <TabsTrigger value="timeline" className="px-0">
+                                {t("tabs.timeline")}
+                            </TabsTrigger>
+                        </TabsList>
 
-                            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-sm">
-                                <TabsContent value="items" className="flex flex-col gap-2">
-                                    {view.lineItems.length === 0 ? (
-                                        <p className="text-muted-foreground">{t("noItems")}</p>
-                                    ) : (
-                                        view.lineItems.map((line) => (
-                                            <div
-                                                key={line.id}
-                                                className="flex items-start justify-between gap-3 rounded-md border border-border/60 bg-muted/20 px-3 py-2.5"
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="truncate font-medium">
-                                                        {line.name[locale] || `#${line.productId}`}
-                                                    </p>
-                                                    <p className="font-mono text-muted-foreground text-xs">
-                                                        {line.sku || "—"} · ×{formatNumber(line.quantity, locale)}
-                                                    </p>
-                                                </div>
-                                                <p className="shrink-0 font-medium tabular-nums">
-                                                    {formatMoney(line.total, locale)}
+                        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5 text-sm">
+                            <TabsContent value="items" className="flex flex-col gap-2">
+                                {view.lineItems.length === 0 ? (
+                                    <p className="text-muted-foreground">{t("noItems")}</p>
+                                ) : (
+                                    view.lineItems.map((line) => (
+                                        <div
+                                            key={line.id}
+                                            className="flex items-start justify-between gap-3 rounded-md border border-border/60 bg-muted/20 px-3 py-2.5"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate font-medium">
+                                                    {line.name[locale] || `#${line.productId}`}
+                                                </p>
+                                                <p className="font-mono text-muted-foreground text-xs">
+                                                    {line.sku || "—"} · ×{formatNumber(line.quantity, locale)}
                                                 </p>
                                             </div>
-                                        ))
-                                    )}
-                                </TabsContent>
+                                            <p className="shrink-0 font-medium tabular-nums">{formatMoney(line.total, locale)}</p>
+                                        </div>
+                                    ))
+                                )}
+                            </TabsContent>
 
-                                <TabsContent value="addresses" className="grid grid-cols-1 gap-4">
-                                    <AddressBlock title={detailT("billing")} address={view.billingAddress} />
-                                    <AddressBlock title={detailT("shipping")} address={view.shippingAddress} />
-                                </TabsContent>
+                            <TabsContent value="addresses" className="grid grid-cols-1 gap-4">
+                                <AddressBlock title={detailT("billing")} address={view.billingAddress} />
+                                <AddressBlock title={detailT("shipping")} address={view.shippingAddress} />
+                            </TabsContent>
 
-                                <TabsContent value="payment" className="flex flex-col gap-2">
-                                    <KeyRow label={t("paymentMethod")} value={view.paymentMethodTitle[locale] || "—"} />
+                            <TabsContent value="payment" className="flex flex-col gap-2">
+                                <KeyRow label={t("paymentMethod")} value={view.paymentMethodTitle[locale] || "—"} />
+                                <KeyRow
+                                    label={t("paidAt")}
+                                    value={view.paidAt !== null ? formatDateTime(view.paidAt, locale) : "—"}
+                                />
+                                <KeyRow
+                                    label={t("completedAt")}
+                                    value={view.completedAt !== null ? formatDateTime(view.completedAt, locale) : "—"}
+                                />
+                                {view.shippingInfo?.trackingNumber && (
                                     <KeyRow
-                                        label={t("paidAt")}
-                                        value={view.paidAt !== null ? formatDateTime(view.paidAt, locale) : "—"}
+                                        label={t("tracking")}
+                                        value={
+                                            <button
+                                                type="button"
+                                                className="inline-flex items-center gap-1 font-mono hover:underline"
+                                                onClick={() => {
+                                                    void navigator.clipboard?.writeText(view.shippingInfo?.trackingNumber ?? "");
+                                                    toast.add({
+                                                        title: t("trackingCopied"),
+                                                        timeout: 2000,
+                                                        data: { tone: "success" },
+                                                    });
+                                                }}
+                                            >
+                                                {view.shippingInfo.trackingNumber}
+                                                <Copy className="size-3" aria-hidden="true" />
+                                            </button>
+                                        }
                                     />
-                                    <KeyRow
-                                        label={t("completedAt")}
-                                        value={view.completedAt !== null ? formatDateTime(view.completedAt, locale) : "—"}
-                                    />
-                                    {view.shippingInfo?.trackingNumber && (
-                                        <KeyRow
-                                            label={t("tracking")}
-                                            value={
-                                                <button
-                                                    type="button"
-                                                    className="inline-flex items-center gap-1 font-mono hover:underline"
-                                                    onClick={() => {
-                                                        void navigator.clipboard?.writeText(
-                                                            view.shippingInfo?.trackingNumber ?? "",
-                                                        );
-                                                        toast.add({
-                                                            title: t("trackingCopied"),
-                                                            timeout: 2000,
-                                                            data: { tone: "success" },
-                                                        });
-                                                    }}
-                                                >
-                                                    {view.shippingInfo.trackingNumber}
-                                                    <Copy className="size-3" aria-hidden="true" />
-                                                </button>
-                                            }
-                                        />
-                                    )}
-                                </TabsContent>
+                                )}
+                            </TabsContent>
 
-                                <TabsContent value="timeline" className="flex flex-col">
-                                    <Timeline entries={view.history} locale={locale} emptyLabel={t("noTimeline")} />
-                                </TabsContent>
-                            </div>
-                        </Tabs>
-
-                        <Separator />
-                        <div className="flex items-center justify-between gap-3 border-border border-t px-6 py-4">
-                            <span className="text-muted-foreground text-xs">{t("changeStatus")}</span>
-                            <StatusFlyout
-                                orderId={view.id}
-                                current={view.status}
-                                successMessage={t("statusUpdated")}
-                                errorMessage={t("statusUpdateFailed")}
-                                placeholder={t("changeStatus")}
-                                labelFor={(status) => tStatus(status)}
-                            />
+                            <TabsContent value="timeline" className="flex flex-col">
+                                <Timeline entries={view.history} locale={locale} emptyLabel={t("noTimeline")} />
+                            </TabsContent>
                         </div>
-                    </>
-                )}
-            </SheetContent>
-        </SheetRoot>
+                    </Tabs>
+
+                    <Separator />
+                    <div className="flex items-center justify-between gap-3 border-border border-t px-6 py-4">
+                        <span className="text-muted-foreground text-xs">{t("changeStatus")}</span>
+                        <StatusFlyout
+                            orderId={view.id}
+                            current={view.status}
+                            successMessage={t("statusUpdated")}
+                            errorMessage={t("statusUpdateFailed")}
+                            placeholder={t("changeStatus")}
+                            labelFor={(status) => tStatus(status)}
+                        />
+                    </div>
+                </>
+            )}
+        </>
     );
 }
 
