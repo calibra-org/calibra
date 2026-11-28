@@ -94,13 +94,15 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "reviewer",
             header: sortableHeader("reviewer", ctx.t("columns.reviewer")),
-            size: 240,
+            size: 180,
             cell: ({ row }) => {
                 const r = row.original;
                 return (
                     <div className="flex flex-col">
                         <span className="flex items-center gap-1.5 font-medium">
-                            <span className="truncate">{r.reviewerName}</span>
+                            <span className="truncate" dir="auto" title={r.reviewerName}>
+                                {r.reviewerName}
+                            </span>
                             {r.verified && (
                                 <BadgeCheck className="size-3.5 shrink-0 text-success" aria-label={ctx.t("verifiedPurchase")} />
                             )}
@@ -126,7 +128,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "rating",
             header: sortableHeader("rating", ctx.t("columns.rating")),
-            size: 132,
+            size: 112,
             cell: ({ row }) => {
                 const r = row.original;
                 return (
@@ -144,21 +146,45 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             },
         },
         {
+            id: "product",
+            header: sortableHeader("product", ctx.t("columns.product")),
+            size: 180,
+            cell: ({ row }) => {
+                const r = row.original;
+                const name = r.productName[ctx.locale];
+                const label = name.length > 0 ? name : `#${r.productId}`;
+                return (
+                    <Link
+                        href={`/products/${r.productId}` as never}
+                        dir="auto"
+                        title={label}
+                        className="block truncate text-start text-sm hover:text-primary hover:underline"
+                    >
+                        {label}
+                    </Link>
+                );
+            },
+        },
+        {
             id: "body",
             header: staticHeader("body", ctx.t("columns.body")),
-            size: 560,
+            size: 340,
             cell: ({ row }) => {
                 const r = row.original;
                 const isTrashed = r.status === "trash";
                 const isSpam = r.status === "spam";
                 const isApproved = r.status === "approved";
                 return (
-                    <div className="flex max-w-[36rem] flex-col gap-2">
-                        <p className="line-clamp-3 whitespace-pre-line text-foreground text-sm leading-relaxed">{r.body}</p>
+                    <div className="flex min-w-0 flex-col gap-2">
+                        <p dir="auto" className="line-clamp-3 whitespace-pre-line text-start text-foreground text-sm leading-relaxed">
+                            {r.body}
+                        </p>
                         {r.reply !== null && r.reply.length > 0 && (
                             <div className="flex items-start gap-2 rounded-md border-primary/40 border-s-2 bg-muted/40 px-3 py-1.5">
                                 <CornerDownRight className="mt-0.5 size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">{r.reply}</p>
+                                <p dir="auto" className="line-clamp-2 text-start text-muted-foreground text-xs leading-relaxed">
+                                    {r.reply}
+                                </p>
                             </div>
                         )}
                         <div className="invisible flex flex-wrap items-center gap-x-1.5 gap-y-1 whitespace-nowrap text-xs opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
@@ -223,27 +249,9 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             enableSorting: false,
         },
         {
-            id: "product",
-            header: sortableHeader("product", ctx.t("columns.product")),
-            size: 220,
-            cell: ({ row }) => {
-                const r = row.original;
-                const name = r.productName[ctx.locale];
-                const label = name.length > 0 ? name : `#${r.productId}`;
-                return (
-                    <Link
-                        href={`/products/${r.productId}` as never}
-                        className="block truncate text-sm hover:text-primary hover:underline"
-                    >
-                        {label}
-                    </Link>
-                );
-            },
-        },
-        {
             id: "status",
             header: staticHeader("status", ctx.t("columns.status")),
-            size: 140,
+            size: 110,
             cell: ({ row }) => (
                 <StatusBadge tone={reviewStatusTone[row.original.status]}>{ctx.statusT(row.original.status)}</StatusBadge>
             ),
@@ -252,7 +260,7 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
         {
             id: "date",
             header: sortableHeader("date", ctx.t("columns.date")),
-            size: 160,
+            size: 110,
             cell: ({ row }) => (
                 <time
                     dateTime={row.original.createdAt}
