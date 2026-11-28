@@ -124,7 +124,7 @@ export function PaymentGatewayDetailView({ code }: { code: string }) {
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center">
                     <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
                     <h1 className="font-semibold text-lg">{t("notFoundTitle")}</h1>
-                    <p className="max-w-sm text-muted-foreground text-sm">{t("notFoundBody")}</p>
+                    <p className="max-w-md text-balance text-muted-foreground text-sm">{t("notFoundBody")}</p>
                     <Button asChild variant="outline" size="sm" className="mt-1">
                         <Link href="/payments">{t("backToList")}</Link>
                     </Button>
