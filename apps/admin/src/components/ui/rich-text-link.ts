@@ -26,3 +26,11 @@ export function normalizeLinkHref(raw: string): LinkHrefResult {
     if (BARE_HOST.test(value)) return { kind: "set", href: `https://${value}` };
     return { kind: "invalid" };
 }
+
+/**
+ * Visible text for a link inserted at a bare cursor: the address without its `mailto:` / `tel:`
+ * scheme, so the paragraph reads `shop@example.com` rather than `mailto:shop@example.com`.
+ */
+export function linkDisplayText(href: string): string {
+    return href.replace(/^(?:mailto|tel):/i, "");
+}

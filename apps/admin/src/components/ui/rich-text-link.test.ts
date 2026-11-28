@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeLinkHref } from "./rich-text-link";
+import { linkDisplayText, normalizeLinkHref } from "./rich-text-link";
 
 describe("normalizeLinkHref", () => {
     it.each(["", "   "])("treats %j as removing the link", (raw) => {
@@ -36,5 +36,16 @@ describe("normalizeLinkHref", () => {
         "example.c",
     ])("rejects %j", (raw) => {
         expect(normalizeLinkHref(raw)).toEqual({ kind: "invalid" });
+    });
+});
+
+describe("linkDisplayText", () => {
+    it.each([
+        ["https://example.com/a", "https://example.com/a"],
+        ["/collections/summer", "/collections/summer"],
+        ["mailto:shop@example.com", "shop@example.com"],
+        ["TEL:+982112345678", "+982112345678"],
+    ])("shows %j as %j", (href, text) => {
+        expect(linkDisplayText(href)).toBe(text);
     });
 });

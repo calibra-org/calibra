@@ -12,7 +12,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "
 import { Button, IconButton } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
-import { ALLOWED_LINK_HREF, normalizeLinkHref } from "#/components/ui/rich-text-link";
+import { ALLOWED_LINK_HREF, linkDisplayText, normalizeLinkHref } from "#/components/ui/rich-text-link";
 import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote } from "#/icons";
 
 const SANITIZER_OPTIONS = {
@@ -231,6 +231,7 @@ interface LinkControlProps {
  * Toolbar link button + popover field, replacing the untranslated `window.prompt`. The field is
  * prefilled with the link under the cursor and validated against the same scheme allowlist the
  * sanitizer enforces (a bare `example.com` gets `https://`); an empty value removes the link.
+ * With nothing selected and the cursor outside a link, the address itself is inserted as the link text.
  *
  * Deliberately not a `<form>`: the popover portals out of the DOM, but React still bubbles its
  * `submit` into the surrounding product form, which would save the whole product on Enter.
@@ -267,7 +268,20 @@ function LinkControl({ editor, active }: LinkControlProps) {
             removeLink();
             return;
         }
-        editor.chain().focus().extendMarkRange("link").setLink({ href: result.href }).run();
+        if (editor.state.selection.empty && !editor.isActive("link")) {
+            /** A bare cursor has no text to wrap — `setLink` would only arm a stored mark and nothing visible happens. */
+            editor
+                .chain()
+                .focus()
+                .insertContent({
+                    type: "text",
+                    text: linkDisplayText(result.href),
+                    marks: [{ type: "link", attrs: { href: result.href } }],
+                })
+                .run();
+        } else {
+            editor.chain().focus().extendMarkRange("link").setLink({ href: result.href }).run();
+        }
         setOpen(false);
     };
 
