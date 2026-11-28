@@ -103,6 +103,12 @@ export function StatTile({
     const trendDown = trend !== undefined && trend.value < 0;
     const TrendIcon = trendUp ? TrendingUp : TrendingDown;
     const effectiveTone = empty && tone !== "accent" ? "default" : tone;
+    /** The full readout as plain text, so a value the tile has to truncate is still one hover away. */
+    const fullValue = countUp
+        ? countUp.format(countUp.to)
+        : typeof value === "string" || typeof value === "number"
+          ? String(value)
+          : undefined;
 
     const tile = (
         <div
@@ -121,11 +127,12 @@ export function StatTile({
             </div>
             <div className="mt-auto flex h-8 items-end justify-between gap-3">
                 <span
+                    title={fullValue}
                     className={cn(
                         "min-w-0 truncate tabular-nums leading-none",
                         empty
                             ? "font-normal text-base text-muted-foreground"
-                            : cn("font-semibold text-2xl", VALUE[effectiveTone]),
+                            : cn("font-semibold text-lg @[12rem]:text-xl @[15rem]:text-2xl", VALUE[effectiveTone]),
                     )}
                 >
                     <TileValue value={value} countUp={countUp} />

@@ -8,14 +8,9 @@
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
 /** Localize ASCII digits to Persian when rendering under `fa`. */
-function localizeDigits(value: string, locale: string): string {
+export function localizeDigits(value: string, locale: string): string {
     if (locale !== "fa") return value;
     return value.replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
-}
-
-/** Unicode left-to-right isolate: keeps `9.3 GB` reading number-then-unit inside RTL text. */
-function ltrIsolate(value: string): string {
-    return `\u2066${value}\u2069`;
 }
 
 /** Grouped integer: `1,500` (en) / `۱٬۵۰۰` (fa). Same output as {@link formatGrouped}. */
@@ -32,6 +27,16 @@ export function formatCount(n: number, locale: string): string {
     return formatNumber(n, locale);
 }
 
+/**
+ * A count inside a small chip (tab counts, legend counts, filter pills). Zero renders as an en dash
+ * in both locales: a lone Persian zero (`۰`) in a chip reads as an empty dot, and spelling it out
+ * (`صفر`, as KPI tiles do) is too long for a chip. Pair it with muted chip styling.
+ */
+export function formatChipCount(n: number, locale: string): string {
+    if (n === 0) return "–";
+    return formatNumber(n, locale);
+}
+
 /** Compact magnitude: `47.5B` (en) / `۴۷٫۵ میلیارد` (fa). */
 export function formatCompact(n: number, locale: string): string {
     return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
@@ -39,17 +44,27 @@ export function formatCompact(n: number, locale: string): string {
     );
 }
 
+/** Storage units in both locales, smallest first (decimal steps of 1000). */
+const BYTE_UNITS = {
+    en: ["B", "KB", "MB", "GB", "TB"],
+    fa: ["بایت", "کیلوبایت", "مگابایت", "گیگابایت", "ترابایت"],
+} as const;
+
 /**
- * Storage size with an English unit (operators say "GB", not "گیگابایت"). Under `fa` the digits are
- * Persian and the whole figure is LTR-isolated so it never renders as `GB ۹٫۳`.
+ * Storage size in decimal units (1 GB = 1,000,000,000 bytes) — the way plan caps are set — so a
+ * 1 GB cap reads `1 GB`, not the binary `954 MB`. Under `fa` the digits and the unit are Persian
+ * (`۹٫۳ گیگابایت`) and zero is spelled out (`صفر`, as KPI tiles do), so the figure sits inside
+ * Persian text without a Latin unit or a bidi isolate.
  */
 export function formatBytes(bytes: number, locale: string): string {
-    const units = ["B", "KB", "MB", "GB", "TB"];
-    const exp = bytes <= 0 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-    const value = bytes <= 0 ? 0 : bytes / 1024 ** exp;
-    const fixed = value.toFixed(value < 10 && exp > 0 ? 1 : 0);
-    if (locale !== "fa") return `${fixed} ${units[exp]}`;
-    return ltrIsolate(`${localizeDigits(fixed, locale).replace(".", "٫")} ${units[exp]}`);
+    const fa = locale === "fa";
+    if (bytes <= 0) return fa ? "صفر" : "0 B";
+    const units = BYTE_UNITS[fa ? "fa" : "en"];
+    const exp = Math.min(Math.floor(Math.log10(bytes) / 3), units.length - 1);
+    const value = bytes / 1000 ** exp;
+    const fixed = value.toFixed(value < 10 && exp > 0 ? 1 : 0).replace(/\.0$/, "");
+    if (!fa) return `${fixed} ${units[exp]}`;
+    return `${localizeDigits(fixed, locale).replace(".", "٫")} ${units[exp]}`;
 }
 
 export function formatDate(iso: string | null | undefined, locale: string): string {

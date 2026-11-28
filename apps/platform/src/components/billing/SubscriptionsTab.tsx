@@ -123,7 +123,7 @@ export function SubscriptionsTab() {
                                 <TableHead>{t("colStatus")}</TableHead>
                                 <TableHead>{t("colPeriodEnd")}</TableHead>
                                 <TableHead>{t("autoInvoice")}</TableHead>
-                                <TableHead>
+                                <TableHead className="console-sticky-end">
                                     <span className="sr-only">{t("colActions")}</span>
                                 </TableHead>
                             </TableRow>
@@ -172,7 +172,7 @@ export function SubscriptionsTab() {
                                                   <X className="size-4 text-muted-foreground" aria-label={t("off")} />
                                               )}
                                           </TableCell>
-                                          <TableCell className="text-end">
+                                          <TableCell className="console-sticky-end text-end">
                                               <DropdownMenu>
                                                   <DropdownMenuTrigger
                                                       render={

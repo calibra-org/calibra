@@ -8,7 +8,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Check, Monitor, Moon, Sun } from "#/icons";
 import { cn } from "#/lib/utils";
 
-type Theme = "light" | "dark" | "system";
+export type Theme = "light" | "dark" | "system";
+
+/** The three theme options in menu order, each with its icon. */
+export const THEME_OPTIONS = [
+    { value: "light", icon: Sun },
+    { value: "dark", icon: Moon },
+    { value: "system", icon: Monitor },
+] as const;
 
 /** Local mirrors of the lib/theme.ts cookie name — kept here because this is a client module. */
 const COOKIE_NAME = "calibra-console-theme";
@@ -45,8 +52,11 @@ function applyResolvedTheme(theme: Theme): void {
     document.cookie = `${COOKIE_NAME}=${resolved};path=/;max-age=${60 * 60 * 24 * 365};SameSite=Lax`;
 }
 
-export function ThemeToggle() {
-    const t = useTranslations("Theme");
+/**
+ * The operator's stored theme preference plus a setter that persists + applies it. Shared by the
+ * top-bar toggle and the phone-width account menu, which folds the theme choice in below `sm`.
+ */
+export function useThemePreference(): { theme: Theme; mounted: boolean; select: (next: Theme) => void } {
     const [theme, setTheme] = useState<Theme>("system");
     const [mounted, setMounted] = useState(false);
 
@@ -63,20 +73,25 @@ export function ThemeToggle() {
         applyTheme(next);
     }
 
+    return { theme, mounted, select };
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
+    const t = useTranslations("Theme");
+    const { theme, mounted, select } = useThemePreference();
     const ResolvedIcon = !mounted || theme === "system" ? Monitor : theme === "dark" ? Moon : Sun;
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={(props) => (
-                    <IconButton {...props} variant="outline" aria-label={t("toggle")}>
+                    <IconButton {...props} variant="outline" aria-label={t("toggle")} className={className}>
                         <ResolvedIcon className="size-4" aria-hidden="true" />
                     </IconButton>
                 )}
             />
             <DropdownMenuContent className="min-w-40">
-                {(["light", "dark", "system"] as const).map((option) => {
-                    const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
+                {THEME_OPTIONS.map(({ value: option, icon: Icon }) => {
                     const selected = theme === option;
                     return (
                         <DropdownMenuItem key={option} onClick={() => select(option)} className={cn(selected && "font-medium")}>

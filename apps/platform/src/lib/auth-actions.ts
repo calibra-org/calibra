@@ -19,6 +19,8 @@ interface LoginState {
      * {@link LoginForm} reads this and calls `window.location.assign`.
      */
     redirectTo?: string;
+    /** The email the operator submitted, echoed back on failure so the reset form keeps it. */
+    email?: string;
 }
 
 /**
@@ -31,8 +33,13 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
     const email = formData.get("email");
     const password = formData.get("password");
     const locale = (formData.get("__locale") as string | null) ?? "fa";
+    const submitted = typeof email === "string" ? email : "";
     if (typeof email !== "string" || typeof password !== "string" || email.length === 0 || password.length === 0) {
-        return { ok: false, error: locale === "fa" ? "ایمیل و رمز عبور الزامی است." : "Email and password are required." };
+        return {
+            ok: false,
+            email: submitted,
+            error: locale === "fa" ? "ایمیل و رمز عبور الزامی است." : "Email and password are required.",
+        };
     }
 
     const api = createApiClient({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL, locale });
@@ -45,12 +52,24 @@ export async function loginAction(_state: LoginState, formData: FormData): Promi
         loginData = result.data?.data as typeof loginData;
     } catch (err) {
         if (err instanceof BackendError && (err.status === 400 || err.status === 401 || err.status === 422)) {
-            return { ok: false, error: locale === "fa" ? "ایمیل یا رمز عبور نادرست است." : "Invalid email or password." };
+            return {
+                ok: false,
+                email: submitted,
+                error: locale === "fa" ? "ایمیل یا رمز عبور نادرست است." : "Invalid email or password.",
+            };
         }
-        return { ok: false, error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again." };
+        return {
+            ok: false,
+            email: submitted,
+            error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again.",
+        };
     }
     if (!loginData || !loginData.platform_user || !loginData.token) {
-        return { ok: false, error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again." };
+        return {
+            ok: false,
+            email: submitted,
+            error: locale === "fa" ? "ورود ناموفق بود. دوباره تلاش کنید." : "Sign-in failed. Please try again.",
+        };
     }
 
     const session = {

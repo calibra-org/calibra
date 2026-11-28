@@ -3,7 +3,7 @@
 import { useLocale } from "next-intl";
 import { type KeyboardEvent, useRef } from "react";
 
-import { formatNumber } from "#/lib/format";
+import { formatChipCount, formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 export interface TabStripItem<T extends string> {
@@ -104,9 +104,10 @@ export function TabStrip<T extends string>({
                                     className={cn(
                                         "min-w-5 rounded px-1 text-center font-normal text-[11px] tabular-nums leading-4",
                                         active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                                        item.count === 0 && "opacity-60",
                                     )}
                                 >
-                                    {formatNumber(item.count, locale)}
+                                    {formatChipCount(item.count, locale)}
                                 </span>
                             ) : null}
                             {hints && index < 9 ? (

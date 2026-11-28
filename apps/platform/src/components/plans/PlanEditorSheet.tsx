@@ -230,7 +230,7 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                                 />
                             ) : (
                                 <div
-                                    className="flex h-9 items-center gap-2 rounded-md bg-muted px-3 font-mono text-muted-foreground text-sm"
+                                    className="flex h-9 items-center gap-2 rounded-md border border-input bg-muted px-3 font-mono text-muted-foreground text-sm"
                                     dir="ltr"
                                 >
                                     <Lock className="size-3.5" aria-hidden="true" />
@@ -263,25 +263,28 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                         </Field>
                         <Field id="plan-yearly" label={t("yearly")} error={errors.yearly_price}>
                             <MoneyInput id="plan-yearly" value={draft.yearly} onValueChange={(v) => set("yearly", v)} />
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="text-muted-foreground">
-                                    {draft.yearly > 0
-                                        ? t("yearlyHelper", {
-                                              monthly: formatMoneyExact(monthlyEquivalent, locale),
-                                              discount: discount ?? 0,
-                                          })
-                                        : null}
-                                </span>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={draft.monthly <= 0}
-                                    onClick={() => set("yearly", draft.monthly * 10)}
-                                >
-                                    {t("twoMonthsFree")}
-                                </Button>
-                            </div>
+                            {draft.yearly > 0 || draft.monthly > 0 ? (
+                                <div className="flex flex-wrap items-center gap-2 text-xs">
+                                    {draft.yearly > 0 ? (
+                                        <span className="text-muted-foreground">
+                                            {t("yearlyHelper", {
+                                                monthly: formatMoneyExact(monthlyEquivalent, locale),
+                                                discount: discount ?? 0,
+                                            })}
+                                        </span>
+                                    ) : null}
+                                    {draft.monthly > 0 ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="xs"
+                                            onClick={() => set("yearly", draft.monthly * 10)}
+                                        >
+                                            {t("twoMonthsFree")}
+                                        </Button>
+                                    ) : null}
+                                </div>
+                            ) : null}
                         </Field>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field id="plan-setup" label={t("setupFee")} error={errors.setup_fee}>

@@ -12,8 +12,12 @@ interface LoginFormProps {
     locale: string;
 }
 
-const initialState: { ok: boolean; error: string | null; redirectTo?: string } = { ok: false, error: null };
+const initialState: { ok: boolean; error: string | null; redirectTo?: string; email?: string } = { ok: false, error: null };
 
+/**
+ * Operator sign-in form. Nothing is pre-filled; after a failed attempt React resets the form, so the
+ * action echoes the submitted email back and it becomes the field's default.
+ */
 export function LoginForm({ locale }: LoginFormProps) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginAction, initialState);
@@ -37,9 +41,11 @@ export function LoginForm({ locale }: LoginFormProps) {
                     id="login-email"
                     type="email"
                     name="email"
+                    dir="ltr"
+                    className="text-start"
                     autoComplete="email"
                     required
-                    defaultValue="platform@calibra.dev"
+                    defaultValue={state.email}
                     aria-invalid={state.error !== null}
                 />
             </div>
@@ -50,9 +56,10 @@ export function LoginForm({ locale }: LoginFormProps) {
                     id="login-password"
                     type="password"
                     name="password"
+                    dir="ltr"
+                    className="text-start"
                     autoComplete="current-password"
                     required
-                    defaultValue="Passw0rd1!"
                     aria-invalid={state.error !== null}
                 />
             </div>

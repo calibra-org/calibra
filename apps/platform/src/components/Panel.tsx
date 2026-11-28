@@ -66,14 +66,22 @@ export function InlineEmpty({
     tone = "neutral",
     children,
     action,
+    className,
 }: {
     icon?: LucideIcon;
     tone?: "neutral" | "success";
     children: ReactNode;
     action?: ReactNode;
+    /** E.g. `flex-1` to fill a stretched panel; the content stays vertically centred. */
+    className?: string;
 }) {
     return (
-        <div className="flex items-center gap-2.5 rounded-md border border-border/60 border-dashed px-3 py-2.5 text-muted-foreground text-sm">
+        <div
+            className={cn(
+                "flex items-center gap-2.5 rounded-md border border-border/60 border-dashed px-3 py-2.5 text-muted-foreground text-sm",
+                className,
+            )}
+        >
             {Icon ? (
                 <Icon
                     className={cn("size-4 shrink-0", tone === "success" ? "text-success" : "text-muted-foreground")}

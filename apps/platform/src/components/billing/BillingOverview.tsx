@@ -134,7 +134,7 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
         shop.days_overdue !== undefined ? t("days", { n: formatNumber(shop.days_overdue, locale) }) : null;
 
     return (
-        <Panel title={t("title")} bodyClassName="flex flex-col gap-4">
+        <Panel title={t("title")} className="h-full" bodyClassName="flex flex-1 flex-col gap-4">
             {attention.isPending ? (
                 <div className="flex flex-col gap-2">
                     {["a1", "a2", "a3"].map((k) => (
@@ -148,7 +148,7 @@ export function AttentionCard({ onSuspend }: { onSuspend: (shop: AttentionShop["
                   data.maintenance.length === 0 &&
                   data.certs.length === 0 &&
                   data.going_quiet.length === 0) ? (
-                <InlineEmpty icon={CheckCircle2} tone="success">
+                <InlineEmpty icon={CheckCircle2} tone="success" className="flex-1">
                     <span className="block text-foreground">{t("allClear")}</span>
                     <span className="block text-xs">{t("allClearHint")}</span>
                 </InlineEmpty>

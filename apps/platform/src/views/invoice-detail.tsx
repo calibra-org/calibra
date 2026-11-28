@@ -26,6 +26,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
+import { UserText } from "#/components/UserText";
 import {
     ArrowStart,
     CircleSlash,
@@ -39,7 +40,7 @@ import {
     Wallet,
 } from "#/icons";
 import { serverMessage } from "#/lib/errors";
-import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
+import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber, localizeDigits } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useInvoice, useInvoiceAction, useSaveInvoice, useSendReminder } from "#/lib/queries";
 import type { Invoice } from "#/lib/types";
@@ -100,7 +101,13 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     {t("back")}
                 </Button>
                 <PageHeader
-                    title={inv.number ? <Ltr bare>{inv.number}</Ltr> : t("draftNumber")}
+                    title={
+                        inv.number ? (
+                            <Ltr bare>{inv.number}</Ltr>
+                        ) : (
+                            t("draftTitle", { id: localizeDigits(String(inv.id), locale) })
+                        )
+                    }
                     badges={<InvoiceStatePill state={inv.derived_state} />}
                     description={
                         <span className="flex flex-wrap items-center gap-x-2">
@@ -191,7 +198,9 @@ export function InvoiceDetailView({ id }: { id: string }) {
                                                 {t("markUncollectible")}
                                             </DropdownMenuItem>
                                         ) : null}
-                                        {inv.can.void || inv.can.delete ? <DropdownMenuSeparator /> : null}
+                                        {(inv.can.reopen || inv.can.mark_uncollectible) && (inv.can.void || inv.can.delete) ? (
+                                            <DropdownMenuSeparator />
+                                        ) : null}
                                         {inv.can.void ? (
                                             <DropdownMenuItem
                                                 variant="danger"
@@ -298,7 +307,9 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     </Card>
                     {inv.notes ? (
                         <Card title={t("notes")}>
-                            <p className="whitespace-pre-wrap text-sm">{inv.notes}</p>
+                            <p className="whitespace-pre-wrap text-sm">
+                                <UserText>{inv.notes}</UserText>
+                            </p>
                         </Card>
                     ) : null}
                     <InternalNoteCard key={`${inv.id}-${inv.internal_note ?? ""}`} inv={inv} />
@@ -350,7 +361,9 @@ export function LinesTable({ inv }: { inv: Invoice }) {
                 <TableBody>
                     {inv.lines.map((line) => (
                         <TableRow key={line.id}>
-                            <TableCell>{line.description}</TableCell>
+                            <TableCell>
+                                <UserText>{line.description}</UserText>
+                            </TableCell>
                             <TableCell className="text-end tabular-nums">{formatNumber(line.quantity, locale)}</TableCell>
                             <TableCell className="text-end tabular-nums">{formatMoneyExact(line.unit_amount, locale)}</TableCell>
                             <TableCell className="text-end tabular-nums">

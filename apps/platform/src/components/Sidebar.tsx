@@ -19,16 +19,70 @@ const NAV = [
 const STORAGE_KEY = "calibra-console-sidebar-collapsed";
 
 /**
+ * The console's route list — shared by the desktop rail and the phone drawer so both stay in step.
+ * `onNavigate` lets the drawer close itself once a link is followed; `pillId` keeps each copy's sliding
+ * active pill in its own `layoutId` so the two never animate into one another.
+ */
+export function SidebarNav({
+    collapsed = false,
+    onNavigate,
+    pillId = "nav-active",
+}: {
+    collapsed?: boolean;
+    onNavigate?: () => void;
+    pillId?: string;
+}) {
+    const t = useTranslations("Nav");
+    const site = useTranslations("Site");
+    const pathname = usePathname();
+    const reduce = useReducedMotion();
+
+    return (
+        <nav aria-label={site("name")} className="flex flex-col gap-0.5 p-2.5">
+            {NAV.map(({ href, key, icon: Icon, exact }) => {
+                const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+                return (
+                    <Link
+                        onClick={onNavigate}
+                        key={key}
+                        href={href}
+                        title={collapsed ? t(key) : undefined}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                            "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                            collapsed && "justify-center px-0",
+                            active
+                                ? "font-medium text-accent-foreground"
+                                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                        )}
+                    >
+                        {active ? (
+                            <motion.span
+                                layoutId={pillId}
+                                transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 32 }}
+                                className="absolute inset-0 rounded-md bg-accent ring-1 ring-primary/25"
+                                aria-hidden="true"
+                            />
+                        ) : null}
+                        <Icon className={cn("relative z-10 size-4 shrink-0", active && "text-primary")} aria-hidden="true" />
+                        {!collapsed ? <span className="relative z-10 truncate">{t(key)}</span> : null}
+                    </Link>
+                );
+            })}
+        </nav>
+    );
+}
+
+/**
  * Console rail — a sticky, collapsible nav. A 56px identity header that lines up with the top bar,
  * an accent active-route pill that slides between items (`layoutId`), and the collapse control at
  * the foot (search lives in the top bar and on ⌘K). Collapse persists to localStorage; the width
- * animates via `motion`, honouring `prefers-reduced-motion`.
+ * animates via `motion`, honouring `prefers-reduced-motion`. Below `md` the rail is hidden and the
+ * top bar's menu button opens the same `SidebarNav` in a sheet instead.
  */
 export function Sidebar() {
-    const t = useTranslations("Nav");
     const site = useTranslations("Site");
     const tc = useTranslations("Command");
-    const pathname = usePathname();
     const reduce = useReducedMotion();
     const [collapsed, setCollapsed] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -51,7 +105,7 @@ export function Sidebar() {
             initial={false}
             animate={{ width: collapsed ? 64 : 232 }}
             transition={reduce || !mounted ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
-            className="sticky top-0 flex h-dvh shrink-0 flex-col border-border border-e bg-card/40"
+            className="sticky top-0 hidden h-dvh shrink-0 flex-col border-border border-e bg-card/40 md:flex"
         >
             <div
                 className={cn(
@@ -70,37 +124,7 @@ export function Sidebar() {
                 ) : null}
             </div>
 
-            <nav aria-label={site("name")} className="flex flex-col gap-0.5 p-2.5">
-                {NAV.map(({ href, key, icon: Icon, exact }) => {
-                    const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-                    return (
-                        <Link
-                            key={key}
-                            href={href}
-                            title={collapsed ? t(key) : undefined}
-                            aria-current={active ? "page" : undefined}
-                            className={cn(
-                                "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-                                collapsed && "justify-center px-0",
-                                active
-                                    ? "font-medium text-accent-foreground"
-                                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-                            )}
-                        >
-                            {active ? (
-                                <motion.span
-                                    layoutId="nav-active"
-                                    transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 32 }}
-                                    className="absolute inset-0 rounded-md bg-accent ring-1 ring-primary/25"
-                                    aria-hidden="true"
-                                />
-                            ) : null}
-                            <Icon className={cn("relative z-10 size-4 shrink-0", active && "text-primary")} aria-hidden="true" />
-                            {!collapsed ? <span className="relative z-10 truncate">{t(key)}</span> : null}
-                        </Link>
-                    );
-                })}
-            </nav>
+            <SidebarNav collapsed={collapsed} />
 
             <div className="mt-auto border-border border-t p-2.5">
                 <button

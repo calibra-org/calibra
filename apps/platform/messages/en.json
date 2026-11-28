@@ -119,7 +119,8 @@
         "filterHealth": "Health",
         "maintenanceOnly": "Maintenance only",
         "columns": "Columns",
-        "pageRange": "{from}–{to} of {total}"
+        "pageRange": "{from}–{to} of {total}",
+        "subtitle": "Every shop on the platform — status, plan, health and balance."
     },
     "NewShop": {
         "title": "Provision a shop",
@@ -269,7 +270,8 @@
         "grafanaMissing": "Grafana embed not configured.",
         "range": "Range",
         "trendRange": "over this range",
-        "chartTitle": "Revenue & orders"
+        "chartTitle": "Revenue & orders",
+        "peak": "peak {value}"
     },
     "Plans": {
         "title": "Plans",
@@ -393,7 +395,8 @@
             "run": "Open",
             "close": "Close",
             "toggle": "Palette"
-        }
+        },
+        "openNav": "Open navigation"
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
@@ -718,7 +721,7 @@
         "groupOnDue": "On the due date",
         "groupAfter": "After due date",
         "groupCustom": "Custom day",
-        "chipDays": "{n} d",
+        "chipDays": "{count, plural, one {{n} day} other {{n} days}}",
         "customDays": "Number of days",
         "customSide": "Before or after the due date",
         "sideBefore": "Before",
@@ -847,7 +850,10 @@
         "sendReminder": "Send reminder",
         "reminderSent": "Reminder sent",
         "reminderSkipped": "Reminder logged (outbound mail is off)",
-        "moreActions": "More actions"
+        "moreActions": "More actions",
+        "draftTitle": "Draft invoice #{id}",
+        "draftCrumb": "Draft #{id}",
+        "sellerMissing": "Add the seller details in Settings"
     },
     "Payments": {
         "recordTitle": "Record payment",
@@ -962,10 +968,17 @@
         "in_lastActivity": "Last admin activity: {n} days ago",
         "in_orders": "Orders last 14 days: {o14} (baseline {baseline})",
         "in_logins": "Admin sign-ins last 14 days: {n}",
-        "in_lowTraffic": "Error rate unavailable: fewer than 50 requests ({n})",
+        "in_lowTraffic": "Error rate unavailable: fewer than 50 requests ({n})",
         "in_errorRate": "5xx error rate: {rate}% of {requests} requests",
         "in_jobs": "Imports/exports last 7 days: {failed} failed, {partial} with errors",
         "in_limit": "{limit}: {used} of {cap}",
         "in_noCaps": "The plan has no caps."
+    },
+    "DateInput": {
+        "placeholder": "Pick a date",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "today": "Today",
+        "clear": "Clear date"
     }
 }

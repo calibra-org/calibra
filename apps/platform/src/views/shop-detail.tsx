@@ -332,28 +332,6 @@ function Header({
                             />
                             <DropdownMenuContent>
                                 <DropdownMenuItem
-                                    variant={statusAction === "suspend" ? "danger" : "default"}
-                                    onClick={() => onAction({ action: statusAction, shop })}
-                                >
-                                    <Power className="size-4" aria-hidden="true" />
-                                    {tl(`menu_${statusAction}`)}
-                                    <DropdownMenuShortcut>S</DropdownMenuShortcut>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    disabled={shop.status !== "active"}
-                                    onClick={() => onAction({ action: "maintenance", shop })}
-                                >
-                                    <Wrench className="size-4" aria-hidden="true" />
-                                    {tl("menu_maintenance")}
-                                </DropdownMenuItem>
-                                {shop.status !== "archived" ? (
-                                    <DropdownMenuItem variant="danger" onClick={() => onAction({ action: "archive", shop })}>
-                                        <Archive className="size-4" aria-hidden="true" />
-                                        {tl("menu_archive")}
-                                    </DropdownMenuItem>
-                                ) : null}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
                                     onClick={() => {
                                         setOpenCount((n) => n + 1);
                                         setEditOpen(true);
@@ -377,7 +355,14 @@ function Header({
                                     <KeyRound className="size-4" aria-hidden="true" />
                                     {t("resetCredentials")}
                                 </DropdownMenuItem>
-                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    disabled={shop.status !== "active"}
+                                    onClick={() => onAction({ action: "maintenance", shop })}
+                                >
+                                    <Wrench className="size-4" aria-hidden="true" />
+                                    {tl("menu_maintenance")}
+                                </DropdownMenuItem>
+                                {shopUrl ? <DropdownMenuSeparator /> : null}
                                 {shopUrl ? (
                                     <DropdownMenuItem onClick={() => void copyText(shopUrl, th("copied"), th("copyFailed"))}>
                                         <Copy className="size-4" aria-hidden="true" />
@@ -388,6 +373,21 @@ function Header({
                                     <DropdownMenuItem onClick={() => window.open(shopUrl, "_blank", "noopener")}>
                                         <ExternalLink className="size-4" aria-hidden="true" />
                                         {t("openStorefront")}
+                                    </DropdownMenuItem>
+                                ) : null}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant={statusAction === "suspend" ? "danger" : "default"}
+                                    onClick={() => onAction({ action: statusAction, shop })}
+                                >
+                                    <Power className="size-4" aria-hidden="true" />
+                                    {tl(`menu_${statusAction}`)}
+                                    <DropdownMenuShortcut>S</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                                {shop.status !== "archived" ? (
+                                    <DropdownMenuItem variant="danger" onClick={() => onAction({ action: "archive", shop })}>
+                                        <Archive className="size-4" aria-hidden="true" />
+                                        {tl("menu_archive")}
                                     </DropdownMenuItem>
                                 ) : null}
                             </DropdownMenuContent>
@@ -438,7 +438,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                     }
                 />
             ) : (
-                <div className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid auto-rows-fr grid-cols-2 gap-3 xl:grid-cols-4">
                     {metrics.isPending || !metrics.data ? (
                         ["s1", "s2", "s3", "s4"].map((k) => <Skeleton key={k} className="h-[8.375rem] rounded-lg" />)
                     ) : (

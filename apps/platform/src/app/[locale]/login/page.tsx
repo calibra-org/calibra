@@ -63,9 +63,9 @@ export default async function LoginPage({ params }: PageProps) {
                     </CardContent>
                 </Card>
 
-                <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-muted-foreground text-xs">
+                <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 self-center text-muted-foreground text-xs sm:w-max sm:flex-nowrap">
                     {highlights.map(({ icon: Icon, label }) => (
-                        <li key={label} className="inline-flex items-center gap-1.5">
+                        <li key={label} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                             <Icon className="size-3.5" aria-hidden="true" />
                             <span>{label}</span>
                         </li>

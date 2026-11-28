@@ -57,7 +57,7 @@ export function InvoicesTable({
                         <TableHead className="text-end">{t("total")}</TableHead>
                         <TableHead className="text-end">{t("colDue")}</TableHead>
                         <TableHead>{t("colState")}</TableHead>
-                        <TableHead>
+                        <TableHead className="console-sticky-end">
                             <span className="sr-only">{t("colActions")}</span>
                         </TableHead>
                     </TableRow>
@@ -116,7 +116,7 @@ export function InvoicesTable({
                                   <TableCell>
                                       <InvoiceStatePill state={row.derived_state} />
                                   </TableCell>
-                                  <TableCell className="text-end" onClick={(e) => e.stopPropagation()}>
+                                  <TableCell className="console-sticky-end text-end" onClick={(e) => e.stopPropagation()}>
                                       <DropdownMenu>
                                           <DropdownMenuTrigger
                                               render={

@@ -232,7 +232,7 @@ export function OverviewView() {
 
             {overview.isError ? null : (
                 <Reveal delay={0.05}>
-                    <div className="grid items-start gap-3 lg:grid-cols-2">
+                    <div className="grid gap-3 lg:grid-cols-2">
                         <AttentionCard onSuspend={(shop) => setAction({ action: "suspend", shop })} />
                         {overview.data ? (
                             <FleetPanel health={overview.data.health} shops={overview.data.shops} />

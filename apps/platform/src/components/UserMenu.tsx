@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 
+import { useLocaleSwitch } from "#/components/LocaleSwitch";
+import { THEME_OPTIONS, useThemePreference } from "#/components/ThemeToggle";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -11,17 +13,21 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { LogOut } from "#/icons";
+import { Check, Languages, LogOut } from "#/icons";
 import { logoutAction } from "#/lib/auth-actions";
 
 /**
  * Top-bar account menu — the same 36px outline control as the admin top bar (square initials chip +
  * name), so the theme / locale / account controls read as one row. Built on the panel-kit
  * `DropdownMenu`, which is non-modal, so opening it never locks document scroll. Sign-out clears the
- * session server-side then navigates client-side.
+ * session server-side then navigates client-side. Below `sm` the top bar hides its theme and locale
+ * buttons, so this menu folds both choices in (the extra items are `sm:hidden`).
  */
 export function UserMenu({ name, email }: { name: string; email: string }) {
     const t = useTranslations("Nav");
+    const tt = useTranslations("Theme");
+    const { theme, select } = useThemePreference();
+    const localeSwitch = useLocaleSwitch();
     const [signingOut, startSignOut] = useTransition();
     const initials = name
         .split(/\s+/)
@@ -63,6 +69,20 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                     </bdi>
                 </div>
                 <DropdownMenuSeparator />
+                <div className="sm:hidden">
+                    {THEME_OPTIONS.map(({ value, icon: Icon }) => (
+                        <DropdownMenuItem key={value} onClick={() => select(value)}>
+                            <Icon className="size-4" aria-hidden="true" />
+                            <span className="flex-1">{tt(value)}</span>
+                            {theme === value ? <Check className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
+                        </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuItem onClick={() => window.location.assign(localeSwitch.href)}>
+                        <Languages className="size-4" aria-hidden="true" />
+                        <span>{localeSwitch.label}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                </div>
                 <DropdownMenuItem variant="danger" onClick={signOut} disabled={signingOut}>
                     <LogOut className="size-4" data-rtl-flip aria-hidden="true" />
                     <span>{t("signOut")}</span>

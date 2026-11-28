@@ -49,7 +49,7 @@
         "plans": "پلن‌ها",
         "signOut": "خروج",
         "account": "حساب",
-        "billing": "صورتحساب‌ها",
+        "billing": "مالی",
         "settings": "تنظیمات"
     },
     "Overview": {
@@ -77,7 +77,7 @@
         "title": "فروشگاه‌ها",
         "newShop": "فروشگاه جدید",
         "searchPlaceholder": "جستجوی نام یا slug…",
-        "colSlug": "Slug",
+        "colSlug": "شناسهٔ نشانی",
         "colName": "نام",
         "colStatus": "وضعیت",
         "colPlan": "پلن",
@@ -119,12 +119,13 @@
         "filterHealth": "سلامت",
         "maintenanceOnly": "فقط حالت تعمیرات",
         "columns": "ستون‌ها",
-        "pageRange": "{from}–{to} از {total}"
+        "pageRange": "{from}–{to} از {total}",
+        "subtitle": "همهٔ فروشگاه‌های پلتفرم — وضعیت، پلن، سلامت و مانده‌حساب."
     },
     "NewShop": {
         "title": "ایجاد فروشگاه",
         "subtitle": "فروشگاه، زیردامنه، تنظیمات پیش‌فرض و حساب مدیر را یک‌جا می‌سازد.",
-        "slug": "Slug",
+        "slug": "شناسهٔ نشانی (slug)",
         "slugHint": "حروف کوچک انگلیسی، اعداد و خط تیره",
         "urlPreview": "نشانی فروشگاه",
         "name": "نام فروشگاه",
@@ -143,7 +144,7 @@
         "sectionOwner": "مالک",
         "ownerHint": "ایمیل یا شماره موبایل الزامی است؛ مالک با آن وارد می‌شود.",
         "ownerRequired": "ایمیل یا شماره موبایل مالک را وارد کنید.",
-        "templateKey": "قالب (template key)",
+        "templateKey": "کلید قالب",
         "currencyIrr": "ریال (IRR)",
         "currencyIrt": "تومان (IRT)",
         "sendInvite": "ارسال دعوت‌نامه تعیین رمز به ایمیل مالک",
@@ -163,7 +164,7 @@
         "setupInvoiceIssued": "صورتحساب راه‌اندازی {number} صادر شد — {amount}.",
         "viewInvoice": "مشاهدهٔ صورتحساب",
         "recordPayment": "ثبت پرداخت",
-        "sectionShopHint": "Slug بخشی از نشانی فروشگاه می‌شود؛ فقط حروف کوچک انگلیسی، عدد و خط تیره."
+        "sectionShopHint": "شناسهٔ نشانی (slug) بخشی از نشانی فروشگاه می‌شود؛ فقط حروف کوچک انگلیسی، عدد و خط تیره."
     },
     "ShopDetail": {
         "back": "فروشگاه‌ها",
@@ -231,7 +232,7 @@
         "detachEllipsis": "جدا کردن…",
         "detachTitle": "این دامنه جدا شود؟",
         "detachBody": "{domain} از همین حالا دیگر به این فروشگاه هدایت نمی‌شود. بعداً می‌توانید دوباره آن را متصل کنید.",
-        "tlsWildcard": "Wildcard (Edge)",
+        "tlsWildcard": "گواهی Wildcard (لبه)",
         "attachTitle": "اتصال دامنهٔ اختصاصی",
         "dnsManaged": "مدیریت‌شده",
         "certExpires": "انقضا {when}",
@@ -269,7 +270,8 @@
         "grafanaMissing": "داشبورد Grafana تنظیم نشده است.",
         "range": "بازهٔ زمانی",
         "trendRange": "در این بازه",
-        "chartTitle": "درآمد و سفارش‌ها"
+        "chartTitle": "درآمد و سفارش‌ها",
+        "peak": "بیشینه {value}"
     },
     "Plans": {
         "title": "پلن‌ها",
@@ -367,7 +369,7 @@
         "activateTitle": "{name} بازگردانی شود؟",
         "suspendBody": "فروشگاه و پنل مدیریت تا زمان بازگردانی فوراً از دسترس خارج می‌شوند.",
         "activateBody": "فروشگاه و پنل مدیریت فوراً دوباره در دسترس قرار می‌گیرند.",
-        "goBilling": "رفتن به صورتحساب‌ها",
+        "goBilling": "رفتن به مالی",
         "goOverdue": "رفتن به صورتحساب‌های سررسید گذشته",
         "billingSettings": "تنظیمات صورتحساب",
         "recordPayment": "ثبت پرداخت…",
@@ -393,7 +395,8 @@
             "run": "باز کردن",
             "close": "بستن",
             "toggle": "پالت"
-        }
+        },
+        "openNav": "باز کردن منو"
     },
     "Shortcuts": {
         "title": "میان‌برهای صفحه‌کلید",
@@ -407,7 +410,7 @@
         "help": "این راهنما",
         "shopTabs": "جابه‌جایی بین زبانه‌های فروشگاه",
         "shopStatus": "تعلیق / بازگردانی فروشگاه",
-        "goBilling": "صورتحساب‌ها",
+        "goBilling": "مالی",
         "goSettings": "تنظیمات",
         "rowActions": "باز کردن عملیات ردیف",
         "shopPayment": "ثبت پرداخت (فروشگاه)",
@@ -444,7 +447,7 @@
     "EditShop": {
         "title": "ویرایش فروشگاه",
         "name": "نام فروشگاه",
-        "templateKey": "قالب (template key)",
+        "templateKey": "کلید قالب",
         "currency": "واحد پول",
         "currencyWarning": "فقط روی سفارش‌های جدید اثر دارد؛ سفارش‌های قبلی تغییر نمی‌کنند.",
         "plan": "پلن",
@@ -567,7 +570,7 @@
         "minutes": "{n} دقیقه"
     },
     "Billing": {
-        "title": "صورتحساب‌ها",
+        "title": "مالی",
         "subtitle": "اشتراک‌ها، صورتحساب‌ها و پرداخت‌های همهٔ فروشگاه‌ها.",
         "tab_subscriptions": "اشتراک‌ها",
         "range": "{from}–{to} از {total}",
@@ -705,7 +708,7 @@
         "cardNumber": "شمارهٔ کارت",
         "cardNumberHint": "۱۶ رقم",
         "iban": "شبا (IBAN)",
-        "ibanHint": "IR و ۲۴ رقم",
+        "ibanHint": "با IR شروع می‌شود و ۲۴ رقم دارد",
         "accountHolder": "صاحب حساب",
         "bankName": "بانک",
         "replyTo": "ایمیل پاسخ (Reply-To)",
@@ -735,7 +738,7 @@
         "state_paid": "پرداخت‌شده",
         "state_void": "باطل",
         "state_uncollectible": "غیرقابل‌وصول",
-        "back": "صورتحساب‌ها",
+        "back": "مالی",
         "draftNumber": "پیش‌نویس",
         "kind": "نوع",
         "kindAll": "همهٔ انواع",
@@ -847,7 +850,10 @@
         "sendReminder": "ارسال یادآوری",
         "reminderSent": "یادآوری ارسال شد",
         "reminderSkipped": "یادآوری ثبت شد (ارسال ایمیل خاموش است)",
-        "moreActions": "عملیات بیشتر"
+        "moreActions": "عملیات بیشتر",
+        "draftTitle": "صورتحساب پیش‌نویس #{id}",
+        "draftCrumb": "پیش‌نویس #{id}",
+        "sellerMissing": "اطلاعات فروشنده را در تنظیمات تکمیل کنید"
     },
     "Payments": {
         "recordTitle": "ثبت پرداخت",
@@ -962,10 +968,17 @@
         "in_lastActivity": "آخرین فعالیت مدیر: {n} روز پیش",
         "in_orders": "سفارش‌های ۱۴ روز اخیر: {o14} (مبنا {baseline})",
         "in_logins": "ورود مدیر در ۱۴ روز اخیر: {n}",
-        "in_lowTraffic": "نرخ خطا در دسترس نیست: کمتر از ۵۰ درخواست ({n})",
+        "in_lowTraffic": "نرخ خطا در دسترس نیست: کمتر از ۵۰ درخواست ({n})",
         "in_errorRate": "نرخ خطای 5xx: {rate}٪ از {requests} درخواست",
         "in_jobs": "import/export در ۷ روز اخیر: {failed} ناموفق، {partial} ناقص",
         "in_limit": "{limit}: {used} از {cap}",
         "in_noCaps": "این پلن سقفی ندارد."
+    },
+    "DateInput": {
+        "placeholder": "انتخاب تاریخ",
+        "previousMonth": "ماه قبل",
+        "nextMonth": "ماه بعد",
+        "today": "امروز",
+        "clear": "پاک کردن تاریخ"
     }
 }

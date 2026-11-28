@@ -450,7 +450,8 @@ export function Kbd({ className, ...props }: ComponentProps<"kbd">) {
 export function CommandPaletteHint({ keys, label }: { keys: readonly string[]; label: ReactNode }) {
     return (
         <span className="flex items-center gap-1.5">
-            <span className="flex items-center gap-0.5">
+            {/** A chord reads left to right in every locale; under RTL the keys would otherwise flip (`K Ctrl`). */}
+            <span dir="ltr" className="flex items-center gap-0.5">
                 {keys.map((key) => (
                     <Kbd key={key}>{key}</Kbd>
                 ))}

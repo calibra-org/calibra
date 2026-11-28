@@ -8,11 +8,11 @@ import { BillingDialogs, type BillingDialogState } from "#/components/billing/Bi
 import { InvoicesTable } from "#/components/billing/InvoicesTable";
 import { DebouncedSearch, Pager, SubTabs } from "#/components/billing/ListParts";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { DateInput } from "#/components/DateInput";
 import { Money } from "#/components/Money";
 import { Field } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
-import { Input } from "#/components/ui/input";
 import { Plus, Receipt, TriangleAlert } from "#/icons";
 import { useInvoices } from "#/lib/queries";
 
@@ -92,26 +92,26 @@ export function InvoicesTab() {
                         ]}
                     />
                 </div>
-                <label className="flex items-center gap-2 text-muted-foreground text-sm">
-                    {t("issuedFrom")}
-                    <Input
-                        type="date"
-                        dir="ltr"
-                        className="w-40"
-                        value={ifrom}
-                        onChange={(e) => void setUrl({ ifrom: e.target.value || null, ipage: null })}
-                    />
-                </label>
-                <label className="flex items-center gap-2 text-muted-foreground text-sm">
-                    {t("issuedTo")}
-                    <Input
-                        type="date"
-                        dir="ltr"
-                        className="w-40"
-                        value={ito}
-                        onChange={(e) => void setUrl({ ito: e.target.value || null, ipage: null })}
-                    />
-                </label>
+                <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
+                    <div className="flex items-center gap-2">
+                        <span className="whitespace-nowrap">{t("issuedFrom")}</span>
+                        <DateInput
+                            ariaLabel={t("issuedFrom")}
+                            max={ito || undefined}
+                            value={ifrom}
+                            onChange={(v) => void setUrl({ ifrom: v || null, ipage: null })}
+                        />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="whitespace-nowrap">{t("issuedTo")}</span>
+                        <DateInput
+                            ariaLabel={t("issuedTo")}
+                            min={ifrom || undefined}
+                            value={ito}
+                            onChange={(v) => void setUrl({ ito: v || null, ipage: null })}
+                        />
+                    </div>
+                </div>
             </div>
 
             {list.isError ? (

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Ltr } from "#/components/billing/invoice-ui";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { DateInput } from "#/components/DateInput";
 import { Money } from "#/components/Money";
 import { MoneyInput } from "#/components/MoneyInput";
 import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
@@ -21,7 +22,7 @@ import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Plus, Trash2, TriangleAlert } from "#/icons";
 import { fieldErrors, serverErrorWithCode, serverMessage } from "#/lib/errors";
-import { billingTodayIso, formatCalendarDate, formatMoneyExact } from "#/lib/format";
+import { billingTodayIso, formatMoneyExact } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import {
     type InvoiceLineInput,
@@ -284,17 +285,14 @@ function RecordPaymentSheet({
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor="pay-date">{t("paidOn")}</Label>
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    id="pay-date"
-                                    type="date"
-                                    dir="ltr"
-                                    max={billingTodayIso()}
-                                    value={paidOn}
-                                    onChange={(e) => setPaidOn(e.target.value)}
-                                />
-                            </div>
-                            <span className="text-muted-foreground text-xs">{formatCalendarDate(paidOn, locale)}</span>
+                            <DateInput
+                                id="pay-date"
+                                className="w-full"
+                                clearable={false}
+                                max={billingTodayIso()}
+                                value={paidOn}
+                                onChange={setPaidOn}
+                            />
                             {errors.paid_on ? <span className="text-danger text-xs">{errors.paid_on}</span> : null}
                         </div>
                     </div>
@@ -588,17 +586,8 @@ function NewInvoiceSheet({
                     <div className="flex flex-col gap-1.5">
                         <Label htmlFor="inv-due">{t("dueAt")}</Label>
                         <div className="flex items-center gap-2">
-                            <Input
-                                id="inv-due"
-                                type="date"
-                                dir="ltr"
-                                className="w-44"
-                                value={dueAt}
-                                onChange={(e) => setDueAt(e.target.value)}
-                            />
-                            <span className="text-muted-foreground text-xs">
-                                {dueAt ? formatCalendarDate(dueAt, locale) : t("dueDefault")}
-                            </span>
+                            <DateInput id="inv-due" className="w-44" value={dueAt} onChange={setDueAt} />
+                            {dueAt ? null : <span className="text-muted-foreground text-xs">{t("dueDefault")}</span>}
                         </div>
                     </div>
                     <div className="flex flex-col gap-1.5">

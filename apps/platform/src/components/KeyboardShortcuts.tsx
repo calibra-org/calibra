@@ -78,15 +78,16 @@ export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, on
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [onOpenPalette, onTogglePalette, onHelpOpenChange, router]);
 
+    /** Letter keys are shown as keycaps (uppercase), matching the in-button hints — pressed without Shift. */
     const rows: { keys: string[]; label: string }[] = [
         { keys: [modKey, "K"], label: t("palette") },
         { keys: ["/"], label: t("search") },
-        { keys: ["g", "o"], label: t("goOverview") },
-        { keys: ["g", "s"], label: t("goShops") },
-        { keys: ["g", "b"], label: t("goBilling") },
-        { keys: ["g", "p"], label: t("goPlans") },
-        { keys: ["g", ","], label: t("goSettings") },
-        { keys: ["j", "k"], label: t("rowNav") },
+        { keys: ["G", "O"], label: t("goOverview") },
+        { keys: ["G", "S"], label: t("goShops") },
+        { keys: ["G", "B"], label: t("goBilling") },
+        { keys: ["G", "P"], label: t("goPlans") },
+        { keys: ["G", ","], label: t("goSettings") },
+        { keys: ["J", "K"], label: t("rowNav") },
         { keys: ["↵"], label: t("rowOpen") },
         { keys: ["."], label: t("rowActions") },
         { keys: ["1", "6"], label: t("shopTabs") },
@@ -102,7 +103,7 @@ export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, on
                 {rows.map((row) => (
                     <li key={row.label} className="flex items-center justify-between gap-4 text-sm">
                         <span className="text-muted-foreground">{row.label}</span>
-                        <span className="flex items-center gap-1">
+                        <span dir="ltr" className="flex items-center gap-1">
                             {row.keys.map((key) => (
                                 <kbd
                                     key={key}

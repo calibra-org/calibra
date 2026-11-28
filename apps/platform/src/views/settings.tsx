@@ -332,9 +332,13 @@ function ReminderFields({ draft, set, errors }: FormProps) {
             </div>
 
             <div className={cn("flex flex-col gap-4", !enabled && "opacity-60")}>
-                <ReminderGroup label={t("groupBefore")}>{before.map((o) => chip(o, t("chipDays", { n: n(o) })))}</ReminderGroup>
+                <ReminderGroup label={t("groupBefore")}>
+                    {before.map((o) => chip(o, t("chipDays", { n: n(o), count: Math.abs(o) })))}
+                </ReminderGroup>
                 <ReminderGroup label={t("groupOnDue")}>{chip(0, t("offsetDue"))}</ReminderGroup>
-                <ReminderGroup label={t("groupAfter")}>{after.map((o) => chip(o, t("chipDays", { n: n(o) })))}</ReminderGroup>
+                <ReminderGroup label={t("groupAfter")}>
+                    {after.map((o) => chip(o, t("chipDays", { n: n(o), count: Math.abs(o) })))}
+                </ReminderGroup>
                 <ReminderGroup label={t("groupCustom")}>
                     <div className="flex flex-wrap items-center gap-2">
                         <NumberField
@@ -404,6 +408,8 @@ function NumberingFields({ draft, set, errors, minSeq }: FormProps & { minSeq: n
                 <NumberField
                     id="settings-seq"
                     locale="en-US"
+                    format={{ useGrouping: false }}
+                    inputClassName="font-mono"
                     value={draft.next_invoice_seq ?? 1}
                     min={minSeq}
                     onValueChange={(v) => set("next_invoice_seq", Math.max(1, Math.round(v ?? 1)))}
