@@ -14,7 +14,24 @@ type Theme = "light" | "dark" | "system";
 const COOKIE_NAME = "calibra-admin-theme";
 const STORAGE_KEY = "calibra-admin-theme-pref";
 
+/**
+ * Suspend every CSS transition while the `.dark` class flips. Without this, each `transition-colors`
+ * element animates between palettes at its own duration while the menu is closing, which reads as a
+ * flicker. Two frames let the new palette paint before transitions come back.
+ */
+function withoutTransitions(apply: () => void): void {
+    const style = document.createElement("style");
+    style.textContent = "*,*::before,*::after{transition:none!important}";
+    document.head.append(style);
+    apply();
+    requestAnimationFrame(() => requestAnimationFrame(() => style.remove()));
+}
+
 function applyTheme(theme: Theme): void {
+    withoutTransitions(() => applyResolvedTheme(theme));
+}
+
+function applyResolvedTheme(theme: Theme): void {
     const root = document.documentElement;
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const resolved = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
@@ -63,7 +80,7 @@ export function ThemeToggle() {
                         className={cn(
                             "min-w-40 origin-[var(--transform-origin)] rounded-md border border-border bg-popover p-1 text-popover-foreground text-sm shadow-md outline-none",
                             "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                            "transition-[opacity,transform] duration-150",
+                            "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
                         )}
                     >
                         {(["light", "dark", "system"] as const).map((option) => {

@@ -33,7 +33,7 @@ export function TooltipContent({
                     className={cn(
                         "z-50 rounded-md bg-foreground px-2 py-1 text-background text-xs shadow-md",
                         "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                        "transition-[opacity,transform] duration-100 motion-reduce:transition-none",
+                        "transition-[opacity,scale] duration-100 ease-out motion-reduce:transition-none",
                         className,
                     )}
                     {...props}
