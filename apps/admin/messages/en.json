@@ -71,11 +71,11 @@
         "analytics": "Analytics",
         "analyticsOverview": "Overview",
         "analyticsRevenue": "Revenue",
-        "analyticsOrders": "Orders",
-        "analyticsProducts": "Products",
-        "analyticsCategories": "Categories",
-        "analyticsCoupons": "Coupons",
-        "analyticsTaxes": "Taxes",
+        "analyticsOrders": "Orders report",
+        "analyticsProducts": "Products report",
+        "analyticsCategories": "Categories report",
+        "analyticsCoupons": "Coupons report",
+        "analyticsTaxes": "Taxes report",
         "analyticsStock": "Stock"
     },
     "Topbar": {
