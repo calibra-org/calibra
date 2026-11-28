@@ -410,6 +410,14 @@ html[lang="fa"] {
     --font-sans: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+/**
+ * Inter's contextual alternates turn the `x` between digits into `×`, which corrupts emails, SKUs
+ * and coupon codes (`9lc3x4yg` reads `9lc3×4yg`). Persian keeps its contextual forms.
+ */
+html:not([lang="fa"]) {
+    font-variant-ligatures: no-contextual;
+}
+
 @layer base {
     * {
         @apply border-border;
