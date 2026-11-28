@@ -20,7 +20,7 @@ export default class AdminMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
         const user = ctx.auth.getUserOrFail();
         if (user.role !== "admin") {
-            throw new Exception(ctx.i18n.t("errors.auth.forbidden_admin", {}, "Admin access required"), {
+            throw new Exception(ctx.i18n.t("messages.errors.auth.forbidden_admin", {}, "Admin access required"), {
                 status: 403,
                 code: "E_FORBIDDEN_ADMIN",
             });
@@ -34,7 +34,7 @@ export default class AdminMiddleware {
          */
         const tenantId = maybeTenantId();
         if (tenantId !== null && BigInt(user.tenantId) !== tenantId) {
-            throw new Exception(ctx.i18n.t("errors.auth.tenant_mismatch", {}, "Account does not belong to this shop"), {
+            throw new Exception(ctx.i18n.t("messages.errors.auth.tenant_mismatch", {}, "Account does not belong to this shop"), {
                 status: 403,
                 code: "E_TENANT_MISMATCH",
             });

@@ -40,7 +40,10 @@ export default class OtpController {
             recordAuthEvent("login_fail");
             return ctx.response.status(422).send({
                 errors: [
-                    { message: ctx.i18n.t("errors.auth.invalid_otp", {}, "Invalid or expired code"), code: "E_INVALID_OTP" },
+                    {
+                        message: ctx.i18n.t("messages.errors.auth.invalid_otp", {}, "Invalid or expired code"),
+                        code: "E_INVALID_OTP",
+                    },
                 ],
             });
         }
