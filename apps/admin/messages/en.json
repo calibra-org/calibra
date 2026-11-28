@@ -838,6 +838,12 @@
                 "rollback": "Roll back"
             },
             "stalled": "Stalled",
+            "stalledAt": {
+                "queued": "Stalled in queue",
+                "validating": "Stalled while validating",
+                "running": "Stalled while running"
+            },
+            "stalledShort": "No progress for 15+ minutes — open it to resume.",
             "stalledHint": "This import has made no progress for over 15 minutes. Open its details to resume or retry it."
         }
     },

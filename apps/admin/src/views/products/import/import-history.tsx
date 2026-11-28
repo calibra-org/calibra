@@ -22,7 +22,6 @@ import { cn } from "#/lib/utils";
  */
 export function ImportHistory(): React.JSX.Element {
     const t = useTranslations("ProductsImport.history");
-    const tDone = useTranslations("ProductsImport.done");
     const locale = useLocale() as Locale;
     const router = useRouter();
     const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
@@ -88,98 +87,165 @@ export function ImportHistory(): React.JSX.Element {
                     {t("empty")}
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-md border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-muted-foreground">
-                            <tr>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.file")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.date")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.status")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.created")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.updated")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.skipped")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("col.failed")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-end font-medium">
-                                    {t("col.actions")}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((row) => (
-                                <tr key={row.id} className="border-t hover:bg-muted/30">
-                                    <td className="px-3 py-2 font-medium">
-                                        <Link href={`/products/import?id=${row.id}` as never} className="hover:underline">
-                                            {row.original_filename}
+                <>
+                    {/** Below `sm` the eight-column table cannot fit, so each import collapses into a stacked card. */}
+                    <ul className="flex flex-col divide-y rounded-md border sm:hidden">
+                        {rows.map((row) => (
+                            <li key={row.id} className="flex flex-col gap-2 p-3">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="flex min-w-0 flex-col gap-0.5">
+                                        <Link
+                                            href={`/products/import?id=${row.id}` as never}
+                                            className="truncate font-medium text-sm hover:underline"
+                                        >
+                                            <bdi>{row.original_filename}</bdi>
                                         </Link>
-                                    </td>
-                                    <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
-                                        {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                        <div className="flex flex-wrap items-center gap-1">
-                                            <Badge variant={statusVariant(row.status)} className="text-[10px]">
-                                                {tDone(`headline.${row.status}`)}
-                                            </Badge>
-                                            {isStalled(row) ? (
-                                                <Badge variant="destructive" className="text-[10px]" title={t("stalledHint")}>
-                                                    {t("stalled")}
-                                                </Badge>
-                                            ) : null}
-                                        </div>
-                                    </td>
-                                    <td className="px-3 py-2">{fmt(row.created_count)}</td>
-                                    <td className="px-3 py-2">{fmt(row.updated_count)}</td>
-                                    <td className="px-3 py-2">{fmt(row.skipped_count)}</td>
-                                    <td className={cn("px-3 py-2", row.failed_count > 0 && "text-destructive")}>
-                                        {fmt(row.failed_count)}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                        <div className="flex items-center justify-end gap-1">
-                                            <IconButton asChild variant="ghost" aria-label={t("col.view")}>
-                                                <Link href={`/products/import?id=${row.id}` as never}>
-                                                    <Eye className="size-4" aria-hidden />
-                                                </Link>
-                                            </IconButton>
-                                            {row.has_error_report ? (
-                                                <IconButton asChild variant="ghost" aria-label={t("col.download")}>
-                                                    <a href={importErrorReportUrl(row.id)} download>
-                                                        <Download className="size-4" aria-hidden />
-                                                    </a>
-                                                </IconButton>
-                                            ) : null}
-                                            {row.is_rollback_eligible ? (
-                                                <IconButton
-                                                    variant="ghost"
-                                                    aria-label={t("col.rollback")}
-                                                    onClick={() => handleRollback(row)}
-                                                    disabled={rollbackingId === row.id}
-                                                >
-                                                    <RotateCcw className="size-4" aria-hidden />
-                                                </IconButton>
-                                            ) : null}
-                                        </div>
-                                    </td>
+                                        <span className="text-muted-foreground text-xs">
+                                            {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
+                                        </span>
+                                    </div>
+                                    <RowActions row={row} onRollback={handleRollback} rollingBack={rollbackingId === row.id} />
+                                </div>
+                                <ImportStatus row={row} />
+                                <dl className="grid grid-cols-4 gap-2 text-xs">
+                                    <CountCell label={t("col.created")} value={fmt(row.created_count)} />
+                                    <CountCell label={t("col.updated")} value={fmt(row.updated_count)} />
+                                    <CountCell label={t("col.skipped")} value={fmt(row.skipped_count)} />
+                                    <CountCell
+                                        label={t("col.failed")}
+                                        value={fmt(row.failed_count)}
+                                        className={row.failed_count > 0 ? "text-destructive" : undefined}
+                                    />
+                                </dl>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="hidden overflow-x-auto rounded-md border sm:block">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-muted-foreground">
+                                <tr>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.file")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.date")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.status")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.created")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.updated")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.skipped")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-start font-medium">
+                                        {t("col.failed")}
+                                    </th>
+                                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                                        {t("col.actions")}
+                                    </th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                {rows.map((row) => (
+                                    <tr key={row.id} className="border-t hover:bg-muted/30">
+                                        <td className="px-3 py-2 font-medium">
+                                            <Link href={`/products/import?id=${row.id}` as never} className="hover:underline">
+                                                {row.original_filename}
+                                            </Link>
+                                        </td>
+                                        <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                                            {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            <ImportStatus row={row} />
+                                        </td>
+                                        <td className="px-3 py-2">{fmt(row.created_count)}</td>
+                                        <td className="px-3 py-2">{fmt(row.updated_count)}</td>
+                                        <td className="px-3 py-2">{fmt(row.skipped_count)}</td>
+                                        <td className={cn("px-3 py-2", row.failed_count > 0 && "text-destructive")}>
+                                            {fmt(row.failed_count)}
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            <RowActions
+                                                row={row}
+                                                onRollback={handleRollback}
+                                                rollingBack={rollbackingId === row.id}
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
             )}
         </section>
+    );
+}
+
+/**
+ * Status cell. A stalled in-flight import shows ONE warning badge naming the stage it stopped in
+ * (instead of an "in progress" badge stacked beside a red "stalled" one), plus a visible hint
+ * telling the operator to open it.
+ */
+function ImportStatus({ row }: { row: ProductImportRow }) {
+    const t = useTranslations("ProductsImport.history");
+    const tDone = useTranslations("ProductsImport.done");
+    if (isStalled(row)) {
+        return (
+            <div className="flex flex-col items-start gap-1">
+                <Badge variant="secondary" tone="warning">
+                    {t(`stalledAt.${row.status as "queued" | "validating" | "running"}`)}
+                </Badge>
+                <span className="text-muted-foreground text-xs">{t("stalledShort")}</span>
+            </div>
+        );
+    }
+    return <Badge variant={statusVariant(row.status)}>{tDone(`headline.${row.status}`)}</Badge>;
+}
+
+interface RowActionsProps {
+    row: ProductImportRow;
+    onRollback: (row: ProductImportRow) => void;
+    rollingBack: boolean;
+}
+
+function RowActions({ row, onRollback, rollingBack }: RowActionsProps) {
+    const t = useTranslations("ProductsImport.history");
+    return (
+        <div className="flex shrink-0 items-center justify-end gap-1">
+            <IconButton asChild variant="ghost" aria-label={t("col.view")}>
+                <Link href={`/products/import?id=${row.id}` as never}>
+                    <Eye className="size-4" aria-hidden />
+                </Link>
+            </IconButton>
+            {row.has_error_report ? (
+                <IconButton asChild variant="ghost" aria-label={t("col.download")}>
+                    <a href={importErrorReportUrl(row.id)} download>
+                        <Download className="size-4" aria-hidden />
+                    </a>
+                </IconButton>
+            ) : null}
+            {row.is_rollback_eligible ? (
+                <IconButton variant="ghost" aria-label={t("col.rollback")} onClick={() => onRollback(row)} disabled={rollingBack}>
+                    <RotateCcw className="size-4" aria-hidden />
+                </IconButton>
+            ) : null}
+        </div>
+    );
+}
+
+function CountCell({ label, value, className }: { label: string; value: string; className?: string }) {
+    return (
+        <div className="flex flex-col gap-0.5">
+            <dt className="truncate text-muted-foreground">{label}</dt>
+            <dd className={cn("font-medium tabular-nums", className)}>{value}</dd>
+        </div>
     );
 }
 
