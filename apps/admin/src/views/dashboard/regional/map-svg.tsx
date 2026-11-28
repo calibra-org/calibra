@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { motion, useReducedMotion } from "motion/react";
 import { memo, useEffect, useRef } from "react";
 
-import { IRAN_COUNTRY_PROVINCES, IRAN_COUNTRY_VIEWBOX } from "#/vendor/iran-map";
+import { IRAN_COUNTRY_PROVINCES, IRAN_COUNTRY_VIEWBOX, type IranProvincePath } from "#/vendor/iran-map";
 
 import { contrastTextColor } from "./contrast";
 import { ZERO_COLOR } from "./heatmap-scale";
@@ -127,42 +127,79 @@ export const MapSvg = memo(function MapSvg({
         >
             <SeaDecorations locale={locale} />
             {IRAN_COUNTRY_PROVINCES.map((province) => {
-                const isHovered = hoveredCode === province.code;
                 const isIsolated = isolatedCode === province.code;
                 const dimmed = isolatedCode !== null && isolatedCode !== undefined && !isIsolated;
                 return (
-                    <motion.path
+                    <ProvincePath
                         key={province.code}
-                        layoutId={`region-${province.code}`}
-                        d={province.path}
-                        data-region-code={province.code}
-                        data-region-name={province.fa}
-                        stroke="white"
-                        strokeWidth={isHovered ? 1.5 : 0.6}
-                        animate={{
-                            fill: dimmed ? ZERO_COLOR : fillForCode(province.code),
-                            opacity: dimmed ? 0.25 : 1,
-                            filter: isHovered ? "brightness(1.08)" : "brightness(1)",
-                        }}
-                        transition={
-                            reduce
-                                ? { duration: 0 }
-                                : {
-                                      fill: { duration: 0.35, ease: "easeInOut" },
-                                      opacity: { duration: 0.25 },
-                                      filter: { duration: 0.15 },
-                                      layout: { type: "spring", stiffness: 240, damping: 28 },
-                                  }
-                        }
-                        style={{ cursor: dimmed ? "default" : "pointer" }}
-                        onPointerEnter={() => onHoverChange(province.code)}
-                        onClick={() => {
-                            if (!dimmed) onSelect(province.code);
-                        }}
+                        province={province}
+                        fill={dimmed ? ZERO_COLOR : fillForCode(province.code)}
+                        isHovered={hoveredCode === province.code}
+                        dimmed={dimmed}
+                        reduce={reduce === true}
+                        onHoverChange={onHoverChange}
+                        onSelect={onSelect}
                     />
                 );
             })}
             <ProvinceLabels />
         </svg>
+    );
+});
+
+const REDUCED_TRANSITION = { duration: 0 };
+const PATH_TRANSITION = {
+    fill: { duration: 0.35, ease: "easeInOut" },
+    opacity: { duration: 0.25 },
+    filter: { duration: 0.15 },
+    layout: { type: "spring", stiffness: 240, damping: 28 },
+} as const;
+const DIMMED_STYLE = { cursor: "default" };
+const ACTIVE_STYLE = { cursor: "pointer" };
+
+interface ProvincePathProps {
+    province: IranProvincePath;
+    fill: string;
+    isHovered: boolean;
+    dimmed: boolean;
+    reduce: boolean;
+    onHoverChange: (code: string | null) => void;
+    onSelect: (code: string) => void;
+}
+
+/**
+ * One province, memoised on primitive props so a hover change re-renders only the two paths whose
+ * `isHovered` flipped. Motion's layout projection re-measures every re-rendered `layoutId` path, so
+ * re-rendering all 31 on each border crossing cost a 25-60ms frame.
+ */
+const ProvincePath = memo(function ProvincePath({
+    province,
+    fill,
+    isHovered,
+    dimmed,
+    reduce,
+    onHoverChange,
+    onSelect,
+}: ProvincePathProps) {
+    return (
+        <motion.path
+            layoutId={`region-${province.code}`}
+            d={province.path}
+            data-region-code={province.code}
+            data-region-name={province.fa}
+            stroke="white"
+            strokeWidth={isHovered ? 1.5 : 0.6}
+            animate={{
+                fill,
+                opacity: dimmed ? 0.25 : 1,
+                filter: isHovered ? "brightness(1.08)" : "brightness(1)",
+            }}
+            transition={reduce ? REDUCED_TRANSITION : PATH_TRANSITION}
+            style={dimmed ? DIMMED_STYLE : ACTIVE_STYLE}
+            onPointerEnter={() => onHoverChange(province.code)}
+            onClick={() => {
+                if (!dimmed) onSelect(province.code);
+            }}
+        />
     );
 });
