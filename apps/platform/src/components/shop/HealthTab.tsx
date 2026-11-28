@@ -8,7 +8,7 @@ import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
 import { RefreshCw, TriangleAlert } from "#/icons";
-import { formatBytes, formatNumber, formatRelativeTime } from "#/lib/format";
+import { formatBytes, formatCount, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRecomputeHealth, useTenantHealth } from "#/lib/queries";
 import type { HealthSignal } from "#/lib/types";
 import { cn } from "#/lib/utils";
@@ -43,12 +43,14 @@ function num(inputs: Inputs, key: string): number | null {
 /** The raw inputs of one signal phrased as short, plain-language lines. */
 function inputLines(signal: HealthSignal, t: Translate, locale: string): string[] {
     const n = (v: number) => formatNumber(v, locale);
+    /** Event counts spell zero out (`صفر`) — a lone Persian `۰` reads as a stray dot. */
+    const c = (v: number) => formatCount(v, locale);
     const i = signal.inputs;
     const lines: string[] = [];
     if (signal.key === "domains") {
         const count = num(i, "custom_domains") ?? 0;
         if (count === 0) return [t("in_noCustomDomains")];
-        lines.push(t("in_customDomains", { count, failing: n(num(i, "failing_domains") ?? 0) }));
+        lines.push(t("in_customDomains", { count, failing: c(num(i, "failing_domains") ?? 0) }));
         if (typeof i.worst_domain === "string") lines.push(t("in_worstDomain", { domain: i.worst_domain }));
         const certDays = num(i, "min_cert_days");
         if (certDays !== null) lines.push(certDays < 0 ? t("in_certExpired") : t("in_certDays", { n: n(certDays) }));
@@ -56,9 +58,9 @@ function inputLines(signal: HealthSignal, t: Translate, locale: string): string[
     }
     if (signal.key === "activity") {
         const away = num(i, "days_since_admin_activity");
-        lines.push(away === null ? t("in_neverActive") : t("in_lastActivity", { n: n(away) }));
-        lines.push(t("in_orders", { o14: n(num(i, "orders_14d") ?? 0), baseline: n(num(i, "orders_baseline_14d") ?? 0) }));
-        lines.push(t("in_logins", { n: n(num(i, "admin_logins_14d") ?? 0) }));
+        lines.push(away === null ? t("in_neverActive") : t("in_lastActivity", { days: away }));
+        lines.push(t("in_orders", { o14: c(num(i, "orders_14d") ?? 0), baseline: c(num(i, "orders_baseline_14d") ?? 0) }));
+        lines.push(t("in_logins", { n: c(num(i, "admin_logins_14d") ?? 0) }));
         return lines;
     }
     if (signal.key === "errors") {
@@ -68,7 +70,7 @@ function inputLines(signal: HealthSignal, t: Translate, locale: string): string[
             const rate = num(i, "error_rate_pct") ?? 0;
             lines.push(t("in_errorRate", { rate: n(rate), requests: n(requests) }));
         }
-        lines.push(t("in_jobs", { failed: n(num(i, "jobs_failed") ?? 0), partial: n(num(i, "jobs_partial") ?? 0) }));
+        lines.push(t("in_jobs", { failed: c(num(i, "jobs_failed") ?? 0), partial: c(num(i, "jobs_partial") ?? 0) }));
         return lines;
     }
     let anyCap = false;

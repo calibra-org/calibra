@@ -968,7 +968,7 @@
         "in_certDays": "Nearest certificate expiry: in {n} days",
         "in_certExpired": "A certificate has expired",
         "in_neverActive": "No admin activity recorded",
-        "in_lastActivity": "Last admin activity: {n} days ago",
+        "in_lastActivity": "Last admin activity: {days, plural, =0 {today} =1 {yesterday} other {# days ago}}",
         "in_orders": "Orders last 14 days: {o14} (baseline {baseline})",
         "in_logins": "Admin sign-ins last 14 days: {n}",
         "in_lowTraffic": "Error rate unavailable: fewer than 50 requests ({n})",
