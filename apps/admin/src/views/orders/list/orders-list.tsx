@@ -11,13 +11,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Button } from "#/components/ui/button";
 import {
-    ActiveFilterChips,
     type ColumnDef,
     DataTable,
     DataTableToolbar,
     DataTableViewOptions,
     type DateFacetDef,
     useColumnState,
+    useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
@@ -282,18 +282,6 @@ export function OrdersList() {
         [columns, t],
     );
 
-    const activeChips = useMemo(() => {
-        const out: { key: string; value: string; label: string }[] = [];
-        for (const facet of facets) {
-            const values = facetValues[facet.paramKey] ?? [];
-            for (const value of values) {
-                const option = facet.options.find((opt) => opt.value === value);
-                out.push({ key: facet.paramKey, value, label: `${facet.label}: ${option?.label ?? value}` });
-            }
-        }
-        return out;
-    }, [facets, facetValues]);
-
     const onTabChange = useCallback(
         (value: StatusTabKey) => {
             /** `status` lives in `filter[]` but `trashed` is an extra — write both in one `patch`
@@ -316,6 +304,8 @@ export function OrdersList() {
         () => tv.q.length > 0 || tv.query.filter.length > 0 || tv.trashed || tv.created.length > 0 || tv.country.length > 0,
         [tv.q, tv.query.filter, tv.trashed, tv.created, tv.country],
     );
+
+    const filterPanelLabels = useFilterPanelLabels();
 
     const clearAllFilters = useCallback(() => {
         tv.resetFilters({ q: "", trashed: false, created: "", country: "" });
@@ -431,6 +421,7 @@ export function OrdersList() {
                             locale={locale}
                             hasActiveFilters={hasActiveFilters}
                             onClearAll={clearAllFilters}
+                            filterPanel={filterPanelLabels}
                             onRefresh={() => {
                                 void queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
                             }}
@@ -463,16 +454,6 @@ export function OrdersList() {
                                     }}
                                 />
                             }
-                        />
-                        <ActiveFilterChips
-                            chips={activeChips}
-                            onRemove={(key, value) => {
-                                const current = facetValues[key] ?? [];
-                                setFacetValues(
-                                    key,
-                                    current.filter((item) => item !== value),
-                                );
-                            }}
                         />
                     </div>
                 }

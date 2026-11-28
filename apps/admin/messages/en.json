@@ -4,7 +4,20 @@
         "resetTitle": "Reset table view?",
         "resetDescription": "Column visibility, order, widths and density return to their defaults.",
         "resetCancel": "Cancel",
-        "resetConfirm": "Reset"
+        "resetConfirm": "Reset",
+        "filterPanel": {
+            "trigger": "Filter",
+            "panel": "Filters",
+            "categories": "Filter categories",
+            "options": "Filter options",
+            "searchPlaceholder": "Search…",
+            "empty": "No options available",
+            "clearAll": "Clear all",
+            "summaryNone": "No filters",
+            "summaryCount": "{count} active",
+            "appliedCount": "{count} filters applied",
+            "selectedCount": "{count} selected"
+        }
     },
     "Site": {
         "name": "Calibra Admin",

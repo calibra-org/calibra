@@ -9,13 +9,13 @@ import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/button";
 import {
-    ActiveFilterChips,
     DataTable,
     DataTableToolbar,
     DataTableViewOptions,
     type DateFacetDef,
     type FacetedFilterDef,
     useColumnState,
+    useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { calendarForLocale } from "#/components/ui/date-picker/date-lib";
@@ -304,20 +304,10 @@ export function CustomersListClient() {
         [t],
     );
 
-    const activeChips = useMemo(() => {
-        const out: { key: string; value: string; label: React.ReactNode }[] = [];
-        for (const facet of facets) {
-            const values = facetValues[facet.paramKey] ?? [];
-            for (const v of values) {
-                const opt = facet.options.find((o) => o.value === v);
-                out.push({ key: facet.paramKey, value: v, label: opt?.label ?? v });
-            }
-        }
-        return out;
-    }, [facets, facetValues]);
-
     const hasActiveFilters =
         tv.q.length > 0 || tv.tab !== "any" || Object.values(facetValues).some((arr) => Array.isArray(arr) && arr.length > 0);
+
+    const filterPanelLabels = useFilterPanelLabels();
 
     const clearAllFilters = useCallback(() => {
         tv.resetFilters({ q: "", tab: "any", last_order_after: "", last_order_before: "" });
@@ -393,6 +383,7 @@ export function CustomersListClient() {
                             locale={locale}
                             hasActiveFilters={hasActiveFilters}
                             onClearAll={clearAllFilters}
+                            filterPanel={filterPanelLabels}
                             onRefresh={() => refetch()}
                             labels={{
                                 clearAll: t("toolbar.clearAll"),
@@ -423,13 +414,6 @@ export function CustomersListClient() {
                                     }}
                                 />
                             }
-                        />
-                        <ActiveFilterChips
-                            chips={activeChips}
-                            onRemove={(key, value) => {
-                                const next = (facetValues[key] ?? []).filter((v) => v !== value);
-                                setFacetValues(key, next);
-                            }}
                         />
                     </div>
                 }

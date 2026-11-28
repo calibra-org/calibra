@@ -8,13 +8,13 @@ import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import {
-    type Row,
-    ActiveFilterChips,
     type ColumnDef,
     DataTable,
     DataTableToolbar,
     DataTableViewOptions,
+    type Row,
     useColumnState,
+    useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
@@ -141,6 +141,8 @@ export function ReviewsList() {
 
     /** Clear every toolbar filter AND the status tab (back to "All") — search is local state, the
      *  rest is a single `clearFilters` (drops the status `filter[]` entry too). */
+    const filterPanelLabels = useFilterPanelLabels();
+
     const clearAllFilters = useCallback(() => {
         setQ("");
         tv.clearFilters();
@@ -374,19 +376,6 @@ export function ReviewsList() {
         [columns, t],
     );
 
-    const activeChips = useMemo(() => {
-        const out: { key: string; value: string; label: string }[] = [];
-        for (const facet of facets) {
-            const values = facetValues[facet.paramKey] ?? [];
-            for (const value of values) {
-                const option = facet.options.find((opt) => opt.value === value);
-                const label = typeof option?.label === "string" ? option.label : value;
-                out.push({ key: facet.paramKey, value, label: `${facet.label}: ${label}` });
-            }
-        }
-        return out;
-    }, [facets, facetValues]);
-
     /** Map a tab click to its real server status `filter[]` entry. "All" drops the status filter
      *  (the client select hides trashed rows for that view). Pending undo strips are contextual to
      *  the tab they were created on — dismiss them on navigation so the destination tab shows the
@@ -508,6 +497,7 @@ export function ReviewsList() {
                             onToggleChange={setToggleValue}
                             hasActiveFilters={hasActiveFilters}
                             onClearAll={clearAllFilters}
+                            filterPanel={filterPanelLabels}
                             onRefresh={() => {
                                 void queryClient.invalidateQueries({ queryKey: ["admin", "reviews", "list"] });
                             }}
@@ -540,16 +530,6 @@ export function ReviewsList() {
                                     }}
                                 />
                             }
-                        />
-                        <ActiveFilterChips
-                            chips={activeChips}
-                            onRemove={(key, value) => {
-                                const current = facetValues[key] ?? [];
-                                setFacetValues(
-                                    key,
-                                    current.filter((item) => item !== value),
-                                );
-                            }}
                         />
                     </div>
                 }

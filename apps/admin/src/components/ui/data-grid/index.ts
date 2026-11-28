@@ -15,6 +15,8 @@ export { DENSITY_CLASSES } from "./types";
 export { type UseColumnStateOptions, useColumnState } from "./use-column-state";
 export { DEFAULT_LIMIT_OPTIONS, emptyPaginationMeta, parseSort, serializeSort } from "./use-data-table";
 export { isAllVisibleSelected, useSelectionState } from "./use-selection-state";
+export type { FilterPanelLabels } from "./data-table-filter-panel";
+export { useFilterPanelLabels } from "./use-filter-panel-labels";
 export type { ColumnVisibilityItem, DataGridToolbarLabels, DataGridToolbarProps } from "./data-grid-toolbar";
 export type { DataTableProps } from "./data-table";
 export type {

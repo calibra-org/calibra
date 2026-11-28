@@ -10,6 +10,7 @@ import { Input } from "#/components/ui/input";
 import { cn } from "#/lib/utils";
 
 import { DataTableFacetedFilter } from "./data-table-faceted-filter";
+import { DataTableFilterPanel, type FilterPanelLabels } from "./data-table-filter-panel";
 import type { DateFacetDef, FacetedFilterDef, ToggleFilterDef } from "./types";
 
 interface DataTableToolbarProps {
@@ -43,6 +44,13 @@ interface DataTableToolbarProps {
      * single update so each character doesn't kick off a new network round-trip.
      */
     searchDebounceMs?: number;
+    /**
+     * Opt into the consolidated {@link DataTableFilterPanel} — one "Filter" button opening a
+     * master–detail popup — instead of a chip per facet. Pass the panel's translated labels to
+     * enable it. Left unset, the toolbar keeps rendering the per-facet chips, so a page migrates on
+     * its own schedule rather than all five list pages changing at once.
+     */
+    filterPanel?: FilterPanelLabels;
 }
 
 /**
@@ -71,6 +79,7 @@ export function DataTableToolbar({
     rightSlot,
     labels,
     searchDebounceMs = 250,
+    filterPanel,
 }: DataTableToolbarProps) {
     const [localQ, setLocalQ] = useState(q);
 
@@ -101,16 +110,29 @@ export function DataTableToolbar({
                 />
             </div>
 
-            {facets.map((facet) => (
-                <DataTableFacetedFilter
-                    key={facet.paramKey}
-                    facet={facet}
-                    selected={facetValues[facet.paramKey] ?? []}
-                    onChange={(next) => onFacetValuesChange(facet.paramKey, next)}
-                    clearLabel={labels.clearFilter}
-                    selectedLabelFormat={labels.selectedCount}
+            {filterPanel !== undefined ? (
+                <DataTableFilterPanel
+                    facets={facets}
+                    facetValues={facetValues}
+                    onFacetValuesChange={onFacetValuesChange}
+                    toggles={toggles}
+                    toggleValues={toggleValues}
+                    onToggleChange={onToggleChange}
+                    onClearAll={onClearAll}
+                    labels={filterPanel}
                 />
-            ))}
+            ) : (
+                facets.map((facet) => (
+                    <DataTableFacetedFilter
+                        key={facet.paramKey}
+                        facet={facet}
+                        selected={facetValues[facet.paramKey] ?? []}
+                        onChange={(next) => onFacetValuesChange(facet.paramKey, next)}
+                        clearLabel={labels.clearFilter}
+                        selectedLabelFormat={labels.selectedCount}
+                    />
+                ))
+            )}
 
             {dateFacets.map((facet) => (
                 <DateFilterChip
@@ -125,7 +147,7 @@ export function DataTableToolbar({
                 />
             ))}
 
-            {toggles.map((toggle) => {
+            {(filterPanel !== undefined ? [] : toggles).map((toggle) => {
                 const active = toggleValues[toggle.paramKey] === true;
                 return (
                     <button

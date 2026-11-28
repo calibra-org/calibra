@@ -4,7 +4,20 @@
         "resetTitle": "بازنشانی نمای جدول؟",
         "resetDescription": "نمایش، ترتیب، عرض ستون‌ها و تراکم به حالت پیش‌فرض برمی‌گردد.",
         "resetCancel": "انصراف",
-        "resetConfirm": "بازنشانی"
+        "resetConfirm": "بازنشانی",
+        "filterPanel": {
+            "trigger": "فیلتر",
+            "panel": "فیلترها",
+            "categories": "دسته‌های فیلتر",
+            "options": "گزینه‌های فیلتر",
+            "searchPlaceholder": "جستجو…",
+            "empty": "گزینه‌ای موجود نیست",
+            "clearAll": "پاک کردن همه",
+            "summaryNone": "بدون فیلتر",
+            "summaryCount": "{count} فیلتر فعال",
+            "appliedCount": "{count} فیلتر اعمال شده",
+            "selectedCount": "{count} مورد انتخاب شده"
+        }
     },
     "Site": {
         "name": "پنل مدیریت کالیبرا",

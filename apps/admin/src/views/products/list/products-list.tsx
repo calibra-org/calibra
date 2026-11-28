@@ -11,12 +11,12 @@ import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { Button } from "#/components/ui/button";
 import {
     type Row,
-    ActiveFilterChips,
     type ColumnDef,
     DataTable,
     DataTableToolbar,
     DataTableViewOptions,
     useColumnState,
+    useFilterPanelLabels,
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
@@ -103,6 +103,8 @@ export function ProductsList() {
         id: TABLE_ID,
         defaultColumnVisibility: { tags: false, views: false, inventory: false, salePeriod: false, createdAt: false },
     });
+
+    const filterPanelLabels = useFilterPanelLabels();
 
     const selection = useSelectionState();
 
@@ -318,18 +320,6 @@ export function ProductsList() {
         [columns, t],
     );
 
-    const activeChips = useMemo(() => {
-        const out: { key: string; value: string; label: string }[] = [];
-        for (const facet of facets) {
-            const values = facetValues[facet.paramKey] ?? [];
-            for (const value of values) {
-                const option = facet.options.find((opt) => opt.value === value);
-                out.push({ key: facet.paramKey, value, label: `${facet.label}: ${option?.label ?? value}` });
-            }
-        }
-        return out;
-    }, [facets, facetValues]);
-
     const onTabChange = useCallback(
         (value: string) => {
             if (!TAB_VALUES.includes(value)) return;
@@ -528,6 +518,7 @@ export function ProductsList() {
                                 selectedCount: (n) => formatNumber(n, locale),
                                 clearFilter: t("clearFilter"),
                             }}
+                            filterPanel={filterPanelLabels}
                             rightSlot={
                                 <DataTableViewOptions
                                     columns={columnVisibilityItems}
@@ -552,16 +543,6 @@ export function ProductsList() {
                                     }}
                                 />
                             }
-                        />
-                        <ActiveFilterChips
-                            chips={activeChips}
-                            onRemove={(key, value) => {
-                                const current = facetValues[key] ?? [];
-                                setFacetValues(
-                                    key,
-                                    current.filter((item) => item !== value),
-                                );
-                            }}
                         />
                     </div>
                 }
