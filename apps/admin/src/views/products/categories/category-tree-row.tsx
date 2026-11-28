@@ -249,6 +249,8 @@ export function CategoryTreeRowView({
                     {row.hasChildren && (
                         <Badge
                             variant="outline"
+                            title={t("descendantCount", { count: formatNumber(row.descendantCount, locale) })}
+                            aria-label={t("descendantCount", { count: formatNumber(row.descendantCount, locale) })}
                             className="gap-1 border-border/60 px-2 font-normal text-muted-foreground max-sm:hidden"
                         >
                             <FolderTree className="size-3" aria-hidden="true" />
