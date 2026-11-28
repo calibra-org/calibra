@@ -1296,6 +1296,48 @@ export interface paths {
         patch: operations["adminSettingsBrandingUpdate"];
         trace?: never;
     };
+    "/api/v1/admin/settings/{group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a settings group (admin)
+         * @description Returns the current values of a registry-driven settings group (`products`, `tax`, `advanced`).
+         */
+        get: operations["adminSettingsGroupShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a settings group (admin)
+         * @description Partial update — send only the keys to change under `values`; keys outside the group are ignored and invalid values are rejected (422). Only changed keys are written (same-value writes are no-ops — no audit row), and the consuming code reads the new value on its next call. Returns the fresh group.
+         */
+        patch: operations["adminSettingsGroupUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/customers": {
         parameters: {
             query?: never;
@@ -5157,6 +5199,33 @@ export interface components {
             };
         };
         /**
+         * AdminSettingsGroupValues
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`, `sms_from_number`.
+         */
+        AdminSettingsGroupValues: {
+            /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
+            low_stock_threshold_default?: number;
+            /** @description Catalog prices are tax-inclusive; checkout extracts tax from them instead of adding it. */
+            prices_include_tax?: boolean;
+            /** @description Where the shopper lands after a successful online payment (http/https). */
+            checkout_return_url_success?: string;
+            /** @description Where the shopper lands after a failed or cancelled online payment (http/https). */
+            checkout_return_url_failed?: string;
+            /** @description Public origin of this API; payment gateways call back to `<base>/api/v1/payment/callback/<gateway>`. */
+            payment_callback_base_url?: string;
+            /** @description SMS sender line for OTP messages; empty falls back to the platform default. */
+            sms_from_number?: string;
+        };
+        /**
+         * AdminSettingsGroup
+         * @description A registry-driven settings group (one without a bespoke screen). Every key has a live consumer in the app; unsaved keys report the default the app currently uses.
+         */
+        AdminSettingsGroup: {
+            /** @enum {string} */
+            group: "products" | "tax" | "advanced";
+            values: components["schemas"]["AdminSettingsGroupValues"];
+        };
+        /**
          * CustomerBase
          * @description Customer commerce identity — matches `CustomerTransformer.toObject()` exactly. This is the shape returned by `POST /auth/login`, `POST /auth/register`, and anywhere the API serialises a customer without country-scoped extension rows. The `CustomerProfile` schema extends this with `profile_extensions` (used by `GET /account/me`).
          */
@@ -8451,6 +8520,73 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSettingsGroupShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                group: "products" | "tax" | "advanced";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings group. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSettingsGroup"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminSettingsGroupUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                group: "products" | "tax" | "advanced";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    values: components["schemas"]["AdminSettingsGroupValues"];
+                };
+            };
+        };
+        responses: {
+            /** @description Updated settings group. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSettingsGroup"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
