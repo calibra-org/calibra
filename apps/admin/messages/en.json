@@ -462,7 +462,7 @@
         "backToProducts": "Back to products",
         "steps": {
             "aria": "Import steps",
-            "upload": "Upload CSV",
+            "upload": "Upload file",
             "mapping": "Map columns",
             "review": "Review",
             "importing": "Importing",
