@@ -58,12 +58,12 @@ const BYTE_UNITS = {
 /**
  * Storage size in decimal units (1 GB = 1,000,000,000 bytes) — the way plan caps are set — so a
  * 1 GB cap reads `1 GB`, not the binary `954 MB`. Under `fa` the digits and the unit are Persian
- * (`۹٫۳ گیگابایت`) and zero is spelled out (`صفر`, as KPI tiles do), so the figure sits inside
+ * (`۹٫۳ گیگابایت`) and zero is spelled out with its unit (`صفر بایت`), so the figure sits inside
  * Persian text without a Latin unit or a bidi isolate.
  */
 export function formatBytes(bytes: number, locale: string): string {
     const fa = locale === "fa";
-    if (bytes <= 0) return fa ? "صفر" : "0 B";
+    if (bytes <= 0) return fa ? "صفر بایت" : "0 B";
     const units = BYTE_UNITS[fa ? "fa" : "en"];
     const exp = Math.min(Math.floor(Math.log10(bytes) / 3), units.length - 1);
     const value = bytes / 1000 ** exp;

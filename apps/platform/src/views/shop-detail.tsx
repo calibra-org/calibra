@@ -475,11 +475,7 @@ function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                             <StatTile
                                 label={t("storage")}
                                 icon={Server}
-                                value={
-                                    metrics.data.kpis.storage_bytes === 0
-                                        ? formatCount(0, locale)
-                                        : formatBytes(metrics.data.kpis.storage_bytes, locale)
-                                }
+                                value={formatBytes(metrics.data.kpis.storage_bytes, locale)}
                                 empty={metrics.data.kpis.storage_bytes === 0}
                             />
                         </>

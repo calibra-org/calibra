@@ -80,7 +80,7 @@ describe("money formatting", () => {
         expect(formatBytes(1_000_000_000, "fa")).toBe("۱ گیگابایت");
         expect(formatBytes(9_300_000_000, "fa")).toBe("۹٫۳ گیگابایت");
         expect(formatBytes(512, "fa")).toBe("۵۱۲ بایت");
-        expect(formatBytes(0, "fa")).toBe("صفر");
+        expect(formatBytes(0, "fa")).toBe("صفر بایت");
     });
 });
 
