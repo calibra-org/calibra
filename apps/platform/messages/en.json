@@ -721,7 +721,7 @@
         "groupOnDue": "On the due date",
         "groupAfter": "After due date",
         "groupCustom": "Custom day",
-        "chipDays": "{n} d",
+        "chipDays": "{count, plural, one {{n} day} other {{n} days}}",
         "customDays": "Number of days",
         "customSide": "Before or after the due date",
         "sideBefore": "Before",
