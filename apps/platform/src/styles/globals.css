@@ -752,3 +752,13 @@ html[lang="fa"] {
 .dark [data-slot="switch"][data-unchecked] [data-slot="switch-thumb"] {
     background-color: hsl(var(--color-gray-600));
 }
+
+/*
+ * Sheet action bar. The sheet body scrolls on its own while the footer stays put, so a control cut
+ * off at the body's bottom edge must read as "scroll for more", not as a broken field: a hairline
+ * divides the scrolling body from the save / cancel bar. Scoped to the console so the shared
+ * panel-kit primitive (and the admin panel) keep their own footer treatment.
+ */
+[data-slot="sheet-footer"] {
+    border-top: 1px solid hsl(var(--border) / 0.6);
+}
