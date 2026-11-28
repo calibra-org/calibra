@@ -41,12 +41,13 @@ export interface NumberFieldProps {
 }
 
 /**
- * Tier-2 numeric input. Wraps Base UI's `NumberField`. Always LTR — numerals read left-to-right even
- * under Persian UI. The formatter follows the active locale, so under `fa` the value renders in
+ * Tier-2 numeric input. Wraps Base UI's `NumberField`. The `<input>` is always LTR — numerals read
+ * left-to-right even under Persian UI — while the group follows the document direction, so the suffix
+ * chip sits after the value in reading order (`۱۵۰ پیکسل`, not `پیکسل ۱۵۰`). The formatter follows the active locale, so under `fa` the value renders in
  * Persian numerals; Base UI's parser accepts both ASCII and Persian/Arabic-Indic input, so typing on
  * either keyboard layout and wheel / arrow stepping keep working. Pass `locale="en-US"` to pin ASCII.
  *
- * Hover-revealed +/- steppers sit on the trailing side; optional suffix chip (currency, unit) sits
+ * Hover-revealed +/- steppers sit on the inline-end side; optional suffix chip (currency, unit) sits
  * before them. Empty input is treated as `null` when `nullable` is `true`, `0` otherwise — matches
  * the existing CurrencyInput contract.
  */
@@ -89,7 +90,6 @@ export function NumberField({
         >
             <BaseNumberField.Group
                 data-slot="number-field-group"
-                dir="ltr"
                 className={cn(
                     "group/number-field flex h-9 w-full items-stretch overflow-hidden rounded-md border border-input bg-background text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                     "hover:border-ring/40",
@@ -108,13 +108,13 @@ export function NumberField({
                 />
                 {suffix !== undefined && (
                     <span
-                        className="pointer-events-none flex shrink-0 items-center border-input border-l px-2 text-muted-foreground text-xs"
+                        className="pointer-events-none flex shrink-0 items-center border-input border-s px-2 text-muted-foreground text-xs"
                         aria-hidden="true"
                     >
                         {suffix}
                     </span>
                 )}
-                <div className="flex shrink-0 flex-col border-input border-l">
+                <div className="flex shrink-0 flex-col border-input border-s">
                     <BaseNumberField.Increment
                         aria-label={incrementLabel ?? t("increment")}
                         className={cn(
