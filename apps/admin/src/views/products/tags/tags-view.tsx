@@ -52,9 +52,9 @@ const SORT_COMPARATORS: Record<TagSortKey, (a: AdminTag, b: AdminTag, locale: Lo
  * skeleton while in flight / a retry-able error state on failure before mounting the workbench.
  */
 export function TagsView() {
-    const { data, isPending, isError, refetch } = useTagsList({ limit: 200 });
-    if (isPending || data === undefined) return <TaxonomyWorkbenchSkeleton />;
-    if (isError) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    const { data, isPending, refetch } = useTagsList({ limit: 200 });
+    if (isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
     return <TagsWorkbench rows={data.data} />;
 }
 

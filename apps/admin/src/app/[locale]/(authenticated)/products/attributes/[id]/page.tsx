@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
 
 import { AttributeTermsView } from "#/views/products/attributes/terms";
 
@@ -15,11 +16,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /**
  * Thin server shell for `/products/attributes/{id}`. Forwards only the numeric route param; the
- * client view resolves the attribute and its terms through the admin proxy, rendering a 404 state
- * itself when the attribute does not exist.
+ * client view resolves the attribute and its terms through the admin proxy. A non-numeric id 404s
+ * here, because the client queries stay disabled for it and would otherwise skeleton forever.
  */
 export default async function AttributeTermsPage({ params }: PageProps) {
     const { locale, id } = await params;
     setRequestLocale(locale);
-    return <AttributeTermsView attributeId={Number(id)} />;
+    const attributeId = Number(id);
+    if (!Number.isInteger(attributeId) || attributeId <= 0) notFound();
+    return <AttributeTermsView attributeId={attributeId} />;
 }

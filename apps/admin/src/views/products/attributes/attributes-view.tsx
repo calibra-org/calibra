@@ -41,9 +41,9 @@ const SORT_COMPARATORS: Record<AttributeSortKey, (a: AdminAttribute, b: AdminAtt
  * workbench.
  */
 export function AttributesView() {
-    const { data, isLoading, isError, refetch } = useAttributesList({ limit: 200 });
-    if (isLoading || data === undefined) return <TaxonomyWorkbenchSkeleton />;
-    if (isError) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    const { data, isPending, refetch } = useAttributesList({ limit: 200 });
+    if (isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
     return <AttributesWorkbench rows={data} />;
 }
 

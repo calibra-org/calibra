@@ -56,9 +56,9 @@ import { useCategoriesTree } from "./use-categories-tree";
  * seed whenever the row set identity changes (initial load, locale flip refetch).
  */
 export function CategoriesView() {
-    const { data, isPending, isError, refetch } = useCategoriesList({ limit: 200 });
-    if (isPending || data === undefined) return <TaxonomyWorkbenchSkeleton />;
-    if (isError) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    const { data, isPending, refetch } = useCategoriesList({ limit: 200 });
+    if (isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
     return <CategoriesWorkbench key={data.data.length} initialRows={data.data} />;
 }
 

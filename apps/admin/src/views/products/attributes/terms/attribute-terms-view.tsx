@@ -44,17 +44,15 @@ const SORT_COMPARATORS: Record<TermSortKey, (a: AdminAttributeTerm, b: AdminAttr
 
 /**
  * Page entry point. Resolves the attribute and its terms client-side through the admin proxy.
- * Renders a workbench skeleton while either request is in flight, a retry-able error state on
- * failure, and a not-found state when the attribute does not exist — then mounts the workbench.
+ * Renders a workbench skeleton while either request is in flight and a retry-able error state when
+ * either one fails (a missing attribute arrives as a 404) — then mounts the workbench.
  */
 export function AttributeTermsView({ attributeId }: AttributeTermsViewProps) {
     const attribute = useAttribute(attributeId);
     const terms = useAttributeTermsList({ attributeId, limit: 200 });
 
-    if (attribute.isLoading || terms.isLoading || attribute.data === undefined || terms.data === undefined) {
-        return <TaxonomyWorkbenchSkeleton />;
-    }
-    if (attribute.isError || terms.isError) {
+    if (attribute.isPending || terms.isPending) return <TaxonomyWorkbenchSkeleton />;
+    if (attribute.data === undefined || terms.data === undefined) {
         return (
             <TaxonomyErrorState
                 onRetry={() => {
