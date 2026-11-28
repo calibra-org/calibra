@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpDown, EyeOff, GripVertical } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import {
@@ -127,14 +128,16 @@ export function DataTableColumnHeader({
  * isn't visually cluttered when nothing is being moved.
  */
 function ColumnDragGrip() {
+    const t = useTranslations("DataGrid.columns");
     const handle = useColumnDragHandle();
     if (!handle.isDraggable) return null;
     return (
         <button
             type="button"
-            aria-label="Drag column"
             {...(handle.attributes ?? {})}
             {...(handle.listeners ?? {})}
+            aria-label={t("dragHandle")}
+            data-column-focus=""
             className={cn(
                 "grid size-4 shrink-0 cursor-grab touch-none place-items-center text-transparent outline-none transition-colors",
                 "hover:!text-foreground focus-visible:!text-foreground group-hover/header:text-muted-foreground",

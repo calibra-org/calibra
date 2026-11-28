@@ -135,3 +135,12 @@ Anywhere a form needs "pick one or more entities from a remote search" — produ
 
 The thin `EntityPicker` under `components/shared/` is a back-compat shim for the legacy coupons pickers. New consumers should target `MultiCombobox` directly.
 
+
+## Moving columns
+
+Dragging a header's grip moves the **whole column** — header and every body cell — not just the heading. Every `<th>` / `<td>` carries `data-col="<id>"`, and `column-motion.ts` writes one rule per column into the grid's own `<style>` element, so a drag costs a style recalc per pointer move and **zero React renders** (body rows are never reconciled mid-drag). On drop the new order renders once and the columns glide from where they were to where they landed (FLIP).
+
+- Only visible, unpinned columns move; pinned clusters (`stickyColumns`) stay put and the dragged column slides under them.
+- Keyboard: focus a header control and press `Alt+Shift+←/→` (physical, so RTL-correct) or `Alt+Shift+Home/End` (reading order). Each move is announced in a polite live region.
+- All positions are physical `getBoundingClientRect()` pixels relative to a wrapper that scrolls with the table, so the same arithmetic holds under `dir="rtl"` and while auto-scroll moves the table under the pointer.
+- Custom header renderers keep pointer dragging by rendering `DataTableColumnHeader` (it hosts the grip). Keyboard moves work on any focusable control inside the header.

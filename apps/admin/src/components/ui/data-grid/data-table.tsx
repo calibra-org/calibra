@@ -1,25 +1,8 @@
 "use client";
 
 import { useFrozenWhileClosing } from "@calibra/panel-kit";
-import {
-    closestCenter,
-    DndContext,
-    type DragEndEvent,
-    KeyboardSensor,
-    MouseSensor,
-    TouchSensor,
-    useSensor,
-    useSensors,
-} from "@dnd-kit/core";
+import { DndContext, useDraggable } from "@dnd-kit/core";
 import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
-import {
-    arrayMove,
-    horizontalListSortingStrategy,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import {
     type ColumnOrderState,
     type ColumnSizingState,
@@ -72,6 +55,17 @@ import {
     type SortState,
     type SubRowRenderer,
 } from "./types";
+import { useColumnReorder } from "./use-column-reorder";
+
+/** Column drags travel along the row only. Module-level so the DndContext props keep their identity. */
+const COLUMN_DRAG_MODIFIERS = [restrictToHorizontalAxis];
+
+/**
+ * The drop line is anchored to the physical left edge on purpose: the column motion measures in
+ * physical `getBoundingClientRect()` pixels and places the line with `translateX`, which is what
+ * keeps the arithmetic identical under RTL. A logical `start-0` would flip the anchor and break it.
+ */
+const DROP_INDICATOR_STYLE: CSSProperties = { left: 0 };
 
 const DEFAULT_STICKY_CONFIG: StickyConfig = { start: ["select", "favorite"], end: ["actions"] };
 
@@ -465,43 +459,39 @@ export function DataTable<TData extends RowData>({
         getRowCanExpand: () => renderSubComponent !== undefined,
     });
 
-    /** DnD sensors — pointer / touch / keyboard with a small activation distance so clicks don't trigger a drag. */
-    const dndSensors = useSensors(
-        useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-    );
-
-    const onDragEnd = useCallback(
-        (event: DragEndEvent) => {
-            const { active, over } = event;
-            if (over === null || active.id === over.id) return;
-            const current = effectiveColumnOrder;
-            const oldIndex = current.indexOf(active.id as string);
-            const newIndex = current.indexOf(over.id as string);
-            if (oldIndex === -1 || newIndex === -1) return;
-            const next = arrayMove(current, oldIndex, newIndex);
-            /** Persist only the middle columns — pinned ids are recomputed on every read. */
-            const middleOnly = next.filter((id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id));
-            onColumnOrderChange?.(middleOnly);
-        },
-        [effectiveColumnOrder, onColumnOrderChange, PINNED_START_IDS, PINNED_END_IDS],
-    );
-
-    /** Pinned columns stay put — only data columns participate in sorting. */
-    const sortableHeaderIds = useMemo(
-        () => effectiveColumnOrder.filter((id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id)),
-        [effectiveColumnOrder, PINNED_START_IDS, PINNED_END_IDS],
-    );
-
     /**
-     * Union of `start` + `end` pinned ids, used by SortableHeader to disable dnd on pinned
-     * cells. Plain Set instead of Map because the lookup is just `has(id)`.
+     * The columns a drag or `Alt+Shift+arrow` can move: visible and unpinned, in display order.
+     * Pinned clusters stay put — moving a column into or out of a cluster is a pin, not a move.
      */
-    const pinnedIds = useMemo<ReadonlySet<string>>(
-        () => new Set([...(resolvedStickyConfig.start ?? []), ...(resolvedStickyConfig.end ?? [])]),
-        [resolvedStickyConfig.start, resolvedStickyConfig.end],
+    const movableIds = useMemo(
+        () =>
+            effectiveColumnOrder.filter(
+                (id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id) && visibilityState[id] !== false,
+            ),
+        [effectiveColumnOrder, PINNED_START_IDS, PINNED_END_IDS, visibilityState],
     );
+
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const {
+        grid: gridId,
+        styleRef: motionStyleRef,
+        wrapperRef: motionWrapperRef,
+        indicatorRef: dropIndicatorRef,
+        announcement: reorderAnnouncement,
+        onHeaderKeyDown,
+        dndProps: columnDndProps,
+    } = useColumnReorder({
+        order: effectiveColumnOrder,
+        movable: movableIds,
+        onOrderChange:
+            onColumnOrderChange === undefined
+                ? undefined
+                : (next) =>
+                      /** Persist only the middle columns — pinned ids are recomputed on every read. */
+                      onColumnOrderChange(next.filter((id) => !PINNED_START_IDS.has(id) && !PINNED_END_IDS.has(id))),
+        scrollRef,
+    });
+    const canReorder = onColumnOrderChange !== undefined && movableIds.length > 1;
 
     /**
      * Resolves the sticky plan for the currently-visible columns in their currently-ordered
@@ -549,7 +539,6 @@ export function DataTable<TData extends RowData>({
     const RowsComponent = isResizing ? FrozenRowList : DataTableRowList;
 
     const lastFocusedIndex = useRef<number>(0);
-    const scrollRef = useRef<HTMLDivElement>(null);
     useStickyEdgeShadows(scrollRef);
 
     const onTableKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -639,8 +628,10 @@ export function DataTable<TData extends RowData>({
                      * page-level horizontal scrolling. The `custom-scrollbar` utility in
                      * `globals.css` repaints both bars to the slim aesthetic of `<ScrollArea>`.
                      */}
+                    <style ref={motionStyleRef} />
                     <div
                         ref={scrollRef}
+                        data-grid={gridId}
                         className="custom-scrollbar max-h-[calc(100dvh-22rem)] overflow-auto [&_[data-slot=table-container]]:overflow-visible"
                     >
                         <DndContext
@@ -652,12 +643,15 @@ export function DataTable<TData extends RowData>({
                              * the counter to this table.
                              */
                             id="data-table-columns"
-                            sensors={dndSensors}
-                            collisionDetection={closestCenter}
-                            modifiers={[restrictToHorizontalAxis]}
-                            onDragEnd={onDragEnd}
+                            modifiers={COLUMN_DRAG_MODIFIERS}
+                            {...columnDndProps}
                         >
-                            <SortableContext items={sortableHeaderIds} strategy={horizontalListSortingStrategy}>
+                            {/**
+                             * Positioning context sized to the table itself (not the scroll viewport), so
+                             * the column motion measures cells relative to an element that scrolls with
+                             * them, and the drop line spans the full table height.
+                             */}
+                            <div ref={motionWrapperRef} className="relative w-max min-w-full">
                                 {/**
                                  * `table-fixed` + an explicit total width make per-column widths
                                  * authoritative (content can't stretch a column) so resize handles
@@ -672,12 +666,13 @@ export function DataTable<TData extends RowData>({
                                         {table.getHeaderGroups().map((headerGroup) => (
                                             <TableRow key={headerGroup.id} className="border-border border-b">
                                                 {headerGroup.headers.map((header) => (
-                                                    <SortableHeader
+                                                    <DraggableHeader
                                                         key={header.id}
                                                         header={header}
                                                         cellClass={cellClass}
                                                         stickyPlan={stickyPlan}
-                                                        pinnedIds={pinnedIds}
+                                                        isMovable={canReorder && movableIds.includes(header.column.id)}
+                                                        onKeyDown={onHeaderKeyDown}
                                                     />
                                                 ))}
                                             </TableRow>
@@ -775,7 +770,14 @@ export function DataTable<TData extends RowData>({
                                         )}
                                     </TableBody>
                                 </Table>
-                            </SortableContext>
+                                <div
+                                    ref={dropIndicatorRef}
+                                    hidden
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute top-0 z-[17] w-0.5 rounded-full bg-primary"
+                                    style={DROP_INDICATOR_STYLE}
+                                />
+                            </div>
                         </DndContext>
                     </div>
                 </div>
@@ -811,6 +813,9 @@ export function DataTable<TData extends RowData>({
                     />
                 )}
             </div>
+            <p aria-live="polite" className="sr-only">
+                {reorderAnnouncement}
+            </p>
             {bulkActions !== undefined ? (
                 <BulkActionsHost
                     selectedCount={selectedIds.size}
@@ -824,53 +829,51 @@ export function DataTable<TData extends RowData>({
     );
 }
 
-interface SortableHeaderProps<TData extends RowData> {
+interface DraggableHeaderProps<TData extends RowData> {
     header: Header<TData, unknown>;
     cellClass: string;
     stickyPlan: StickyPlan;
-    pinnedIds: ReadonlySet<string>;
+    /** Visible, unpinned, and the grid has a column-order setter. */
+    isMovable: boolean;
+    onKeyDown: (id: string, event: KeyboardEvent<HTMLTableCellElement>) => boolean;
 }
 
 /**
- * `<th>` wrapper that registers with the surrounding `SortableContext`. Pinned columns skip
- * dnd and render in place. While dragging the cell is translated via the `transform` returned
- * by `useSortable`; opacity drops so the source position is still visible under the cursor.
+ * `<th>` that registers with the column `DndContext`. The cell itself never moves from React —
+ * the grid's column-motion engine translates it together with every body cell sharing its
+ * `data-col`. `useDraggable` only supplies the grip's listeners and the node rect auto-scroll uses.
+ *
+ * Leading-divider suppression is decided by the sticky plan: any column pinned to the start side
+ * sits flush with the row gutter, so the inline `before:` divider is hidden. End-side pinned
+ * cells keep their leading divider (it separates the actions column from the data band).
  */
-/**
- * Leading-divider suppression for body cells is decided by the sticky plan now: any column
- * pinned to the start side sits flush with the row gutter, so the inline `before:` divider
- * is hidden. End-side pinned cells keep their leading divider (it separates the actions
- * column from the data band).
- */
-
-function SortableHeader<TData extends RowData>({ header, cellClass, stickyPlan, pinnedIds }: SortableHeaderProps<TData>) {
-    const isPinned = pinnedIds.has(header.column.id);
+function DraggableHeader<TData extends RowData>({
+    header,
+    cellClass,
+    stickyPlan,
+    isMovable,
+    onKeyDown,
+}: DraggableHeaderProps<TData>) {
     const placement = stickyPlan.get(header.column.id);
     const sticky = resolveStickyHeader(placement);
-    const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: header.column.id,
-        disabled: isPinned,
+        disabled: !isMovable,
     });
 
     /** Width is read from the table-level CSS var so a resize tick never rewrites this cell's style. */
     const widthValue = `calc(var(--col-${header.column.id}-size) * 1px)`;
     const widthStyle: CSSProperties = { width: widthValue, minWidth: widthValue };
-    const dragStyle: CSSProperties = isPinned
-        ? {}
-        : {
-              transform: CSS.Translate.toString(transform),
-              opacity: isDragging ? 0.7 : 1,
-              zIndex: isDragging ? 2 : undefined,
-              position: isDragging ? ("relative" as const) : undefined,
-          };
 
     const headerMeta = header.column.columnDef.meta as { headerClassName?: string } | undefined;
 
     return (
-        <ColumnDragHandleProvider attributes={attributes} listeners={listeners} isDragging={isDragging} isDraggable={!isPinned}>
+        <ColumnDragHandleProvider attributes={attributes} listeners={listeners} isDragging={isDragging} isDraggable={isMovable}>
             <TableHead
                 ref={setNodeRef}
+                data-col={header.column.id}
                 {...(sticky?.dataAttrs ?? {})}
+                onKeyDown={isMovable ? (event) => void onKeyDown(header.column.id, event) : undefined}
                 /**
                  * Sticky on each `<th>` (not the `<thead>`) — `<thead>` sticky breaks when there's
                  * an inner `overflow-x-auto` ancestor. Cell-level sticky anchors directly to the
@@ -904,7 +907,7 @@ function SortableHeader<TData extends RowData>({ header, cellClass, stickyPlan, 
                     header.column.id === "select" && "!px-2 min-w-12 overflow-visible",
                     headerMeta?.headerClassName,
                 )}
-                style={{ ...sticky?.style, ...widthStyle, ...dragStyle }}
+                style={{ ...sticky?.style, ...widthStyle }}
             >
                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                 {header.column.getCanResize() && (
@@ -1069,6 +1072,7 @@ function DataTableBodyRow<TData extends RowData>({
                 return (
                     <TableCell
                         key={cell.id}
+                        data-col={cell.column.id}
                         {...(sticky?.dataAttrs ?? {})}
                         className={cn(
                             cellClass,

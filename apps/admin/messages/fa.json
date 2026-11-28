@@ -17,6 +17,13 @@
             "summaryCount": "{count} فیلتر فعال",
             "appliedCount": "{count} فیلتر اعمال شده",
             "selectedCount": "{count} مورد انتخاب شده"
+        },
+        "columns": {
+            "dragHandle": "جابه‌جایی ستون",
+            "dragStart": "ستون {column} برداشته شد.",
+            "dragCancel": "ستون {column} به جای خود برگشت.",
+            "moved": "ستون {column} به جایگاه {position} از {count} رفت.",
+            "moveHint": "برای جابه‌جایی ستون، روی سرستون بروید و Alt+Shift را همراه با کلید جهت چپ یا راست، Home یا End بزنید."
         }
     },
     "Site": {
