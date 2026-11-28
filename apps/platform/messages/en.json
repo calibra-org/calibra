@@ -850,7 +850,8 @@
         "reminderSkipped": "Reminder logged (outbound mail is off)",
         "moreActions": "More actions",
         "draftTitle": "Draft invoice #{id}",
-        "draftCrumb": "Draft #{id}"
+        "draftCrumb": "Draft #{id}",
+        "sellerMissing": "Add the seller details in Settings"
     },
     "Payments": {
         "recordTitle": "Record payment",

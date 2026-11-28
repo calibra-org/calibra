@@ -5,17 +5,21 @@ import { useEffect } from "react";
 
 import { Money } from "#/components/Money";
 import { UserText } from "#/components/UserText";
-import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber } from "#/lib/format";
+import { formatCalendarDate, formatDateTime, formatMoneyExact, formatNumber, localizeDigits } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
 import { useInvoice } from "#/lib/queries";
 import { formatCardNumber } from "#/views/settings";
 
 /**
  * Print-only invoice (§6.6): no console chrome, RTL, seller and buyer blocks, Jalali dates, lines and
  * totals in toman, and the card / IBAN payment instructions. Opens the browser print dialog once the
- * data is in — "Save as PDF" covers PDF needs without a server renderer.
+ * data is in — "Save as PDF" covers PDF needs without a server renderer. A draft carries a badge and a
+ * diagonal watermark; without a legal name the seller falls back to the site name (with a screen-only
+ * nudge to finish the seller details), and the payment block only prints when bank details exist.
  */
 export function InvoicePrintView({ id }: { id: string }) {
     const t = useTranslations("Invoices");
+    const site = useTranslations("Site");
     const locale = useLocale();
     const invoice = useInvoice(id);
     const inv = invoice.data;
@@ -28,17 +32,37 @@ export function InvoicePrintView({ id }: { id: string }) {
 
     if (!inv) return <p className="p-8 text-sm">{invoice.isError ? t("printError") : t("printLoading")}</p>;
     const s = inv.seller;
+    const draft = inv.status === "draft";
+    const hasBank = Boolean(s.bank_card_number || s.bank_iban || s.bank_account_holder || s.bank_name);
     return (
-        <article className="mx-auto max-w-[210mm] bg-white p-10 text-[13px] text-black leading-relaxed print:p-0">
+        <article className="relative mx-auto max-w-[210mm] overflow-hidden bg-white p-10 text-[13px] text-black leading-relaxed print:p-0">
             <style>{"@page { size: A4; margin: 14mm; } @media print { body { background: white; } }"}</style>
+            {draft ? (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+                    <span className="-rotate-30 select-none font-black text-[7rem] text-black/[0.06] uppercase tracking-widest">
+                        {t("draftNumber")}
+                    </span>
+                </div>
+            ) : null}
             <header className="flex items-start justify-between gap-6 border-black/20 border-b pb-4">
                 <div>
-                    <h1 className="font-bold text-xl">{t("printTitle")}</h1>
+                    <h1 className="flex items-center gap-2 font-bold text-xl">
+                        {t("printTitle")}
+                        {draft ? (
+                            <span className="rounded border border-black/40 px-1.5 py-0.5 font-semibold text-xs">
+                                {t("draftNumber")}
+                            </span>
+                        ) : null}
+                    </h1>
                     <p className="mt-1">
                         {t("colNumber")}:{" "}
-                        <span dir="ltr" className="font-mono">
-                            {inv.number ?? "—"}
-                        </span>
+                        {inv.number ? (
+                            <span dir="ltr" className="font-mono">
+                                {inv.number}
+                            </span>
+                        ) : (
+                            t("draftCrumb", { id: localizeDigits(String(inv.id), locale) })
+                        )}
                     </p>
                     <p>
                         {t("colIssued")}: {formatDateTime(inv.issued_at, locale)}
@@ -48,7 +72,12 @@ export function InvoicePrintView({ id }: { id: string }) {
                     </p>
                 </div>
                 <div className="text-end">
-                    <p className="font-semibold">{s.legal_name ?? "—"}</p>
+                    <p className="font-semibold">{s.legal_name ?? site("name")}</p>
+                    {s.legal_name ? null : (
+                        <Link href="/settings" className="text-black/60 text-xs underline print:hidden">
+                            {t("sellerMissing")}
+                        </Link>
+                    )}
                     {s.national_id ? <p>{t("sellerNationalId", { value: s.national_id })}</p> : null}
                     {s.economic_code ? <p>{t("sellerEconomicCode", { value: s.economic_code })}</p> : null}
                     {s.address ? <p className="max-w-64">{s.address}</p> : null}
@@ -132,35 +161,37 @@ export function InvoicePrintView({ id }: { id: string }) {
                 </p>
             ) : null}
 
-            <footer className="mt-8 border-black/20 border-t pt-4">
-                <h2 className="font-semibold">{t("payTo")}</h2>
-                {s.bank_card_number ? (
-                    <p>
-                        {t("cardNumber")}:{" "}
-                        <span dir="ltr" className="font-mono">
-                            {formatCardNumber(s.bank_card_number)}
-                        </span>
-                    </p>
-                ) : null}
-                {s.bank_iban ? (
-                    <p>
-                        {t("iban")}:{" "}
-                        <span dir="ltr" className="font-mono">
-                            {s.bank_iban}
-                        </span>
-                    </p>
-                ) : null}
-                {s.bank_account_holder ? <p>{t("accountHolder", { value: s.bank_account_holder })}</p> : null}
-                {s.bank_name ? <p>{s.bank_name}</p> : null}
-                {s.reply_to_email ? (
-                    <p className="mt-2 text-black/70">
-                        {t("sendReference")}{" "}
-                        <span dir="ltr" className="font-mono">
-                            {s.reply_to_email}
-                        </span>
-                    </p>
-                ) : null}
-            </footer>
+            {hasBank || s.reply_to_email ? (
+                <footer className="mt-8 border-black/20 border-t pt-4">
+                    {hasBank ? <h2 className="font-semibold">{t("payTo")}</h2> : null}
+                    {s.bank_card_number ? (
+                        <p>
+                            {t("cardNumber")}:{" "}
+                            <span dir="ltr" className="font-mono">
+                                {formatCardNumber(s.bank_card_number)}
+                            </span>
+                        </p>
+                    ) : null}
+                    {s.bank_iban ? (
+                        <p>
+                            {t("iban")}:{" "}
+                            <span dir="ltr" className="font-mono">
+                                {s.bank_iban}
+                            </span>
+                        </p>
+                    ) : null}
+                    {s.bank_account_holder ? <p>{t("accountHolder", { value: s.bank_account_holder })}</p> : null}
+                    {s.bank_name ? <p>{s.bank_name}</p> : null}
+                    {s.reply_to_email ? (
+                        <p className="mt-2 text-black/70">
+                            {t("sendReference")}{" "}
+                            <span dir="ltr" className="font-mono">
+                                {s.reply_to_email}
+                            </span>
+                        </p>
+                    ) : null}
+                </footer>
+            ) : null}
         </article>
     );
 }
