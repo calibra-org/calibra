@@ -1,0 +1,16 @@
+title: AdminProfile
+description: >
+    The signed-in shop admin's own profile — matches `AdminProfileTransformer.toObject()`. The
+    password hash is never picked.
+type: object
+properties:
+    id: { type: integer }
+    email: { type: [string, "null"], format: email }
+    phone: { type: [string, "null"], description: "E.164 when set." }
+    display_name: { type: [string, "null"], maxLength: 120 }
+    locale: { type: string, enum: [fa, en] }
+    role: { type: string }
+    last_login_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+required: [id, email, phone, display_name, locale, role, last_login_at, created_at, updated_at]

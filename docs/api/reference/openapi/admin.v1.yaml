@@ -73,6 +73,8 @@ tags:
           rollup math on the client.
     - name: Admin / Settings
       description: Store configuration — the General (همگانی) tab, currency, store address, taxes & coupons.
+    - name: Admin / Profile
+      description: The signed-in admin's own identity fields and password.
 
 components:
     securitySchemes:
@@ -710,3 +712,14 @@ paths:
             $ref: "./admin/paths/media/media-id.patch.yaml"
         delete:
             $ref: "./admin/paths/media/media-id.delete.yaml"
+
+    /api/v1/admin/profile:
+        get:
+            $ref: "./admin/paths/profile/profile.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/profile/profile.patch.yaml"
+    /api/v1/admin/profile/password:
+        post:
+            $ref: "./admin/paths/profile/profile-password.post.yaml"

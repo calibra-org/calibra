@@ -1,0 +1,34 @@
+operationId: adminProfileUpdate
+summary: Update the signed-in admin's profile
+description: >
+    Partial update — omitted fields are untouched. `display_name` and `phone` accept `null` to
+    clear; `email` (the login handle) cannot be cleared. A request that changes nothing is a no-op
+    (no write, no audit row) and returns the current profile. Email and phone are unique per shop.
+tags: [Admin / Profile]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    display_name: { type: [string, "null"], maxLength: 120 }
+                    email: { type: string, format: email, maxLength: 254 }
+                    phone: { type: [string, "null"], minLength: 5, maxLength: 32 }
+                    locale: { type: string, enum: [fa, en] }
+responses:
+    "200":
+        description: The updated (or unchanged) profile.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminProfile.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

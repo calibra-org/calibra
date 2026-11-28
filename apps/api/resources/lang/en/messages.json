@@ -65,6 +65,13 @@
             "rollback_already_done": "This import has already been rolled back.",
             "rollback_window_expired": "The 24-hour rollback window for this import has expired.",
             "snapshot_missing": "Pre-import snapshot is missing."
+        },
+        "profile": {
+            "email_taken": "That email is already in use.",
+            "phone_taken": "That phone number is already in use.",
+            "phone_invalid": "That phone number is not valid.",
+            "current_password_invalid": "The current password is incorrect.",
+            "password_unchanged": "The new password must differ from the current one."
         }
     },
     "order": {

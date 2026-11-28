@@ -2731,12 +2731,14 @@ export class TenantSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare displayName: string | null
   @column()
   declare email: any | null
   @column({ isPrimary: true })
