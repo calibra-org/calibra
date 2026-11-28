@@ -5,7 +5,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -59,6 +59,30 @@ type TabValue = ProductStatus | "any" | typeof TRASH_TAB;
 const LOW_STOCK_THRESHOLD = 5;
 
 /**
+ * {@link useTableView} options, hoisted so their identity is stable: the hook memoises `query` and
+ * every setter on `extras`, so an inline literal rebuilt them (and with them the columns) on every
+ * render.
+ */
+const TABLE_VIEW_OPTIONS = {
+    extras: {
+        q: parseAsString.withDefault(""),
+        status: parseAsString.withDefault(""),
+        only_trashed: parseAsBoolean.withDefault(false),
+        stock_status: parseAsString.withDefault(""),
+        stock_level: parseAsString.withDefault(""),
+        category: parseAsString.withDefault(""),
+        brand: parseAsString.withDefault(""),
+        tag: parseAsString.withDefault(""),
+        on_sale: parseAsBoolean.withDefault(false),
+        has_image: parseAsBoolean.withDefault(false),
+        favorites: parseAsBoolean.withDefault(false),
+    },
+};
+
+/** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
+const getProductRowId = (row: AdminProduct) => String(row.id);
+
+/**
  * Toolbar facets that are filterable columns ride the grammar as `filter[]=<col>:in:…` (read from +
  * written to `query.filter`). `type` is the `type` column; `visibility` projects onto the
  * `catalog_visibility` column. Every other facet (`stock_status`, `stock_level`, pivots) is a
@@ -91,21 +115,7 @@ export function ProductsList() {
      * below is a bespoke top-level extra keyed by its EXACT wire key so the URL, the params, and
      * the request read identically. The tab strip is computed from `status` + `only_trashed`.
      */
-    const tv = useTableView({
-        extras: {
-            q: parseAsString.withDefault(""),
-            status: parseAsString.withDefault(""),
-            only_trashed: parseAsBoolean.withDefault(false),
-            stock_status: parseAsString.withDefault(""),
-            stock_level: parseAsString.withDefault(""),
-            category: parseAsString.withDefault(""),
-            brand: parseAsString.withDefault(""),
-            tag: parseAsString.withDefault(""),
-            on_sale: parseAsBoolean.withDefault(false),
-            has_image: parseAsBoolean.withDefault(false),
-            favorites: parseAsBoolean.withDefault(false),
-        },
-    });
+    const tv = useTableView(TABLE_VIEW_OPTIONS);
 
     const ui = useColumnState({
         id: TABLE_ID,
@@ -208,7 +218,7 @@ export function ProductsList() {
         [tv],
     );
 
-    const sort = tableViewToSingleSort(tv.query.sort);
+    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
     const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
 
     const { data: statusCounts } = useProductCountsByStatus();
@@ -327,6 +337,20 @@ export function ProductsList() {
         [locale, onHideColumn, onOpenDetail, onOpenTaxonomy, onToggleQuickEdit, statusT, stockT, t, sort, setSort],
     );
 
+    const onQuickEditCard = useCallback((product: AdminProduct) => onToggleQuickEdit(String(product.id)), [onToggleQuickEdit]);
+    const renderCard = useCallback(
+        (row: Row<AdminProduct>) => (
+            <ProductCard
+                row={row.original}
+                isFavorite={row.original.isFavorite}
+                locale={locale}
+                onQuickEdit={onQuickEditCard}
+                onOpenDetail={onOpenDetail}
+            />
+        ),
+        [locale, onQuickEditCard, onOpenDetail],
+    );
+
     const columnVisibilityItems = useMemo(
         () =>
             columns
@@ -358,7 +382,7 @@ export function ProductsList() {
 
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [trashConfirmOpen, setTrashConfirmOpen] = useState(false);
-    const duplicateMutation = useDuplicateProduct();
+    const { mutate: duplicateProduct, isPending: isDuplicating } = useDuplicateProduct();
     const trashMutation = useTrashProducts();
 
     /** Row keys on the focused grid row: `d` duplicates; `q` is a silent alias of the grid's `e` (Quick Edit). */
@@ -366,8 +390,8 @@ export function ProductsList() {
         () => ({
             q: (row: AdminProduct) => onToggleQuickEdit(String(row.id)),
             d: (row: AdminProduct) => {
-                if (onlyTrashed || duplicateMutation.isPending) return;
-                duplicateMutation.mutate(
+                if (onlyTrashed || isDuplicating) return;
+                duplicateProduct(
                     { id: row.id },
                     {
                         onSuccess: () => toast.add({ title: t("bulkDuplicated"), timeout: 2500, data: { tone: "success" } }),
@@ -376,7 +400,7 @@ export function ProductsList() {
                 );
             },
         }),
-        [onToggleQuickEdit, onlyTrashed, duplicateMutation, t],
+        [onToggleQuickEdit, onlyTrashed, isDuplicating, duplicateProduct, t],
     );
 
     const trashSelected = async () => {
@@ -536,7 +560,7 @@ export function ProductsList() {
                 caption={t("title")}
                 data={rows}
                 columns={columns}
-                getRowId={(row) => String(row.id)}
+                getRowId={getProductRowId}
                 meta={meta}
                 limitOptions={[10, 20, 50, 100]}
                 onPageChange={tv.setPage}
@@ -575,15 +599,7 @@ export function ProductsList() {
                 renderSubComponent={(row: Row<AdminProduct>) => (
                     <QuickEditPanel product={row.original} onClose={() => setExpandedRowId(undefined)} />
                 )}
-                renderCard={(row) => (
-                    <ProductCard
-                        row={row.original}
-                        isFavorite={row.original.isFavorite}
-                        locale={locale}
-                        onQuickEdit={(product) => onToggleQuickEdit(String(product.id))}
-                        onOpenDetail={onOpenDetail}
-                    />
-                )}
+                renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar
@@ -711,9 +727,10 @@ interface ProductCardProps {
 /**
  * Mobile card view — keeps the table headless when the viewport is too narrow for columns. Carries
  * the two facts an operator scans for on the go (price + stock) and pins the favourite marker to
- * the card's end corner.
+ * the card's end corner. Memoised: DataTable re-invokes the card renderer on every commit (resize,
+ * selection), and an unchanged product shouldn't re-run its formatters.
  */
-function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: ProductCardProps) {
+const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: ProductCardProps) {
     const t = useTranslations("Products.list");
     const stockT = useTranslations("StockStatus");
     const name = row.name[locale] || `#${row.id}`;
@@ -761,4 +778,4 @@ function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: Pro
             ) : null}
         </article>
     );
-}
+});

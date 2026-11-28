@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { parseAsBoolean, parseAsString } from "nuqs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Button } from "#/components/ui/button";
@@ -17,6 +17,7 @@ import {
     DataTableToolbar,
     DataTableViewOptions,
     type DateFacetDef,
+    type Row,
     useColumnState,
     useFilterPanelLabels,
     useSelectionState,
@@ -81,6 +82,24 @@ const FACET_COLUMN_MAP: FacetColumnMap = {
 };
 
 /**
+ * {@link useTableView} options, hoisted so their identity is stable: the hook memoises `query` and
+ * every setter on `initial` / `extras`, so an inline literal rebuilt them (and with them the
+ * columns) on every render — each resize move, row selection and preview open.
+ */
+const TABLE_VIEW_OPTIONS = {
+    initial: { limit: 25 },
+    extras: {
+        q: parseAsString.withDefault(""),
+        trashed: parseAsBoolean.withDefault(false),
+        created: parseAsString.withDefault(""),
+        country: parseAsString.withDefault(""),
+    },
+};
+
+/** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
+const getOrderRowId = (row: AdminOrder) => String(row.id);
+
+/**
  * The Orders workbench. Stitches together the status tabs, the toolbar, the DataTable, the bulk
  * action bar, and the quick preview drawer. Pagination/sort/search/facets all flow through
  * {@link useTableView} so the URL is the source of truth — refreshes and deep links restore the
@@ -100,15 +119,7 @@ export function OrdersList() {
         [t],
     );
 
-    const tv = useTableView({
-        initial: { limit: 25 },
-        extras: {
-            q: parseAsString.withDefault(""),
-            trashed: parseAsBoolean.withDefault(false),
-            created: parseAsString.withDefault(""),
-            country: parseAsString.withDefault(""),
-        },
-    });
+    const tv = useTableView(TABLE_VIEW_OPTIONS);
 
     const ui = useColumnState({
         id: TABLE_ID,
@@ -171,7 +182,7 @@ export function OrdersList() {
     );
 
     /** Sort projection — single-sort UI ↔ TableViewSort[] array. */
-    const sort = tableViewToSingleSort(tv.query.sort);
+    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
     const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
 
     const { data: counts } = useOrderCounts();
@@ -251,13 +262,13 @@ export function OrdersList() {
     const onRequestTrash = useCallback((order: AdminOrder) => setTrashing(order), []);
 
     /** Track which row's "mark completed" quick action is in flight so the icon stays disabled while pending. */
-    const markCompleted = useMarkShipped();
+    const { mutateAsync: markCompletedAsync } = useMarkShipped();
     const [markingId, setMarkingId] = useState<number | null>(null);
     const onMarkCompleted = useCallback(
         async (order: AdminOrder) => {
             setMarkingId(order.id);
             try {
-                await markCompleted.mutateAsync({ id: order.id });
+                await markCompletedAsync({ id: order.id });
                 toast.add({ title: t("markedShipped"), timeout: 2500, data: { tone: "success" } });
             } catch {
                 toast.add({ title: t("markShippedFailed"), timeout: 4000, data: { tone: "error" } });
@@ -265,7 +276,7 @@ export function OrdersList() {
                 setMarkingId(null);
             }
         },
-        [markCompleted, t],
+        [markCompletedAsync, t],
     );
 
     const onHideColumn = useCallback(
@@ -357,6 +368,11 @@ export function OrdersList() {
         return () => window.removeEventListener("keydown", handler);
     }, [router]);
 
+    const renderCard = useCallback(
+        (row: Row<AdminOrder>) => <OrderCard order={row.original} locale={locale} onOpenPreview={openPreview} />,
+        [locale, openPreview],
+    );
+
     const headerSubtitle = data === undefined ? t("loadingTotal") : t("totalOrders", { count: formatNumber(meta.total, locale) });
 
     return (
@@ -414,7 +430,7 @@ export function OrdersList() {
                 caption={t("title")}
                 data={rows}
                 columns={columns}
-                getRowId={(row) => String(row.id)}
+                getRowId={getOrderRowId}
                 meta={meta}
                 limitOptions={[10, 20, 50, 100]}
                 onPageChange={tv.setPage}
@@ -440,7 +456,7 @@ export function OrdersList() {
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearAllFilters}
                 onRowOpen={onOpenDetail}
-                renderCard={(row) => <OrderCard order={row.original} locale={locale} onOpenPreview={openPreview} />}
+                renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar
@@ -543,9 +559,10 @@ interface OrderCardProps {
  * Mobile card renderer. The desktop columns collapse to a stack with status pill + total + total
  * + relative date. The wrapper is a `<div role="button">` rather than a `<button>` because the
  * RiskFlagsRow inside renders its own `<button>` chips for hover-card triggers — nesting buttons
- * would emit a hydration error.
+ * would emit a hydration error. Memoised: DataTable re-invokes the card renderer on every commit
+ * (resize, selection), and an unchanged order shouldn't re-run its formatters.
  */
-function OrderCard({ order, locale, onOpenPreview }: OrderCardProps) {
+const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: OrderCardProps) {
     return (
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a real <button> would nest the RiskFlagChip buttons inside, breaking hydration
         <div
@@ -574,7 +591,7 @@ function OrderCard({ order, locale, onOpenPreview }: OrderCardProps) {
             </div>
         </div>
     );
-}
+});
 
 /** Re-export so the OrderCard component is testable in isolation if needed. */
 export { OrderCard };

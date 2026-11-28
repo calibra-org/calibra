@@ -4,7 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import {
@@ -64,6 +64,12 @@ const FACET_COLUMN_MAP: FacetColumnMap = {
     product: { field: "product_id", op: "in" },
 };
 
+/** Stable empty row list, so the merged rows and `pinPending` keep their identity while loading. */
+const NO_ROWS: AdminReview[] = [];
+
+/** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
+const getReviewRowId = (row: AdminReview) => String(row.id);
+
 /**
  * Top-level client component for the Reviews moderation page. Mirrors the products list shape —
  * URL-backed pagination/sort/filter via {@link useDataTable}, status tabs, faceted toolbar, an
@@ -117,7 +123,7 @@ export function ReviewsList() {
         [tv],
     );
 
-    const sort = tableViewToSingleSort(tv.query.sort);
+    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
     const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
 
     const { data: statusCounts } = useReviewCountsByStatus();
@@ -128,7 +134,7 @@ export function ReviewsList() {
         tab: status,
     });
 
-    const baseRows = data?.data ?? [];
+    const baseRows = data?.data ?? NO_ROWS;
     const meta = data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
 
     const hasActiveFilters = useMemo(
@@ -196,21 +202,21 @@ export function ReviewsList() {
         [ui.setColumnVisibility, ui.columnVisibility],
     );
 
-    const moderate = useModerateReview();
-    const trashMutation = useTrashReviews();
-    const restoreMutation = useRestoreReviews();
-    const deleteMutation = useDeleteReviews();
+    const { mutateAsync: moderateReview } = useModerateReview();
+    const { mutateAsync: trashReviews } = useTrashReviews();
+    const { mutateAsync: restoreReviews } = useRestoreReviews();
+    const { mutateAsync: deleteReviews } = useDeleteReviews();
 
     const runModerate = useCallback(
         async (id: number, sdkStatus: "approved" | "pending" | "spam" | "trash", okMessage: string) => {
             try {
-                await moderate.mutateAsync({ id, status: sdkStatus });
+                await moderateReview({ id, status: sdkStatus });
                 toast.add({ title: okMessage, timeout: 2500, data: { tone: "success" } });
             } catch {
                 toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
             }
         },
-        [moderate, t],
+        [moderateReview, t],
     );
 
     const onApprove = useCallback((review: AdminReview) => runModerate(review.id, "approved", t("approved")), [runModerate, t]);
@@ -252,26 +258,26 @@ export function ReviewsList() {
         async (review: AdminReview) => {
             pinPending(review, "spam");
             try {
-                await moderate.mutateAsync({ id: review.id, status: "spam" });
+                await moderateReview({ id: review.id, status: "spam" });
             } catch {
                 clearPending(review.id);
                 toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
             }
         },
-        [clearPending, moderate, pinPending, t],
+        [clearPending, moderateReview, pinPending, t],
     );
     const onUnspam = useCallback((review: AdminReview) => runModerate(review.id, "pending", t("unspammed")), [runModerate, t]);
     const onTrash = useCallback(
         async (review: AdminReview) => {
             pinPending(review, "trash");
             try {
-                await trashMutation.mutateAsync({ ids: [review.id] });
+                await trashReviews({ ids: [review.id] });
             } catch {
                 clearPending(review.id);
                 toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
             }
         },
-        [clearPending, pinPending, t, trashMutation],
+        [clearPending, pinPending, t, trashReviews],
     );
 
     const onPendingUndo = useCallback(
@@ -281,37 +287,37 @@ export function ReviewsList() {
             clearPending(id);
             try {
                 if (entry.kind === "trash") {
-                    await restoreMutation.mutateAsync({ ids: [id] });
+                    await restoreReviews({ ids: [id] });
                 } else {
-                    await moderate.mutateAsync({ id, status: "pending" });
+                    await moderateReview({ id, status: "pending" });
                 }
             } catch {
                 toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
             }
         },
-        [clearPending, moderate, pendingUndo, restoreMutation, t],
+        [clearPending, moderateReview, pendingUndo, restoreReviews, t],
     );
     const onRestore = useCallback(
         async (review: AdminReview) => {
             try {
-                await restoreMutation.mutateAsync({ ids: [review.id] });
+                await restoreReviews({ ids: [review.id] });
                 toast.add({ title: t("restored"), timeout: 2500, data: { tone: "success" } });
             } catch {
                 toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
             }
         },
-        [restoreMutation, t],
+        [restoreReviews, t],
     );
     const onDelete = useCallback(
         async (review: AdminReview) => {
             try {
-                await deleteMutation.mutateAsync({ ids: [review.id] });
+                await deleteReviews({ ids: [review.id] });
                 toast.add({ title: t("deleted"), timeout: 2500, data: { tone: "success" } });
             } catch {
                 toast.add({ title: t("saveFailed"), timeout: 4000, data: { tone: "error" } });
             }
         },
-        [deleteMutation, t],
+        [deleteReviews, t],
     );
 
     const onCopyEmail = useCallback(() => toast.add({ title: t("emailCopied"), timeout: 2000, data: { tone: "success" } }), [t]);
@@ -361,6 +367,12 @@ export function ReviewsList() {
             sort,
             setSort,
         ],
+    );
+
+    const onOpenCard = useCallback((review: AdminReview) => onToggleQuickEdit(String(review.id), "edit"), [onToggleQuickEdit]);
+    const renderCard = useCallback(
+        (row: Row<AdminReview>) => <ReviewCard row={row.original} onOpen={onOpenCard} />,
+        [onOpenCard],
     );
 
     const columnVisibilityItems = useMemo(
@@ -447,7 +459,7 @@ export function ReviewsList() {
                 caption={t("title")}
                 data={rows}
                 columns={columns}
-                getRowId={(row) => String(row.id)}
+                getRowId={getReviewRowId}
                 meta={meta}
                 limitOptions={[10, 20, 50, 100]}
                 onPageChange={tv.setPage}
@@ -487,9 +499,7 @@ export function ReviewsList() {
                         />
                     );
                 }}
-                renderCard={(row) => (
-                    <ReviewCard row={row.original} onOpen={() => onToggleQuickEdit(String(row.original.id), "edit")} />
-                )}
+                renderCard={renderCard}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar
@@ -576,15 +586,22 @@ export function ReviewsList() {
 
 interface ReviewCardProps {
     row: AdminReview;
-    onOpen: () => void;
+    onOpen: (row: AdminReview) => void;
 }
 
-/** Mobile card view — collapsed reviewer/product/rating/body block. */
-function ReviewCard({ row, onOpen }: ReviewCardProps) {
+/**
+ * Mobile card view — collapsed reviewer/product/rating/body block. Memoised: DataTable re-invokes the
+ * card renderer on every commit (resize, selection), and an unchanged review shouldn't re-render.
+ */
+const ReviewCard = memo(function ReviewCard({ row, onOpen }: ReviewCardProps) {
     return (
         <article className="flex flex-col gap-1.5">
             <header className="flex items-baseline justify-between gap-2">
-                <button type="button" onClick={onOpen} className="text-start font-medium text-foreground hover:underline">
+                <button
+                    type="button"
+                    onClick={() => onOpen(row)}
+                    className="text-start font-medium text-foreground hover:underline"
+                >
                     {row.reviewerName}
                 </button>
                 <span className="inline-flex items-center gap-0.5 text-warning">
@@ -604,4 +621,4 @@ function ReviewCard({ row, onOpen }: ReviewCardProps) {
             )}
         </article>
     );
-}
+});

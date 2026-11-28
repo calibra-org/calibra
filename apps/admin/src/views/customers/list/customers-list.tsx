@@ -81,6 +81,23 @@ const FACET_COLUMN_MAP: FacetColumnMap = {
     status: { field: "status", op: "in" },
 };
 
+/**
+ * {@link useTableView} options, hoisted so their identity is stable: the hook memoises `query` and
+ * every setter on `extras`, so an inline literal rebuilt them (and with them the columns) on every
+ * render.
+ */
+const TABLE_VIEW_OPTIONS = {
+    extras: {
+        q: parseAsString.withDefault(""),
+        tab: parseAsStringEnum<CustomerTabKey>(TAB_VALUES).withDefault("any"),
+        last_order_after: parseAsString.withDefault(""),
+        last_order_before: parseAsString.withDefault(""),
+    },
+};
+
+/** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
+const getCustomerRowId = (row: AdminCustomer) => String(row.id);
+
 export function CustomersListClient() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Customers");
@@ -95,14 +112,7 @@ export function CustomersListClient() {
      * `created_at` filter[], `lastOrder` from the `last_order_*` bounds — so the URL carries only
      * wire-shaped state.
      */
-    const tv = useTableView({
-        extras: {
-            q: parseAsString.withDefault(""),
-            tab: parseAsStringEnum<CustomerTabKey>(TAB_VALUES).withDefault("any"),
-            last_order_after: parseAsString.withDefault(""),
-            last_order_before: parseAsString.withDefault(""),
-        },
-    });
+    const tv = useTableView(TABLE_VIEW_OPTIONS);
 
     const calendar = calendarForLocale(locale === "fa" ? "fa" : "en");
 
@@ -210,7 +220,7 @@ export function CustomersListClient() {
 
     /** Sort projection — the TableView grammar uses an array but the column-header component
      *  is still single-sort. Project both directions through tiny helpers. */
-    const sort = tableViewToSingleSort(tv.query.sort);
+    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
     const setSort = useCallback(
         (next: typeof sort) => {
             tv.setSort(singleSortToTableView(next));
@@ -235,9 +245,9 @@ export function CustomersListClient() {
     const deleteMutation = useDeleteCustomer();
     const [pendingConfirm, setPendingConfirm] = useState<PendingRowConfirm | null>(null);
     const confirmDialog = useDialogTarget(pendingConfirm);
-    const restoreMutation = useRestoreCustomer();
-    const statusMutation = useBulkRowStatusMutation();
-    const resetMutation = useBulkRowPasswordResetMutation();
+    const { mutateAsync: restoreCustomer } = useRestoreCustomer();
+    const { mutateAsync: setCustomerStatus } = useBulkRowStatusMutation();
+    const { mutateAsync: sendPasswordReset } = useBulkRowPasswordResetMutation();
 
     const columns = useMemo(
         () =>
@@ -259,7 +269,7 @@ export function CustomersListClient() {
                 onSuspend: async (row) => {
                     try {
                         await runWithToast(
-                            () => statusMutation.mutateAsync({ customerId: row.id, status: "suspended" }),
+                            () => setCustomerStatus({ customerId: row.id, status: "suspended" }),
                             { success: t("feedback.suspended"), error: t("feedback.suspendFailed") },
                             { passthroughStatuses: [409] },
                         );
@@ -268,18 +278,18 @@ export function CustomersListClient() {
                     }
                 },
                 onUnsuspend: (row) =>
-                    runWithToast(() => statusMutation.mutateAsync({ customerId: row.id, status: "active" }), {
+                    runWithToast(() => setCustomerStatus({ customerId: row.id, status: "active" }), {
                         success: t("feedback.activated"),
                         error: t("feedback.activateFailed"),
                     }),
                 onSendReset: (row) =>
-                    runWithToast(() => resetMutation.mutateAsync(row.id), {
+                    runWithToast(() => sendPasswordReset(row.id), {
                         success: t("feedback.resetSent"),
                         error: t("feedback.resetFailed"),
                     }),
                 onSoftDelete: (row) => setPendingConfirm({ kind: "delete", row }),
                 onRestore: (row) =>
-                    runWithToast(() => restoreMutation.mutateAsync(row.id), {
+                    runWithToast(() => restoreCustomer(row.id), {
                         success: t("feedback.restored"),
                         error: t("feedback.restoreFailed"),
                     }),
@@ -288,9 +298,9 @@ export function CustomersListClient() {
             locale,
             t,
             statusT,
-            restoreMutation,
-            statusMutation,
-            resetMutation,
+            restoreCustomer,
+            setCustomerStatus,
+            sendPasswordReset,
             sort,
             setSort,
             ui.columnVisibility,
@@ -310,7 +320,7 @@ export function CustomersListClient() {
             );
         }
         return runWithToast(
-            () => statusMutation.mutateAsync({ customerId: target.row.id, status: "suspended", force: true }),
+            () => setCustomerStatus({ customerId: target.row.id, status: "suspended", force: true }),
             { success: t("feedback.suspended"), error: t("feedback.suspendFailed") },
             { rethrow: true },
         );
@@ -381,11 +391,11 @@ export function CustomersListClient() {
                 caption={t("title")}
                 data={result?.data ?? []}
                 columns={columns}
-                getRowId={(row) => String(row.id)}
+                getRowId={getCustomerRowId}
                 meta={meta}
                 limitOptions={[10, 20, 50, 100]}
-                onPageChange={(page) => tv.setPage(page)}
-                onLimitChange={(limit) => tv.setLimit(limit)}
+                onPageChange={tv.setPage}
+                onLimitChange={tv.setLimit}
                 sort={sort}
                 onSortChange={setSort}
                 selectedIds={selection.selectedIds}

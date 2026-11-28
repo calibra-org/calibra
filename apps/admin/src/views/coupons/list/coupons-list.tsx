@@ -4,7 +4,7 @@ import { useDialogTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, parseAsStringEnum } from "nuqs";
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -14,6 +14,7 @@ import {
     DataGridToolbar,
     DataTable,
     type FacetedFilterDef,
+    type Row,
     type ToggleFilterDef,
     useColumnState,
     useSelectionState,
@@ -51,6 +52,26 @@ const TABLE_ID = "admin.coupons.list";
 const TAB_VALUES: CouponTabKey[] = ["any", "active", "scheduled", "used", "disabled", "expired", "trashed"];
 
 /**
+ * {@link useTableView} options, hoisted so their identity is stable: the hook memoises `query` and
+ * every setter on `initial` / `extras`, so an inline literal rebuilt them (and with them the
+ * columns) on every render.
+ */
+const TABLE_VIEW_OPTIONS = {
+    initial: { limit: 25 },
+    extras: {
+        q: parseAsString.withDefault(""),
+        tab: parseAsStringEnum<CouponTabKey>(TAB_VALUES).withDefault("any"),
+        expiring_soon: parseAsBoolean.withDefault(false),
+        has_product_constraints: parseAsBoolean.withDefault(false),
+        has_category_constraints: parseAsBoolean.withDefault(false),
+        has_email_restrictions: parseAsBoolean.withDefault(false),
+    },
+};
+
+/** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
+const getCouponRowId = (row: AdminCoupon) => String(row.id);
+
+/**
  * `discount_type` is a filterable column, so it rides the grammar as `filter[]=discount_type:in:…`
  * rather than a bespoke extra (the controller declares no `discount_type` extra — sending one would
  * 422). The toolbar facet's `paramKey` projects onto this column via the facet adapters.
@@ -72,17 +93,7 @@ export function CouponsListClient() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Coupons");
 
-    const tv = useTableView({
-        initial: { limit: 25 },
-        extras: {
-            q: parseAsString.withDefault(""),
-            tab: parseAsStringEnum<CouponTabKey>(TAB_VALUES).withDefault("any"),
-            expiring_soon: parseAsBoolean.withDefault(false),
-            has_product_constraints: parseAsBoolean.withDefault(false),
-            has_category_constraints: parseAsBoolean.withDefault(false),
-            has_email_restrictions: parseAsBoolean.withDefault(false),
-        },
-    });
+    const tv = useTableView(TABLE_VIEW_OPTIONS);
 
     const ui = useColumnState({
         id: TABLE_ID,
@@ -177,7 +188,7 @@ export function CouponsListClient() {
         [tv],
     );
 
-    const sort = tableViewToSingleSort(tv.query.sort);
+    const sort = useMemo(() => tableViewToSingleSort(tv.query.sort), [tv.query.sort]);
     const setSort = useCallback((next: typeof sort) => tv.setSort(singleSortToTableView(next)), [tv.setSort]);
 
     const {
@@ -198,7 +209,7 @@ export function CouponsListClient() {
     const deleteMutation = useDeleteCoupon();
     /** Per-row updates piggyback the bulk endpoint so a single mutation hook can serve every
      * row (`useUpdateCoupon` bakes the id into the hook at creation time and can't be re-keyed). */
-    const bulkMutation = useBulkUpdateCoupons();
+    const { mutateAsync: bulkUpdateCoupons } = useBulkUpdateCoupons();
 
     /** Row-action panels are hosted at the list level so they open inline without navigating. */
     const [quickTestRow, setQuickTestRow] = useState<AdminCoupon | null>(null);
@@ -217,7 +228,7 @@ export function CouponsListClient() {
             patch: NonNullable<BulkCouponPayload["update"]>[number],
             copy: { success: string; error: string },
         ) => {
-            const result = await runWithToast(() => bulkMutation.mutateAsync({ update: [patch] }), { error: copy.error });
+            const result = await runWithToast(() => bulkUpdateCoupons({ update: [patch] }), { error: copy.error });
             if (result === undefined) return false;
             return toastBatchResult(splitBatchOutcome([row.id], result.updated), {
                 success: () => copy.success,
@@ -225,7 +236,7 @@ export function CouponsListClient() {
                 error: copy.error,
             });
         },
-        [bulkMutation],
+        [bulkUpdateCoupons],
     );
 
     const copyCode = useCallback(async (code: string) => {
@@ -271,6 +282,8 @@ export function CouponsListClient() {
             }),
         [locale, t, sort, setSort, ui.columnVisibility, ui.setColumnVisibility, copyCode, runRowUpdate],
     );
+
+    const renderCard = useCallback((row: Row<AdminCoupon>) => <CouponCard coupon={row.original} locale={locale} />, [locale]);
 
     const meta = result?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
 
@@ -355,11 +368,11 @@ export function CouponsListClient() {
                 caption={t("title")}
                 data={result?.data ?? []}
                 columns={columns}
-                getRowId={(row) => String(row.id)}
+                getRowId={getCouponRowId}
                 meta={meta}
                 limitOptions={[10, 25, 50, 100]}
-                onPageChange={(page) => tv.setPage(page)}
-                onLimitChange={(limit) => tv.setLimit(limit)}
+                onPageChange={tv.setPage}
+                onLimitChange={tv.setLimit}
                 sort={sort}
                 onSortChange={setSort}
                 selectedIds={selection.selectedIds}
@@ -389,36 +402,7 @@ export function CouponsListClient() {
                         t={(key, values) => t(key, values)}
                     />
                 )}
-                renderCard={(row) => (
-                    <Link href={`/coupons/${row.original.id}` as never} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between">
-                            <span className="font-medium font-mono">{row.original.code}</span>
-                            <span className="text-muted-foreground text-xs">
-                                {row.original.discountType === "percent"
-                                    ? `${row.original.amountPercent}%`
-                                    : row.original.discountType === "free_shipping"
-                                      ? t("discountType.free_shipping")
-                                      : formatNumber(row.original.amountMinor ?? 0, locale)}
-                            </span>
-                        </div>
-                        {row.original.description[locale] && (
-                            <span className="line-clamp-1 text-muted-foreground text-sm">{row.original.description[locale]}</span>
-                        )}
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="tabular-nums">
-                                {formatNumber(row.original.usageCount, locale)}
-                                {row.original.usageLimitGlobal !== null
-                                    ? ` / ${formatNumber(row.original.usageLimitGlobal, locale)}`
-                                    : " / ∞"}
-                            </span>
-                            <span className="text-muted-foreground">
-                                {row.original.expiresAt === null
-                                    ? t("neverExpires")
-                                    : t("daysToExpiry", { n: relativeDays(row.original.expiresAt) })}
-                            </span>
-                        </div>
-                    </Link>
-                )}
+                renderCard={renderCard}
                 toolbar={
                     <DataGridToolbar
                         q={tv.q}
@@ -535,6 +519,45 @@ export function CouponsListClient() {
         </section>
     );
 }
+
+interface CouponCardProps {
+    coupon: AdminCoupon;
+    locale: Locale;
+}
+
+/**
+ * Mobile card for one coupon. Memoised: DataTable re-invokes the card renderer on every commit
+ * (resize, selection), and an unchanged coupon shouldn't re-run its formatters.
+ */
+const CouponCard = memo(function CouponCard({ coupon, locale }: CouponCardProps) {
+    const t = useTranslations("Coupons");
+    return (
+        <Link href={`/coupons/${coupon.id}` as never} className="flex flex-col gap-1">
+            <div className="flex items-center justify-between">
+                <span className="font-medium font-mono">{coupon.code}</span>
+                <span className="text-muted-foreground text-xs">
+                    {coupon.discountType === "percent"
+                        ? `${coupon.amountPercent}%`
+                        : coupon.discountType === "free_shipping"
+                          ? t("discountType.free_shipping")
+                          : formatNumber(coupon.amountMinor ?? 0, locale)}
+                </span>
+            </div>
+            {coupon.description[locale] && (
+                <span className="line-clamp-1 text-muted-foreground text-sm">{coupon.description[locale]}</span>
+            )}
+            <div className="flex items-center justify-between text-xs">
+                <span className="tabular-nums">
+                    {formatNumber(coupon.usageCount, locale)}
+                    {coupon.usageLimitGlobal !== null ? ` / ${formatNumber(coupon.usageLimitGlobal, locale)}` : " / ∞"}
+                </span>
+                <span className="text-muted-foreground">
+                    {coupon.expiresAt === null ? t("neverExpires") : t("daysToExpiry", { n: relativeDays(coupon.expiresAt) })}
+                </span>
+            </div>
+        </Link>
+    );
+});
 
 function relativeDays(iso: string): number {
     return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
