@@ -4086,5 +4086,10 @@
         "searchProducts": "جستجوی محصول",
         "stockUnknown": "نامعلوم",
         "totalsLabel": "جمع کل"
+    },
+    "PanelKit": {
+        "close": "بستن",
+        "increment": "افزایش",
+        "decrement": "کاهش"
     }
 }

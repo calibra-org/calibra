@@ -35,12 +35,12 @@ export function ShortcutsDialog({ open, onOpenChange, title, groups, footer }: S
     return (
         <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
             <BaseDialog.Portal>
-                <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-150 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+                <BaseDialog.Backdrop className="fixed inset-0 z-(--z-modal) bg-overlay backdrop-blur-[2px] transition-opacity duration-(--duration-quick) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
                 <BaseDialog.Popup
                     className={cn(
-                        "fixed start-1/2 top-1/2 z-50 flex w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none",
+                        "fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-[calc(100dvh-2.5rem)] w-[min(40rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-modal outline-none",
                         "data-[ending-style]:scale-95 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-                        "transition-[opacity,scale] duration-150",
+                        "origin-center transition-[opacity,scale] duration-(--duration-quick) ease-out motion-reduce:transition-none",
                     )}
                 >
                     <BaseDialog.Title className="font-semibold text-base">{title}</BaseDialog.Title>

@@ -14,7 +14,8 @@
         "retry": "Retry",
         "error": "Something went wrong.",
         "errorTitle": "Couldn't load",
-        "noData": "No data"
+        "noData": "No data",
+        "dismiss": "Dismiss"
     },
     "Theme": {
         "toggle": "Toggle theme",
@@ -203,5 +204,10 @@
         "rowNav": "Move between rows",
         "rowOpen": "Open row",
         "help": "This cheatsheet"
+    },
+    "PanelKit": {
+        "close": "Close",
+        "increment": "Increment",
+        "decrement": "Decrement"
     }
 }

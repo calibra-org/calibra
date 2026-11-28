@@ -5,13 +5,20 @@ import { cn } from "@calibra/shared";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Button } from "../button";
+import { MODAL_BACKDROP_CLASS, MODAL_POPUP_CLASS } from "../dialog/dialog.parts";
+import { NestedOverlayScope, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 
 /**
  * Root passthrough for the compound `AlertDialog` shape (`<AlertDialog open><Content>…</Content></AlertDialog>`).
  * Re-exported as `AlertDialog` below for backwards-compat with the existing flat-API call sites.
  */
-export function AlertDialogRoot(props: ComponentProps<typeof BaseAlertDialog.Root>) {
-    return <BaseAlertDialog.Root data-slot="alert-dialog-root" {...props} />;
+export function AlertDialogRoot({ children, ...props }: ComponentProps<typeof BaseAlertDialog.Root>) {
+    const frozen = useFrozenChildren(props.open, children);
+    return (
+        <BaseAlertDialog.Root data-slot="alert-dialog-root" {...props}>
+            {frozen}
+        </BaseAlertDialog.Root>
+    );
 }
 AlertDialogRoot.displayName = "AlertDialogRoot";
 
@@ -37,26 +44,22 @@ AlertDialogPortal.displayName = "AlertDialogPortal";
  * `role="alertdialog"` with no dismiss-on-outside-click, so destructive actions cannot be
  * cancelled by mis-clicking the backdrop.
  */
-export function AlertDialogContent({ className, children, ...props }: ComponentProps<typeof BaseAlertDialog.Popup>) {
+export function AlertDialogContent({
+    className,
+    children,
+    backdropClassName,
+    ...props
+}: ComponentProps<typeof BaseAlertDialog.Popup> & { backdropClassName?: string }) {
+    const nested = useInsideOverlay();
     return (
         <AlertDialogPortal>
-            <BaseAlertDialog.Backdrop
-                className={cn(
-                    "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
-                    "transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
-                )}
-            />
+            <BaseAlertDialog.Backdrop forceRender={nested} className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} />
             <BaseAlertDialog.Popup
                 data-slot="alert-dialog-content"
-                className={cn(
-                    "fixed top-1/2 left-1/2 z-50 grid w-full max-w-md gap-4 rounded-lg border border-border bg-card p-6 shadow-lg outline-none",
-                    "[transform:translate(-50%,-50%)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 data-[ending-style]:[transform:translate(-50%,-46%)] data-[starting-style]:[transform:translate(-50%,-46%)]",
-                    "transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
-                    className,
-                )}
+                className={cn(MODAL_POPUP_CLASS, "max-w-md", className)}
                 {...props}
             >
-                {children}
+                <NestedOverlayScope>{children}</NestedOverlayScope>
             </BaseAlertDialog.Popup>
         </AlertDialogPortal>
     );
@@ -83,7 +86,7 @@ export function AlertDialogTitle({ className, ...props }: ComponentProps<typeof 
     return (
         <BaseAlertDialog.Title
             data-slot="alert-dialog-title"
-            className={cn("font-semibold text-lg leading-none", className)}
+            className={cn("font-semibold text-lg leading-snug", className)}
             {...props}
         />
     );
@@ -129,6 +132,9 @@ export interface ConfirmDialogProps {
  * for the compound subparts ({@link AlertDialogRoot} / {@link AlertDialogContent} / …) when you
  * need richer body content (forms, lists) than a single description string can carry.
  *
+ * While `isConfirming` is true the dialog is locked: Cancel is disabled and Esc can't dismiss it, so an
+ * operator can't walk away from a half-finished destructive request.
+ *
  * Named `ConfirmDialog` so it doesn't collide with the existing `AlertDialog` root passthrough.
  *
  * ```tsx
@@ -166,7 +172,18 @@ export function ConfirmDialog({
               ? { variant: "default" as const, tone: "warning" as const }
               : { variant: "default" as const };
     return (
-        <AlertDialogRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+        <AlertDialogRoot
+            open={open}
+            defaultOpen={defaultOpen}
+            onOpenChange={(next, details) => {
+                /** A confirm in flight can't be abandoned — Esc / close presses are swallowed until it settles. */
+                if (!next && isConfirming === true) {
+                    details.cancel();
+                    return;
+                }
+                onOpenChange?.(next);
+            }}
+        >
             {trigger !== undefined && <AlertDialogTrigger render={trigger as never} />}
             <AlertDialogContent>
                 <AlertDialogHeader>
@@ -177,7 +194,13 @@ export function ConfirmDialog({
                     {cancelLabel !== undefined && (
                         <AlertDialogClose
                             render={(props) => (
-                                <Button {...props} type="button" variant="outline" onClick={onCancel}>
+                                <Button
+                                    {...props}
+                                    type="button"
+                                    variant="outline"
+                                    disabled={isConfirming === true}
+                                    onClick={onCancel}
+                                >
                                     {cancelLabel}
                                 </Button>
                             )}

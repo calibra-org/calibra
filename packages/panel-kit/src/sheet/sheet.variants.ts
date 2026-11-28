@@ -2,24 +2,52 @@ import { tv, type VariantProps } from "tailwind-variants";
 
 export type SheetSide = "start" | "end" | "top" | "bottom";
 
+/** Width presets for `start` / `end` sheets. `lg` (28rem) is the default and matches the historic `max-w-md` cap. */
+export type SheetSize = "sm" | "md" | "lg" | "xl" | "full";
+
 /**
- * Sheet variants. `side` is logical (`start` / `end` flip per RTL); the data-state transforms
- * are scoped so the popup slides in from the matching edge. `left` / `right` are kept as
- * physical aliases for shadcn-compat call sites.
+ * Max inline size per preset, exposed so stacked-sheet hosts can do width math (the buried-layer peek
+ * subtracts the top layer's width) without duplicating the scale.
+ */
+export const SHEET_SIZE_WIDTH: Record<SheetSize, string> = {
+    sm: "20rem",
+    md: "24rem",
+    lg: "28rem",
+    xl: "32rem",
+    full: "none",
+};
+
+/**
+ * Sheet variants. `side` is logical (`start` / `end` flip per RTL).
+ *
+ * Motion uses the individual `translate` property (Tailwind v4 `translate-x-*`) so the resting
+ * position can carry a stack *peek*: the popup reads `--sheet-peek` (unset → `0px`) and slides that far
+ * away from its docked edge, which lets a buried layer of a sheet stack stay visible as a strip under
+ * the layers above it. `data-[starting-style]` / `data-[ending-style]` override the resting translate
+ * with the fully-off-screen position, so enter / exit are unaffected by the peek. Under RTL the sign of
+ * both flips via the `rtl:` variants (compound `rtl:data-*` variants sort after, so they still win).
+ *
+ * Width comes from `--sheet-width` (set by `SheetContent` from `size` / `width`), so a caller's
+ * `className="max-w-xl"` still overrides it through tailwind-merge.
  */
 export const sheetContent = tv({
-    base: "fixed z-50 flex min-h-0 flex-col bg-card text-card-foreground shadow-2xl outline-none transition-transform duration-300 ease-out motion-reduce:transition-none",
+    base: [
+        "group/sheet fixed z-(--z-overlay) flex min-h-0 flex-col bg-card text-card-foreground shadow-modal outline-none",
+        "transition-[translate] duration-(--duration-regular) ease-out motion-reduce:transition-none",
+    ].join(" "),
     variants: {
         side: {
             end: [
-                "inset-y-0 end-0 h-full w-full max-w-md",
+                "inset-y-0 end-0 h-full w-full max-w-(--sheet-width)",
                 "border-0 [border-inline-start-width:1px]",
+                "translate-x-[calc(-1*var(--sheet-peek,0px))] rtl:translate-x-[var(--sheet-peek,0px)]",
                 "data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full",
                 "rtl:data-[ending-style]:-translate-x-full rtl:data-[starting-style]:-translate-x-full",
             ].join(" "),
             start: [
-                "inset-y-0 start-0 h-full w-full max-w-md",
+                "inset-y-0 start-0 h-full w-full max-w-(--sheet-width)",
                 "border-0 [border-inline-end-width:1px]",
+                "translate-x-[var(--sheet-peek,0px)] rtl:translate-x-[calc(-1*var(--sheet-peek,0px))]",
                 "data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full",
                 "rtl:data-[ending-style]:translate-x-full rtl:data-[starting-style]:translate-x-full",
             ].join(" "),

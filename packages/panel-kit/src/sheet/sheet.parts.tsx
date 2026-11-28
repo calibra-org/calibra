@@ -2,12 +2,12 @@
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@calibra/shared";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
-import { X } from "../icons";
+import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
 
-import { type SheetSide, sheetContent } from "./sheet.variants";
+import { SHEET_SIZE_WIDTH, type SheetSide, type SheetSize, sheetContent } from "./sheet.variants";
 
 /** Logical sides — `start`/`end` flip automatically under RTL. `right` / `left` are kept as backwards-compat aliases. */
 export type SheetSideInput = SheetSide | "left" | "right";
@@ -18,8 +18,18 @@ function normaliseSide(side: SheetSideInput): SheetSide {
     return side;
 }
 
-export function SheetRoot(props: ComponentProps<typeof SheetPrimitive.Root>) {
-    return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+/**
+ * Root of a sheet. Controlled roots freeze their children while closing (see `useFrozenChildren`), so a
+ * parent that clears the selected record in the same render it closes the sheet still gets a clean
+ * slide-out instead of an empty panel.
+ */
+export function SheetRoot({ children, ...props }: ComponentProps<typeof SheetPrimitive.Root>) {
+    const frozen = useFrozenChildren(props.open, children);
+    return (
+        <SheetPrimitive.Root data-slot="sheet" {...props}>
+            {frozen}
+        </SheetPrimitive.Root>
+    );
 }
 SheetRoot.displayName = "SheetRoot";
 
@@ -33,14 +43,31 @@ export function SheetClose(props: ComponentProps<typeof SheetPrimitive.Close>) {
 }
 SheetClose.displayName = "SheetClose";
 
-export interface SheetContentProps extends Omit<ComponentProps<typeof SheetPrimitive.Popup>, "className"> {
+export interface SheetContentProps extends Omit<ComponentProps<typeof SheetPrimitive.Popup>, "className" | "style"> {
     /** Restricted to plain strings — Base UI's callable className form is not supported here because `tv()` slots expect a string. */
     className?: string;
+    /** Inline style for the popup. Stack hosts pass `--sheet-peek` here. */
+    style?: CSSProperties;
+    /** Docked edge. Defaults to `end` (inline-end; the left edge under RTL). */
     side?: SheetSideInput;
-    /** Render the built-in 9×9 close button (top-end, ring-focused). Defaults to `true`. */
+    /** Width preset for `start` / `end` sheets. Defaults to `lg` (28rem). Ignored when `width` is set. */
+    size?: SheetSize;
+    /** Custom max inline size (any CSS length) when no preset fits. */
+    width?: string;
+    /** Extra classes for the backdrop (scrim) element. */
+    backdropClassName?: string;
+    /**
+     * Stacking offset for sibling sheets that open on top of each other (a sheet stack). Added to the
+     * overlay z-layer so a deeper layer always paints above a shallower one, regardless of which
+     * host mounted its portal first. Leave unset for a standalone sheet.
+     */
+    stackIndex?: number;
+    /** Render the built-in close button (top-end). Defaults to `true`. */
     withCloseButton?: boolean;
     /** Backwards-compat alias for `withCloseButton={false}`. */
     hideCloseButton?: boolean;
+    /** Overrides the localized close-button label. */
+    closeLabel?: string;
 }
 
 /**
@@ -50,50 +77,53 @@ export interface SheetContentProps extends Omit<ComponentProps<typeof SheetPrimi
  * anchor against a real CSS scroll context, which keeps sticky descendants inside the sheet
  * working correctly.
  *
- * Visual language is intentionally heavier (full-bleed flush edges, larger 9×9 close button with
- * focus ring, `bg-card` background) so the sheet reads as a workspace column rather than a
- * floating card.
+ * The scrim is a flat, mellow `bg-overlay` (no blur — the sheet is a workspace column, the page behind
+ * should stay legible). The subtree is marked as "inside an overlay" so a dialog opened from within
+ * still renders its own backdrop.
  */
 export function SheetContent({
     className,
-    side = "bottom",
+    style,
+    side = "end",
+    size = "lg",
+    width,
+    backdropClassName,
+    stackIndex,
     withCloseButton = true,
     hideCloseButton,
+    closeLabel,
     children,
     ...props
 }: SheetContentProps) {
     const resolvedSide = normaliseSide(side);
     const showClose = withCloseButton && hideCloseButton !== true;
+    const nested = useInsideOverlay();
+    const layerStyle: CSSProperties | undefined =
+        stackIndex === undefined ? undefined : { zIndex: `calc(var(--z-overlay) + ${stackIndex})` };
+    const popupStyle = { "--sheet-width": width ?? SHEET_SIZE_WIDTH[size], ...style } as CSSProperties;
     return (
         <SheetPrimitive.Portal>
             <SheetPrimitive.Backdrop
+                forceRender={nested}
+                style={layerStyle}
                 className={cn(
-                    "fixed inset-0 z-50 bg-black/70 backdrop-blur-sm",
-                    "transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
+                    "fixed inset-0 z-(--z-overlay) bg-overlay",
+                    "transition-opacity duration-(--duration-regular) ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
+                    backdropClassName,
                 )}
             />
-            <SheetPrimitive.Viewport className="fixed inset-0 z-50">
+            <SheetPrimitive.Viewport className="fixed inset-0 z-(--z-overlay)" style={layerStyle}>
                 <SheetPrimitive.Popup
                     data-slot="sheet-content"
+                    data-with-close={showClose ? "" : undefined}
                     className={sheetContent({ side: resolvedSide, class: className })}
+                    style={popupStyle}
                     {...props}
                 >
-                    {children}
-                    {showClose && (
-                        <SheetPrimitive.Close
-                            aria-label="Close"
-                            className={cn(
-                                "absolute end-4 top-4 inline-flex size-9 items-center justify-center rounded-md",
-                                "border border-transparent bg-transparent text-muted-foreground",
-                                "transition-colors hover:bg-muted hover:text-foreground",
-                                "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                                "disabled:pointer-events-none disabled:opacity-50",
-                            )}
-                        >
-                            <X className="size-5" aria-hidden="true" />
-                            <span className="sr-only">Close</span>
-                        </SheetPrimitive.Close>
-                    )}
+                    <NestedOverlayScope>
+                        {children}
+                        {showClose && <OverlayCloseButton label={closeLabel} size="md" />}
+                    </NestedOverlayScope>
                 </SheetPrimitive.Popup>
             </SheetPrimitive.Viewport>
         </SheetPrimitive.Portal>
@@ -101,8 +131,18 @@ export function SheetContent({
 }
 SheetContent.displayName = "SheetContent";
 
+/**
+ * Header slot. A single-column grid with a reserved inline-end gutter whenever the sheet shows its
+ * corner close button, so a long title wraps before it can run under the ×.
+ */
 export function SheetHeader({ className, ...props }: ComponentProps<"div">) {
-    return <div data-slot="sheet-header" className={cn("flex flex-col gap-1.5 p-4 text-start", className)} {...props} />;
+    return (
+        <div
+            data-slot="sheet-header"
+            className={cn("grid grid-cols-[minmax(0,1fr)] gap-1.5 p-4 text-start group-data-[with-close]/sheet:pe-14", className)}
+            {...props}
+        />
+    );
 }
 SheetHeader.displayName = "SheetHeader";
 
@@ -121,7 +161,7 @@ export function SheetTitle({ className, ...props }: ComponentProps<typeof SheetP
     return (
         <SheetPrimitive.Title
             data-slot="sheet-title"
-            className={cn("font-semibold text-foreground text-lg leading-none tracking-tight", className)}
+            className={cn("font-semibold text-foreground text-lg leading-snug tracking-tight", className)}
             {...props}
         />
     );

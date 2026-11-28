@@ -4,11 +4,16 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@calibra/shared";
 import type { ComponentProps, ReactNode } from "react";
 
-import { X } from "../icons";
+import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOverlay } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
 
-export function DialogRoot(props: ComponentProps<typeof BaseDialog.Root>) {
-    return <BaseDialog.Root data-slot="dialog-root" {...props} />;
+export function DialogRoot({ children, ...props }: ComponentProps<typeof BaseDialog.Root>) {
+    const frozen = useFrozenChildren(props.open, children);
+    return (
+        <BaseDialog.Root data-slot="dialog-root" {...props}>
+            {frozen}
+        </BaseDialog.Root>
+    );
 }
 DialogRoot.displayName = "DialogRoot";
 
@@ -32,6 +37,10 @@ export interface DialogContentProps extends ComponentProps<typeof BaseDialog.Pop
     hideClose?: boolean;
     /** Width cap. Default `md` (28rem). */
     size?: "sm" | "md" | "lg" | "xl";
+    /** Extra classes for the backdrop (scrim). */
+    backdropClassName?: string;
+    /** Overrides the localized close-button label. */
+    closeLabel?: string;
 }
 
 const SIZE_CLASS: Record<NonNullable<DialogContentProps["size"]>, string> = {
@@ -41,35 +50,57 @@ const SIZE_CLASS: Record<NonNullable<DialogContentProps["size"]>, string> = {
     xl: "max-w-4xl",
 };
 
-export function DialogContent({ className, children, hideClose = false, size = "md", ...props }: DialogContentProps) {
+/**
+ * Shared modal backdrop for `Dialog` and `AlertDialog`: the mellow `bg-overlay` scrim with at most a
+ * 2px blur, fading on the overlay curve. Class string only — each primitive renders its own Base UI
+ * `Backdrop` part.
+ */
+export const MODAL_BACKDROP_CLASS = cn(
+    "fixed inset-0 z-(--z-modal) bg-overlay backdrop-blur-[2px]",
+    "transition-opacity duration-(--duration-overlay) ease-overlay data-[ending-style]:duration-(--duration-quick)",
+    "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
+);
+
+/**
+ * Shared modal popup geometry + motion for `Dialog` and `AlertDialog`.
+ *
+ * - Centered with `inset-0 m-auto h-fit` (not a `-50%` translate), capped at the viewport height minus
+ *   a gutter, as a flex column — so tall content never spills off-screen; the body slot scrolls.
+ * - Motion uses the individual `translate` / `scale` properties, never `transform`, so the utilities
+ *   compose. Enter rises from `-0.75rem` / 96%; exit is shorter and subtler (`-0.375rem` / 97%) and
+ *   faster, which reads as a dismissal instead of a rewind.
+ */
+export const MODAL_POPUP_CLASS = cn(
+    "fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2rem)] flex-col gap-4 overflow-y-auto",
+    "group/dialog rounded-lg border border-border bg-card p-6 text-card-foreground shadow-modal outline-none",
+    "transition-[opacity,translate,scale] duration-(--duration-overlay) ease-overlay motion-reduce:transition-none",
+    "data-[starting-style]:-translate-y-3 data-[starting-style]:scale-96 data-[starting-style]:opacity-0",
+    "data-[ending-style]:-translate-y-1.5 data-[ending-style]:scale-97 data-[ending-style]:opacity-0 data-[ending-style]:duration-(--duration-quick)",
+);
+
+export function DialogContent({
+    className,
+    children,
+    hideClose = false,
+    size = "md",
+    backdropClassName,
+    closeLabel,
+    ...props
+}: DialogContentProps) {
+    const nested = useInsideOverlay();
     return (
         <DialogPortal>
-            <BaseDialog.Backdrop
-                className={cn(
-                    "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
-                    "transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
-                )}
-            />
+            <BaseDialog.Backdrop forceRender={nested} className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} />
             <BaseDialog.Popup
                 data-slot="dialog-content"
-                className={cn(
-                    "fixed top-1/2 left-1/2 z-50 grid w-full gap-4 rounded-lg border border-border bg-card p-6 shadow-lg outline-none",
-                    SIZE_CLASS[size],
-                    "[transform:translate(-50%,-50%)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 data-[ending-style]:[transform:translate(-50%,-46%)] data-[starting-style]:[transform:translate(-50%,-46%)]",
-                    "transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
-                    className,
-                )}
+                data-with-close={hideClose ? undefined : ""}
+                className={cn(MODAL_POPUP_CLASS, SIZE_CLASS[size], className)}
                 {...props}
             >
-                {children}
-                {!hideClose && (
-                    <BaseDialog.Close
-                        className="absolute end-4 top-4 rounded-sm opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                        aria-label="Close"
-                    >
-                        <X className="size-4" aria-hidden="true" />
-                    </BaseDialog.Close>
-                )}
+                <NestedOverlayScope>
+                    {children}
+                    {!hideClose && <OverlayCloseButton label={closeLabel} size="sm" />}
+                </NestedOverlayScope>
             </BaseDialog.Popup>
         </DialogPortal>
     );
@@ -77,7 +108,13 @@ export function DialogContent({ className, children, hideClose = false, size = "
 DialogContent.displayName = "DialogContent";
 
 export function DialogHeader({ className, ...props }: ComponentProps<"div">) {
-    return <div data-slot="dialog-header" className={cn("flex flex-col gap-1.5 text-start", className)} {...props} />;
+    return (
+        <div
+            data-slot="dialog-header"
+            className={cn("flex flex-col gap-1.5 text-start group-data-[with-close]/dialog:pe-8", className)}
+            {...props}
+        />
+    );
 }
 DialogHeader.displayName = "DialogHeader";
 
@@ -94,7 +131,7 @@ DialogFooter.displayName = "DialogFooter";
 
 export function DialogTitle({ className, ...props }: ComponentProps<typeof BaseDialog.Title>) {
     return (
-        <BaseDialog.Title data-slot="dialog-title" className={cn("font-semibold text-lg leading-none", className)} {...props} />
+        <BaseDialog.Title data-slot="dialog-title" className={cn("font-semibold text-lg leading-snug", className)} {...props} />
     );
 }
 DialogTitle.displayName = "DialogTitle";
@@ -111,12 +148,13 @@ export function DialogDescription({ className, ...props }: ComponentProps<typeof
 DialogDescription.displayName = "DialogDescription";
 
 /**
- * Body slot. Pass `isLoading` to swap the contents for a `Skeleton` block while the dialog's data
+ * Body slot — the part that scrolls when the dialog hits its viewport cap (header + footer stay put).
+ * Bleeds into the popup's inline padding so the scrollbar sits at the edge. Pass `isLoading` to swap the contents for a `Skeleton` block while the dialog's data
  * loads — the header + footer keep rendering so the open animation doesn't visibly flash empty.
  */
 export function DialogBody({ className, isLoading, children, ...props }: ComponentProps<"div"> & { isLoading?: boolean }) {
     return (
-        <div data-slot="dialog-body" className={cn("min-h-0", className)} {...props}>
+        <div data-slot="dialog-body" className={cn("-mx-6 -my-1 min-h-0 shrink overflow-y-auto px-6 py-1", className)} {...props}>
             {isLoading ? (
                 <div className="space-y-2">
                     <Skeleton className="h-4 w-3/4" />
