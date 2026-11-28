@@ -112,7 +112,7 @@ export function SegmentedControl<TValue extends string>({
                 value={value}
                 onValueChange={(next) => onValueChange(next as TValue)}
                 className={cn(
-                    "group/segmented relative isolate inline-flex w-fit max-w-full items-center gap-0.5 rounded-md border p-0.5",
+                    "group/segmented relative isolate inline-flex w-fit contain-paint max-w-full items-center gap-0.5 rounded-md border p-0.5",
                     TRACK_CLASS[variant],
                     TRACK_SIZE_CLASS[size],
                     className,
