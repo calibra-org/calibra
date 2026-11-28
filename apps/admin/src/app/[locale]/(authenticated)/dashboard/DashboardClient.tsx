@@ -96,7 +96,7 @@ export function DashboardClient() {
                     <CardHeader className="flex items-center justify-between pb-2">
                         <div>
                             <CardTitle className="text-base">{t("recentOrders")}</CardTitle>
-                            <CardDescription>{t("salesTrendSubtitle")}</CardDescription>
+                            <CardDescription>{t("recentOrdersSubtitle")}</CardDescription>
                         </div>
                         <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
                             <Link href="/orders">
@@ -106,7 +106,15 @@ export function DashboardClient() {
                         </Button>
                     </CardHeader>
                     <CardContent className="px-0">
-                        <RecentOrdersTable locale={locale} headerLabel={t("recentOrders")} />
+                        <RecentOrdersTable
+                            locale={locale}
+                            columns={{
+                                order: t("recentOrdersColumns.order"),
+                                customer: t("recentOrdersColumns.customer"),
+                                total: t("recentOrdersColumns.total"),
+                                status: t("recentOrdersColumns.status"),
+                            }}
+                        />
                     </CardContent>
                 </Card>
 
@@ -245,16 +253,23 @@ function OrdersByStatusWidget() {
 
 /* --- Tables / lists ------------------------------------------------------ */
 
-function RecentOrdersTable({ locale, headerLabel }: { locale: Locale; headerLabel: string }) {
+interface RecentOrdersColumns {
+    order: string;
+    customer: string;
+    total: string;
+    status: string;
+}
+
+function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: RecentOrdersColumns }) {
     const { data, isPending, isError, refetch } = useRecentOrders(8);
     return (
         <Table>
             <TableHeader>
                 <TableRow className="bg-muted/40">
-                    <TableHead className="px-5">{headerLabel}</TableHead>
-                    <TableHead>{/* customer */}</TableHead>
-                    <TableHead className="text-end">{/* total */}</TableHead>
-                    <TableHead className="text-end">{/* status */}</TableHead>
+                    <TableHead className="px-5">{columns.order}</TableHead>
+                    <TableHead>{columns.customer}</TableHead>
+                    <TableHead className="text-end">{columns.total}</TableHead>
+                    <TableHead className="text-end">{columns.status}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

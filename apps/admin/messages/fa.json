@@ -239,6 +239,13 @@
             "zoomIn": "بزرگ‌نمایی",
             "zoomOut": "کوچک‌نمایی",
             "zoomReset": "بازگشت به بزرگ‌نمایی ۱۰۰٪"
+        },
+        "recentOrdersSubtitle": "آخرین سفارش‌های ثبت‌شده در فروشگاه",
+        "recentOrdersColumns": {
+            "order": "سفارش",
+            "customer": "مشتری",
+            "total": "مبلغ",
+            "status": "وضعیت"
         }
     },
     "ProductsExport": {
