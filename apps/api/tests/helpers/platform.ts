@@ -62,6 +62,7 @@ export async function resetPlatformFixtures(extraTables: string[] = []): Promise
     for (const table of extraTables) {
         await admin().rawQuery(`DELETE FROM "${table}"`);
     }
+    await admin().from("platform_audit_log").delete();
     await admin().from("platform_users").delete();
     await admin().from("tenant_impersonation_events").delete();
     await admin().from("tenant_domains").where("kind", "custom").delete();

@@ -18,7 +18,7 @@ test.group("Platform overview", (group) => {
     });
 
     test("revenue_series is zero-filled to 14 days per currency and carries today's GMV", async ({ client, assert }) => {
-        const gateway = await PaymentGateway.findByOrFail("code", "cod");
+        const gateway = await PaymentGateway.firstOrCreate({ code: "cod" }, { code: "cod", enabled: true });
         await Order.create({
             tenantId: TEST_TENANT_ID,
             orderNumber: 990_001,

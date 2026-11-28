@@ -8,6 +8,8 @@ import Tenant from "#models/tenant";
 import { adminUrlFor } from "#services/platform/admin_url";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
+import { PlatformAudit } from "#services/platform/platform_audit";
+import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 import { platformTenantsView } from "#table_views/platform/tenants";
 import { toTenantDetail, toTenantListItem } from "#transformers/platform/tenant_transformer";
@@ -83,6 +85,13 @@ export default class PlatformTenantsController {
             });
         }
 
+        const plan = await Plan.query({ client: admin() }).where("key", payload.plan_key).first();
+        if (plan?.archivedAt) {
+            return ctx.response.status(422).send({
+                errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
+            });
+        }
+
         let result: { id: number; slug: string; generatedPassword: string | null };
         try {
             result = await new TenantProvisioningService().provision({
@@ -112,6 +121,14 @@ export default class PlatformTenantsController {
                 .send({ errors: [{ message: "Tenant vanished after provisioning", code: "E_PROVISION_FAILED" }] });
         }
         const usage = await new FleetMetricsService().tenantUsageCounters(Number(tenant.id));
+        const { owner_email: ownerEmail, owner_phone: ownerPhone, ...auditable } = payload;
+        await PlatformAudit.record(ctx, {
+            action: "tenant.provision",
+            entityKind: "tenant",
+            entityId: result.id,
+            tenantId: result.id,
+            payload: { ...auditable, owner_email_set: Boolean(ownerEmail), owner_phone_set: Boolean(ownerPhone) },
+        });
 
         /**
          * Owner hand-off: the generated password goes back exactly once in this response (never
@@ -163,11 +180,30 @@ export default class PlatformTenantsController {
                     errors: [{ message: `Plan "${payload.plan_key}" not found`, code: "E_PLAN_NOT_FOUND", field: "plan_key" }],
                 });
             }
+            if (plan.archivedAt && Number(plan.id) !== Number(tenant.planId)) {
+                return ctx.response.status(422).send({
+                    errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
+                });
+            }
             patch.plan_id = plan.id;
             patch.db_tier = plan.dbTier;
         }
 
-        await admin().from("tenants").where("id", Number(tenant.id)).update(patch);
+        await admin().transaction(async (trx) => {
+            await trx.from("tenants").where("id", Number(tenant.id)).update(patch);
+            await PlatformAudit.record(
+                ctx,
+                {
+                    action: "tenant.update",
+                    entityKind: "tenant",
+                    entityId: Number(tenant.id),
+                    tenantId: Number(tenant.id),
+                    payload,
+                },
+                trx,
+            );
+        });
+        await invalidateTenantResolution();
 
         const fresh = await loadTenant(ctx.params.id);
         const usage = await new FleetMetricsService().tenantUsageCounters(Number(tenant.id));

@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
+import { PlatformAudit } from "#services/platform/platform_audit";
 import { resetOwnerCredentialsValidator } from "#validators/platform/tenant_validator";
 
 /**
@@ -10,13 +11,30 @@ import { resetOwnerCredentialsValidator } from "#validators/platform/tenant_vali
  */
 export default class PlatformOwnerCredentialsController {
     async invite(ctx: HttpContext) {
-        const result = await new OwnerCredentialsService().sendInvite(Number(ctx.params.id));
+        const tenantId = Number(ctx.params.id);
+        const result = await new OwnerCredentialsService().sendInvite(tenantId);
+        await PlatformAudit.record(ctx, {
+            action: "tenant.owner_invite",
+            entityKind: "tenant",
+            entityId: tenantId,
+            tenantId,
+            payload: { sent: result.sent, expires_at: result.expires_at },
+        });
         return { data: result };
     }
 
     async resetCredentials(ctx: HttpContext) {
-        await ctx.request.validateUsing(resetOwnerCredentialsValidator);
-        const credentials = await new OwnerCredentialsService().resetCredentials(Number(ctx.params.id));
+        const { reason } = await ctx.request.validateUsing(resetOwnerCredentialsValidator);
+        const tenantId = Number(ctx.params.id);
+        const credentials = await new OwnerCredentialsService().resetCredentials(tenantId);
+        /** Audit the who/why only — the new password never enters the payload. */
+        await PlatformAudit.record(ctx, {
+            action: "tenant.owner_reset_credentials",
+            entityKind: "tenant",
+            entityId: tenantId,
+            tenantId,
+            payload: { reason, login: credentials.login },
+        });
         return { data: credentials };
     }
 }

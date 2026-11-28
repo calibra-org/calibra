@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import User from "#models/user";
 import { adminUrlFor } from "#services/platform/admin_url";
+import { PlatformAudit } from "#services/platform/platform_audit";
 
 /**
  * Platform → shop-staff impersonation ("log in as"). Guarded by the `platform` guard. Mints a
@@ -52,6 +53,14 @@ export default class ImpersonationController {
                 ip_address: ctx.request.ip(),
                 started_at: DateTime.utc().toSQL()!,
             });
+
+        await PlatformAudit.record(ctx, {
+            action: "tenant.impersonate",
+            entityKind: "tenant",
+            entityId: Number(tenantId),
+            tenantId: Number(tenantId),
+            payload: { target_user_id: Number(target.id), reason },
+        });
 
         return {
             data: {
