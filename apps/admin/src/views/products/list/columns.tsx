@@ -22,7 +22,7 @@ import { FavoriteToggle } from "./favorite-toggle";
 import type { RemoveProductTarget } from "./remove-product-dialog";
 import { RowActions } from "./row-actions";
 
-const productStatusTone: Record<ProductStatus, StatusTone> = {
+export const productStatusTone: Record<ProductStatus, StatusTone> = {
     publish: "success",
     draft: "neutral",
     pending: "warning",

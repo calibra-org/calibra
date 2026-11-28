@@ -9,7 +9,8 @@ import { memo, useCallback, useMemo, useState } from "react";
 
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
-import { Button } from "#/components/ui/button";
+import { StatusBadge } from "#/components/StatusBadge";
+import { Button, IconButton } from "#/components/ui/button";
 import {
     buildFilterChips,
     type Row,
@@ -25,7 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
-import { Download, PackagePlus, Plus, Star, Upload } from "#/icons";
+import { Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct, useTrashProducts } from "#/lib/products/mutations";
@@ -45,7 +46,7 @@ import { taxonomyDetailSheet } from "../_taxonomy-shared/taxonomy-detail-sheet-d
 import { taxonomyTargetToEntity } from "../_taxonomy-shared/taxonomy-entity";
 
 import { BulkActions } from "./bulk-actions";
-import { buildProductColumns, StockCell } from "./columns";
+import { buildProductColumns, productStatusTone, StockCell } from "./columns";
 import { useProductFilters } from "./filters";
 import { QuickEditPanel } from "./quick-edit/quick-edit-panel";
 import { RemoveProductDialog, type RemoveProductTarget } from "./remove-product-dialog";
@@ -747,6 +748,7 @@ interface ProductCardProps {
 const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuickEdit, onOpenDetail }: ProductCardProps) {
     const t = useTranslations("Products.list");
     const stockT = useTranslations("StockStatus");
+    const statusT = useTranslations("ProductStatus");
     const name = row.name[locale] || `#${row.id}`;
     return (
         <article className="flex items-start gap-3">
@@ -766,9 +768,12 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                 >
                     {name}
                 </button>
-                <p className="truncate font-mono text-muted-foreground text-xs" dir="ltr">
-                    {row.sku || "—"}
-                </p>
+                <div className="flex min-w-0 items-center gap-2">
+                    <StatusBadge tone={productStatusTone[row.status]}>{statusT(row.status)}</StatusBadge>
+                    <p className="min-w-0 truncate font-mono text-muted-foreground text-xs" dir="ltr">
+                        {row.sku || "—"}
+                    </p>
+                </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-medium text-foreground tabular-nums">
                         {formatMoney(row.salePrice ?? row.regularPrice, locale)}
@@ -782,14 +787,23 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                         stockT={stockT}
                         t={t}
                     />
-                    <button type="button" onClick={() => onQuickEdit(row)} className="text-primary hover:underline">
-                        {t("actions.quickEdit")}
-                    </button>
                 </div>
             </div>
-            {isFavorite ? (
-                <Star className="size-4 shrink-0 fill-warning text-warning" aria-label={t("columns.favorite")} />
-            ) : null}
+            <div className="flex shrink-0 flex-col items-center gap-1">
+                <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t("actions.quickEdit")}
+                    title={t("actions.quickEdit")}
+                    onClick={() => onQuickEdit(row)}
+                >
+                    <FilePen className="size-4" aria-hidden="true" />
+                </IconButton>
+                {isFavorite ? (
+                    <Star className="size-4 fill-warning text-warning" aria-label={t("columns.favorite")} />
+                ) : null}
+            </div>
         </article>
     );
 });
