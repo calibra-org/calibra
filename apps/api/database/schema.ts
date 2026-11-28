@@ -55,6 +55,57 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class BillingSettingSchema extends BaseModel {
+  static $columns = ['bankAccountHolder', 'bankCardNumber', 'bankIban', 'bankName', 'displayCurrency', 'graceDays', 'id', 'invoiceDueDays', 'invoicePrefix', 'nextInvoiceSeq', 'reminderOffsets', 'remindersEnabled', 'renewalLeadDays', 'replyToEmail', 'sellerAddress', 'sellerEconomicCode', 'sellerLegalName', 'sellerNationalId', 'sellerPhone', 'suspensionThresholdDays', 'taxRateBp', 'timezone', 'updatedAt'] as const
+  $columns = BillingSettingSchema.$columns
+  @column()
+  declare bankAccountHolder: string | null
+  @column()
+  declare bankCardNumber: string | null
+  @column()
+  declare bankIban: string | null
+  @column()
+  declare bankName: string | null
+  @column()
+  declare displayCurrency: string
+  @column()
+  declare graceDays: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoiceDueDays: number
+  @column()
+  declare invoicePrefix: string
+  @column()
+  declare nextInvoiceSeq: bigint | number
+  @column()
+  declare reminderOffsets: any
+  @column()
+  declare remindersEnabled: boolean
+  @column()
+  declare renewalLeadDays: number
+  @column()
+  declare replyToEmail: any | null
+  @column()
+  declare sellerAddress: string | null
+  @column()
+  declare sellerEconomicCode: string | null
+  @column()
+  declare sellerLegalName: string | null
+  @column()
+  declare sellerNationalId: string | null
+  @column()
+  declare sellerPhone: string | null
+  @column()
+  declare suspensionThresholdDays: number
+  @column()
+  declare taxRateBp: number
+  @column()
+  declare timezone: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CartAppliedCouponSchema extends BaseModel {
   static $columns = ['cartId', 'codeSnapshot', 'couponId', 'createdAt', 'id', 'tenantId', 'updatedAt'] as const
   $columns = CartAppliedCouponSchema.$columns
@@ -2602,6 +2653,74 @@ export class ShippingZoneSchema extends BaseModel {
   declare name: string
   @column()
   declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SubscriptionEventSchema extends BaseModel {
+  static $columns = ['actorPlatformUserId', 'from', 'id', 'kind', 'note', 'occurredAt', 'subscriptionId', 'tenantId', 'to'] as const
+  $columns = SubscriptionEventSchema.$columns
+  @column()
+  declare actorPlatformUserId: bigint | number | null
+  @column()
+  declare from: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare kind: string
+  @column()
+  declare note: string | null
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare subscriptionId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare to: any | null
+}
+
+export class SubscriptionSchema extends BaseModel {
+  static $columns = ['autoInvoice', 'billingCycle', 'billingEmail', 'billingName', 'billingPhone', 'cancelAtPeriodEnd', 'canceledAt', 'createdAt', 'currentPeriodEnd', 'currentPeriodStart', 'id', 'notes', 'pendingBillingCycle', 'pendingPlanId', 'planId', 'priceOverride', 'status', 'tenantId', 'trialEndsAt', 'updatedAt'] as const
+  $columns = SubscriptionSchema.$columns
+  @column()
+  declare autoInvoice: boolean
+  @column()
+  declare billingCycle: string
+  @column()
+  declare billingEmail: any | null
+  @column()
+  declare billingName: string | null
+  @column()
+  declare billingPhone: string | null
+  @column()
+  declare cancelAtPeriodEnd: boolean
+  @column.dateTime()
+  declare canceledAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare currentPeriodEnd: DateTime
+  @column.date()
+  declare currentPeriodStart: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare notes: string | null
+  @column()
+  declare pendingBillingCycle: string | null
+  @column()
+  declare pendingPlanId: bigint | number | null
+  @column()
+  declare planId: bigint | number
+  @column()
+  declare priceOverride: bigint | number | null
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number
+  @column.date()
+  declare trialEndsAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

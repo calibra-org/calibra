@@ -54,6 +54,33 @@ export async function provisionShop(
 }
 
 /**
+ * Insert a priced `cp-` plan straight into the catalogue and return its id (prices in Rial minor
+ * units). Billing specs need non-zero prices; the shared test `starter` plan is free.
+ */
+export async function createPricedPlan(
+    overrides: Partial<{ key: string; monthly_price: number; yearly_price: number; setup_fee: number; trial_days: number }> = {},
+): Promise<{ id: number; key: string }> {
+    const key = overrides.key ?? uid();
+    const rows = await admin()
+        .table("plans")
+        .insert({
+            key,
+            name: `Plan ${key}`,
+            db_tier: "shared",
+            is_default: false,
+            limits: JSON.stringify({}),
+            monthly_price: overrides.monthly_price ?? 15_000_000,
+            yearly_price: overrides.yearly_price ?? 150_000_000,
+            setup_fee: overrides.setup_fee ?? 0,
+            trial_days: overrides.trial_days ?? 0,
+            created_at: new Date(),
+            updated_at: new Date(),
+        })
+        .returning(["id"]);
+    return { id: Number(rows[0].id), key };
+}
+
+/**
  * Reset the control-plane slate: users (CASCADE), operators, impersonation rows, custom domains,
  * and every `cp-` tenant / plan. `extraTables` lets later milestones add their own global tables.
  */
@@ -63,6 +90,7 @@ export async function resetPlatformFixtures(extraTables: string[] = []): Promise
         await admin().rawQuery(`DELETE FROM "${table}"`);
     }
     await admin().from("platform_audit_log").delete();
+    await admin().from("billing_settings").delete();
     await admin().from("platform_users").delete();
     await admin().from("tenant_impersonation_events").delete();
     await admin().from("tenant_domains").where("kind", "custom").delete();

@@ -3,7 +3,9 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import User from "#models/user";
+import type { BillingCycle } from "#services/platform/billing_dates";
 import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
+import { SubscriptionService } from "#services/platform/subscription_service";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { runWithTenant } from "#services/tenant_context";
 
@@ -57,12 +59,26 @@ export interface ProvisionInput {
     templateKey?: string;
     /** Hostname suffix for the auto-created subdomain. Defaults to `shops.calibra.app`. */
     domainSuffix?: string;
+    /** Subscription terms. Unset fields fall back to the plan (trial days) and the owner (billing email). */
+    billing?: ProvisionBillingInput;
+}
+
+export interface ProvisionBillingInput {
+    billingCycle?: BillingCycle;
+    /** Defaults to the plan's `trial_days`. */
+    trialDays?: number;
+    priceOverride?: number | null;
+    /** Defaults to the owner email. */
+    billingEmail?: string | null;
+    billingName?: string | null;
+    billingPhone?: string | null;
 }
 
 export interface ProvisionResult {
     id: number;
     slug: string;
     ownerUserId: number;
+    subscriptionId: number;
     /**
      * The generated owner password, present only when the caller didn't pass `ownerPassword`. The
      * caller must hand it to the operator exactly once and never log or persist it — only its hash
@@ -75,7 +91,8 @@ export interface ProvisionResult {
  * Creates a tenant end-to-end: the `tenants` row, its primary subdomain, per-tenant defaults (Iran
  * tax class + 9% VAT rate, a fallback shipping zone + flat-rate method, the core `settings` groups,
  * a cash-on-delivery payment gateway), and the owner shop-admin user — all in one `postgres_admin`
- * transaction. Used by the seeder and (Phase 5) the control-plane API.
+ * transaction. Used by the seeder and (Phase 5) the control-plane API. Also creates the shop's
+ * subscription (trial / cycle / custom price from `billing`) so every new tenant is billable.
  *
  * Defaults are seeded inside the tenant's RLS context (`app.current_tenant` set on the transaction)
  * so model-driven inserts stamp `tenant_id` automatically; raw inserts pass it explicitly.
@@ -146,6 +163,18 @@ export class TenantProvisioningService {
                 occurred_at: now,
             });
 
+            const billing = input.billing ?? {};
+            const subscription = await new SubscriptionService().create(trx, {
+                tenantId,
+                planId: Number(plan.id),
+                billingCycle: billing.billingCycle,
+                trialDays: billing.trialDays ?? Number(plan.trial_days ?? 0),
+                priceOverride: billing.priceOverride ?? null,
+                billingEmail: billing.billingEmail ?? input.ownerEmail?.toLowerCase() ?? null,
+                billingName: billing.billingName ?? null,
+                billingPhone: billing.billingPhone ?? null,
+            });
+
             await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
             await this.seedDefaults(trx, tenantId, now, input.branding ?? {}, input.name);
 
@@ -161,7 +190,7 @@ export class TenantProvisioningService {
                 return Number(user.id);
             });
 
-            return { id: tenantId, slug, ownerUserId, generatedPassword };
+            return { id: tenantId, slug, ownerUserId, subscriptionId: subscription.id, generatedPassword };
         });
     }
 

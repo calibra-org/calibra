@@ -1,0 +1,34 @@
+title: PlatformBillingSettings
+description: Global billing rules, invoice numbering and the seller / bank profile printed on
+    invoices and reminder mail (a singleton). Billing dates are calendar dates in `timezone`.
+    `tax_rate_bp` is basis points; 0 means no tax line (the v1 default).
+type: object
+properties:
+    timezone: { type: string, examples: ["Asia/Tehran"] }
+    display_currency: { type: string, examples: ["IRT"], description: Console display unit; storage stays Rial minor units. }
+    invoice_prefix: { type: string, pattern: "^[A-Z0-9]{1,12}$", examples: ["CAL"] }
+    next_invoice_seq: { type: integer, minimum: 1, examples: [1001] }
+    invoice_due_days: { type: integer, description: Net days from issue to due. }
+    renewal_lead_days: { type: integer, description: Days before a period starts that its invoice is issued. }
+    grace_days: { type: integer }
+    suspension_threshold_days: { type: integer }
+    reminder_offsets:
+        type: array
+        description: Reminder days relative to `due_at` (negative = before due).
+        items: { type: integer }
+        examples: [[-3, 0, 3, 7, 14]]
+    reminders_enabled: { type: boolean }
+    tax_rate_bp: { type: integer, minimum: 0, maximum: 3000 }
+    seller_legal_name: { type: [string, "null"] }
+    seller_national_id: { type: [string, "null"] }
+    seller_economic_code: { type: [string, "null"] }
+    seller_address: { type: [string, "null"] }
+    seller_phone: { type: [string, "null"] }
+    bank_card_number: { type: [string, "null"], examples: ["6037991234567890"] }
+    bank_iban: { type: [string, "null"], examples: ["IR120170000000123456789012"] }
+    bank_account_holder: { type: [string, "null"] }
+    bank_name: { type: [string, "null"] }
+    reply_to_email: { type: [string, "null"], format: email }
+    updated_at: { type: string, format: date-time }
+required:
+    [timezone, display_currency, invoice_prefix, next_invoice_seq, invoice_due_days, renewal_lead_days, grace_days, suspension_threshold_days, reminder_offsets, reminders_enabled, tax_rate_bp, seller_legal_name, seller_national_id, seller_economic_code, seller_address, seller_phone, bank_card_number, bank_iban, bank_account_holder, bank_name, reply_to_email, updated_at]

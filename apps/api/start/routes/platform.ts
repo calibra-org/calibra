@@ -18,6 +18,8 @@ const PlansController = () => import("#controllers/platform/plans_controller");
 const ImpersonationController = () => import("#controllers/platform/impersonation_controller");
 const LifecycleController = () => import("#controllers/platform/lifecycle_controller");
 const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
+const BillingSettingsController = () => import("#controllers/platform/billing_settings_controller");
+const SubscriptionsController = () => import("#controllers/platform/subscriptions_controller");
 
 router
     .group(() => {
@@ -58,6 +60,26 @@ router
                 router
                     .post("/tenants/:id/domains/:domainId/recheck", [DomainsController, "recheck"])
                     .as("platform.tenants.domains.recheck");
+
+                router
+                    .get("/tenants/:id/subscription", [SubscriptionsController, "show"])
+                    .as("platform.tenants.subscription.show");
+                router
+                    .patch("/tenants/:id/subscription", [SubscriptionsController, "update"])
+                    .as("platform.tenants.subscription.update");
+                router
+                    .post("/tenants/:id/subscription/cancel", [SubscriptionsController, "cancel"])
+                    .as("platform.tenants.subscription.cancel");
+                router
+                    .post("/tenants/:id/subscription/reactivate", [SubscriptionsController, "reactivate"])
+                    .as("platform.tenants.subscription.reactivate");
+                router
+                    .post("/tenants/:id/subscription/extend-trial", [SubscriptionsController, "extendTrial"])
+                    .as("platform.tenants.subscription.extend_trial");
+                router.get("/subscriptions", [SubscriptionsController, "index"]).as("platform.subscriptions.index");
+
+                router.get("/billing/settings", [BillingSettingsController, "show"]).as("platform.billing.settings.show");
+                router.patch("/billing/settings", [BillingSettingsController, "update"]).as("platform.billing.settings.update");
 
                 router.get("/plans", [PlansController, "index"]).as("platform.plans.index");
                 router.post("/plans", [PlansController, "store"]).as("platform.plans.store");

@@ -1,0 +1,9 @@
+title: PlatformTenantRef
+description: Minimal shop reference embedded in billing rows.
+type: object
+properties:
+    id: { type: integer }
+    name: { type: string }
+    slug: { type: string }
+    status: { type: string, enum: [active, suspended, archived] }
+required: [id, name, slug, status]

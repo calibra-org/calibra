@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { SubscriptionService } from "#services/platform/subscription_service";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 
 function admin() {
@@ -38,8 +39,8 @@ const EVENT_KIND = { suspend: "suspended", restore: "restored", archive: "archiv
  * applies the change immediately.
  *
  * Rules: maintenance is only valid while `active`; suspending or archiving clears it. Unarchive lands
- * in `suspended` (a deliberate restore is still required). Archive will also cancel the subscription
- * and optionally void open invoices once those tables exist (M3/M4 seams below).
+ * in `suspended` (a deliberate restore is still required). Archive also cancels the subscription
+ * immediately with auto-invoicing off.
  */
 export class TenantLifecycleService {
     async transition(ctx: HttpContext, tenantId: number, command: LifecycleCommand): Promise<void> {
@@ -138,10 +139,9 @@ export class TenantLifecycleService {
                 metadata: JSON.stringify(metadata),
                 occurred_at: now.toSQL(),
             });
-            /**
-             * TODO(M3/M4): on archive, cancel the subscription immediately (`auto_invoice=false`) and,
-             * when `voidOpenInvoices`, void the shop's open invoices with this reason.
-             */
+            if (command.action === "archive") {
+                await new SubscriptionService().cancelForArchive(trx, tenantId, command.reason, actor);
+            }
             await PlatformAudit.record(
                 ctx,
                 {

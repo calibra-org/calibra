@@ -4,7 +4,7 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
 /**
  * Provision a new tenant from the CLI (the seeder + Phase 5 control-plane API use the same
  * {@link TenantProvisioningService}). Creates the tenant, its subdomain, per-tenant defaults, and the
- * owner shop-admin user.
+ * owner shop-admin user, plus the shop's subscription (`--cycle`, `--trial-days`).
  *
  *   node ace tenant:create acme --name="Acme" --owner-email=owner@acme.test --owner-password=Secret123!
  */
@@ -37,7 +37,18 @@ export default class TenantCreate extends BaseCommand {
     @flags.string({ description: "Owner password. Default: a random one, printed once." })
     declare ownerPassword?: string;
 
+    @flags.string({ description: "Billing cycle: monthly (default) or yearly." })
+    declare cycle?: string;
+
+    @flags.number({ description: "Trial days (0–90). Default: the plan's trial days." })
+    declare trialDays?: number;
+
     async run() {
+        if (this.cycle !== undefined && this.cycle !== "monthly" && this.cycle !== "yearly") {
+            this.logger.error("--cycle must be monthly or yearly");
+            this.exitCode = 1;
+            return;
+        }
         const { TenantProvisioningService } = await import("#services/tenant_provisioning_service");
         const service = new TenantProvisioningService();
         const result = await service.provision({
@@ -48,6 +59,10 @@ export default class TenantCreate extends BaseCommand {
             ownerEmail: this.ownerEmail ?? null,
             ownerPhone: this.ownerPhone ?? null,
             ownerPassword: this.ownerPassword ?? null,
+            billing: {
+                billingCycle: this.cycle as "monthly" | "yearly" | undefined,
+                trialDays: this.trialDays,
+            },
         });
         this.logger.success(`Tenant #${result.id} (${result.slug}) provisioned. Owner user #${result.ownerUserId}.`);
         if (result.generatedPassword) {

@@ -17,7 +17,13 @@ export class PlatformError extends Exception {
         this.meta = meta;
     }
 
+    /**
+     * The `message` is localized from `messages.errors.platform.<CODE>` (Accept-Language) when the
+     * catalog has the code; otherwise the English message passed to the constructor is sent as is.
+     */
     async handle(error: this, ctx: HttpContext) {
-        return ctx.response.status(error.status).json({ errors: [{ message: error.message, code: error.code, ...error.meta }] });
+        const key = `messages.errors.platform.${error.code}`;
+        const message = ctx.i18n?.hasMessage(key) ? ctx.i18n.t(key, error.meta ?? {}) : error.message;
+        return ctx.response.status(error.status).json({ errors: [{ message, code: error.code, ...error.meta }] });
     }
 }

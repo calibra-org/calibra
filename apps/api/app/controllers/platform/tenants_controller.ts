@@ -9,6 +9,7 @@ import { adminUrlFor } from "#services/platform/admin_url";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { SubscriptionService } from "#services/platform/subscription_service";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
 import { loadTenant } from "#services/platform/tenant_presenter";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
@@ -127,6 +128,14 @@ export default class PlatformTenantsController {
                 templateKey: payload.template_key,
                 ownerEmail: payload.owner_email ?? null,
                 ownerPhone: payload.owner_phone ?? null,
+                billing: {
+                    billingCycle: payload.billing_cycle,
+                    trialDays: payload.trial_days,
+                    priceOverride: payload.price_override ?? null,
+                    billingEmail: payload.billing_email ?? undefined,
+                    billingName: payload.billing_name ?? null,
+                    billingPhone: payload.billing_phone ?? null,
+                },
             });
         } catch (err) {
             const message = err instanceof Error ? err.message : "Provisioning failed";
@@ -145,13 +154,18 @@ export default class PlatformTenantsController {
                 .send({ errors: [{ message: "Tenant vanished after provisioning", code: "E_PROVISION_FAILED" }] });
         }
         const usage = await new FleetMetricsService().tenantUsageCounters(Number(tenant.id));
-        const { owner_email: ownerEmail, owner_phone: ownerPhone, ...auditable } = payload;
+        const { owner_email: ownerEmail, owner_phone: ownerPhone, billing_email: billingEmail, ...auditable } = payload;
         await PlatformAudit.record(ctx, {
             action: "tenant.provision",
             entityKind: "tenant",
             entityId: result.id,
             tenantId: result.id,
-            payload: { ...auditable, owner_email_set: Boolean(ownerEmail), owner_phone_set: Boolean(ownerPhone) },
+            payload: {
+                ...auditable,
+                owner_email_set: Boolean(ownerEmail),
+                owner_phone_set: Boolean(ownerPhone),
+                billing_email_set: Boolean(billingEmail),
+            },
         });
 
         /**
@@ -208,6 +222,10 @@ export default class PlatformTenantsController {
         if (payload.name !== undefined) patch.name = payload.name;
         if (payload.template_key !== undefined) patch.template_key = payload.template_key;
         if (payload.currency_code !== undefined) patch.currency_code = payload.currency_code;
+        /**
+         * A plan change is a subscription change applied now — `SubscriptionService` keeps
+         * `subscriptions.plan_id` and `tenants.plan_id` / `db_tier` in sync and logs the event.
+         */
         if (payload.plan_key !== undefined) {
             const plan = await Plan.query({ client: admin() }).where("key", payload.plan_key).first();
             if (!plan) {
@@ -220,8 +238,7 @@ export default class PlatformTenantsController {
                     errors: [{ message: "This plan is archived", code: "E_PLAN_ARCHIVED", field: "plan_key" }],
                 });
             }
-            patch.plan_id = plan.id;
-            patch.db_tier = plan.dbTier;
+            await new SubscriptionService().update(ctx, Number(tenant.id), { plan_id: Number(plan.id), effective: "now" });
         }
 
         await admin().transaction(async (trx) => {

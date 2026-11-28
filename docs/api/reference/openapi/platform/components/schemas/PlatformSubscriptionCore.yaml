@@ -1,0 +1,36 @@
+title: PlatformSubscriptionCore
+description: A shop's subscription. Money is Rial minor units; dates are calendar dates in the
+    billing timezone and `current_period_end` is exclusive. `effective_price` is the custom price or
+    the plan's list price for the cycle; `mrr_contribution` is that price normalized to a month (0
+    unless active / past due). `next_invoice_on` is when the renewal job will bill next, or null when
+    nothing will be billed (canceled, canceling, auto-invoicing off, free).
+type: object
+properties:
+    id: { type: integer }
+    tenant_id: { type: integer }
+    status: { type: string, enum: [trialing, active, past_due, canceled] }
+    billing_cycle: { type: string, enum: [monthly, yearly] }
+    plan: { $ref: "./PlatformSubscriptionPlan.yaml" }
+    pending_plan:
+        oneOf:
+            - $ref: "./PlatformSubscriptionPlan.yaml"
+            - type: "null"
+    pending_billing_cycle: { type: [string, "null"], enum: [monthly, yearly, null] }
+    price_override: { type: [integer, "null"], format: int64 }
+    effective_price: { $ref: "../../../common/components/schemas/Money.yaml" }
+    mrr_contribution: { $ref: "../../../common/components/schemas/Money.yaml" }
+    trial_ends_at: { type: [string, "null"], format: date }
+    current_period_start: { type: string, format: date }
+    current_period_end: { type: string, format: date }
+    next_invoice_on: { type: [string, "null"], format: date }
+    cancel_at_period_end: { type: boolean }
+    canceled_at: { type: [string, "null"], format: date-time }
+    auto_invoice: { type: boolean }
+    billing_name: { type: [string, "null"] }
+    billing_email: { type: [string, "null"], format: email }
+    billing_phone: { type: [string, "null"] }
+    notes: { type: [string, "null"] }
+    created_at: { type: string, format: date-time }
+    updated_at: { type: string, format: date-time }
+required:
+    [id, tenant_id, status, billing_cycle, plan, pending_plan, pending_billing_cycle, price_override, effective_price, mrr_contribution, trial_ends_at, current_period_start, current_period_end, next_invoice_on, cancel_at_period_end, canceled_at, auto_invoice, billing_name, billing_email, billing_phone, notes, created_at, updated_at]

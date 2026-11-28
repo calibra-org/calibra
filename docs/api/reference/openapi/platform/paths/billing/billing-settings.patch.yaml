@@ -1,0 +1,47 @@
+operationId: platformBillingSettingsUpdate
+summary: Update billing settings
+description: Partial update. 422 `E_SEQ_DECREASE` when `next_invoice_seq` would go down, `E_THRESHOLD_BELOW_GRACE` when the suspension threshold is shorter than the grace period, `E_DUPLICATE_OFFSET` for repeated reminder offsets.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    timezone: { type: string }
+                    invoice_prefix: { type: string, pattern: "^[A-Z0-9]{1,12}$" }
+                    next_invoice_seq: { type: integer, minimum: 1 }
+                    invoice_due_days: { type: integer, minimum: 0, maximum: 90 }
+                    renewal_lead_days: { type: integer, minimum: 0, maximum: 60 }
+                    grace_days: { type: integer, minimum: 0, maximum: 60 }
+                    suspension_threshold_days: { type: integer, minimum: 0, maximum: 120 }
+                    reminder_offsets: { type: array, minItems: 1, maxItems: 8, items: { type: integer, minimum: -30, maximum: 60 } }
+                    reminders_enabled: { type: boolean }
+                    tax_rate_bp: { type: integer, minimum: 0, maximum: 3000 }
+                    seller_legal_name: { type: [string, "null"] }
+                    seller_national_id: { type: [string, "null"] }
+                    seller_economic_code: { type: [string, "null"] }
+                    seller_address: { type: [string, "null"] }
+                    seller_phone: { type: [string, "null"] }
+                    bank_card_number: { type: [string, "null"], description: 16 digits; spaces or dashes allowed. }
+                    bank_iban: { type: [string, "null"], description: "IR + 24 digits." }
+                    bank_account_holder: { type: [string, "null"] }
+                    bank_name: { type: [string, "null"] }
+                    reply_to_email: { type: [string, "null"], format: email }
+responses:
+    "200":
+        description: Updated settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformBillingSettings.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

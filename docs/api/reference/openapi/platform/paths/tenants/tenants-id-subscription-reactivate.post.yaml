@@ -1,0 +1,37 @@
+operationId: platformTenantsSubscriptionReactivate
+summary: Reactivate a subscription
+description: Canceled → active with a new period from today (its invoice is issued when the price is > 0). Also withdraws a pending cancel-at-period-end. 409 `E_NOT_CANCELED`.
+tags: [Platform Billing]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    billing_cycle: { type: string, enum: [monthly, yearly] }
+responses:
+    "200":
+        description: The subscription after the change.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformSubscription.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

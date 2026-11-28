@@ -45,6 +45,8 @@ tags:
       description: Manage subscription plan tiers, limits, and db_tier.
     - name: Platform Lifecycle
       description: Suspend, restore, archive and maintenance mode, plus the lifecycle and access history.
+    - name: Platform Billing
+      description: Billing settings, subscriptions, invoices and manual payments.
 
 components:
     securitySchemes:
@@ -125,6 +127,34 @@ paths:
     /api/v1/platform/tenants/{id}/domains/{domainId}/recheck:
         post:
             $ref: "./platform/paths/tenants/tenants-id-domains-domainId-recheck.post.yaml"
+    /api/v1/platform/tenants/{id}/subscription:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-subscription.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./platform/paths/tenants/tenants-id-subscription.patch.yaml"
+    /api/v1/platform/tenants/{id}/subscription/cancel:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-subscription-cancel.post.yaml"
+    /api/v1/platform/tenants/{id}/subscription/reactivate:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-subscription-reactivate.post.yaml"
+    /api/v1/platform/tenants/{id}/subscription/extend-trial:
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-subscription-extend-trial.post.yaml"
+    /api/v1/platform/subscriptions:
+        get:
+            $ref: "./platform/paths/subscriptions/subscriptions.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/billing/settings:
+        get:
+            $ref: "./platform/paths/billing/billing-settings.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./platform/paths/billing/billing-settings.patch.yaml"
     /api/v1/platform/plans:
         get:
             $ref: "./platform/paths/plans/plans.get.yaml"

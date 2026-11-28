@@ -21,6 +21,13 @@ export const createTenantValidator = vine.compile(
         owner_phone: vine.string().trim().maxLength(32).optional(),
         /** Email the owner a set-password invite. Defaults to true when an owner email is present. */
         send_invite: vine.boolean().optional(),
+        /** Subscription terms; each falls back to the plan / owner when omitted. */
+        billing_cycle: vine.enum(["monthly", "yearly"] as const).optional(),
+        trial_days: vine.number().withoutDecimals().min(0).max(90).optional(),
+        price_override: vine.number().withoutDecimals().min(0).nullable().optional(),
+        billing_email: vine.string().trim().email().maxLength(254).nullable().optional(),
+        billing_name: vine.string().trim().maxLength(200).nullable().optional(),
+        billing_phone: vine.string().trim().maxLength(32).nullable().optional(),
     }),
 );
 
