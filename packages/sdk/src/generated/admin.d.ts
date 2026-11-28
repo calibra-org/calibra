@@ -3743,6 +3743,272 @@ export interface paths {
         patch: operations["adminTaxRatePatch"];
         trace?: never;
     };
+    "/api/v1/admin/shipping-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List shipping methods
+         * @description The tenant's shipping-method catalog with the number of zones offering each method.
+         *     **TableView filterable fields**: `id`, `code`, `title_default`.
+         *     **TableView orderable fields**: `id`, `code`, `title_default`.
+         */
+        get: operations["adminShippingMethodIndex"];
+        put?: never;
+        /**
+         * Create a shipping method
+         * @description Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later. Invalidates cached storefront shipping rates.
+         */
+        post: operations["adminShippingMethodCreate"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-methods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch a shipping method
+         * @description Returns one shipping method by id.
+         */
+        get: operations["adminShippingMethodShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a shipping method
+         * @description Deletes the method. Refused with 409 while any zone still offers it.
+         */
+        delete: operations["adminShippingMethodDelete"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Partial-update a shipping method
+         * @description Patches `title_default` / `description_default`; `code` is immutable. A PATCH that changes nothing performs no write.
+         */
+        patch: operations["adminShippingMethodPatch"];
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List shipping zones
+         * @description Every shipping zone with its locations and method count; the fallback zone sorts last.
+         *     **TableView filterable fields**: `id`, `name`, `is_fallback`.
+         *     **TableView orderable fields**: `id`, `name`, `is_fallback`.
+         */
+        get: operations["adminShippingZoneIndex"];
+        put?: never;
+        /**
+         * Create a shipping zone
+         * @description Creates a zone with an optional location set. `is_fallback: true` demotes the current fallback. State codes must be known regions and country codes ISO alpha-2 (422 otherwise). Invalidates cached storefront shipping rates.
+         */
+        post: operations["adminShippingZoneCreate"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-zones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch a shipping zone
+         * @description Returns one shipping zone by id.
+         */
+        get: operations["adminShippingZoneShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a shipping zone
+         * @description Deletes the zone with its locations and method instances. The fallback zone can't be deleted (409).
+         */
+        delete: operations["adminShippingZoneDelete"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Partial-update a shipping zone
+         * @description Patches the included fields; `locations` replaces the set. An unchanged PATCH (including an identical location set in another order) performs no write.
+         */
+        patch: operations["adminShippingZonePatch"];
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-zones/{zone_id}/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a zone's shipping methods
+         * @description Every method instance in the zone, in checkout display order (`ordering`, then `id`). Not paginated.
+         */
+        get: operations["adminShippingZoneMethodsIndex"];
+        put?: never;
+        /**
+         * Offer a shipping method in a zone
+         * @description Adds a catalog method to the zone, appended after the existing ones. A zone can offer each method once (409 otherwise). A `free_shipping` `min_amount` must be a multiple of 10,000 minor units (422). Invalidates cached storefront shipping rates.
+         */
+        post: operations["adminShippingZoneMethodCreate"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-zones/{zone_id}/methods/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder a zone's shipping methods
+         * @description Sets each instance's `ordering` to its position in `ids`, which must list every instance of the zone exactly once (422 otherwise). Unchanged positions are not written.
+         */
+        post: operations["adminShippingZoneMethodReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-zones/{zone_id}/methods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a shipping method from a zone
+         * @description Deletes the instance. Carts that had selected it lose the selection; placed orders keep their snapshot.
+         */
+        delete: operations["adminShippingZoneMethodDelete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a zone's shipping method
+         * @description Patches title override, enabled flag, ordering and pricing settings (merged into the stored settings). A same-value PATCH writes nothing and keeps the storefront rate cache.
+         */
+        patch: operations["adminShippingZoneMethodPatch"];
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -5838,6 +6104,113 @@ export interface components {
             compound?: boolean;
             applies_to_shipping?: boolean;
             ordering?: number;
+        };
+        /**
+         * AdminShippingMethod
+         * @description A carrier / delivery option in the tenant's catalog. Where it is offered and at what price is set per zone (`AdminShippingZoneMethod`). The immutable `code` drives pricing at checkout: `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
+         */
+        AdminShippingMethod: {
+            id: number;
+            /** @example flat_rate */
+            code: string;
+            /** @description Checkout title unless a zone overrides it. */
+            title_default: string;
+            description_default: string | null;
+            /** @description Number of zones offering this method; null on create responses. */
+            zone_count: number | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminShippingMethodInput
+         * @description Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on create only; use `free_shipping` for a threshold-based free option.
+         */
+        AdminShippingMethodInput: {
+            code?: string;
+            title_default?: string;
+            description_default?: string | null;
+        };
+        /**
+         * AdminShippingZoneLocation
+         * @description One address rule on a zone. `country` codes are ISO alpha-2, `state` codes are region codes (e.g. `IR-23`), `postcode` matches exactly. The most specific matching rule wins at checkout (postcode > state > country).
+         */
+        AdminShippingZoneLocation: {
+            /** @description Present on responses. */
+            id?: number;
+            /** @enum {string} */
+            type: "country" | "state" | "postcode";
+            code: string;
+        };
+        /**
+         * AdminShippingZone
+         * @description A geographic shipping zone. Exactly one zone per shop is the fallback, which serves every address no other zone matches.
+         */
+        AdminShippingZone: {
+            id: number;
+            name: string;
+            is_fallback: boolean;
+            locations: components["schemas"]["AdminShippingZoneLocation"][];
+            method_count: number | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminShippingZoneInput
+         * @description Writable zone fields. `locations` replaces the whole set when sent. Setting `is_fallback: true` demotes the current fallback; `is_fallback: false` on the fallback itself is refused (422).
+         */
+        AdminShippingZoneInput: {
+            name?: string;
+            is_fallback?: boolean;
+            locations?: components["schemas"]["AdminShippingZoneLocation"][];
+        };
+        /**
+         * AdminShippingZoneMethodSettings
+         * @description Per-zone pricing. `cost` (minor units) applies to every method except `free_shipping`, which is offered only when the cart subtotal reaches `min_amount` (minor units, a multiple of 10,000). `taxable` defaults to true. Null means unset (treated as 0).
+         */
+        AdminShippingZoneMethodSettings: {
+            cost: number | null;
+            min_amount: number | null;
+            taxable: boolean;
+        };
+        /**
+         * AdminShippingZoneMethod
+         * @description A shipping method offered inside one zone, exactly as the checkout rate enumerator reads it: enabled instances in `ordering` order, titled `title_override` falling back to the method default.
+         */
+        AdminShippingZoneMethod: {
+            /** @description The id the storefront's shipping-rate selection references. */
+            id: number;
+            zone_id: number;
+            method_id: number;
+            method_code: string;
+            /** @description Checkout-visible title. */
+            title: string;
+            title_override: string | null;
+            enabled: boolean;
+            ordering: number;
+            settings: components["schemas"]["AdminShippingZoneMethodSettings"];
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminShippingZoneMethodInput
+         * @description Writable zone-method fields. `method_id` is accepted on create only; `ordering` on PATCH only (new instances append to the end). `settings` keys merge into the stored settings.
+         */
+        AdminShippingZoneMethodInput: {
+            method_id?: number;
+            title_override?: string | null;
+            enabled?: boolean;
+            ordering?: number;
+            settings?: {
+                cost?: number;
+                min_amount?: number;
+                taxable?: boolean;
+            };
         };
         /**
          * AdminReview
@@ -12237,6 +12610,499 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminTaxRate"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingMethodIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 500 on selector / tree / taxonomy endpoints whose UIs fetch the whole set in one shot (the standard cap on every other list endpoint is 100). Defaults to the endpoint's natural page size. */
+                limit?: components["parameters"]["Limit500"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated shipping method list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingMethod"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminShippingMethodCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingMethodInput"] & unknown;
+            };
+        };
+        responses: {
+            /** @description Shipping method created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingMethod"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingMethodShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shipping method detail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingMethod"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminShippingMethodDelete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminShippingMethodPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingMethodInput"];
+            };
+        };
+        responses: {
+            /** @description Updated shipping method. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingMethod"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingZoneIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 500 on selector / tree / taxonomy endpoints whose UIs fetch the whole set in one shot (the standard cap on every other list endpoint is 100). Defaults to the endpoint's natural page size. */
+                limit?: components["parameters"]["Limit500"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated shipping zone list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZone"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminShippingZoneCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingZoneInput"] & unknown;
+            };
+        };
+        responses: {
+            /** @description Shipping zone created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZone"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingZoneShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shipping zone detail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZone"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminShippingZoneDelete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminShippingZonePatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingZoneInput"];
+            };
+        };
+        responses: {
+            /** @description Updated shipping zone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZone"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingZoneMethodsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Zone method instances. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZoneMethod"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminShippingZoneMethodCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingZoneMethodInput"] & unknown;
+            };
+        };
+        responses: {
+            /** @description Method instance created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZoneMethod"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingZoneMethodReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Instances in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZoneMethod"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingZoneMethodDelete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                zone_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminShippingZoneMethodPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                zone_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingZoneMethodInput"];
+            };
+        };
+        responses: {
+            /** @description Updated instance. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingZoneMethod"];
                     };
                 };
             };
