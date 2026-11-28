@@ -917,6 +917,7 @@ function DiscountSection({ form, update, t, errors, tList }: SectionShellProps &
                         <MoneyInput
                             id="amount-minor"
                             aria-invalid={errors.amountMinor !== undefined || undefined}
+                            aria-describedby={errors.amountMinor !== undefined ? "amount-minor-error" : undefined}
                             valueMinor={minorOrNull(form.amountMinor)}
                             onChangeMinor={(next) => update("amountMinor", next === null ? "" : String(next))}
                             nullable
@@ -1012,6 +1013,7 @@ function CartSection({ form, update, t, errors }: SectionShellProps) {
                 <MoneyInput
                     id="min-amount"
                     aria-invalid={errors.minimumAmount !== undefined || undefined}
+                    aria-describedby={errors.minimumAmount !== undefined ? "min-amount-error" : undefined}
                     valueMinor={minorOrNull(form.minimumAmount)}
                     onChangeMinor={(next) => update("minimumAmount", next === null ? "" : String(next))}
                     nullable
@@ -1023,6 +1025,7 @@ function CartSection({ form, update, t, errors }: SectionShellProps) {
                 <MoneyInput
                     id="max-amount"
                     aria-invalid={errors.maximumAmount !== undefined || undefined}
+                    aria-describedby={errors.maximumAmount !== undefined ? "max-amount-error" : undefined}
                     valueMinor={minorOrNull(form.maximumAmount)}
                     onChangeMinor={(next) => update("maximumAmount", next === null ? "" : String(next))}
                     nullable

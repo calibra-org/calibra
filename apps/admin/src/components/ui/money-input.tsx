@@ -22,6 +22,7 @@ export interface MoneyInputProps {
     placeholder?: string;
     disabled?: boolean;
     "aria-invalid"?: boolean;
+    "aria-describedby"?: string;
     className?: string;
 }
 
@@ -42,6 +43,7 @@ export function MoneyInput({
     placeholder,
     disabled,
     "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
     className,
 }: MoneyInputProps) {
     const { config } = useMoney();
@@ -75,6 +77,7 @@ export function MoneyInput({
             placeholder={placeholder}
             disabled={disabled}
             aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
             className={className}
             hideSteppers
             /**
