@@ -10,13 +10,15 @@ import { useModKeyLabel } from "#/lib/platform";
 
 interface KeyboardShortcutsProps {
     onOpenPalette: () => void;
+    /** `⌘K` / `Ctrl-K` toggles: it opens the palette, or closes it when it is already open. */
+    onTogglePalette: () => void;
     helpOpen: boolean;
     onHelpOpenChange: (open: boolean) => void;
 }
 
 /**
  * Global keyboard manager for the console:
- * - `⌘K` / `Ctrl-K` — open the command palette (works even while typing in a field).
+ * - `⌘K` / `Ctrl-K` — toggle the command palette (works even while typing in a field).
  * - `/` — open the palette as a search (ignored inside inputs).
  * - `g o` / `g s` / `g b` / `g p` / `g ,` — go to Overview / Shops / Billing / Plans / Settings (chord,
  *   ignored inside inputs).
@@ -24,7 +26,7 @@ interface KeyboardShortcutsProps {
  *
  * Renders the cheatsheet dialog. Mounted once by {@link CommandProvider}.
  */
-export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }: KeyboardShortcutsProps) {
+export function KeyboardShortcuts({ onOpenPalette, onTogglePalette, helpOpen, onHelpOpenChange }: KeyboardShortcutsProps) {
     const t = useTranslations("Shortcuts");
     const router = useRouter();
     const pendingChord = useRef<{ key: string; at: number } | null>(null);
@@ -36,7 +38,7 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
 
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
                 event.preventDefault();
-                onOpenPalette();
+                onTogglePalette();
                 return;
             }
             if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -74,7 +76,7 @@ export function KeyboardShortcuts({ onOpenPalette, helpOpen, onHelpOpenChange }:
 
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
-    }, [onOpenPalette, onHelpOpenChange, router]);
+    }, [onOpenPalette, onTogglePalette, onHelpOpenChange, router]);
 
     const rows: { keys: string[]; label: string }[] = [
         { keys: [modKey, "K"], label: t("palette") },

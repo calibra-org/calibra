@@ -2,7 +2,7 @@ import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 
-import { CommandProvider } from "#/components/CommandPalette";
+import { CommandProvider } from "#/components/command/command-provider";
 import { QueryProvider } from "#/components/QueryProvider";
 import { Sidebar } from "#/components/Sidebar";
 import { Topbar } from "#/components/Topbar";
@@ -26,7 +26,7 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
     return (
         <NuqsAdapter>
             <QueryProvider>
-                <CommandProvider>
+                <CommandProvider userId={session.userId}>
                     <div className="flex min-h-dvh">
                         <Sidebar operatorName={session.name} />
                         <div className="flex min-w-0 flex-1 flex-col">

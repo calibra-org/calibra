@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { useCommandPalette } from "#/components/CommandPalette";
+import { useCommandPalette } from "#/components/command/command-provider";
 import { Layers, LayoutDashboard, PanelLeft, Receipt, Search, Settings2, Store, Zap } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { useModKeyLabel } from "#/lib/platform";
