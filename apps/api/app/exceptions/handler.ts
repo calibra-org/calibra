@@ -8,12 +8,12 @@ import app from "@adonisjs/core/services/app";
  * English-default message as a fallback for environments where translations are missing.
  */
 const LOCALIZED_ORDER_CODES: Record<string, string> = {
-    E_ILLEGAL_ORDER_TRANSITION: "errors.orders.illegal_transition",
-    E_ORDER_NOT_DRAFT: "errors.orders.not_draft",
-    E_BILLING_REQUIRED: "errors.orders.billing_required",
-    E_PAYMENT_REQUIRED: "errors.orders.payment_required",
-    E_ORDER_EMPTY: "errors.orders.empty",
-    E_PRICE_CHANGED: "errors.orders.price_changed",
+    E_ILLEGAL_ORDER_TRANSITION: "messages.errors.orders.illegal_transition",
+    E_ORDER_NOT_DRAFT: "messages.errors.orders.not_draft",
+    E_BILLING_REQUIRED: "messages.errors.orders.billing_required",
+    E_PAYMENT_REQUIRED: "messages.errors.orders.payment_required",
+    E_ORDER_EMPTY: "messages.errors.orders.empty",
+    E_PRICE_CHANGED: "messages.errors.orders.price_changed",
 };
 
 /**

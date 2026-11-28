@@ -31,7 +31,7 @@ export default class LoginController {
             return ctx.response.status(401).send({
                 errors: [
                     {
-                        message: ctx.i18n.t("errors.auth.invalid_credentials", {}, "Invalid credentials"),
+                        message: ctx.i18n.t("messages.errors.auth.invalid_credentials", {}, "Invalid credentials"),
                     },
                 ],
             });

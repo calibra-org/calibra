@@ -77,7 +77,7 @@ export default class AdminRefundsController {
             errors: [
                 {
                     code: "E_METHOD_NOT_ALLOWED",
-                    message: ctx.i18n.t("errors.refunds.deletion_forbidden", {}, "Refunds cannot be deleted."),
+                    message: ctx.i18n.t("messages.errors.refunds.deletion_forbidden", {}, "Refunds cannot be deleted."),
                 },
             ],
         };

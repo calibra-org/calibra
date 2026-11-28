@@ -5,11 +5,13 @@
         "auth": {
             "unauthenticated": "Authentication is required.",
             "invalid_credentials": "Invalid credentials.",
+            "invalid_otp": "Invalid or expired code.",
             "forbidden_admin": "Admin access required.",
             "tenant_mismatch": "Account does not belong to this shop."
         },
         "coupons": {
             "not_found": "Coupon code not found.",
+            "not_applied": "That coupon isn't applied to this cart.",
             "disabled": "This coupon is disabled.",
             "not_yet_active": "This coupon is not active yet.",
             "expired": "This coupon has expired.",

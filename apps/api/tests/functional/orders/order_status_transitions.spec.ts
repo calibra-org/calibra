@@ -48,8 +48,10 @@ test.group("POST /api/v1/admin/orders/:id/status (transition matrix)", (group) =
         const illegal = await client
             .post(`/api/v1/admin/orders/${draft.id}/status`)
             .loginAs(admin)
+            .header("Accept-Language", "fa")
             .json({ to_status: "completed" });
         illegal.assertStatus(422);
+        assert.equal(illegal.body().message, "تغییر وضعیت سفارش غیرمجاز است: pending ← completed.");
 
         /** pending → processing → completed (legal pair). */
         const b = await client.post(`/api/v1/admin/orders/${draft.id}/status`).loginAs(admin).json({ to_status: "processing" });
