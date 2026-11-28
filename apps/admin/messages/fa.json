@@ -606,6 +606,15 @@
                 "type_mismatch": "نوع داده ستون نامتجانس"
             }
         },
+        "fieldTypes": {
+            "text": "متن",
+            "number": "عدد",
+            "boolean": "بله/خیر",
+            "date": "تاریخ",
+            "url": "URL",
+            "enum": "گزینه‌ای",
+            "list": "فهرست"
+        },
         "groups": {
             "basic": "اصلی",
             "pricing": "قیمت‌گذاری",

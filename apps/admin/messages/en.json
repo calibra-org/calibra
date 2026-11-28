@@ -606,6 +606,15 @@
                 "type_mismatch": "Column type mismatch"
             }
         },
+        "fieldTypes": {
+            "text": "Text",
+            "number": "Number",
+            "boolean": "Yes/No",
+            "date": "Date",
+            "url": "URL",
+            "enum": "Choice",
+            "list": "List"
+        },
         "groups": {
             "basic": "Basic",
             "pricing": "Pricing",

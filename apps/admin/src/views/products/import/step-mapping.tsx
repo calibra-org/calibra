@@ -8,6 +8,7 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
+import { TriangleAlert } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { previewImport } from "#/lib/imports/api";
 import type { PreviewResult } from "#/lib/imports/types";
@@ -106,9 +107,9 @@ export function StepMapping({ state, onChange, onReview }: StepMappingProps): Re
                 </header>
 
                 {state.presetMatch !== null ? (
-                    <div className="mt-4 flex items-start gap-3 rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
-                        <Wand2 className="size-4 shrink-0 text-warning" aria-hidden />
-                        <p className="text-warning">{t("presetApplied", { name: state.presetMatch.name })}</p>
+                    <div className="mt-4 flex items-start gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                        <Wand2 className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                        <p className="text-foreground">{t("presetApplied", { name: state.presetMatch.name })}</p>
                     </div>
                 ) : null}
 
@@ -132,9 +133,12 @@ export function StepMapping({ state, onChange, onReview }: StepMappingProps): Re
                         {inlineWarnings.map((warning) => (
                             <li
                                 key={warning.kind === "duplicateField" ? `${warning.kind}-${warning.field}` : warning.kind}
-                                className="rounded-md border border-warning/30 bg-warning/5 p-3 text-warning"
+                                className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-foreground"
                             >
-                                <InlineWarningText warning={warning} />
+                                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                                <span>
+                                    <InlineWarningText warning={warning} />
+                                </span>
                             </li>
                         ))}
                     </ul>

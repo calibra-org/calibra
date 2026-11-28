@@ -28,6 +28,7 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled }: Dest
     const t = useTranslations("ProductsImport.mapping");
     const tField = useTranslations("ProductsImport.fields");
     const tGroup = useTranslations("ProductsImport.groups");
+    const tType = useTranslations("ProductsImport.fieldTypes");
 
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -79,8 +80,8 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled }: Dest
                 {selected !== null ? (
                     <span className="flex items-center gap-2 truncate">
                         <span className="truncate">{safeTranslateField(tField, `${selected.key}.label`, selected.key)}</span>
-                        <Badge variant="outline" className="font-normal text-[10px]">
-                            {selected.type}
+                        <Badge variant="outline" className="font-normal text-[11px]">
+                            {tType(selected.type)}
                         </Badge>
                     </span>
                 ) : (
@@ -135,8 +136,8 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled }: Dest
                                         <span className="truncate">
                                             {safeTranslateField(tField, `${field.key}.label`, field.key)}
                                         </span>
-                                        <Badge variant="outline" className="font-normal text-[10px]">
-                                            {field.type}
+                                        <Badge variant="outline" className="font-normal text-[11px]">
+                                            {tType(field.type)}
                                         </Badge>
                                     </span>
                                     {value === field.key ? <Check className="size-4 text-primary" aria-hidden /> : null}
