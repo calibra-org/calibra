@@ -37,6 +37,8 @@ import {
     useTableView,
 } from "#/lib/table-view";
 import type { AdminOrder } from "#/lib/types";
+import { OrderExportPill } from "#/views/orders/list/order-export-pill";
+import { useTrackedOrderExport } from "#/views/orders/list/use-tracked-order-export";
 
 import { RiskFlagsRow } from "../shared/risk-flag-chip";
 
@@ -197,6 +199,7 @@ export function OrdersList() {
     });
 
     const exportOrders = useExportOrders();
+    const trackedExport = useTrackedOrderExport(locale);
     const runExport = async () => {
         const toastId = toast.add({ title: t("exportRunning"), timeout: 0, data: { tone: "loading" } });
         try {
@@ -206,12 +209,20 @@ export function OrdersList() {
                 trashed: tv.trashed ? true : undefined,
                 country: tv.country.length > 0 ? tv.country : undefined,
             });
+            if (result.mode === "queued") {
+                trackedExport.track(result.export);
+                toast.update(toastId, {
+                    title: t("exportQueuedTitle", { total: formatNumber(result.total, locale) }),
+                    description: t("exportNotifyHint"),
+                    timeout: 6000,
+                    data: { tone: "info" },
+                });
+                return;
+            }
             toast.update(toastId, {
-                title: result.truncated
-                    ? t("exportTruncated", { total: result.total })
-                    : t("exportDone", { count: result.total }),
-                timeout: result.truncated ? 8000 : 3500,
-                data: { tone: result.truncated ? "warning" : "success" },
+                title: t("exportDone", { count: result.total }),
+                timeout: 3500,
+                data: { tone: "success" },
             });
         } catch {
             toast.update(toastId, { title: t("exportFailed"), timeout: 4000, data: { tone: "error" } });
@@ -347,7 +358,16 @@ export function OrdersList() {
                     <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
                     <p className="text-muted-foreground text-sm">{headerSubtitle}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {trackedExport.row !== null && (
+                        <OrderExportPill
+                            row={trackedExport.row}
+                            token={trackedExport.token}
+                            locale={locale}
+                            onDownload={trackedExport.download}
+                            onDismiss={trackedExport.dismiss}
+                        />
+                    )}
                     <Button variant="ghost" size="sm" onClick={() => setHelpOpen(true)}>
                         {t("keyboardShortcuts")}
                     </Button>

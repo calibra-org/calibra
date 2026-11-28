@@ -10,6 +10,7 @@ import { ScrollArea } from "#/components/ui/scroll-area";
 import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, Upload } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { getOrderExport, orderExportDownloadUrl, triggerDownload } from "#/lib/order-exports/api";
 import {
     type AdminNotification,
     useMarkAllNotificationsRead,
@@ -64,6 +65,23 @@ export function NotificationBell() {
     const unread = query.data?.meta.unread ?? 0;
     const groups = useMemo(() => groupByDay(query.data?.data ?? []), [query.data]);
 
+    /**
+     * A finished orders export downloads straight from the bell (a fresh signed token per click);
+     * when the file has expired or the run failed, the orders list is the next best place.
+     */
+    const downloadOrderExportOrOpenList = async (id: number) => {
+        try {
+            const response = await getOrderExport(id, locale);
+            if (response.download_token !== null) {
+                triggerDownload(orderExportDownloadUrl(id, response.download_token));
+                return;
+            }
+        } catch {
+            /** Fall through to the list. */
+        }
+        router.push("/orders" as never);
+    };
+
     const openEntity = (item: AdminNotification) => {
         if (item.read_at === null) markRead.mutate({ id: item.id });
         setOpen(false);
@@ -83,6 +101,9 @@ export function NotificationBell() {
                 return;
             case "product_export":
                 router.push("/products/export/history" as never);
+                return;
+            case "order_export":
+                if (id !== null) void downloadOrderExportOrOpenList(id);
                 return;
             default:
                 return;
