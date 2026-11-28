@@ -2,7 +2,7 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 
 import { IRAN_COUNTRY_PROVINCES, IRAN_COUNTRY_VIEWBOX } from "#/vendor/iran-map";
 
@@ -31,8 +31,19 @@ interface MapSvgProps {
  * `[data-region-label]` element, samples the polygon underneath via `isPointInFill`, and writes
  * the WCAG-readable colour (black or white) into the label's `fill`. The seas use the same
  * mechanism — labels that land on the dark-blue water flip to white automatically.
+ *
+ * Memoised: callers pass stable callbacks, so pointer movement and unrelated parent renders skip
+ * the 31 animated paths entirely.
  */
-export function MapSvg({ fillForCode, hoveredCode, onHoverChange, onPointerMove, onSelect, isolatedCode, locale }: MapSvgProps) {
+export const MapSvg = memo(function MapSvg({
+    fillForCode,
+    hoveredCode,
+    onHoverChange,
+    onPointerMove,
+    onSelect,
+    isolatedCode,
+    locale,
+}: MapSvgProps) {
     const reduce = useReducedMotion();
     const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -154,4 +165,4 @@ export function MapSvg({ fillForCode, hoveredCode, onHoverChange, onPointerMove,
             <ProvinceLabels />
         </svg>
     );
-}
+});
