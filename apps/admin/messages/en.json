@@ -3651,8 +3651,32 @@
             "title": "{title}",
             "subtitle": "Gateway configuration and customer-facing copy.",
             "configuration": "Configuration",
-            "customerInstructions": "Customer instructions",
-            "save": "Save settings"
+            "save": "Save settings",
+            "configurationHelp": "Settings this gateway uses when a customer pays.",
+            "customerInstructionsHelp": "Shown to the customer after they place the order.",
+            "ordering": "Display order",
+            "orderingHelp": "Gateways are listed at checkout in ascending order.",
+            "refunds": "Refunds",
+            "secretUnchanged": "Saved — type a new value to replace it",
+            "noSettings": "This gateway has no extra settings.",
+            "discard": "Discard",
+            "saved": "Gateway settings saved.",
+            "saveError": "Couldn't save the gateway settings — try again.",
+            "fields": {
+                "iban": "IBAN",
+                "account_name": "Account holder",
+                "bank_name": "Bank name",
+                "notes": "Customer instructions",
+                "merchant_id": "Merchant ID",
+                "api_key": "API key",
+                "secret": "Secret",
+                "secret_key": "Secret key",
+                "client_secret": "Client secret",
+                "private_key": "Private key",
+                "password": "Password",
+                "token": "Token",
+                "currency_display": "Amount display currency"
+            }
         }
     },
     "Settings": {

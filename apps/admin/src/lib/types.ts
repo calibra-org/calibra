@@ -537,7 +537,6 @@ export interface AdminPaymentGateway {
     code: PaymentGatewayCode;
     title: LocalizedString;
     description: LocalizedString;
-    customerInstructions: LocalizedString;
     enabled: boolean;
     ordering: number;
     supportsRefunds: boolean;
