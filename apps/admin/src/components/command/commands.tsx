@@ -5,7 +5,7 @@ import { rank } from "@calibra/shared/fuzzy";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { NAV_GROUPS } from "#/components/Sidebar";
 import { toast } from "#/components/ui/toast";
@@ -35,7 +35,7 @@ import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct } from "#/lib/products/mutations";
 import { apiGet } from "#/lib/queries/api-client";
 import { useResendConfirmation } from "#/lib/queries/orders";
-import { NEW_ENTITY, type SheetController } from "#/lib/sheets";
+import { NEW_ENTITY } from "#/lib/sheets";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
@@ -46,15 +46,18 @@ import type { Command, CommandPage, PageRows } from "./types";
 type Schemas = AdminSchemas["schemas"];
 type Translator = ReturnType<typeof useTranslations<"Command">>;
 
-/** Everything a command needs at run time — built once per open palette from hooks. */
+/**
+ * Everything a command needs at run time. Referentially stable for a locale: every command, ranking
+ * and row memo downstream keys on it, so a navigation or a `?sheets=` change must not rebuild it.
+ */
 export interface Tools {
     t: Translator;
     locale: Locale;
     navigate: (href: string) => void;
     /** Full-navigation href of the current page in the other locale (for the language switch). */
-    otherLocaleHref: string;
-    orderSheet: SheetController;
-    customerCreateSheet: SheetController;
+    otherLocaleHref: () => string;
+    openOrderSheet: (entity: string) => void;
+    openCustomerCreateSheet: (entity: string) => void;
     resendConfirmation: (orderId: number) => Promise<unknown>;
     duplicateProduct: (productId: number) => Promise<number>;
     formatMoney: (minor: number) => string;
@@ -69,24 +72,32 @@ export function useMakeTools(): Tools {
     const locale = useLocale() as Locale;
     const router = useRouter();
     const pathname = usePathname();
+    /** Read at run time, so a navigation doesn't rebuild every command. */
+    const pathnameRef = useRef(pathname);
+    useLayoutEffect(() => {
+        pathnameRef.current = pathname;
+    });
     const money = useMoney();
-    const orderSheet = orderPreviewSheet.useSheet();
-    const customerCreateSheet = newCustomerSheet.useSheet();
-    const resend = useResendConfirmation();
-    const duplicate = useDuplicateProduct();
-    return {
-        t,
-        locale,
-        navigate: (href) => router.push(href as never),
-        otherLocaleHref: getPathname({ href: pathname, locale: locale === "fa" ? "en" : "fa" }),
-        orderSheet,
-        customerCreateSheet,
-        resendConfirmation: (id) => resend.mutateAsync({ id }),
-        duplicateProduct: async (id) => (await duplicate.mutateAsync({ id })).data.id,
-        formatMoney: (minor) => money.format(minor),
-        orderStatus: (status) => statusT(status as never),
-        failed: () => toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } }),
-    };
+    const openOrderSheet = orderPreviewSheet.useSheet().openRoot;
+    const openCustomerCreateSheet = newCustomerSheet.useSheet().openRoot;
+    const resendAsync = useResendConfirmation().mutateAsync;
+    const duplicateAsync = useDuplicateProduct().mutateAsync;
+    return useMemo<Tools>(
+        () => ({
+            t,
+            locale,
+            navigate: (href) => router.push(href as never),
+            otherLocaleHref: () => getPathname({ href: pathnameRef.current, locale: locale === "fa" ? "en" : "fa" }),
+            openOrderSheet: (entity) => openOrderSheet(entity),
+            openCustomerCreateSheet: (entity) => openCustomerCreateSheet(entity),
+            resendConfirmation: (id) => resendAsync({ id }),
+            duplicateProduct: async (id) => (await duplicateAsync({ id })).data.id,
+            formatMoney: (minor) => money.format(minor),
+            orderStatus: (status) => statusT(status as never),
+            failed: () => toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } }),
+        }),
+        [t, statusT, locale, router, openOrderSheet, openCustomerCreateSheet, resendAsync, duplicateAsync, money],
+    );
 }
 
 /** Every page reachable from the sidebar, as "go to" commands. Paths double as English alt names. */
@@ -127,7 +138,7 @@ function actionCommands(tools: Tools): Command[] {
             group: "actions",
             icon: <UserPlus />,
             remember: { kind: "action", id: "action:new-customer", title: t("actions.newCustomer") },
-            perform: () => tools.customerCreateSheet.openRoot(NEW_ENTITY),
+            perform: () => tools.openCustomerCreateSheet(NEW_ENTITY),
         },
         make("new-coupon", t("actions.newCoupon"), <BadgePercent />, "/coupons/new", ["new coupon", "discount"]),
         make("profile", t("actions.profile"), <User />, "/profile", ["profile", "account", "password"]),
@@ -140,7 +151,7 @@ function actionCommands(tools: Tools): Command[] {
             group: "actions",
             icon: <Languages />,
             perform: () => {
-                window.location.assign(tools.otherLocaleHref);
+                window.location.assign(tools.otherLocaleHref());
             },
         },
     ];
@@ -157,6 +168,17 @@ function useDebounced<T>(value: T, delayMs: number): T {
 }
 
 const ENTITY_LIMIT = 5;
+
+/**
+ * Module-level `select`s: TanStack Query memoises a select's result only while the function keeps
+ * its identity, so inline arrows would remap (and re-render every result row) on each render.
+ */
+const selectOrders = (payload: { data: SdkAdminOrderListRow[] }) => (payload.data ?? []).map(toAdminOrderListRow);
+const selectProducts = (payload: { data: Schemas["AdminProduct"][] }) => (payload.data ?? []).map(toAdminProduct);
+const selectCustomers = (payload: { data: Schemas["AdminCustomer"][] }) => (payload.data ?? []).map(toAdminCustomer);
+const NO_ORDERS: AdminOrder[] = [];
+const NO_PRODUCTS: AdminProduct[] = [];
+const NO_CUSTOMERS: AdminCustomer[] = [];
 
 interface EntitySearch {
     orders: AdminOrder[];
@@ -181,14 +203,14 @@ function useEntitySearch(query: string, locale: Locale): EntitySearch {
     const orders = useQuery({
         queryKey: ["admin", "command", "orders", { locale, q }],
         queryFn: () => apiGet<{ data: SdkAdminOrderListRow[] }>("orders", { locale, query: { q, limit: ENTITY_LIMIT } }),
-        select: (payload) => (payload.data ?? []).map(toAdminOrderListRow),
+        select: selectOrders,
         enabled,
         staleTime: 15_000,
     });
     const products = useQuery({
         queryKey: ["admin", "command", "products", { locale, q }],
         queryFn: () => apiGet<{ data: Schemas["AdminProduct"][] }>("products", { locale, query: { q, limit: ENTITY_LIMIT } }),
-        select: (payload) => (payload.data ?? []).map(toAdminProduct),
+        select: selectProducts,
         enabled,
         staleTime: 15_000,
     });
@@ -199,16 +221,16 @@ function useEntitySearch(query: string, locale: Locale): EntitySearch {
                 locale,
                 query: { q, limit: ENTITY_LIMIT, include_stats: false },
             }),
-        select: (payload) => (payload.data ?? []).map(toAdminCustomer),
+        select: selectCustomers,
         enabled,
         staleTime: 15_000,
     });
 
     const active = trimmed.length >= 2 || /^#?\d+$/.test(trimmed);
     return {
-        orders: enabled ? (orders.data ?? []) : [],
-        products: enabled ? (products.data ?? []) : [],
-        customers: enabled ? (customers.data ?? []) : [],
+        orders: enabled ? (orders.data ?? NO_ORDERS) : NO_ORDERS,
+        products: enabled ? (products.data ?? NO_PRODUCTS) : NO_PRODUCTS,
+        customers: enabled ? (customers.data ?? NO_CUSTOMERS) : NO_CUSTOMERS,
         pending: {
             orders: active && (waiting || orders.isFetching),
             products: active && (waiting || products.isFetching),
@@ -261,7 +283,7 @@ function orderPage(tools: Tools, id: number, title: string): CommandPage {
                     title: t("steps.previewOrder"),
                     group: "steps",
                     icon: <Eye />,
-                    perform: () => tools.orderSheet.openRoot(String(id)),
+                    perform: () => tools.openOrderSheet(String(id)),
                 },
                 {
                     id: `order:${id}:open`,
@@ -446,42 +468,52 @@ export function useRootRows(tools: Tools, query: string, memory: PaletteMemory, 
     const search = useEntitySearch(query, tools.locale);
     const q = query.trim();
 
-    if (q.length === 0) {
-        const recent = memory.recent
-            .map((entry) => fromRemembered(tools, entry, staticById))
-            .filter((c): c is Command => c !== null)
-            .slice(0, RECENT_LIMIT);
-        return { commands: [...recent, ...statics] };
-    }
-
-    const ranked = rank(statics, q, (c) => boost(c.id));
-    const byGroup = (group: Command["group"]) =>
-        ranked
-            .filter((r) => r.item.group === group)
-            .slice(0, STATIC_LIMIT_WITH_QUERY)
-            .map((r) => ({ ...r.item, marks: r.match.marks }));
-
-    const orders = search.orders.map((o) =>
-        orderCommand(tools, {
-            id: o.id,
-            number: o.orderNumber,
-            customer: o.customerName,
-            subtitle: `${tools.orderStatus(o.status)} · ${tools.formatMoney(o.grandTotal)}`,
-        }),
+    /**
+     * Each stage is memoised on its own inputs, so the extra commits a keystroke causes (the debounce
+     * settling, a fetch starting / landing) reuse the same command objects and the palette's row memo holds.
+     */
+    const recent = useMemo(
+        () =>
+            memory.recent
+                .map((entry) => fromRemembered(tools, entry, staticById))
+                .filter((c): c is Command => c !== null)
+                .slice(0, RECENT_LIMIT),
+        [memory, tools, staticById],
     );
-    const products = search.products.map((p) =>
-        productCommand(tools, { id: p.id, name: productName(p, tools.locale), sku: p.sku }),
+    const rankedStatics = useMemo(() => {
+        if (q.length === 0) return [];
+        const ranked = rank(statics, q, (c) => boost(c.id));
+        const byGroup = (group: Command["group"]) =>
+            ranked
+                .filter((r) => r.item.group === group)
+                .slice(0, STATIC_LIMIT_WITH_QUERY)
+                .map((r) => ({ ...r.item, marks: r.match.marks }));
+        return [...byGroup("actions"), ...byGroup("pages")];
+    }, [statics, q, boost]);
+    const entities = useMemo(
+        () => [
+            ...search.orders.map((o) =>
+                orderCommand(tools, {
+                    id: o.id,
+                    number: o.orderNumber,
+                    customer: o.customerName,
+                    subtitle: `${tools.orderStatus(o.status)} · ${tools.formatMoney(o.grandTotal)}`,
+                }),
+            ),
+            ...search.products.map((p) => productCommand(tools, { id: p.id, name: productName(p, tools.locale), sku: p.sku })),
+            ...search.customers.map((c) => customerCommand(tools, { id: c.id, name: customerName(c), email: c.email })),
+        ],
+        [tools, search.orders, search.products, search.customers],
     );
-    const customers = search.customers.map((c) => customerCommand(tools, { id: c.id, name: customerName(c), email: c.email }));
+    const idleCommands = useMemo(() => [...recent, ...statics], [recent, statics]);
+    const queryCommands = useMemo(() => [...rankedStatics, ...entities], [rankedStatics, entities]);
+    const { orders: ordersPending, products: productsPending, customers: customersPending } = search.pending;
+    const pending = useMemo(
+        () => ({ orders: ordersPending ? 3 : 0, products: productsPending ? 3 : 0, customers: customersPending ? 2 : 0 }),
+        [ordersPending, productsPending, customersPending],
+    );
 
-    return {
-        commands: [...byGroup("actions"), ...byGroup("pages"), ...orders, ...products, ...customers],
-        pending: {
-            orders: search.pending.orders ? 3 : 0,
-            products: search.pending.products ? 3 : 0,
-            customers: search.pending.customers ? 2 : 0,
-        },
-        error: search.error,
-        retry: search.retry,
-    };
+    if (q.length === 0) return { commands: idleCommands };
+
+    return { commands: queryCommands, pending, error: search.error, retry: search.retry };
 }
