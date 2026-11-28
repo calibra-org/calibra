@@ -43,7 +43,6 @@ function withTable(assert: (table: ReactTable<DataGridFeatures, TestRow>) => voi
             manualSorting: true,
             manualFiltering: true,
             enableRowSelection: true,
-            enableColumnResizing: true,
         });
         assert(table);
         return null;
@@ -74,13 +73,11 @@ describe("dataGridFeatures", () => {
         });
     });
 
-    /**
-     * v8's single `columnSizing` split into sizing plus resizing, and `getState().columnSizingInfo`
-     * became `state.columnResizing`. The grid reads `isResizingColumn` off it on every header render.
-     */
-    it("exposes the resizing state under its v9 name", () => {
+    /** Resizing is the grid's own pointer handler, so the per-frame resizing state must stay unregistered. */
+    it("leaves v9's per-frame column-resizing feature out", () => {
         withTable((table) => {
-            expect(table.state.columnResizing).toHaveProperty("isResizingColumn");
+            expect(table.getColumn("name")?.getSize()).toBe(150);
+            expect("columnResizing" in table.state).toBe(false);
         });
     });
 

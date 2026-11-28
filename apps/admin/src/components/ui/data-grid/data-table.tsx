@@ -37,6 +37,7 @@ import { AlertTriangle, type LucideIcon } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import { ColumnDragHandleProvider, type ColumnMenuActions, type ColumnMoveTarget } from "./column-drag-handle-context";
+import { columnSizeVar, columnWidthValue, createFrameThrottle, type FrameThrottle, resolveDragWidth } from "./column-resize";
 import { clampWidth, measureColumnContent, resolveKeyboardResize, type WidthBounds } from "./column-width";
 import { BulkBarOpenContext } from "./data-table-bulk-bar";
 import { DataTableEmpty, type DataTableEmptyProps } from "./data-table-empty";
@@ -44,7 +45,7 @@ import { DataTablePagination } from "./data-table-pagination";
 import { DataTableSkeleton } from "./data-table-skeleton";
 import type { FilterChip } from "./empty-filters";
 import { dataGridFeatures } from "./features";
-import { keepInRange } from "./row-window";
+import { bodyRowPropsEqual, keepInRange } from "./row-window";
 import {
     buildStickyPlan,
     DEFAULT_STICKY_CONFIG,
@@ -55,7 +56,7 @@ import {
     type StickyPlan,
 } from "./sticky-columns";
 import { fitPinning, pinColumn, type PinSide, pinSideOf, resolveColumnOrder } from "./table-layout";
-import type { ColumnDef, Header, Row, Table as TableInstance } from "./types";
+import type { Cell, ColumnDef, Header, Row, Table as TableInstance } from "./types";
 import {
     type BulkActionsRenderer,
     type CardRenderer,
@@ -85,25 +86,48 @@ const DROP_INDICATOR_STYLE: CSSProperties = { left: 0 };
  */
 
 /**
- * Watches a scroll container's `scrollLeft` (or its RTL equivalent) and writes `data-x-scroll-
- * start` / `data-x-scroll-end` attributes that the sticky cells read to toggle their edge
- * shadows. Browsers disagree on what `scrollLeft` means under `dir="rtl"` — Firefox / WebKit
- * use negative values, Chromium uses positive starting from 0 at the start edge. We normalize
- * by reading `Math.abs(scrollLeft)` and comparing against `scrollWidth - clientWidth`.
+ * Watches a scroll container's `scrollLeft` (or its RTL equivalent) and publishes whether content
+ * is hidden behind each inline edge: `data-x-scroll-start` / `data-x-scroll-end` attributes plus
+ * the `--dt-shadow-start` / `--dt-shadow-end` variables (0 or 1) the pinned edge cells' shadows
+ * read (see `./sticky-columns.ts`). Browsers disagree on what `scrollLeft` means under
+ * `dir="rtl"` — Firefox / WebKit use negative values, Chromium uses positive starting from 0 at
+ * the start edge. We normalize by reading `Math.abs(scrollLeft)` and comparing against
+ * `scrollWidth - clientWidth`.
+ *
+ * Vertical scrolling is the hot path, so a scroll frame that moved neither `scrollLeft` nor the
+ * viewport width returns before reading `scrollWidth`, and nothing is written unless it changed —
+ * newly windowed rows pick their shadow up from the inherited variables with no JS at all.
+ * `contentRef` is observed too, so a column resize or visibility change re-evaluates the edges.
  */
-function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>) {
+function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>, contentRef: RefObject<HTMLElement | null>) {
     useEffect(() => {
         const el = scrollRef.current;
         if (el === null) return;
         let frame = 0;
+        let force = true;
+        let lastOffset = Number.NaN;
+        let lastWidth = Number.NaN;
+        let lastStart: boolean | undefined;
+        let lastEnd: boolean | undefined;
         const update = () => {
             frame = 0;
-            const maxScroll = el.scrollWidth - el.clientWidth;
             const offset = Math.abs(el.scrollLeft);
+            const clientWidth = el.clientWidth;
+            if (!force && offset === lastOffset && clientWidth === lastWidth) return;
+            force = false;
+            const maxScroll = el.scrollWidth - clientWidth;
             const hasStart = offset > 1;
             const hasEnd = maxScroll - offset > 1;
-            el.toggleAttribute("data-x-scroll-start", hasStart);
-            el.toggleAttribute("data-x-scroll-end", hasEnd);
+            if (hasStart !== lastStart) {
+                el.toggleAttribute("data-x-scroll-start", hasStart);
+                el.style.setProperty("--dt-shadow-start", hasStart ? "1" : "0");
+                lastStart = hasStart;
+            }
+            if (hasEnd !== lastEnd) {
+                el.toggleAttribute("data-x-scroll-end", hasEnd);
+                el.style.setProperty("--dt-shadow-end", hasEnd ? "1" : "0");
+                lastEnd = hasEnd;
+            }
             /**
              * Viewport-width CSS var consumed by {@link VIEWPORT_CELL_CONTENT_CLASS}. "Viewport-wide"
              * cells (Quick Edit sub-row, empty state, error banner, skeleton) live inside a
@@ -112,34 +136,29 @@ function useStickyEdgeShadows(scrollRef: RefObject<HTMLDivElement | null>) {
              * inside the visible viewport regardless of horizontal scroll — so Quick Edit's
              * buttons never fall off-screen behind the scroll band.
              */
-            el.style.setProperty("--dt-viewport-width", `${el.clientWidth}px`);
-            /**
-             * Paint `data-sticky-edge` on every sticky cell — the CSS shadow selector also requires
-             * `data-sticky-edge-position='edge'`, so interior pinned cells stay flat. Setting the
-             * attribute even on interior cells (when their cluster has scroll behind it) is fine —
-             * the position predicate is the gate.
-             */
-            for (const cell of el.querySelectorAll<HTMLElement>("[data-sticky='start']")) {
-                cell.dataset.stickyEdge = hasStart ? "start-shadow" : "";
-            }
-            for (const cell of el.querySelectorAll<HTMLElement>("[data-sticky='end']")) {
-                cell.dataset.stickyEdge = hasEnd ? "end-shadow" : "";
-            }
+            if (clientWidth !== lastWidth) el.style.setProperty("--dt-viewport-width", `${clientWidth}px`);
+            lastOffset = offset;
+            lastWidth = clientWidth;
         };
         const schedule = () => {
             if (frame !== 0) return;
             frame = requestAnimationFrame(update);
         };
+        const scheduleForced = () => {
+            force = true;
+            schedule();
+        };
         update();
         el.addEventListener("scroll", schedule, { passive: true });
-        const observer = new ResizeObserver(schedule);
+        const observer = new ResizeObserver(scheduleForced);
         observer.observe(el);
+        if (contentRef.current !== null) observer.observe(contentRef.current);
         return () => {
             el.removeEventListener("scroll", schedule);
             observer.disconnect();
             if (frame !== 0) cancelAnimationFrame(frame);
         };
-    }, [scrollRef]);
+    }, [scrollRef, contentRef]);
 }
 
 /**
@@ -385,6 +404,8 @@ export function DataTable<TData extends RowData>({
      */
     const [internalExpanded, setInternalExpanded] = useState<ExpandedState>({});
     const expanded: ExpandedState = expandedRowId !== undefined ? { [expandedRowId]: true } : internalExpanded;
+    /** Single-row expansion only ever writes a record; `true` ("expand all") is never set here. */
+    const expandedIds: Record<string, boolean> = typeof expanded === "object" ? expanded : {};
     const setExpanded = (updater: ExpandedState | ((prev: ExpandedState) => ExpandedState)) => {
         const next = typeof updater === "function" ? updater(expanded) : updater;
         if (onExpandedRowIdChange !== undefined) {
@@ -480,11 +501,8 @@ export function DataTable<TData extends RowData>({
             expanded,
         },
         enableRowSelection: true,
-        enableColumnResizing: true,
-        columnResizeMode: "onChange",
-        columnResizeDirection: resizeDirection,
         /** Floor/ceiling + a reasonable default so unsized columns don't collapse or sprawl. */
-        defaultColumn: { minSize: DEFAULT_MIN_WIDTH, size: 150, maxSize: DEFAULT_MAX_WIDTH },
+        defaultColumn: { minSize: DEFAULT_MIN_WIDTH, size: DEFAULT_WIDTH, maxSize: DEFAULT_MAX_WIDTH },
         onColumnSizingChange: (updater) => {
             const next = typeof updater === "function" ? updater(sizingState) : updater;
             applySizing(next);
@@ -569,6 +587,11 @@ export function DataTable<TData extends RowData>({
             moveTo,
             boundsOf,
             setWidth,
+            widthOf: (id) => {
+                const { sizingState: widths, table: grid } = latestGrid.current;
+                return widths[id] ?? grid.getColumn(id)?.getSize() ?? 0;
+            },
+            totalWidth: () => latestGrid.current.table.getTotalSize(),
             autoFit: (id) => {
                 const root = motionWrapperRef.current;
                 if (root !== null) setWidth(id, measureColumnContent(root, id));
@@ -592,22 +615,19 @@ export function DataTable<TData extends RowData>({
     /**
      * Resolves the sticky plan for the currently-visible columns in their currently-ordered
      * position. Recomputes on column order/visibility changes so adding a new pinned column
-     * shifts subsequent offsets without a remount.
+     * shifts subsequent offsets without a remount. Offsets render from the width variables (see
+     * `stickyInset`), so a resize leaves the plan — and every row's props — untouched.
      */
     const stickyPlan = useMemo<StickyPlan>(() => {
         const visible = effectiveColumnOrder
             .filter((id) => visibilityState[id] !== false)
             .map<PlannableColumn>((id) => {
                 const def = columns.find((c) => c.id === id);
-                /**
-                 * Use the live (possibly resized) width so the pinned-cluster offsets stay aligned.
-                 * `meta.sticky` is already folded into the resolved pins, so no `metaSticky` here.
-                 */
-                const size = sizingState[id] ?? def?.size;
-                return { id, size };
+                /** `meta.sticky` is already folded into the resolved pins, so no `metaSticky` here. */
+                return { id, size: def?.size };
             });
         return buildStickyPlan(visible, resolvedStickyConfig);
-    }, [effectiveColumnOrder, visibilityState, columns, resolvedStickyConfig, sizingState]);
+    }, [effectiveColumnOrder, visibilityState, columns, resolvedStickyConfig]);
 
     const visibleRows = table.getRowModel().rows;
     const cellClass = DENSITY_CLASSES[density].cell;
@@ -616,25 +636,20 @@ export function DataTable<TData extends RowData>({
     /**
      * Column widths are published as CSS custom properties on the `<table>` element rather than
      * re-written onto every `<td>` per render. Cells read `var(--col-<id>-size)`, so their inline
-     * style string is constant — a resize tick only mutates these vars on one element instead of
-     * touching hundreds of cells. Recomputes as the operator drags (live `sizingState`).
+     * style string is constant. Keyed on the widths and the column set (not the `table` wrapper,
+     * which is a new object every render). A resize drag never goes through here: it paints in
+     * the DOM and commits once (see `DraggableHeader`).
      */
     const columnSizeVars = useMemo<Record<string, number>>(() => {
         const vars: Record<string, number> = {};
-        for (const header of table.getFlatHeaders()) {
-            vars[`--col-${header.column.id}-size`] = sizingState[header.column.id] ?? header.getSize();
+        for (const def of columns) {
+            if (typeof def.id !== "string") continue;
+            const min = def.minSize ?? DEFAULT_MIN_WIDTH;
+            const max = def.maxSize ?? DEFAULT_MAX_WIDTH;
+            vars[columnSizeVar(def.id)] = sizingState[def.id] ?? Math.min(Math.max(def.size ?? DEFAULT_WIDTH, min), max);
         }
         return vars;
-    }, [table, sizingState]);
-
-    /**
-     * Truthy only while a resize drag is in flight. During the drag we render the FROZEN row list
-     * (memoized, never re-renders) so the only work per mouse-move is the browser re-reading the
-     * CSS size vars — React doesn't reconcile a single cell. On release we swap back to the live
-     * list, which renders once with the committed widths.
-     */
-    const isResizing = Boolean(table.state.columnResizing.isResizingColumn);
-    const RowsComponent = isResizing ? FrozenRowList : DataTableRowList;
+    }, [columns, sizingState]);
 
     /**
      * Long pages render windowed. Off while a Quick Edit or a row override is on screen: those
@@ -642,9 +657,18 @@ export function DataTable<TData extends RowData>({
      * list would have to re-measure under their feet — a page with one open is short work anyway.
      */
     const hasRowOverride = renderRowOverride !== undefined && visibleRows.some((row) => renderRowOverride(row) !== undefined);
-    const hasExpandedRow = renderSubComponent !== undefined && visibleRows.some((row) => row.getIsExpanded());
+    const hasExpandedRow = renderSubComponent !== undefined && visibleRows.some((row) => expandedIds[row.id] === true);
     const virtualize = visibleRows.length > VIRTUALIZE_MIN_ROWS && !hasRowOverride && !hasExpandedRow;
-    const VirtualRows = isResizing ? FrozenVirtualRowList : VirtualRowList;
+    /**
+     * Rows render through a memo boundary (see {@link DataTableBodyRow}); `onRowOpen` is read
+     * through a ref so a page passing an inline handler doesn't re-render every row.
+     */
+    const latestRowOpen = useRef(onRowOpen);
+    useLayoutEffect(() => {
+        latestRowOpen.current = onRowOpen;
+    });
+    const openRow = useCallback((row: TData) => latestRowOpen.current?.(row), []);
+    const rowOpen = onRowOpen === undefined ? undefined : openRow;
     const virtualizerRef = useRef<Virtualizer<HTMLDivElement, Element> | null>(null);
     const onVirtualizer = useCallback((next: Virtualizer<HTMLDivElement, Element> | null) => {
         virtualizerRef.current = next;
@@ -662,7 +686,7 @@ export function DataTable<TData extends RowData>({
     }, []);
 
     const lastFocusedIndex = useRef<number>(0);
-    useStickyEdgeShadows(scrollRef);
+    useStickyEdgeShadows(scrollRef, motionWrapperRef);
 
     /** A new view starts at the top (see `viewKey`). The first render isn't a change. */
     const previousViewKey = useRef(viewKey);
@@ -939,29 +963,33 @@ export function DataTable<TData extends RowData>({
                                                 </TableCell>
                                             </TableRow>
                                         ) : virtualize ? (
-                                            <VirtualRows
-                                                rows={visibleRows}
-                                                cellClass={cellClass}
-                                                rowHeightClass={rowHeightClass}
-                                                renderSubComponent={renderSubComponent}
-                                                onRowOpen={onRowOpen}
-                                                stickyPlan={stickyPlan}
-                                                scrollRef={scrollRef}
-                                                estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
-                                                scrollMargin={headerHeight}
-                                                keepIndex={lastFocusedIndex}
-                                                onVirtualizer={onVirtualizer}
-                                                renderToken={{}}
-                                            />
-                                        ) : (
-                                            <RowsComponent
+                                            <VirtualRowList
                                                 rows={visibleRows}
                                                 cellClass={cellClass}
                                                 rowHeightClass={rowHeightClass}
                                                 renderSubComponent={renderSubComponent}
                                                 renderRowOverride={renderRowOverride}
-                                                onRowOpen={onRowOpen}
+                                                onRowOpen={rowOpen}
                                                 stickyPlan={stickyPlan}
+                                                selectedIds={selectedIds}
+                                                expandedIds={expandedIds}
+                                                scrollRef={scrollRef}
+                                                estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
+                                                scrollMargin={headerHeight}
+                                                keepIndex={lastFocusedIndex}
+                                                onVirtualizer={onVirtualizer}
+                                            />
+                                        ) : (
+                                            <DataTableRowList
+                                                rows={visibleRows}
+                                                cellClass={cellClass}
+                                                rowHeightClass={rowHeightClass}
+                                                renderSubComponent={renderSubComponent}
+                                                renderRowOverride={renderRowOverride}
+                                                onRowOpen={rowOpen}
+                                                stickyPlan={stickyPlan}
+                                                selectedIds={selectedIds}
+                                                expandedIds={expandedIds}
                                             />
                                         )}
                                     </TableBody>
@@ -1054,11 +1082,30 @@ interface GridColumnActions {
     moveTo: (id: string, to: ColumnMoveTarget) => void;
     boundsOf: (id: string) => WidthBounds;
     setWidth: (id: string, width: number) => void;
+    /** The column's committed width (saved, else declared). */
+    widthOf: (id: string) => number;
+    /** The committed width of the whole table. */
+    totalWidth: () => number;
     autoFit: (id: string) => void;
     resetWidth: (id: string) => void;
     canPin: () => boolean;
     pinSideOf: (id: string) => PinSide;
     pin: (id: string, side: PinSide) => void;
+}
+
+/** One in-flight pointer resize of a header (see `DraggableHeader`). */
+interface ResizeDrag {
+    pointerId: number;
+    startX: number;
+    startWidth: number;
+    startTotal: number;
+    /** Latest width the pointer asked for, already clamped. */
+    width: number;
+    bounds: WidthBounds;
+    handle: HTMLElement;
+    th: HTMLElement;
+    table: HTMLElement;
+    paint: FrameThrottle<number>;
 }
 
 const DEFAULT_MIN_WIDTH = 80;
@@ -1069,6 +1116,8 @@ const VIRTUALIZE_MIN_ROWS = 60;
 /** px twins of `DENSITY_CLASSES[*].row` — the virtualizer's first guess before it measures. */
 const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 56, cozy: 48, compact: 40 };
 const DEFAULT_MAX_WIDTH = 640;
+/** Width of a column that declares none (TanStack's own default). */
+const DEFAULT_WIDTH = 150;
 
 /** Clicks on these open their own thing, never the row. */
 const ROW_KEY_IGNORE =
@@ -1114,7 +1163,8 @@ function DraggableHeader<TData extends RowData>({
 }: DraggableHeaderProps<TData>) {
     const t = useTranslations("DataGrid.columns");
     const columnId = header.column.id;
-    const canResize = header.column.getCanResize();
+    /** Every column resizes unless its definition opts out with `meta.resizable: false`. */
+    const canResize = (header.column.columnDef.meta as { resizable?: boolean } | undefined)?.resizable !== false;
     const menu = useMemo<ColumnMenuActions>(
         () => ({
             movable: isMovable,
@@ -1138,9 +1188,81 @@ function DraggableHeader<TData extends RowData>({
         disabled: !isMovable,
     });
 
-    /** Width is read from the table-level CSS var so a resize tick never rewrites this cell's style. */
-    const widthValue = `calc(var(--col-${header.column.id}-size) * 1px)`;
+    /** Width is read from the table-level CSS var so a resize commit never rewrites this cell's style. */
+    const widthValue = columnWidthValue(header.column.id);
     const widthStyle: CSSProperties = { width: widthValue, minWidth: widthValue };
+
+    /**
+     * Pointer-drag resize, painted in the DOM (see `./column-resize.ts`). While the pointer moves,
+     * only this `<th>`'s width and the `<table>`'s width change, once per frame — the fixed table
+     * layout takes every column width from the header row, so the body follows with no React
+     * render and no restyle of the body cells. A pinned column that other pinned columns are
+     * offset from also writes its width variable, so the rest of its cluster moves with it. The
+     * release commits the width to React and `localStorage` once.
+     */
+    const drag = useRef<ResizeDrag | null>(null);
+    const endDrag = (commit: boolean) => {
+        const state = drag.current;
+        if (state === null) return;
+        drag.current = null;
+        state.paint.cancel();
+        state.handle.removeAttribute("data-resizing");
+        const sizeVar = columnSizeVar(columnId);
+        const changed = commit && state.width !== state.startWidth;
+        const width = changed ? state.width : state.startWidth;
+        /**
+         * Hand the cell back to the CSS variable, written first so no frame paints the old width;
+         * React writes the same values when it commits the new sizing.
+         */
+        state.table.style.setProperty(sizeVar, String(width));
+        state.table.style.width = `${state.startTotal - state.startWidth + width}px`;
+        state.th.style.width = widthValue;
+        state.th.style.minWidth = widthValue;
+        if (changed) actions.setWidth(columnId, width);
+    };
+    const onResizePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (event.button !== 0 || drag.current !== null) return;
+        const handle = event.currentTarget;
+        const th = handle.closest("th");
+        const tableEl = handle.closest("table");
+        if (th === null || tableEl === null) return;
+        event.stopPropagation();
+        handle.setPointerCapture(event.pointerId);
+        handle.setAttribute("data-resizing", "true");
+        const startWidth = actions.widthOf(columnId);
+        const startTotal = actions.totalWidth();
+        const hasDependents = placement !== undefined && !placement.isEdge;
+        const sizeVar = columnSizeVar(columnId);
+        drag.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startWidth,
+            startTotal,
+            width: startWidth,
+            bounds: actions.boundsOf(columnId),
+            handle,
+            th,
+            table: tableEl,
+            paint: createFrameThrottle<number>((width) => {
+                const px = `${width}px`;
+                th.style.width = px;
+                th.style.minWidth = px;
+                tableEl.style.width = `${startTotal - startWidth + width}px`;
+                if (hasDependents) tableEl.style.setProperty(sizeVar, String(width));
+            }),
+        };
+    };
+    const onResizePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+        const state = drag.current;
+        if (state === null || event.pointerId !== state.pointerId) return;
+        state.width = resolveDragWidth(state.startWidth, state.startX, event.clientX, resizeDirection === "rtl", state.bounds);
+        state.paint.schedule(state.width);
+    };
+    const onResizePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (drag.current === null || event.pointerId !== drag.current.pointerId) return;
+        endDrag(event.type !== "pointercancel");
+    };
+    useEffect(() => () => drag.current?.paint.cancel(), []);
 
     const headerMeta = header.column.columnDef.meta as { headerClassName?: string } | undefined;
 
@@ -1211,9 +1333,11 @@ function DraggableHeader<TData extends RowData>({
                         aria-valuemin={actions.boundsOf(columnId).min}
                         aria-valuemax={actions.boundsOf(columnId).max}
                         tabIndex={0}
-                        data-resizing={header.column.getIsResizing()}
-                        onMouseDown={header.getResizeHandler()}
-                        onTouchStart={header.getResizeHandler()}
+                        onPointerDown={onResizePointerDown}
+                        onPointerMove={onResizePointerMove}
+                        onPointerUp={onResizePointerEnd}
+                        onPointerCancel={onResizePointerEnd}
+                        onLostPointerCapture={onResizePointerEnd}
                         onDoubleClick={() => actions.autoFit(columnId)}
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => {
@@ -1253,9 +1377,12 @@ interface RowListProps<TData extends RowData> {
     renderRowOverride?: (row: Row<TData>) => ReactNode | undefined;
     onRowOpen?: (row: TData) => void;
     stickyPlan: StickyPlan;
+    /** Read straight from the grid's props so each row's memo sees its own selection flip. */
+    selectedIds: ReadonlySet<string>;
+    expandedIds: Record<string, boolean>;
 }
 
-/** The body's data rows. Extracted so the resize path can swap in a frozen, memoized copy. */
+/** The body's data rows, rendered in full (pages short enough not to window). */
 function DataTableRowList<TData extends RowData>({
     rows,
     cellClass,
@@ -1264,6 +1391,8 @@ function DataTableRowList<TData extends RowData>({
     renderRowOverride,
     onRowOpen,
     stickyPlan,
+    selectedIds,
+    expandedIds,
 }: RowListProps<TData>) {
     return (
         <>
@@ -1271,7 +1400,10 @@ function DataTableRowList<TData extends RowData>({
                 <DataTableBodyRow
                     key={row.id}
                     row={row}
+                    cells={row.getVisibleCells()}
                     rowIndex={rowIndex}
+                    isSelected={selectedIds.has(row.id)}
+                    isExpanded={expandedIds[row.id] === true}
                     cellClass={cellClass}
                     rowHeightClass={rowHeightClass}
                     renderSubComponent={renderSubComponent}
@@ -1284,14 +1416,6 @@ function DataTableRowList<TData extends RowData>({
     );
 }
 
-/**
- * Frozen variant rendered only while a column is actively being resized: the always-equal
- * comparator means it never reconciles, so a resize drag costs one CSS-var write on the table
- * element instead of re-rendering every row. It remounts (rendering once with the final widths)
- * the moment the drag ends and the live {@link DataTableRowList} takes over again.
- */
-const FrozenRowList = memo(DataTableRowList, () => true) as typeof DataTableRowList;
-
 interface VirtualRowListProps<TData extends RowData> extends RowListProps<TData> {
     scrollRef: RefObject<HTMLDivElement | null>;
     /** First-guess row height (the density's); real heights are measured as rows mount. */
@@ -1302,8 +1426,6 @@ interface VirtualRowListProps<TData extends RowData> extends RowListProps<TData>
     keepIndex: RefObject<number>;
     /** Receives the virtualizer so keyboard navigation can scroll an unmounted row into the window. */
     onVirtualizer: (virtualizer: Virtualizer<HTMLDivElement, Element> | null) => void;
-    /** A new object on every table render — see the element cache in {@link VirtualRowList}. */
-    renderToken: object;
 }
 
 /**
@@ -1312,6 +1434,9 @@ interface VirtualRowListProps<TData extends RowData> extends RowListProps<TData>
  * row were there. Rows are measured as they mount, so mixed row heights scroll without jumps.
  * Each rendered row carries `aria-rowindex` and the table `aria-rowcount`, so assistive tech still
  * reports "row 57 of 100".
+ *
+ * A scroll tick re-renders this list, but every row still in the window gets equal props and
+ * skips at its memo boundary — only rows entering the window render.
  */
 function VirtualRowList<TData extends RowData>({
     rows,
@@ -1320,7 +1445,9 @@ function VirtualRowList<TData extends RowData>({
     scrollMargin,
     keepIndex,
     onVirtualizer,
-    renderToken,
+    selectedIds,
+    expandedIds,
+    renderRowOverride,
     ...rowProps
 }: VirtualRowListProps<TData>) {
     // oxlint-disable-next-line react/incompatible-library -- the window is read fresh from the virtualizer on every render; nothing here memoizes its getters
@@ -1338,53 +1465,34 @@ function VirtualRowList<TData extends RowData>({
         return () => onVirtualizer(null);
     }, [virtualizer, onVirtualizer]);
 
-    /**
-     * Row elements are reused across renders the virtualizer triggers on scroll: the cache is keyed
-     * by `renderToken`, a fresh object on every parent render, so anything the table renders anew
-     * (selection, data, columns, density) invalidates it, while a scroll tick hands React the very
-     * same element for every row still in the window and React skips them. Only rows entering the
-     * window render.
-     */
-    const { elements: elementCache } = useMemo(
-        () => ({ token: renderToken, elements: new Map<string, ReactElement>() }),
-        [renderToken],
-    );
-    const renderRow = (index: number) => {
-        const row = rows[index];
-        const cached = elementCache.get(row.id);
-        if (cached !== undefined) return cached;
-        const element = (
-            <DataTableBodyRow
-                key={row.id}
-                row={row}
-                rowIndex={index}
-                virtualIndex={index}
-                measureRef={virtualizer.measureElement}
-                rowOverride={undefined}
-                {...rowProps}
-            />
-        );
-        elementCache.set(row.id, element);
-        return element;
-    };
-
     const items = virtualizer.getVirtualItems();
     const colSpan = rows[0]?.getVisibleCells().length ?? 1;
     const out: ReactNode[] = [];
     /** Spacers fill every gap — including the one a kept-focused row opens far from the window. */
     let cursor = scrollMargin;
     for (const item of items) {
+        const row = rows[item.index];
         if (item.start > cursor) out.push(<SpacerRow key={`gap-${item.index}`} height={item.start - cursor} colSpan={colSpan} />);
-        out.push(renderRow(item.index));
+        out.push(
+            <DataTableBodyRow
+                key={row.id}
+                row={row}
+                cells={row.getVisibleCells()}
+                rowIndex={item.index}
+                virtualIndex={item.index}
+                measureRef={virtualizer.measureElement}
+                isSelected={selectedIds.has(row.id)}
+                isExpanded={expandedIds[row.id] === true}
+                rowOverride={renderRowOverride?.(row)}
+                {...rowProps}
+            />,
+        );
         cursor = item.end;
     }
     const tail = virtualizer.getTotalSize() + scrollMargin - cursor;
     if (tail > 0) out.push(<SpacerRow key="gap-end" height={tail} colSpan={colSpan} />);
     return <>{out}</>;
 }
-
-/** Frozen windowed body for resize drags — same contract as {@link FrozenRowList}. */
-const FrozenVirtualRowList = memo(VirtualRowList, () => true) as typeof VirtualRowList;
 
 function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
     return (
@@ -1396,10 +1504,17 @@ function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
 
 interface BodyRowProps<TData extends RowData> {
     row: Row<TData>;
+    /**
+     * `row.getVisibleCells()` — memoized by the table on the column set, order and visibility,
+     * so its identity doubles as the row's layout key for the memo boundary.
+     */
+    cells: Cell<TData, unknown>[];
     rowIndex: number;
     /** Set when the body is windowed: the row's index for the virtualizer + `aria-rowindex`. */
     virtualIndex?: number;
     measureRef?: (element: Element | null) => void;
+    isSelected: boolean;
+    isExpanded: boolean;
     cellClass: string;
     rowHeightClass: string;
     renderSubComponent?: SubRowRenderer<TData>;
@@ -1409,11 +1524,18 @@ interface BodyRowProps<TData extends RowData> {
     stickyPlan: StickyPlan;
 }
 
-function DataTableBodyRow<TData extends RowData>({
+/**
+ * Memo boundary for a body row: a selection flip, a keypress or a parent render re-renders only
+ * the rows whose own props changed (see `bodyRowPropsEqual`).
+ */
+const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
     row,
+    cells,
     rowIndex,
     virtualIndex,
     measureRef,
+    isSelected,
+    isExpanded,
     cellClass,
     rowHeightClass,
     renderSubComponent,
@@ -1421,8 +1543,13 @@ function DataTableBodyRow<TData extends RowData>({
     onRowOpen,
     stickyPlan,
 }: BodyRowProps<TData>) {
-    const isExpanded = row.getIsExpanded();
-    const visibleCellCount = row.getVisibleCells().length;
+    const visibleCellCount = cells.length;
+    /** Windowed rows of every kind register with the virtualizer, so an open editor is measured too. */
+    const windowProps = {
+        ref: measureRef,
+        "data-index": virtualIndex,
+        "aria-rowindex": virtualIndex === undefined ? undefined : virtualIndex + 2,
+    };
 
     /**
      * Row override wins over QuickEdit expansion — a pending-undo strip stays visible even if
@@ -1430,7 +1557,7 @@ function DataTableBodyRow<TData extends RowData>({
      */
     if (rowOverride !== undefined) {
         return (
-            <TableRow className="border-border border-y bg-muted/40">
+            <TableRow {...windowProps} className="border-border border-y bg-muted/40">
                 <TableCell colSpan={visibleCellCount} className="p-0">
                     <div className={VIEWPORT_CELL_CONTENT_CLASS} style={VIEWPORT_CELL_CONTENT_STYLE}>
                         {rowOverride}
@@ -1449,7 +1576,7 @@ function DataTableBodyRow<TData extends RowData>({
      */
     if (isExpanded && renderSubComponent !== undefined) {
         return (
-            <TableRow className="border-primary/30 border-y bg-muted/30">
+            <TableRow {...windowProps} className="border-primary/30 border-y bg-muted/30">
                 <TableCell colSpan={visibleCellCount} className="p-0">
                     <div className={VIEWPORT_CELL_CONTENT_CLASS} style={VIEWPORT_CELL_CONTENT_STYLE}>
                         {renderSubComponent(row)}
@@ -1461,12 +1588,10 @@ function DataTableBodyRow<TData extends RowData>({
 
     return (
         <TableRow
-            ref={measureRef}
-            data-index={virtualIndex}
-            aria-rowindex={virtualIndex === undefined ? undefined : virtualIndex + 2}
+            {...windowProps}
             tabIndex={0}
             data-row-index={rowIndex}
-            data-state={row.getIsSelected() ? "selected" : undefined}
+            data-state={isSelected ? "selected" : undefined}
             className={cn(
                 rowHeightClass,
                 /**
@@ -1480,7 +1605,7 @@ function DataTableBodyRow<TData extends RowData>({
                 "bg-card outline-none transition-colors focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                 "group/row hover:bg-muted",
                 onRowOpen !== undefined && "cursor-pointer",
-                row.getIsSelected() && "bg-accent",
+                isSelected && "bg-accent",
             )}
             onClick={(event) => {
                 if (onRowOpen === undefined) return;
@@ -1494,8 +1619,8 @@ function DataTableBodyRow<TData extends RowData>({
                 onRowOpen(row.original);
             }}
         >
-            {row.getVisibleCells().map((cell) => {
-                const widthValue = `calc(var(--col-${cell.column.id}-size) * 1px)`;
+            {cells.map((cell) => {
+                const widthValue = columnWidthValue(cell.column.id);
                 const placement = stickyPlan.get(cell.column.id);
                 const sticky = resolveStickyCell(placement);
                 const widthStyle: CSSProperties = { width: widthValue, minWidth: widthValue };
@@ -1526,7 +1651,7 @@ function DataTableBodyRow<TData extends RowData>({
             })}
         </TableRow>
     );
-}
+}, bodyRowPropsEqual) as <TData extends RowData>(props: BodyRowProps<TData>) => ReactElement;
 
 interface BulkActionsHostProps<TData extends RowData> {
     selectedCount: number;
