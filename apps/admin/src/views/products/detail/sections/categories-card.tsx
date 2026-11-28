@@ -99,6 +99,11 @@ export function CategoriesBody() {
         setExpanded(new Set());
     };
 
+    /**
+     * Parent categories rarely hold products directly (the API's `used_count` is the direct
+     * count), so a parent row shows its rolled-up subtree total — the same figure the categories
+     * page shows — instead of a misleading 0.
+     */
     const visibleRows = useMemo<CategoryTreeRow[]>(() => {
         const trimmed = query.trim().toLowerCase();
         if (tab === "mostUsed") {
@@ -206,7 +211,7 @@ export function CategoriesBody() {
                             isChecked={checkedSet.has(row.category.id)}
                             onToggleChecked={toggleChecked}
                             onToggleExpand={tab === "all" && query.trim().length === 0 ? toggleExpand : undefined}
-                            productCount={row.category.productCount}
+                            productCount={row.hasChildren ? (row.subtreeProductCount ?? row.category.productCount) : row.category.productCount}
                         />
                     ))
                 )}
