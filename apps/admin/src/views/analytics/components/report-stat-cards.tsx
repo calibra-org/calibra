@@ -27,13 +27,16 @@ export interface ReportStat {
  * Column counts keyed on the report column's width (container queries), not the viewport: the
  * sidebar eats ~16rem, so a viewport breakpoint put five or seven tiles into a column too narrow for
  * a money value and truncated every number. A tile needs ~15rem (icon + padding + a full amount).
+ *
+ * Odd counts never leave a hole in the last row: the trailing tiles span the leftover columns
+ * (5 tiles read 3 + 2 on a 6-track grid, 7 read 4 + 3 on a 12-track grid).
  */
 const COLS: Record<number, string> = {
     2: "@lg:grid-cols-2",
     3: "@3xl:grid-cols-3",
     4: "@lg:grid-cols-2 @5xl:grid-cols-4",
-    5: "@lg:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-5",
-    7: "@lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4",
+    5: "@lg:grid-cols-2 @lg:[&>*:last-child]:col-span-2 @3xl:grid-cols-6 @3xl:[&>*]:col-span-2 @3xl:[&>*:nth-last-child(-n+2)]:col-span-3",
+    7: "@lg:grid-cols-2 @lg:[&>*:last-child]:col-span-2 @3xl:grid-cols-3 @3xl:[&>*:last-child]:col-span-3 @5xl:grid-cols-12 @5xl:[&>*]:col-span-3 @5xl:[&>*:nth-last-child(-n+3)]:col-span-4",
 };
 
 /**
