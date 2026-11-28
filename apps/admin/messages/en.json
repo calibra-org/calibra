@@ -3612,9 +3612,34 @@
                 "rate": "Rate",
                 "priority": "Priority",
                 "compound": "Compound",
-                "appliesToShipping": "Applies to shipping"
+                "appliesToShipping": "Applies to shipping",
+                "postcodes": "Postcodes / cities"
             },
-            "anywhere": "Anywhere"
+            "anywhere": "Any",
+            "more": "+{count} more",
+            "classFilter": "Filter by tax class",
+            "allClasses": "All classes",
+            "add": "Add rate",
+            "addTitle": "New tax rate",
+            "editTitle": "Edit tax rate",
+            "class": "Tax class",
+            "cities": "Cities",
+            "ordering": "Order",
+            "empty": "No tax rates match this filter.",
+            "noClasses": "Create a tax class first.",
+            "labelRequired": "Label is required.",
+            "rateRange": "Rate must be between 0 and 100.",
+            "priorityHelp": "Only one non-compound rate applies per priority.",
+            "orderingHelp": "Evaluation order within a priority.",
+            "listHelp": "One per line or comma-separated. Empty means any.",
+            "compoundHelp": "Applied on top of the amount plus lower-priority taxes.",
+            "shippingHelp": "Also apply this rate to the shipping cost.",
+            "saved": "Tax rate saved.",
+            "saveError": "Couldn't save the tax rate.",
+            "deleted": "Tax rate deleted.",
+            "deleteError": "Couldn't delete the tax rate.",
+            "deleteTitle": "Delete “{label}”?",
+            "deleteBody": "Placed orders keep their taxes; new orders stop receiving this rate."
         }
     },
     "Shipping": {

@@ -483,19 +483,6 @@ export interface AdminCouponCounts {
 
 export type CouponTabKey = "any" | "active" | "disabled" | "expired" | "scheduled" | "used" | "trashed";
 
-export interface AdminTaxRate {
-    id: number;
-    taxClassId: number;
-    country: string | null;
-    provinceCode: string | null;
-    cities: string[] | null;
-    ratePercent: number;
-    label: LocalizedString;
-    priority: number;
-    compound: boolean;
-    appliesToShipping: boolean;
-}
-
 export interface AdminShippingZone {
     id: number;
     name: LocalizedString;

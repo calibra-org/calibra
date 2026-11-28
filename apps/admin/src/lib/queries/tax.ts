@@ -7,6 +7,8 @@ import { useLocale } from "next-intl";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 
 export type AdminTaxClass = AdminSchemas["schemas"]["AdminTaxClass"];
+export type AdminTaxRate = AdminSchemas["schemas"]["AdminTaxRate"];
+export type AdminTaxRateInput = AdminSchemas["schemas"]["AdminTaxRateInput"];
 
 /** Create / update body for a tax class. */
 export interface TaxClassInput {
@@ -66,6 +68,58 @@ export function useDeleteTaxClass() {
     const invalidate = useInvalidateTax();
     return useMutation({
         mutationFn: (id: number) => apiMutate<void>("DELETE", `tax-classes/${id}`, { locale }),
+        onSuccess: invalidate,
+    });
+}
+
+const RATES_KEY = (locale: string, taxClassId: number | null) => [...TAX_ROOT, "rates", { locale, taxClassId }] as const;
+
+/**
+ * Tax rates in calculator order (`priority`, `ordering`), optionally narrowed to one class through
+ * the TableView `filter[]` grammar. Pass `null` for every class.
+ */
+export function useTaxRates(taxClassId: number | null) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: RATES_KEY(locale, taxClassId),
+        queryFn: ({ signal }) =>
+            apiGet<ListEnvelope<AdminTaxRate>>("tax-rates", {
+                locale,
+                signal,
+                query: {
+                    limit: 500,
+                    "filter[]": taxClassId === null ? undefined : `tax_class_id:eq:${taxClassId}`,
+                },
+            }),
+        select: (res) => res.data ?? [],
+        placeholderData: (previous) => previous,
+    });
+}
+
+export function useCreateTaxRate() {
+    const locale = useLocale();
+    const invalidate = useInvalidateTax();
+    return useMutation({
+        mutationFn: (body: AdminTaxRateInput) => apiMutate<{ data: AdminTaxRate }>("POST", "tax-rates", { locale, body }),
+        onSuccess: invalidate,
+    });
+}
+
+export function useUpdateTaxRate() {
+    const locale = useLocale();
+    const invalidate = useInvalidateTax();
+    return useMutation({
+        mutationFn: ({ id, body }: { id: number; body: AdminTaxRateInput }) =>
+            apiMutate<{ data: AdminTaxRate }>("PATCH", `tax-rates/${id}`, { locale, body }),
+        onSuccess: invalidate,
+    });
+}
+
+export function useDeleteTaxRate() {
+    const locale = useLocale();
+    const invalidate = useInvalidateTax();
+    return useMutation({
+        mutationFn: (id: number) => apiMutate<void>("DELETE", `tax-rates/${id}`, { locale }),
         onSuccess: invalidate,
     });
 }
