@@ -120,7 +120,9 @@ export function AttributesList({
                                 />
                                 <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{tTable("orderBy")}</th>
                                 <th className="whitespace-nowrap px-3 py-2 text-start font-medium">{tTable("termsPreview")}</th>
-                                <th className="w-px whitespace-nowrap px-3 py-2 text-end font-medium sm:w-40">{tTable("actions")}</th>
+                                <th className="w-px whitespace-nowrap px-3 py-2 text-end font-medium sm:w-40">
+                                    {tTable("actions")}
+                                </th>
                             </tr>
                         </thead>
                         <tbody>

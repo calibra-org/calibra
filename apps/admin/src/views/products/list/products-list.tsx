@@ -8,8 +8,8 @@ import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useMemo, useState } from "react";
 
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
-import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { StatusBadge } from "#/components/StatusBadge";
+import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import {
     buildFilterChips,
@@ -800,9 +800,7 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                 >
                     <FilePen className="size-4" aria-hidden="true" />
                 </IconButton>
-                {isFavorite ? (
-                    <Star className="size-4 fill-warning text-warning" aria-label={t("columns.favorite")} />
-                ) : null}
+                {isFavorite ? <Star className="size-4 fill-warning text-warning" aria-label={t("columns.favorite")} /> : null}
             </div>
         </article>
     );
