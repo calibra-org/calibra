@@ -12,12 +12,14 @@ import {
     useEffect,
     useId,
     useLayoutEffect,
+    useMemo,
     useRef,
     useState,
 } from "react";
 
 import { MODAL_BACKDROP_CLASS } from "../dialog/dialog.parts";
 import { AlertTriangle, ChevronEnd, CornerDownLeft, Search, Spinner, X } from "../icons";
+import { useContentAfterOpen } from "../lib/motion";
 import { useFrozenChildren } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
 
@@ -114,9 +116,13 @@ export function CommandPalette(props: CommandPaletteProps) {
     const { onRun, onBack, onHighlight } = frozen;
     const inputRef = useRef<HTMLInputElement>(null);
     const footerId = useId();
-    const shown = groups.filter((g) => g.items.length > 0);
+    /** The opening keystroke commits the dialog and field only; the rows follow in a transition. */
+    const rowsReady = useContentAfterOpen(open);
+    const visibleGroups = rowsReady ? groups : NO_GROUPS;
+    const shown = useMemo(() => visibleGroups.filter((g) => g.items.length > 0), [visibleGroups]);
+    const items = useMemo(() => shown.map((g) => ({ value: g.id, items: g.items })), [shown]);
     const count = shown.reduce((n, g) => n + g.items.length, 0);
-    const pending = groups.some((g) => (g.pending ?? 0) > 0);
+    const pending = visibleGroups.some((g) => (g.pending ?? 0) > 0);
     const depth = crumbs.length - 1;
 
     /** Every new page starts with the field focused. */
@@ -169,7 +175,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                         <Autocomplete.Root
                             open
                             inline
-                            items={shown.map((g) => ({ value: g.id, items: g.items }))}
+                            items={items}
                             filter={null}
                             value={query}
                             onValueChange={(value) => onQueryChange(value)}
@@ -243,7 +249,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                 {banner}
                                 <Autocomplete.List aria-busy={pending || undefined}>
                                     {(group: { value: string; items: CommandPaletteItem[] }) => {
-                                        const meta = groups.find((g) => g.id === group.value);
+                                        const meta = visibleGroups.find((g) => g.id === group.value);
                                         return (
                                             <Autocomplete.Group key={group.value} items={group.items} className="pb-1">
                                                 <Autocomplete.GroupLabel className="px-3 pt-2 pb-1 font-medium text-muted-foreground text-xs">
@@ -260,7 +266,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                     }}
                                 </Autocomplete.List>
                                 {/** Groups with nothing yet: heading + placeholders in their slot. */}
-                                {groups
+                                {visibleGroups
                                     .filter((g) => g.items.length === 0 && (g.pending ?? 0) > 0)
                                     .map((g) => (
                                         <div key={g.id} aria-hidden="true" className="pb-1">
@@ -270,7 +276,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                             <Placeholders count={g.pending ?? 0} />
                                         </div>
                                     ))}
-                                {count === 0 && !pending && (
+                                {rowsReady && count === 0 && !pending && (
                                     <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">
                                         {error ? (
                                             <>
@@ -308,7 +314,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                                     </p>
                                 )}
                             </div>
-                            <Announce text={pending && count === 0 ? labels.loading : labels.results(count)} />
+                            {rowsReady && <Announce text={pending && count === 0 ? labels.loading : labels.results(count)} />}
                             {footer && (
                                 <div
                                     id={footerId}
@@ -324,6 +330,8 @@ export function CommandPalette(props: CommandPaletteProps) {
         </BaseDialog.Root>
     );
 }
+
+const NO_GROUPS: readonly CommandPaletteGroup[] = [];
 
 /** A callback with a stable identity that always runs the latest closure (event handlers only). */
 function useStableCallback<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void {
@@ -461,8 +469,8 @@ export function CommandPaletteHint({ keys, label }: { keys: readonly string[]; l
     );
 }
 
-/** Rows on their way: row-shaped, so nothing shifts when they land. */
-function Placeholders({ count }: { count: number }) {
+/** Rows on their way: row-shaped, so nothing shifts when they land. Memoised: a keystroke re-renders only a changed count. */
+const Placeholders = memo(function Placeholders({ count }: { count: number }) {
     if (count === 0) return null;
     return (
         <div aria-hidden="true">
@@ -474,7 +482,7 @@ function Placeholders({ count }: { count: number }) {
             ))}
         </div>
     );
-}
+});
 
 /** Tells screen readers how many results show, once typing settles. */
 function Announce({ text }: { text: string }) {
