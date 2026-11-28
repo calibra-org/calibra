@@ -1,0 +1,9 @@
+title: AdminSettingsGroup
+description: >
+    A registry-driven settings group (one without a bespoke screen). Every key has a live consumer in
+    the app; unsaved keys report the default the app currently uses.
+type: object
+required: [group, values]
+properties:
+    group: { type: string, enum: [products, tax, advanced] }
+    values: { $ref: "./AdminSettingsGroupValues.yaml" }

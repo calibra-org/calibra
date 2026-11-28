@@ -1,0 +1,36 @@
+operationId: adminSettingsGroupUpdate
+summary: Update a settings group (admin)
+description: >
+    Partial update — send only the keys to change under `values`; keys outside the group are
+    ignored and invalid values are rejected (422). Only changed keys are written (same-value writes are no-ops — no audit row), and
+    the consuming code reads the new value on its next call. Returns the fresh group.
+tags: [Admin / Settings]
+
+parameters:
+    - { name: group, in: path, required: true, schema: { type: string, enum: [products, tax, advanced] } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [values]
+                properties:
+                    values: { $ref: "../../components/schemas/AdminSettingsGroupValues.yaml" }
+
+responses:
+    "200":
+        description: Updated settings group.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSettingsGroup.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

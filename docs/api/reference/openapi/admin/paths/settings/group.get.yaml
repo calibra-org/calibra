@@ -1,0 +1,22 @@
+operationId: adminSettingsGroupShow
+summary: Read a settings group (admin)
+description: Returns the current values of a registry-driven settings group (`products`, `tax`, `advanced`).
+tags: [Admin / Settings]
+
+parameters:
+    - { name: group, in: path, required: true, schema: { type: string, enum: [products, tax, advanced] } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Settings group.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSettingsGroup.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

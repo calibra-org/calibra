@@ -18,6 +18,7 @@ import {
     upsertTranslations,
     withTransaction,
 } from "#services/catalog_writer";
+import { DEFAULT_LOW_STOCK_THRESHOLD } from "#services/settings_groups";
 import SettingsService from "#services/settings_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { adminProductsView } from "#table_views/admin/products";
@@ -923,7 +924,11 @@ export default class AdminProductsController {
      */
     private async transformerOptions(): Promise<ProductTransformerOptions> {
         const settings = new SettingsService();
-        const defaultLowStockThreshold = await settings.get<number>("inventory", "low_stock_threshold_default", 5);
+        const defaultLowStockThreshold = await settings.get<number>(
+            "inventory",
+            "low_stock_threshold_default",
+            DEFAULT_LOW_STOCK_THRESHOLD,
+        );
         return { defaultLowStockThreshold };
     }
 

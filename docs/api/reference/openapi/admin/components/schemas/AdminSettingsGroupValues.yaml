@@ -1,0 +1,33 @@
+title: AdminSettingsGroupValues
+type: object
+additionalProperties: false
+description: >
+    Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`:
+    `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`,
+    `payment_callback_base_url`, `sms_from_number`.
+properties:
+    low_stock_threshold_default:
+        type: integer
+        minimum: 0
+        maximum: 1000000
+        description: Stock level at or below which a product without its own threshold is flagged low-stock.
+    prices_include_tax:
+        type: boolean
+        description: Catalog prices are tax-inclusive; checkout extracts tax from them instead of adding it.
+    checkout_return_url_success:
+        type: string
+        maxLength: 500
+        description: Where the shopper lands after a successful online payment (http/https).
+    checkout_return_url_failed:
+        type: string
+        maxLength: 500
+        description: Where the shopper lands after a failed or cancelled online payment (http/https).
+    payment_callback_base_url:
+        type: string
+        maxLength: 500
+        description: Public origin of this API; payment gateways call back to `<base>/api/v1/payment/callback/<gateway>`.
+    sms_from_number:
+        type: string
+        maxLength: 32
+        pattern: "^(\\+?[0-9]{3,31})?$"
+        description: SMS sender line for OTP messages; empty falls back to the platform default.

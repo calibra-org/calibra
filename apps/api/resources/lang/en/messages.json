@@ -85,6 +85,9 @@
             "fallback_required": "Make another zone the fallback first.",
             "fallback_delete": "The fallback zone can't be deleted; make another zone the fallback first.",
             "location_invalid": "Location “{code}” is not valid."
+        },
+        "settings": {
+            "unknown_group": "Unknown settings group."
         }
     },
     "order": {
