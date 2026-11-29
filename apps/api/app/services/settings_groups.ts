@@ -4,6 +4,7 @@ import type { SchemaTypes } from "@vinejs/vine/types";
 import type { SettingValueType } from "#models/setting";
 import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
 import { HH_MM_RE, QUIET_HOURS_DEFAULTS, QUIET_HOURS_KEYS } from "#services/messaging/quiet_hours";
+import { RETURN_POLICY_DEFAULTS, RETURNS_SETTINGS_GROUP } from "#services/return_policy";
 
 /** Fallback for `inventory.low_stock_threshold_default` — shared with the products controller. */
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
@@ -61,6 +62,8 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  * - `advanced.*` → payment callback + return URLs (`PaymentUrls`; empty = per-tenant automatic default).
  * - `notifications.*` → per (message type × channel) toggles read by the messaging engine
  *   (`isNotificationEnabled`) plus the SMS quiet-hours window (`readQuietHours`).
+ * - `returns.*` → whether shoppers may request returns and the window (days after delivery) they
+ *   have to do it (`readReturnPolicy`).
  *
  * The shop's SMS account (provider, API key, sender line, OTP template) has its own screen and
  * endpoint (`/admin/settings/sms`) because the API key is a secret.
@@ -131,6 +134,20 @@ export const SETTINGS_GROUPS = {
             type: "string",
             fallback: QUIET_HOURS_DEFAULTS.end,
             schema: vine.string().trim().regex(HH_MM_RE),
+        },
+    }),
+    returns: defineGroup({
+        enabled: {
+            storage: { group: RETURNS_SETTINGS_GROUP, key: "enabled" },
+            type: "boolean",
+            fallback: RETURN_POLICY_DEFAULTS.enabled,
+            schema: vine.boolean(),
+        },
+        window_days: {
+            storage: { group: RETURNS_SETTINGS_GROUP, key: "window_days" },
+            type: "number",
+            fallback: RETURN_POLICY_DEFAULTS.windowDays,
+            schema: vine.number().withoutDecimals().min(0).max(365),
         },
     }),
 } satisfies Record<string, SettingsGroupDefinition>;

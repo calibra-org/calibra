@@ -87,7 +87,8 @@
         "analyticsCategories": "Categories report",
         "analyticsCoupons": "Coupons report",
         "analyticsTaxes": "Taxes report",
-        "analyticsStock": "Stock"
+        "analyticsStock": "Stock",
+        "returns": "Returns"
     },
     "Topbar": {
         "search": "Search…",
@@ -4222,7 +4223,8 @@
             "media": "Media",
             "branding": "Branding",
             "notifications": "Notifications",
-            "messages": "Sent messages"
+            "messages": "Sent messages",
+            "returns": "Returns"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -4390,11 +4392,23 @@
                 "payment_callback_base_url": {
                     "label": "Payment callback base address",
                     "help": "The public API address gateways call back to after payment. Leave empty for the automatic default."
+                },
+                "enabled": {
+                    "label": "Accept return requests",
+                    "help": "When off, the “Request a return” button is hidden from customer accounts."
+                },
+                "window_days": {
+                    "label": "Return window (days)",
+                    "help": "Counted from the delivery date. Default 7 days; at most 365."
                 }
             },
             "notifications": {
                 "title": "Shopper and shop notifications",
                 "subtitle": "Choose which channel each event goes out on. Login codes (OTP) and password-reset emails are always sent."
+            },
+            "returns": {
+                "title": "Return policy",
+                "subtitle": "How many days after delivery customers can request a return."
             }
         },
         "groupSubtitles": {
@@ -4403,7 +4417,8 @@
             "media": "Image sizes and how uploaded files are stored.",
             "products": "Inventory defaults for products.",
             "advanced": "Payment return addresses.",
-            "notifications": "SMS and emails your shoppers and staff receive."
+            "notifications": "SMS and emails your shoppers and staff receive.",
+            "returns": "Whether customers can request returns, and for how long."
         },
         "notificationsPage": {
             "tabs": {
@@ -4428,14 +4443,20 @@
                 "order_shipped": "Order shipped",
                 "order_cancelled": "Order cancelled",
                 "order_refunded": "Refund issued",
-                "owner_new_order": "New order"
+                "owner_new_order": "New order",
+                "return_requested": "Return requested",
+                "return_approved": "Return approved",
+                "return_rejected": "Return rejected"
             },
             "sms": {
                 "order_placed": "Confirms the order with its number right after checkout.",
                 "order_paid": "Lets the shopper know the payment went through.",
                 "order_shipped": "Sends the tracking code once you mark the order shipped.",
                 "order_cancelled": "Tells the shopper the order was cancelled.",
-                "order_refunded": "Tells the shopper a refund is on its way."
+                "order_refunded": "Tells the shopper a refund is on its way.",
+                "return_requested": "Confirms the request with its return number.",
+                "return_approved": "Tells the customer to send the items back.",
+                "return_rejected": "Lets the customer know the request was declined."
             },
             "email": {
                 "order_placed": "Order summary with items and totals, right after checkout.",
@@ -4443,7 +4464,10 @@
                 "order_shipped": "Shipping confirmation with the tracking code.",
                 "order_cancelled": "Cancellation notice.",
                 "order_refunded": "Refund notice with the refunded amount.",
-                "owner_new_order": "Email the shop owner whenever a new order is placed."
+                "owner_new_order": "Email the shop owner whenever a new order is placed.",
+                "return_requested": "Confirmation that the return request was received.",
+                "return_approved": "Approval with the shop's note.",
+                "return_rejected": "Decline notice with the reason."
             },
             "quietHours": {
                 "title": "Quiet hours",
@@ -4510,6 +4534,11 @@
                         "credit": "Remaining credit"
                     }
                 }
+            },
+            "returns": {
+                "title": "Returns",
+                "smsSubtitle": "Text the customer at each step of a return request.",
+                "emailSubtitle": "Email the customer at each step of a return request."
             }
         }
     },
@@ -5024,6 +5053,96 @@
             "cancelled": "Unpaid",
             "refunded": "Refunded",
             "partially_refunded": "Partly refunded"
+        }
+    },
+    "Returns": {
+        "title": "Returns",
+        "detailTitle": "Return request",
+        "subtitle": "Review, approve and refund your customers' return requests.",
+        "tabs": {
+            "all": "All",
+            "requested": "To review",
+            "approved": "Approved",
+            "received": "Received",
+            "refunded": "Refunded",
+            "rejected": "Rejected",
+            "cancelled": "Withdrawn"
+        },
+        "status": {
+            "requested": "To review",
+            "approved": "Approved",
+            "received": "Received",
+            "refunded": "Refunded",
+            "rejected": "Rejected",
+            "cancelled": "Withdrawn"
+        },
+        "reasons": {
+            "damaged": "Damaged",
+            "wrong_item": "Wrong item",
+            "not_as_described": "Not as described",
+            "defective": "Defective",
+            "changed_mind": "Changed mind",
+            "other": "Other"
+        },
+        "columns": {
+            "number": "Return",
+            "order": "Order",
+            "customer": "Customer",
+            "items": "Items",
+            "reason": "Reason",
+            "status": "Status",
+            "refund": "Refund",
+            "requested": "Requested"
+        },
+        "number": "Return {number}",
+        "forOrder": "Order #{number}",
+        "itemCount": "{count, plural, one {{formatted} item} other {{formatted} items}}",
+        "searchPlaceholder": "Search return or order number",
+        "loading": "Loading…",
+        "empty": "No requests in this status.",
+        "previous": "Previous",
+        "next": "Next",
+        "notFound": "This return request wasn't found.",
+        "backToList": "All returns",
+        "items": "Returned items",
+        "refundEstimate": "Refundable amount",
+        "refunded": "Refunded",
+        "shopperRequest": "Customer's request",
+        "photo": "Photo from the customer",
+        "shopNote": "Shop note",
+        "nextStep": "Next step",
+        "noteDecision": "Note to the customer (required to reject)",
+        "noteOptional": "Note (optional)",
+        "noteRequired": "Write the reason to reject the request.",
+        "restock": "Put the items back in stock",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "receive": "Mark received",
+            "refund": "Refund",
+            "refundAmount": "Refund {amount}"
+        },
+        "help": {
+            "approve": "Approving texts and emails the customer to send the items back.",
+            "receive": "Record the parcel once it reaches the shop.",
+            "refund": "The refund goes through the regular order refund flow and the customer is notified."
+        },
+        "done": {
+            "approve": "Request approved",
+            "reject": "Request rejected",
+            "receive": "Marked received",
+            "refund": "Refund issued"
+        },
+        "actionFailed": "That didn't work. Try again.",
+        "customer": "Customer",
+        "timeline": "Timeline",
+        "decidedBy": "Reviewed by",
+        "dates": {
+            "requested": "Requested",
+            "decided": "Reviewed",
+            "received": "Received",
+            "refunded": "Refunded",
+            "cancelled": "Withdrawn"
         }
     }
 }

@@ -6,7 +6,7 @@ description: >
     `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`,
     `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>`
     toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender
-    line and OTP template moved to `/admin/settings/sms`.
+    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`.
 properties:
     low_stock_threshold_default:
         type: integer
@@ -61,6 +61,24 @@ properties:
     owner_new_order_email:
         type: boolean
         description: Send `owner_new_order` to the shop owner by email.
+    return_requested_sms:
+        type: boolean
+        description: Send `return_requested` to the shopper by SMS.
+    return_requested_email:
+        type: boolean
+        description: Send `return_requested` to the shopper by email.
+    return_approved_sms:
+        type: boolean
+        description: Send `return_approved` to the shopper by SMS.
+    return_approved_email:
+        type: boolean
+        description: Send `return_approved` to the shopper by email.
+    return_rejected_sms:
+        type: boolean
+        description: Send `return_rejected` to the shopper by SMS.
+    return_rejected_email:
+        type: boolean
+        description: Send `return_rejected` to the shopper by email.
     quiet_hours_enabled:
         type: boolean
         description: >
@@ -74,3 +92,11 @@ properties:
         type: string
         pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
         description: Window end and release time, `HH:MM` Tehran time. Default `08:00`; the window may cross midnight.
+    enabled:
+        type: boolean
+        description: Shoppers may request returns of delivered orders.
+    window_days:
+        type: integer
+        minimum: 0
+        maximum: 365
+        description: Days after delivery during which a return can be requested. Default 7.

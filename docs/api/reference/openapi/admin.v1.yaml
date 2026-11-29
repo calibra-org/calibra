@@ -38,6 +38,8 @@ tags:
       description: Orders, line items, status transitions, status history.
     - name: Admin / Refunds
       description: Refund issuance and retrieval.
+    - name: Admin / Returns
+      description: Shopper return requests — approve, reject, receive, refund.
     - name: Admin / Notes
       description: Order notes (internal + customer-facing).
     - name: Admin / Coupons
@@ -194,6 +196,33 @@ paths:
     /api/v1/admin/orders/{order_id}/notes/{id}:
         delete:
             $ref: "./admin/paths/notes/order-notes-id.delete.yaml"
+    /api/v1/admin/returns:
+        get:
+            $ref: "./admin/paths/returns/returns.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/returns/counts:
+        get:
+            $ref: "./admin/paths/returns/returns-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/returns/{id}:
+        get:
+            $ref: "./admin/paths/returns/returns-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/returns/{id}/approve:
+        post:
+            $ref: "./admin/paths/returns/returns-id-approve.post.yaml"
+    /api/v1/admin/returns/{id}/reject:
+        post:
+            $ref: "./admin/paths/returns/returns-id-reject.post.yaml"
+    /api/v1/admin/returns/{id}/receive:
+        post:
+            $ref: "./admin/paths/returns/returns-id-receive.post.yaml"
+    /api/v1/admin/returns/{id}/refund:
+        post:
+            $ref: "./admin/paths/returns/returns-id-refund.post.yaml"
     /api/v1/admin/orders/{order_id}/refunds:
         get:
             $ref: "./admin/paths/refunds/order-refunds.get.yaml"

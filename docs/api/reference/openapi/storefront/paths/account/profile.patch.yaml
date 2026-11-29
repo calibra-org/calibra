@@ -1,0 +1,44 @@
+operationId: accountProfileUpdate
+summary: Update the signed-in shopper's personal info
+description: >
+    Every field is optional — the account page edits one field at a time. `national_id` is checksum-
+    validated (Persian digits accepted), `birth_date` is a past `YYYY-MM-DD` date, `null` clears an
+    optional field. `newsletter` sets the email channel of the marketing preferences (same-value
+    writes are no-ops, so no consent-history row). Validation messages follow `Accept-Language`.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    first_name: { type: string, minLength: 1, maxLength: 80 }
+                    last_name: { type: string, minLength: 1, maxLength: 80 }
+                    national_id: { type: [string, "null"] }
+                    birth_date: { type: [string, "null"], format: date }
+                    gender: { type: [string, "null"], enum: [male, female, null] }
+                    newsletter: { type: boolean }
+
+responses:
+    "200":
+        description: Updated personal info.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ShopperProfile.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

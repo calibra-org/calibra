@@ -197,6 +197,9 @@ paths:
     /api/v1/cart/shipping-rate:
         post:
             $ref: "./storefront/paths/cart/shipping-rate.post.yaml"
+    /api/v1/cart/reorder:
+        post:
+            $ref: "./storefront/paths/cart/reorder.post.yaml"
     /api/v1/cart/coupons:
         post:
             $ref: "./storefront/paths/cart/coupons.post.yaml"
@@ -230,11 +233,27 @@ paths:
             $ref: "./storefront/paths/account/orders.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/orders/counts:
+        get:
+            $ref: "./storefront/paths/account/orders-counts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/account/orders/{id}:
         get:
             $ref: "./storefront/paths/account/orders-id.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/orders/{id}/cancel:
+        post:
+            $ref: "./storefront/paths/account/orders-id-cancel.post.yaml"
+    /api/v1/account/orders/{id}/invoice:
+        get:
+            $ref: "./storefront/paths/account/orders-id-invoice.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/orders/{id}/returns:
+        post:
+            $ref: "./storefront/paths/account/orders-id-returns.post.yaml"
     /api/v1/account/orders/{id}/history:
         get:
             $ref: "./storefront/paths/account/orders-id-history.get.yaml"
@@ -261,6 +280,52 @@ paths:
             $ref: "./storefront/paths/account/addresses-id.patch.yaml"
         delete:
             $ref: "./storefront/paths/account/addresses-id.delete.yaml"
+    /api/v1/account/profile:
+        get:
+            $ref: "./storefront/paths/account/profile.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./storefront/paths/account/profile.patch.yaml"
+    /api/v1/account/profile/email:
+        post:
+            $ref: "./storefront/paths/account/profile-email.post.yaml"
+    /api/v1/account/email/verify:
+        post:
+            $ref: "./storefront/paths/account/email-verify.post.yaml"
+    /api/v1/account/returns:
+        get:
+            $ref: "./storefront/paths/account/returns.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/returns/photos:
+        post:
+            $ref: "./storefront/paths/account/returns-photos.post.yaml"
+    /api/v1/account/returns/{id}:
+        get:
+            $ref: "./storefront/paths/account/returns-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/returns/{id}/cancel:
+        post:
+            $ref: "./storefront/paths/account/returns-id-cancel.post.yaml"
+    /api/v1/account/reviews:
+        get:
+            $ref: "./storefront/paths/account/reviews.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./storefront/paths/account/reviews.post.yaml"
+    /api/v1/account/reviews/awaiting:
+        get:
+            $ref: "./storefront/paths/account/reviews-awaiting.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/reviews/{id}:
+        patch:
+            $ref: "./storefront/paths/account/reviews-id.patch.yaml"
+        delete:
+            $ref: "./storefront/paths/account/reviews-id.delete.yaml"
     /api/v1/account/downloads:
         get:
             $ref: "./storefront/paths/account/downloads.get.yaml"

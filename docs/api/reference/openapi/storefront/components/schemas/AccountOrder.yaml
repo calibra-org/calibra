@@ -1,0 +1,23 @@
+title: AccountOrder
+description: >
+    A card in the shopper's order list — `Order` plus a preview of up to six items (name,
+    quantity, thumbnail) and the shipment tracking. Matches `OrderTransformer.forAccountList()`.
+allOf:
+    - $ref: "./Order.yaml"
+    - type: object
+      required: [items_preview, shipping_info]
+      properties:
+          items_preview:
+              type: array
+              items:
+                  type: object
+                  required: [id, name, quantity, image_url]
+                  properties:
+                      id: { type: integer }
+                      name: { type: [string, "null"] }
+                      quantity: { type: integer }
+                      image_url: { type: [string, "null"] }
+          shipping_info:
+              anyOf:
+                  - $ref: "./ShipmentInfo.yaml"
+                  - type: "null"

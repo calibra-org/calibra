@@ -16,6 +16,7 @@ import {
     Package,
     ReceiptText,
     Ribbon,
+    RotateCcw,
     Settings,
     Sparkles,
     Star,
@@ -60,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
         titleKey: "sales",
         items: [
             { href: "/orders", labelKey: "orders", icon: ReceiptText },
+            { href: "/returns", labelKey: "returns", icon: RotateCcw },
             { href: "/coupons", labelKey: "coupons", icon: BadgePercent },
         ],
     },

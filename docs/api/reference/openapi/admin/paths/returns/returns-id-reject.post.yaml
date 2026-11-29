@@ -1,0 +1,46 @@
+operationId: adminReturnsReject
+summary: Reject a return request
+description: >
+    requested → rejected. The note (required) is the reason the shopper sees and receives. Illegal
+    moves are 422 `E_RETURN_ILLEGAL_TRANSITION`.
+tags: ["Admin / Returns"]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [note]
+                properties:
+                    note: { type: string, minLength: 3, maxLength: 1000 }
+
+responses:
+    "200":
+        description: The updated return request.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminReturnRequest.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -1,0 +1,45 @@
+title: ReturnRequest
+description: >
+    A shopper's return request — matches `ReturnRequestTransformer.forShopper()`. Status moves
+    requested → approved | rejected | cancelled, approved → received, received → refunded.
+    `admin_note` is the shop's note on its decision. `refund_estimate` per item is the gross amount
+    (minor units) those units would refund.
+allOf:
+    - $ref: "./ReturnRequestSummary.yaml"
+    - type: object
+      required:
+          - order_id
+          - order_number
+          - description
+          - photos
+          - admin_note
+          - decided_at
+          - received_at
+          - refunded_at
+          - cancelled_at
+          - items
+      properties:
+          order_id: { type: integer }
+          order_number: { type: [integer, "null"] }
+          description: { type: [string, "null"] }
+          photos:
+              type: array
+              items: { type: string }
+          admin_note: { type: [string, "null"] }
+          decided_at: { type: [string, "null"], format: date-time }
+          received_at: { type: [string, "null"], format: date-time }
+          refunded_at: { type: [string, "null"], format: date-time }
+          cancelled_at: { type: [string, "null"], format: date-time }
+          items:
+              type: array
+              items:
+                  type: object
+                  required: [id, order_line_item_id, name, sku, quantity, image_url, refund_estimate]
+                  properties:
+                      id: { type: integer }
+                      order_line_item_id: { type: integer }
+                      name: { type: [string, "null"] }
+                      sku: { type: [string, "null"] }
+                      quantity: { type: integer }
+                      image_url: { type: [string, "null"] }
+                      refund_estimate: { type: integer }

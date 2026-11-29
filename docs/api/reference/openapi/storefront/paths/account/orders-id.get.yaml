@@ -1,6 +1,10 @@
 operationId: accountOrderShow
 summary: Fetch one of the signed-in customer's orders
-description: Returns the order detail envelope for the customer's own order. 404 if the order belongs to a different customer or doesn't exist.
+description: >
+    Returns the order detail (line items with thumbnails, addresses, totals, status history,
+    tracking) plus what the shopper can do with it: `can_cancel` (only while unpaid), the
+    `return_eligibility` under the shop's return window, and the order's return requests. 403 when
+    the order belongs to another customer, 404 when it doesn't exist.
 tags: [Account]
 security:
     - BearerAuth: []
@@ -21,8 +25,10 @@ responses:
                     type: object
                     required: [data]
                     properties:
-                        data: { $ref: "../../components/schemas/OrderDetail.yaml" }
+                        data: { $ref: "../../components/schemas/AccountOrderDetail.yaml" }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"

@@ -1,0 +1,28 @@
+operationId: accountReviewsAwaiting
+summary: Products awaiting the shopper's review
+description: >
+    Distinct products from the shopper's delivered orders that they haven't reviewed and that still
+    accept reviews, newest delivery first (at most 30, not paginated).
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Products to review.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AwaitingReview.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

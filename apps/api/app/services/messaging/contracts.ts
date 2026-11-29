@@ -22,7 +22,11 @@ export type MessageType =
     | "order_refunded"
     | "password_reset"
     | "account_invite"
-    | "owner_new_order";
+    | "owner_new_order"
+    | "email_verification"
+    | "return_requested"
+    | "return_approved"
+    | "return_rejected";
 
 export const MESSAGE_TYPES: readonly MessageType[] = [
     "otp",
@@ -34,6 +38,10 @@ export const MESSAGE_TYPES: readonly MessageType[] = [
     "password_reset",
     "account_invite",
     "owner_new_order",
+    "email_verification",
+    "return_requested",
+    "return_approved",
+    "return_rejected",
 ];
 
 export function isMessageType(value: unknown): value is MessageType {

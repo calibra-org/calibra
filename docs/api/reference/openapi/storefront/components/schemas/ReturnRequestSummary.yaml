@@ -1,0 +1,18 @@
+title: ReturnRequestSummary
+description: Compact return row shown on the order page — matches `ReturnRequestTransformer.forOrderSummary()`.
+type: object
+required: [id, return_number, status, reason, item_count, refund_amount, requested_at]
+properties:
+    id: { type: integer }
+    return_number: { type: integer }
+    status:
+        type: string
+        enum: [requested, approved, rejected, received, refunded, cancelled]
+    reason:
+        type: string
+        enum: [damaged, wrong_item, not_as_described, defective, changed_mind, other]
+    item_count: { type: integer }
+    refund_amount:
+        type: [integer, "null"]
+        description: Amount refunded (minor units) once the return is refunded.
+    requested_at: { type: [string, "null"], format: date-time }

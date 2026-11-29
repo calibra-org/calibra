@@ -22,6 +22,12 @@ export const NOTIFICATION_TOGGLES: ReadonlyArray<{ type: MessageType; channel: M
     { type: "order_refunded", channel: "sms", fallback: true },
     { type: "order_refunded", channel: "email", fallback: true },
     { type: "owner_new_order", channel: "email", fallback: false },
+    { type: "return_requested", channel: "sms", fallback: true },
+    { type: "return_requested", channel: "email", fallback: true },
+    { type: "return_approved", channel: "sms", fallback: true },
+    { type: "return_approved", channel: "email", fallback: true },
+    { type: "return_rejected", channel: "sms", fallback: true },
+    { type: "return_rejected", channel: "email", fallback: true },
 ];
 
 export function toggleKey(type: MessageType, channel: MessageChannel): string {

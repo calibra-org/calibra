@@ -1,0 +1,26 @@
+operationId: accountProfileShow
+summary: Fetch the signed-in shopper's personal info
+description: >
+    Name, phone (sign-in identity, read-only), verified email and any pending email change, national
+    ID, birth date, gender and newsletter opt-in.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Personal info.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ShopperProfile.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

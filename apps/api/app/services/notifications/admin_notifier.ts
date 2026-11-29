@@ -12,7 +12,8 @@ export type AdminNotificationType =
     | "product.low_stock"
     | "import.finished"
     | "export.finished"
-    | "review.pending";
+    | "review.pending"
+    | "return.requested";
 
 export interface NotifyInput {
     type: AdminNotificationType;
@@ -20,7 +21,7 @@ export interface NotifyInput {
     titleKey: string;
     bodyKey?: string | null;
     params?: NotificationParams;
-    entityKind?: "order" | "product" | "review" | "product_import" | "product_export" | "order_export" | null;
+    entityKind?: "order" | "product" | "review" | "return" | "product_import" | "product_export" | "order_export" | null;
     entityId?: bigint | number | null;
     /** Skips recipients who still have an unread notification with this key. */
     dedupeKey?: string | null;

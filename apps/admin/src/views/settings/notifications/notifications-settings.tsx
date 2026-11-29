@@ -21,6 +21,7 @@ type NotificationsTab = (typeof TABS)[number];
 
 /** Order events in the order a shopper experiences them. */
 const ORDER_EVENTS = ["order_placed", "order_paid", "order_shipped", "order_cancelled", "order_refunded"] as const;
+const RETURN_EVENTS = ["return_requested", "return_approved", "return_rejected"] as const;
 
 const tabParser = parseAsStringEnum<NotificationsTab>([...TABS]).withDefault("sms");
 
@@ -61,17 +62,30 @@ export function NotificationsSettings() {
             <TabsContent value="sms" className="flex flex-col gap-6">
                 <GroupGate data={data} isPending={isPending} onRetry={() => void refetch()}>
                     {(group) => (
-                        <EventsCard title={t("orders.title")} description={t("orders.smsSubtitle")}>
-                            {ORDER_EVENTS.map((type) => (
-                                <NotificationToggleRow
-                                    key={type}
-                                    settingKey={`${type}_sms`}
-                                    committed={Boolean(group.values[`${type}_sms`])}
-                                    label={t(`events.${type}`)}
-                                    help={t(`sms.${type}`)}
-                                />
-                            ))}
-                        </EventsCard>
+                        <>
+                            <EventsCard title={t("orders.title")} description={t("orders.smsSubtitle")}>
+                                {ORDER_EVENTS.map((type) => (
+                                    <NotificationToggleRow
+                                        key={type}
+                                        settingKey={`${type}_sms`}
+                                        committed={Boolean(group.values[`${type}_sms`])}
+                                        label={t(`events.${type}`)}
+                                        help={t(`sms.${type}`)}
+                                    />
+                                ))}
+                            </EventsCard>
+                            <EventsCard title={t("returns.title")} description={t("returns.smsSubtitle")}>
+                                {RETURN_EVENTS.map((type) => (
+                                    <NotificationToggleRow
+                                        key={type}
+                                        settingKey={`${type}_sms`}
+                                        committed={Boolean(group.values[`${type}_sms`])}
+                                        label={t(`events.${type}`)}
+                                        help={t(`sms.${type}`)}
+                                    />
+                                ))}
+                            </EventsCard>
+                        </>
                     )}
                 </GroupGate>
                 <GroupGate data={data} isPending={isPending} onRetry={() => void refetch()}>
@@ -86,6 +100,17 @@ export function NotificationsSettings() {
                         <>
                             <EventsCard title={t("orders.title")} description={t("orders.emailSubtitle")}>
                                 {ORDER_EVENTS.map((type) => (
+                                    <NotificationToggleRow
+                                        key={type}
+                                        settingKey={`${type}_email`}
+                                        committed={Boolean(group.values[`${type}_email`])}
+                                        label={t(`events.${type}`)}
+                                        help={t(`email.${type}`)}
+                                    />
+                                ))}
+                            </EventsCard>
+                            <EventsCard title={t("returns.title")} description={t("returns.emailSubtitle")}>
+                                {RETURN_EVENTS.map((type) => (
                                     <NotificationToggleRow
                                         key={type}
                                         settingKey={`${type}_email`}

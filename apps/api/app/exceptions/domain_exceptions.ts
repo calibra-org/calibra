@@ -64,6 +64,18 @@ export class CartRuleException extends DomainException {
     }
 }
 
+/**
+ * A shopper-account rule the request runs into (email taken, return window over, review already
+ * moderated, …). Same wire shape as {@link CartRuleException}: the stable `E_*` code plus a message
+ * the global handler localizes from `messages.errors.*`.
+ */
+export class AccountRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}
+
 /** 422 — request was well-formed but violates a business rule (state machine, totals, …). */
 export class BusinessRuleException extends DomainException {
     static status = 422;

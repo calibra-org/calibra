@@ -1,0 +1,12 @@
+title: OrderTabCounts
+description: >
+    How many of the shopper's orders sit in each account tab. `current` = pending / on hold /
+    processing; `delivered` = completed with no live return; `returned` = refunded, or completed
+    with a live return request; `cancelled` = cancelled or payment failed.
+type: object
+required: [current, delivered, returned, cancelled]
+properties:
+    current: { type: integer, minimum: 0 }
+    delivered: { type: integer, minimum: 0 }
+    returned: { type: integer, minimum: 0 }
+    cancelled: { type: integer, minimum: 0 }

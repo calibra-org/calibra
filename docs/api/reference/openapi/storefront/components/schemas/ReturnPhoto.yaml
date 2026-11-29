@@ -1,0 +1,7 @@
+title: ReturnPhoto
+description: An uploaded return photo — pass `key` in the return request's `photos`; `url` previews it.
+type: object
+required: [key, url]
+properties:
+    key: { type: string }
+    url: { type: string }

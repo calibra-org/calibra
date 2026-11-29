@@ -2,74 +2,91 @@ import { Package } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
-import { OrderList } from "#/components/account/order-list";
+import { OrderCard } from "#/components/account/order-card";
+import { OrderTabsBar } from "#/components/account/order-tabs";
 import { buttonClass } from "#/components/ui/button";
-import { EmptyState, PageHeader } from "#/components/ui/misc";
-import { getOrders } from "#/lib/data";
+import { EmptyState } from "#/components/ui/misc";
+import { getAccountOrders, getOrderTabCounts } from "#/lib/account-data";
+import { parseOrderTab, parsePage } from "#/lib/account-orders";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations("account");
+    const t = await getTranslations("accountNav");
     return { title: t("orders"), robots: { index: false } };
 }
 
-/** The shopper's order history, newest first, paginated. */
+/** Order history with Digikala's four tabs (current / delivered / returned / cancelled), newest first. */
 export default async function OrdersPage({
     params,
     searchParams,
 }: {
     params: Promise<{ locale: string }>;
-    searchParams: Promise<{ page?: string }>;
+    searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
     const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    const page = Math.max(1, Number(query.page) || 1);
-    const [t, tc, tcat, activeLocale, orders] = await Promise.all([
-        getTranslations("account"),
+    const tab = parseOrderTab(query.tab);
+    const page = parsePage(query.page);
+    const [t, tc, tcat, activeLocale, counts, orders] = await Promise.all([
+        getTranslations("accountOrders"),
         getTranslations("common"),
         getTranslations("catalog"),
         getLocale(),
-        getOrders(page),
+        getOrderTabCounts(),
+        getAccountOrders(tab, page),
     ]);
     return (
-        <div>
-            <PageHeader title={t("orders")} />
-            {orders.data.length === 0 ? (
-                <EmptyState
-                    icon={<Package aria-hidden="true" className="size-8" />}
-                    title={t("noOrders")}
-                    action={
-                        <Link href="/products" className={buttonClass()}>
-                            {tc("allProducts")}
-                        </Link>
-                    }
-                />
-            ) : (
-                <div className="space-y-6">
-                    <OrderList orders={orders.data} />
-                    {orders.meta.lastPage > 1 ? (
-                        <nav aria-label={tcat("pagination")} className="flex items-center justify-center gap-3 text-sm">
-                            {page > 1 ? (
-                                <Link href={`/account/orders?page=${page - 1}`} className={buttonClass("outline", "sm")}>
-                                    {tcat("previous")}
+        <section className="rounded-xl border border-border bg-surface p-4 sm:p-6">
+            <h1 className="mb-4 text-xl font-extrabold text-foreground">{t("title")}</h1>
+            <OrderTabsBar active={tab} counts={counts} />
+            <div className="mt-5">
+                {orders.data.length === 0 ? (
+                    <EmptyState
+                        icon={<Package aria-hidden="true" className="size-8" />}
+                        title={t(`empty.${tab}`)}
+                        action={
+                            tab === "current" ? (
+                                <Link href="/products" className={buttonClass()}>
+                                    {tc("allProducts")}
                                 </Link>
-                            ) : null}
-                            <span className="text-muted-foreground">
-                                {tcat("page", {
-                                    page: formatNumber(page, activeLocale),
-                                    total: formatNumber(orders.meta.lastPage, activeLocale),
-                                })}
-                            </span>
-                            {page < orders.meta.lastPage ? (
-                                <Link href={`/account/orders?page=${page + 1}`} className={buttonClass("outline", "sm")}>
-                                    {tcat("next")}
-                                </Link>
-                            ) : null}
-                        </nav>
-                    ) : null}
-                </div>
-            )}
-        </div>
+                            ) : undefined
+                        }
+                    />
+                ) : (
+                    <div className="space-y-4">
+                        {orders.data.map((order) => (
+                            <OrderCard key={order.id} order={order} />
+                        ))}
+                        {orders.meta.lastPage > 1 ? (
+                            <nav aria-label={tcat("pagination")} className="flex items-center justify-center gap-3 pt-2 text-sm">
+                                {page > 1 ? (
+                                    <Link
+                                        href={`/account/orders?tab=${tab}&page=${page - 1}`}
+                                        className={buttonClass("outline", "sm")}
+                                    >
+                                        {tcat("previous")}
+                                    </Link>
+                                ) : null}
+                                <span className="text-muted-foreground">
+                                    {tcat("page", {
+                                        page: formatNumber(page, activeLocale),
+                                        total: formatNumber(orders.meta.lastPage, activeLocale),
+                                    })}
+                                </span>
+                                {page < orders.meta.lastPage ? (
+                                    <Link
+                                        href={`/account/orders?tab=${tab}&page=${page + 1}`}
+                                        className={buttonClass("outline", "sm")}
+                                    >
+                                        {tcat("next")}
+                                    </Link>
+                                ) : null}
+                            </nav>
+                        ) : null}
+                    </div>
+                )}
+            </div>
+        </section>
     );
 }

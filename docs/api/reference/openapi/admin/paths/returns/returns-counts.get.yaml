@@ -1,0 +1,25 @@
+operationId: adminReturnsCounts
+summary: Count return requests per status
+description: >
+    One count per status tab plus `all`, for the list's count tabs.
+tags: ["Admin / Returns"]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Per-status counts.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminReturnCounts.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"

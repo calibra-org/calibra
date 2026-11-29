@@ -1,23 +1,28 @@
-import { CircleDot, ExternalLink, MessageSquare, Truck } from "lucide-react";
+import { CircleDot, ExternalLink, MessageSquare, RotateCcw, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { OrderActions } from "#/components/account/order-actions";
+import { ItemThumb } from "#/components/account/order-card";
 import { OrderStatus } from "#/components/account/order-status";
 import { PaymentStatus } from "#/components/account/payment-status";
 import { Totals } from "#/components/cart/totals";
 import { RetryPayment } from "#/components/checkout/retry-payment";
 import { Price } from "#/components/money";
-import { Card } from "#/components/ui/misc";
+import { Badge, Card } from "#/components/ui/misc";
+import { getAccountOrder } from "#/lib/account-data";
+import { RETURN_STATUS_TONE, type ReturnStatus } from "#/lib/account-orders";
 import { snapshotLabels } from "#/lib/cart";
-import { getOrder, getOrderHistory, getOrderNotes, getPaymentMethods, getRegions, type OrderDetail } from "#/lib/data";
+import { getOrderHistory, getOrderNotes, getPaymentMethods, getRegions, type OrderDetail } from "#/lib/data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
 
 type Params = Promise<{ locale: string; id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
     const [{ id }, t] = await Promise.all([params, getTranslations("order")]);
-    const order = Number.isFinite(Number(id)) ? await getOrder(Number(id)).catch(() => null) : null;
+    const order = Number.isFinite(Number(id)) ? await getAccountOrder(Number(id)).catch(() => null) : null;
     return { title: order ? t("number", { number: order.order_number }) : undefined, robots: { index: false } };
 }
 
@@ -48,21 +53,25 @@ function AddressBlock({
 }
 
 /**
- * One order: status, items, totals (as the API computed them), shipping address, payment method, a
- * status timeline from the customer-visible history, shop notes, tracking once shipped, and — while
- * the order is still awaiting payment — a pay-again button.
+ * One order: status, the actions the shopper can take (invoice, buy again, request a return while the
+ * shop's window is open, cancel while unpaid), items with thumbnails, totals (as the API computed
+ * them), shipping address, payment method and state, a status timeline from the customer-visible
+ * history, shop notes, tracking once shipped, return requests, and — while the order is still
+ * awaiting payment — a pay-again button.
  */
 export default async function OrderPage({ params }: { params: Params }) {
     const { locale, id } = await params;
     setRequestLocale(locale);
     const orderId = Number(id);
     if (!Number.isInteger(orderId) || orderId <= 0) notFound();
-    const order = await getOrder(orderId);
+    const order = await getAccountOrder(orderId);
     if (!order) notFound();
-    const [t, ts, tr, activeLocale, history, notes, regions, methods] = await Promise.all([
+    const [t, ts, tr, ta, tret, activeLocale, history, notes, regions, methods] = await Promise.all([
         getTranslations("order"),
         getTranslations("status"),
         getTranslations("result"),
+        getTranslations("orderActions"),
+        getTranslations("returns"),
         getLocale(),
         getOrderHistory(orderId),
         getOrderNotes(orderId),
@@ -73,6 +82,8 @@ export default async function OrderPage({ params }: { params: Params }) {
     const shipping = order.shipping_address ?? order.billing_address;
     const tracking = order.shipping_info;
     const awaitingPayment = (order.status === "pending" || order.status === "failed") && order.order_key;
+    const eligibility = order.return_eligibility;
+    const hasInvoice = order.status !== "cancelled" && order.status !== "failed";
     const totals = order.totals ?? {
         items_total: order.items_total,
         shipping_total: order.shipping_total,
@@ -93,6 +104,21 @@ export default async function OrderPage({ params }: { params: Params }) {
                     {t("placedOn", { date: formatDate(order.created_at, activeLocale) })}
                 </span>
             </div>
+
+            <OrderActions
+                orderId={order.id}
+                canCancel={order.can_cancel}
+                canReturn={eligibility.eligible}
+                hasInvoice={hasInvoice}
+            />
+            {order.status === "completed" && eligibility.deadline ? (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <RotateCcw aria-hidden="true" className="size-3.5" />
+                    {eligibility.eligible
+                        ? ta("returnUntil", { date: formatDate(eligibility.deadline, activeLocale) })
+                        : ta(`returnClosed.${eligibility.reason ?? "window_expired"}`)}
+                </p>
+            ) : null}
 
             {awaitingPayment ? (
                 <Card className="p-5">
@@ -148,9 +174,19 @@ export default async function OrderPage({ params }: { params: Params }) {
                             {(order.line_items ?? []).map((line) => {
                                 const labels = snapshotLabels(line.attributes_snapshot);
                                 return (
-                                    <li key={line.id} className="flex items-start justify-between gap-4 py-3 text-sm">
-                                        <div>
-                                            <p className="font-semibold text-foreground">{line.name}</p>
+                                    <li key={line.id} className="flex items-start gap-3 py-3 text-sm">
+                                        <ItemThumb src={line.image_url ?? null} alt={line.name ?? ""} />
+                                        <div className="min-w-0 flex-1">
+                                            {line.product_id ? (
+                                                <Link
+                                                    href={`/product/${line.product_id}`}
+                                                    className="font-semibold text-foreground hover:text-accent-ink"
+                                                >
+                                                    {line.name}
+                                                </Link>
+                                            ) : (
+                                                <p className="font-semibold text-foreground">{line.name}</p>
+                                            )}
                                             {labels.length > 0 ? (
                                                 <p className="text-xs text-muted-foreground">{labels.join(" · ")}</p>
                                             ) : null}
@@ -192,6 +228,35 @@ export default async function OrderPage({ params }: { params: Params }) {
                             })}
                         </ol>
                     </Card>
+
+                    {order.returns.length > 0 ? (
+                        <Card className="p-5 sm:p-6">
+                            <h3 className="mb-3 flex items-center gap-2 font-bold text-foreground">
+                                <RotateCcw aria-hidden="true" className="size-4.5" />
+                                {tret("title")}
+                            </h3>
+                            <ul className="divide-y divide-border">
+                                {order.returns.map((row) => (
+                                    <li key={row.id}>
+                                        <Link
+                                            href={`/account/returns/${row.id}`}
+                                            className="flex flex-wrap items-center gap-3 py-3 text-sm hover:text-accent-ink"
+                                        >
+                                            <span className="font-semibold">
+                                                {tret("number", { number: localDigits(row.return_number, activeLocale) })}
+                                            </span>
+                                            <Badge tone={RETURN_STATUS_TONE[row.status as ReturnStatus]}>
+                                                {tret(`status.${row.status}`)}
+                                            </Badge>
+                                            <span className="ms-auto text-xs text-muted-foreground">
+                                                {formatDate(row.requested_at, activeLocale)}
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    ) : null}
 
                     {notes.length > 0 ? (
                         <Card className="p-5 sm:p-6">

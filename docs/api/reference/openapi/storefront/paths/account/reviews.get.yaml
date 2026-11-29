@@ -1,0 +1,41 @@
+operationId: accountReviewsIndex
+summary: List the signed-in shopper's reviews
+description: >
+    The shopper's own reviews with their product and moderation status. `tab` narrows to `pending`,
+    `approved` or `rejected` (spam + trash). TableView **filterable**: `id`, `product_id`, `rating`,
+    `created_at`; **orderable**: `id`, `rating`, `created_at`.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - name: tab
+      in: query
+      required: false
+      schema: { type: string, enum: [pending, approved, rejected] }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Paginated reviews.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AccountReview.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -50,6 +50,7 @@ await import("./routes/account.js");
 await import("./routes/cart.js");
 await import("./routes/checkout.js");
 await import("./routes/account_orders.js");
+await import("./routes/account_area.js");
 await import("./routes/currency.js");
 await import("./routes/storefront.js");
 await import("./routes/admin_catalog.js");

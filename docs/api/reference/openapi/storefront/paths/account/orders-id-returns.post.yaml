@@ -1,0 +1,68 @@
+operationId: accountOrderReturnsStore
+summary: Request a return for a delivered order
+description: >
+    Creates a return request for units of a delivered order within the shop's return window
+    (`returns.window_days` after delivery). Each item's quantity may not exceed what is still
+    returnable (ordered minus units held by live requests). `photos` are keys from `POST
+    /account/returns/photos`. Refusals are 422 with `E_RETURNS_DISABLED`, `E_RETURN_NOT_DELIVERED`,
+    `E_RETURN_WINDOW_EXPIRED`, `E_RETURN_NOTHING_LEFT`, `E_RETURN_LINE_INVALID`,
+    `E_RETURN_QUANTITY_EXCEEDS` or `E_RETURN_PHOTO_INVALID`. The shop's admins are notified and the
+    shopper gets a confirmation (SMS held during quiet hours).
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [items, reason]
+                properties:
+                    items:
+                        type: array
+                        minItems: 1
+                        maxItems: 100
+                        items:
+                            type: object
+                            required: [order_line_item_id, quantity]
+                            properties:
+                                order_line_item_id: { type: integer }
+                                quantity: { type: integer, minimum: 1 }
+                    reason:
+                        type: string
+                        enum: [damaged, wrong_item, not_as_described, defective, changed_mind, other]
+                    description: { type: [string, "null"], maxLength: 2000 }
+                    photos:
+                        type: array
+                        maxItems: 4
+                        items: { type: string }
+
+responses:
+    "201":
+        description: The created return request.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ReturnRequest.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

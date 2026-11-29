@@ -658,6 +658,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List return requests
+         * @description The shop's return queue, newest first. `tab` narrows to one status (`all` = every status); `q` matches a return or order number. TableView **filterable**: `id`, `return_number`, `order_id`, `customer_id`, `status`, `reason`, `requested_at`; **orderable**: `id`, `return_number`, `requested_at`, `refund_amount_minor`.
+         */
+        get: operations["adminReturnsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count return requests per status
+         * @description One count per status tab plus `all`, for the list's count tabs.
+         */
+        get: operations["adminReturnsCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch one return request
+         * @description Items with thumbnails and refund estimates, photos, customer, decision and status timestamps.
+         */
+        get: operations["adminReturnsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a return request
+         * @description requested → approved. The optional note is shown to the shopper and sent in the approval SMS / email. Illegal moves are 422 `E_RETURN_ILLEGAL_TRANSITION`.
+         */
+        post: operations["adminReturnsApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a return request
+         * @description requested → rejected. The note (required) is the reason the shopper sees and receives. Illegal moves are 422 `E_RETURN_ILLEGAL_TRANSITION`.
+         */
+        post: operations["adminReturnsReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a return's items received
+         * @description approved → received, once the parcel reaches the shop. Illegal moves are 422 `E_RETURN_ILLEGAL_TRANSITION`.
+         */
+        post: operations["adminReturnsReceive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a received return
+         * @description received → refunded. Issues a line-level refund of the returned units (gross amounts) through the regular refund service — PSP refund hook, optional restock (default on), order → refunded when fully covered, and the shopper's refund notification. Idempotent per return. Illegal moves are 422 `E_RETURN_ILLEGAL_TRANSITION`.
+         */
+        post: operations["adminReturnsRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{order_id}/refunds": {
         parameters: {
             query?: never;
@@ -5237,6 +5431,71 @@ export interface components {
             grandTotal: number;
         };
         /**
+         * AdminReturnRequest
+         * @description A return request as the operator sees it — matches `ReturnRequestTransformer.forAdmin()`: the shopper-facing payload (items with thumbnails + refund estimates, photos, note, timestamps) plus the customer, who decided, and the linked refund.
+         */
+        AdminReturnRequest: {
+            id: number;
+            return_number: number;
+            /** @enum {string} */
+            status: "requested" | "approved" | "rejected" | "received" | "refunded" | "cancelled";
+            /** @enum {string} */
+            reason: "damaged" | "wrong_item" | "not_as_described" | "defective" | "changed_mind" | "other";
+            item_count: number;
+            refund_amount: number | null;
+            /** Format: date-time */
+            requested_at: string | null;
+            order_id: number;
+            order_number: number | null;
+            description: string | null;
+            photos: string[];
+            admin_note: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            received_at: string | null;
+            /** Format: date-time */
+            refunded_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            items: {
+                id: number;
+                order_line_item_id: number;
+                name: string | null;
+                sku: string | null;
+                quantity: number;
+                image_url: string | null;
+                refund_estimate: number;
+            }[];
+            refund_id: number | null;
+            customer: {
+                id: number;
+                name: string;
+                phone: string | null;
+            } | null;
+            decided_by: {
+                id: number;
+                name: string | null;
+            } | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * AdminReturnCounts
+         * @description Return requests per status tab, plus `all`.
+         */
+        AdminReturnCounts: {
+            all: number;
+            requested: number;
+            approved: number;
+            rejected: number;
+            received: number;
+            refunded: number;
+            cancelled: number;
+        };
+        /**
          * AdminRefund
          * @description One `order_refunds` row plus its line-item breakdown.
          */
@@ -5874,7 +6133,7 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -5909,12 +6168,28 @@ export interface components {
             order_refunded_email?: boolean;
             /** @description Send `owner_new_order` to the shop owner by email. */
             owner_new_order_email?: boolean;
+            /** @description Send `return_requested` to the shopper by SMS. */
+            return_requested_sms?: boolean;
+            /** @description Send `return_requested` to the shopper by email. */
+            return_requested_email?: boolean;
+            /** @description Send `return_approved` to the shopper by SMS. */
+            return_approved_sms?: boolean;
+            /** @description Send `return_approved` to the shopper by email. */
+            return_approved_email?: boolean;
+            /** @description Send `return_rejected` to the shopper by SMS. */
+            return_rejected_sms?: boolean;
+            /** @description Send `return_rejected` to the shopper by email. */
+            return_rejected_email?: boolean;
             /** @description Hold non-urgent SMS (order updates, owner alerts) created inside the quiet-hours window until it ends. OTP, password reset and invites are never held; email is never held. */
             quiet_hours_enabled?: boolean;
             /** @description Window start, `HH:MM` Tehran time (UTC+03:30, no DST). Default `22:00`. */
             quiet_hours_start?: string;
             /** @description Window end and release time, `HH:MM` Tehran time. Default `08:00`; the window may cross midnight. */
             quiet_hours_end?: string;
+            /** @description Shoppers may request returns of delivered orders. */
+            enabled?: boolean;
+            /** @description Days after delivery during which a return can be requested. Default 7. */
+            window_days?: number;
         };
         /**
          * AdminSettingsGroup
@@ -5922,7 +6197,7 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "advanced" | "notifications";
+            group: "products" | "tax" | "advanced" | "notifications" | "returns";
             values: components["schemas"]["AdminSettingsGroupValues"];
         };
         /**
@@ -7420,7 +7695,7 @@ export interface components {
         AdminNotification: {
             id: number;
             /** @enum {string} */
-            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending";
+            type: "order.placed" | "product.low_stock" | "import.finished" | "export.finished" | "review.pending" | "return.requested";
             title_key: string;
             body_key: string | null;
             /** @description Interpolation values for the title / body keys. */
@@ -7429,7 +7704,7 @@ export interface components {
             };
             title: string;
             body: string | null;
-            /** @description What to open on click: `order`, `product`, `review`, `product_import`, `product_export` or `order_export`. */
+            /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export` or `order_export`. */
             entity_kind: string | null;
             entity_id: number | null;
             /** Format: date-time */
@@ -8752,6 +9027,258 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    adminReturnsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                tab?: "all" | "requested" | "approved" | "rejected" | "received" | "refunded" | "cancelled";
+                q?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated return requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnRequest"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReturnsCounts: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Per-status counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminReturnsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminReturnsApprove: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated return request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReturnsReject: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated return request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReturnsReceive: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated return request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReturnsRefund: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default true */
+                    restock?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated return request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminOrderRefundsIndex: {
         parameters: {
             query?: {
@@ -9799,7 +10326,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns";
             };
             cookie?: never;
         };
@@ -9829,7 +10356,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns";
             };
             cookie?: never;
         };

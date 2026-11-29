@@ -687,12 +687,14 @@ export class CustomerTagSchema extends BaseModel {
 }
 
 export class CustomerSchema extends BaseModel {
-  static $columns = ['acquisitionChannel', 'attributes', 'countryDefault', 'createdAt', 'deletedAt', 'firstName', 'id', 'isPayingCustomer', 'lastName', 'lastSeenAt', 'phone', 'status', 'tenantId', 'updatedAt', 'userId'] as const
+  static $columns = ['acquisitionChannel', 'attributes', 'birthDate', 'countryDefault', 'createdAt', 'deletedAt', 'firstName', 'gender', 'id', 'isPayingCustomer', 'lastName', 'lastSeenAt', 'phone', 'status', 'tenantId', 'updatedAt', 'userId'] as const
   $columns = CustomerSchema.$columns
   @column()
   declare acquisitionChannel: string | null
   @column()
   declare attributes: any
+  @column.date()
+  declare birthDate: DateTime | null
   @column()
   declare countryDefault: string
   @column.dateTime({ autoCreate: true })
@@ -701,6 +703,8 @@ export class CustomerSchema extends BaseModel {
   declare deletedAt: DateTime | null
   @column()
   declare firstName: string
+  @column()
+  declare gender: string | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -719,6 +723,29 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userId: bigint | number | null
+}
+
+export class EmailVerificationTokenSchema extends BaseModel {
+  static $columns = ['createdAt', 'email', 'expiresAt', 'id', 'tenantId', 'tokenHash', 'updatedAt', 'usedAt', 'userId'] as const
+  $columns = EmailVerificationTokenSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column.dateTime()
+  declare usedAt: DateTime | null
+  @column()
+  declare userId: bigint | number
 }
 
 export class InfraSampleSchema extends BaseModel {
@@ -2874,6 +2901,70 @@ export class RegionSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ReturnRequestItemSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'orderLineItemId', 'quantity', 'returnRequestId', 'tenantId', 'updatedAt'] as const
+  $columns = ReturnRequestItemSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare orderLineItemId: bigint | number
+  @column()
+  declare quantity: number
+  @column()
+  declare returnRequestId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ReturnRequestSchema extends BaseModel {
+  static $columns = ['adminNote', 'cancelledAt', 'createdAt', 'customerId', 'decidedAt', 'decidedByUserId', 'description', 'id', 'orderId', 'photos', 'reason', 'receivedAt', 'refundAmountMinor', 'refundId', 'refundedAt', 'requestedAt', 'returnNumber', 'status', 'tenantId', 'updatedAt'] as const
+  $columns = ReturnRequestSchema.$columns
+  @column()
+  declare adminNote: string | null
+  @column.dateTime()
+  declare cancelledAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number | null
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decidedByUserId: bigint | number | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare orderId: bigint | number
+  @column()
+  declare photos: any
+  @column()
+  declare reason: string
+  @column.dateTime()
+  declare receivedAt: DateTime | null
+  @column()
+  declare refundAmountMinor: bigint | number | null
+  @column()
+  declare refundId: bigint | number | null
+  @column.dateTime()
+  declare refundedAt: DateTime | null
+  @column.dateTime()
+  declare requestedAt: DateTime
+  @column()
+  declare returnNumber: bigint | number
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class SettingSchema extends BaseModel {
   static $columns = ['createdAt', 'groupKey', 'key', 'tenantId', 'type', 'updatedAt', 'value'] as const
   $columns = SettingSchema.$columns
@@ -3328,7 +3419,7 @@ export class TenantSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3338,6 +3429,8 @@ export class UserSchema extends BaseModel {
   declare displayName: string | null
   @column()
   declare email: any | null
+  @column.dateTime()
+  declare emailVerifiedAt: DateTime | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column.dateTime()

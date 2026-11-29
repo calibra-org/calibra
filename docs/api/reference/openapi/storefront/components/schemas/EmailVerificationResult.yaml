@@ -1,0 +1,7 @@
+title: EmailVerificationResult
+description: The address that just became the account's verified email.
+type: object
+required: [email, email_verified_at]
+properties:
+    email: { type: string, format: email }
+    email_verified_at: { type: [string, "null"], format: date-time }

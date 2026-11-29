@@ -1,0 +1,9 @@
+title: ShipmentInfo
+description: Tracking details the shop recorded when it marked the order shipped.
+type: object
+required: [tracking_number, tracking_url, carrier, shipped_at]
+properties:
+    tracking_number: { type: [string, "null"] }
+    tracking_url: { type: [string, "null"] }
+    carrier: { type: [string, "null"] }
+    shipped_at: { type: [string, "null"] }

@@ -1,0 +1,29 @@
+title: InvoiceAddress
+description: A billing or shipping address snapshot as printed on the invoice.
+type: object
+required:
+    - first_name
+    - last_name
+    - company
+    - phone
+    - email
+    - country
+    - region_id
+    - region_text
+    - city
+    - address_line_1
+    - address_line_2
+    - postcode
+properties:
+    first_name: { type: [string, "null"] }
+    last_name: { type: [string, "null"] }
+    company: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    email: { type: [string, "null"] }
+    country: { type: [string, "null"] }
+    region_id: { type: [integer, "null"] }
+    region_text: { type: [string, "null"] }
+    city: { type: [string, "null"] }
+    address_line_1: { type: [string, "null"] }
+    address_line_2: { type: [string, "null"] }
+    postcode: { type: [string, "null"] }

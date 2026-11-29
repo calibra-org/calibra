@@ -1,0 +1,39 @@
+operationId: accountEmailVerify
+summary: Verify an email address with the emailed token
+description: >
+    Consumes the single-use token from the verification link. Unauthenticated on purpose — the link
+    may be opened on another device; the token alone proves mailbox ownership. Unknown, expired or
+    used tokens are one indistinguishable 422 `E_EMAIL_TOKEN_INVALID`.
+tags: [Account]
+security:
+    []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [token]
+                properties:
+                    token: { type: string, pattern: "^[a-f0-9]{64}$" }
+
+responses:
+    "200":
+        description: Email verified.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/EmailVerificationResult.yaml" }
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

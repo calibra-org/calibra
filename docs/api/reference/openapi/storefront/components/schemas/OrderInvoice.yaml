@@ -1,0 +1,119 @@
+title: OrderInvoice
+description: >
+    Everything a printable invoice needs — matches `OrderInvoiceTransformer.build()`. Amounts are
+    minor units as the API computed them; each line carries its net `subtotal`, `discount`, `tax`
+    and gross `total`. `is_paid: false` means the document is a proforma (payment not confirmed).
+type: object
+required: [issued_at, is_paid, shop, order, buyer, lines, shipping_lines, fee_lines, coupon_codes, totals]
+properties:
+    issued_at: { type: [string, "null"], format: date-time }
+    is_paid: { type: boolean }
+    shop:
+        type: object
+        required: [name, logo_url]
+        properties:
+            name: { type: string }
+            logo_url: { type: [string, "null"] }
+    order:
+        type: object
+        required:
+            - id
+            - order_number
+            - status
+            - payment_status
+            - payment_method_title
+            - transaction_id
+            - currency
+            - prices_include_tax
+            - created_at
+            - date_paid_at
+            - date_completed_at
+        properties:
+            id: { type: integer }
+            order_number: { type: integer }
+            status: { type: string }
+            payment_status: { type: string }
+            payment_method_title: { type: [string, "null"] }
+            transaction_id: { type: [string, "null"] }
+            currency: { type: string }
+            prices_include_tax: { type: boolean }
+            created_at: { type: [string, "null"], format: date-time }
+            date_paid_at: { type: [string, "null"], format: date-time }
+            date_completed_at: { type: [string, "null"], format: date-time }
+    buyer:
+        type: object
+        required: [name, phone, email, national_id, billing_address, shipping_address]
+        properties:
+            name: { type: [string, "null"] }
+            phone: { type: [string, "null"] }
+            email: { type: [string, "null"] }
+            national_id: { type: [string, "null"] }
+            billing_address:
+                anyOf:
+                    - $ref: "./InvoiceAddress.yaml"
+                    - type: "null"
+            shipping_address:
+                anyOf:
+                    - $ref: "./InvoiceAddress.yaml"
+                    - type: "null"
+    lines:
+        type: array
+        items:
+            type: object
+            required: [id, name, sku, attributes, quantity, unit_price, subtotal, discount, tax, total]
+            properties:
+                id: { type: integer }
+                name: { type: [string, "null"] }
+                sku: { type: [string, "null"] }
+                attributes:
+                    type: object
+                    additionalProperties: true
+                quantity: { type: integer }
+                unit_price: { type: integer }
+                subtotal: { type: integer }
+                discount: { type: integer }
+                tax: { type: integer }
+                total: { type: integer }
+    shipping_lines:
+        type: array
+        items:
+            type: object
+            required: [title, total]
+            properties:
+                title: { type: [string, "null"] }
+                total: { type: integer }
+    fee_lines:
+        type: array
+        items:
+            type: object
+            required: [name, total]
+            properties:
+                name: { type: [string, "null"] }
+                total: { type: integer }
+    coupon_codes:
+        type: array
+        items: { type: string }
+    totals:
+        type: object
+        required:
+            - items_total
+            - items_tax_total
+            - shipping_total
+            - shipping_tax_total
+            - fees_total
+            - fees_tax_total
+            - discount_total
+            - tax_total
+            - grand_total
+            - refunded_total
+        properties:
+            items_total: { type: integer }
+            items_tax_total: { type: integer }
+            shipping_total: { type: integer }
+            shipping_tax_total: { type: integer }
+            fees_total: { type: integer }
+            fees_tax_total: { type: integer }
+            discount_total: { type: integer }
+            tax_total: { type: integer }
+            grand_total: { type: integer }
+            refunded_total: { type: integer }

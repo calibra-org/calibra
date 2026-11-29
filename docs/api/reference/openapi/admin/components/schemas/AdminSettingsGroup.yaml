@@ -5,5 +5,5 @@ description: >
 type: object
 required: [group, values]
 properties:
-    group: { type: string, enum: [products, tax, advanced, notifications] }
+    group: { type: string, enum: [products, tax, advanced, notifications, returns] }
     values: { $ref: "./AdminSettingsGroupValues.yaml" }
