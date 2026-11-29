@@ -46,6 +46,7 @@ function useCrumbs(): Crumb[] {
             plans: nav("plans"),
             billing: nav("billing"),
             settings: nav("settings"),
+            infrastructure: nav("infrastructure"),
         },
         named,
     );

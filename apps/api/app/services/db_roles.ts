@@ -75,6 +75,12 @@ export async function bootstrapRoles(client: QueryClientContract, config: Bootst
         `ALTER DEFAULT PRIVILEGES FOR ROLE CURRENT_USER IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO ${app}`,
         `ALTER DEFAULT PRIVILEGES FOR ROLE CURRENT_USER IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLES TO ${admin}`,
         `ALTER DEFAULT PRIVILEGES FOR ROLE CURRENT_USER IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO ${admin}`,
+        /**
+         * Read-only monitoring for the console's Infrastructure section: `pg_monitor` bundles
+         * `pg_read_all_stats` / `pg_read_all_settings` / `pg_stat_scan_tables`, so the admin role can
+         * see every role's `pg_stat_activity` + `pg_stat_statements` text. It grants no data access.
+         */
+        `GRANT pg_monitor TO ${admin}`,
     ];
 
     for (const sql of statements) {

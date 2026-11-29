@@ -1,0 +1,31 @@
+title: PlatformInfraLongQueryList
+description: 'Long-running statements.
+
+
+    When `available` is false only `available` + `reason` are present (the panel renders "not available in this
+    environment").'
+type: object
+properties:
+    available:
+        type: boolean
+    reason:
+        description: Null when available; otherwise why not — not_configured (env unset), unreachable, timeout,
+            denied (proxy or permission refused), unsupported (no /proc), error.
+        type:
+            - string
+            - 'null'
+        enum:
+            - not_configured
+            - unreachable
+            - timeout
+            - denied
+            - unsupported
+            - error
+            - null
+    items:
+        type: array
+        items:
+            $ref: ./PlatformInfraLongQuery.yaml
+required:
+    - available
+    - reason

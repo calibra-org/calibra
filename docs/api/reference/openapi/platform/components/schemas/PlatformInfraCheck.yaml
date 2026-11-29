@@ -1,0 +1,34 @@
+title: PlatformInfraCheck
+description: One health check behind the overview pills. `value` is a ratio (0–1), a count or seconds/hours depending
+    on `key`; `label` names the disk or the problem containers.
+type: object
+properties:
+    key:
+        type: string
+        enum:
+            - cpu
+            - memory
+            - disk
+            - containers
+            - db_connections
+            - redis_memory
+            - queue_oldest
+            - failed_jobs
+            - worker
+            - backup_age
+            - error_rate
+    level:
+        $ref: ./PlatformInfraLevel.yaml
+    value:
+        type:
+            - number
+            - 'null'
+    label:
+        type:
+            - string
+            - 'null'
+required:
+    - key
+    - level
+    - value
+    - label

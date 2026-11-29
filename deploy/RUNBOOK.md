@@ -21,6 +21,7 @@ All commands run on the VPS from `/srv/calibra/deploy` (a checkout of this direc
     - [Media object storage](#media-object-storage)
 11. [Secrets rotation](#secrets-rotation)
 12. [Observability and alerting](#observability-and-alerting)
+    - [Infrastructure monitoring (console)](#infrastructure-monitoring-console)
 13. [Custom shop domains](#custom-shop-domains)
 14. [Scaling notes](#scaling-notes)
 15. [Incident checklist](#incident-checklist)
@@ -395,6 +396,67 @@ Uptime Kuma monitors to create (`status.<domain>`):
 Prometheus metrics (`/metrics`) are reachable only on the private network (`http://api:3333/metrics`).
 To graph them, add a Prometheus container to the `edge` network. The dashboards in
 `docker/observability/grafana/` work unchanged.
+
+### Infrastructure monitoring (console)
+
+The console (`console.<domain>` → Infrastructure, founders only) shows the box without SSH: host CPU /
+load / memory / disks, every stack container, Postgres, Redis, queues + workers + schedules, media
+storage per shop, the last backup and the running build, with 7 days of charts. Everything is
+read-only; nothing in it can restart, stop or change a service.
+
+| Panel | Source | Notes |
+| --- | --- | --- |
+| Host | `/proc/{stat,loadavg,meminfo,uptime}` + cgroup v2 files + `statfs` inside the api container | `/proc` is not namespaced by Docker, so CPU / load / memory / uptime are the **whole VPS**, no bind mount needed. `cgroup` is the api container's own ceiling. Disks are whatever `INFRA_DISK_PATHS` points at: `/app/storage` (named volume → the Docker data filesystem, which also holds `postgres_data`) and `/run/calibra/backup` (→ the `BACKUP_DIR` filesystem). The host's `/` is only covered when Docker's data root is on it (the default). |
+| Containers | `docker-socket-proxy` → `GET /containers/json`, `/containers/{id}/json`, `/containers/{id}/stats?stream=false` | Filtered to `INFRA_COMPOSE_PROJECT`. CPU % is the share of the whole host. |
+| Postgres | `pg_stat_activity`, `pg_stat_database`, `pg_locks`, `pg_class`, `pg_stat_user_tables`, optional `pg_stat_statements` on `postgres_admin` | 2s `statement_timeout`, bounded lists. Query text has literals replaced with `?`. |
+| Redis | one `INFO` | 1s timeout. |
+| Queues | `queue_jobs`, `queue_schedules`, worker heartbeat + cron-run rows in `infra_samples` | Completed jobs are kept 1h, failed jobs 7 days (`config/queue.ts`). |
+| Storage | `media` table (bytes of originals + variant count) | No bucket listing. |
+| Backups | `BACKUP_DIR/status/last-success.json`, written by `backup/backup.sh` | Warning after 26h, critical after 50h. Bind-mounted read-only; the dumps themselves are never visible to the api. |
+| App | `CALIBRA_VERSION` (baked by the images workflow), process stats, the api's in-process request window | Other services' versions come from their image tag / `org.opencontainers.image.revision` label. |
+
+**Docker access is read-only by construction.** The `docker-socket-proxy` service (haproxy,
+`tecnativa/docker-socket-proxy`, pinned by digest) mounts the socket read-only and allows `GET
+/containers/*` only: `CONTAINERS=1`, `POST=0`, every other section `0`. It is on the internal `data`
+network, publishes no port, and the api never mounts the socket itself. Check it from the box:
+
+```sh
+docker compose exec api node -e "fetch('http://docker-socket-proxy:2375/containers/json').then(r=>console.log(r.status))"   # 200
+docker compose exec api node -e "fetch('http://docker-socket-proxy:2375/images/json').then(r=>console.log(r.status))"      # 403
+docker compose exec api node -e "fetch('http://docker-socket-proxy:2375/containers/x/restart',{method:'POST'}).then(r=>console.log(r.status))"  # 403
+```
+
+Residual exposure: `CONTAINERS=1` also allows `GET /containers/{id}/json` (which includes each
+container's environment) and `/containers/{id}/logs`. The api picks a fixed set of fields
+(restart count, start time, health) and drops the rest at parse time, so env values never reach a
+response, a log or the database; a compromised api process could still read them, but it already
+holds the same secrets. Set `INFRA_DOCKER_URL=` (empty) and drop the service to opt out.
+
+**Cost.** The sampler runs in the api every 60s, one replica at a time (Postgres advisory lock + a
+"claimed in the last 50s" check, both in a millisecond-long transaction; no connection is held while
+probing): `/proc` reads, catalog-view queries, one Redis `INFO`, one grouped count over `queue_jobs`,
+the Docker proxy for the stack's containers (`stats?stream=false&one-shot=true`, in parallel, 2.5s
+timeout each), then one batched INSERT of ~35 rows into `infra_samples` (indexes: `(key, ts)` b-tree +
+BRIN on `ts`). `pg_database_size` runs every 5th tick, the media aggregate every 60th; per-table sizes
+only when someone opens the Database tab (15-minute memo). Each tick stores its own wall and CPU time
+as `sampler.tick_ms` / `sampler.cpu_ms`. Expect ~50k rows/day and ~10 MB/day (≈70 MB at the 7-day
+steady state) with a dozen containers. `InfraSamplesPurgeJob` deletes rows
+older than 7 days every hour. Console responses are memoised for 5–10s and shared by every viewer;
+the console stops polling while its tab is hidden. `INFRA_SAMPLER=false` turns the sampler off.
+
+**Enabling `pg_stat_statements`** (top-queries table; ~1–2% overhead, off by default because it needs
+a Postgres restart). Add two lines to the `postgres` command in `compose.yaml`, then:
+
+```sh
+#   - -c
+#   - shared_preload_libraries=pg_stat_statements
+docker compose up -d postgres            # restarts Postgres (brief outage)
+docker compose exec postgres psql -U calibra -d calibra -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
+```
+
+`db:bootstrap-roles` grants `pg_monitor` to the admin role, which the console needs to see other
+roles' query text; re-run it once (`docker compose run --rm ops node ace db:bootstrap-roles`) on an
+existing server.
 
 ## Custom shop domains
 

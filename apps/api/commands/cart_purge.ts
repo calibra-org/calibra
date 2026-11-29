@@ -23,7 +23,23 @@ export default class CartPurge extends BaseCommand {
         startApp: true,
     };
 
+    /**
+     * Wraps the purge so its end is recorded for the console's Infrastructure → scheduler panel
+     * (`cron.run` sample: duration + success).
+     */
     async run() {
+        const startedAt = Date.now();
+        const { recordCronRun } = await import("#services/infrastructure/samples");
+        try {
+            await this.purge();
+            await recordCronRun("cart-purge", startedAt, true);
+        } catch (error) {
+            await recordCronRun("cart-purge", startedAt, false);
+            throw error;
+        }
+    }
+
+    private async purge() {
         const { default: SettingsService } = await import("#services/settings_service");
         const Cart = (await import("#models/cart")).default;
         const { forEachTenant } = await import("#services/tenant_runner");

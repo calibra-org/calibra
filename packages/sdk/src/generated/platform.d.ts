@@ -1062,6 +1062,234 @@ export interface paths {
         patch: operations["platformBillingSettingsUpdate"];
         trace?: never;
     };
+    "/api/v1/platform/infrastructure/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Infrastructure overview
+         * @description Health pills + every Overview tile in one memoised (5s) snapshot. Sections that can't be read here degrade to `available: false`.
+         */
+        get: operations["platformInfrastructureOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/infrastructure/containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stack containers
+         * @description Every container of the compose project through the read-only Docker socket proxy.
+         */
+        get: operations["platformInfrastructureContainers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/infrastructure/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Postgres details
+         * @description Vitals, largest tables, vacuum state, long-running statements and `pg_stat_statements` (when installed).
+         */
+        get: operations["platformInfrastructureDatabase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/infrastructure/queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Redis & queues
+         * @description Redis INFO, per-queue backlog, worker heartbeats, failed jobs, queue schedules and cron runs.
+         */
+        get: operations["platformInfrastructureQueues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/infrastructure/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Media storage & backups
+         * @description Media footprint per tenant (from the `media` table) and the last successful backup.
+         */
+        get: operations["platformInfrastructureStorage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/infrastructure/timeseries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Infrastructure time series
+         * @description Bucketed samples for one tab (`group`) over `range` (default 1h). One request per tab.
+         */
+        get: operations["platformInfrastructureTimeseries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/plans": {
         parameters: {
             query?: never;
@@ -2113,6 +2341,668 @@ export interface components {
             reply_to_email: string | null;
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * PlatformInfraLevel
+         * @description Health level of a check (thresholds live in `#services/infrastructure/thresholds`).
+         * @enum {string}
+         */
+        PlatformInfraLevel: "ok" | "warning" | "critical" | "unknown";
+        /**
+         * PlatformInfraCheck
+         * @description One health check behind the overview pills. `value` is a ratio (0–1), a count or seconds/hours depending on `key`; `label` names the disk or the problem containers.
+         */
+        PlatformInfraCheck: {
+            /** @enum {string} */
+            key: "cpu" | "memory" | "disk" | "containers" | "db_connections" | "redis_memory" | "queue_oldest" | "failed_jobs" | "worker" | "backup_age" | "error_rate";
+            level: components["schemas"]["PlatformInfraLevel"];
+            value: number | null;
+            label: string | null;
+        };
+        /**
+         * PlatformInfraStatus
+         * @description Overall level (the worst check) and every check.
+         */
+        PlatformInfraStatus: {
+            level: components["schemas"]["PlatformInfraLevel"];
+            checks: components["schemas"]["PlatformInfraCheck"][];
+        };
+        /**
+         * PlatformInfraDisk
+         * @description `statfs` of one configured path (`INFRA_DISK_PATHS`); paths on the same device are collapsed.
+         */
+        PlatformInfraDisk: {
+            label: string;
+            path: string;
+            total_bytes: number;
+            used_bytes: number;
+            free_bytes: number;
+            used_ratio: number;
+        };
+        /**
+         * PlatformInfraHost
+         * @description Host figures from `/proc` (host-wide even inside a container) + cgroup limits + statfs.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraHost: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            cpu_count?: number;
+            cpu_ratio?: number | null;
+            /**
+             * PlatformInfraLoad
+             * @description Load average.
+             */
+            load?: {
+                one: number;
+                five: number;
+                fifteen: number;
+            };
+            /**
+             * PlatformInfraMemory
+             * @description Host memory (used = total − available).
+             */
+            memory?: {
+                total_bytes: number;
+                used_bytes: number;
+                available_bytes: number;
+                used_ratio: number;
+            };
+            /**
+             * PlatformInfraSwap
+             * @description Swap usage.
+             */
+            swap?: {
+                total_bytes: number;
+                used_bytes: number;
+            };
+            /**
+             * PlatformInfraCgroup
+             * @description The api container's own cgroup v2 ceiling (null fields = unlimited); null outside a container.
+             */
+            cgroup?: {
+                memory_limit_bytes: number | null;
+                memory_used_bytes: number | null;
+                cpu_limit: number | null;
+            } | null;
+            disks?: components["schemas"]["PlatformInfraDisk"][];
+            uptime_seconds?: number;
+            hostname?: string;
+            kernel?: string;
+        };
+        /**
+         * PlatformInfraContainersSummary
+         * @description Container counts for the overview; `problems` lists unhealthy / restarting services.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraContainersSummary: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            total?: number;
+            running?: number;
+            problems?: string[];
+        };
+        /**
+         * PlatformInfraPostgres
+         * @description Postgres vitals (catalog views only). `tps` needs two readings and is null on a cold process; `size_bytes` is refreshed every 5 minutes.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraPostgres: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            version?: string;
+            max_connections?: number;
+            /**
+             * PlatformInfraPgConnections
+             * @description Client backends by state.
+             */
+            connections?: {
+                total: number;
+                active: number;
+                idle: number;
+                idle_in_transaction: number;
+                waiting: number;
+            };
+            cache_hit_ratio?: number | null;
+            xact_total?: number;
+            deadlocks?: number;
+            temp_bytes?: number;
+            /** Format: date-time */
+            stats_reset?: string | null;
+            locks_waiting?: number;
+            long_running?: number;
+            size_bytes?: number | null;
+            tps?: number | null;
+        };
+        /**
+         * PlatformInfraRedis
+         * @description Redis figures from one `INFO` call.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraRedis: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            version?: string;
+            uptime_seconds?: number;
+            used_memory_bytes?: number;
+            peak_memory_bytes?: number;
+            max_memory_bytes?: number | null;
+            eviction_policy?: string;
+            evicted_keys?: number;
+            connected_clients?: number;
+            blocked_clients?: number;
+            ops_per_sec?: number;
+            hit_ratio?: number | null;
+            keyspace?: {
+                db: string;
+                keys: number;
+                expires: number;
+            }[];
+        };
+        /**
+         * PlatformInfraQueue
+         * @description One queue's backlog and last-hour throughput (completed rows are retained for 1h, failed for 7d).
+         */
+        PlatformInfraQueue: {
+            name: string;
+            pending: number;
+            active: number;
+            delayed: number;
+            failed_retained: number;
+            failed_last_hour: number;
+            completed_last_hour: number;
+            oldest_pending_seconds: number | null;
+        };
+        /**
+         * PlatformInfraWorker
+         * @description A queue worker seen in the last 24h (heartbeat every 60s).
+         */
+        PlatformInfraWorker: {
+            worker: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            queues: string | null;
+        };
+        /**
+         * PlatformInfraQueues
+         * @description Per-queue stats + worker heartbeats. `driver` is the configured `QUEUE_DRIVER`.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraQueues: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            queues?: components["schemas"]["PlatformInfraQueue"][];
+            workers?: components["schemas"]["PlatformInfraWorker"][];
+            driver?: string;
+        };
+        /**
+         * PlatformInfraBucket
+         * @description Where media objects live — host names and bucket only, never credentials.
+         */
+        PlatformInfraBucket: {
+            /** @enum {string} */
+            provider: "arvan" | "minio" | "s3" | "unknown";
+            endpoint_host: string | null;
+            bucket: string | null;
+            public_host: string | null;
+        };
+        /**
+         * PlatformInfraStorageSummary
+         * @description Media totals from the `media` table (originals' bytes + variant count; no bucket listing).
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraStorageSummary: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            objects?: number;
+            variants?: number;
+            bytes?: number;
+            bucket?: components["schemas"]["PlatformInfraBucket"];
+        };
+        /**
+         * PlatformInfraBackups
+         * @description Last successful backup; `last` is null when no run has completed on this host yet.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraBackups: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            /**
+             * PlatformInfraBackupMarker
+             * @description The marker `deploy/backup/backup.sh` writes after a successful run.
+             */
+            last?: {
+                /** Format: date-time */
+                finished_at: string;
+                stamp: string | null;
+                size_bytes: number | null;
+                files: string[];
+                encrypted: boolean;
+                offbox: boolean;
+            } | null;
+            age_hours?: number | null;
+        };
+        /**
+         * PlatformInfraRequestStats
+         * @description Request rate / p95 / 5xx share over the last few minutes, from the api's in-process window.
+         */
+        PlatformInfraRequestStats: {
+            window_minutes: number;
+            requests: number;
+            rate_per_sec: number;
+            p95_ms: number | null;
+            error_rate: number | null;
+        };
+        /**
+         * PlatformInfraImage
+         * @description Running image of one app service (from container labels).
+         */
+        PlatformInfraImage: {
+            service: string;
+            image: string;
+            tag: string | null;
+            revision: string | null;
+            state: string;
+        };
+        /**
+         * PlatformInfraApp
+         * @description The running api build and process; `images` is null without the Docker proxy.
+         */
+        PlatformInfraApp: {
+            version: string | null;
+            node_version: string;
+            uptime_seconds: number;
+            pid: number;
+            rss_bytes: number;
+            heap_used_bytes: number;
+            environment: string;
+            requests: components["schemas"]["PlatformInfraRequestStats"];
+            images: components["schemas"]["PlatformInfraImage"][] | null;
+        };
+        /**
+         * PlatformInfraOverview
+         * @description One snapshot feeding the Infrastructure header pills and every Overview tile (memoised 5s).
+         */
+        PlatformInfraOverview: {
+            /** Format: date-time */
+            generated_at: string;
+            status: components["schemas"]["PlatformInfraStatus"];
+            host: components["schemas"]["PlatformInfraHost"];
+            containers: components["schemas"]["PlatformInfraContainersSummary"];
+            postgres: components["schemas"]["PlatformInfraPostgres"];
+            redis: components["schemas"]["PlatformInfraRedis"];
+            queues: components["schemas"]["PlatformInfraQueues"];
+            storage: components["schemas"]["PlatformInfraStorageSummary"];
+            backups: components["schemas"]["PlatformInfraBackups"];
+            app: components["schemas"]["PlatformInfraApp"];
+        };
+        /**
+         * PlatformInfraContainer
+         * @description One stack container from the read-only Docker socket proxy. `cpu_ratio` is the share of the whole host (0–1); stats are null for stopped containers or when the stats call timed out.
+         */
+        PlatformInfraContainer: {
+            id: string;
+            name: string;
+            service: string | null;
+            image: string;
+            tag: string | null;
+            revision: string | null;
+            state: string;
+            health: string | null;
+            status: string;
+            /** Format: date-time */
+            started_at: string | null;
+            uptime_seconds: number | null;
+            restarts: number | null;
+            cpu_ratio: number | null;
+            memory_used_bytes: number | null;
+            memory_limit_bytes: number | null;
+            network_rx_bytes: number | null;
+            network_tx_bytes: number | null;
+        };
+        /**
+         * PlatformInfraContainerList
+         * @description Every stack container.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraContainerList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraContainer"][];
+        };
+        /**
+         * PlatformInfraContainers
+         * @description Containers tab payload. `project` is the compose project filter (`INFRA_COMPOSE_PROJECT`).
+         */
+        PlatformInfraContainers: {
+            /** Format: date-time */
+            generated_at: string;
+            project: string | null;
+            containers: components["schemas"]["PlatformInfraContainerList"];
+        };
+        /**
+         * PlatformInfraTable
+         * @description A relation's size split (heap / indexes / TOAST) and planner row estimate.
+         */
+        PlatformInfraTable: {
+            name: string;
+            total_bytes: number;
+            table_bytes: number;
+            index_bytes: number;
+            toast_bytes: number;
+            row_estimate: number;
+        };
+        /**
+         * PlatformInfraTableList
+         * @description Largest relations (refreshed every 15 minutes).
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraTableList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraTable"][];
+        };
+        /**
+         * PlatformInfraVacuumRow
+         * @description Dead tuples and last autovacuum / autoanalyze of a table.
+         */
+        PlatformInfraVacuumRow: {
+            name: string;
+            live_tuples: number;
+            dead_tuples: number;
+            dead_ratio: number;
+            /** Format: date-time */
+            last_autovacuum: string | null;
+            /** Format: date-time */
+            last_autoanalyze: string | null;
+        };
+        /**
+         * PlatformInfraVacuumList
+         * @description Tables with the most dead tuples (refreshed every 15 minutes).
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraVacuumList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraVacuumRow"][];
+        };
+        /**
+         * PlatformInfraLongQuery
+         * @description A statement running longer than the threshold; `query` has literals replaced by `?` and is truncated.
+         */
+        PlatformInfraLongQuery: {
+            pid: number;
+            duration_seconds: number;
+            state: string;
+            wait_event: string | null;
+            application: string | null;
+            query: string;
+        };
+        /**
+         * PlatformInfraLongQueryList
+         * @description Long-running statements.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraLongQueryList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraLongQuery"][];
+        };
+        /**
+         * PlatformInfraStatement
+         * @description A `pg_stat_statements` row (literals redacted).
+         */
+        PlatformInfraStatement: {
+            calls: number;
+            total_ms: number;
+            mean_ms: number;
+            rows: number;
+            query: string;
+        };
+        /**
+         * PlatformInfraStatements
+         * @description Top statements by total time. `status` is `not_installed` without the extension in this database, `not_loaded` when it isn't in `shared_preload_libraries`.
+         */
+        PlatformInfraStatements: {
+            /** @enum {string} */
+            status: "ok" | "not_installed" | "not_loaded" | "error";
+            items: components["schemas"]["PlatformInfraStatement"][];
+        };
+        /**
+         * PlatformInfraDatabase
+         * @description Database tab payload.
+         */
+        PlatformInfraDatabase: {
+            /** Format: date-time */
+            generated_at: string;
+            summary: components["schemas"]["PlatformInfraPostgres"];
+            tables: components["schemas"]["PlatformInfraTableList"];
+            vacuum: components["schemas"]["PlatformInfraVacuumList"];
+            long_queries: components["schemas"]["PlatformInfraLongQueryList"];
+            statements: components["schemas"]["PlatformInfraStatements"];
+        };
+        /**
+         * PlatformInfraFailedJob
+         * @description A failed queue job (retained 7 days) — job class, attempts and the truncated error; the payload is never exposed.
+         */
+        PlatformInfraFailedJob: {
+            id: string;
+            queue: string;
+            job: string | null;
+            attempts: number | null;
+            /** Format: date-time */
+            failed_at: string | null;
+            error: string | null;
+        };
+        /**
+         * PlatformInfraFailedJobList
+         * @description Newest failed jobs.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraFailedJobList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraFailedJob"][];
+        };
+        /**
+         * PlatformInfraSchedule
+         * @description A queue cron schedule (`start/schedules.ts`).
+         */
+        PlatformInfraSchedule: {
+            id: string;
+            job: string;
+            status: string;
+            cron: string | null;
+            every_seconds: number | null;
+            timezone: string;
+            /** Format: date-time */
+            last_run_at: string | null;
+            /** Format: date-time */
+            next_run_at: string | null;
+            run_count: number;
+        };
+        /**
+         * PlatformInfraScheduleList
+         * @description Queue schedules.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraScheduleList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraSchedule"][];
+        };
+        /**
+         * PlatformInfraCronRun
+         * @description Last run of a busybox-cron command (`cart:purge`, `payments:reconcile`).
+         */
+        PlatformInfraCronRun: {
+            job: string;
+            /** Format: date-time */
+            last_run_at: string;
+            ok: boolean;
+            duration_ms: number;
+        };
+        /**
+         * PlatformInfraCronRunList
+         * @description Cron command runs.
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraCronRunList: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            items?: components["schemas"]["PlatformInfraCronRun"][];
+        };
+        /**
+         * PlatformInfraQueuesDetail
+         * @description Redis & Queues tab payload.
+         */
+        PlatformInfraQueuesDetail: {
+            /** Format: date-time */
+            generated_at: string;
+            redis: components["schemas"]["PlatformInfraRedis"];
+            queues: components["schemas"]["PlatformInfraQueues"];
+            failed_jobs: components["schemas"]["PlatformInfraFailedJobList"];
+            schedules: components["schemas"]["PlatformInfraScheduleList"];
+            cron: components["schemas"]["PlatformInfraCronRunList"];
+        };
+        /**
+         * PlatformInfraTenantStorage
+         * @description One tenant's media footprint.
+         */
+        PlatformInfraTenantStorage: {
+            tenant_id: number;
+            slug: string | null;
+            name: string | null;
+            objects: number;
+            variants: number;
+            bytes: number;
+        };
+        /**
+         * PlatformInfraMedia
+         * @description Media totals and the top tenants by bytes (refreshed every 10 minutes).
+         *
+         *     When `available` is false only `available` + `reason` are present (the panel renders "not available in this environment").
+         */
+        PlatformInfraMedia: {
+            available: boolean;
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            objects?: number;
+            variants?: number;
+            bytes?: number;
+            tenants?: components["schemas"]["PlatformInfraTenantStorage"][];
+        };
+        /**
+         * PlatformInfraStorage
+         * @description Storage & Backups tab payload.
+         */
+        PlatformInfraStorage: {
+            /** Format: date-time */
+            generated_at: string;
+            bucket: components["schemas"]["PlatformInfraBucket"];
+            media: components["schemas"]["PlatformInfraMedia"];
+            backups: components["schemas"]["PlatformInfraBackups"];
+        };
+        /**
+         * PlatformInfraSeries
+         * @description One bucketed series: averages per bucket, oldest first. `labels` disambiguates multi-series keys.
+         */
+        PlatformInfraSeries: {
+            key: string;
+            labels: {
+                [key: string]: string;
+            } | null;
+            points: {
+                /** Format: date-time */
+                t: string;
+                v: number;
+            }[];
+        };
+        /**
+         * PlatformInfraTimeseries
+         * @description Every series of one tab for one range (1h → 1-min buckets, 24h → 15-min, 7d → 2-hour).
+         */
+        PlatformInfraTimeseries: {
+            /** @enum {string} */
+            group: "overview" | "containers" | "database" | "queues" | "storage";
+            /** @enum {string} */
+            range: "1h" | "24h" | "7d";
+            /** Format: date-time */
+            generated_at: string;
+            series: components["schemas"]["PlatformInfraSeries"][];
         };
         /**
          * PlatformPlan
@@ -3810,6 +4700,148 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformBillingSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInfrastructureOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Infrastructure overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraOverview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformInfrastructureContainers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stack containers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraContainers"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformInfrastructureDatabase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Postgres details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraDatabase"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformInfrastructureQueues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redis & queues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraQueuesDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformInfrastructureStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Media storage & backups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraStorage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformInfrastructureTimeseries: {
+        parameters: {
+            query: {
+                group: "overview" | "containers" | "database" | "queues" | "storage";
+                range?: "1h" | "24h" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Infrastructure time series */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraTimeseries"];
                     };
                 };
             };

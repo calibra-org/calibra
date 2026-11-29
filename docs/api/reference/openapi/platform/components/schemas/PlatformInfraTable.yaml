@@ -1,0 +1,23 @@
+title: PlatformInfraTable
+description: A relation's size split (heap / indexes / TOAST) and planner row estimate.
+type: object
+properties:
+    name:
+        type: string
+    total_bytes:
+        type: integer
+    table_bytes:
+        type: integer
+    index_bytes:
+        type: integer
+    toast_bytes:
+        type: integer
+    row_estimate:
+        type: integer
+required:
+    - name
+    - total_bytes
+    - table_bytes
+    - index_bytes
+    - toast_bytes
+    - row_estimate

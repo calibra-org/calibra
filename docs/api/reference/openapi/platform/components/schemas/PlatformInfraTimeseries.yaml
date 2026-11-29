@@ -1,0 +1,30 @@
+title: PlatformInfraTimeseries
+description: Every series of one tab for one range (1h → 1-min buckets, 24h → 15-min, 7d → 2-hour).
+type: object
+properties:
+    group:
+        type: string
+        enum:
+            - overview
+            - containers
+            - database
+            - queues
+            - storage
+    range:
+        type: string
+        enum:
+            - 1h
+            - 24h
+            - 7d
+    generated_at:
+        type: string
+        format: date-time
+    series:
+        type: array
+        items:
+            $ref: ./PlatformInfraSeries.yaml
+required:
+    - group
+    - range
+    - generated_at
+    - series

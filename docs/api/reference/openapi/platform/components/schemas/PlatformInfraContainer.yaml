@@ -1,0 +1,82 @@
+title: PlatformInfraContainer
+description: One stack container from the read-only Docker socket proxy. `cpu_ratio` is the share of the whole host
+    (0–1); stats are null for stopped containers or when the stats call timed out.
+type: object
+properties:
+    id:
+        type: string
+    name:
+        type: string
+    service:
+        type:
+            - string
+            - 'null'
+    image:
+        type: string
+    tag:
+        type:
+            - string
+            - 'null'
+    revision:
+        type:
+            - string
+            - 'null'
+    state:
+        type: string
+    health:
+        type:
+            - string
+            - 'null'
+    status:
+        type: string
+    started_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    uptime_seconds:
+        type:
+            - integer
+            - 'null'
+    restarts:
+        type:
+            - integer
+            - 'null'
+    cpu_ratio:
+        type:
+            - number
+            - 'null'
+    memory_used_bytes:
+        type:
+            - integer
+            - 'null'
+    memory_limit_bytes:
+        type:
+            - integer
+            - 'null'
+    network_rx_bytes:
+        type:
+            - integer
+            - 'null'
+    network_tx_bytes:
+        type:
+            - integer
+            - 'null'
+required:
+    - id
+    - name
+    - service
+    - image
+    - tag
+    - revision
+    - state
+    - health
+    - status
+    - started_at
+    - uptime_seconds
+    - restarts
+    - cpu_ratio
+    - memory_used_bytes
+    - memory_limit_bytes
+    - network_rx_bytes
+    - network_tx_bytes

@@ -1,0 +1,27 @@
+title: PlatformInfraLongQuery
+description: A statement running longer than the threshold; `query` has literals replaced by `?` and is truncated.
+type: object
+properties:
+    pid:
+        type: integer
+    duration_seconds:
+        type: integer
+    state:
+        type: string
+    wait_event:
+        type:
+            - string
+            - 'null'
+    application:
+        type:
+            - string
+            - 'null'
+    query:
+        type: string
+required:
+    - pid
+    - duration_seconds
+    - state
+    - wait_event
+    - application
+    - query

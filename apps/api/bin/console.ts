@@ -24,7 +24,12 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
         app.listenIf(app.managedByPm2, "SIGINT", () => app.terminate());
     })
     .ace()
-    .handle(process.argv.splice(2))
+    /**
+     * `slice`, not `splice`: preloads read `process.argv` to tell which command is running
+     * (`start/schedules.ts` registers the cron schedules only under `queue:work`). Splicing
+     * emptied it before the preloads ran, so no worker ever registered a schedule.
+     */
+    .handle(process.argv.slice(2))
     .catch((error) => {
         process.exitCode = 1;
         prettyPrintError(error);

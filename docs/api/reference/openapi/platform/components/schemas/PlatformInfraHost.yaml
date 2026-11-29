@@ -1,0 +1,111 @@
+title: PlatformInfraHost
+description: 'Host figures from `/proc` (host-wide even inside a container) + cgroup limits + statfs.
+
+
+    When `available` is false only `available` + `reason` are present (the panel renders "not available in this
+    environment").'
+type: object
+properties:
+    available:
+        type: boolean
+    reason:
+        description: Null when available; otherwise why not — not_configured (env unset), unreachable, timeout,
+            denied (proxy or permission refused), unsupported (no /proc), error.
+        type:
+            - string
+            - 'null'
+        enum:
+            - not_configured
+            - unreachable
+            - timeout
+            - denied
+            - unsupported
+            - error
+            - null
+    cpu_count:
+        type: integer
+    cpu_ratio:
+        type:
+            - number
+            - 'null'
+    load:
+        title: PlatformInfraLoad
+        description: Load average.
+        type: object
+        properties:
+            one:
+                type: number
+            five:
+                type: number
+            fifteen:
+                type: number
+        required:
+            - one
+            - five
+            - fifteen
+    memory:
+        title: PlatformInfraMemory
+        description: Host memory (used = total − available).
+        type: object
+        properties:
+            total_bytes:
+                type: integer
+            used_bytes:
+                type: integer
+            available_bytes:
+                type: integer
+            used_ratio:
+                type: number
+        required:
+            - total_bytes
+            - used_bytes
+            - available_bytes
+            - used_ratio
+    swap:
+        title: PlatformInfraSwap
+        description: Swap usage.
+        type: object
+        properties:
+            total_bytes:
+                type: integer
+            used_bytes:
+                type: integer
+        required:
+            - total_bytes
+            - used_bytes
+    cgroup:
+        title: PlatformInfraCgroup
+        description: The api container's own cgroup v2 ceiling (null fields = unlimited); null outside a container.
+        type:
+            - object
+            - 'null'
+        properties:
+            memory_limit_bytes:
+                type:
+                    - integer
+                    - 'null'
+            memory_used_bytes:
+                type:
+                    - integer
+                    - 'null'
+            cpu_limit:
+                type:
+                    - number
+                    - 'null'
+        required:
+            - memory_limit_bytes
+            - memory_used_bytes
+            - cpu_limit
+    disks:
+        type: array
+        items:
+            $ref: ./PlatformInfraDisk.yaml
+    uptime_seconds:
+        type: integer
+    hostname:
+        type: string
+    kernel:
+        type: string
+required:
+    - available
+    - reason

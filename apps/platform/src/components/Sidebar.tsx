@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Layers, LayoutDashboard, PanelLeft, Receipt, Settings2, Store, Zap } from "#/icons";
+import { Layers, LayoutDashboard, PanelLeft, Receipt, Server, Settings2, Store, Zap } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -13,6 +13,7 @@ const NAV = [
     { href: "/tenants", key: "tenants", icon: Store, exact: false },
     { href: "/billing", key: "billing", icon: Receipt, exact: false },
     { href: "/plans", key: "plans", icon: Layers, exact: false },
+    { href: "/infrastructure", key: "infrastructure", icon: Server, exact: false },
     { href: "/settings", key: "settings", icon: Settings2, exact: false },
 ] as const;
 

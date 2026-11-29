@@ -11,6 +11,7 @@
 
 import type { OrderStatus } from "#enums/order_status";
 import type { PaymentAttemptStatus } from "#enums/payment_attempt_status";
+import { recordRequestWindow } from "#services/infrastructure/request_window";
 import type { InventoryMovementKind } from "#services/inventory_service";
 import { metricsRegistry } from "#services/metrics/registry";
 
@@ -59,6 +60,7 @@ export function recordHttpRequest(method: string, route: string, status: number,
     const labels = { method, route, status: String(status) };
     httpRequestsTotal.inc(labels);
     httpRequestDurationSeconds.observe(labels, durationSeconds);
+    recordRequestWindow(status, durationSeconds);
 }
 
 /* -------------------------------------------------------------------------- */

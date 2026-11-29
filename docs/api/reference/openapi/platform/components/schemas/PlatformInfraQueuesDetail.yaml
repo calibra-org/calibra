@@ -1,0 +1,24 @@
+title: PlatformInfraQueuesDetail
+description: Redis & Queues tab payload.
+type: object
+properties:
+    generated_at:
+        type: string
+        format: date-time
+    redis:
+        $ref: ./PlatformInfraRedis.yaml
+    queues:
+        $ref: ./PlatformInfraQueues.yaml
+    failed_jobs:
+        $ref: ./PlatformInfraFailedJobList.yaml
+    schedules:
+        $ref: ./PlatformInfraScheduleList.yaml
+    cron:
+        $ref: ./PlatformInfraCronRunList.yaml
+required:
+    - generated_at
+    - redis
+    - queues
+    - failed_jobs
+    - schedules
+    - cron

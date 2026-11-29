@@ -1,0 +1,18 @@
+title: PlatformInfraCronRun
+description: Last run of a busybox-cron command (`cart:purge`, `payments:reconcile`).
+type: object
+properties:
+    job:
+        type: string
+    last_run_at:
+        type: string
+        format: date-time
+    ok:
+        type: boolean
+    duration_ms:
+        type: integer
+required:
+    - job
+    - last_run_at
+    - ok
+    - duration_ms

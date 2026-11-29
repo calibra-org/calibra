@@ -1,0 +1,31 @@
+title: PlatformInfraQueue
+description: One queue's backlog and last-hour throughput (completed rows are retained for 1h, failed for 7d).
+type: object
+properties:
+    name:
+        type: string
+    pending:
+        type: integer
+    active:
+        type: integer
+    delayed:
+        type: integer
+    failed_retained:
+        type: integer
+    failed_last_hour:
+        type: integer
+    completed_last_hour:
+        type: integer
+    oldest_pending_seconds:
+        type:
+            - integer
+            - 'null'
+required:
+    - name
+    - pending
+    - active
+    - delayed
+    - failed_retained
+    - failed_last_hour
+    - completed_last_hour
+    - oldest_pending_seconds

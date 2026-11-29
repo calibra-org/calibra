@@ -85,6 +85,13 @@ x-api-env: &api-env
     PAYMENT_WEBHOOK_SECRET_NEXTPAY: ${PAYMENT_WEBHOOK_SECRET_NEXTPAY:-}
     PAYMENT_WEBHOOK_SECRET_PAYIR: ${PAYMENT_WEBHOOK_SECRET_PAYIR:-}
     PAYMENT_WEBHOOK_SECRET_ZIBAL: ${PAYMENT_WEBHOOK_SECRET_ZIBAL:-}
+    # Console → Infrastructure (RUNBOOK.md §Infrastructure monitoring). Read-only Docker access goes
+    # through the docker-socket-proxy service; the api itself never mounts the socket.
+    INFRA_DOCKER_URL: ${INFRA_DOCKER_URL-http://docker-socket-proxy:2375}
+    INFRA_COMPOSE_PROJECT: ${INFRA_COMPOSE_PROJECT:-calibra}
+    INFRA_DISK_PATHS: ${INFRA_DISK_PATHS:-docker:/app/storage,backups:/run/calibra/backup}
+    INFRA_BACKUP_STATUS_FILE: /run/calibra/backup/last-success.json
+    INFRA_SAMPLER: ${INFRA_SAMPLER:-true}
 
 x-api-base: &api-base
     <<: *api-image
@@ -148,6 +155,11 @@ services:
     api:
         <<: *api-base
         command: ["node", "bin/server.js"]
+        volumes:
+            - api_storage:/app/storage
+            # Read-only view of the backup status marker written by backup/backup.sh (and, through
+            # statfs, of the backup filesystem's free space). Nothing else of the host is visible.
+            - ${BACKUP_DIR:-/var/backups/calibra}/status:/run/calibra/backup:ro
         healthcheck:
             test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
             interval: 15s
@@ -302,6 +314,37 @@ services:
             interval: 10s
             timeout: 5s
             retries: 10
+
+    # Read-only Docker API for the console's Infrastructure → Containers panel. haproxy in front of
+    # the socket allows GET /containers/* only (CONTAINERS=1); every other section, and every
+    # non-GET method (POST=0 → no start/stop/exec/create), answers 403. It sits on the internal
+    # `data` network only and publishes no port, so only the api/worker containers can reach it.
+    docker-socket-proxy:
+        image: ${DOCKER_SOCKET_PROXY_IMAGE:-tecnativa/docker-socket-proxy:v0.5.0@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459}
+        restart: unless-stopped
+        logging: *logging
+        read_only: true
+        tmpfs: [/run, /tmp]
+        security_opt: ["no-new-privileges:true"]
+        environment:
+            CONTAINERS: "1"
+            POST: "0"
+            EVENTS: "0"
+            PING: "0"
+            VERSION: "0"
+            INFO: "0"
+            IMAGES: "0"
+            NETWORKS: "0"
+            VOLUMES: "0"
+            EXEC: "0"
+            SYSTEM: "0"
+            ALLOW_START: "0"
+            ALLOW_STOP: "0"
+            ALLOW_RESTARTS: "0"
+            LOG_LEVEL: warning
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        networks: [data]
 
     meilisearch:
         image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch:v1.11}

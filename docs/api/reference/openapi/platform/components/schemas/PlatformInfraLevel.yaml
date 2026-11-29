@@ -1,0 +1,8 @@
+title: PlatformInfraLevel
+description: Health level of a check (thresholds live in `#services/infrastructure/thresholds`).
+type: string
+enum:
+    - ok
+    - warning
+    - critical
+    - unknown

@@ -61,6 +61,7 @@ export default defineConfig({
         () => import("#start/metrics"),
         { file: () => import("#start/schedules"), environment: ["console"] },
         { file: () => import("#start/tenant_stats"), environment: ["web"] },
+        { file: () => import("#start/infra_sampler"), environment: ["web"] },
     ],
 
     tests: {

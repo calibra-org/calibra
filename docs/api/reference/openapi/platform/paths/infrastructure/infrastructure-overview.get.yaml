@@ -1,0 +1,22 @@
+operationId: platformInfrastructureOverview
+summary: Infrastructure overview
+description: 'Health pills + every Overview tile in one memoised (5s) snapshot. Sections that can''t be read here
+    degrade to `available: false`.'
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: Infrastructure overview
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraOverview.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

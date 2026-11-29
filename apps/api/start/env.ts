@@ -264,4 +264,27 @@ export default await Env.create(new URL("../", import.meta.url), {
      * exactly where Promtail's bind-mount expects it. Optional; ignored without observability.
      */
     SPIN_API_LOG_PATH: Env.schema.string.optional(),
+
+    /**
+     * Console → Infrastructure (`#services/infrastructure/*`). Every key is optional: an unset key
+     * turns its panel into "not available in this environment", never an error.
+     *
+     *  - `INFRA_DOCKER_URL` — base URL of a READ-ONLY Docker socket proxy (prod:
+     *    `http://docker-socket-proxy:2375`, see `deploy/compose.yaml`). The api never mounts the
+     *    Docker socket itself; it only issues `GET /containers/*` through the proxy.
+     *  - `INFRA_COMPOSE_PROJECT` — only containers carrying this `com.docker.compose.project` label
+     *    are listed and sampled (prod `calibra`). Unset = every container the proxy can see.
+     *  - `INFRA_DISK_PATHS` — comma-separated `label:/path` pairs measured with `statfs`, e.g.
+     *    `docker:/app/storage,backups:/run/calibra/backup`. Default: `root:/`.
+     *  - `INFRA_BACKUP_STATUS_FILE` — the JSON marker `deploy/backup/backup.sh` writes after a
+     *    successful run (`last-success.json`), mounted read-only into the api container.
+     *  - `INFRA_SAMPLER` — `false` disables the 60s time-series sampler in this process.
+     *  - `CALIBRA_VERSION` — git sha baked into the image at build time (images workflow).
+     */
+    INFRA_DOCKER_URL: Env.schema.string.optional({ format: "url", tld: false }),
+    INFRA_COMPOSE_PROJECT: Env.schema.string.optional(),
+    INFRA_DISK_PATHS: Env.schema.string.optional(),
+    INFRA_BACKUP_STATUS_FILE: Env.schema.string.optional(),
+    INFRA_SAMPLER: Env.schema.boolean.optional(),
+    CALIBRA_VERSION: Env.schema.string.optional(),
 });

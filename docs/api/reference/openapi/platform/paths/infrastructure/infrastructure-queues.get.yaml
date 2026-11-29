@@ -1,0 +1,21 @@
+operationId: platformInfrastructureQueues
+summary: Redis & queues
+description: Redis INFO, per-queue backlog, worker heartbeats, failed jobs, queue schedules and cron runs.
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: Redis & queues
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraQueuesDetail.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

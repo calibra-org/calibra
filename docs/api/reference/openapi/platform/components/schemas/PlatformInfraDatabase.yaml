@@ -1,0 +1,24 @@
+title: PlatformInfraDatabase
+description: Database tab payload.
+type: object
+properties:
+    generated_at:
+        type: string
+        format: date-time
+    summary:
+        $ref: ./PlatformInfraPostgres.yaml
+    tables:
+        $ref: ./PlatformInfraTableList.yaml
+    vacuum:
+        $ref: ./PlatformInfraVacuumList.yaml
+    long_queries:
+        $ref: ./PlatformInfraLongQueryList.yaml
+    statements:
+        $ref: ./PlatformInfraStatements.yaml
+required:
+    - generated_at
+    - summary
+    - tables
+    - vacuum
+    - long_queries
+    - statements

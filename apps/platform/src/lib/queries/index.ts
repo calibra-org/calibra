@@ -8,3 +8,4 @@ export * from "./invoices";
 export * from "./lifecycle";
 export * from "./plans";
 export * from "./tenants";
+export * from "./infrastructure";

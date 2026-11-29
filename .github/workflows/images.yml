@@ -86,6 +86,7 @@ jobs:
                       echo "args<<EOF"
                       [ -n "${{ vars.NODE_IMAGE }}" ] && echo "NODE_IMAGE=${{ vars.NODE_IMAGE }}"
                       [ -n "${{ vars.NPM_REGISTRY }}" ] && echo "NPM_REGISTRY=${{ vars.NPM_REGISTRY }}"
+                      [ "${{ matrix.image }}" = "api" ] && echo "CALIBRA_VERSION=${GITHUB_SHA}"
                       case "${{ matrix.image }}" in
                           admin)
                               echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"

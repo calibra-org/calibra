@@ -58,3 +58,17 @@ export interface Paginated<T> {
     data: T[];
     meta: { page: number; limit: number; total: number; lastPage: number };
 }
+
+/** Console → Infrastructure payloads (`/api/v1/platform/infrastructure/*`). */
+export type InfraOverview = S["PlatformInfraOverview"];
+export type InfraContainers = S["PlatformInfraContainers"];
+export type InfraContainer = S["PlatformInfraContainer"];
+export type InfraDatabase = S["PlatformInfraDatabase"];
+export type InfraQueuesDetail = S["PlatformInfraQueuesDetail"];
+export type InfraStorage = S["PlatformInfraStorage"];
+export type InfraTimeseries = S["PlatformInfraTimeseries"];
+export type InfraSeries = S["PlatformInfraSeries"];
+export type InfraLevel = S["PlatformInfraLevel"];
+export type InfraCheck = S["PlatformInfraCheck"];
+export type InfraRange = InfraTimeseries["range"];
+export type InfraSeriesGroup = InfraTimeseries["group"];

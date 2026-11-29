@@ -1,0 +1,13 @@
+title: PlatformInfraStatus
+description: Overall level (the worst check) and every check.
+type: object
+properties:
+    level:
+        $ref: ./PlatformInfraLevel.yaml
+    checks:
+        type: array
+        items:
+            $ref: ./PlatformInfraCheck.yaml
+required:
+    - level
+    - checks

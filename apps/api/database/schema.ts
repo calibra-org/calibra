@@ -721,6 +721,19 @@ export class CustomerSchema extends BaseModel {
   declare userId: bigint | number | null
 }
 
+export class InfraSampleSchema extends BaseModel {
+  static $columns = ['key', 'labels', 'ts', 'value'] as const
+  $columns = InfraSampleSchema.$columns
+  @column()
+  declare key: string
+  @column()
+  declare labels: any | null
+  @column.dateTime()
+  declare ts: DateTime
+  @column()
+  declare value: number
+}
+
 export class InventoryItemSchema extends BaseModel {
   static $columns = ['backorders', 'createdAt', 'id', 'locationId', 'lowStockThreshold', 'manageStock', 'productId', 'stockQuantity', 'stockStatus', 'tenantId', 'updatedAt', 'variationId'] as const
   $columns = InventoryItemSchema.$columns

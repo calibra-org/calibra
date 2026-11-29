@@ -1,0 +1,19 @@
+title: PlatformInfraStatements
+description: Top statements by total time. `status` is `not_installed` without the extension in this database, `not_loaded`
+    when it isn't in `shared_preload_libraries`.
+type: object
+properties:
+    status:
+        type: string
+        enum:
+            - ok
+            - not_installed
+            - not_loaded
+            - error
+    items:
+        type: array
+        items:
+            $ref: ./PlatformInfraStatement.yaml
+required:
+    - status
+    - items

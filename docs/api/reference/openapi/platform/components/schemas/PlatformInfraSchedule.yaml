@@ -1,0 +1,42 @@
+title: PlatformInfraSchedule
+description: A queue cron schedule (`start/schedules.ts`).
+type: object
+properties:
+    id:
+        type: string
+    job:
+        type: string
+    status:
+        type: string
+    cron:
+        type:
+            - string
+            - 'null'
+    every_seconds:
+        type:
+            - integer
+            - 'null'
+    timezone:
+        type: string
+    last_run_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    next_run_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    run_count:
+        type: integer
+required:
+    - id
+    - job
+    - status
+    - cron
+    - every_seconds
+    - timezone
+    - last_run_at
+    - next_run_at
+    - run_count

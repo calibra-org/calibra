@@ -43,7 +43,7 @@ health() {
 }
 
 up() {
-    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker scheduler platform admin web caddy ||
+    docker compose up -d --remove-orphans --wait --wait-timeout 180 api worker scheduler platform admin web caddy docker-socket-proxy ||
         log "WARNING: compose reports a service not healthy yet — the health gate decides"
 }
 

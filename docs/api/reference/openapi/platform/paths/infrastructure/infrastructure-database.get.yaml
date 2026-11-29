@@ -1,0 +1,21 @@
+operationId: platformInfrastructureDatabase
+summary: Postgres details
+description: Vitals, largest tables, vacuum state, long-running statements and `pg_stat_statements` (when installed).
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: Postgres details
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraDatabase.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
