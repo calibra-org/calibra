@@ -21,10 +21,24 @@ const IMPERSONATION_TTL_SECONDS = 60 * 30;
  * Excluded from the per-tenant proxy by the `/api` matcher carve-out, so it runs as a normal route
  * handler — the only place we can set httpOnly cookies *and* redirect in one response.
  */
+/**
+ * The origin the browser actually used. `request.nextUrl.origin` is the dev server's own bind
+ * address (`https://0.0.0.0:13135` behind the spin's Caddy edge), so redirecting there sent the
+ * operator to an unreachable host after impersonation. Behind a proxy the public host and scheme
+ * arrive in `X-Forwarded-Host` / `X-Forwarded-Proto` (falling back to `Host`).
+ */
+function publicOrigin(request: NextRequest): string {
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+    if (host === null) return request.nextUrl.origin;
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? request.nextUrl.protocol.replace(":", "");
+    return `${proto}://${host.split(",")[0]?.trim()}`;
+}
+
 export async function GET(request: NextRequest) {
     const token = request.nextUrl.searchParams.get("token");
-    const dashboard = new URL("/dashboard", request.nextUrl.origin);
-    const login = new URL("/login", request.nextUrl.origin);
+    const origin = publicOrigin(request);
+    const dashboard = new URL("/dashboard", origin);
+    const login = new URL("/login", origin);
 
     if (!token) return NextResponse.redirect(login);
 
