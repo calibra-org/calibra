@@ -1,36 +1,22 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { toCardProduct } from "#/lib/client/card-product";
-import { soonestSaleEnd } from "#/lib/client/countdown";
-import { productRail } from "#/lib/data";
-import { onlyLiveDeals } from "#/templates/bazaar/lib/product";
+import { loadHomeCategories, loadHomeRails, loadHomeTop } from "#/templates/bazaar/home/load-home";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { HomeView } from "#/templates/bazaar/views/home";
 
-/** `/` (bazaar): the storefront home. */
+/**
+ * `/` (bazaar): the storefront home. The hero + deals are awaited; the category blocks and lower
+ * rails start loading in parallel and stream into the view's `<Suspense>` boundaries.
+ */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const [shell, deals, popular, newest] = await Promise.all([
-        getBazaarShell(),
-        productRail({ on_sale: true, limit: 16 }),
-        productRail({ sort: "popularity", limit: 12 }),
-        productRail({ sort: "newest", limit: 12 }),
-    ]);
     /** One clock reading per request: every countdown on the page renders the same server time. */
     // oxlint-disable-next-line react/purity -- a server component renders once per request; the countdowns need the server's time to render without a placeholder
     const now = Date.now();
-    const live = onlyLiveDeals(deals);
-    return (
-        <HomeView
-            data={{
-                tree: shell.tree,
-                deals: live.map(toCardProduct),
-                dealsEndAt: soonestSaleEnd(live, now),
-                popular: popular.map(toCardProduct),
-                newest: newest.map(toCardProduct),
-                now,
-            }}
-        />
-    );
+    const shell = await getBazaarShell();
+    const categories = loadHomeCategories(shell.tree);
+    const rails = loadHomeRails();
+    const top = await loadHomeTop(now);
+    return <HomeView data={{ brand: shell.brand, tree: shell.tree, top, categories, rails, now }} />;
 }
