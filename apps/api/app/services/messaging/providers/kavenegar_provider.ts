@@ -1,5 +1,6 @@
 import {
     type DeliveryReportRequest,
+    type SmsCredit,
     type SmsDeliveryStatus,
     type SmsErrorKind,
     type SmsProvider,
@@ -41,20 +42,33 @@ const ENTRY_ERROR: Record<number, string> = {
 };
 
 /**
- * Kavenegar `return.status` (mirrored as the HTTP status) → error kind. Codes from the Kavenegar
- * REST docs: 401 account disabled, 403 invalid API key, 411 invalid receptor, 412 invalid sender,
- * 418 insufficient credit, 424 template not found, 451 too many requests to one receptor.
+ * Kavenegar `return.status` → error kind, from the REST docs' Table 1 (kavenegar.com/rest.html,
+ * checked 2026-11). The HTTP status mirrors `return.status` (confirmed live: a bad key answers
+ * HTTP 403 with `return.status: 403`). Note that Kavenegar's **429 is "IP restricted"**, not a
+ * throttle — the throttle is 451 — so it is a permanent account problem, not a retry.
+ *
+ * - account: 401 disabled, 403 invalid key, 407 access denied, 416 source IP mismatch, 426 needs
+ *   the advanced service, 427 line needs access level, 429 IP restricted, 501 trial account may
+ *   only text its owner.
+ * - 418 insufficient credit; 411 invalid receptor; 412 invalid sender.
+ * - 424 template missing / not approved, 432 template has no `%token`.
+ * - 413 empty / too long, 420 links restricted, 422 bad characters, 431 bad token structure.
+ * - 409 server unavailable, 451 too many calls; any 5xx → retried.
  */
 function errorKind(status: number): SmsErrorKind {
-    if (status === 401 || status === 403 || status === 407) return "unauthorized";
+    if ([401, 403, 407, 416, 426, 427, 429, 501].includes(status)) return "unauthorized";
     if (status === 418) return "out_of_credit";
     if (status === 411) return "invalid_recipient";
     if (status === 412) return "invalid_sender";
-    if (status === 424) return "template_not_found";
-    if (status === 429 || status === 451) return "rate_limited";
-    if (status >= 500) return "server_error";
+    if (status === 424 || status === 432) return "template_not_found";
+    if ([413, 420, 422, 431].includes(status)) return "invalid_message";
+    if (status === 451) return "rate_limited";
+    if (status === 409 || status >= 500) return "server_error";
     return "unknown";
 }
+
+/** `token` … `token3` allow no whitespace; `token10` up to 5 spaces, `token20` up to 8 (docs). */
+const TOKEN_MAX_LENGTH = 100;
 
 interface KavenegarEntry {
     messageid: number | string;
@@ -74,11 +88,14 @@ interface KavenegarEnvelope {
  *
  * - `sendText` → `sms/send.json` (`receptor`, `sender`, `message`, `localid`).
  * - `sendTemplate` → `verify/lookup.json` (`receptor`, `template`, `token`, `token2`, `token3`).
- *   TODO(verify): Kavenegar rejects whitespace in `token`..`token3`; only `token10`/`token20` allow
- *   spaces. Templates here only pass single-word tokens (codes, order numbers).
- * - `getStatus` → `sms/status.json?messageid=`.
- * - Delivery reports: the panel's "آدرس دریافت گزارش تحویل" posts `messageid` + `status` (form or
- *   query). TODO(verify): confirm the exact field names against a live callback before go-live.
+ *   Kavenegar rejects whitespace in `token`..`token3` (error 431; only `token10`/`token20` allow a
+ *   few spaces) and caps each at 100 chars, so a bad token fails locally as `invalid_message`
+ *   instead of burning a request. Templates here only pass single-word tokens (codes).
+ * - `getStatus` → `sms/status.json?messageid=` (only the last 48h; older ids answer status 100).
+ * - `getCredit` → `account/info.json` → `entries.remaincredit` (Rial).
+ * - Delivery reports: configured per line in the panel ("Status Callback URL", GET or POST); the
+ *   callback carries `messageid` + `status` (Table 2 codes) as form or query params — field names
+ *   per Kavenegar's official `kavenegar-examples-php/src/DeliveryCallBack.php`.
  *
  * The mock gateway (`/__mock/sms/v1`) speaks this exact wire format, so the `mock` driver is this
  * class pointed at a different base URL — the adapter is exercised end to end in every dev run.
@@ -112,6 +129,11 @@ export class KavenegarSmsProvider implements SmsProvider {
 
     async sendTemplate(request: SmsTemplateRequest): Promise<SmsSendResult> {
         const [token, token2, token3] = request.tokens;
+        for (const value of [token, token2, token3]) {
+            if (value !== undefined && (/\s/.test(value) || value.length > TOKEN_MAX_LENGTH)) {
+                throw new SmsProviderError("invalid_message", "Kavenegar lookup tokens must be ≤100 chars with no whitespace");
+            }
+        }
         const envelope = await this.call("verify/lookup.json", {
             receptor: request.to,
             template: request.template,
@@ -127,6 +149,17 @@ export class KavenegarSmsProvider implements SmsProvider {
         const entry = this.entries(envelope)[0];
         if (!entry) throw new SmsProviderError("unknown", "Kavenegar status: empty entries");
         return this.toStatus(entry);
+    }
+
+    async getCredit(): Promise<SmsCredit> {
+        const envelope = await this.call("account/info.json", {});
+        const info = (Array.isArray(envelope.entries) ? envelope.entries[0] : envelope.entries) as
+            | { remaincredit?: number | string }
+            | null
+            | undefined;
+        const amount = Number(info?.remaincredit);
+        if (!Number.isFinite(amount)) throw new SmsProviderError("unknown", "Kavenegar account/info returned no credit");
+        return { amount, unit: "rial" };
     }
 
     parseDeliveryReport(request: DeliveryReportRequest): SmsDeliveryStatus[] {

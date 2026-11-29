@@ -16,6 +16,7 @@ router
         router.any("/v1/:key/sms/send.json", [MockSmsController, "send"]).as("mock_sms.send");
         router.any("/v1/:key/verify/lookup.json", [MockSmsController, "lookup"]).as("mock_sms.lookup");
         router.any("/v1/:key/sms/status.json", [MockSmsController, "status"]).as("mock_sms.status");
+        router.any("/v1/:key/account/info.json", [MockSmsController, "accountInfo"]).as("mock_sms.account_info");
 
         /** Inbox + test controls. */
         router.get("/api/messages", [MockSmsController, "messages"]).as("mock_sms.messages");

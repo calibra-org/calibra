@@ -238,6 +238,13 @@ export class MockSmsGateway {
         return envelope(200, "تایید شد", entries);
     }
 
+    /** `account/info.json` — a fixed, generous balance (Kavenegar shape, Rial). */
+    async accountInfo(apiKey: string): Promise<MockGatewayResponse> {
+        const failure = await this.gate(apiKey, null);
+        if (failure) return failure;
+        return envelope(200, "تایید شد", { remaincredit: 1_000_000_000, expiredate: 0, type: "master" });
+    }
+
     /** POST every pending delivery report now and wait for the callbacks to land. */
     async flushReports(): Promise<number> {
         const ids = [...this.pendingReports.keys()];
