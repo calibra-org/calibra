@@ -90,7 +90,12 @@ describe("buildTemplateRewrite", () => {
             null,
         );
         assert.equal(
-            buildTemplateRewrite({ ...base, requestUrl: "https://shop.test/en/cart", intlRewrite: null, template: TEMPLATES.default }),
+            buildTemplateRewrite({
+                ...base,
+                requestUrl: "https://shop.test/en/cart",
+                intlRewrite: null,
+                template: TEMPLATES.default,
+            }),
             null,
         );
     });
@@ -109,7 +114,12 @@ describe("buildTemplateRewrite", () => {
 
     it("prefixes a pass-through (already-prefixed locale) request", () => {
         assert.equal(
-            buildTemplateRewrite({ ...base, requestUrl: "https://shop.test/en/cart", intlRewrite: null, template: TEMPLATES.bazaar }),
+            buildTemplateRewrite({
+                ...base,
+                requestUrl: "https://shop.test/en/cart",
+                intlRewrite: null,
+                template: TEMPLATES.bazaar,
+            }),
             "https://shop.test/bazaar/en/cart",
         );
         assert.equal(

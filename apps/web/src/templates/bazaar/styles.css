@@ -1,0 +1,280 @@
+@import "tailwindcss" source(none);
+
+/*
+ * Bazaar template stylesheet. Imported ONLY by `app/bazaar/[locale]/layout.tsx`; scans only the
+ * bazaar presentation (this folder + its route tree), so neither template ships the other's CSS.
+ * Shared client hooks under `lib/client` carry no classes.
+ */
+@source ".";
+@source "../../app/bazaar";
+
+/*
+ * Tokens — light only (shops have one appearance: no dark variants, no OS colour-scheme switching).
+ *
+ * The inherited semantic names match the default template's `globals.css`, because
+ * `themeStylesheet()` (via `bazaarThemeStylesheet()`) overrides them per shop from the brand accent
+ * before first paint; the values below are the fallback for the default accent. Bazaar-only tokens
+ * are aliases of the inherited roles first, so a future per-shop override is one declaration.
+ *
+ * Visual intent: a white canvas, structure from hairline borders and muted wells, colour only from
+ * the shop accent and the fixed status roles.
+ */
+@theme {
+    --color-background: oklch(98.2% 0.004 264);
+    --color-surface: oklch(100% 0 264);
+    --color-muted: oklch(96.2% 0.007 264);
+    --color-raised: oklch(100% 0 264);
+    --color-field: oklch(100% 0 264);
+    --color-border: oklch(91.2% 0.008 264);
+    --color-border-strong: oklch(84% 0.012 264);
+    --color-foreground: oklch(21.5% 0.02 264);
+    --color-muted-foreground: oklch(47.5% 0.018 264);
+
+    --color-accent: oklch(52% 0.19 264);
+    --color-accent-hover: oklch(47% 0.19 264);
+    --color-accent-foreground: oklch(100% 0 0);
+    --color-accent-ink: oklch(52% 0.19 264);
+    --color-ring: oklch(52% 0.19 264 / 0.45);
+    --color-accent-soft: color-mix(in oklch, var(--color-accent) 11%, var(--color-surface));
+
+    --color-success: oklch(55% 0.13 155);
+    --color-success-ink: oklch(47% 0.12 155);
+    --color-success-soft: oklch(96% 0.035 155);
+    --color-warning: oklch(80% 0.15 75);
+    --color-warning-ink: oklch(48% 0.11 60);
+    --color-warning-soft: oklch(96.5% 0.045 85);
+    --color-danger: oklch(55% 0.21 25);
+    --color-danger-ink: oklch(50% 0.2 25);
+    --color-danger-soft: oklch(96% 0.025 20);
+    --color-info: oklch(55% 0.14 240);
+    --color-info-ink: oklch(48% 0.13 240);
+    --color-info-soft: oklch(96% 0.025 240);
+    --color-sale: oklch(56% 0.215 18);
+    --color-sale-foreground: oklch(100% 0 0);
+    --color-sale-ink: oklch(51% 0.2 18);
+    --color-star: oklch(76% 0.16 75);
+    --color-overlay: oklch(18% 0.02 264 / 0.48);
+
+    /* Bazaar-only roles (aliases first). `deal-strong` is derived per shop by bazaarThemeStylesheet(). */
+    --color-deal: var(--color-accent);
+    --color-deal-strong: var(--color-accent-hover);
+    --color-deal-foreground: var(--color-accent-foreground);
+    --color-deal-ink: var(--color-accent-ink);
+    --color-fast: var(--color-info);
+    --color-fast-foreground: oklch(100% 0 0);
+    --color-divider: var(--color-border);
+    --color-band: var(--color-muted);
+    --color-scrim: oklch(18% 0.02 264 / 0.45);
+    --color-chip: var(--color-surface);
+    --color-chip-active: var(--color-accent-soft);
+    --color-toast: oklch(24% 0.02 264);
+    --color-toast-foreground: oklch(98% 0 0);
+
+    --font-sans: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-latin: var(--font-inter), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+
+    --text-caption: 0.6875rem;
+    --text-caption--line-height: 1.6;
+    --text-body-sm: 0.75rem;
+    --text-body-sm--line-height: 1.8;
+    --text-body: 0.875rem;
+    --text-body--line-height: 1.9;
+    --text-title-sm: 1rem;
+    --text-title-sm--line-height: 1.6;
+    --text-title: 1.125rem;
+    --text-title--line-height: 1.6;
+    --text-headline: 1.25rem;
+    --text-headline--line-height: 1.6;
+    --text-display: 1.75rem;
+    --text-display--line-height: 1.4;
+    --text-price-sm: 0.875rem;
+    --text-price-sm--line-height: 1.4;
+    --text-price: 1rem;
+    --text-price--line-height: 1.4;
+    --text-price-lg: 1.25rem;
+    --text-price-lg--line-height: 1.4;
+
+    --radius-control: 0.5rem;
+    --radius-card: 0.5rem;
+    --radius-tile: 0.75rem;
+    --radius-banner: 1rem;
+    --radius-sheet: 1rem;
+    --radius-pill: 9999px;
+
+    --shadow-xs: 0 1px 2px oklch(22% 0.02 264 / 0.06);
+    --shadow-header: 0 1px 0 var(--color-border), 0 2px 8px oklch(22% 0.02 264 / 0.06);
+    --shadow-card-hover: 0 4px 16px -6px oklch(22% 0.02 264 / 0.16);
+    --shadow-float: 0 8px 24px -8px oklch(22% 0.02 264 / 0.24), 0 1px 3px oklch(22% 0.02 264 / 0.08);
+    --shadow-popover: 0 4px 12px oklch(22% 0.02 264 / 0.08), 0 24px 56px -18px oklch(22% 0.02 264 / 0.28);
+    --shadow-bar: 0 -6px 20px -10px oklch(22% 0.02 264 / 0.18);
+
+    --container-shop: 84rem;
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+    --animate-fade-in: fade-in 150ms ease-out;
+    --animate-pop-in: pop-in 250ms var(--ease-out-expo);
+    --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes pop-in {
+        from {
+            opacity: 0;
+            transform: scale(0.96) translateY(4px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes shimmer {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.55;
+        }
+    }
+}
+
+/* Sticky geometry, read by sticky sidebars/tabs (`top-(--sticky-top)`) and page bottoms. */
+:root {
+    --header-h: 3.5rem;
+    --nav-h: 0rem;
+    --sticky-top: calc(var(--header-h) + var(--nav-h));
+    --bottom-nav-space: 0rem;
+    color-scheme: light;
+}
+@media (width >= 64rem) {
+    :root {
+        --header-h: 4rem;
+        --nav-h: 2.75rem;
+    }
+}
+
+/*
+ * Page-controlled shell parts (`<ShellHide parts={[…]} />`): pure CSS via `:has()`, so the server
+ * HTML is already right. The floating bottom nav reserves `--bottom-nav-space` below `lg`.
+ */
+@media (width < 64rem) {
+    :root {
+        --bottom-nav-space: 5.5rem;
+    }
+    :root:has([data-shell-hide~="bottom-nav"]) {
+        --bottom-nav-space: 0rem;
+    }
+    body:has([data-shell-hide~="mobile-header"]) [data-shell="mobile-header"],
+    body:has([data-shell-hide~="bottom-nav"]) [data-shell="bottom-nav"] {
+        display: none;
+    }
+}
+body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
+    display: none;
+}
+
+/* Layering — one scale for the whole template. */
+@utility z-sticky-bar {
+    z-index: 30;
+}
+@utility z-header {
+    z-index: 40;
+}
+@utility z-bottom-nav {
+    z-index: 40;
+}
+@utility z-overlay {
+    z-index: 50;
+}
+@utility z-toast {
+    z-index: 60;
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */
+@utility edge-fade {
+    mask-image: linear-gradient(to right, transparent, black 1rem, black calc(100% - 1rem), transparent);
+}
+
+/* The 8px muted band that separates sections on mobile (`Separator variant="band"` makes it full-bleed). */
+@utility band {
+    height: 0.5rem;
+    background-color: var(--color-band);
+}
+
+/* Pads the page end so the floating bottom nav never covers the last row. */
+@utility pb-bottom-nav {
+    padding-bottom: calc(var(--bottom-nav-space) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Operator-authored rich text (sanitized server-side). */
+.bz-rich-text {
+    font-size: var(--text-body);
+    line-height: 2;
+    color: var(--color-foreground);
+}
+.bz-rich-text > * + * {
+    margin-block-start: 0.85em;
+}
+.bz-rich-text h2,
+.bz-rich-text h3,
+.bz-rich-text h4 {
+    font-weight: 700;
+    line-height: 1.6;
+    margin-block-start: 1.25em;
+}
+.bz-rich-text ul,
+.bz-rich-text ol {
+    padding-inline-start: 1.4em;
+}
+.bz-rich-text ul {
+    list-style: disc;
+}
+.bz-rich-text ol {
+    list-style: decimal;
+}
+.bz-rich-text a {
+    color: var(--color-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.bz-rich-text img {
+    border-radius: var(--radius-tile);
+    max-width: 100%;
+    height: auto;
+}
+.bz-rich-text table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.bz-rich-text td,
+.bz-rich-text th {
+    border: 1px solid var(--color-border);
+    padding: 0.5em 0.75em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
