@@ -1,28 +1,38 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+    type InfiniteData,
+    type QueryKey,
+    type UseQueryResult,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
-import { useListQuery } from "#/lib/queries/list-query";
+import { patchInfiniteLists, restoreInfiniteLists, useInfiniteListQuery } from "#/lib/queries/infinite-list-query";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
 
 import type { MediaTypeFilter } from "./types";
 
 /**
- * Listing parameter set used by both the live query and the SSR cache seed key. Field names match
- * the TableView wire grammar (`q`, not `search`) so this client query and the SSR `listMedia`
- * server-repo speak one vocabulary, even though the media page keeps its filter state local rather
- * than URL-backed (a follow-up could adopt `useTableView` here — see PR notes).
+ * Filter set for the media list. Field names match the TableView wire grammar (`q`, not `search`).
+ * There is no `page` / `limit` on purpose: the list is an infinite query with a fixed page size
+ * ({@link MEDIA_PAGE_SIZE}) and "Load more" fetches the next page.
  */
-export interface MediaListParams {
-    page?: number;
-    limit?: number;
+export interface MediaListFilters {
     q?: string;
     type?: MediaTypeFilter;
     month?: string;
 }
+
+/** Page size of the media grid (~5 rows of 12 tiles). Must stay ≤ the API's `limit` maximum (100). */
+export const MEDIA_PAGE_SIZE = 60;
+
+/** Cached infinite-list snapshots, returned by `onMutate` so `onError` can roll them back. */
+type MediaListSnapshots = Array<[QueryKey, InfiniteData<Paginated<AdminMedia>, number> | undefined]>;
 
 interface MediaListEnvelope {
     data: AdminMediaWire[];
@@ -81,19 +91,27 @@ function toAdminMedia(row: AdminMediaWire): AdminMedia {
 const LIST_KEY = ["admin", "media", "list"] as const;
 const MONTHS_KEY = ["admin", "media", "months"] as const;
 
-/** Browser-side media list — filters round-trip through the listing endpoint. */
-export function useMediaList(params: MediaListParams = {}): UseQueryResult<Paginated<AdminMedia>, Error> {
+/** Stable identity for de-duplicating rows across pages. */
+const mediaId = (row: AdminMedia) => row.id;
+
+/**
+ * Browser-side media list — an infinite query over `GET media?page=N&limit=60`. "Load more"
+ * appends page N+1 via `fetchNextPage` (never a bigger `limit`); a filter change starts again from
+ * page 1 while the previous rows stay on screen.
+ */
+export function useMediaInfiniteList(filters: MediaListFilters = {}) {
     const locale = useLocale() as Locale;
-    const page = params.page ?? 1;
-    const limit = params.limit ?? 60;
-    const q = params.q;
-    const type = params.type ?? "all";
-    const month = params.month;
-    return useListQuery<MediaListEnvelope, Error, Paginated<AdminMedia>>({
-        queryKey: ["admin", "media", "list", { locale, page, limit, q, type, month }],
-        queryFn: () =>
-            apiGet<MediaListEnvelope>("media", {
+    const q = filters.q;
+    const type = filters.type ?? "all";
+    const month = filters.month;
+    return useInfiniteListQuery<AdminMedia>({
+        queryKey: [...LIST_KEY, { locale, q, type, month }],
+        pageSize: MEDIA_PAGE_SIZE,
+        getId: mediaId,
+        fetchPage: async ({ page, limit, signal }) => {
+            const payload = await apiGet<MediaListEnvelope>("media", {
                 locale,
+                signal,
                 query: {
                     page,
                     limit,
@@ -101,11 +119,10 @@ export function useMediaList(params: MediaListParams = {}): UseQueryResult<Pagin
                     ...(type !== "all" ? { type } : {}),
                     ...(month !== undefined && month.length > 0 ? { month } : {}),
                 },
-            }),
-        select: (payload) => ({
-            data: (payload.data ?? []).map(toAdminMedia),
-            meta: payload.meta ?? { page, limit, total: payload.data?.length ?? 0, lastPage: 1 },
-        }),
+            });
+            const data = (payload.data ?? []).map(toAdminMedia);
+            return { data, meta: payload.meta ?? { page, limit, total: data.length, lastPage: page } };
+        },
         staleTime: 30_000,
     });
 }
@@ -143,35 +160,24 @@ export interface UpdateMediaInput {
 }
 
 /**
- * Partial-update a media row. Optimistically replaces the row in every cached list snapshot
- * so the modal autosave reflects in the underlying grid immediately; on error the snapshot is
- * restored and the listing is invalidated.
+ * Partial-update a media row. Optimistically replaces the row in every cached list page so the
+ * modal autosave reflects in the underlying grid immediately; on error the pages are restored and
+ * the listing is invalidated.
  */
 export function useUpdateMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
-    return useMutation<
-        MediaResourceEnvelope,
-        Error,
-        UpdateMediaInput,
-        { previous: [readonly unknown[], MediaListEnvelope | undefined][] }
-    >({
+    return useMutation<MediaResourceEnvelope, Error, UpdateMediaInput, { previous: MediaListSnapshots }>({
         mutationFn: ({ id, ...rest }) => apiMutate<MediaResourceEnvelope>("PATCH", `media/${id}`, { locale, body: rest }),
         onMutate: async ({ id, ...rest }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
-            const previous = queryClient.getQueriesData<MediaListEnvelope>({ queryKey: LIST_KEY });
-            for (const [key, snapshot] of previous) {
-                if (snapshot === undefined) continue;
-                queryClient.setQueryData<MediaListEnvelope>(key, {
-                    ...snapshot,
-                    data: snapshot.data.map((row) => (row.id === id ? mergeWire(row, rest) : row)),
-                });
-            }
+            const previous = patchInfiniteLists<AdminMedia>(queryClient, LIST_KEY, (rows) =>
+                rows.map((row) => (row.id === id ? mergeMedia(row, rest) : row)),
+            );
             return { previous };
         },
         onError: (_error, _vars, context) => {
-            if (context === undefined) return;
-            for (const [key, snapshot] of context.previous) queryClient.setQueryData(key, snapshot);
+            if (context !== undefined) restoreInfiniteLists(queryClient, context.previous);
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
@@ -179,29 +185,26 @@ export function useUpdateMedia() {
     });
 }
 
-/** Delete a single media row. Drops it from every cached list snapshot. */
+/** Delete a single media row. Drops it from every cached list page. */
 export function useDeleteMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
-    return useMutation<void, Error, { id: number }, { previous: [readonly unknown[], MediaListEnvelope | undefined][] }>({
+    return useMutation<void, Error, { id: number }, { previous: MediaListSnapshots }>({
         mutationFn: async ({ id }) => {
             await apiMutate<void>("DELETE", `media/${id}`, { locale });
         },
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
-            const previous = queryClient.getQueriesData<MediaListEnvelope>({ queryKey: LIST_KEY });
-            for (const [key, snapshot] of previous) {
-                if (snapshot === undefined) continue;
-                queryClient.setQueryData<MediaListEnvelope>(key, {
-                    ...snapshot,
-                    data: snapshot.data.filter((row) => row.id !== id),
-                });
-            }
+            const previous = patchInfiniteLists<AdminMedia>(
+                queryClient,
+                LIST_KEY,
+                (rows) => rows.filter((row) => row.id !== id),
+                -1,
+            );
             return { previous };
         },
         onError: (_error, _vars, context) => {
-            if (context === undefined) return;
-            for (const [key, snapshot] of context.previous) queryClient.setQueryData(key, snapshot);
+            if (context !== undefined) restoreInfiniteLists(queryClient, context.previous);
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
@@ -216,7 +219,7 @@ export function useDeleteMedia() {
 export function useBulkDeleteMedia() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
-    return useMutation<void, Error, { ids: number[] }, { previous: [readonly unknown[], MediaListEnvelope | undefined][] }>({
+    return useMutation<void, Error, { ids: number[] }, { previous: MediaListSnapshots }>({
         mutationFn: async ({ ids }) => {
             for (const id of ids) {
                 await apiMutate<void>("DELETE", `media/${id}`, { locale });
@@ -224,20 +227,17 @@ export function useBulkDeleteMedia() {
         },
         onMutate: async ({ ids }) => {
             await queryClient.cancelQueries({ queryKey: LIST_KEY });
-            const previous = queryClient.getQueriesData<MediaListEnvelope>({ queryKey: LIST_KEY });
             const drop = new Set(ids);
-            for (const [key, snapshot] of previous) {
-                if (snapshot === undefined) continue;
-                queryClient.setQueryData<MediaListEnvelope>(key, {
-                    ...snapshot,
-                    data: snapshot.data.filter((row) => !drop.has(row.id)),
-                });
-            }
+            const previous = patchInfiniteLists<AdminMedia>(
+                queryClient,
+                LIST_KEY,
+                (rows) => rows.filter((row) => !drop.has(row.id)),
+                -ids.length,
+            );
             return { previous };
         },
         onError: (_error, _vars, context) => {
-            if (context === undefined) return;
-            for (const [key, snapshot] of context.previous) queryClient.setQueryData(key, snapshot);
+            if (context !== undefined) restoreInfiniteLists(queryClient, context.previous);
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
@@ -277,19 +277,17 @@ export function useUploadMedia() {
             return toAdminMedia(payload.data);
         },
         onSuccess: (created) => {
-            const snapshots = queryClient.getQueriesData<MediaListEnvelope>({ queryKey: LIST_KEY });
-            const wire = adminMediaToWire(created);
-            for (const [key, snapshot] of snapshots) {
-                if (snapshot === undefined) continue;
-                if (snapshot.data.some((row) => row.id === created.id)) continue;
-                queryClient.setQueryData<MediaListEnvelope>(key, {
-                    ...snapshot,
-                    data: [wire, ...snapshot.data],
-                    meta: snapshot.meta
-                        ? { ...snapshot.meta, total: snapshot.meta.total + 1 }
-                        : { page: 1, limit: snapshot.data.length + 1, total: snapshot.data.length + 1, lastPage: 1 },
-                });
-            }
+            /**
+             * Prepend the new row to the first page so it shows instantly, then refetch: the
+             * invalidation re-reads every loaded page, which settles the offsets the insert shifted
+             * (the de-dupe in the infinite helper hides the row repeated on the next page meanwhile).
+             */
+            patchInfiniteLists<AdminMedia>(
+                queryClient,
+                LIST_KEY,
+                (rows, pageIndex) => (pageIndex === 0 && !rows.some((row) => row.id === created.id) ? [created, ...rows] : rows),
+                1,
+            );
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });
             void queryClient.invalidateQueries({ queryKey: MONTHS_KEY });
         },
@@ -340,7 +338,7 @@ function uploadWithProgress({ url, body, headers, onProgress }: UploadArgs): Pro
     });
 }
 
-function mergeWire(row: AdminMediaWire, update: Omit<UpdateMediaInput, "id">): AdminMediaWire {
+function mergeMedia(row: AdminMedia, update: Omit<UpdateMediaInput, "id">): AdminMedia {
     return {
         ...row,
         ...(update.title !== undefined ? { title: update.title } : {}),
@@ -348,26 +346,5 @@ function mergeWire(row: AdminMediaWire, update: Omit<UpdateMediaInput, "id">): A
         ...(update.caption !== undefined ? { caption: update.caption } : {}),
         ...(update.description !== undefined ? { description: update.description } : {}),
         ...(update.filename !== undefined ? { filename: update.filename } : {}),
-    };
-}
-
-function adminMediaToWire(row: AdminMedia): AdminMediaWire {
-    return {
-        id: row.id,
-        kind: row.kind,
-        url: row.url,
-        filename: row.filename,
-        title: row.title,
-        alt: row.alt,
-        caption: row.caption,
-        description: row.description,
-        mime: row.mime,
-        width: row.width,
-        height: row.height,
-        variants: row.variants,
-        size_bytes: row.sizeBytes,
-        uploaded_by_user_id: row.uploadedByUserId,
-        created_at: row.createdAt,
-        updated_at: row.updatedAt,
     };
 }
