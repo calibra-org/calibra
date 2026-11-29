@@ -51,21 +51,17 @@ jobs:
             REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
             DOMAIN: ${{ vars.CALIBRA_DOMAIN }}
         steps:
-            - name: Skip caddy without a DNS module
+            - name: Skip images whose required repo variables are unset
               id: gate
               run: |
                   if [ "${{ matrix.image }}" = "caddy" ] && [ -z "${{ vars.CADDY_DNS_MODULE }}" ]; then
+                      echo "::notice::caddy skipped: vars.CADDY_DNS_MODULE is not set"
+                      echo "skip=true" >> "$GITHUB_OUTPUT"
+                  elif [ "${{ matrix.image }}" != "api" ] && [ "${{ matrix.image }}" != "caddy" ] && [ -z "$DOMAIN" ]; then
+                      echo "::notice::${{ matrix.image }} skipped: vars.CALIBRA_DOMAIN is not set (NEXT_PUBLIC_* would be baked empty)"
                       echo "skip=true" >> "$GITHUB_OUTPUT"
                   else
                       echo "skip=false" >> "$GITHUB_OUTPUT"
-                  fi
-
-            - name: Require the domain for the Next images
-              if: steps.gate.outputs.skip != 'true' && matrix.image != 'api' && matrix.image != 'caddy'
-              run: |
-                  if [ -z "$DOMAIN" ]; then
-                      echo "::error::vars.CALIBRA_DOMAIN is not set — NEXT_PUBLIC_* would be baked empty"
-                      exit 1
                   fi
 
             - uses: actions/checkout@v4
