@@ -2875,7 +2875,8 @@
                 "source": "Source",
                 "country": "Country",
                 "needsAttention": "Needs attention",
-                "created": "Created"
+                "created": "Created",
+                "delivery": "Delivery date"
             },
             "payment": {
                 "cod": "Cash on delivery",
@@ -2908,7 +2909,8 @@
                 "source": "Source",
                 "items": "Items",
                 "coupon": "Coupon",
-                "actions": "Actions"
+                "actions": "Actions",
+                "delivery": "Delivery"
             },
             "actions": {
                 "open": "Open order",
@@ -3030,7 +3032,8 @@
                     "noAddress": "No shipping address on file.",
                     "method": "Method",
                     "tracking": "Tracking number",
-                    "notShipped": "Not shipped yet"
+                    "notShipped": "Not shipped yet",
+                    "deliverySlot": "Delivery time"
                 },
                 "footer": {
                     "changeStatus": "Change status to…",
@@ -3283,7 +3286,9 @@
                 "saved": "Shipping saved",
                 "saveFailed": "Couldn't save shipping",
                 "trackingCopied": "Tracking number copied",
-                "copyTracking": "Copy tracking number"
+                "copyTracking": "Copy tracking number",
+                "deliverySlot": "Chosen delivery time",
+                "deliverySurcharge": "Includes a {amount} delivery-time surcharge"
             },
             "customerCard": {
                 "title": "Customer",
@@ -3378,7 +3383,8 @@
             "grandTotal": "Grand total",
             "thankYou": "Thank you for your order.",
             "print": "Print",
-            "backToOrder": "Back to order"
+            "backToOrder": "Back to order",
+            "deliverySlot": "Delivery"
         },
         "markPaid": {
             "action": "Mark payment received",
@@ -3389,6 +3395,14 @@
             "cancel": "Cancel",
             "success": "Payment marked as received",
             "failed": "Couldn't mark the payment as received"
+        },
+        "deliverySlot": {
+            "label": "Delivery",
+            "tooltip": "Delivery: {slot}"
+        },
+        "address": {
+            "plaque": "No. {value}",
+            "unit": "Unit {value}"
         }
     },
     "OrderStatus": {
@@ -4146,7 +4160,8 @@
             "deleteError": "Couldn't delete the shipping method.",
             "deleteTitle": "Delete “{name}”?",
             "deleteBody": "This can't be undone. Placed orders are unaffected.",
-            "deleteBlocked": "Remove this method from its zones first."
+            "deleteBlocked": "Remove this method from its zones first.",
+            "deliveryTimes": "Delivery times for {name}"
         },
         "zoneMethods": {
             "title": "Shipping methods in “{zone}”",
@@ -4170,6 +4185,55 @@
             "taxableHelp": "Tax rates marked “applies to shipping” are charged on this cost.",
             "saved": "Zone method saved.",
             "saveError": "Couldn't save the change."
+        },
+        "deliverySlots": {
+            "title": "Delivery times for “{name}”",
+            "description": "The days and time windows shoppers pick from at checkout. All times are Tehran time.",
+            "saved": "Delivery times saved.",
+            "saveError": "Couldn't save the delivery times.",
+            "enabled": "Ask for a delivery time at checkout",
+            "enabledHelp": "When on, shoppers must pick a delivery day and window.",
+            "days": "Delivery days",
+            "weekdays": {
+                "1": "Monday",
+                "2": "Tuesday",
+                "3": "Wednesday",
+                "4": "Thursday",
+                "5": "Friday",
+                "6": "Saturday",
+                "7": "Sunday"
+            },
+            "windows": "Time windows",
+            "addWindow": "Add window",
+            "noWindows": "No time windows yet.",
+            "windowsHelp": "Drag to reorder; shoppers see the windows in this order. Leave capacity empty for unlimited.",
+            "startsAt": "From",
+            "endsAt": "To",
+            "capacity": "Daily capacity",
+            "unlimited": "Unlimited",
+            "surcharge": "Surcharge",
+            "removeWindow": "Remove window {window}",
+            "leadTime": "Lead time (minutes)",
+            "leadTimeHelp": "About {hours} h; windows starting sooner than this aren't offered.",
+            "cutoff": "Same-day cutoff",
+            "clearCutoff": "Clear cutoff",
+            "cutoffHelp": "After this time, today can't be picked. Empty means only the lead time applies.",
+            "daysAhead": "Days ahead",
+            "daysAheadHelp": "How many days from today shoppers can book (1–30).",
+            "daySurcharges": "Weekday surcharges",
+            "daySurchargesHelp": "Optional; added to shipping on that weekday.",
+            "closedDates": "Closed dates",
+            "addClosedDate": "Add a closed date",
+            "noClosedDates": "No closed dates.",
+            "removeClosedDate": "Remove this closed date",
+            "timezoneNote": "Dates and times are computed in Tehran time.",
+            "errors": {
+                "timeInvalid": "Not a valid time.",
+                "endBeforeStart": "A window must end after it starts.",
+                "overlap": "This window overlaps another one.",
+                "windowsRequired": "Add at least one time window to turn delivery times on.",
+                "daysRequired": "Pick at least one delivery day."
+            }
         }
     },
     "Payments": {

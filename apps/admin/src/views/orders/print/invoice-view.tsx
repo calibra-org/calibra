@@ -9,7 +9,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { formatDateTime, formatMoney, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
 import type { AdminOrder } from "#/lib/types";
-import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 import { PrintToolbar, SellerBlock } from "./print-chrome";
 
@@ -168,6 +168,7 @@ function Address({ title, address }: { title: string; address: AdminOrder["billi
                     <UserText value={address.addressLine2} locale={locale} digits />
                 </p>
             )}
+            <AddressPlaqueUnit address={address} locale={locale} className="block" />
             <p className="text-black/70">
                 <AddressLocality address={address} locale={locale} />
             </p>

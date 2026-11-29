@@ -33,6 +33,7 @@ import {
     dateFilterValueToTableViewFilter,
     type FacetColumnMap,
     serializeDateFacetForUrl,
+    type TableViewFilter,
     singleSortToTableView,
     tableViewToSingleSort,
     useDateFacetValues,
@@ -44,6 +45,7 @@ import type { AdminOrder } from "#/lib/types";
 import { useMediaQuery } from "#/lib/use-media-query";
 import { OrderExportPill } from "#/views/orders/list/order-export-pill";
 import { useTrackedOrderExport } from "#/views/orders/list/use-tracked-order-export";
+import { DeliverySlotChip } from "#/views/orders/shared/delivery-slot";
 
 import { RiskFlagsRow } from "../shared/risk-flag-chip";
 
@@ -101,9 +103,19 @@ const TABLE_VIEW_OPTIONS = {
         q: parseAsString.withDefault(""),
         trashed: parseAsBoolean.withDefault(false),
         created: parseAsString.withDefault(""),
+        delivery: parseAsString.withDefault(""),
         country: parseAsString.withDefault(""),
     },
 };
+
+/**
+ * `delivery_slot_date` is a calendar `date` column on the API, so the picker's end-of-day
+ * timestamps (`…T23:59:59.999Z`) are trimmed back to plain `YYYY-MM-DD` days.
+ */
+function toDayColumnFilter(filter: TableViewFilter): TableViewFilter {
+    const day = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : value);
+    return { ...filter, value: Array.isArray(filter.value) ? filter.value.map(day) : day(filter.value) } as TableViewFilter;
+}
 
 /** Stable row id accessor, so DataTable doesn't receive a new `getRowId` every render. */
 const getOrderRowId = (row: AdminOrder) => String(row.id);
@@ -124,7 +136,10 @@ export function OrdersList() {
 
     const { facets } = useOrderFilters();
     const dateFacets = useMemo<DateFacetDef[]>(
-        () => [{ paramKey: "created", label: t("filters.created"), calendar: "auto" }],
+        () => [
+            { paramKey: "created", label: t("filters.created"), calendar: "auto" },
+            { paramKey: "delivery", label: t("filters.delivery"), calendar: "auto" },
+        ],
         [t],
     );
 
@@ -178,22 +193,34 @@ export function OrdersList() {
         [setColumnFacet, tv],
     );
 
-    const dateFacetValuesRaw = useMemo(() => ({ created: tv.created }), [tv.created]);
+    const dateFacetValuesRaw = useMemo(() => ({ created: tv.created, delivery: tv.delivery }), [tv.created, tv.delivery]);
     const dateFacetValues = useDateFacetValues(
         dateFacetValuesRaw,
-        useMemo(() => ({ created: { field: "created_at", calendar: "auto" as const } }), []),
+        useMemo(
+            () => ({
+                created: { field: "created_at", calendar: "auto" as const },
+                delivery: { field: "delivery_slot_date", calendar: "auto" as const },
+            }),
+            [],
+        ),
     );
 
     const setDateFacet = useCallback(
-        (_key: string, value: typeof dateFacetValues.created) => {
-            /** The chip's display string (`created` extra) and the wire predicate (`created_at`
-             *  filter[]) must move together — one `patch`, never two chained writes (they race on
-             *  router.replace and the filter[] gets clobbered, so the date never applies). */
-            const remaining = tv.query.filter.filter((f) => f.field !== "created_at");
-            const mapped = value !== null ? dateFilterValueToTableViewFilter("created_at", value) : null;
+        (key: string, value: typeof dateFacetValues.created) => {
+            /** The chip's display string (`created` / `delivery` extra) and the wire predicate
+             *  (`created_at` / `delivery_slot_date` filter[]) must move together — one `patch`, never
+             *  two chained writes (they race on router.replace and the filter[] gets clobbered, so
+             *  the date never applies). */
+            const isDelivery = key === "delivery";
+            const field = isDelivery ? "delivery_slot_date" : "created_at";
+            const remaining = tv.query.filter.filter((f) => f.field !== field);
+            const raw = value !== null ? dateFilterValueToTableViewFilter(field, value) : null;
+            const mapped = raw !== null && isDelivery ? toDayColumnFilter(raw) : raw;
             tv.patch({
                 query: { filter: mapped !== null ? [...remaining, mapped] : remaining },
-                extras: { created: serializeDateFacetForUrl(value) ?? "" },
+                extras: isDelivery
+                    ? { delivery: serializeDateFacetForUrl(value) ?? "" }
+                    : { created: serializeDateFacetForUrl(value) ?? "" },
             });
         },
         [tv],
@@ -622,6 +649,7 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
                 <span>{formatRelativeTime(order.createdAt, locale)}</span>
                 <RiskFlagsRow flags={order.riskFlags} />
             </div>
+            <DeliverySlotChip slot={order.deliverySlot} />
         </div>
     );
 });

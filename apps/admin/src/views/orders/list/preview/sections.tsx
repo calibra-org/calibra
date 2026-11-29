@@ -38,7 +38,8 @@ import { useAddOrderNote, useMarkShipped } from "#/lib/queries/orders";
 import { type OrderPaymentAttempt, useOrderPaymentAttempts } from "#/lib/queries/payments";
 import type { AdminOrder, AdminOrderAddress, AdminOrderLineItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
-import { AddressLocality, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { formatSlotDay, formatSlotWindow } from "#/views/orders/shared/delivery-slot";
 import { MarkPaidButton } from "#/views/orders/shared/mark-paid-button";
 import { StatusChangeControl } from "#/views/orders/shared/status-flyout";
 
@@ -441,6 +442,7 @@ function ShippingSection({ order, locale }: { order: AdminOrder; locale: Locale 
                                 digits
                             />
                         </p>
+                        <AddressPlaqueUnit address={address} locale={locale} className="text-sm" />
                         <p className="text-muted-foreground text-xs">
                             <AddressLocality address={address} locale={locale} />
                         </p>
@@ -451,6 +453,16 @@ function ShippingSection({ order, locale }: { order: AdminOrder; locale: Locale 
             )}
             <div className="mt-2 flex flex-col">
                 <Row label={t("shipping.method")}>{method || <span className="text-muted-foreground">—</span>}</Row>
+                {order.deliverySlot ? (
+                    <Row label={t("shipping.deliverySlot")}>
+                        <span className="inline-flex flex-wrap items-center gap-1">
+                            <span>{formatSlotDay(order.deliverySlot.date, locale)}</span>
+                            <bdi dir="ltr" className="tabular-nums">
+                                {formatSlotWindow(order.deliverySlot, locale)}
+                            </bdi>
+                        </span>
+                    </Row>
+                ) : null}
                 <Row label={t("shipping.tracking")}>
                     {tracking !== null ? (
                         <span className="inline-flex items-center gap-1">

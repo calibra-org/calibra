@@ -1,5 +1,6 @@
 import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { formatCountry } from "#/lib/format";
@@ -35,6 +36,41 @@ export function UserText({ value, locale, digits = false }: { value: string; loc
 /** Full name from an address snapshot, isolated as {@link UserText}. */
 export function AddressName({ address }: { address: Pick<AdminOrderAddress, "firstName" | "lastName"> }) {
     return <UserText value={[address.firstName, address.lastName].filter(Boolean).join(" ")} />;
+}
+
+/**
+ * The building number + unit ("پلاک ۱۲، واحد ۳" / "No. 12, Unit 3") of an order address as plain
+ * text, or `""` when the shopper gave neither.
+ */
+export function plaqueUnitText(
+    address: Pick<AdminOrderAddress, "plaque" | "unit">,
+    locale: Locale,
+    t: (key: "plaque" | "unit", values: { value: string }) => string,
+): string {
+    return [
+        address.plaque ? t("plaque", { value: localDigits(address.plaque, locale) }) : null,
+        address.unit ? t("unit", { value: localDigits(address.unit, locale) }) : null,
+    ]
+        .filter((part): part is string => part !== null)
+        .join(locale === "fa" ? "، " : ", ");
+}
+
+/**
+ * The plaque / unit line of an order address, rendered under the street lines everywhere an order
+ * address is shown (detail card, preview sheet, packing slip, invoice). Nothing when absent.
+ */
+export function AddressPlaqueUnit({
+    address,
+    locale,
+    className,
+}: {
+    address: Pick<AdminOrderAddress, "plaque" | "unit">;
+    locale: Locale;
+    className?: string;
+}) {
+    const t = useTranslations("Orders.address");
+    const text = plaqueUnitText(address, locale, (key, values) => t(key, values));
+    return text ? <span className={className}>{text}</span> : null;
 }
 
 /**
