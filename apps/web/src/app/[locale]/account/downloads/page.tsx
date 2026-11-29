@@ -32,7 +32,7 @@ export default async function DownloadsPage({ params }: { params: Promise<{ loca
             {downloads.length === 0 ? (
                 <EmptyState icon={<FileDown aria-hidden="true" className="size-8" />} title={t("noDownloads")} />
             ) : (
-                <ul className="divide-y divide-border overflow-hidden rounded-(--radius-card) border border-border bg-surface">
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
                     {downloads.map((grant) => {
                         const left =
                             grant.download_limit === null || grant.download_limit === undefined
@@ -40,7 +40,7 @@ export default async function DownloadsPage({ params }: { params: Promise<{ loca
                                 : Math.max(0, grant.download_limit - grant.downloads_used);
                         return (
                             <li key={grant.id} className="flex items-center gap-4 p-4 sm:p-5">
-                                <span className="grid size-11 place-items-center rounded-2xl bg-accent-soft text-accent">
+                                <span className="grid size-11 place-items-center rounded-lg bg-accent-soft text-accent-ink">
                                     <FileDown aria-hidden="true" className="size-5" />
                                 </span>
                                 <div className="flex-1 space-y-0.5 text-sm">

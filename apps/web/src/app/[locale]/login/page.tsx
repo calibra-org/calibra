@@ -27,10 +27,10 @@ export default async function LoginPage({
     if (await getMe()) redirect({ href: next, locale });
     const t = await getTranslations("auth");
     return (
-        <div className="mx-auto max-w-md py-6">
-            <div className="rounded-[2rem] border border-border bg-surface p-7 shadow-(--shadow-lift) sm:p-9">
-                <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent">
-                    <KeyRound aria-hidden="true" className="size-7" />
+        <div className="mx-auto max-w-md py-4 sm:py-10">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-lift sm:p-9">
+                <div className="mb-6 grid size-12 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+                    <KeyRound aria-hidden="true" className="size-6" />
                 </div>
                 <h1 className="text-2xl font-extrabold text-foreground">{t("title")}</h1>
                 <p className="mt-2 mb-6 text-sm leading-7 text-muted-foreground">{t("subtitle")}</p>

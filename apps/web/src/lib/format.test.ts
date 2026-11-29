@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+    currencyLabel,
     discountPercent,
     FALLBACK_MONEY_CONFIG,
+    fallbackMoneyConfig,
     formatNumber,
     formatPrice,
     localDigits,
@@ -87,5 +89,36 @@ describe("price-range inputs", () => {
     it("round-trips back to the input value", () => {
         assert.equal(minorToMajorInput(1_500_000, FALLBACK_MONEY_CONFIG), "150000");
         assert.equal(minorToMajorInput(null, FALLBACK_MONEY_CONFIG), "");
+    });
+});
+
+describe("currency label per locale", () => {
+    const irt = {
+        code: "IRT",
+        name: { fa: "تومان", en: "Iranian toman" },
+        symbol: "تومان",
+        position: "right_space" as const,
+        thousand_sep: "٬",
+        decimal_sep: ".",
+        num_decimals: 0,
+        base_ratio: 10,
+    };
+
+    it("keeps the shop's symbol in Persian and never shows Persian script in English", () => {
+        assert.equal(currencyLabel(irt, "fa"), "تومان");
+        assert.equal(currencyLabel(irt, "en"), "Toman");
+        assert.equal(currencyLabel({ ...irt, code: "IRR", symbol: "ریال" }, "en"), "Rial");
+    });
+
+    it("falls back to the English name, then the code, for other currencies", () => {
+        assert.equal(currencyLabel({ code: "AFN", name: { en: "Afghani" }, symbol: "؋" }, "en"), "Afghani");
+        assert.equal(currencyLabel({ code: "XYZ", symbol: "؋" }, "en"), "XYZ");
+        assert.equal(currencyLabel({ code: "USD", symbol: "$" }, "en"), "$");
+    });
+
+    it("formats a whole price per locale: Persian digits + تومان, ASCII digits + Toman", () => {
+        assert.equal(formatPrice(2_743_796, toMoneyConfig(irt, "fa"), "fa"), `۲۷۴٬۳۸۰${NBSP}تومان`);
+        assert.equal(formatPrice(2_743_796, toMoneyConfig(irt, "en"), "en"), `274,380${NBSP}Toman`);
+        assert.equal(formatPrice(2_743_796, fallbackMoneyConfig("en"), "en"), `274,380${NBSP}Toman`);
     });
 });

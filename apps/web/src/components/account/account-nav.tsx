@@ -21,7 +21,7 @@ export function AccountNav() {
     return (
         <nav
             aria-label={t("title")}
-            className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible [scrollbar-width:none]"
+            className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-2"
         >
             {items.map(({ href, label, icon: Icon, active }) => (
                 <Link
@@ -29,20 +29,20 @@ export function AccountNav() {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                        "flex shrink-0 items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold transition",
+                        "flex shrink-0 items-center gap-3 rounded-lg border px-3.5 py-2 text-sm font-medium transition lg:border-0",
                         active
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-surface text-foreground hover:bg-muted lg:bg-transparent",
+                            ? "border-accent/30 bg-accent-soft font-semibold text-accent-ink"
+                            : "border-border bg-surface text-foreground hover:bg-muted lg:bg-transparent",
                     )}
                 >
                     <Icon aria-hidden="true" className="size-4.5" />
                     {label}
                 </Link>
             ))}
-            <form action={logout} className="shrink-0 lg:mt-4 lg:border-t lg:border-border lg:pt-4">
+            <form action={logout} className="shrink-0 lg:mt-1.5 lg:border-t lg:border-border lg:pt-1.5">
                 <button
                     type="submit"
-                    className="flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold text-danger transition hover:bg-danger-soft"
+                    className="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-danger-ink transition hover:bg-danger-soft lg:border-0"
                 >
                     <LogOut aria-hidden="true" className="size-4.5" />
                     {tc("logout")}

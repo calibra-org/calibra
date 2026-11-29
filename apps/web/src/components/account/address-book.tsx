@@ -40,7 +40,7 @@ function AddressForm({ regions, address, onDone }: { regions: Region[]; address?
     };
     const id = address?.id ?? "new";
     return (
-        <form onSubmit={onSubmit} className="space-y-4 rounded-(--radius-card) border border-border bg-surface p-5 sm:p-6">
+        <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
             <h3 className="font-bold text-foreground">{address ? ta("editAddress") : ta("addAddress")}</h3>
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={ta("label")} htmlFor={`${id}-label`} optionalLabel={tc("optional")} className="sm:col-span-2">
@@ -135,10 +135,7 @@ export function AddressBook({ addresses, regions }: { addresses: CustomerAddress
                             <AddressForm regions={regions} address={address} onDone={() => setEditing(null)} />
                         </li>
                     ) : (
-                        <li
-                            key={address.id}
-                            className="flex flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-5"
-                        >
+                        <li key={address.id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5">
                             <div className="flex items-center gap-2">
                                 <span className="font-bold text-foreground">
                                     {address.label || `${address.first_name} ${address.last_name}`}
@@ -163,7 +160,7 @@ export function AddressBook({ addresses, regions }: { addresses: CustomerAddress
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="text-danger hover:bg-danger-soft"
+                                    className="text-danger-ink hover:bg-danger-soft"
                                     disabled={pending}
                                     onClick={() => {
                                         if (!window.confirm(t("deleteAddressConfirm"))) return;

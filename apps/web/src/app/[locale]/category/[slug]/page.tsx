@@ -72,7 +72,7 @@ export default async function CategoryPage({
                                 <li key={child.id}>
                                     <Link
                                         href={`/category/${encodeURIComponent(child.slug ?? String(child.id))}`}
-                                        className="block rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent"
+                                        className="block rounded-full border border-border bg-surface px-4 py-1.5 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent-ink"
                                     >
                                         {child.name}
                                     </Link>

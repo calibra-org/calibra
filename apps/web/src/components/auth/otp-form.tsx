@@ -8,8 +8,11 @@ import { requestOtp, verifyOtp } from "#/actions/auth";
 import { Button } from "#/components/ui/button";
 import { Field, Input } from "#/components/ui/field";
 import { Notice } from "#/components/ui/misc";
-import { localDigits } from "#/lib/format";
+import { useToast } from "#/components/ui/toast";
+import { formatNumber, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
+import { normalizeIranMobile } from "#/lib/phone";
+import { useActionRunner } from "#/lib/use-action";
 
 const RESEND_SECONDS = 60;
 
@@ -29,6 +32,8 @@ export function OtpForm({
     const t = useTranslations("auth");
     const locale = useLocale();
     const router = useRouter();
+    const toast = useToast();
+    const run = useActionRunner();
     const [phone, setPhone] = useState("");
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [code, setCode] = useState("");
@@ -44,8 +49,12 @@ export function OtpForm({
 
     const send = (value: string) => {
         setError(null);
+        if (!normalizeIranMobile(value)) {
+            setError(t("invalidPhone"));
+            return;
+        }
         startTransition(async () => {
-            const result = await requestOtp(value);
+            const result = await run(() => requestOtp(value));
             if (result.ok) {
                 setSentTo(result.data.phone);
                 setCooldown(RESEND_SECONDS);
@@ -63,8 +72,17 @@ export function OtpForm({
         if (!sentTo) return;
         setError(null);
         startTransition(async () => {
-            const result = await verifyOtp(sentTo, code);
+            const result = await run(() => verifyOtp(sentTo, code));
             if (result.ok) {
+                if (result.data.guestItems > 0) {
+                    toast({
+                        tone: "success",
+                        title: t("cartMerged", {
+                            count: result.data.guestItems,
+                            formatted: formatNumber(result.data.guestItems, locale),
+                        }),
+                    });
+                }
                 router.replace(next);
                 router.refresh();
             } else setError(result.error);
@@ -75,11 +93,11 @@ export function OtpForm({
         <div className="space-y-5">
             {sentTo === null ? (
                 <form onSubmit={onPhone} className="space-y-4">
-                    <Field label={t("phone")} htmlFor="otp-phone">
+                    <Field label={t("phone")} htmlFor="otp-phone" error={error}>
                         <div className="relative">
                             <Smartphone
                                 aria-hidden="true"
-                                className="pointer-events-none absolute start-4 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground"
+                                className="pointer-events-none absolute start-3.5 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground"
                             />
                             <Input
                                 id="otp-phone"
@@ -94,6 +112,7 @@ export function OtpForm({
                                 placeholder={t("phonePlaceholder")}
                                 className="ps-11 text-start"
                                 aria-invalid={error ? true : undefined}
+                                aria-describedby={error ? "otp-phone-error" : undefined}
                             />
                         </div>
                     </Field>
@@ -104,7 +123,7 @@ export function OtpForm({
             ) : (
                 <form onSubmit={onCode} className="space-y-4">
                     <p className="text-sm text-muted-foreground">{t("codeSentTo", { phone: localDigits(sentTo, locale) })}</p>
-                    <Field label={t("code")} htmlFor="otp-code">
+                    <Field label={t("code")} htmlFor="otp-code" error={error}>
                         <Input
                             id="otp-code"
                             name="code"
@@ -115,8 +134,9 @@ export function OtpForm({
                             maxLength={8}
                             value={code}
                             onChange={(event) => setCode(event.target.value)}
-                            className="text-center text-xl tracking-[0.5em]"
+                            className="h-13 text-center text-xl tracking-[0.5em]"
                             aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? "otp-code-error" : undefined}
                         />
                     </Field>
                     <Button type="submit" size={compact ? "md" : "lg"} className="w-full" loading={pending}>
@@ -129,7 +149,7 @@ export function OtpForm({
                                 setSentTo(null);
                                 setCode("");
                             }}
-                            className="font-semibold text-accent hover:underline"
+                            className="font-semibold text-accent-ink hover:underline"
                         >
                             {t("changePhone")}
                         </button>
@@ -137,28 +157,29 @@ export function OtpForm({
                             type="button"
                             disabled={cooldown > 0 || pending}
                             onClick={() => send(sentTo)}
-                            className="font-semibold text-accent hover:underline disabled:text-muted-foreground disabled:no-underline"
+                            className="font-semibold text-accent-ink hover:underline disabled:text-muted-foreground disabled:no-underline"
                         >
                             {cooldown > 0 ? t("resendIn", { seconds: localDigits(cooldown, locale) }) : t("resend")}
                         </button>
                     </div>
                 </form>
             )}
-            {error ? <Notice tone="danger">{error}</Notice> : null}
             {devInboxUrl ? (
-                <Notice tone="warning" className="flex gap-2">
-                    <MessageSquareText aria-hidden="true" className="mt-1 size-4 shrink-0" />
-                    <span>
-                        {t("devHint")}{" "}
-                        <a
-                            href={devInboxUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-bold break-all text-accent underline"
-                            dir="ltr"
-                        >
-                            {devInboxUrl}
-                        </a>
+                <Notice tone="info" live={false}>
+                    <span className="inline-flex items-start gap-1.5">
+                        <MessageSquareText aria-hidden="true" className="mt-1 size-4 shrink-0" />
+                        <span>
+                            {t("devHint")}{" "}
+                            <a
+                                href={devInboxUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-bold break-all text-accent-ink underline"
+                                dir="ltr"
+                            >
+                                {devInboxUrl}
+                            </a>
+                        </span>
                     </span>
                 </Notice>
             ) : null}

@@ -28,7 +28,7 @@ export function ThemeToggle({ initial, className }: { initial: ThemeChoice; clas
                 document.documentElement.dataset.theme = next;
                 document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`;
             }}
-            className={cn("grid size-10 place-items-center rounded-xl text-foreground transition hover:bg-muted", className)}
+            className={cn("grid size-10 place-items-center rounded-lg text-foreground transition hover:bg-muted", className)}
             aria-label={`${t("theme")}: ${label}`}
             title={`${t("theme")}: ${label}`}
         >
@@ -52,14 +52,14 @@ export function LocaleSwitch({ className }: { className?: string }) {
             type="button"
             onClick={() => router.replace(alternate ?? `${pathname}${qs ? `?${qs}` : ""}`, { locale: target })}
             className={cn(
-                "flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-foreground transition hover:bg-muted",
+                "flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-foreground transition hover:bg-muted",
                 className,
             )}
             aria-label={t("language")}
             lang={target}
         >
             <Languages aria-hidden="true" className="size-5" />
-            <span>{target === "en" ? "EN" : "فا"}</span>
+            <span className="text-xs tracking-wide">{target === "en" ? "EN" : "فا"}</span>
         </button>
     );
 }

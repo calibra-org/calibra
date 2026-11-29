@@ -12,8 +12,8 @@ export function PlatformState({ state, icon }: { state: StateKey; icon: ReactNod
     const enTitle = en.platform[`${state}Title`];
     const enBody = en.platform[`${state}Body`];
     return (
-        <main className="w-full max-w-lg rounded-[2rem] border border-border bg-surface p-8 text-center shadow-(--shadow-lift) sm:p-12">
-            <div className="mx-auto mb-6 grid size-20 place-items-center rounded-full bg-accent-soft text-accent">{icon}</div>
+        <main className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 text-center shadow-lift sm:p-12">
+            <div className="mx-auto mb-6 grid size-20 place-items-center rounded-full bg-accent-soft text-accent-ink">{icon}</div>
             <h1 className="text-2xl font-extrabold text-foreground">{faTitle}</h1>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">{faBody}</p>
             <div lang="en" dir="ltr" className="mt-8 border-t border-border pt-6">

@@ -29,7 +29,7 @@ export function ProductHero({
             <Gallery images={images} name={name} focusMediaId={focus} />
             <div className="space-y-6">
                 {children}
-                <div className="rounded-(--radius-card) border border-border bg-surface p-5 shadow-(--shadow-card) sm:p-6">
+                <div className="rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6">
                     <PurchasePanel {...panel} onVariationImage={onVariationImage} />
                 </div>
                 {footer}

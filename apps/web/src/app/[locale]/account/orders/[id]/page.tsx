@@ -101,7 +101,7 @@ export default async function OrderPage({ params }: { params: Params }) {
 
             {tracking && (tracking.tracking_number || tracking.tracking_url) ? (
                 <Card className="flex flex-wrap items-center gap-4 p-5">
-                    <span className="grid size-11 place-items-center rounded-2xl bg-accent-soft text-accent">
+                    <span className="grid size-11 place-items-center rounded-lg bg-accent-soft text-accent-ink">
                         <Truck aria-hidden="true" className="size-5" />
                     </span>
                     <div className="flex-1 space-y-0.5 text-sm">
@@ -130,7 +130,7 @@ export default async function OrderPage({ params }: { params: Params }) {
                             href={tracking.tracking_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-sm font-bold text-accent hover:underline"
+                            className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-ink hover:underline"
                         >
                             {t("trackShipment")}
                             <ExternalLink aria-hidden="true" className="size-4" />
@@ -163,7 +163,7 @@ export default async function OrderPage({ params }: { params: Params }) {
                             })}
                         </ul>
                         {order.coupon_lines && order.coupon_lines.length > 0 ? (
-                            <p className="mt-2 text-xs text-success">
+                            <p className="mt-2 text-xs text-success-ink">
                                 {order.coupon_lines.map((c) => t("coupon", { code: c.code })).join(" · ")}
                             </p>
                         ) : null}
@@ -178,7 +178,7 @@ export default async function OrderPage({ params }: { params: Params }) {
                                     <li key={entry.id} className="relative">
                                         <CircleDot
                                             aria-hidden="true"
-                                            className="absolute -start-[1.95rem] top-0.5 size-4 rounded-full bg-background text-accent"
+                                            className="absolute -start-[1.95rem] top-0.5 size-4 rounded-full bg-background text-accent-ink"
                                         />
                                         <p className="text-sm font-semibold text-foreground">
                                             {ts.has(status) ? ts(status) : ts("unknown")}
@@ -200,7 +200,7 @@ export default async function OrderPage({ params }: { params: Params }) {
                             </h3>
                             <ul className="space-y-3">
                                 {notes.map((note) => (
-                                    <li key={note.id} className="rounded-2xl bg-muted/60 p-3 text-sm">
+                                    <li key={note.id} className="rounded-lg bg-muted p-3 text-sm">
                                         <p className="leading-7 whitespace-pre-line text-foreground">{note.body}</p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             {formatDate(note.created_at, activeLocale, true)}
@@ -238,7 +238,7 @@ export default async function OrderPage({ params }: { params: Params }) {
                                 "—"}
                         </p>
                         {order.date_paid_at ? (
-                            <p className="mt-1 text-xs text-success">{formatDate(order.date_paid_at, activeLocale, true)}</p>
+                            <p className="mt-1 text-xs text-success-ink">{formatDate(order.date_paid_at, activeLocale, true)}</p>
                         ) : null}
                         <span className="sr-only">{tr("orderNumber")}</span>
                     </Card>

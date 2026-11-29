@@ -17,7 +17,7 @@ export function BrandMark({ name, logoUrl, className }: { name: string; logoUrl:
         <span
             aria-hidden="true"
             className={cn(
-                "grid size-9 place-items-center rounded-xl bg-accent text-lg font-black text-accent-foreground",
+                "grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-lg font-black text-accent-foreground shadow-xs",
                 className,
             )}
         >

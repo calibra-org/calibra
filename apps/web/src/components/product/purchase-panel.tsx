@@ -1,17 +1,18 @@
 "use client";
 
 import { cn } from "@calibra/shared";
-import { CheckCircle2, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { Check, CircleAlert, CircleCheck, Clock, PackageX, ShoppingBag } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { addToCart } from "#/actions/cart";
+import { QuantityStepper } from "#/components/cart/quantity-stepper";
 import { PriceBlock } from "#/components/money";
 import { Button, buttonClass } from "#/components/ui/button";
-import { Badge, Notice } from "#/components/ui/misc";
+import { useToast } from "#/components/ui/toast";
 import { clampQuantity } from "#/lib/cart";
-import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
+import { useActionRunner } from "#/lib/use-action";
 import {
     type AttributeLinkLike,
     availableTerms,
@@ -41,16 +42,37 @@ type StockStatus = "in_stock" | "out_of_stock" | "on_backorder" | null | undefin
 
 function StockLine({ status }: { status: StockStatus }) {
     const t = useTranslations("product");
-    if (status === "out_of_stock") return <Badge tone="danger">{t("outOfStock")}</Badge>;
-    if (status === "on_backorder") return <Badge tone="warning">{t("onBackorder")}</Badge>;
-    return <Badge tone="success">{t("inStock")}</Badge>;
+    if (status === "out_of_stock") {
+        return (
+            <p className="flex items-center gap-2 text-sm font-semibold text-danger-ink">
+                <PackageX aria-hidden="true" className="size-4.5" />
+                {t("outOfStock")}
+            </p>
+        );
+    }
+    if (status === "on_backorder") {
+        return (
+            <p className="flex items-center gap-2 text-sm font-semibold text-warning-ink">
+                <Clock aria-hidden="true" className="size-4.5" />
+                {t("onBackorder")}
+            </p>
+        );
+    }
+    return (
+        <p className="flex items-center gap-2 text-sm font-semibold text-success-ink">
+            <CircleCheck aria-hidden="true" className="size-4.5" />
+            {t("inStock")}
+        </p>
+    );
 }
 
 /**
  * Price, stock, variation picker, quantity, and add-to-cart for one product. Variation choice is
- * resolved client-side from the detail payload (pins + per-variation price and stock); the cart
- * itself is the API's, reached through the `addToCart` server action. On phones a sticky bar keeps
- * the price and the button in reach while scrolling.
+ * resolved client-side from the detail payload (pins + per-variation price and stock); combinations
+ * that lead nowhere are disabled and struck through. The cart itself is the API's, reached through
+ * the `addToCart` server action: success shows a toast with a shortcut to the cart, a refusal
+ * (out of stock, only N left, …) shows under the button in the shopper's language. On phones a
+ * sticky bar keeps the price and the button in reach while scrolling.
  */
 export function PurchasePanel({
     product,
@@ -75,15 +97,20 @@ export function PurchasePanel({
     onVariationImage?: (mediaId: number | null) => void;
 }) {
     const t = useTranslations("product");
-    const locale = useLocale();
+    const tc = useTranslations("common");
+    const toast = useToast();
+    const run = useActionRunner();
+    const router = useRouter();
     const axes = useMemo(() => (product.type === "variable" ? variationAxes(links) : []), [product.type, links]);
     const [selection, setSelection] = useState<Selection>(() => initialSelection(axes));
     const [quantity, setQuantity] = useState(1);
     const [pending, startTransition] = useTransition();
-    const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [added, setAdded] = useState(false);
 
     const variation = axes.length > 0 ? (findVariation(variations, axes, selection) as PanelVariation | null) : null;
     const needsChoice = axes.length > 0 && variation === null;
+    const missingAxes = axes.filter((axis) => selection[axis.attribute_id] === undefined);
     const stock: StockStatus = axes.length > 0 ? (variation?.stock_status as StockStatus) : product.stock_status;
     const effective = variation?.effective_price ?? product.effective_price;
     const regular = variation?.regular_price ?? product.regular_price;
@@ -96,14 +123,26 @@ export function PurchasePanel({
     }, [variation, onVariationImage]);
 
     const add = () => {
-        setFeedback(null);
+        setError(null);
         startTransition(async () => {
-            const result = await addToCart({
-                productId: product.id,
-                variationId: variation?.id ?? null,
-                quantity: clampQuantity(quantity, product.sold_individually),
-            });
-            setFeedback(result.ok ? { ok: true, message: t("added") } : { ok: false, message: result.error });
+            const result = await run(() =>
+                addToCart({
+                    productId: product.id,
+                    variationId: variation?.id ?? null,
+                    quantity: clampQuantity(quantity, product.sold_individually),
+                }),
+            );
+            if (result.ok) {
+                setAdded(true);
+                toast({
+                    tone: "success",
+                    title: t("added"),
+                    action: { label: t("viewCart"), onClick: () => router.push("/cart") },
+                });
+            } else {
+                setError(result.error);
+                if (result.retryable) toast({ tone: "error", title: result.error, action: { label: tc("retry"), onClick: add } });
+            }
         });
     };
 
@@ -123,22 +162,25 @@ export function PurchasePanel({
         );
     }
 
+    let label = t("addToCart");
+    if (pending) label = t("adding");
+    else if (needsChoice)
+        label =
+            missingAxes.length === 1
+                ? t("selectOption", { name: axesMeta.find((m) => m.attributeId === missingAxes[0]!.attribute_id)?.name ?? "" })
+                : t("chooseOptions");
+    else if (stock === "out_of_stock") label = t("outOfStock");
+
     const button = (
         <Button size="lg" className="w-full" onClick={add} loading={pending} disabled={!canBuy}>
             {!pending ? <ShoppingBag aria-hidden="true" className="size-5" /> : null}
-            {pending
-                ? t("adding")
-                : needsChoice
-                  ? t("chooseOptions")
-                  : stock === "out_of_stock"
-                    ? t("outOfStock")
-                    : t("addToCart")}
+            {label}
         </Button>
     );
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-2">
                 <PriceBlock effective={effective} regular={regular} onSale={onSale} size="lg" />
                 {!needsChoice ? <StockLine status={stock} /> : null}
             </div>
@@ -149,15 +191,15 @@ export function PurchasePanel({
                 const chosen = selection[axis.attribute_id];
                 return (
                     <fieldset key={axis.attribute_id} className="space-y-2.5">
-                        <legend className="text-sm font-bold text-foreground">
+                        <legend className="text-sm text-muted-foreground">
                             {meta?.name}
                             {chosen !== undefined && meta?.terms[chosen] ? (
-                                <span className="ms-2 font-normal text-muted-foreground">{meta.terms[chosen]}</span>
+                                <span className="ms-1.5 font-semibold text-foreground">{meta.terms[chosen]}</span>
                             ) : null}
                         </legend>
                         <div className="flex flex-wrap gap-2">
                             {axis.term_ids.map((termId) => {
-                                const label = meta?.terms[termId] ?? String(termId);
+                                const termLabel = meta?.terms[termId] ?? String(termId);
                                 const active = chosen === termId;
                                 const disabled = !allowed.has(termId);
                                 return (
@@ -166,18 +208,23 @@ export function PurchasePanel({
                                         type="button"
                                         aria-pressed={active}
                                         disabled={disabled}
-                                        onClick={() =>
-                                            setSelection((s) => ({ ...s, [axis.attribute_id]: active ? undefined : termId }))
-                                        }
+                                        title={disabled ? t("unavailable") : undefined}
+                                        onClick={() => {
+                                            setError(null);
+                                            setAdded(false);
+                                            setSelection((s) => ({ ...s, [axis.attribute_id]: active ? undefined : termId }));
+                                        }}
                                         className={cn(
-                                            "min-w-12 rounded-xl border-2 px-3.5 py-2 text-sm font-semibold transition",
+                                            "relative inline-flex min-h-10 min-w-12 items-center justify-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition",
                                             active
-                                                ? "border-accent bg-accent-soft text-accent"
-                                                : "border-border bg-background text-foreground hover:border-accent/60",
-                                            disabled && "cursor-not-allowed line-through opacity-40",
+                                                ? "border-accent-ink bg-accent-soft text-accent-ink ring-1 ring-accent-ink"
+                                                : "border-border-strong bg-surface text-foreground hover:border-foreground/40",
+                                            disabled &&
+                                                "cursor-not-allowed border-dashed bg-muted text-muted-foreground line-through decoration-1 hover:border-border-strong",
                                         )}
                                     >
-                                        {label}
+                                        {active ? <Check aria-hidden="true" strokeWidth={2.5} className="size-3.5" /> : null}
+                                        {termLabel}
                                     </button>
                                 );
                             })}
@@ -186,68 +233,45 @@ export function PurchasePanel({
                 );
             })}
 
-            <div className="flex items-center gap-3">
-                <span className="text-sm font-bold text-foreground" id="qty-label">
-                    {t("quantity")}
-                </span>
-                <div
-                    role="group"
-                    aria-labelledby="qty-label"
-                    className="flex items-center rounded-2xl border border-border bg-background"
-                >
-                    <button
-                        type="button"
-                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                        disabled={quantity <= 1}
-                        aria-label={t("decrease")}
-                        className="grid size-11 place-items-center text-foreground disabled:opacity-40"
-                    >
-                        <Minus aria-hidden="true" className="size-4" />
-                    </button>
-                    <output aria-live="polite" className="w-10 text-center font-bold tabular-nums">
-                        {formatNumber(quantity, locale)}
-                    </output>
-                    <button
-                        type="button"
-                        onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                        disabled={quantity >= maxQty}
-                        aria-label={t("increase")}
-                        className="grid size-11 place-items-center text-foreground disabled:opacity-40"
-                    >
-                        <Plus aria-hidden="true" className="size-4" />
-                    </button>
+            {canBuy ? (
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm text-muted-foreground" id="qty-label">
+                        {t("quantity")}
+                    </span>
+                    <QuantityStepper
+                        value={quantity}
+                        max={maxQty}
+                        onChange={(next) => setQuantity(Math.max(1, Math.min(maxQty, next)))}
+                    />
+                    {product.sold_individually ? (
+                        <span className="text-xs text-muted-foreground">{t("soldIndividually")}</span>
+                    ) : null}
                 </div>
-                {product.sold_individually ? (
-                    <span className="text-xs text-muted-foreground">{t("soldIndividually")}</span>
+            ) : null}
+
+            <div className="hidden space-y-3 md:block">
+                {button}
+                {added && !error ? (
+                    <Link href="/cart" className={buttonClass("outline", "lg", "w-full")}>
+                        {t("goToCart")}
+                    </Link>
                 ) : null}
             </div>
 
-            <div className="hidden md:block">{button}</div>
-
-            {feedback ? (
-                <Notice tone={feedback.ok ? "success" : "danger"} className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2">
-                        {feedback.ok ? <CheckCircle2 aria-hidden="true" className="size-4.5 text-success" /> : null}
-                        {feedback.message}
-                    </span>
-                    {feedback.ok ? (
-                        <Link href="/cart" className="font-bold text-accent underline-offset-4 hover:underline">
-                            {t("viewCart")}
-                        </Link>
-                    ) : null}
-                </Notice>
+            {error ? (
+                <p
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg bg-danger-soft px-3.5 py-2.5 text-sm text-danger-ink"
+                >
+                    <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    {error}
+                </p>
             ) : null}
 
-            <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-xl md:hidden">
+            <div className="fixed inset-x-0 bottom-[calc(3.9rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-raised/95 px-4 py-3 shadow-bar backdrop-blur-xl md:hidden">
                 <div className="flex items-center gap-3">
-                    <PriceBlock
-                        effective={effective}
-                        regular={regular}
-                        onSale={onSale}
-                        size="sm"
-                        className="flex-col items-start gap-0"
-                    />
-                    <div className="flex-1">{button}</div>
+                    <PriceBlock effective={effective} regular={regular} onSale={onSale} size="sm" className="shrink-0" />
+                    <div className="min-w-0 flex-1">{button}</div>
                 </div>
             </div>
         </div>

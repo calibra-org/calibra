@@ -27,6 +27,9 @@ export function cartTokenFromSetCookie(setCookies: string[]): string | null | un
     return undefined;
 }
 
+/** How long one API call may take before the storefront gives up and says so. */
+const API_TIMEOUT_MS = 15_000;
+
 /** The tenant ref for this request: the proxy's header, or (route handlers outside the proxy) the Host. */
 async function tenantRef(): Promise<string | null> {
     const store = await headers();
@@ -49,7 +52,12 @@ export async function apiServer(options: { locale?: string } = {}): Promise<ApiC
     if (cart) forwarded.cookie = `${CART_COOKIE}=${cart}`;
 
     const trackingFetch: typeof fetch = async (input, init) => {
-        const response = await fetch(input, { ...init, cache: "no-store" });
+        /** A hung API must surface as a timeout the UI can explain and retry, not an endless spinner. */
+        const signals = [AbortSignal.timeout(API_TIMEOUT_MS)];
+        if (init?.signal) signals.push(init.signal);
+        if (input instanceof Request) signals.push(input.signal);
+        const signal = AbortSignal.any(signals);
+        const response = await fetch(input, { ...init, signal, cache: "no-store" });
         const next = cartTokenFromSetCookie(response.headers.getSetCookie());
         if (next !== undefined && next !== cart) await persistCartToken(next);
         return response;

@@ -3,6 +3,11 @@ import { formatMoney, type MoneyFormatConfig, parseMajorToBaseMinor } from "@cal
 
 export type { MoneyFormatConfig };
 
+/** {@link FALLBACK_MONEY_CONFIG} with the label for a locale ("Toman" in English). */
+export function fallbackMoneyConfig(locale: string): MoneyFormatConfig {
+    return locale === "fa" ? FALLBACK_MONEY_CONFIG : { ...FALLBACK_MONEY_CONFIG, symbol: "Toman" };
+}
+
 /**
  * Toman defaults — used only when `GET /currency` cannot be reached, so prices never blank out. The
  * real config always comes from the API: the shop picks its display currency and the storefront
@@ -17,8 +22,17 @@ export const FALLBACK_MONEY_CONFIG: MoneyFormatConfig = {
     baseRatio: 10,
 };
 
+/**
+ * Short English labels for display currencies whose configured symbol is Persian. The API's
+ * `name.en` is a full name ("Iranian toman") — right for a settings page, too long beside every
+ * price — so the common codes get the label shoppers actually read.
+ */
+const EN_CURRENCY_LABELS: Record<string, string> = { IRT: "Toman", IRR: "Rial" };
+
 /** The `display` block of `GET /currency`, as the API sends it. */
 export interface CurrencyDisplay {
+    code?: string;
+    name?: { fa?: string | null; en?: string | null } | null;
     symbol: string;
     position: MoneyFormatConfig["position"];
     thousand_sep: string;
@@ -27,10 +41,22 @@ export interface CurrencyDisplay {
     base_ratio: number;
 }
 
-/** Map the API's currency `display` block onto the shared formatter's config. */
-export function toMoneyConfig(display: CurrencyDisplay): MoneyFormatConfig {
+/**
+ * The currency label for a locale. Persian keeps the shop's configured symbol; English never shows
+ * Persian script: a Latin symbol is kept as-is, otherwise the short label for the code, the API's
+ * English name, or the ISO code.
+ */
+export function currencyLabel(display: Pick<CurrencyDisplay, "code" | "name" | "symbol">, locale: string): string {
+    if (locale === "fa") return display.symbol;
+    if (!/[؀-ۿ]/.test(display.symbol)) return display.symbol;
+    const code = display.code?.toUpperCase();
+    return (code && EN_CURRENCY_LABELS[code]) || display.name?.en || code || display.symbol;
+}
+
+/** Map the API's currency `display` block onto the shared formatter's config, for one locale. */
+export function toMoneyConfig(display: CurrencyDisplay, locale = "fa"): MoneyFormatConfig {
     return {
-        symbol: display.symbol,
+        symbol: currencyLabel(display, locale),
         position: display.position,
         thousandSep: display.thousand_sep,
         decimalSep: display.decimal_sep,

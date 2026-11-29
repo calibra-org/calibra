@@ -30,7 +30,7 @@ export function MobileNav({ cartCount, signedIn }: { cartCount: number; signedIn
     return (
         <nav
             aria-label={t("menu")}
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-raised/95 pb-[env(safe-area-inset-bottom)] shadow-bar backdrop-blur-xl md:hidden"
         >
             <ul className="grid grid-cols-5">
                 {items.map(({ href, label, icon: Icon, active, badge }) => (
@@ -39,14 +39,20 @@ export function MobileNav({ cartCount, signedIn }: { cartCount: number; signedIn
                             href={href}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                                "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium",
-                                active ? "text-accent" : "text-muted-foreground",
+                                "relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-2xs font-medium transition-colors",
+                                active ? "text-accent-ink" : "text-muted-foreground hover:text-foreground",
                             )}
                         >
+                            {active ? (
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-accent-ink"
+                                />
+                            ) : null}
                             <span className="relative">
-                                <Icon aria-hidden="true" className="size-5.5" />
+                                <Icon aria-hidden="true" strokeWidth={active ? 2.25 : 1.75} className="size-5.5" />
                                 {badge ? (
-                                    <span className="absolute -top-1.5 -end-2.5 grid min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[10px] leading-4.5 font-bold text-accent-foreground">
+                                    <span className="absolute -top-1.5 -end-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground ring-2 ring-raised tabular-nums">
                                         {formatNumber(badge, locale)}
                                     </span>
                                 ) : null}

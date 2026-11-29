@@ -1,10 +1,11 @@
 import "server-only";
 import type { StorefrontOperations, StorefrontSchemas } from "@calibra/sdk";
+import { getLocale } from "next-intl/server";
 import { cache } from "react";
 
 import { apiServer } from "#/lib/api";
 import { isNotFound, isUnauthorized } from "#/lib/errors";
-import { FALLBACK_MONEY_CONFIG, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
+import { fallbackMoneyConfig, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
 import { cartToken, sessionToken } from "#/lib/session";
 
 /**
@@ -41,14 +42,18 @@ export type ProductListQuery = NonNullable<StorefrontOperations["catalogProducts
     featured?: boolean;
 };
 
-/** The shop's display-currency formatter config (falls back to Toman when the API is unreachable). */
+/**
+ * The shop's display-currency formatter config for the active locale (the label is "Toman" in
+ * English, "تومان" in Persian), falling back to Toman when the API is unreachable.
+ */
 export const getMoneyConfig = cache(async (): Promise<MoneyFormatConfig> => {
+    const locale = await getLocale();
     try {
         const api = await apiServer();
         const { data } = await api.storefront.GET("/api/v1/currency");
-        return data ? toMoneyConfig(data.data.display) : FALLBACK_MONEY_CONFIG;
+        return data ? toMoneyConfig(data.data.display, locale) : fallbackMoneyConfig(locale);
     } catch {
-        return FALLBACK_MONEY_CONFIG;
+        return fallbackMoneyConfig(locale);
     }
 });
 
@@ -159,15 +164,24 @@ export const getReviews = cache(async (productId: number): Promise<Review[]> => 
  * page view. The first add-to-cart (a server action) creates it.
  */
 export const getCart = cache(async (): Promise<Cart | null> => {
-    const [cart, session] = await Promise.all([cartToken(), sessionToken()]);
-    if (!cart && !session) return null;
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/cart");
-        return data?.data ?? null;
+        return await loadCart();
     } catch {
         return null;
     }
+});
+
+/**
+ * Like {@link getCart}, but a failure to reach the API throws instead of reading as "empty" — for
+ * the cart and checkout pages, where showing "your cart is empty" during an outage would be a lie
+ * (their error boundaries offer a retry instead).
+ */
+export const loadCart = cache(async (): Promise<Cart | null> => {
+    const [cart, session] = await Promise.all([cartToken(), sessionToken()]);
+    if (!cart && !session) return null;
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/cart");
+    return data?.data ?? null;
 });
 
 /** The signed-in shopper (user + customer profile), or `null` when signed out or the session expired. */

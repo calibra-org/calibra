@@ -1,28 +1,34 @@
 import { cn } from "@calibra/shared";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline" | "danger";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "soft" | "danger";
+export type ButtonSize = "sm" | "md" | "lg" | "icon" | "icon-sm";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-    primary: "bg-accent text-accent-foreground hover:brightness-110 active:brightness-95 shadow-sm",
-    secondary: "bg-muted text-foreground hover:bg-border/70",
+    primary: "bg-accent text-accent-foreground shadow-xs hover:bg-accent-hover active:translate-y-px",
+    secondary: "bg-foreground text-background hover:opacity-90 active:translate-y-px",
+    outline:
+        "border border-border-strong bg-surface text-foreground hover:border-foreground/40 hover:bg-muted active:translate-y-px",
     ghost: "text-foreground hover:bg-muted",
-    outline: "border border-border bg-background text-foreground hover:border-accent hover:text-accent",
-    danger: "bg-danger text-accent-foreground hover:brightness-110",
+    soft: "bg-accent-soft text-accent-ink hover:bg-accent/15",
+    danger: "bg-danger text-accent-foreground hover:brightness-110 active:translate-y-px",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-    sm: "h-9 px-3 text-sm gap-1.5 rounded-xl",
-    md: "h-11 px-5 text-sm gap-2 rounded-2xl",
-    lg: "h-13 px-7 text-base gap-2 rounded-2xl",
+    sm: "h-9 gap-1.5 rounded-md px-3 text-sm",
+    md: "h-11 gap-2 rounded-lg px-5 text-sm",
+    lg: "h-12 gap-2 rounded-lg px-6 text-base",
+    icon: "size-10 rounded-lg",
+    "icon-sm": "size-8 rounded-md",
 };
 
 /** The class string of a button — shared by `<Button>` and link-styled-as-button call sites. */
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", extra?: string): string {
     return cn(
-        "inline-flex items-center justify-center font-semibold whitespace-nowrap transition duration-150 select-none",
-        "disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap select-none",
+        "transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150",
+        "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+        "disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45",
         VARIANTS[variant],
         SIZES[size],
         extra,
@@ -32,7 +38,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: ButtonVariant;
     size?: ButtonSize;
-    /** Shows a spinner and disables the button. */
+    /** Shows a spinner and disables the button (the label stays, so the button never changes width abruptly). */
     loading?: boolean;
     children: ReactNode;
 }
@@ -68,7 +74,7 @@ export function Spinner({ className }: { className?: string }) {
         <span
             aria-hidden="true"
             className={cn(
-                "inline-block size-4 animate-spin rounded-full border-2 border-current border-e-transparent",
+                "inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-e-transparent",
                 className,
             )}
         />

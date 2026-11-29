@@ -29,7 +29,7 @@ export function DownloadButton({ id }: { id: string }) {
                 {t("download")}
             </Button>
             {error ? (
-                <span role="alert" className="text-xs text-danger">
+                <span role="alert" className="text-xs text-danger-ink">
                     {error}
                 </span>
             ) : null}

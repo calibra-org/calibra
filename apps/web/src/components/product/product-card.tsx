@@ -1,12 +1,17 @@
+import { cn } from "@calibra/shared";
 import { useTranslations } from "next-intl";
 
 import { PriceBlock } from "#/components/money";
 import { ProductImage } from "#/components/product/product-image";
-import { Badge } from "#/components/ui/misc";
+import { Skeleton } from "#/components/ui/misc";
 import type { Product } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
 
-/** Catalog card: image, name, price (sale-aware), and stock/sale badges. The whole card is one link. */
+/**
+ * Catalog card: a fixed square image tile, a two-line title (always two lines tall), and the price
+ * block pinned to the bottom with a reserved sale row — so every card in a row has the same height
+ * and every price sits on the same baseline. One sale indicator only: the discount chip.
+ */
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
     const t = useTranslations("product");
     const image = product.gallery_image_urls?.[0] ?? product.featured_image_url;
@@ -15,50 +20,86 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     return (
         <Link
             href={`/product/${encodeURIComponent(product.slug ?? String(product.id))}`}
-            className="group flex flex-col overflow-hidden rounded-(--radius-card) border border-border bg-surface shadow-(--shadow-card) transition duration-200 hover:-translate-y-0.5 hover:shadow-(--shadow-lift)"
+            className="group relative flex size-full flex-col rounded-xl border border-border bg-surface p-2 transition-[box-shadow,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift sm:p-2.5"
         >
-            <div className="relative aspect-square overflow-hidden bg-muted">
+            <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
                 <ProductImage
                     src={image}
                     alt={name}
-                    sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw"
+                    sizes="(min-width: 1280px) 18vw, (min-width: 768px) 28vw, 46vw"
                     priority={priority}
-                    className={
-                        outOfStock
-                            ? "opacity-60 grayscale transition duration-300 group-hover:scale-105"
-                            : "transition duration-300 group-hover:scale-105"
-                    }
+                    className={cn(
+                        "transition-transform duration-500 ease-out group-hover:scale-[1.04]",
+                        outOfStock && "opacity-45 grayscale",
+                    )}
                 />
-                <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1.5">
-                    {product.on_sale ? <Badge tone="accent">{t("sale")}</Badge> : null}
-                    {outOfStock ? <Badge tone="neutral">{t("outOfStock")}</Badge> : null}
-                </div>
+                {outOfStock ? (
+                    <span className="absolute start-2 bottom-2 rounded-full bg-surface/95 px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground shadow-xs">
+                        {t("outOfStock")}
+                    </span>
+                ) : null}
             </div>
-            <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-                <h3 className="line-clamp-2 min-h-[2.75em] text-sm leading-6 font-semibold text-foreground group-hover:text-accent">
+            <div className="flex flex-1 flex-col gap-2 px-1.5 pt-3 pb-1.5">
+                <h3 className="line-clamp-2 h-12 text-sm leading-6 font-medium text-foreground transition-colors group-hover:text-accent-ink">
                     {name}
                 </h3>
-                <PriceBlock
-                    effective={product.effective_price}
-                    regular={product.regular_price}
-                    onSale={product.on_sale}
-                    size="sm"
-                    className="mt-auto"
-                />
+                <div className="mt-auto">
+                    {outOfStock ? (
+                        <p className="flex min-h-[3.25rem] items-end text-sm font-semibold text-muted-foreground">
+                            {t("unavailableShort")}
+                        </p>
+                    ) : (
+                        <PriceBlock
+                            effective={product.effective_price}
+                            regular={product.regular_price}
+                            onSale={product.on_sale}
+                            size="sm"
+                            reserve
+                        />
+                    )}
+                </div>
             </div>
         </Link>
     );
 }
 
-/** A responsive grid of product cards. */
-export function ProductGrid({ products, eager = 0 }: { products: Product[]; eager?: number }) {
+/** The grid's column template, shared with its skeleton so loading and loaded layouts match exactly. */
+export const GRID_CLASS = "grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4";
+
+/** A responsive grid of equal product cards. */
+export function ProductGrid({ products, eager = 0, className }: { products: Product[]; eager?: number; className?: string }) {
     return (
-        <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <ul className={cn(GRID_CLASS, className)}>
             {products.map((product, index) => (
-                <li key={product.id} className="flex">
-                    <div className="flex w-full">
-                        <ProductCard product={product} priority={index < eager} />
-                    </div>
+                <li key={product.id} className="min-w-0">
+                    <ProductCard product={product} priority={index < eager} />
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** A placeholder card with the real card's exact proportions. */
+export function ProductCardSkeleton() {
+    return (
+        <div className="flex flex-col rounded-xl border border-border bg-surface p-2 sm:p-2.5">
+            <Skeleton className="aspect-square rounded-lg" />
+            <div className="space-y-2 px-1.5 pt-3 pb-1.5">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="mt-5 h-5 w-1/2" />
+            </div>
+        </div>
+    );
+}
+
+/** Skeleton grid for loading states. */
+export function ProductGridSkeleton({ count = 8, className }: { count?: number; className?: string }) {
+    return (
+        <ul className={cn(GRID_CLASS, className)} aria-hidden="true">
+            {Array.from({ length: count }, (_, i) => (
+                <li key={i}>
+                    <ProductCardSkeleton />
                 </li>
             ))}
         </ul>

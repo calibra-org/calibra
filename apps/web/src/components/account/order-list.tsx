@@ -12,7 +12,7 @@ export async function OrderList({ orders }: { orders: Order[] }) {
     const [t, tc, locale] = await Promise.all([getTranslations("order"), getTranslations("cart"), getLocale()]);
     const Arrow = locale === "fa" ? ChevronLeft : ChevronRight;
     return (
-        <ul className="divide-y divide-border overflow-hidden rounded-(--radius-card) border border-border bg-surface">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
             {orders.map((order) => (
                 <li key={order.id}>
                     <Link

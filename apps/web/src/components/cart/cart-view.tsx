@@ -1,159 +1,224 @@
 "use client";
 
-import { cn } from "@calibra/shared";
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 
-import { removeCartLine, updateCartLine } from "#/actions/cart";
+import { addToCart } from "#/actions/cart";
+import { CartLine } from "#/components/cart/cart-line";
 import { CouponForm } from "#/components/cart/coupon-form";
 import { Totals } from "#/components/cart/totals";
 import { Price } from "#/components/money";
-import { ProductImage } from "#/components/product/product-image";
 import { buttonClass } from "#/components/ui/button";
+import { SectionBoundary } from "#/components/ui/error-boundary";
 import { EmptyState, Notice } from "#/components/ui/misc";
-import { cartItemCount, snapshotLabels } from "#/lib/cart";
-import type { Cart, CartLine } from "#/lib/data";
+import { useToast } from "#/components/ui/toast";
+import { cartBlockers, cartItemCount } from "#/lib/cart";
+import type { Cart, CartLine as CartLineData } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-
-function LineRow({
-    line,
-    onCart,
-    onError,
-}: {
-    line: CartLine;
-    onCart: (cart: Cart) => void;
-    onError: (message: string) => void;
-}) {
-    const t = useTranslations("cart");
-    const tp = useTranslations("product");
-    const locale = useLocale();
-    const [pending, startTransition] = useTransition();
-    const run = (task: () => Promise<{ ok: true; data: Cart } | { ok: false; error: string }>) =>
-        startTransition(async () => {
-            const result = await task();
-            if (result.ok) onCart(result.data);
-            else onError(result.error);
-        });
-    const labels = snapshotLabels(line.attributes_snapshot);
-    return (
-        <li className={cn("flex gap-4 py-5 transition", pending && "opacity-60")} aria-busy={pending || undefined}>
-            <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl border border-border bg-muted sm:size-28">
-                <ProductImage src={line.image} alt={line.name ?? ""} sizes="112px" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                        <p className="line-clamp-2 font-semibold text-foreground">{line.name}</p>
-                        {labels.length > 0 ? <p className="mt-1 text-xs text-muted-foreground">{labels.join(" · ")}</p> : null}
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => run(() => removeCartLine(line.id))}
-                        aria-label={t("removeItem", { name: line.name ?? "" })}
-                        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition hover:bg-danger-soft hover:text-danger"
-                    >
-                        <Trash2 aria-hidden="true" className="size-4.5" />
-                    </button>
-                </div>
-                <div className="mt-auto flex items-center justify-between gap-3">
-                    <div className="flex items-center rounded-xl border border-border">
-                        <button
-                            type="button"
-                            disabled={line.quantity <= 1}
-                            onClick={() => run(() => updateCartLine(line.id, line.quantity - 1))}
-                            aria-label={tp("decrease")}
-                            className="grid size-9 place-items-center disabled:opacity-40"
-                        >
-                            <Minus aria-hidden="true" className="size-4" />
-                        </button>
-                        <output aria-live="polite" className="w-8 text-center text-sm font-bold tabular-nums">
-                            {formatNumber(line.quantity, locale)}
-                        </output>
-                        <button
-                            type="button"
-                            onClick={() => run(() => updateCartLine(line.id, line.quantity + 1))}
-                            aria-label={tp("increase")}
-                            className="grid size-9 place-items-center"
-                        >
-                            <Plus aria-hidden="true" className="size-4" />
-                        </button>
-                    </div>
-                    <p className="text-end">
-                        <span className="block text-xs text-muted-foreground">{t("unitPrice")}</span>
-                        <Price value={line.price} className="font-extrabold text-foreground" />
-                    </p>
-                </div>
-            </div>
-        </li>
-    );
-}
+import { useActionRunner } from "#/lib/use-action";
 
 /**
- * The cart: lines with quantity steppers and remove, discount codes, and the API-computed summary.
- * Every change round-trips to the API and the returned cart replaces local state, so the numbers on
- * screen are always the server's.
+ * The cart. Lines with optimistic, debounced quantity steppers; live stock / price problems flagged
+ * per line and summed up in a banner; discount codes; the API-computed summary (sticky on desktop,
+ * a compact checkout bar on phones). Checkout stays locked while a line has an unresolved problem or
+ * a change is still syncing, so the shopper can never check out a cart the API would reject. Every
+ * change round-trips to the API and the returned cart replaces local state.
  */
-export function CartView({ initial }: { initial: Cart | null }) {
+export function CartView({ initial, emptyExtra }: { initial: Cart | null; emptyExtra?: ReactNode }) {
     const t = useTranslations("cart");
     const locale = useLocale();
+    const toast = useToast();
+    const run = useActionRunner();
     const [cart, setCart] = useState<Cart | null>(initial);
-    const [error, setError] = useState<string | null>(null);
-    const onCart = (next: Cart) => {
-        setError(null);
-        setCart(next);
-    };
+    const [pendingLines, setPendingLines] = useState<Set<number>>(() => new Set());
+    const Arrow = locale === "fa" ? ArrowLeft : ArrowRight;
+
+    const onCart = useCallback((next: Cart) => setCart(next), []);
+    const onPendingChange = useCallback((lineId: number, pending: boolean) => {
+        setPendingLines((current) => {
+            if (current.has(lineId) === pending) return current;
+            const next = new Set(current);
+            if (pending) next.add(lineId);
+            else next.delete(lineId);
+            return next;
+        });
+    }, []);
+    const onRemoved = useCallback(
+        (line: CartLineData) => {
+            toast({
+                tone: "info",
+                title: t("removed", { name: line.name ?? "" }),
+                action: {
+                    label: t("undo"),
+                    onClick: () => {
+                        void run(() =>
+                            addToCart({
+                                productId: line.product_id,
+                                variationId: line.variation_id ?? null,
+                                quantity: line.quantity,
+                            }),
+                        ).then((result) => {
+                            if (result.ok) setCart(result.data);
+                            else toast({ tone: "error", title: result.error });
+                        });
+                    },
+                },
+            });
+        },
+        [run, t, toast],
+    );
 
     if (!cart || cart.items.length === 0) {
         return (
-            <EmptyState
-                icon={<ShoppingCart aria-hidden="true" className="size-8" />}
-                title={t("empty")}
-                body={t("emptyBody")}
-                action={
-                    <Link href="/products" className={buttonClass()}>
-                        {t("continue")}
-                    </Link>
-                }
-            />
+            <div className="space-y-12">
+                <EmptyState
+                    icon={<ShoppingBag aria-hidden="true" />}
+                    title={t("empty")}
+                    body={t("emptyBody")}
+                    action={
+                        <Link href="/products" className={buttonClass("primary", "lg")}>
+                            {t("startShopping")}
+                        </Link>
+                    }
+                />
+                {emptyExtra}
+            </div>
         );
     }
 
+    const blockers = cartBlockers(cart.items);
+    const syncing = pendingLines.size > 0;
     const selectedRate = cart.shipping_rates.find((r) => r.selected);
+    const count = cartItemCount(cart);
+    const canCheckout = blockers.length === 0 && !syncing;
+    const discount = cart.totals.discount_total + cart.totals.discount_tax_total;
+
+    const checkoutButton = (className: string) =>
+        canCheckout ? (
+            <Link href="/checkout" className={buttonClass("primary", "lg", className)}>
+                <LockKeyhole aria-hidden="true" className="size-4.5" />
+                {t("checkout")}
+            </Link>
+        ) : (
+            <button
+                type="button"
+                disabled
+                aria-describedby="checkout-blocked"
+                className={buttonClass("primary", "lg", className)}
+            >
+                <LockKeyhole aria-hidden="true" className="size-4.5" />
+                {t("checkout")}
+            </button>
+        );
+
     return (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-            <section aria-label={t("title")} className="rounded-(--radius-card) border border-border bg-surface px-5 sm:px-6">
-                <ul className="divide-y divide-border">
-                    {cart.items.map((line) => (
-                        <LineRow key={line.id} line={line} onCart={onCart} onError={setError} />
-                    ))}
-                </ul>
-            </section>
-            <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
-                {error ? <Notice tone="danger">{error}</Notice> : null}
-                <div className="space-y-5 rounded-(--radius-card) border border-border bg-surface p-5 shadow-(--shadow-card) sm:p-6">
-                    <div className="flex items-baseline justify-between">
-                        <h2 className="text-lg font-extrabold text-foreground">{t("summary")}</h2>
-                        <span className="text-sm text-muted-foreground">{t("itemCount", { count: cartItemCount(cart) })}</span>
-                    </div>
-                    <CouponForm cart={cart} onCart={onCart} />
-                    <Totals
-                        totals={cart.totals}
-                        shippingKnown={Boolean(selectedRate)}
-                        showShipping={cart.totals.needs_shipping}
-                    />
-                    <Link href="/checkout" className={buttonClass("primary", "lg", "w-full")}>
-                        {t("checkout")}
-                    </Link>
-                    <Link href="/products" className="block text-center text-sm font-semibold text-accent hover:underline">
+        <div className="space-y-5">
+            {blockers.length > 0 ? (
+                <Notice
+                    tone="warning"
+                    title={t("attentionTitle", { count: blockers.length, formatted: formatNumber(blockers.length, locale) })}
+                >
+                    {t("attentionBody")}
+                </Notice>
+            ) : null}
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-8">
+                <section
+                    aria-labelledby="cart-lines"
+                    className="self-start rounded-xl border border-border bg-surface px-4 shadow-card sm:px-5"
+                >
+                    <h2 id="cart-lines" className="sr-only">
+                        {t("title")}
+                    </h2>
+                    <SectionBoundary>
+                        <ul className="divide-y divide-border">
+                            {cart.items.map((line, index) => (
+                                <CartLine
+                                    key={line.id}
+                                    line={line}
+                                    priority={index === 0}
+                                    onCart={onCart}
+                                    onPendingChange={onPendingChange}
+                                    onRemoved={onRemoved}
+                                />
+                            ))}
+                        </ul>
+                    </SectionBoundary>
+                </section>
+
+                <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+                    <SectionBoundary>
+                        <div className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-card">
+                            <div className="flex items-baseline justify-between gap-3">
+                                <h2 className="text-lg font-extrabold text-foreground">{t("summary")}</h2>
+                                <span className="text-sm text-muted-foreground">
+                                    {t("itemCount", { count, formatted: formatNumber(count, locale) })}
+                                </span>
+                            </div>
+                            <CouponForm cart={cart} onCart={onCart} />
+                            <div className="border-t border-border pt-4">
+                                <Totals
+                                    totals={cart.totals}
+                                    shippingKnown={Boolean(selectedRate)}
+                                    showShipping={cart.totals.needs_shipping}
+                                />
+                            </div>
+                            {discount > 0 ? (
+                                <p className="rounded-md bg-success-soft px-3 py-2 text-center text-sm font-semibold text-success-ink">
+                                    {t("youSave")} <Price value={discount} />
+                                </p>
+                            ) : null}
+                            <div className="hidden space-y-2 lg:block">
+                                {checkoutButton("w-full")}
+                                {!canCheckout ? (
+                                    <p id="checkout-blocked" className="text-center text-xs leading-5 text-muted-foreground">
+                                        {syncing && blockers.length === 0 ? t("checkoutSyncing") : t("checkoutBlocked")}
+                                    </p>
+                                ) : null}
+                            </div>
+                            <ul className="space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
+                                <li className="flex items-center gap-2">
+                                    <ShieldCheck aria-hidden="true" className="size-4 text-success-ink" />
+                                    {t("trustSecure")}
+                                </li>
+                                {cart.totals.needs_shipping ? (
+                                    <li className="flex items-center gap-2">
+                                        <Truck aria-hidden="true" className="size-4 text-accent-ink" />
+                                        {t("trustShipping")}
+                                    </li>
+                                ) : null}
+                            </ul>
+                        </div>
+                    </SectionBoundary>
+                    <Link
+                        href="/products"
+                        className="hidden items-center justify-center gap-1.5 text-sm font-semibold text-accent-ink hover:underline lg:flex"
+                    >
                         {t("continue")}
+                        <Arrow aria-hidden="true" className="size-4" />
                     </Link>
+                </aside>
+            </div>
+
+            <div className="fixed inset-x-0 bottom-[calc(3.9rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-raised/95 px-4 py-3 shadow-bar backdrop-blur-xl md:bottom-0 lg:hidden">
+                <div className="mx-auto flex max-w-3xl items-center gap-3">
+                    <div className="min-w-0 leading-tight">
+                        <span className="block text-2xs text-muted-foreground">{t("total")}</span>
+                        <Price value={cart.totals.grand_total} split className="text-lg font-extrabold text-foreground" />
+                    </div>
+                    {checkoutButton("flex-1")}
                 </div>
-                <span className="sr-only" aria-live="polite">
-                    {formatNumber(cartItemCount(cart), locale)}
-                </span>
-            </aside>
+                {!canCheckout ? (
+                    <p className="mx-auto mt-1.5 max-w-3xl text-center text-2xs text-muted-foreground">
+                        {syncing && blockers.length === 0 ? t("checkoutSyncing") : t("checkoutBlocked")}
+                    </p>
+                ) : null}
+            </div>
+            <div aria-hidden="true" className="h-24 lg:hidden" />
+            <span className="sr-only" aria-live="polite">
+                {t("itemCount", { count, formatted: formatNumber(count, locale) })}
+            </span>
         </div>
     );
 }

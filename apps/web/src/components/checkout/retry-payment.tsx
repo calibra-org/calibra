@@ -8,13 +8,17 @@ import { useRef, useState, useTransition } from "react";
 import { payOrder } from "#/actions/checkout";
 import { Button } from "#/components/ui/button";
 import { Notice } from "#/components/ui/misc";
+import { isSafeRedirect } from "#/lib/checkout-validation";
 import type { PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";
+import { useActionRunner } from "#/lib/use-action";
 
 /** Pay an unpaid order again with any enabled method (the guest-safe pay link needs only the order key). */
 export function RetryPayment({ orderKey, methods }: { orderKey: string; methods: PaymentMethod[] }) {
     const t = useTranslations("result");
+    const te = useTranslations("checkout.errors");
     const router = useRouter();
+    const run = useActionRunner();
     const [methodId, setMethodId] = useState<number | null>(
         methods.find((m) => m.kind === "redirect")?.id ?? methods[0]?.id ?? null,
     );
@@ -25,7 +29,7 @@ export function RetryPayment({ orderKey, methods }: { orderKey: string; methods:
     if (methods.length === 0) return null;
     return (
         <div className="space-y-3 text-start">
-            <p className="text-sm font-bold text-foreground">{t("retryWith")}</p>
+            <p className="text-sm font-semibold text-foreground">{t("retryWith")}</p>
             <div className="flex flex-wrap gap-2">
                 {methods.map((m) => (
                     <button
@@ -34,8 +38,10 @@ export function RetryPayment({ orderKey, methods }: { orderKey: string; methods:
                         aria-pressed={m.id === methodId}
                         onClick={() => setMethodId(m.id)}
                         className={cn(
-                            "rounded-xl border-2 px-3.5 py-2 text-sm font-semibold transition",
-                            m.id === methodId ? "border-accent bg-accent-soft text-accent" : "border-border text-foreground",
+                            "rounded-lg border px-3.5 py-2 text-sm font-semibold transition",
+                            m.id === methodId
+                                ? "border-accent-ink bg-accent-soft text-accent-ink ring-1 ring-accent-ink"
+                                : "border-border-strong text-foreground hover:border-foreground/40",
                         )}
                     >
                         {m.name}
@@ -51,10 +57,14 @@ export function RetryPayment({ orderKey, methods }: { orderKey: string; methods:
                 onClick={() =>
                     startTransition(async () => {
                         if (!methodId) return;
-                        const result = await payOrder({ orderKey, paymentGatewayId: methodId, idempotencyKey: key.current });
+                        const result = await run(() =>
+                            payOrder({ orderKey, paymentGatewayId: methodId, idempotencyKey: key.current }),
+                        );
                         if (!result.ok) return setError(result.error);
-                        if (result.data.redirectUrl) window.location.assign(result.data.redirectUrl);
-                        else router.replace(`/checkout/success?order_number=${result.data.orderNumber}&order_key=${orderKey}`);
+                        if (result.data.redirectUrl) {
+                            if (!isSafeRedirect(result.data.redirectUrl)) return setError(te("redirectFailed"));
+                            window.location.assign(result.data.redirectUrl);
+                        } else router.replace(`/checkout/success?order_number=${result.data.orderNumber}&order_key=${orderKey}`);
                     })
                 }
             >
