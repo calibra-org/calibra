@@ -3,16 +3,20 @@ import type { HttpContext } from "@adonisjs/core/http";
 import emitter from "@adonisjs/core/services/emitter";
 import { DateTime } from "luxon";
 
+import { isOfflinePaymentMethod, isPaymentReceived } from "#enums/order_payment_status";
 import { isOrderStatus, ORDER_STATUS_VALUES, OrderStatus } from "#enums/order_status";
+import { BusinessRuleException } from "#exceptions/domain_exceptions";
 import Order from "#models/order";
 import OrderAddress from "#models/order_address";
 import OrderLineItem from "#models/order_line_item";
 import PaymentGateway from "#models/payment_gateway";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { loadAdminOrder } from "#services/admin_order_loader";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
+import { withRefundedTotal } from "#services/order_refunded_total";
 import { orderStateMachine } from "#services/order_state_machine";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import { nextNumber } from "#services/tenant_numbering_service";
@@ -75,6 +79,7 @@ export default class AdminOrdersController {
             .preload("billingAddress")
             .preload("shippingAddress")
             .preload("customer", (customer) => customer.preload("user"));
+        withRefundedTotal(builder);
 
         const { data, meta } = await adminOrdersView.run<Order>(builder, payload);
 
@@ -276,6 +281,64 @@ export default class AdminOrdersController {
         await orderNotifications.placed(order, { resendKey: String(Date.now()) });
         ctx.response.status(202);
         return { data: { order_id: Number(order.id), queued: true } };
+    }
+
+    /**
+     * `POST /:id/mark-paid` — the shop confirms it received the money for an offline-gateway order
+     * (cash collected on delivery, bank transfer seen on the statement). Offline attempts are
+     * `verified` at checkout only in the "accepted" sense, so the order waits in `on_hold` until
+     * this runs: it moves the order to `processing` through the state machine (stamping
+     * `date_paid_at`, writing the status-history row with the actor, and firing the shopper's
+     * "paid" notification), then records an `order.payment_received` audit row.
+     *
+     * Settle-then-persist (backend half): an order that is already paid answers 200 with the
+     * current resource and writes nothing, so a double click or a second operator never adds a
+     * second history / audit row. Online-gateway orders are refused — the PSP verify / reconcile
+     * owns their payment state.
+     */
+    async markPaid(ctx: HttpContext) {
+        const numericId = Number(ctx.params.id);
+        if (!Number.isFinite(numericId)) {
+            throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
+        }
+        const changed = await withTenantTransaction(async (trx) => {
+            const order = await Order.query({ client: trx }).where("id", numericId).whereNull("deleted_at").forUpdate().first();
+            if (!order) throw new Exception("Order not found", { status: 404, code: "E_NOT_FOUND" });
+            if (isPaymentReceived(order)) return false;
+            if (!isOfflinePaymentMethod(order.paymentMethodCodeSnapshot)) {
+                throw new BusinessRuleException(
+                    "Only cash-on-delivery and bank-transfer orders can be marked paid by hand",
+                    "offline_payment_method_required",
+                );
+            }
+            if (order.status !== OrderStatus.OnHold && order.status !== OrderStatus.Pending) {
+                throw new BusinessRuleException(
+                    `An order in status "${order.status}" cannot be marked paid`,
+                    "order_not_awaiting_payment",
+                    { status: order.status },
+                );
+            }
+            await orderStateMachine.transition(order, OrderStatus.Processing, {
+                actor: ctx.auth.user,
+                reason: `payment.${order.paymentMethodCodeSnapshot}.received`,
+                trx,
+            });
+            await recordAudit({
+                ctx,
+                action: "order.payment_received",
+                entityKind: "order",
+                entityId: Number(order.id),
+                payload: { method: order.paymentMethodCodeSnapshot, amount: Number(order.grandTotal) },
+                trx,
+            });
+            return true;
+        });
+
+        const order = await this.findOrFail(numericId);
+        if (changed) {
+            await CacheInvalidation.customerChanged(currentTenantId(), order.customerId as bigint | number | null | undefined);
+        }
+        return { data: new OrderTransformer(order).forAdmin() };
     }
 
     async transitionStatus(ctx: HttpContext) {

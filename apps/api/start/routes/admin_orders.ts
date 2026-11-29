@@ -22,6 +22,7 @@ router
         router.put("/:id", [AdminOrdersController, "update"]).as("admin.orders.put");
         router.delete("/:id", [AdminOrdersController, "destroy"]).as("admin.orders.destroy");
         router.post("/:id/status", [AdminOrdersController, "transitionStatus"]).as("admin.orders.status");
+        router.post("/:id/mark-paid", [AdminOrdersController, "markPaid"]).as("admin.orders.markPaid");
         router.post("/:id/mark-shipped", [AdminOrdersController, "markShipped"]).as("admin.orders.markShipped");
         router
             .post("/:id/resend-confirmation", [AdminOrdersController, "resendConfirmation"])

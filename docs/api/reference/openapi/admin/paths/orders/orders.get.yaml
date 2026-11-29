@@ -64,7 +64,7 @@ responses:
                             type: array
                             items:
                                 type: object
-                                required: [id, order_number, status, customer_id, is_guest, customer]
+                                required: [id, order_number, status, customer_id, is_guest, customer, payment_status, refunded_total]
                                 properties:
                                     id: { type: integer }
                                     order_number: { type: integer }
@@ -93,6 +93,10 @@ responses:
                                     created_via: { type: [string, "null"] }
                                     date_paid_at: { type: [string, "null"], format: date-time }
                                     date_completed_at: { type: [string, "null"], format: date-time }
+                                    payment_status: { $ref: "../../../common/components/schemas/OrderPaymentStatus.yaml" }
+                                    refunded_total:
+                                        type: integer
+                                        description: Sum of every refund issued on the order, in Rial minor units.
                                     payment_method_title: { type: [string, "null"] }
                                     payment_method_code:
                                         type: [string, "null"]

@@ -4,6 +4,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { viewOrder } from "#abilities/main";
 import { OrderStatus } from "#enums/order_status";
 import Order from "#models/order";
+import { loadRefundedTotal, withRefundedTotal } from "#services/order_refunded_total";
 import { accountOrdersView } from "#table_views/account/orders";
 import OrderTransformer from "#transformers/order_transformer";
 
@@ -27,6 +28,7 @@ export default class AccountOrdersController {
             .preload("lineItems")
             .preload("billingAddress")
             .preload("shippingAddress");
+        withRefundedTotal(builder);
 
         const { data, meta } = await accountOrdersView.run<Order>(builder, parsed);
 
@@ -57,6 +59,7 @@ export default class AccountOrdersController {
         }
 
         await ctx.bouncer.authorize(viewOrder, order);
+        await loadRefundedTotal(order);
 
         return { data: new OrderTransformer(order).forDetail() };
     }

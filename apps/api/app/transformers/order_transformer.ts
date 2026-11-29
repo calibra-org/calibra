@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 import { DateTime } from "luxon";
 
+import { resolveOrderPaymentStatus } from "#enums/order_payment_status";
 import type Customer from "#models/customer";
 import type Order from "#models/order";
 import type OrderAddress from "#models/order_address";
@@ -40,6 +41,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
         const shipping = (order as Order & { shippingAddress?: OrderAddress | null }).shippingAddress ?? null;
         const customerName = addressName(billing) || addressName(shipping);
         const itemCount = lineItems.reduce((sum, line) => sum + (line.quantity ?? 0), 0);
+        const refundedTotal = refundedTotalOf(order);
         return {
             id: Number(order.id),
             order_number: Number(order.orderNumber),
@@ -54,6 +56,14 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             created_via: order.createdVia,
             date_paid_at: order.datePaidAt?.toISO() ?? null,
             date_completed_at: order.dateCompletedAt?.toISO() ?? null,
+            payment_status: resolveOrderPaymentStatus({
+                status: order.status,
+                datePaidAt: order.datePaidAt,
+                paymentMethodCode: order.paymentMethodCodeSnapshot,
+                grandTotal: Number(order.grandTotal),
+                refundedTotal,
+            }),
+            refunded_total: refundedTotal,
             created_at: order.createdAt?.toISO() ?? null,
             updated_at: order.updatedAt?.toISO() ?? null,
             customer_id: order.customerId === null ? null : Number(order.customerId),
@@ -341,6 +351,17 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             occurred_at: row.occurredAt?.toISO() ?? null,
         };
     }
+}
+
+/**
+ * Sum of the order's refunds: the `refunded_total` aggregate loaded by `withRefundedTotal` /
+ * `loadRefundedTotal` (`#services/order_refunded_total`). Surfaces that never load it (checkout,
+ * where no refund can exist yet) read 0.
+ */
+function refundedTotalOf(order: Order): number {
+    const raw = (order.$extras as Record<string, unknown> | undefined)?.refunded_total;
+    const value = Number(raw ?? 0);
+    return Number.isFinite(value) ? value : 0;
 }
 
 /** `First Last` from an address snapshot, or `""` when it carries no name. */

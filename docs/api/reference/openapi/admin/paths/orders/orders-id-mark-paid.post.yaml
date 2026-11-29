@@ -1,0 +1,40 @@
+operationId: adminOrderMarkPaid
+summary: Confirm payment received for an offline order (admin)
+description: >
+    Records that the shop received the money for a cash-on-delivery or bank-transfer order: moves
+    the order from `on_hold` (or `pending`) to `processing` through the state machine — stamping
+    `date_paid_at`, writing a status-history row with the acting admin, and sending the shopper's
+    "paid" notification — and writes an `order.payment_received` audit row. Afterwards the order's
+    `payment_status` is `paid`.
+
+
+    Same-state no-op: an order that is already paid answers 200 with the current order and writes
+    nothing. Online-gateway orders (`offline_payment_method_required`) and orders that can no
+    longer be paid, e.g. cancelled or failed (`order_not_awaiting_payment`), answer 422.
+tags: [Admin / Orders]
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The order, now (or already) paid.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminOrderDetail.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
