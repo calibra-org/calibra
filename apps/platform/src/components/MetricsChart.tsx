@@ -35,7 +35,7 @@ export function MetricsChart({ metrics }: { metrics: TenantMetrics }) {
         <div className="flex flex-col gap-2">
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
                 <li className="flex items-center gap-1.5">
-                    <span aria-hidden className="h-2 w-3 rounded-sm bg-primary" />
+                    <span aria-hidden className="h-2 w-3 rounded-sm bg-chart-1" />
                     <span className="text-foreground">{t("revenue")}</span>
                     <span>{t("peak", { value: formatMoneyCompact(peakRevenue, locale, currency) })}</span>
                 </li>
@@ -50,8 +50,8 @@ export function MetricsChart({ metrics }: { metrics: TenantMetrics }) {
                     <AreaChart data={metrics.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                         <defs>
                             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-                                <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                                <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.35} />
+                                <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
@@ -87,7 +87,7 @@ export function MetricsChart({ metrics }: { metrics: TenantMetrics }) {
                             yAxisId="rev"
                             type="monotone"
                             dataKey="revenue"
-                            stroke="hsl(var(--primary))"
+                            stroke="hsl(var(--chart-1))"
                             strokeWidth={2}
                             fill={`url(#${gradientId})`}
                             isAnimationActive={!reduce}

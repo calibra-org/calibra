@@ -133,7 +133,7 @@ export function Topbar({ name, email }: { name: string; email: string }) {
                 type="button"
                 onClick={palette.open}
                 title={t("placeholder")}
-                className="hidden h-9 w-full min-w-0 items-center gap-2 rounded-md border border-border/70 bg-background/60 px-3 text-muted-foreground text-sm outline-none transition-colors hover:border-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 lg:flex"
+                className="hidden h-9 w-full min-w-0 items-center gap-2 rounded-md border border-border/70 bg-field px-3 text-muted-foreground text-sm outline-none transition-colors hover:border-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 lg:flex"
             >
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t("placeholder")}</span>

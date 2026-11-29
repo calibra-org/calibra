@@ -130,7 +130,7 @@ export function DateInput({
                             type="button"
                             aria-label={ariaLabel}
                             className={cn(
-                                "flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-background ps-3 text-start text-sm shadow-xs outline-none transition-[color,box-shadow,border-color] hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[popup-open]:border-ring",
+                                "flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-field ps-3 text-start text-sm shadow-xs outline-none transition-[color,box-shadow,border-color] hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[popup-open]:border-ring",
                                 clearable && value ? "pe-9" : "pe-3",
                             )}
                         >
