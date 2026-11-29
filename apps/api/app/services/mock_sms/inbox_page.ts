@@ -84,7 +84,7 @@ async function load() {
   $("list").innerHTML = shown.data.length === 0 ? '<div class="empty">هنوز پیامکی نرسیده است.</div>' : shown.data.map((m) =>
     '<article class="msg"><div class="meta"><span class="to">' + esc(m.receptor) + '</span><span class="pill ' + m.state + '">' + STATE[m.state] + "</span><span>" + esc(m.status_text) + "</span><span>·</span><span>" + fmt(m.created_at) + "</span><span>·</span><span>" +
     (m.kind === "template" ? "الگو: " + esc(m.template) : "از " + esc(m.sender)) + "</span><span>·</span><span>" + m.segments + " بخش · " + m.cost.toLocaleString("fa-IR") + " ریال</span><span>#" + m.id + "</span></div>" +
-    '<div class="body" dir="auto">' + highlight(m.text, m.otp) + "</div>" +
+    '<div class="body" dir="' + (/[\u0600-\u06FF]/.test(m.text) ? "rtl" : "ltr") + '">' + highlight(m.text, m.otp) + "</div>" +
     (m.otp ? '<div class="otp">' + esc(m.otp) + ' <button data-copy="' + esc(m.otp) + '">کپی</button></div>' : "") + "</article>").join("");
   const cfg = await (await fetch("/__mock/sms/api/config")).json();
   $("cfg").textContent = cfg.data.fail_next ? "خطای فعال: " + cfg.data.fail_next.kind + " ×" + cfg.data.fail_next.remaining : "";
