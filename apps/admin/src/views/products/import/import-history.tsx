@@ -167,8 +167,12 @@ export function ImportHistory(): React.JSX.Element {
                                 {rows.map((row) => (
                                     <tr key={row.id} className="border-t hover:bg-muted/30">
                                         <td className="px-3 py-2 font-medium">
-                                            <Link href={`/products/import?id=${row.id}` as never} className="hover:underline">
-                                                <bdi>{row.original_filename}</bdi>
+                                            <Link
+                                                href={`/products/import?id=${row.id}` as never}
+                                                dir="auto"
+                                                className="[unicode-bidi:isolate] hover:underline"
+                                            >
+                                                {row.original_filename}
                                             </Link>
                                         </td>
                                         <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">

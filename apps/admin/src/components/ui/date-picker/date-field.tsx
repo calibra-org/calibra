@@ -65,12 +65,13 @@ export function DateField({
                 type="button"
                 disabled={disabled}
                 aria-labelledby={label !== undefined ? `${labelId} ${valueId}` : undefined}
-                aria-invalid={ariaInvalid}
+                data-invalid={ariaInvalid === true ? "" : undefined}
                 aria-describedby={ariaDescribedBy}
                 onClick={() => setOpen(true)}
                 className={cn(
                     "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-field px-3 text-start text-sm outline-none transition-colors",
                     "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    "data-[invalid]:border-destructive data-[invalid]:focus-visible:ring-destructive/30",
                     "disabled:pointer-events-none disabled:opacity-50",
                 )}
             >

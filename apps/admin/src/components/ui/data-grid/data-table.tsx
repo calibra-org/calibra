@@ -828,9 +828,14 @@ export function DataTable<TData extends RowData>({
              * rows are focusable (tabIndex 0) and reachable via Tab; the wrapper just listens for
              * key events bubbling up from the active row. It carries no role: the inner `<table>`
              * provides the table semantics, and `role="grid"` would promise cell-level arrow-key
-             * navigation this table doesn't implement.
+             * navigation this table doesn't implement. `role="presentation"` states exactly that: a
+             * layout box with no semantics of its own, listening for keys from the rows inside it.
              */}
-            <div className="overflow-hidden rounded-lg border border-border bg-card" onKeyDown={onTableKeyDown}>
+            <div
+                role="presentation"
+                className="overflow-hidden rounded-lg border border-border bg-card"
+                onKeyDown={onTableKeyDown}
+            >
                 {/** Desktop / tablet: real <table>. */}
                 <div className={renderCard !== undefined ? "hidden md:block" : "block"}>
                     {/**
@@ -1543,7 +1548,7 @@ function VirtualRowList<TData extends RowData>({
 function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
     return (
         <tr aria-hidden="true" className="border-0" style={{ height }}>
-            <td colSpan={colSpan} className="p-0" />
+            <td aria-hidden="true" colSpan={colSpan} className="p-0" />
         </tr>
     );
 }
