@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
@@ -49,7 +49,6 @@ export function ShippingMethodsView() {
     const { data, isPending, isError, refetch } = useShippingMethods();
     const remove = useDeleteShippingMethod();
     const [editing, setEditing] = useState<AdminShippingMethod | "new" | null>(null);
-    const editDialog = useDialogTarget(editing);
     const [deleting, setDeleting] = useState<AdminShippingMethod | null>(null);
 
     const confirmDelete = () => {
@@ -173,28 +172,33 @@ export function ShippingMethodsView() {
                 />
             )}
 
-            {editDialog.value !== null ? (
-                <ShippingMethodDialog
-                    key={editDialog.key}
-                    open={editDialog.open}
-                    method={editDialog.value === "new" ? null : editDialog.value}
-                    onClose={() => setEditing(null)}
-                />
-            ) : null}
+            <OverlayTarget target={editing}>
+                {(target, { open }) => (
+                    <ShippingMethodDialog
+                        open={open}
+                        method={target === "new" ? null : target}
+                        onClose={() => setEditing(null)}
+                    />
+                )}
+            </OverlayTarget>
 
-            <ConfirmDialog
-                open={deleting !== null}
-                onOpenChange={(open) => {
-                    if (!open) setDeleting(null);
-                }}
-                title={t("deleteTitle", { name: deleting?.title_default ?? "" })}
-                description={t("deleteBody")}
-                confirmLabel={commonT("delete")}
-                cancelLabel={commonT("cancel")}
-                tone="danger"
-                isConfirming={remove.isPending}
-                onConfirm={confirmDelete}
-            />
+            <OverlayTarget target={deleting}>
+                {(row, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setDeleting(null);
+                        }}
+                        title={t("deleteTitle", { name: row.title_default })}
+                        description={t("deleteBody")}
+                        confirmLabel={commonT("delete")}
+                        cancelLabel={commonT("cancel")}
+                        tone="danger"
+                        isConfirming={remove.isPending}
+                        onConfirm={confirmDelete}
+                    />
+                )}
+            </OverlayTarget>
         </>
     );
 }

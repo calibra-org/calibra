@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
@@ -75,7 +75,6 @@ export function TaxRatesView() {
     const settings = useGeneralSettings();
     const remove = useDeleteTaxRate();
     const [editing, setEditing] = useState<AdminTaxRate | "new" | null>(null);
-    const editDialog = useDialogTarget(editing);
     const [deleting, setDeleting] = useState<AdminTaxRate | null>(null);
 
     const classById = new Map((classes.data ?? []).map((c) => [c.id, c]));
@@ -230,32 +229,39 @@ export function TaxRatesView() {
                 />
             )}
 
-            {editDialog.value !== null && classes.data ? (
-                <TaxRateDialog
-                    key={editDialog.key}
-                    open={editDialog.open}
-                    rate={editDialog.value === "new" ? null : editDialog.value}
-                    classes={classes.data}
-                    defaultClassId={classId ?? classes.data[0]?.id ?? 0}
-                    countries={settings.data?.options.countries ?? []}
-                    provinces={settings.data?.options.provinces ?? []}
-                    onClose={() => setEditing(null)}
-                />
-            ) : null}
+            <OverlayTarget target={editing}>
+                {(target, { open }) =>
+                    classes.data ? (
+                        <TaxRateDialog
+                            open={open}
+                            rate={target === "new" ? null : target}
+                            classes={classes.data}
+                            defaultClassId={classId ?? classes.data[0]?.id ?? 0}
+                            countries={settings.data?.options.countries ?? []}
+                            provinces={settings.data?.options.provinces ?? []}
+                            onClose={() => setEditing(null)}
+                        />
+                    ) : null
+                }
+            </OverlayTarget>
 
-            <ConfirmDialog
-                open={deleting !== null}
-                onOpenChange={(open) => {
-                    if (!open) setDeleting(null);
-                }}
-                title={t("deleteTitle", { label: deleting?.label ?? "" })}
-                description={t("deleteBody")}
-                confirmLabel={commonT("delete")}
-                cancelLabel={commonT("cancel")}
-                tone="danger"
-                isConfirming={remove.isPending}
-                onConfirm={confirmDelete}
-            />
+            <OverlayTarget target={deleting}>
+                {(row, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setDeleting(null);
+                        }}
+                        title={t("deleteTitle", { label: row.label })}
+                        description={t("deleteBody")}
+                        confirmLabel={commonT("delete")}
+                        cancelLabel={commonT("cancel")}
+                        tone="danger"
+                        isConfirming={remove.isPending}
+                        onConfirm={confirmDelete}
+                    />
+                )}
+            </OverlayTarget>
         </>
     );
 }

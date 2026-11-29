@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -44,8 +44,6 @@ export function ShippingZonesView() {
 
     const [editing, setEditing] = useState<AdminShippingZone | "new" | null>(null);
     const [managing, setManaging] = useState<AdminShippingZone | null>(null);
-    const editDialog = useDialogTarget(editing);
-    const methodsDialog = useDialogTarget(managing);
     const [deleting, setDeleting] = useState<AdminShippingZone | null>(null);
 
     const confirmDelete = () => {
@@ -178,38 +176,38 @@ export function ShippingZonesView() {
                 />
             )}
 
-            {editDialog.value !== null ? (
-                <ZoneDialog
-                    key={editDialog.key}
-                    open={editDialog.open}
-                    zone={editDialog.value === "new" ? null : editDialog.value}
-                    options={options}
-                    onClose={() => setEditing(null)}
-                />
-            ) : null}
+            <OverlayTarget target={editing}>
+                {(target, { open }) => (
+                    <ZoneDialog
+                        open={open}
+                        zone={target === "new" ? null : target}
+                        options={options}
+                        onClose={() => setEditing(null)}
+                    />
+                )}
+            </OverlayTarget>
 
-            {methodsDialog.value !== null ? (
-                <ZoneMethodsDialog
-                    key={methodsDialog.key}
-                    open={methodsDialog.open}
-                    zone={methodsDialog.value}
-                    onClose={() => setManaging(null)}
-                />
-            ) : null}
+            <OverlayTarget target={managing}>
+                {(zone, { open }) => <ZoneMethodsDialog open={open} zone={zone} onClose={() => setManaging(null)} />}
+            </OverlayTarget>
 
-            <ConfirmDialog
-                open={deleting !== null}
-                onOpenChange={(open) => {
-                    if (!open) setDeleting(null);
-                }}
-                title={t("deleteTitle", { name: deleting?.name ?? "" })}
-                description={t("deleteBody")}
-                confirmLabel={commonT("delete")}
-                cancelLabel={commonT("cancel")}
-                tone="danger"
-                isConfirming={remove.isPending}
-                onConfirm={confirmDelete}
-            />
+            <OverlayTarget target={deleting}>
+                {(row, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setDeleting(null);
+                        }}
+                        title={t("deleteTitle", { name: row.name })}
+                        description={t("deleteBody")}
+                        confirmLabel={commonT("delete")}
+                        cancelLabel={commonT("cancel")}
+                        tone="danger"
+                        isConfirming={remove.isPending}
+                        onConfirm={confirmDelete}
+                    />
+                )}
+            </OverlayTarget>
         </>
     );
 }
