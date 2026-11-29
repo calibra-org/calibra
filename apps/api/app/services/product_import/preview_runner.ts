@@ -63,6 +63,12 @@ export interface PreviewResult {
     warnings: AnomalyFinding[];
     failures: PreviewFailure[];
     skips: PreviewSkip[];
+    /**
+     * How many distinct rows flagged by an anomaly warning would otherwise create / update a
+     * product. Lets the wizard show exact counts for "skip rows with warnings" in every import
+     * mode — a warning row that fails or is already skipped is not counted.
+     */
+    warningRowOutcomes: { create: number; update: number };
 }
 
 export interface PreviewOptions {
@@ -110,6 +116,7 @@ export async function runPreview(opts: PreviewOptions): Promise<PreviewResult> {
 
     let create = 0;
     let update = 0;
+    const outcomeByRow = new Map<number, "create" | "update">();
     let skip = 0;
     let fail = 0;
     const failures: PreviewFailure[] = [];
@@ -162,6 +169,7 @@ export async function runPreview(opts: PreviewOptions): Promise<PreviewResult> {
                 continue;
             }
             update++;
+            outcomeByRow.set(row.rowNumber, "update");
             const diffs = buildDiffs(existing, row.dto, baseRatio);
             if (updates.length < (opts.expandedUpdates ?? DEFAULT_EXPANSION) && diffs.length > 0) {
                 updates.push({ sku, rowNumber: row.rowNumber, diffs });
@@ -179,6 +187,7 @@ export async function runPreview(opts: PreviewOptions): Promise<PreviewResult> {
                 });
             } else {
                 create++;
+                outcomeByRow.set(row.rowNumber, "create");
             }
         }
 
@@ -191,6 +200,12 @@ export async function runPreview(opts: PreviewOptions): Promise<PreviewResult> {
     }
 
     const warnings = detectAnomalies(previewRows);
+    const warningRowOutcomes = { create: 0, update: 0 };
+    const warningRows = new Set(warnings.flatMap((finding) => finding.rowNumbers));
+    for (const rowNumber of warningRows) {
+        const outcome = outcomeByRow.get(rowNumber);
+        if (outcome !== undefined) warningRowOutcomes[outcome]++;
+    }
 
     return {
         totals: { create, update, skip, fail, warnings: warnings.length },
@@ -198,6 +213,7 @@ export async function runPreview(opts: PreviewOptions): Promise<PreviewResult> {
         warnings,
         failures: failures.slice(0, opts.expandedFailures ?? DEFAULT_EXPANSION),
         skips: skips.slice(0, opts.expandedFailures ?? DEFAULT_EXPANSION),
+        warningRowOutcomes,
     };
 }
 
