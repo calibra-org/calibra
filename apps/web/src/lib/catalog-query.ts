@@ -92,9 +92,16 @@ export function catalogHref(
     return qs ? `${pathname}?${qs}` : pathname;
 }
 
+/** The narrowing filters a shopper can add or remove (sort, page, query, and a page's fixed category excluded). */
+export const FILTER_KEYS = ["in_stock", "on_sale", "featured", "brand", "min", "max", "attr"] as const;
+export type FilterKey = (typeof FILTER_KEYS)[number];
+
 /** Whether any narrowing filter (beyond sort/page/fixed category) is active. */
 export function hasActiveFilters(params: CatalogParams): boolean {
-    return Boolean(
-        params.brand || params.min || params.max || params.in_stock || params.on_sale || params.featured || params.attr,
-    );
+    return FILTER_KEYS.some((key) => Boolean(params[key]));
+}
+
+/** A change set that removes every narrowing filter (keeps the query and sort). */
+export function clearedFilters(): Partial<Record<keyof CatalogParams, null>> {
+    return Object.fromEntries(FILTER_KEYS.map((key) => [key, null]));
 }

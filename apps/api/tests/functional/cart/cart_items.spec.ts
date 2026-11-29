@@ -1,6 +1,7 @@
 import { test } from "@japa/runner";
 
 import InventoryItem from "#models/inventory_item";
+import Product from "#models/product";
 import { createTaxableProduct, createVariation, resetWithFoundation } from "#tests/helpers/cart";
 
 function tokenFromResponse(response: { cookie(name: string): { value: unknown } | undefined }): string {
@@ -126,5 +127,94 @@ test.group("POST /api/v1/cart/items", (group) => {
         await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_status: "outofstock" });
         const response = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
         response.assertStatus(422);
+    });
+});
+
+test.group("cart line availability", (group) => {
+    group.each.setup(async () => {
+        await resetWithFoundation();
+    });
+
+    test("lines carry live stock, cap, current price and purchasability", async ({ client, assert }) => {
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 4 });
+        const response = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 2 });
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        const line = response.body().data.items[0];
+        assert.equal(line.stock_status, "in_stock");
+        assert.equal(line.max_quantity, 4);
+        assert.equal(line.current_price, 1_000_000);
+        assert.isTrue(line.purchasable);
+    });
+
+    test("adding more units than are left is refused with the available count", async ({ client, assert }) => {
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 3 });
+        const first = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 2 });
+        first.assertStatus(200);
+        const token = tokenFromResponse(first);
+
+        const over = await client
+            .post("/api/v1/cart/items")
+            .cookie("cart_token", token)
+            .json({ product_id: Number(product.id), quantity: 2 });
+        over.assertStatus(422);
+        assert.equal(over.body().errors[0].code, "E_INSUFFICIENT_STOCK");
+        assert.equal(over.body().errors[0].available, 3);
+    });
+
+    test("PATCH above the stock is refused; lowering an over-stock line is allowed", async ({ client, assert }) => {
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const added = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 5 });
+        const token = tokenFromResponse(added);
+        const lineId = added.body().data.items[0].id;
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_quantity: 2 });
+
+        const raised = await client.patch(`/api/v1/cart/items/${lineId}`).cookie("cart_token", token).json({ quantity: 6 });
+        raised.assertStatus(422);
+        assert.equal(raised.body().errors[0].code, "E_INSUFFICIENT_STOCK");
+        assert.equal(raised.body().errors[0].available, 2);
+
+        const shown = await client.get("/api/v1/cart").cookie("cart_token", token);
+        shown.assertStatus(200);
+        shown.assertAgainstApiSpec();
+        assert.equal(shown.body().data.items[0].quantity, 5);
+        assert.equal(shown.body().data.items[0].max_quantity, 2);
+
+        const lowered = await client.patch(`/api/v1/cart/items/${lineId}`).cookie("cart_token", token).json({ quantity: 2 });
+        lowered.assertStatus(200);
+        lowered.assertAgainstApiSpec();
+        assert.equal(lowered.body().data.items[0].quantity, 2);
+    });
+
+    test("a repriced, unpublished or sold-out product is flagged on the line", async ({ client, assert }) => {
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const added = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
+        const token = tokenFromResponse(added);
+
+        await Product.query().where("id", Number(product.id)).update({ regular_price: 1_200_000 });
+        const repriced = await client.get("/api/v1/cart").cookie("cart_token", token);
+        repriced.assertAgainstApiSpec();
+        assert.equal(repriced.body().data.items[0].price, 1_000_000);
+        assert.equal(repriced.body().data.items[0].current_price, 1_200_000);
+        assert.isTrue(repriced.body().data.items[0].purchasable);
+
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_status: "outofstock" });
+        const soldOut = await client.get("/api/v1/cart").cookie("cart_token", token);
+        assert.equal(soldOut.body().data.items[0].stock_status, "out_of_stock");
+        assert.equal(soldOut.body().data.items[0].max_quantity, 0);
+        assert.isFalse(soldOut.body().data.items[0].purchasable);
+
+        await InventoryItem.query().where("product_id", Number(product.id)).update({ stock_status: "instock" });
+        await Product.query().where("id", Number(product.id)).update({ status: "draft" });
+        const unpublished = await client.get("/api/v1/cart").cookie("cart_token", token);
+        unpublished.assertAgainstApiSpec();
+        assert.isFalse(unpublished.body().data.items[0].purchasable);
+
+        const lineId = unpublished.body().data.items[0].id;
+        const patched = await client.patch(`/api/v1/cart/items/${lineId}`).cookie("cart_token", token).json({ quantity: 2 });
+        patched.assertStatus(422);
+        assert.equal(patched.body().errors[0].code, "E_PRODUCT_UNAVAILABLE");
     });
 });

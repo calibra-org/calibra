@@ -4,7 +4,10 @@ description: >
     Adds a product (and optional variation) to the cart, snapshotting the current sale-aware
     price onto the line. Adding the same product+variation pair again increments the existing
     line's quantity rather than creating a duplicate. Stock is checked against the line's
-    requested quantity; out-of-stock products 422 with `E_PRODUCT_OUT_OF_STOCK`.
+    resulting quantity. Business refusals are 422 `{ errors: [{ message, code, ...meta }] }` with a
+    stable code: `E_PRODUCT_UNAVAILABLE`, `E_VARIATION_REQUIRED`, `E_VARIATION_MISMATCH`,
+    `E_OUT_OF_STOCK`, `E_PRODUCT_PRICELESS`, or `E_INSUFFICIENT_STOCK` (more units than are left;
+    `available` carries the number that can still be bought).
 tags: [Cart]
 security: []
 

@@ -2,7 +2,10 @@ operationId: cartUpdateLine
 summary: Update the quantity of one cart line
 description: >
     Sets the quantity of an existing cart line. Use `quantity: 0` as a convenience for delete
-    (equivalent to `DELETE /cart/items/{line_id}`).
+    (equivalent to `DELETE /cart/items/{line_id}`). Raising the quantity is checked against live
+    stock: 422 `E_INSUFFICIENT_STOCK` (with `available`), `E_OUT_OF_STOCK`, or
+    `E_PRODUCT_UNAVAILABLE` when the product was unpublished since it was added. Lowering it is
+    always allowed, so a shopper can resolve an over-stock line.
 tags: [Cart]
 security: []
 

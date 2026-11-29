@@ -3,6 +3,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 import type Cart from "#models/cart";
 import type CartAppliedCoupon from "#models/cart_applied_coupon";
 import type CartItem from "#models/cart_item";
+import type { LineAvailability } from "#services/cart_line_availability";
 import type { CartTotalsResult } from "#services/cart_totals_service";
 import type { ShippingRateOption } from "#services/shipping_rate_service";
 
@@ -15,6 +16,8 @@ import type { ShippingRateOption } from "#services/shipping_rate_service";
 export interface CartView {
     cart: Cart;
     items: CartItem[];
+    /** Live stock / price / publish state per line id (absent for lines it could not resolve). */
+    availability?: Map<number, LineAvailability>;
     appliedCoupons: CartAppliedCoupon[];
     totals: CartTotalsResult;
     shippingOptions: ShippingRateOption[];
@@ -42,7 +45,7 @@ export default class CartTransformer extends BaseTransformer<CartView> {
             token: cart.token,
             customer_id: cart.customerId === null ? null : Number(cart.customerId),
             currency: cart.currency,
-            items: this.serializeItems(items, totals, locale),
+            items: this.serializeItems(items, totals, locale, this.resource.availability),
             applied_coupons: this.serializeAppliedCoupons(appliedCoupons),
             shipping_rates: this.serializeShippingRates(
                 shippingOptions,
@@ -70,13 +73,19 @@ export default class CartTransformer extends BaseTransformer<CartView> {
         };
     }
 
-    private serializeItems(items: CartItem[], totals: CartTotalsResult, locale: string) {
+    private serializeItems(
+        items: CartItem[],
+        totals: CartTotalsResult,
+        locale: string,
+        availability?: Map<number, LineAvailability>,
+    ) {
         const totalsByLineId = new Map(totals.lines.map((line) => [line.id, line]));
 
         return items.map((item) => {
             const lineId = Number(item.id);
             const lineTotals = totalsByLineId.get(lineId);
             const display = resolveItemDisplay(item, locale);
+            const live = availability?.get(lineId);
 
             return {
                 id: lineId,
@@ -92,6 +101,10 @@ export default class CartTransformer extends BaseTransformer<CartView> {
                 total: lineTotals?.total ?? 0,
                 total_tax: lineTotals?.totalTax ?? 0,
                 attributes_snapshot: item.attributesSnapshot ?? {},
+                stock_status: live?.stockStatus ?? "in_stock",
+                max_quantity: live ? live.maxQuantity : null,
+                current_price: live ? live.currentPrice : Number(item.priceSnapshot),
+                purchasable: live?.purchasable ?? true,
             };
         });
     }

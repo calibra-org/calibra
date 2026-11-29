@@ -215,20 +215,20 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 <Link
                                     key={b.id}
                                     href={`/products?brand=${encodeURIComponent(b.slug ?? String(b.id))}`}
-                                    className="text-sm font-semibold text-accent hover:underline"
+                                    className="text-sm font-semibold text-accent-ink hover:underline"
                                 >
                                     {b.name}
                                 </Link>
                             ))}
                             {product.featured ? <Badge tone="accent">{t("featured")}</Badge> : null}
                         </div>
-                        <h1 className="text-2xl leading-snug font-extrabold tracking-tight text-foreground sm:text-3xl">
+                        <h1 className="text-xl leading-snug font-extrabold tracking-tight text-foreground sm:text-[1.7rem] sm:leading-snug">
                             {product.name}
                         </h1>
                         {reviews.length > 0 ? (
                             <a
                                 href="#reviews"
-                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-accent"
+                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-accent-ink"
                             >
                                 <Stars rating={average} label={tr("average", { rating: averageText })} />
                                 <span className="font-semibold text-foreground">{averageText}</span>
@@ -244,7 +244,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             </div>
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <section aria-labelledby="desc" className="rounded-(--radius-card) border border-border bg-surface p-6 sm:p-8">
+                <section aria-labelledby="desc" className="rounded-xl border border-border bg-surface p-5 sm:p-8">
                     <h2 id="desc" className="mb-4 text-xl font-extrabold text-foreground">
                         {t("description")}
                     </h2>
@@ -256,16 +256,13 @@ export default async function ProductPage({ params }: { params: Params }) {
                     )}
                 </section>
                 {specRows.length > 0 ? (
-                    <section
-                        aria-labelledby="specs"
-                        className="self-start rounded-(--radius-card) border border-border bg-surface p-6 sm:p-8"
-                    >
+                    <section aria-labelledby="specs" className="self-start rounded-xl border border-border bg-surface p-5 sm:p-8">
                         <h2 id="specs" className="mb-4 text-xl font-extrabold text-foreground">
                             {t("specs")}
                         </h2>
                         <dl className="divide-y divide-border text-sm">
                             {specRows.map((row) => (
-                                <div key={row.label} className="grid grid-cols-[40%_1fr] gap-3 py-3">
+                                <div key={row.label} className="grid grid-cols-[42%_1fr] gap-3 py-3 first:pt-0">
                                     <dt className="text-muted-foreground">{row.label}</dt>
                                     <dd className="font-medium text-foreground">{row.value}</dd>
                                 </div>
@@ -278,7 +275,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             <section
                 id="reviews"
                 aria-labelledby="reviews-title"
-                className="grid gap-8 rounded-(--radius-card) border border-border bg-surface p-6 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+                className="grid gap-8 rounded-xl border border-border bg-surface p-5 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
             >
                 <div className="space-y-5">
                     <div className="flex flex-wrap items-center gap-4">
@@ -295,12 +292,12 @@ export default async function ProductPage({ params }: { params: Params }) {
                     {reviews.length === 0 ? <p className="text-muted-foreground">{tr("empty")}</p> : null}
                     <ul className="space-y-4">
                         {reviews.map((review) => (
-                            <li key={review.id} className="space-y-2 rounded-2xl bg-muted/60 p-4">
+                            <li key={review.id} className="space-y-2 rounded-lg bg-muted p-4">
                                 <div className="flex flex-wrap items-center gap-2 text-sm">
                                     <span className="font-bold text-foreground">{review.reviewer_name}</span>
                                     <Stars rating={review.rating} size={14} />
                                     {review.verified ? (
-                                        <span className="inline-flex items-center gap-1 text-xs text-success">
+                                        <span className="inline-flex items-center gap-1 text-xs text-success-ink">
                                             <BadgeCheck aria-hidden="true" className="size-3.5" />
                                             {tr("verified")}
                                         </span>
@@ -311,8 +308,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 </div>
                                 <p className="text-sm leading-7 whitespace-pre-line text-foreground">{review.body}</p>
                                 {review.reply ? (
-                                    <div className="ms-4 rounded-xl border-s-2 border-accent bg-background p-3 text-sm">
-                                        <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-accent">
+                                    <div className="ms-4 rounded-lg border border-border bg-surface p-3 text-sm">
+                                        <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-accent-ink">
                                             <MessageSquareReply aria-hidden="true" className="size-3.5" />
                                             {tr("shopReply")}
                                         </p>

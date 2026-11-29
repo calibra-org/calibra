@@ -118,11 +118,11 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
                     aria-controls={`${listId}-list`}
                     aria-autocomplete="list"
                     aria-activedescendant={active >= 0 ? `${listId}-opt-${active}` : undefined}
-                    className="h-12 w-full rounded-2xl border border-border bg-muted/60 ps-11 pe-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-accent focus:bg-background focus:ring-4 focus:ring-accent/15"
+                    className="h-11 w-full rounded-lg border border-transparent bg-muted ps-11 pe-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground hover:border-border-strong focus:border-accent-ink focus:bg-field focus:ring-4 focus:ring-ring"
                 />
             </form>
             {open && query.trim().length >= 2 ? (
-                <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-border bg-background shadow-(--shadow-lift)">
+                <div className="absolute inset-x-0 top-full z-40 mt-2 animate-fade-in overflow-hidden rounded-xl border border-border bg-raised shadow-pop">
                     <p className="px-4 pt-3 pb-1 text-xs font-semibold text-muted-foreground">{t("suggestions")}</p>
                     <div id={`${listId}-list`} role="listbox" aria-label={t("suggestions")}>
                         {items.length === 0 ? (
@@ -143,10 +143,14 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
                                     index === active ? "bg-muted" : "",
                                 )}
                             >
-                                <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+                                <span className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted">
                                     {item.image ? (
                                         // oxlint-disable-next-line nextjs/no-img-element -- a 40px thumbnail inside a transient dropdown; the bucket already serves a resized variant
-                                        <img src={item.image} alt="" className="size-full object-cover" />
+                                        <img
+                                            src={item.image}
+                                            alt=""
+                                            className="size-full object-contain p-1 mix-blend-multiply dark:mix-blend-normal"
+                                        />
                                     ) : null}
                                 </span>
                                 <span className="line-clamp-1 flex-1 text-foreground">{item.name}</span>
@@ -159,7 +163,7 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
                     <button
                         type="button"
                         onClick={() => go(`/search?q=${encodeURIComponent(query.trim())}`)}
-                        className="w-full border-t border-border px-4 py-3 text-start text-sm font-semibold text-accent hover:bg-muted"
+                        className="w-full border-t border-border px-4 py-3 text-start text-sm font-semibold text-accent-ink hover:bg-muted"
                     >
                         {t("seeAll", { query: query.trim() })}
                     </button>

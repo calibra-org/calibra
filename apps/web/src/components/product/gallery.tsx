@@ -33,7 +33,7 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
 
     if (images.length === 0) {
         return (
-            <div className="relative aspect-square overflow-hidden rounded-[1.75rem] border border-border">
+            <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
                 <ProductImage src={null} alt={name} sizes="50vw" />
             </div>
         );
@@ -46,15 +46,16 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
 
     return (
         <section aria-label={t("gallery")} className="space-y-3">
-            <div className="group relative aspect-square overflow-hidden rounded-[1.75rem] border border-border bg-surface">
+            <div className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
                 <Image
                     key={current.url}
                     src={current.url}
                     alt={current.alt || name}
                     fill
-                    priority
+                    loading="eager"
+                    fetchPriority="high"
                     sizes="(min-width: 1024px) 45vw, 100vw"
-                    className="object-contain"
+                    className="animate-fade-in object-contain p-[6%] mix-blend-multiply dark:mix-blend-normal"
                 />
                 {images.length > 1 ? (
                     <>
@@ -62,7 +63,7 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
                             type="button"
                             onClick={() => step(-1)}
                             aria-label={t("previousImage")}
-                            className="absolute start-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-background/90 text-foreground shadow-(--shadow-card) transition hover:bg-background"
+                            className="absolute start-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-raised/95 text-foreground opacity-100 shadow-card transition hover:bg-raised md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                         >
                             <PrevIcon aria-hidden="true" className="size-5" />
                         </button>
@@ -70,7 +71,7 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
                             type="button"
                             onClick={() => step(1)}
                             aria-label={t("nextImage")}
-                            className="absolute end-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-background/90 text-foreground shadow-(--shadow-card) transition hover:bg-background"
+                            className="absolute end-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-raised/95 text-foreground opacity-100 shadow-card transition hover:bg-raised md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                         >
                             <NextIcon aria-hidden="true" className="size-5" />
                         </button>
@@ -78,7 +79,7 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
                 ) : null}
             </div>
             {images.length > 1 ? (
-                <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                <ul className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
                     {images.map((img, i) => (
                         <li key={img.mediaId} className="shrink-0">
                             <button
@@ -87,11 +88,17 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
                                 aria-label={t("showImage", { index: i + 1 })}
                                 aria-current={i === index ? "true" : undefined}
                                 className={cn(
-                                    "relative block size-18 overflow-hidden rounded-2xl border-2 bg-surface transition",
-                                    i === index ? "border-accent" : "border-transparent opacity-70 hover:opacity-100",
+                                    "relative block size-16 overflow-hidden rounded-lg bg-muted ring-offset-2 ring-offset-background transition sm:size-18",
+                                    i === index ? "ring-2 ring-accent-ink" : "opacity-75 hover:opacity-100",
                                 )}
                             >
-                                <Image src={img.thumb} alt="" fill sizes="72px" className="object-cover" />
+                                <Image
+                                    src={img.thumb}
+                                    alt=""
+                                    fill
+                                    sizes="72px"
+                                    className="object-contain p-1.5 mix-blend-multiply dark:mix-blend-normal"
+                                />
                             </button>
                         </li>
                     ))}

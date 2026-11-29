@@ -60,3 +60,57 @@ export function totalRows(totals: TotalsLike, options: { showShipping: boolean }
     rows.push({ key: "total", amount: totals.grand_total });
     return rows;
 }
+
+/** Most units the storefront ever offers in one step when the API reports no cap. */
+export const UNCAPPED_LIMIT = 99;
+
+/** The slice of a cart line the stock / price rules read (live fields are optional for older APIs). */
+export interface LineStateLike {
+    quantity: number;
+    price: number;
+    max_quantity?: number | null;
+    current_price?: number | null;
+    purchasable?: boolean;
+    stock_status?: string | null;
+}
+
+/** The highest quantity the stepper allows for a line: the API's live cap, else {@link UNCAPPED_LIMIT}. */
+export function lineLimit(line: Pick<LineStateLike, "max_quantity">): number {
+    const cap = line.max_quantity;
+    if (cap === null || cap === undefined) return UNCAPPED_LIMIT;
+    return Math.max(0, Math.min(cap, UNCAPPED_LIMIT));
+}
+
+/** Clamp a stepper value into 1 … the line's limit (never below 1; removing is a separate action). */
+export function clampToLimit(requested: number, line: Pick<LineStateLike, "max_quantity">): number {
+    if (!Number.isFinite(requested)) return 1;
+    return Math.max(1, Math.min(Math.trunc(requested), Math.max(1, lineLimit(line))));
+}
+
+export type LineIssue =
+    | { kind: "outOfStock" }
+    | { kind: "unavailable" }
+    | { kind: "overStock"; available: number }
+    | { kind: "priceChanged"; from: number; to: number };
+
+/**
+ * What is wrong with a line right now, by the API's live fields, most severe first. Every issue
+ * blocks checkout until the shopper resolves it (remove, lower the quantity, or accept the price).
+ */
+export function lineIssues(line: LineStateLike): LineIssue[] {
+    if (line.stock_status === "out_of_stock" || line.max_quantity === 0) return [{ kind: "outOfStock" }];
+    if (line.purchasable === false) return [{ kind: "unavailable" }];
+    const issues: LineIssue[] = [];
+    if (line.max_quantity !== null && line.max_quantity !== undefined && line.quantity > line.max_quantity) {
+        issues.push({ kind: "overStock", available: line.max_quantity });
+    }
+    if (line.current_price !== null && line.current_price !== undefined && line.current_price !== line.price) {
+        issues.push({ kind: "priceChanged", from: line.price, to: line.current_price });
+    }
+    return issues;
+}
+
+/** Lines that block checkout, with their issues. */
+export function cartBlockers<T extends LineStateLike>(lines: T[]): { line: T; issues: LineIssue[] }[] {
+    return lines.map((line) => ({ line, issues: lineIssues(line) })).filter((entry) => entry.issues.length > 0);
+}

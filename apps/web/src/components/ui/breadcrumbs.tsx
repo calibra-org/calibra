@@ -20,7 +20,7 @@ export async function Breadcrumbs({ items }: { items: Crumb[] }) {
                     return (
                         <li key={`${crumb.label}-${index}`} className="flex items-center gap-1.5">
                             {crumb.href && !last ? (
-                                <Link href={crumb.href} className="hover:text-accent">
+                                <Link href={crumb.href} className="hover:text-accent-ink">
                                     {crumb.label}
                                 </Link>
                             ) : (

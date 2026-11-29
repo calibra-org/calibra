@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { cartItemCount, clampQuantity, snapshotLabels, totalRows } from "#/lib/cart";
-import { apiError, apiErrorMessage } from "#/lib/errors";
+import {
+    cartBlockers,
+    cartItemCount,
+    clampQuantity,
+    clampToLimit,
+    lineIssues,
+    lineLimit,
+    snapshotLabels,
+    totalRows,
+    UNCAPPED_LIMIT,
+} from "#/lib/cart";
 
 describe("cartItemCount", () => {
     it("sums quantities and tolerates a missing cart", () => {
@@ -63,22 +72,65 @@ describe("totalRows", () => {
     });
 });
 
-describe("apiError", () => {
-    it("reads the errors envelope a BackendError carries", () => {
-        const error = { status: 422, body: { errors: [{ message: "کد تخفیف نامعتبر است", code: "E_COUPON_NOT_FOUND" }] } };
-        assert.deepEqual(apiError(error), {
-            status: 422,
-            code: "E_COUPON_NOT_FOUND",
-            message: "کد تخفیف نامعتبر است",
-            field: null,
-        });
+describe("lineLimit / clampToLimit", () => {
+    it("uses the API's live cap, else the uncapped default", () => {
+        assert.equal(lineLimit({ max_quantity: 3 }), 3);
+        assert.equal(lineLimit({ max_quantity: null }), UNCAPPED_LIMIT);
+        assert.equal(lineLimit({}), UNCAPPED_LIMIT);
+        assert.equal(lineLimit({ max_quantity: 5000 }), UNCAPPED_LIMIT);
     });
 
-    it("reads a bare message body and falls back when there is nothing usable", () => {
-        assert.equal(
-            apiErrorMessage({ status: 409, body: { message: "Price changed", code: "E_PRICE_CHANGED" } }, "x"),
-            "Price changed",
+    it("keeps a stepper value inside 1 … cap", () => {
+        assert.equal(clampToLimit(5, { max_quantity: 3 }), 3);
+        assert.equal(clampToLimit(0, { max_quantity: 3 }), 1);
+        assert.equal(clampToLimit(2.9, { max_quantity: 3 }), 2);
+        assert.equal(clampToLimit(Number.NaN, { max_quantity: 3 }), 1);
+        assert.equal(clampToLimit(4, { max_quantity: 0 }), 1);
+    });
+});
+
+describe("lineIssues", () => {
+    const base = {
+        quantity: 2,
+        price: 1000,
+        max_quantity: null,
+        current_price: 1000,
+        purchasable: true,
+        stock_status: "in_stock",
+    };
+
+    it("a healthy line has no issues", () => {
+        assert.deepEqual(lineIssues(base), []);
+    });
+
+    it("sold out wins over everything else", () => {
+        assert.deepEqual(lineIssues({ ...base, stock_status: "out_of_stock", purchasable: false, current_price: 9 }), [
+            { kind: "outOfStock" },
+        ]);
+        assert.deepEqual(lineIssues({ ...base, max_quantity: 0 }), [{ kind: "outOfStock" }]);
+    });
+
+    it("an unpublished product is unavailable", () => {
+        assert.deepEqual(lineIssues({ ...base, purchasable: false }), [{ kind: "unavailable" }]);
+    });
+
+    it("flags more units than are left, and a repriced line", () => {
+        assert.deepEqual(lineIssues({ ...base, quantity: 5, max_quantity: 3, current_price: 1200 }), [
+            { kind: "overStock", available: 3 },
+            { kind: "priceChanged", from: 1000, to: 1200 },
+        ]);
+    });
+
+    it("exactly at the cap is fine; older API payloads without live fields are fine", () => {
+        assert.deepEqual(lineIssues({ ...base, quantity: 3, max_quantity: 3 }), []);
+        assert.deepEqual(lineIssues({ quantity: 4, price: 1000 }), []);
+    });
+
+    it("cartBlockers lists only the lines with issues", () => {
+        const lines = [base, { ...base, purchasable: false }];
+        assert.deepEqual(
+            cartBlockers(lines).map((entry) => entry.issues[0]!.kind),
+            ["unavailable"],
         );
-        assert.equal(apiErrorMessage(new Error("network"), "Something went wrong"), "Something went wrong");
     });
 });

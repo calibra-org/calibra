@@ -60,17 +60,20 @@ export default async function CheckoutSuccessPage({
     const Icon = methodCode === "bank_transfer" ? Clock : CheckCircle2;
 
     return (
-        <div className="mx-auto max-w-xl py-6 text-center">
-            <div className="rounded-[2rem] border border-border bg-surface p-8 shadow-(--shadow-lift) sm:p-10">
-                <div className="mx-auto mb-6 grid size-20 place-items-center rounded-full bg-success-soft text-success">
-                    <Icon aria-hidden="true" className="size-10" />
+        <div className="mx-auto max-w-xl py-2 text-center sm:py-8">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-lift sm:p-10">
+                <div className="mx-auto mb-6 grid size-18 place-items-center rounded-full bg-success-soft text-success-ink ring-8 ring-success-soft/50">
+                    <Icon aria-hidden="true" className="size-9" />
                 </div>
                 <h1 className="text-2xl font-extrabold text-foreground">{offline ? t("offlineTitle") : t("successTitle")}</h1>
                 <p className="mt-3 leading-8 text-muted-foreground">{body}</p>
                 {query.order_number ? (
-                    <div className="mx-auto mt-6 inline-flex flex-col rounded-2xl bg-muted px-6 py-3">
+                    <div className="mx-auto mt-6 inline-flex flex-col rounded-xl border border-border bg-muted px-6 py-3">
                         <span className="text-xs text-muted-foreground">{t("orderNumber")}</span>
-                        <span data-testid="order-number" className="text-2xl font-black tracking-wider text-foreground">
+                        <span
+                            data-testid="order-number"
+                            className="text-2xl font-black tracking-wider text-foreground tabular-nums"
+                        >
                             {shownNumber}
                         </span>
                     </div>
@@ -92,7 +95,7 @@ export default async function CheckoutSuccessPage({
                     </dl>
                 ) : null}
                 {bank && (bank.iban || bank.account_name) ? (
-                    <dl className="mx-auto mt-6 grid gap-1 rounded-2xl border border-border p-4 text-start text-sm">
+                    <dl className="mx-auto mt-6 grid gap-1.5 rounded-xl border border-border bg-muted p-4 text-start text-sm">
                         {bank.iban ? (
                             <div className="flex justify-between gap-3">
                                 <dt className="text-muted-foreground">{tk("iban")}</dt>

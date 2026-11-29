@@ -51,6 +51,19 @@ export class ResourceGoneException extends DomainException {
     }
 }
 
+/**
+ * A cart mutation the shop's live state refuses (product unpublished, out of stock, more units than
+ * are left, …). Keeps the throw site's stable `E_*` code on the wire in every environment, so the
+ * storefront can explain the exact problem in the shopper's language; `meta` carries the numbers it
+ * needs (e.g. `available` for `E_INSUFFICIENT_STOCK`).
+ */
+export class CartRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}
+
 /** 422 — request was well-formed but violates a business rule (state machine, totals, …). */
 export class BusinessRuleException extends DomainException {
     static status = 422;

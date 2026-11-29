@@ -2,21 +2,44 @@
 
 import { refresh } from "next/cache";
 
-import { type ActionResult, fail, ok } from "#/actions/result";
+import { type ActionFailure, fail, invalid, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
 import type { Cart } from "#/lib/data";
+import type { ErrorContext } from "#/lib/error-messages";
+import { asciiDigits } from "#/lib/phone";
 
 /**
- * Cart mutations. Each one calls the API (which owns the cart, its prices, coupons, and totals),
- * mirrors the `cart_token` cookie the API may issue, refreshes the router so the header badge and
- * any server-rendered totals update, and hands the fresh cart back to the caller.
+ * Cart mutations. Each one calls the API (which owns the cart, its prices, stock, coupons, and
+ * totals), mirrors the `cart_token` cookie the API may issue, refreshes the router so the header
+ * badge and any server-rendered totals update, and hands the fresh cart back.
+ *
+ * A failure carries the cart as the API sees it right after the failure (`cart`), so the UI can
+ * roll back an optimistic change to server truth instead of guessing — e.g. after a refused
+ * quantity the line snaps back and shows the stock the API reports now.
  */
+export type CartFailure = ActionFailure & { cart?: Cart | null };
+export type CartResult = { ok: true; data: Cart } | CartFailure;
 
-export async function addToCart(input: {
-    productId: number;
-    variationId: number | null;
-    quantity: number;
-}): Promise<ActionResult<Cart>> {
+async function currentCart(): Promise<Cart | null | undefined> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/cart");
+        return data?.data ?? null;
+    } catch {
+        /** Unknown, not empty: the UI keeps what it has. */
+        return undefined;
+    }
+}
+
+async function failWithCart(error: unknown, context: ErrorContext): Promise<CartFailure> {
+    const failure = await fail(error, context);
+    /** Transport failures mean the API is unreachable — asking it again for the cart would just time out. */
+    if (failure.code === "E_NETWORK" || failure.code === "E_TIMEOUT") return failure;
+    const cart = await currentCart();
+    return cart === undefined ? failure : { ...failure, cart };
+}
+
+export async function addToCart(input: { productId: number; variationId: number | null; quantity: number }): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/cart/items", {
@@ -25,11 +48,11 @@ export async function addToCart(input: {
         refresh();
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return fail(error, "cart");
     }
 }
 
-export async function updateCartLine(lineId: number, quantity: number): Promise<ActionResult<Cart>> {
+export async function updateCartLine(lineId: number, quantity: number): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.PATCH("/api/v1/cart/items/{line_id}", {
@@ -39,42 +62,82 @@ export async function updateCartLine(lineId: number, quantity: number): Promise<
         refresh();
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return failWithCart(error, "cart");
     }
 }
 
-export async function removeCartLine(lineId: number): Promise<ActionResult<Cart>> {
+export async function removeCartLine(lineId: number): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.DELETE("/api/v1/cart/items/{line_id}", { params: { path: { line_id: lineId } } });
         refresh();
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return failWithCart(error, "cart");
     }
 }
 
-export async function applyCoupon(code: string): Promise<ActionResult<Cart>> {
+/**
+ * Take today's price for a line whose product was repriced after it was added. The API captures
+ * the unit price at add time and never re-prices a line, so the line is replaced: removed, then
+ * the same product/variation/quantity added again at the current price.
+ */
+export async function acceptCurrentPrice(input: {
+    lineId: number;
+    productId: number;
+    variationId: number | null;
+    quantity: number;
+}): Promise<CartResult> {
+    try {
+        const api = await apiServer();
+        await api.storefront.DELETE("/api/v1/cart/items/{line_id}", { params: { path: { line_id: input.lineId } } });
+        const { data } = await api.storefront.POST("/api/v1/cart/items", {
+            body: { product_id: input.productId, variation_id: input.variationId, quantity: input.quantity },
+        });
+        refresh();
+        return ok(data!.data);
+    } catch (error) {
+        refresh();
+        return failWithCart(error, "cart");
+    }
+}
+
+/** Re-read the cart (the "try again" after a failed sync). */
+export async function reloadCart(): Promise<CartResult> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/cart");
+        return ok(data!.data);
+    } catch (error) {
+        return fail(error, "cart");
+    }
+}
+
+export async function applyCoupon(code: string): Promise<CartResult> {
     const trimmed = code.trim();
-    if (trimmed === "") return fail(new Error("empty"));
+    if (trimmed === "") {
+        const { getTranslations } = await import("next-intl/server");
+        const t = await getTranslations("errors");
+        return invalid(t("couponEmpty"), "code");
+    }
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/cart/coupons", { body: { code: trimmed } });
         refresh();
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return fail(error, "coupon");
     }
 }
 
-export async function removeCoupon(code: string): Promise<ActionResult<Cart>> {
+export async function removeCoupon(code: string): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.DELETE("/api/v1/cart/coupons/{code}", { params: { path: { code } } });
         refresh();
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return failWithCart(error, "coupon");
     }
 }
 
@@ -82,25 +145,29 @@ export async function removeCoupon(code: string): Promise<ActionResult<Cart>> {
  * Point the cart at a delivery region so the API can work out which shipping rates apply, then
  * return the cart with its `shipping_rates`.
  */
-export async function setCartDestination(input: { regionId: number; postcode: string | null }): Promise<ActionResult<Cart>> {
+export async function setCartDestination(input: { regionId: number; postcode: string | null }): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/cart/customer", {
-            body: { country: "IR", region_id: input.regionId, postcode: input.postcode || null },
+            body: {
+                country: "IR",
+                region_id: input.regionId,
+                postcode: input.postcode ? asciiDigits(input.postcode) || null : null,
+            },
         });
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return fail(error, "checkout");
     }
 }
 
 /** Choose one of the cart's eligible shipping rates. */
-export async function selectShippingRate(rateId: number): Promise<ActionResult<Cart>> {
+export async function selectShippingRate(rateId: number): Promise<CartResult> {
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/cart/shipping-rate", { body: { shipping_zone_method_id: rateId } });
         return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return failWithCart(error, "checkout");
     }
 }

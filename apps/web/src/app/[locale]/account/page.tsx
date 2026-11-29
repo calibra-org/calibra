@@ -35,7 +35,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
                         {t("recentOrders")}
                     </h3>
                     {recent.length > 0 ? (
-                        <Link href="/account/orders" className="text-sm font-semibold text-accent hover:underline">
+                        <Link href="/account/orders" className="text-sm font-semibold text-accent-ink hover:underline">
                             {tc("viewAll")}
                         </Link>
                     ) : null}

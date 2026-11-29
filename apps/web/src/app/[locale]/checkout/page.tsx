@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CheckoutForm } from "#/components/checkout/checkout-form";
 import { PageHeader } from "#/components/ui/misc";
-import { type CustomerAddress, getAddresses, getCart, getMe, getPaymentMethods, getRegions } from "#/lib/data";
+import { type CustomerAddress, getAddresses, getMe, getPaymentMethods, getRegions, loadCart } from "#/lib/data";
 import { devSmsInboxUrl } from "#/lib/dev";
 import { redirect } from "#/lib/i18n/navigation";
 
@@ -22,7 +22,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
     setRequestLocale(locale);
     const [t, cart, me, regions, methods] = await Promise.all([
         getTranslations("checkout"),
-        getCart(),
+        loadCart(),
         getMe(),
         getRegions(),
         getPaymentMethods(),
@@ -39,7 +39,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
     const defaultAddress = addresses.find((a) => a.is_default) ?? addresses[0];
     return (
         <div>
-            <PageHeader title={t("title")} />
+            <PageHeader title={t("title")} subtitle={t("subtitle")} />
             <CheckoutForm
                 initialCart={cart!}
                 regions={regions}

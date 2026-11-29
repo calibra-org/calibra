@@ -23,10 +23,10 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
                 {roots.map((root) => {
                     const children = categories.filter((c) => c.parent_id === root.id);
                     return (
-                        <li key={root.id} className="rounded-(--radius-card) border border-border bg-surface p-5">
+                        <li key={root.id} className="rounded-xl border border-border bg-surface p-5">
                             <Link
                                 href={`/category/${encodeURIComponent(root.slug ?? String(root.id))}`}
-                                className="text-lg font-extrabold text-foreground hover:text-accent"
+                                className="text-lg font-extrabold text-foreground hover:text-accent-ink"
                             >
                                 {root.name}
                             </Link>
@@ -36,7 +36,7 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
                                         <li key={child.id}>
                                             <Link
                                                 href={`/category/${encodeURIComponent(child.slug ?? String(child.id))}`}
-                                                className="block rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground transition hover:bg-accent-soft hover:text-accent"
+                                                className="block rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground transition hover:bg-accent-soft hover:text-accent-ink"
                                             >
                                                 {child.name}
                                             </Link>

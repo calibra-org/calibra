@@ -2,6 +2,7 @@ import { Hourglass, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AutoRefresh } from "#/components/checkout/auto-refresh";
 import { RetryPayment } from "#/components/checkout/retry-payment";
 import { buttonClass } from "#/components/ui/button";
 import { findOrderByNumber, getMe, getPaymentMethods } from "#/lib/data";
@@ -56,15 +57,15 @@ export default async function CheckoutFailedPage({
     const paidMeanwhile = status === "processing" || status === "completed";
 
     return (
-        <div className="mx-auto max-w-xl py-6 text-center">
-            <div className="rounded-[2rem] border border-border bg-surface p-8 shadow-(--shadow-lift) sm:p-10">
+        <div className="mx-auto max-w-xl py-2 text-center sm:py-8">
+            <div className="rounded-2xl border border-border bg-surface p-6 shadow-lift sm:p-10">
                 <div
-                    className={`mx-auto mb-6 grid size-20 place-items-center rounded-full ${pending ? "bg-warning-soft text-foreground" : "bg-danger-soft text-danger"}`}
+                    className={`mx-auto mb-6 grid size-18 place-items-center rounded-full ${pending ? "bg-warning-soft text-warning-ink ring-8 ring-warning-soft/50" : "bg-danger-soft text-danger-ink ring-8 ring-danger-soft/50"}`}
                 >
                     {pending ? (
-                        <Hourglass aria-hidden="true" className="size-10" />
+                        <Hourglass aria-hidden="true" className="size-9" />
                     ) : (
-                        <XCircle aria-hidden="true" className="size-10" />
+                        <XCircle aria-hidden="true" className="size-9" />
                     )}
                 </div>
                 <h1 className="text-2xl font-extrabold text-foreground">{pending ? t("pendingTitle") : t("failedTitle")}</h1>
@@ -72,11 +73,25 @@ export default async function CheckoutFailedPage({
                     {pending ? t("pendingBody", { number }) : t("failedBody", { number })}
                 </p>
                 {!pending ? (
-                    <p data-testid="failure-reason" className="mt-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-foreground">
+                    <p
+                        data-testid="failure-reason"
+                        className="mt-5 rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-foreground"
+                    >
                         {t("reason", { reason: tr.has(reason) ? tr(reason) : tr("unknown") })}
                     </p>
                 ) : null}
-                {status ? <p className="mt-4 text-sm text-muted-foreground">{ts.has(status) ? ts(status) : status}</p> : null}
+                {status ? (
+                    <p className="mt-4 text-sm text-muted-foreground">
+                        {t("orderStatus")}:{" "}
+                        <span className="font-semibold text-foreground">{ts.has(status) ? ts(status) : status}</span>
+                    </p>
+                ) : null}
+                {paidMeanwhile ? (
+                    <output className="mt-4 block rounded-lg bg-success-soft px-4 py-3 text-sm font-semibold text-success-ink">
+                        {t("paidMeanwhile")}
+                    </output>
+                ) : null}
+                {pending && !paidMeanwhile ? <AutoRefresh seconds={10} times={12} /> : null}
                 <div className="mt-8 space-y-4">
                     {!pending && !paidMeanwhile && query.order_key ? (
                         <RetryPayment orderKey={query.order_key} methods={methods} />

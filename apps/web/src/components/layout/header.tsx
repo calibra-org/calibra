@@ -11,9 +11,10 @@ import { Link } from "#/lib/i18n/navigation";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 
 /**
- * Sticky site header: brand, search (with suggestions), language + theme, account, and the cart
- * badge — then a scrollable row of top-level categories. Server-rendered; only the search box,
- * the switches, and the theme toggle hydrate.
+ * Site header. A sticky bar — brand, search with suggestions, language + theme, account, cart with
+ * its count — and below it a horizontally scrolling row of top-level categories that scrolls away
+ * with the page. On phones the search drops to its own full-width row (it is the main way in) and
+ * account moves to the bottom tab bar.
  */
 export async function Header({ tenant, theme }: { tenant: StorefrontTenant; theme: ThemeChoice }) {
     const [t, locale, categories, cart, me] = await Promise.all([
@@ -24,51 +25,59 @@ export async function Header({ tenant, theme }: { tenant: StorefrontTenant; them
         getMe(),
     ]);
     const count = cartItemCount(cart);
-    const roots = categories.filter((c) => c.parent_id === null || c.parent_id === undefined).slice(0, 10);
+    const roots = categories.filter((c) => c.parent_id === null || c.parent_id === undefined).slice(0, 12);
     const brand = tenant.branding;
+    const countLabel = count > 0 ? t("cartWithCount", { count }) : t("cart");
 
     return (
-        <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
-            <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:h-20 sm:gap-6">
-                <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={brand.name}>
-                    <BrandMark name={brand.name} logoUrl={brand.logoUrl} />
-                    <span className="hidden flex-col leading-tight sm:flex">
-                        <span className="text-lg font-black tracking-tight text-foreground">{brand.name}</span>
-                        {brand.tagline ? <span className="text-xs text-muted-foreground">{brand.tagline}</span> : null}
-                    </span>
-                </Link>
-                <SearchBox className="hidden flex-1 md:block" />
-                <div className="ms-auto flex items-center gap-1">
-                    <LocaleSwitch />
-                    <ThemeToggle initial={theme} />
-                    <Link
-                        href={me ? "/account" : "/login"}
-                        className="hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-foreground transition hover:bg-muted sm:flex"
-                    >
-                        <CircleUserRound aria-hidden="true" className="size-5" />
-                        <span>{me ? t("account") : t("login")}</span>
-                    </Link>
-                    <Link
-                        href="/cart"
-                        className="relative grid size-10 place-items-center rounded-xl text-foreground transition hover:bg-muted"
-                        aria-label={`${t("cart")} (${count})`}
-                    >
-                        <ShoppingBag aria-hidden="true" className="size-5" />
-                        {count > 0 ? (
-                            <span className="absolute -top-0.5 -end-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] leading-5 font-bold text-accent-foreground">
-                                {formatNumber(count, locale)}
+        <>
+            <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-xl backdrop-saturate-150">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-2.5 md:h-[4.5rem] md:flex-nowrap md:gap-x-6 md:py-0">
+                    <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg" aria-label={brand.name}>
+                        <BrandMark name={brand.name} logoUrl={brand.logoUrl} />
+                        <span className="flex min-w-0 flex-col leading-tight">
+                            <span className="truncate text-base font-extrabold tracking-tight text-foreground sm:text-lg">
+                                {brand.name}
                             </span>
-                        ) : null}
+                            {brand.tagline ? (
+                                <span className="hidden truncate text-xs text-muted-foreground lg:block">{brand.tagline}</span>
+                            ) : null}
+                        </span>
                     </Link>
+                    <SearchBox className="order-last w-full md:order-none md:max-w-2xl md:flex-1" />
+                    <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
+                        <LocaleSwitch />
+                        <ThemeToggle initial={theme} />
+                        <Link
+                            href={me ? "/account" : "/login"}
+                            className="hidden h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-foreground transition hover:bg-muted md:flex"
+                        >
+                            <CircleUserRound aria-hidden="true" className="size-5" />
+                            <span>{me ? t("account") : t("login")}</span>
+                        </Link>
+                        <Link
+                            href="/cart"
+                            aria-label={countLabel}
+                            className="relative flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-foreground transition hover:bg-muted md:border md:border-border md:px-3.5"
+                        >
+                            <ShoppingBag aria-hidden="true" className="size-5" />
+                            <span className="hidden md:inline">{t("cart")}</span>
+                            {count > 0 ? (
+                                <span className="absolute -top-1 -end-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-2xs font-bold text-accent-foreground ring-2 ring-surface tabular-nums md:static md:ring-0">
+                                    {formatNumber(count, locale)}
+                                </span>
+                            ) : null}
+                        </Link>
+                    </div>
                 </div>
-            </div>
+            </header>
             {roots.length > 0 ? (
-                <nav aria-label={t("categories")} className="mx-auto hidden max-w-7xl px-4 md:block">
-                    <ul className="-mb-px flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none]">
+                <nav aria-label={t("categories")} className="border-b border-border bg-surface">
+                    <ul className="scrollbar-none edge-fade relative mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2">
                         <li>
                             <Link
                                 href="/products"
-                                className="block rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                                className="block rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-foreground transition hover:bg-muted"
                             >
                                 {t("allProducts")}
                             </Link>
@@ -77,7 +86,7 @@ export async function Header({ tenant, theme }: { tenant: StorefrontTenant; them
                             <li key={category.id}>
                                 <Link
                                     href={`/category/${encodeURIComponent(category.slug ?? String(category.id))}`}
-                                    className="block rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                                    className="block rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition hover:bg-muted hover:text-foreground"
                                 >
                                     {category.name}
                                 </Link>
@@ -86,6 +95,6 @@ export async function Header({ tenant, theme }: { tenant: StorefrontTenant; them
                     </ul>
                 </nav>
             ) : null}
-        </header>
+        </>
     );
 }

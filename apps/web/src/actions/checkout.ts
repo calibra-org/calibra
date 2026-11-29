@@ -3,10 +3,10 @@
 import { getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 
-import { type ActionResult, fail, ok } from "#/actions/result";
+import { type ActionResult, fail, invalid, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
 import { apiError } from "#/lib/errors";
-import { normalizeIranMobile } from "#/lib/phone";
+import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
 
 export interface CheckoutAddressInput {
     firstName: string;
@@ -53,11 +53,10 @@ function blankToNull(value: string): string | null {
  * 3. (signed-in, opted in) save the address to the address book — never blocks the order.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<PlaceOrderResult>> {
-    const t = await getTranslations("checkout");
     const phone = normalizeIranMobile(input.address.phone);
     if (!phone) {
-        const ta = await getTranslations("auth");
-        return { ok: false, error: ta("invalidPhone"), code: "E_PHONE", field: "phone" };
+        const t = await getTranslations("checkout.errors");
+        return invalid(t("phone"), "phone", "E_PHONE");
     }
     const address = {
         first_name: input.address.firstName.trim(),
@@ -66,7 +65,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<P
         address_line_2: blankToNull(input.address.addressLine2),
         city: input.address.city.trim(),
         region_id: input.address.regionId,
-        postcode: blankToNull(input.address.postcode),
+        postcode: blankToNull(asciiDigits(input.address.postcode)),
         country: "IR",
         phone,
         email: blankToNull(input.address.email),
@@ -125,10 +124,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<P
             methodCode: payment.method_code,
         });
     } catch (error) {
-        if (apiError(error).code === "E_PRICE_CHANGED") {
-            return { ok: false, error: t("priceChanged"), code: "E_PRICE_CHANGED", field: null };
-        }
-        return fail(error);
+        return fail(error, "checkout");
     }
 }
 
@@ -149,6 +145,6 @@ export async function payOrder(input: {
         });
         return ok({ redirectUrl: data!.payment.redirect_url, orderNumber: data!.data.order_number });
     } catch (error) {
-        return fail(error);
+        return fail(error, "payment");
     }
 }
