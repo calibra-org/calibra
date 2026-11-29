@@ -1920,6 +1920,12 @@ export interface components {
             description?: string | null;
             /** @description Operator-supplied note shown to the customer after purchase. */
             purchase_note?: string | null;
+            /** @description Short "key features" bullets shown next to the gallery (active locale). */
+            key_features?: string[];
+            /** @description Warranty line shown with the purchase panel (active locale). */
+            warranty?: string | null;
+            /** @description Published cross-sell then upsell product ids, de-duplicated, in the shop's order — the "related products" rail. */
+            related_product_ids?: number[];
             images?: {
                 id: number;
                 media_id: number;
@@ -1972,6 +1978,8 @@ export interface components {
                 name: string;
                 values: string[];
                 visible: boolean;
+                /** @description Specification group the row belongs to ("Display", "Battery", …); `null` = ungrouped. */
+                group_name?: string | null;
             }[];
             categories?: {
                 id: number;
@@ -2044,6 +2052,18 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "spam";
             verified: boolean;
+            /** @description Optional headline the reviewer gave the review. */
+            title?: string | null;
+            /** @description Strengths the reviewer listed, in their order. */
+            pros?: string[];
+            /** @description Weaknesses the reviewer listed, in their order. */
+            cons?: string[];
+            /** @description The reviewer's "I recommend this product" answer; `null` when they didn't say. */
+            recommended?: boolean | null;
+            /** @description Shoppers who found the review helpful. */
+            likes_count?: number;
+            /** @description Shoppers who found the review unhelpful. */
+            dislikes_count?: number;
             /** Format: date-time */
             created_at?: string | null;
             /** @description The shop's public reply, or `null` when there is none. */
@@ -2088,6 +2108,8 @@ export interface components {
             slug?: string | null;
             description?: string | null;
             locale: string;
+            /** @description Swatch colour (`#rrggbb`) for terms of a `color_swatch` attribute; `null` when unset. */
+            color_hex?: string | null;
         };
         /**
          * Brand
@@ -3089,6 +3111,8 @@ export interface operations {
                 attribute_term?: string;
                 /** @description Limit to products the shop marked as featured. */
                 featured?: boolean;
+                /** @description Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`. */
+                include?: string;
                 /** @description Limit to products currently on sale. */
                 on_sale?: boolean;
                 /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */

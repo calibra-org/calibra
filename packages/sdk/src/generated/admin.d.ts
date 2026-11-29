@@ -6684,6 +6684,10 @@ export interface components {
             slug?: string | null;
             short_description?: string | null;
             description?: string | null;
+            /** @description Products only — short "key features" bullets (max 20). Omit to keep the stored list. */
+            key_features?: string[] | null;
+            /** @description Products only — warranty line. Omit to keep the stored value. */
+            warranty?: string | null;
         };
         /**
          * AdminMediaVariant
@@ -6709,6 +6713,8 @@ export interface components {
             values: string[];
             /** @description Surface on the storefront product page (specs table). */
             visible: boolean;
+            /** @description Specification group ("Display", "Battery", …) the storefront renders the row under; `null` = ungrouped. */
+            group_name?: string | null;
         };
         /**
          * AdminProductDetail
@@ -6774,6 +6780,10 @@ export interface components {
                 short_description?: string | null;
                 purchase_note?: string | null;
                 external_button_text?: string | null;
+                /** @description Short "key features" bullets for this locale. */
+                key_features?: string[];
+                /** @description Warranty line for this locale. */
+                warranty?: string | null;
             }[];
             /** @description Variation pre-selected on the storefront product page. Set to null to let the storefront pick the first available variation. */
             default_variation_id?: number | null;
@@ -7290,6 +7300,18 @@ export interface components {
             status: "pending" | "approved" | "spam" | "trash";
             /** @description True when the reviewer has a paid order containing this product. */
             verified?: boolean;
+            /** @description Optional headline the reviewer gave the review. */
+            title?: string | null;
+            /** @description Strengths the reviewer listed, in their order. */
+            pros?: string[];
+            /** @description Weaknesses the reviewer listed, in their order. */
+            cons?: string[];
+            /** @description The reviewer's "I recommend this product" answer; `null` when they didn't say. */
+            recommended?: boolean | null;
+            /** @description Shoppers who found the review helpful. */
+            likes_count?: number;
+            /** @description Shoppers who found the review unhelpful. */
+            dislikes_count?: number;
             /** Format: date-time */
             created_at?: string;
             /** Format: date-time */
@@ -11857,6 +11879,7 @@ export interface operations {
                         position?: number;
                         /** @default true */
                         visible?: boolean;
+                        group_name?: string | null;
                         values: string[];
                     }[];
                     translations: components["schemas"]["AdminTranslationInput"][];
