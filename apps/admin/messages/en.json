@@ -593,7 +593,7 @@
                 "updating": "Updating numbers…"
             },
             "footer": {
-                "safe": "No products have changed yet.",
+                "withFailures": "{summary}; {count, plural, one {{n} row has an error and is left out} other {{n} rows have errors and are left out}}",
                 "starting": "Starting…"
             },
             "startNothing": "Nothing to import"

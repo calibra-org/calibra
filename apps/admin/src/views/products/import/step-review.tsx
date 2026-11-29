@@ -226,7 +226,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
             </section>
 
             <WizardFooter
-                status={footerStatus({ error, pending, startLoading, t })}
+                status={footerStatus({ error, pending, startLoading, outcome, state, t, locale })}
                 tone={error !== null ? "danger" : "default"}
                 back={
                     <Button variant="ghost" onClick={onBackToMapping} disabled={startLoading}>
@@ -251,16 +251,37 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
     );
 }
 
+/** The action bar's one line: an error or progress note, otherwise exactly what pressing the primary will do. */
 function footerStatus(args: {
     error: string | null;
     pending: boolean;
     startLoading: boolean;
+    outcome: EffectiveOutcome | null;
+    state: ReviewState;
     t: ReturnType<typeof useTranslations<"ProductsImport.review">>;
+    locale: Locale;
 }): string {
-    if (args.error !== null) return args.error;
-    if (args.startLoading) return args.t("footer.starting");
-    if (args.pending) return args.t("outcome.updating");
-    return args.t("footer.safe");
+    const { error, pending, startLoading, outcome, state, t, locale } = args;
+    if (error !== null) return error;
+    if (startLoading) return t("footer.starting");
+    if (pending || outcome === null) return t("outcome.updating");
+    const mode = state.choice.mode;
+    const summary = t(`mode.${mode}.consequence`, consequenceValues(mode, outcome, state, locale));
+    if (outcome.fail === 0) return summary;
+    return t("footer.withFailures", { summary, count: outcome.fail, n: formatNumber(outcome.fail, locale) });
+}
+
+function consequenceValues(mode: ImportMode, outcome: EffectiveOutcome, state: ReviewState, locale: Locale) {
+    return {
+        create: outcome.create,
+        update: outcome.update,
+        createN: formatNumber(outcome.create, locale),
+        updateN: formatNumber(outcome.update, locale),
+        skippedN: formatNumber(
+            mode === "updateOnly" ? outcome.skippedByMode : (state.previews.withUpdates?.totals.update ?? 0),
+            locale,
+        ),
+    };
 }
 
 /** The plain-language consequence under each mode, with its own counts when its preview is in. */
@@ -277,15 +298,9 @@ function ModeConsequence({ mode, state }: { mode: ImportMode; state: ReviewState
         );
     }
     const outcome: EffectiveOutcome = effectiveOutcome(preview, { mode, warningRows: state.choice.warningRows });
-    const values = {
-        create: outcome.create,
-        update: outcome.update,
-        createN: formatNumber(outcome.create, locale),
-        updateN: formatNumber(outcome.update, locale),
-        skippedN: formatNumber(
-            mode === "updateOnly" ? outcome.skippedByMode : (state.previews.withUpdates?.totals.update ?? 0),
-            locale,
-        ),
-    };
-    return <span className="min-h-8 text-muted-foreground text-xs leading-4">{t(`${mode}.consequence`, values)}</span>;
+    return (
+        <span className="min-h-8 text-muted-foreground text-xs leading-4">
+            {t(`${mode}.consequence`, consequenceValues(mode, outcome, state, locale))}
+        </span>
+    );
 }

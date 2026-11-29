@@ -239,7 +239,7 @@ export function ImportWizard(): React.JSX.Element {
     }, [handleBackToList, resetToUpload, state]);
 
     return (
-        <section className="flex flex-col gap-6">
+        <section className="flex min-h-full flex-col gap-6">
             <header className="flex flex-col gap-3">
                 <Button variant="ghost" size="sm" className="w-fit text-muted-foreground" onClick={handleBackToList}>
                     <ArrowStart className="size-4" aria-hidden />
