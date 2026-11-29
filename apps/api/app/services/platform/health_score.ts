@@ -34,10 +34,13 @@ export const HEALTH_VERSION = 1;
 const CRITICAL_FLAGS = new Set(["primary_domain_down", "cert_expired", "error_spike"]);
 const DAY_MS = 86_400_000;
 
+/** Score cut-offs (lower is worse): below `warning` is a warning, below `critical` is critical. */
+export const HEALTH_BANDS = { warning: 75, critical: 50 } as const;
+
 export function bandFor(score: number | null): HealthBand {
     if (score === null) return "unknown";
-    if (score >= 75) return "healthy";
-    if (score >= 50) return "warning";
+    if (score >= HEALTH_BANDS.warning) return "healthy";
+    if (score >= HEALTH_BANDS.critical) return "warning";
     return "critical";
 }
 

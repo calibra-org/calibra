@@ -1,0 +1,35 @@
+operationId: platformTenantsUsage
+summary: A shop's infrastructure usage over time
+description: The shop's current resource attribution plus its traffic and usage series over `range` (default 24h),
+    with the warning / critical bands for the graded series and fleet totals for share-of-platform figures.
+tags: [Platform Infrastructure]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - name: range
+      in: query
+      required: false
+      schema:
+          type: string
+          enum: [1h, 24h, 7d]
+          default: 24h
+responses:
+    "200":
+        description: Shop usage.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformTenantUsage.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -1,0 +1,40 @@
+title: PlatformInfraTenants
+description: Every live shop with its resource attribution over `range` (Infrastructure → Shops by resource usage).
+type: object
+properties:
+    range:
+        type: string
+        enum:
+            - 1h
+            - 24h
+            - 7d
+    generated_at:
+        type: string
+        format: date-time
+    usage_sampled_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+        description: When the usage snapshot was taken (hourly); null before the first one.
+    method:
+        $ref: ./PlatformInfraUsageMethod.yaml
+    other_requests:
+        type: integer
+        description: Requests folded into the overflow bucket (shops beyond the per-window cap).
+    items:
+        type: array
+        items:
+            $ref: ./PlatformInfraTenantUsage.yaml
+    thresholds:
+        type: array
+        items:
+            $ref: ./PlatformInfraThreshold.yaml
+required:
+    - range
+    - generated_at
+    - usage_sampled_at
+    - method
+    - other_requests
+    - items
+    - thresholds

@@ -518,6 +518,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shop's infrastructure usage over time
+         * @description The shop's current resource attribution plus its traffic and usage series over `range` (default 24h), with the warning / critical bands for the graded series and fleet totals for share-of-platform figures.
+         */
+        get: operations["platformTenantsUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/health": {
         parameters: {
             query?: never;
@@ -1290,6 +1328,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/infrastructure/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shops by resource usage
+         * @description Every live shop with its DB-size estimate, media storage, request volume / 5xx rate / mean latency over `range` (default 24h) with a request sparkline, recent jobs, messages and gateway payments, and business counts. Memoised 30–60s; usage figures are the newest hourly snapshot.
+         */
+        get: operations["platformInfrastructureTenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/plans": {
         parameters: {
             query?: never;
@@ -1961,6 +2037,111 @@ export interface components {
             expires_at: string;
         };
         /**
+         * PlatformInfraUsageMethod
+         * @description How the per-shop figures are measured, so the console can state it. DB size is each of `db_tables` (the largest tables carrying `tenant_id`, heap + index + TOAST) split by the shop's row-count share.
+         */
+        PlatformInfraUsageMethod: {
+            db_tables: string[];
+            traffic_window_minutes: number;
+            recent_hours: number;
+            min_requests_for_rate: number;
+        };
+        /**
+         * PlatformInfraLevel
+         * @description Health level of a check (thresholds live in `#services/infrastructure/thresholds`).
+         * @enum {string}
+         */
+        PlatformInfraLevel: "ok" | "warning" | "critical" | "unknown";
+        /**
+         * PlatformInfraTenantUsage
+         * @description One shop's resource attribution. Traffic figures cover the requested range (summed over every api replica's 5-minute windows); the usage figures come from the newest hourly snapshot. `db_bytes` is an estimate (see `PlatformInfraUsageMethod`). Counts suffixed "recent" in the UI (`jobs`, `sms`, `emails`, `payments`, `payment_amount`) cover the last `method.recent_hours` hours.
+         */
+        PlatformInfraTenantUsage: {
+            tenant_id: number;
+            slug: string;
+            name: string;
+            status: string;
+            db_bytes: number;
+            media_bytes: number;
+            media_objects: number;
+            orders: number;
+            products: number;
+            customers: number;
+            /** @description Background jobs created (message deliveries + product imports / exports). */
+            jobs: number;
+            sms: number;
+            emails: number;
+            /** @description Verified gateway payments. */
+            payments: number;
+            /** @description Verified gateway volume in minor units (Rial). */
+            payment_amount: number;
+            requests: number;
+            /** @description 5xx responses. */
+            errors: number;
+            /** @description 5xx share (0–1); null below `method.min_requests_for_rate` requests. */
+            error_rate: number | null;
+            avg_latency_ms: number | null;
+            /** @description Requests slower than one second. */
+            slow: number;
+            level: components["schemas"]["PlatformInfraLevel"];
+            /** @description Requests per bucket over the range, oldest first, zero-filled. */
+            spark: number[];
+        };
+        /**
+         * PlatformInfraSeries
+         * @description One bucketed series: averages per bucket, oldest first. `labels` disambiguates multi-series keys.
+         */
+        PlatformInfraSeries: {
+            key: string;
+            labels: {
+                [key: string]: string;
+            } | null;
+            points: {
+                /** Format: date-time */
+                t: string;
+                v: number;
+            }[];
+        };
+        /**
+         * PlatformInfraThreshold
+         * @description The warning / critical band behind one series, in the series' own unit (a ratio, milliseconds, a count). Comes from the same thresholds module as the health pills, so a chart's reference lines and the pills always agree. `direction` says which side is bad (`above` for every infrastructure metric).
+         */
+        PlatformInfraThreshold: {
+            /** @description The series key the band applies to (`host.cpu_ratio`, `tenant.error_rate`, …). */
+            key: string;
+            /** @enum {string} */
+            direction: "above" | "below";
+            warning: number;
+            critical: number;
+        };
+        /**
+         * PlatformTenantUsage
+         * @description One shop's usage over `range` (shop detail → Usage). Traffic series (`tenant.requests` per minute, `tenant.error_rate`, `tenant.latency_ms` mean, `tenant.slow`) use ≥ 5-minute buckets; usage series (`tenant.db_bytes`, `tenant.media_bytes`, `tenant.orders`, …) are hourly snapshots.
+         */
+        PlatformTenantUsage: {
+            tenant_id: number;
+            /** @enum {string} */
+            range: "1h" | "24h" | "7d";
+            /** Format: date-time */
+            generated_at: string;
+            /** Format: date-time */
+            usage_sampled_at: string | null;
+            method: components["schemas"]["PlatformInfraUsageMethod"];
+            current: components["schemas"]["PlatformInfraTenantUsage"] | null;
+            /**
+             * PlatformInfraFleetUsage
+             * @description Fleet sums, for "share of the platform".
+             */
+            fleet: {
+                shops: number;
+                db_bytes: number;
+                media_bytes: number;
+                requests: number;
+            };
+            series: components["schemas"]["PlatformInfraSeries"][];
+            thresholds: components["schemas"]["PlatformInfraThreshold"][];
+        };
+        /**
          * PlatformHealthSignal
          * @description One input to the health score. `score` is 0–100, or null when the signal is unavailable (`unavailable_reason`, e.g. `new_shop` for shops under 14 days old). `inputs` are the raw figures behind the score (days since the last admin activity, the 5xx rate, cap usage, …) for the console to phrase in plain language. Weights — domains 25, activity 30, errors 25, limits 20 — are renormalized over the available signals.
          */
@@ -1998,6 +2179,8 @@ export interface components {
             signals: components["schemas"]["PlatformHealthSignal"][];
             flags: string[];
             history: components["schemas"]["PlatformHealthHistoryPoint"][];
+            /** @description The band cut-offs (`direction` below: a score under `warning` is a warning). */
+            threshold: components["schemas"]["PlatformInfraThreshold"];
         };
         /**
          * PlatformSubscriptionPlan
@@ -2343,18 +2526,12 @@ export interface components {
             updated_at: string;
         };
         /**
-         * PlatformInfraLevel
-         * @description Health level of a check (thresholds live in `#services/infrastructure/thresholds`).
-         * @enum {string}
-         */
-        PlatformInfraLevel: "ok" | "warning" | "critical" | "unknown";
-        /**
          * PlatformInfraCheck
-         * @description One health check behind the overview pills. `value` is a ratio (0–1), a count or seconds/hours depending on `key`; `label` names the disk or the problem containers.
+         * @description One health check behind the overview pills. `value` is a ratio (0–1), a count or seconds/hours depending on `key` (`latency` is p95 milliseconds); `label` names the disk, the deepest queue or the problem containers.
          */
         PlatformInfraCheck: {
             /** @enum {string} */
-            key: "cpu" | "memory" | "disk" | "containers" | "db_connections" | "redis_memory" | "queue_oldest" | "failed_jobs" | "worker" | "backup_age" | "error_rate";
+            key: "cpu" | "memory" | "disk" | "containers" | "db_connections" | "redis_memory" | "queue_oldest" | "queue_depth" | "failed_jobs" | "worker" | "backup_age" | "error_rate" | "latency";
             level: components["schemas"]["PlatformInfraLevel"];
             value: number | null;
             label: string | null;
@@ -2977,21 +3154,6 @@ export interface components {
             backups: components["schemas"]["PlatformInfraBackups"];
         };
         /**
-         * PlatformInfraSeries
-         * @description One bucketed series: averages per bucket, oldest first. `labels` disambiguates multi-series keys.
-         */
-        PlatformInfraSeries: {
-            key: string;
-            labels: {
-                [key: string]: string;
-            } | null;
-            points: {
-                /** Format: date-time */
-                t: string;
-                v: number;
-            }[];
-        };
-        /**
          * PlatformInfraTimeseries
          * @description Every series of one tab for one range (1h → 1-min buckets, 24h → 15-min, 7d → 2-hour).
          */
@@ -3003,6 +3165,28 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
             series: components["schemas"]["PlatformInfraSeries"][];
+            /** @description Warning / critical bands for the series that have one (charts draw them as reference lines). */
+            thresholds: components["schemas"]["PlatformInfraThreshold"][];
+        };
+        /**
+         * PlatformInfraTenants
+         * @description Every live shop with its resource attribution over `range` (Infrastructure → Shops by resource usage).
+         */
+        PlatformInfraTenants: {
+            /** @enum {string} */
+            range: "1h" | "24h" | "7d";
+            /** Format: date-time */
+            generated_at: string;
+            /**
+             * Format: date-time
+             * @description When the usage snapshot was taken (hourly); null before the first one.
+             */
+            usage_sampled_at: string | null;
+            method: components["schemas"]["PlatformInfraUsageMethod"];
+            /** @description Requests folded into the overflow bucket (shops beyond the per-window cap). */
+            other_requests: number;
+            items: components["schemas"]["PlatformInfraTenantUsage"][];
+            thresholds: components["schemas"]["PlatformInfraThreshold"][];
         };
         /**
          * PlatformPlan
@@ -3867,6 +4051,35 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    platformTenantsUsage: {
+        parameters: {
+            query?: {
+                range?: "1h" | "24h" | "7d";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shop usage. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantUsage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     platformTenantsHealth: {
@@ -4842,6 +5055,32 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformInfraTimeseries"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInfrastructureTenants: {
+        parameters: {
+            query?: {
+                range?: "1h" | "24h" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shops by resource usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraTenants"];
                     };
                 };
             };

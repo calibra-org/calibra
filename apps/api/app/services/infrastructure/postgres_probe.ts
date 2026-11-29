@@ -2,7 +2,7 @@ import db from "@adonisjs/lucid/services/db";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import { redactSql } from "#services/infrastructure/redact_sql";
-import { INFRA_THRESHOLDS } from "#services/infrastructure/thresholds";
+import { LONG_QUERY_SECONDS } from "#services/infrastructure/thresholds";
 
 /**
  * Postgres introspection on the `postgres_admin` connection. Every read runs inside a short
@@ -48,7 +48,7 @@ export interface PgVitals {
 /** Catalog-only vitals (see module doc). */
 export async function readPgVitals(): Promise<PgVitals> {
     return withBudget(async (trx) => {
-        const longSeconds = INFRA_THRESHOLDS.longQuerySeconds;
+        const longSeconds = LONG_QUERY_SECONDS;
         const row = (
             await trx.rawQuery(
                 `SELECT
@@ -206,7 +206,7 @@ export async function readLongQueries(limit = 20): Promise<PgLongQuery[]> {
                    AND query_start < now() - make_interval(secs => ?)
                  ORDER BY query_start ASC
                  LIMIT ?`,
-                [INFRA_THRESHOLDS.longQuerySeconds, limit],
+                [LONG_QUERY_SECONDS, limit],
             )
         ).rows as Array<Record<string, any>>;
         return rows.map((r) => ({

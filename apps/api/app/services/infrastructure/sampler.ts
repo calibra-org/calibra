@@ -6,6 +6,7 @@ import { clearMemo } from "#services/infrastructure/memo";
 import { readQueueStats } from "#services/infrastructure/queue_probe";
 import { requestStats } from "#services/infrastructure/request_window";
 import { type SampleRow, writeSamples } from "#services/infrastructure/samples";
+import { readTenantUsage, writeUsageSnapshot } from "#services/infrastructure/tenant_usage";
 
 /**
  * The 60-second time-series sampler. One tick = a handful of cheap reads → one batched INSERT.
@@ -20,10 +21,15 @@ import { type SampleRow, writeSamples } from "#services/infrastructure/samples";
  * **Cost tiers.** Every tick: `/proc` reads + statfs, Postgres catalog vitals, one Redis `INFO`, one
  * grouped count over `queue_jobs`, the in-memory request window, and (when configured) the Docker
  * proxy for the stack's containers. Every 5th tick: `pg_database_size`. Every 60th tick: the media
- * aggregate. Per-table sizes are never sampled — the Database tab reads them on a 15-minute memo.
+ * aggregate and the per-shop usage snapshot (`readTenantUsage` → `tenant_usage_samples`, timed as
+ * `sampler.usage_ms`). Per-shop traffic is not the sampler's job — every replica flushes its own
+ * additive 5-minute window (`TenantRequestStats.flushTraffic`). Per-table sizes are never sampled — the Database tab reads them on a 15-minute memo.
  * The tick's own wall time and CPU time are stored as `sampler.tick_ms` / `sampler.cpu_ms`, so the
  * cost stays observable.
  */
+
+/** Ticks between two per-shop usage snapshots (`tenant_usage_samples`, the hourly heavy tier). */
+export const USAGE_EVERY = 60;
 
 /** Arbitrary, stable advisory-lock id for the sampler ("INFRA" on a phone keypad + 1). */
 export const INFRA_SAMPLER_LOCK = 463_721;
@@ -61,9 +67,11 @@ export async function collectSamples(index: number): Promise<SampleRow[]> {
     if (host) {
         if (host.cpu_ratio !== null) rows.push({ key: "host.cpu_ratio", value: host.cpu_ratio });
         rows.push({ key: "host.mem_used_bytes", value: host.memory.used_bytes });
+        rows.push({ key: "host.mem_ratio", value: host.memory.used_ratio });
         rows.push({ key: "host.load1", value: host.load.one });
         for (const disk of host.disks) {
             rows.push({ key: "host.disk_used_bytes", value: disk.used_bytes, labels: { disk: disk.label } });
+            rows.push({ key: "host.disk_ratio", value: disk.used_ratio, labels: { disk: disk.label } });
         }
     }
     if (vitals) {
@@ -125,12 +133,22 @@ export async function runSamplerTick(): Promise<TickResult> {
     const index = tickIndex;
     tickIndex += 1;
     const rows = await collectSamples(index);
+    let tenantRows = 0;
+    if (index % USAGE_EVERY === 0) {
+        const usageStarted = performance.now();
+        const snapshot = await readTenantUsage().catch(() => null);
+        if (snapshot) {
+            tenantRows = await writeUsageSnapshot(snapshot).catch(() => 0);
+            clearMemo("infra:tenant");
+        }
+        rows.push({ key: "sampler.usage_ms", value: Math.round((performance.now() - usageStarted) * 10) / 10 });
+    }
     const ms = performance.now() - started;
     const cpu = process.cpuUsage(cpuStart);
     rows.push({ key: "sampler.tick_ms", value: Math.round(ms * 10) / 10 });
     rows.push({ key: "sampler.cpu_ms", value: Math.round((cpu.user + cpu.system) / 100) / 10 });
     const written = await writeSamples(rows, claimedAt);
-    return { sampled: true, rows: written + 1, ms };
+    return { sampled: true, rows: written + 1 + tenantRows, ms };
 }
 
 /** Test seam: restart the slow-cadence counters. */

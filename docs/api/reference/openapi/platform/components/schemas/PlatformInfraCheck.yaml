@@ -1,6 +1,6 @@
 title: PlatformInfraCheck
 description: One health check behind the overview pills. `value` is a ratio (0–1), a count or seconds/hours depending
-    on `key`; `label` names the disk or the problem containers.
+    on `key` (`latency` is p95 milliseconds); `label` names the disk, the deepest queue or the problem containers.
 type: object
 properties:
     key:
@@ -13,10 +13,12 @@ properties:
             - db_connections
             - redis_memory
             - queue_oldest
+            - queue_depth
             - failed_jobs
             - worker
             - backup_age
             - error_rate
+            - latency
     level:
         $ref: ./PlatformInfraLevel.yaml
     value:

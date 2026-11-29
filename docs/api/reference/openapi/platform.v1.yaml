@@ -137,6 +137,11 @@ paths:
     /api/v1/platform/tenants/{id}/domains/{domainId}/recheck:
         post:
             $ref: "./platform/paths/tenants/tenants-id-domains-domainId-recheck.post.yaml"
+    /api/v1/platform/tenants/{id}/usage:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-usage.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/tenants/{id}/health:
         get:
             $ref: "./platform/paths/tenants/tenants-id-health.get.yaml"
@@ -248,6 +253,11 @@ paths:
     /api/v1/platform/infrastructure/timeseries:
         get:
             $ref: "./platform/paths/infrastructure/infrastructure-timeseries.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/tenants:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-tenants.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/plans:

@@ -66,6 +66,7 @@ router
                     .post("/tenants/:id/domains/:domainId/recheck", [DomainsController, "recheck"])
                     .as("platform.tenants.domains.recheck");
 
+                router.get("/tenants/:id/usage", [InfrastructureController, "tenantUsage"]).as("platform.tenants.usage");
                 router.get("/tenants/:id/health", [HealthController, "show"]).as("platform.tenants.health.show");
                 router
                     .post("/tenants/:id/health/recompute", [HealthController, "recompute"])
@@ -122,6 +123,7 @@ router
                         router
                             .get("/timeseries", [InfrastructureController, "timeseries"])
                             .as("platform.infrastructure.timeseries");
+                        router.get("/tenants", [InfrastructureController, "tenants"]).as("platform.infrastructure.tenants");
                     })
                     .prefix("/infrastructure");
 

@@ -1,0 +1,23 @@
+title: PlatformInfraThreshold
+description: The warning / critical band behind one series, in the series' own unit (a ratio, milliseconds, a
+    count). Comes from the same thresholds module as the health pills, so a chart's reference lines and the pills
+    always agree. `direction` says which side is bad (`above` for every infrastructure metric).
+type: object
+properties:
+    key:
+        type: string
+        description: The series key the band applies to (`host.cpu_ratio`, `tenant.error_rate`, …).
+    direction:
+        type: string
+        enum:
+            - above
+            - below
+    warning:
+        type: number
+    critical:
+        type: number
+required:
+    - key
+    - direction
+    - warning
+    - critical

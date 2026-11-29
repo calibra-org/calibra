@@ -1,0 +1,20 @@
+title: PlatformInfraUsageMethod
+description: How the per-shop figures are measured, so the console can state it. DB size is each of `db_tables`
+    (the largest tables carrying `tenant_id`, heap + index + TOAST) split by the shop's row-count share.
+type: object
+properties:
+    db_tables:
+        type: array
+        items:
+            type: string
+    traffic_window_minutes:
+        type: integer
+    recent_hours:
+        type: integer
+    min_requests_for_rate:
+        type: integer
+required:
+    - db_tables
+    - traffic_window_minutes
+    - recent_hours
+    - min_requests_for_rate

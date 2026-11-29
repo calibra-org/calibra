@@ -1,4 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
+import db from "@adonisjs/lucid/services/db";
 import vine from "@vinejs/vine";
 
 import {
@@ -12,10 +13,17 @@ import {
     timeseries,
 } from "#services/infrastructure/infrastructure_service";
 import { RANGES, type InfraRange } from "#services/infrastructure/samples";
+import { tenantsUsage, tenantUsageDetail } from "#services/infrastructure/tenant_usage";
 
 const timeseriesValidator = vine.compile(
     vine.object({
         group: vine.enum(Object.keys(SERIES_GROUPS) as SeriesGroup[]),
+        range: vine.enum(Object.keys(RANGES) as InfraRange[]).optional(),
+    }),
+);
+
+const rangeValidator = vine.compile(
+    vine.object({
         range: vine.enum(Object.keys(RANGES) as InfraRange[]).optional(),
     }),
 );
@@ -58,5 +66,24 @@ export default class InfrastructureController {
     async timeseries({ request }: HttpContext) {
         const { group, range } = await timeseriesValidator.validate(request.qs());
         return { data: await timeseries(group, range ?? "1h") };
+    }
+
+    /** GET /infrastructure/tenants?range= — every shop with its resource attribution (fleet table). */
+    async tenants({ request }: HttpContext) {
+        const { range } = await rangeValidator.validate(request.qs());
+        return { data: await tenantsUsage(range ?? "24h") };
+    }
+
+    /** GET /tenants/:id/usage?range= — one shop's usage figures and series (shop detail → Usage). */
+    async tenantUsage({ request, params, response }: HttpContext) {
+        const { range } = await rangeValidator.validate(request.qs());
+        const id = Number(params.id);
+        const exists = Number.isSafeInteger(id)
+            ? await db.connection("postgres_admin").from("tenants").where("id", id).whereNull("deleted_at").first()
+            : null;
+        if (!exists) {
+            return response.status(404).send({ errors: [{ message: "Tenant not found", code: "E_TENANT_NOT_FOUND" }] });
+        }
+        return { data: await tenantUsageDetail(id, range ?? "24h") };
     }
 }

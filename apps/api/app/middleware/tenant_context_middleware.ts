@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
 import db from "@adonisjs/lucid/services/db";
+import { performance } from "node:perf_hooks";
 
 import { resolveTenantConnection } from "#config/database";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
@@ -67,6 +68,7 @@ export function paymentReturnTenantRef(path: string, qs: Record<string, unknown>
 
 export default class TenantContextMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
+        const startedAt = performance.now();
         const path = ctx.request.url();
         if (
             path.startsWith("/api/v1/platform") ||
@@ -140,7 +142,7 @@ export default class TenantContextMiddleware {
          * authoritative commit/rollback signal. Any 4xx/5xx rolls back the per-request transaction,
          * guaranteeing a failed request never persists a partial write.
          */
-        tenantRequestStats.record(Number(tenant.id), ctx.response.getStatus(), path);
+        tenantRequestStats.record(Number(tenant.id), ctx.response.getStatus(), path, new Date(), performance.now() - startedAt);
         if (trx.isCompleted) {
             return;
         }

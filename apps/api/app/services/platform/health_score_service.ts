@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { toIsoDate } from "#services/platform/billing_dates";
 import {
     combine,
+    HEALTH_BANDS,
     HEALTH_VERSION,
     type HealthResult,
     type LimitKey,
@@ -255,6 +256,8 @@ export class HealthScoreService {
             .where("day", ">=", since)
             .orderBy("day", "asc")
             .select("day", "score", "band");
+        /** The band cut-offs, so the console's history chart draws the same lines the band uses. */
+        const threshold = { key: "health.score", direction: "below" as const, ...HEALTH_BANDS };
         const historyOut = history.map((h) => ({
             day: toIsoDate(h.day)!,
             score: h.score === null ? null : Number(h.score),
@@ -269,6 +272,7 @@ export class HealthScoreService {
                 signals: payload.signals ?? [],
                 flags: payload.flags ?? [],
                 history: historyOut,
+                threshold,
             };
         }
         const live = (await this.computeBatch([tenantId], now)).get(tenantId);
@@ -279,6 +283,7 @@ export class HealthScoreService {
             signals: live?.signals ?? [],
             flags: live?.flags ?? [],
             history: historyOut,
+            threshold,
         };
     }
 }
