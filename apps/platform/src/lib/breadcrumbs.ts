@@ -16,6 +16,7 @@ export interface CrumbLabels {
     plans: string;
     billing: string;
     settings: string;
+    infrastructure: string;
 }
 
 /** What the caller knows about the route's entity: its display name once loaded, or that it is loading. */
@@ -56,6 +57,8 @@ export function buildCrumbs(pathname: string, labels: CrumbLabels, entity?: Crum
     } else if (segments[0] === "billing") {
         crumbs.push({ label: labels.billing, href: "/billing" });
         if (segments[1] === "invoices" && segments[2]) crumbs.push(entityCrumb(segments[2], entity));
+    } else if (segments[0] === "infrastructure") {
+        crumbs.push({ label: labels.infrastructure, href: "/infrastructure" });
     } else if (segments[0] === "settings") {
         crumbs.push({ label: labels.settings, href: "/settings" });
     }

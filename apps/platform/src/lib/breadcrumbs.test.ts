@@ -10,6 +10,7 @@ const labels = {
     plans: "Plans",
     billing: "Billing",
     settings: "Settings",
+    infrastructure: "Infrastructure",
 };
 
 describe("crumbEntity", () => {

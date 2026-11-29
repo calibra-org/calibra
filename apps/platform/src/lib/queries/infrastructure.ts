@@ -1,0 +1,89 @@
+"use client";
+
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import { platformGet } from "#/lib/api-client";
+import type {
+    InfraContainers,
+    InfraDatabase,
+    InfraOverview,
+    InfraQueuesDetail,
+    InfraRange,
+    InfraSeriesGroup,
+    InfraStorage,
+    InfraTimeseries,
+} from "#/lib/types";
+
+import type { Envelope } from "./tenants";
+
+/**
+ * Console → Infrastructure query hooks. Live panels poll every 10s, the chart series every 60s
+ * (the sampler writes one point per minute). Polling:
+ *  - stops while the tab is hidden (TanStack's `refetchIntervalInBackground: false`, driven by
+ *    `document.visibilityState`) and refetches once on return;
+ *  - stops entirely while the operator pauses auto-refresh;
+ *  - backs off exponentially on errors (20s → 40s → … capped at 2 minutes) instead of hammering a
+ *    struggling API.
+ * The server memoises each payload for 5–10s across every viewer, so several open tabs cost the box
+ * one probe per window.
+ */
+
+const LIVE_MS = 10_000;
+const SERIES_MS = 60_000;
+const MAX_BACKOFF_MS = 120_000;
+
+function interval(base: number, paused: boolean) {
+    return (query: { state: { fetchFailureCount: number } }) => {
+        if (paused) return false;
+        const failures = query.state.fetchFailureCount;
+        if (failures > 0) return Math.min(base * 2 ** failures, MAX_BACKOFF_MS);
+        return base;
+    };
+}
+
+function live<T>(key: string, path: string, paused: boolean) {
+    return {
+        queryKey: ["infra", key],
+        queryFn: () => platformGet<Envelope<T>>(`infrastructure/${path}`).then((r) => r.data),
+        refetchInterval: interval(LIVE_MS, paused),
+        refetchIntervalInBackground: false,
+        retry: 1,
+        staleTime: 5_000,
+        placeholderData: keepPreviousData,
+    } as const;
+}
+
+/** The one snapshot that feeds the header pills and every Overview tile. */
+export function useInfraOverview(paused: boolean) {
+    return useQuery(live<InfraOverview>("overview", "overview", paused));
+}
+
+export function useInfraContainers(paused: boolean) {
+    return useQuery(live<InfraContainers>("containers", "containers", paused));
+}
+
+export function useInfraDatabase(paused: boolean) {
+    return useQuery(live<InfraDatabase>("database", "database", paused));
+}
+
+export function useInfraQueues(paused: boolean) {
+    return useQuery(live<InfraQueuesDetail>("queues", "queues", paused));
+}
+
+export function useInfraStorage(paused: boolean) {
+    return useQuery(live<InfraStorage>("storage", "storage", paused));
+}
+
+/** Every series of one tab for one range — one request per tab, never one per chart. */
+export function useInfraSeries(group: InfraSeriesGroup, range: InfraRange, paused: boolean) {
+    return useQuery({
+        queryKey: ["infra", "series", group, range],
+        queryFn: () =>
+            platformGet<Envelope<InfraTimeseries>>(`infrastructure/timeseries?group=${group}&range=${range}`).then((r) => r.data),
+        refetchInterval: interval(SERIES_MS, paused),
+        refetchIntervalInBackground: false,
+        retry: 1,
+        staleTime: 30_000,
+        placeholderData: keepPreviousData,
+    });
+}
