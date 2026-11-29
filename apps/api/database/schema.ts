@@ -3229,6 +3229,45 @@ export class TenantUsageDailySchema extends BaseModel {
   declare value: bigint | number
 }
 
+export class TenantUsageSampleSchema extends BaseModel {
+  static $columns = ['customers', 'dbBytes', 'emails', 'errors', 'jobs', 'latencyMsSum', 'mediaBytes', 'mediaObjects', 'orders', 'paymentAmount', 'payments', 'products', 'requests', 'slow', 'sms', 'tenantId', 'ts'] as const
+  $columns = TenantUsageSampleSchema.$columns
+  @column()
+  declare customers: number | null
+  @column()
+  declare dbBytes: bigint | number | null
+  @column()
+  declare emails: number | null
+  @column()
+  declare errors: number | null
+  @column()
+  declare jobs: number | null
+  @column()
+  declare latencyMsSum: number | null
+  @column()
+  declare mediaBytes: bigint | number | null
+  @column()
+  declare mediaObjects: number | null
+  @column()
+  declare orders: number | null
+  @column()
+  declare paymentAmount: bigint | number | null
+  @column()
+  declare payments: number | null
+  @column()
+  declare products: number | null
+  @column()
+  declare requests: number | null
+  @column()
+  declare slow: number | null
+  @column()
+  declare sms: number | null
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime()
+  declare ts: DateTime
+}
+
 export class TenantSchema extends BaseModel {
   static $columns = ['archivedAt', 'attributes', 'billingBalanceDue', 'billingFlaggedAt', 'billingOverdueSince', 'connectionName', 'createdAt', 'currencyCode', 'dbTier', 'deletedAt', 'healthBand', 'healthComputedAt', 'healthScore', 'id', 'lastAdminActivityAt', 'maintenanceMessage', 'maintenanceMode', 'maintenanceUntil', 'name', 'planId', 'primaryLocale', 'slug', 'status', 'statusReason', 'suspendedAt', 'templateKey', 'updatedAt'] as const
   $columns = TenantSchema.$columns
