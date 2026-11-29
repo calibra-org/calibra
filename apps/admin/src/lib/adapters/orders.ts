@@ -1,5 +1,6 @@
 import type { AdminSchemas } from "@calibra/sdk";
 
+import { normalisePaymentStatus } from "#/lib/payment-status";
 import type {
     AdminOrder,
     AdminOrderAddress,
@@ -51,6 +52,8 @@ export interface SdkAdminOrderListRow {
     created_via?: string | null;
     date_paid_at?: string | null;
     date_completed_at?: string | null;
+    payment_status?: string;
+    refunded_total?: number;
     payment_method_title?: string | null;
     payment_method_code?: string | null;
     item_count?: number;
@@ -166,6 +169,8 @@ export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
         createdAt: o.created_at ?? new Date().toISOString(),
         updatedAt: o.updated_at ?? null,
         paidAt: o.date_paid_at ?? null,
+        paymentStatus: normalisePaymentStatus(o.payment_status),
+        refundedTotal: Number(o.refunded_total ?? 0) as MoneyMinor,
         completedAt: o.date_completed_at ?? null,
         createdVia: (o.created_via ?? "checkout") as AdminOrder["createdVia"],
         itemCount: Number(o.item_count ?? 0),
@@ -310,6 +315,8 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         createdAt: o.created_at ?? new Date().toISOString(),
         updatedAt: o.updated_at ?? null,
         paidAt: (o as { date_paid_at?: string | null }).date_paid_at ?? null,
+        paymentStatus: normalisePaymentStatus(o.payment_status),
+        refundedTotal: Number(o.refunded_total ?? 0) as MoneyMinor,
         completedAt: (o as { date_completed_at?: string | null }).date_completed_at ?? null,
         createdVia: ((o as { created_via?: string }).created_via ?? "checkout") as AdminOrder["createdVia"],
         itemCount: lineItems.reduce((sum, line) => sum + line.quantity, 0),

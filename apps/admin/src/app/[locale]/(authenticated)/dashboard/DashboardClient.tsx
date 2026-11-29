@@ -8,6 +8,7 @@ import { type ComponentType, type ReactNode, type SVGProps, useEffect } from "re
 
 import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { StatCard } from "#/components/StatCard";
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
@@ -338,7 +339,12 @@ function RecentOrdersTable({ locale, columns }: { locale: Locale; columns: Recen
                                 {formatMoney(order.grandTotal, locale)}
                             </TableCell>
                             <TableCell className="px-3 text-end sm:px-5">
-                                <OrderStatusBadge status={order.status} />
+                                <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    <OrderStatusBadge status={order.status} />
+                                    {order.paymentStatus !== "paid" && (
+                                        <PaymentStatusBadge status={order.paymentStatus} variant="short" />
+                                    )}
+                                </span>
                             </TableCell>
                         </TableRow>
                     ))

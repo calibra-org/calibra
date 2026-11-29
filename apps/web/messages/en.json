@@ -493,5 +493,15 @@
         "coupon_usage_limit_global_reached": "This code has been fully used.",
         "coupon_usage_limit_per_user_reached": "You've already used this code the maximum number of times.",
         "coupon_limit_exhausted": "This code was just used up. Remove it to continue."
+    },
+    "paymentStatus": {
+        "paid": "Paid",
+        "awaiting_payment": "Awaiting payment",
+        "awaiting_collection": "Pay on delivery — when your order arrives",
+        "awaiting_transfer": "Awaiting transfer confirmation",
+        "failed": "Payment failed",
+        "cancelled": "Not paid",
+        "refunded": "Refunded",
+        "partially_refunded": "Partially refunded"
     }
 }

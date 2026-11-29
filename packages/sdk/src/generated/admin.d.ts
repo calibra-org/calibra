@@ -188,6 +188,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm payment received for an offline order (admin)
+         * @description Records that the shop received the money for a cash-on-delivery or bank-transfer order: moves the order from `on_hold` (or `pending`) to `processing` through the state machine — stamping `date_paid_at`, writing a status-history row with the acting admin, and sending the shopper's "paid" notification — and writes an `order.payment_received` audit row. Afterwards the order's `payment_status` is `paid`.
+         *
+         *     Same-state no-op: an order that is already paid answers 200 with the current order and writes nothing. Online-gateway orders (`offline_payment_method_required`) and orders that can no longer be paid, e.g. cancelled or failed (`order_not_awaiting_payment`), answer 422.
+         */
+        post: operations["adminOrderMarkPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{id}/mark-shipped": {
         parameters: {
             query?: never;
@@ -4813,6 +4835,14 @@ export interface components {
          */
         Money: number;
         /**
+         * OrderPaymentStatus
+         * @description Where the money for an order stands, computed by the server from the order itself (`date_paid_at`, status, payment method, refunds) — never from the latest payment attempt. Offline gateways (`cod`, `bank_transfer`) mark their attempt `verified` at checkout only in the "accepted" sense; their orders stay `awaiting_collection` / `awaiting_transfer` until the shop confirms receipt (`POST /api/v1/admin/orders/{id}/mark-paid`).
+         *
+         *     `paid` — money received (PSP verified, or the shop confirmed an offline payment). `awaiting_payment` — online gateway, the shopper has not completed the payment. `awaiting_collection` — cash on delivery, not collected yet. `awaiting_transfer` — bank transfer, deposit not confirmed yet. `failed` — payment declined / not verified. `cancelled` — order cancelled before any money was received. `refunded` — refunds cover the whole order. `partially_refunded` — part of a paid order was refunded.
+         * @enum {string}
+         */
+        OrderPaymentStatus: "paid" | "awaiting_payment" | "awaiting_collection" | "awaiting_transfer" | "failed" | "cancelled" | "refunded" | "partially_refunded";
+        /**
          * PaginationMeta
          * @description Pagination metadata returned alongside any paginated `data` array.
          * @example {
@@ -4965,6 +4995,9 @@ export interface components {
             date_paid_at?: string | null;
             /** Format: date-time */
             date_completed_at?: string | null;
+            payment_status: components["schemas"]["OrderPaymentStatus"];
+            /** @description Sum of every refund issued on the order, in Rial minor units (0 when none). */
+            refunded_total: number;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */
@@ -7565,6 +7598,9 @@ export interface operations {
                             date_paid_at?: string | null;
                             /** Format: date-time */
                             date_completed_at?: string | null;
+                            payment_status: components["schemas"]["OrderPaymentStatus"];
+                            /** @description Sum of every refund issued on the order, in Rial minor units. */
+                            refunded_total: number;
                             payment_method_title?: string | null;
                             /** @description Gateway code snapshotted at checkout (`zarinpal`, `cod`, …) — keys the admin's provider logo. */
                             payment_method_code?: string | null;
@@ -7845,6 +7881,37 @@ export interface operations {
         };
         responses: {
             /** @description Updated order detail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminOrderDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminOrderMarkPaid: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order, now (or already) paid. */
             200: {
                 headers: {
                     [name: string]: unknown;

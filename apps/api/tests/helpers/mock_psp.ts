@@ -77,14 +77,17 @@ export interface SubmittedCheckout {
     };
 }
 
-/** Cart → address → mock gateway → `POST /checkout/submit` with an Idempotency-Key. */
+/**
+ * Cart → address → gateway → `POST /checkout/submit` with an Idempotency-Key. The gateway is the
+ * mock PSP unless `gatewayCode` picks another enabled one (`cod`, `bank_transfer`).
+ */
 export async function checkoutWithMock(
     client: ApiClient,
     product: Product,
-    options: { quantity?: number; idempotencyKey?: string } = {},
+    options: { quantity?: number; idempotencyKey?: string; gatewayCode?: string } = {},
 ): Promise<SubmittedCheckout> {
     const regionId = await iranRegionId();
-    const gateway = await PaymentGateway.findByOrFail("code", "mock");
+    const gateway = await PaymentGateway.findByOrFail("code", options.gatewayCode ?? "mock");
     const seeded = await client
         .post("/api/v1/cart/items")
         .json({ product_id: Number(product.id), quantity: options.quantity ?? 1 });

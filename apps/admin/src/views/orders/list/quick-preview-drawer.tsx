@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import { SheetClose, SheetTitle } from "#/components/ui/sheet";
 import { ChevronLeft, ChevronRight, ExternalLink, TriangleAlert, X } from "#/icons";
@@ -129,6 +130,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                         #{formatOrderNumber(order.orderNumber, locale)}
                     </SheetTitle>
                     <OrderStatusBadge status={order.status} />
+                    <PaymentStatusBadge status={order.paymentStatus} variant="short" />
                 </div>
                 <div className="-me-1.5 flex shrink-0 items-center">
                     {/**

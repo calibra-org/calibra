@@ -10,6 +10,7 @@ import OrderCouponLine from "#models/order_coupon_line";
 import OrderFeeLine from "#models/order_fee_line";
 import OrderLineItem from "#models/order_line_item";
 import OrderMeta from "#models/order_meta";
+import OrderRefund from "#models/order_refund";
 import OrderShippingLine from "#models/order_shipping_line";
 import OrderStatusHistory from "#models/order_status_history";
 import OrderTaxLine from "#models/order_tax_line";
@@ -83,6 +84,10 @@ export default class Order extends OrderSchema {
 
     @hasMany(() => PaymentAttempt, { foreignKey: "orderId" })
     declare paymentAttempts: HasMany<typeof PaymentAttempt>;
+
+    /** Refund rows; summed into `refunded_total` by `#services/order_refunded_total` for the payment status. */
+    @hasMany(() => OrderRefund, { foreignKey: "orderId" })
+    declare refunds: HasMany<typeof OrderRefund>;
 
     @belongsTo(() => PaymentAttempt, { foreignKey: "lastPaymentAttemptId" })
     declare lastPaymentAttempt: BelongsTo<typeof PaymentAttempt>;

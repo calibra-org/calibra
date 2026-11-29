@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
@@ -32,17 +33,20 @@ import {
 import { formatPhone, orderCustomerIdentity, phoneHref } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { amountReceived, attemptDisplayStatus, isPaymentReceived } from "#/lib/payment-status";
 import { useAddOrderNote, useMarkShipped } from "#/lib/queries/orders";
 import { type OrderPaymentAttempt, useOrderPaymentAttempts } from "#/lib/queries/payments";
 import type { AdminOrder, AdminOrderAddress, AdminOrderLineItem } from "#/lib/types";
 import { cn } from "#/lib/utils";
 import { AddressLocality, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { MarkPaidButton } from "#/views/orders/shared/mark-paid-button";
 import { StatusChangeControl } from "#/views/orders/shared/status-flyout";
 
 const ATTEMPT_TONE: Record<string, StatusTone> = {
     initiated: "neutral",
     awaiting_callback: "warning",
     verified: "success",
+    accepted: "neutral",
     failed: "danger",
     cancelled: "neutral",
     refunded: "info",
@@ -117,25 +121,18 @@ function Row({ label, children, className }: { label: ReactNode; children: React
 }
 
 /**
- * The stacked body: customer, items + money, payment, shipping, status history. The payment
- * attempts load once here: a verified attempt counts as paid even before the order records
- * `paid_at`, so the money summary and the payment block never disagree.
+ * The stacked body: customer, items + money, payment, shipping, status history. Whether the order
+ * is paid comes only from the server's `payment_status` — never from the payment attempts, whose
+ * `verified` means "accepted" for cash on delivery and bank transfer — so the money summary and
+ * the payment block always agree with every other order surface.
  */
 export function PreviewSections({ order, locale }: { order: AdminOrder; locale: Locale }) {
     const attemptsQuery = useOrderPaymentAttempts(order.id);
-    const attempts = attemptsQuery.data;
-    const isPaid = order.paidAt !== null || (attempts ?? []).some((attempt) => attempt.status === "verified");
     return (
         <>
             <CustomerSection order={order} />
-            <ItemsSection order={order} locale={locale} isPaid={isPaid} />
-            <PaymentSection
-                order={order}
-                locale={locale}
-                attempts={attempts}
-                isPending={attemptsQuery.isPending}
-                isPaid={isPaid}
-            />
+            <ItemsSection order={order} locale={locale} />
+            <PaymentSection order={order} locale={locale} attempts={attemptsQuery.data} isPending={attemptsQuery.isPending} />
             <ShippingSection order={order} locale={locale} />
             <TimelineSection order={order} locale={locale} />
         </>
@@ -202,7 +199,7 @@ function CustomerSection({ order }: { order: AdminOrder }) {
     );
 }
 
-function ItemsSection({ order, locale, isPaid }: { order: AdminOrder; locale: Locale; isPaid: boolean }) {
+function ItemsSection({ order, locale }: { order: AdminOrder; locale: Locale }) {
     const t = useTranslations("Orders.list.preview");
     const units = order.lineItems.reduce((sum, line) => sum + line.quantity, 0);
     return (
@@ -216,7 +213,7 @@ function ItemsSection({ order, locale, isPaid }: { order: AdminOrder; locale: Lo
                     ))}
                 </ul>
             )}
-            <MoneySummary order={order} locale={locale} isPaid={isPaid} />
+            <MoneySummary order={order} locale={locale} />
         </Section>
     );
 }
@@ -269,13 +266,13 @@ function LineRow({ line, locale }: { line: AdminOrderLineItem; locale: Locale })
     );
 }
 
-function MoneySummary({ order, locale, isPaid }: { order: AdminOrder; locale: Locale; isPaid: boolean }) {
+function MoneySummary({ order, locale }: { order: AdminOrder; locale: Locale }) {
     const t = useTranslations("Orders.list.preview.summary");
     const shippingTitle = order.shippingLines
         .map((line) => line.methodTitle[locale])
         .filter(Boolean)
         .join("، ");
-    const paid = isPaid ? order.grandTotal : 0;
+    const paid = amountReceived(order);
     const due = Math.max(0, order.grandTotal - paid);
     return (
         <div className="mt-2 flex flex-col rounded-lg bg-muted/40 px-3 py-2">
@@ -320,6 +317,11 @@ function MoneySummary({ order, locale, isPaid }: { order: AdminOrder; locale: Lo
             <Row label={t("paid")}>
                 <span className="tabular-nums">{formatMoney(paid, locale)}</span>
             </Row>
+            {order.refundedTotal > 0 && (
+                <Row label={t("refunded")}>
+                    <span className="text-danger tabular-nums">{formatMoney(-order.refundedTotal, locale)}</span>
+                </Row>
+            )}
             <Row label={t("due")}>
                 <span className={cn("tabular-nums", due > 0 ? "font-medium text-warning" : "text-muted-foreground")}>
                     {formatMoney(due, locale)}
@@ -334,10 +336,9 @@ interface PaymentSectionProps {
     locale: Locale;
     attempts: OrderPaymentAttempt[] | undefined;
     isPending: boolean;
-    isPaid: boolean;
 }
 
-function PaymentSection({ order, locale, attempts, isPending, isPaid }: PaymentSectionProps) {
+function PaymentSection({ order, locale, attempts, isPending }: PaymentSectionProps) {
     const t = useTranslations("Orders.list.preview");
     const attemptT = useTranslations("Orders.detail.paymentsCard");
     const code = order.paymentMethodCode;
@@ -360,17 +361,16 @@ function PaymentSection({ order, locale, attempts, isPending, isPaid }: PaymentS
                 )}
             </Row>
             <Row label={t("payment.status")}>
-                {isPaid ? (
-                    <span className="inline-flex items-center gap-2">
-                        <StatusBadge tone="success">{t("payment.paid")}</StatusBadge>
-                        {order.paidAt !== null && (
-                            <span className="text-muted-foreground text-xs">{formatDateTime(order.paidAt, locale)}</span>
-                        )}
-                    </span>
-                ) : (
-                    <StatusBadge tone="warning">{t("payment.unpaid")}</StatusBadge>
-                )}
+                <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1" data-testid="payment-status">
+                    <PaymentStatusBadge status={order.paymentStatus} />
+                    {isPaymentReceived(order.paymentStatus) && order.paidAt !== null && (
+                        <span className="text-muted-foreground text-xs">{formatDateTime(order.paidAt, locale)}</span>
+                    )}
+                </span>
             </Row>
+            <div className="flex justify-end">
+                <MarkPaidButton order={order} size="xs" className="mt-1" />
+            </div>
             <Row label={t("payment.attempts")}>
                 {isPending ? (
                     <Skeleton className="h-4 w-24" />
@@ -384,7 +384,9 @@ function PaymentSection({ order, locale, attempts, isPending, isPaid }: PaymentS
                                 label: formatNumber(attempts?.length ?? 0, locale),
                             })}
                         </span>
-                        <StatusBadge tone={ATTEMPT_TONE[latest.status] ?? "neutral"}>{attemptLabel(latest.status)}</StatusBadge>
+                        <StatusBadge tone={ATTEMPT_TONE[attemptDisplayStatus(latest)] ?? "neutral"}>
+                            {attemptLabel(attemptDisplayStatus(latest))}
+                        </StatusBadge>
                     </span>
                 )}
             </Row>

@@ -122,6 +122,9 @@ paths:
     /api/v1/admin/orders/{id}/status:
         post:
             $ref: "./admin/paths/orders/orders-id-status.post.yaml"
+    /api/v1/admin/orders/{id}/mark-paid:
+        post:
+            $ref: "./admin/paths/orders/orders-id-mark-paid.post.yaml"
     /api/v1/admin/orders/{id}/mark-shipped:
         post:
             $ref: "./admin/paths/orders/orders-id-mark-shipped.post.yaml"
