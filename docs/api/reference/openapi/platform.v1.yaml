@@ -255,6 +255,11 @@ paths:
             $ref: "./platform/paths/infrastructure/infrastructure-timeseries.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/events:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-events.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/infrastructure/tenants:
         get:
             $ref: "./platform/paths/infrastructure/infrastructure-tenants.get.yaml"

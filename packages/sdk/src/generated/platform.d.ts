@@ -1328,6 +1328,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/infrastructure/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Infrastructure incident timeline
+         * @description Every time a health check changed level (ok → warning → critical → ok), folded into incidents with their start, end, duration, peak and steps. Memoised 15s.
+         */
+        get: operations["platformInfrastructureEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/infrastructure/tenants": {
         parameters: {
             query?: never;
@@ -3167,6 +3205,43 @@ export interface components {
             series: components["schemas"]["PlatformInfraSeries"][];
             /** @description Warning / critical bands for the series that have one (charts draw them as reference lines). */
             thresholds: components["schemas"]["PlatformInfraThreshold"][];
+        };
+        /**
+         * PlatformInfraIncident
+         * @description One health check's excursion out of `ok` — opened when it left ok, closed when it came back. `steps` are every level change inside it (escalations, de-escalations, the final ok).
+         */
+        PlatformInfraIncident: {
+            /** @description Check id (`cpu`, `disk:root`, `queue_depth:imports`, …). */
+            id: string;
+            check: string;
+            label: string | null;
+            /** @enum {string} */
+            peak: "warning" | "critical";
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            duration_seconds: number;
+            peak_value: number | null;
+            steps: {
+                /** Format: date-time */
+                at: string;
+                level: components["schemas"]["PlatformInfraLevel"];
+                value: number | null;
+            }[];
+        };
+        /**
+         * PlatformInfraEvents
+         * @description Health-check incidents over `range`, newest first (at most 50), including ones that opened earlier and were still open inside the window. Built from the sampler's level-transition rows.
+         */
+        PlatformInfraEvents: {
+            /** @enum {string} */
+            range: "1h" | "24h" | "7d";
+            /** Format: date-time */
+            generated_at: string;
+            /** @description Incidents still open. */
+            open: number;
+            incidents: components["schemas"]["PlatformInfraIncident"][];
         };
         /**
          * PlatformInfraTenants
@@ -5055,6 +5130,32 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformInfraTimeseries"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInfrastructureEvents: {
+        parameters: {
+            query?: {
+                range?: "1h" | "24h" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Infrastructure incidents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformInfraEvents"];
                     };
                 };
             };

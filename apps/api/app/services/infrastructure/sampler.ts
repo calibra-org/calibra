@@ -1,7 +1,8 @@
 import db from "@adonisjs/lucid/services/db";
 import { performance } from "node:perf_hooks";
 
-import { cached, trackTps } from "#services/infrastructure/infrastructure_service";
+import { transitions } from "#services/infrastructure/health_events";
+import { cached, overview, trackTps } from "#services/infrastructure/infrastructure_service";
 import { clearMemo } from "#services/infrastructure/memo";
 import { readQueueStats } from "#services/infrastructure/queue_probe";
 import { requestStats } from "#services/infrastructure/request_window";
@@ -133,6 +134,9 @@ export async function runSamplerTick(): Promise<TickResult> {
     const index = tickIndex;
     tickIndex += 1;
     const rows = await collectSamples(index);
+    /** Health-check level changes for the incident timeline (only transitions are written). */
+    const snapshot = await overview().catch(() => null);
+    if (snapshot) rows.push(...(await transitions(snapshot.status.checks).catch(() => [])));
     let tenantRows = 0;
     if (index % USAGE_EVERY === 0) {
         const usageStarted = performance.now();

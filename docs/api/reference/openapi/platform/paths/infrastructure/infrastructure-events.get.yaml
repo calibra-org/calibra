@@ -1,0 +1,35 @@
+operationId: platformInfrastructureEvents
+summary: Infrastructure incident timeline
+description: Every time a health check changed level (ok → warning → critical → ok), folded into incidents with their
+    start, end, duration, peak and steps. Memoised 15s.
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: range
+        in: query
+        required: false
+        schema:
+            type: string
+            enum:
+                - 1h
+                - 24h
+                - 7d
+            default: 24h
+responses:
+    '200':
+        description: Infrastructure incidents
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraEvents.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

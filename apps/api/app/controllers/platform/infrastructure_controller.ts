@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
 import vine from "@vinejs/vine";
 
+import { healthEvents } from "#services/infrastructure/health_events";
 import {
     containersDetail,
     databaseDetail,
@@ -66,6 +67,12 @@ export default class InfrastructureController {
     async timeseries({ request }: HttpContext) {
         const { group, range } = await timeseriesValidator.validate(request.qs());
         return { data: await timeseries(group, range ?? "1h") };
+    }
+
+    /** GET /infrastructure/events?range= — health-check incidents (the Overview timeline). */
+    async events({ request }: HttpContext) {
+        const { range } = await rangeValidator.validate(request.qs());
+        return { data: await healthEvents(range ?? "24h") };
     }
 
     /** GET /infrastructure/tenants?range= — every shop with its resource attribution (fleet table). */

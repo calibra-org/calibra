@@ -124,6 +124,7 @@ router
                             .get("/timeseries", [InfrastructureController, "timeseries"])
                             .as("platform.infrastructure.timeseries");
                         router.get("/tenants", [InfrastructureController, "tenants"]).as("platform.infrastructure.tenants");
+                        router.get("/events", [InfrastructureController, "events"]).as("platform.infrastructure.events");
                     })
                     .prefix("/infrastructure");
 

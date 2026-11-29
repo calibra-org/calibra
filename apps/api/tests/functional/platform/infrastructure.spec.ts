@@ -2,6 +2,7 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
 import type { ContainerRow } from "#services/infrastructure/docker_probe";
+import { resetHealthEvents } from "#services/infrastructure/health_events";
 import { clearMemo } from "#services/infrastructure/memo";
 import { parseRedisInfo } from "#services/infrastructure/redis_probe";
 import { runSamplerTick, resetSamplerState } from "#services/infrastructure/sampler";
@@ -71,6 +72,7 @@ test.group("Platform infrastructure", (group) => {
         await db.connection("postgres_admin").rawQuery("TRUNCATE infra_samples");
         clearMemo();
         resetSamplerState();
+        resetHealthEvents();
         return () => {
             restoreInfraSources();
             clearMemo();
@@ -258,6 +260,7 @@ test.group("Platform infrastructure", (group) => {
             "container.mem_bytes",
             "storage.media_bytes",
             "sampler.tick_ms",
+            "check.level",
         ]) {
             assert.include(keys, key);
         }

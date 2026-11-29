@@ -1,0 +1,26 @@
+title: PlatformInfraEvents
+description: Health-check incidents over `range`, newest first (at most 50), including ones that opened earlier and
+    were still open inside the window. Built from the sampler's level-transition rows.
+type: object
+properties:
+    range:
+        type: string
+        enum:
+            - 1h
+            - 24h
+            - 7d
+    generated_at:
+        type: string
+        format: date-time
+    open:
+        type: integer
+        description: Incidents still open.
+    incidents:
+        type: array
+        items:
+            $ref: ./PlatformInfraIncident.yaml
+required:
+    - range
+    - generated_at
+    - open
+    - incidents
