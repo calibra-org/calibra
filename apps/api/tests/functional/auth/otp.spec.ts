@@ -86,6 +86,38 @@ test.group("Auth OTP", (group) => {
         assert.equal(me.body().user.id, verify.body().data.user.id);
     });
 
+    test("an OTP sign-up gets a customer profile, so cart and account work right away", async ({ client, assert }) => {
+        const identifier = `0912${String(Date.now()).slice(-7)}`;
+        await seedOtp(TEST_TENANT_ID, identifier, "123456");
+
+        const verify = await client.post("/api/v1/auth/otp/verify").json({ identifier, code: "123456" });
+        verify.assertStatus(200);
+        const token = verify.body().data.token.value as string;
+
+        const me = await client.get("/api/v1/account/me").header("Authorization", `Bearer ${token}`);
+        me.assertStatus(200);
+        me.assertAgainstApiSpec();
+        assert.isNotNull(me.body().customer);
+        assert.include(String(me.body().customer.phone), identifier.slice(1));
+
+        const cart = await client.get("/api/v1/cart").header("Authorization", `Bearer ${token}`);
+        cart.assertStatus(200);
+        assert.equal(cart.body().data.customer_id, Number(me.body().customer.id));
+
+        const orders = await client.get("/api/v1/account/orders").header("Authorization", `Bearer ${token}`);
+        orders.assertStatus(200);
+
+        await seedOtp(TEST_TENANT_ID, identifier, "654321");
+        const again = await client.post("/api/v1/auth/otp/verify").json({ identifier, code: "654321" });
+        again.assertStatus(200);
+        const rows = await db
+            .connection("postgres_admin")
+            .from("customers")
+            .where("user_id", Number(verify.body().data.user.id))
+            .count("* as c");
+        assert.equal(Number(rows[0].c), 1, "signing in again never duplicates the customer");
+    });
+
     test("invalid code returns 422 without minting a token", async ({ client }) => {
         const identifier = "09121110001";
         await seedOtp(TEST_TENANT_ID, identifier, "123456");

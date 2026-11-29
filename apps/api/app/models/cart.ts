@@ -1,5 +1,4 @@
 import { beforeCreate, belongsTo, hasMany } from "@adonisjs/lucid/orm";
-import db from "@adonisjs/lucid/services/db";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import type { BelongsTo, HasMany } from "@adonisjs/lucid/types/relations";
 import { DateTime } from "luxon";
@@ -11,6 +10,7 @@ import CartItem from "#models/cart_item";
 import Customer from "#models/customer";
 import Region from "#models/region";
 import ShippingZoneMethod from "#models/shipping_zone_method";
+import { withTenantTransaction } from "#services/tenant_context";
 
 /**
  * Length of the random opaque cart token (hex chars). 40 hex chars = 160 bits of entropy, set as
@@ -51,7 +51,10 @@ export default class Cart extends CartSchema {
      * Reassign this anonymous cart to `customerId`, merging into the customer's existing cart when
      * one exists. Merge semantics: quantities are summed by `(product_id, variation_id)`. The
      * losing cart is deleted. The whole sequence runs in a single transaction so concurrent logins
-     * cannot leave a dangling row.
+     * cannot leave a dangling row — the tenant request transaction (`withTenantTransaction`), never
+     * a bare `db.transaction()`: a pool connection carries no tenant GUC, so under the RLS-enforced
+     * runtime role the update matched zero rows and the guest cart silently never reached the
+     * shopper after sign-in.
      *
      * Returns the cart that survived (`this` if no existing customer cart, the customer's cart
      * otherwise) so callers can re-bind the request to the survivor without an extra query.
@@ -59,7 +62,7 @@ export default class Cart extends CartSchema {
     async assignCustomer(customerId: bigint | number): Promise<Cart> {
         const numericCustomerId = Number(customerId);
 
-        return db.transaction(async (trx) => {
+        return withTenantTransaction(async (trx) => {
             this.useTransaction(trx);
             const existing = await Cart.query({ client: trx })
                 .where("customer_id", numericCustomerId)
