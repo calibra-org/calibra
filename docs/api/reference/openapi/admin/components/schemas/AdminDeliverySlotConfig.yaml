@@ -1,0 +1,50 @@
+title: AdminDeliverySlotConfig
+description: >
+    A shipping method's delivery calendar as the admin editor reads it. Weekdays are ISO numbers
+    (1 = Monday … 7 = Sunday); times are Tehran wall-clock `HH:MM`; `closed_dates` are
+    `YYYY-MM-DD`; surcharges are Rial minor units. Windows come in display order (drag and drop).
+    An unconfigured method (`configured: false`) returns the defaults.
+type: object
+properties:
+    shipping_method_id: { type: integer }
+    timezone: { type: string, examples: ["Asia/Tehran"] }
+    configured: { type: boolean }
+    enabled: { type: boolean }
+    delivery_days:
+        type: array
+        items: { type: integer, minimum: 1, maximum: 7 }
+    lead_time_minutes: { type: integer, minimum: 0 }
+    same_day_cutoff: { type: [string, "null"], examples: ["12:00"] }
+    days_ahead: { type: integer, minimum: 1, maximum: 30 }
+    day_surcharges:
+        type: object
+        description: Weekday (as a string key "1".."7") → surcharge.
+        additionalProperties: { type: integer }
+    closed_dates:
+        type: array
+        items: { type: string, format: date }
+    windows:
+        type: array
+        items:
+            type: object
+            required: [id, starts_at, ends_at, capacity, surcharge, position]
+            properties:
+                id: { type: integer }
+                starts_at: { type: string }
+                ends_at: { type: string }
+                capacity: { type: [integer, "null"] }
+                surcharge: { type: integer }
+                position: { type: integer }
+    updated_at: { type: [string, "null"], format: date-time }
+required:
+    - shipping_method_id
+    - timezone
+    - configured
+    - enabled
+    - delivery_days
+    - lead_time_minutes
+    - same_day_cutoff
+    - days_ahead
+    - day_surcharges
+    - closed_dates
+    - windows

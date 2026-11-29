@@ -1,0 +1,32 @@
+title: ShippingEstimate
+description: >
+    What delivery to a province costs (`GET /storefront/shipping-estimate`), for the deliver-to
+    picker and the product page. Costs are Rial minor units for an order of the asked `amount`.
+type: object
+properties:
+    region_id: { type: integer }
+    available:
+        type: boolean
+        description: False when no shipping zone serves the province.
+    min_cost: { type: [integer, "null"] }
+    rates:
+        type: array
+        items:
+            type: object
+            required: [id, method_code, title, cost, has_delivery_slots, earliest_slot]
+            properties:
+                id: { type: integer, description: "`shipping_zone_methods.id`." }
+                method_code: { type: string }
+                title: { type: string }
+                cost: { type: integer }
+                has_delivery_slots: { type: boolean }
+                earliest_slot:
+                    anyOf:
+                        - type: object
+                          required: [date, starts_at, ends_at]
+                          properties:
+                              date: { type: string, format: date }
+                              starts_at: { type: string }
+                              ends_at: { type: string }
+                        - type: "null"
+required: [region_id, available, min_cost, rates]

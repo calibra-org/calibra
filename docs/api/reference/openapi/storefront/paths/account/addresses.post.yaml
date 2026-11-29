@@ -1,11 +1,15 @@
 operationId: accountAddressesStore
 summary: Save a new address on the customer's address book
 description: >
-    Creates a new billing or shipping address for the authenticated customer. The payload is
-    validated per the address-country rules (Iranian addresses additionally accept an
-    `iran_extension` block that upserts the customer's `customer_iran_profiles` row). When
-    `is_default: true`, the controller transparently clears any sibling default of the same
-    `kind`. Phone is normalised server-side against the supplied `country`.
+    Creates an address for the authenticated customer (`kind` defaults to `shipping`). The payload is
+    validated per the address-country rules — Iran: province, 10-digit postal code and a mobile
+    recipient phone, with messages in the request's language (Iranian addresses additionally accept
+    an `iran_extension` block that upserts the customer's `customer_iran_profiles` row). The
+    recipient name and phone default to the account owner when left out; `city_id` must be a city
+    of `region_id` and fills `city` when `city` is omitted. The first address becomes the default;
+    `is_default: true` clears any sibling default of the same `kind`. Saving an exact duplicate of
+    an existing address returns that address with `200` instead of creating a copy. At most 20
+    addresses per shopper (`E_ADDRESS_LIMIT_REACHED`).
 tags: [Account]
 
 parameters:
@@ -17,16 +21,22 @@ requestBody:
         application/json:
             schema:
                 type: object
-                required: [kind, first_name, last_name, address_line_1, city, country]
+                required: [address_line_1, country]
                 properties:
-                    kind: { type: string, enum: [billing, shipping] }
+                    kind: { type: string, enum: [billing, shipping, both], default: shipping }
+                    label_kind: { type: [string, "null"], enum: [home, work, other, null] }
+                    plaque: { type: [string, "null"], maxLength: 20 }
+                    unit: { type: [string, "null"], maxLength: 20 }
+                    city_id: { type: [integer, "null"], description: "City region under `region_id`." }
+                    latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
+                    longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
                     label: { type: [string, "null"] }
-                    first_name: { type: string }
-                    last_name: { type: string }
+                    first_name: { type: [string, "null"], description: "Recipient; defaults to the account owner." }
+                    last_name: { type: [string, "null"], description: "Recipient; defaults to the account owner." }
                     company: { type: [string, "null"] }
                     address_line_1: { type: string }
                     address_line_2: { type: [string, "null"] }
-                    city: { type: string }
+                    city: { type: [string, "null"], description: "Optional when `city_id` is given." }
                     region_id: { type: [integer, "null"] }
                     region_text: { type: [string, "null"] }
                     postcode: { type: [string, "null"] }
@@ -41,6 +51,20 @@ requestBody:
                             - type: "null"
 
 responses:
+    "200":
+        description: An identical address already existed; it is returned instead of a duplicate.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data: { $ref: "../../components/schemas/CustomerAddress.yaml" }
+                        meta:
+                            type: object
+                            required: [field_metadata]
+                            properties:
+                                field_metadata: { $ref: "../../components/schemas/AddressFieldMetadata.yaml" }
     "201":
         description: Address created.
         content:

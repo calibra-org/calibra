@@ -27,9 +27,9 @@ interface IranCitiesBlock {
  * with the same dataset produces the same row set; a city dropped from upstream stays in the
  * database as an orphan rather than getting deleted (deletes are explicit follow-up work).
  *
- * SYSTEM reference data, but **opt-in**: it is not in `SYSTEM_SEEDERS` because no runtime code reads
- * city rows (counties resolve from the bundled JSON via `iran_county_resolver`). Run it explicitly
- * when a feature starts depending on city regions, then add it to the system set.
+ * SYSTEM reference data, part of `SYSTEM_SEEDERS`: the address book's province → city picker
+ * (`GET /storefront/regions/:id/cities`, `customer_addresses.city_id`) reads these rows. Counties
+ * still resolve from the bundled JSON via `iran_county_resolver`.
  */
 export default class IranCitiesSeeder extends BaseSeeder {
     async run() {

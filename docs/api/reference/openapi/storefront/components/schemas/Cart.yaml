@@ -51,6 +51,26 @@ properties:
                 total: { type: integer, description: "Shipping cost in Rial minor units." }
                 total_tax: { type: integer, description: "Tax on shipping in Rial minor units (currently always 0)." }
                 selected: { type: boolean }
+    delivery_slot:
+        type: object
+        description: >
+            Delivery time slot state. `required` is true when the selected shipping method offers
+            time slots (checkout must pick one via `POST /cart/delivery-slot`); `selected` is the
+            current pick, whose `surcharge` (Rial minor units) is included in `totals.shipping_total`.
+        required: [required, selected]
+        properties:
+            required: { type: boolean }
+            selected:
+                anyOf:
+                    - type: object
+                      required: [date, window_id, starts_at, ends_at, surcharge]
+                      properties:
+                          date: { type: string, format: date }
+                          window_id: { type: integer }
+                          starts_at: { type: string }
+                          ends_at: { type: string }
+                          surcharge: { type: integer }
+                    - type: "null"
     address:
         type: object
         required: [country, region_id, postcode]

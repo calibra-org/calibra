@@ -1,0 +1,26 @@
+operationId: storefrontRegionCities
+summary: Cities of a province (public)
+description: >
+    The cities of one province (Iran's ~1,200 cities are seeded as child regions), names resolved
+    from `Accept-Language` with Persian as fallback and sorted alphabetically in that locale. The
+    `id` is what an address's `city_id` expects. Unknown provinces answer an empty list.
+tags: [Checkout]
+security: []
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer }, description: "Province id from `GET /storefront/regions`." }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: City list.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: "../../../common/components/schemas/Region.yaml"

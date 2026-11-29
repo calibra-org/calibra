@@ -60,3 +60,17 @@ export const selectShippingRateValidator = vine.compile(
         shipping_zone_method_id: vine.number().positive(),
     }),
 );
+
+/**
+ * `POST /api/v1/cart/delivery-slot` — pick a delivery day (`YYYY-MM-DD`, Tehran calendar) and one
+ * of the selected shipping method's time windows. Availability is checked in the controller.
+ */
+export const selectDeliverySlotValidator = vine.compile(
+    vine.object({
+        date: vine
+            .string()
+            .trim()
+            .regex(/^\d{4}-\d{2}-\d{2}$/),
+        window_id: vine.number().positive(),
+    }),
+);

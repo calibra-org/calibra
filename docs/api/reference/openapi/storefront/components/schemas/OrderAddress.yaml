@@ -18,6 +18,8 @@ properties:
     region_id: { type: [integer, "null"] }
     region_text: { type: [string, "null"] }
     postcode: { type: [string, "null"] }
+    plaque: { type: [string, "null"], description: "Building number (پلاک)." }
+    unit: { type: [string, "null"], description: "Unit / apartment (واحد)." }
     country: { type: [string, "null"], description: "ISO-3166-1 alpha-2." }
     phone: { type: [string, "null"] }
     email: { type: [string, "null"], format: email }

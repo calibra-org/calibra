@@ -103,14 +103,34 @@ function isPresent(payload: AddressInput, field: AddressField): boolean {
  * Throw helper for controllers — converts the country-rules errors into the standard 422 envelope
  * VineJS already uses, so client code only ever sees one shape.
  */
-export function throwIfErrors(errors: CountryValidationError[]): void {
+export function throwIfErrors(errors: CountryValidationError[], i18n?: AddressMessageTranslator, prefix = ""): void {
     if (errors.length === 0) return;
     const error = new Exception("Address failed country-specific validation", {
         code: "E_VALIDATION_ERROR",
         status: 422,
     });
     Object.defineProperty(error, "messages", {
-        value: errors.map((e) => ({ field: e.field, rule: e.rule, message: e.message })),
+        value: errors.map((e) => ({
+            field: `${prefix}${e.field}`,
+            rule: e.rule,
+            message: i18n ? localizeAddressError(e, i18n) : e.message,
+        })),
     });
     throw error;
+}
+
+/** The slice of `ctx.i18n` the address messages need. */
+export interface AddressMessageTranslator {
+    t(key: string, data?: Record<string, unknown>, fallback?: string): string;
+}
+
+/**
+ * Shopper-facing message for one address rule failure, in the request's language:
+ * `messages.errors.addresses.<field>_<rule>` (e.g. `postcode_format`), then the generic
+ * `messages.errors.addresses.<rule>`, then the English developer message.
+ */
+export function localizeAddressError(error: CountryValidationError, i18n: AddressMessageTranslator): string {
+    const leaf = error.field.replace(/\./g, "_");
+    const generic = i18n.t(`messages.errors.addresses.${error.rule}`, {}, error.message);
+    return i18n.t(`messages.errors.addresses.${leaf}_${error.rule}`, {}, generic);
 }

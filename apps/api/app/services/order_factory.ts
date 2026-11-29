@@ -1,5 +1,6 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
+import { DateTime } from "luxon";
 
 import type { DiscounterCouponContext, DiscounterCustomerContext } from "#contracts/discounter";
 import { OrderStatus } from "#enums/order_status";
@@ -12,6 +13,7 @@ import OrderShippingLine from "#models/order_shipping_line";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { type CartTotalsItem, computeCartTotals } from "#services/cart_totals_service";
+import { resolveCartSlot } from "#services/delivery_slots/cart_slot";
 import { getDiscounter } from "#services/discounter";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
@@ -125,6 +127,13 @@ export class OrderFactory {
         order.discountTaxTotal = totals.discountTaxTotal;
         order.taxTotal = totals.taxTotal;
         order.grandTotal = totals.grandTotal;
+        /** Snapshot the delivery slot (times + surcharge) so a later calendar edit never rewrites the promise. */
+        const slot = totals.deliverySlot;
+        order.deliverySlotDate = slot ? DateTime.fromISO(slot.date) : null;
+        order.deliverySlotWindowId = slot ? slot.windowId : null;
+        order.deliverySlotStartsAt = slot ? slot.startsAt : null;
+        order.deliverySlotEndsAt = slot ? slot.endsAt : null;
+        order.deliverySlotSurcharge = slot ? slot.surcharge : 0;
         await order.save();
 
         for (const snap of snapshots) {
@@ -302,19 +311,22 @@ export class OrderFactory {
             code: row.codeSnapshot,
         }));
         const customer = await resolveCustomerContextFromCart(cart, trx);
+        const selectedRateId = cart.shippingZoneMethodId == null ? null : Number(cart.shippingZoneMethodId);
+        const deliverySlot = await resolveCartSlot(cart, shippingOptions, selectedRateId);
 
-        return computeCartTotals({
+        const totals = await computeCartTotals({
             items,
             address: cart.country
                 ? { country: cart.country, regionId: cart.regionId === null ? null : Number(cart.regionId) }
                 : null,
-            selectedRateId: cart.shippingZoneMethodId == null ? null : Number(cart.shippingZoneMethodId),
+            selectedRateId,
             discounter: getDiscounter(),
             pricesIncludeTax,
-            shippingOptions,
+            shippingOptions: deliverySlot.pricedOptions,
             appliedCoupons,
             customer,
         });
+        return { ...totals, deliverySlot: deliverySlot.selected };
     }
 
     private async writeShippingLine(

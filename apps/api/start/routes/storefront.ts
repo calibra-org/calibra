@@ -7,6 +7,8 @@ router
     .group(() => {
         router.get("/tenant", [StorefrontTenantController, "show"]).as("storefront.tenant.show");
         router.get("/regions", [CheckoutOptionsController, "regions"]).as("storefront.regions.index");
+        router.get("/regions/:id/cities", [CheckoutOptionsController, "cities"]).as("storefront.regions.cities");
+        router.get("/shipping-estimate", [CheckoutOptionsController, "shippingEstimate"]).as("storefront.shipping_estimate");
         router.get("/payment-methods", [CheckoutOptionsController, "paymentMethods"]).as("storefront.payment_methods.index");
     })
     .prefix("/api/v1/storefront");

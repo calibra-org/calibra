@@ -26,6 +26,17 @@ requestBody:
                         description: Id from `GET /storefront/payment-methods`.
                     billing_address: { $ref: "../../components/schemas/CheckoutAddressInput.yaml" }
                     shipping_address: { $ref: "../../components/schemas/CheckoutAddressInput.yaml" }
+                    shipping_address_id:
+                        type: integer
+                        description: >
+                            Ship to one of the signed-in shopper's saved addresses instead of a typed
+                            one (bills to it too when no `billing_address` is sent) and stamp it as
+                            last used. Another shopper's id, or any id on a guest cart, answers 404
+                            `E_ADDRESS_NOT_FOUND`.
+                    billing_email:
+                        type: [string, "null"]
+                        format: email
+                        description: Contact email for the order (used with `shipping_address_id`).
                     billing_iran_extension:
                         oneOf:
                             - $ref: "../../../common/components/schemas/IranAddressExtension.yaml"

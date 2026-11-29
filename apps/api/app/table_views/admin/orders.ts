@@ -32,6 +32,7 @@ export const adminOrdersView = createTableView({
         grand_total: { type: "bigint", filterable: true, orderable: true },
         date_paid_at: { type: "datetime", filterable: true, orderable: true },
         date_completed_at: { type: "datetime", filterable: true, orderable: true },
+        delivery_slot_date: { type: "date", filterable: true, orderable: true },
         deleted_at: { type: "datetime", filterable: false, orderable: false },
     },
     defaultSort: [

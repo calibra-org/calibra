@@ -108,6 +108,10 @@ responses:
                                     risk_flags:
                                         type: array
                                         items: { type: string }
+                                    delivery_slot:
+                                        anyOf:
+                                            - $ref: "../../../common/components/schemas/OrderDeliverySlot.yaml"
+                                            - type: "null"
                         meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"

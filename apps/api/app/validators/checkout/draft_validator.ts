@@ -15,6 +15,8 @@ const addressShape = vine.object({
     region_id: vine.number().positive().optional().nullable(),
     region_text: vine.string().trim().maxLength(200).optional().nullable(),
     postcode: vine.string().trim().maxLength(20).optional().nullable(),
+    plaque: vine.string().trim().maxLength(20).optional().nullable(),
+    unit: vine.string().trim().maxLength(20).optional().nullable(),
     country: vine.string().trim().fixedLength(2),
     phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
     email: vine.string().trim().email().maxLength(254).optional().nullable(),
@@ -47,11 +49,16 @@ const iranExtensionShape = vine.object({
 /**
  * `PUT /api/v1/checkout` payload. Every field is optional because the storefront sends partial
  * updates as the customer types; the controller folds the patch onto the existing draft.
+ * `shipping_address_id` ships to a saved address-book entry of the signed-in shopper instead of a
+ * typed address (and bills to it when no `billing_address` is sent); `billing_email` sets the
+ * contact email alongside it.
  */
 export const checkoutDraftValidator = vine.compile(
     vine.object({
         billing_address: addressShape.optional(),
         shipping_address: addressShape.optional(),
+        shipping_address_id: vine.number().positive().optional(),
+        billing_email: vine.string().trim().email().maxLength(254).optional().nullable(),
         billing_iran_extension: iranExtensionShape.optional().nullable(),
         shipping_iran_extension: iranExtensionShape.optional().nullable(),
         payment_gateway_id: vine.number().positive().optional(),

@@ -1,9 +1,12 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
+import { DateTime } from "luxon";
 
 import { OrderStatus } from "#enums/order_status";
+import { AddressRuleException } from "#exceptions/domain_exceptions";
 import { GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import type Cart from "#models/cart";
+import CustomerAddress from "#models/customer_address";
 import Order from "#models/order";
 import OrderAddress from "#models/order_address";
 import OrderAddressIranExtension from "#models/order_address_iran_extension";
@@ -14,6 +17,43 @@ import { withTenantTransaction } from "#services/tenant_context";
 import OrderTransformer from "#transformers/order_transformer";
 import { readImplementationStatus } from "#transformers/payment_gateway_transformer";
 import { checkoutDraftValidator } from "#validators/checkout/draft_validator";
+
+/** An address as the checkout persists it onto the order (typed in the form, or copied from the book). */
+interface CheckoutAddressPayload {
+    first_name: string;
+    last_name: string;
+    company?: string | null;
+    address_line_1: string;
+    address_line_2?: string | null;
+    city: string;
+    region_id?: number | null;
+    region_text?: string | null;
+    postcode?: string | null;
+    plaque?: string | null;
+    unit?: string | null;
+    country: string;
+    phone?: string | null;
+    email?: string | null;
+}
+
+/** Copy a saved address-book entry into the checkout address shape. */
+function addressPayloadOf(address: CustomerAddress): CheckoutAddressPayload {
+    return {
+        first_name: address.firstName,
+        last_name: address.lastName,
+        company: address.company,
+        address_line_1: address.addressLine1,
+        address_line_2: address.addressLine2,
+        city: address.city,
+        region_id: address.regionId === null ? null : Number(address.regionId),
+        region_text: address.regionText,
+        postcode: address.postcode,
+        plaque: address.plaque,
+        unit: address.unit,
+        country: address.country,
+        phone: address.phone,
+    };
+}
 
 /**
  * Storefront checkout controller for `GET /api/v1/checkout` and `PUT /api/v1/checkout`. The
@@ -34,13 +74,34 @@ export default class CheckoutDraftController {
         const order = await this.materializeDraft(cart, ctx.i18n.locale);
         const payload = await ctx.request.validateUsing(checkoutDraftValidator);
 
+        const saved = payload.shipping_address_id ? await this.findSavedAddress(ctx, cart, payload.shipping_address_id) : null;
+
         await withTenantTransaction(async (trx) => {
             order.useTransaction(trx);
-            if (payload.billing_address) {
-                await this.persistAddress(order, "billing", payload.billing_address, payload.billing_iran_extension ?? null);
+            if (saved) {
+                const fromBook = { ...addressPayloadOf(saved), email: payload.billing_email ?? null };
+                await this.persistAddress(ctx, order, "shipping", fromBook, payload.shipping_iran_extension ?? null);
+                if (!payload.billing_address) {
+                    await this.persistAddress(ctx, order, "billing", fromBook, payload.billing_iran_extension ?? null);
+                }
+                /** Remembered so the next checkout preselects the address this one shipped to. */
+                saved.useTransaction(trx);
+                saved.lastUsedAt = DateTime.utc();
+                await saved.save();
+            } else if (payload.billing_email !== undefined) {
+                order.billingEmail = payload.billing_email ?? null;
             }
-            if (payload.shipping_address) {
-                await this.persistAddress(order, "shipping", payload.shipping_address, payload.shipping_iran_extension ?? null);
+            if (payload.billing_address) {
+                await this.persistAddress(ctx, order, "billing", payload.billing_address, payload.billing_iran_extension ?? null);
+            }
+            if (payload.shipping_address && !saved) {
+                await this.persistAddress(
+                    ctx,
+                    order,
+                    "shipping",
+                    payload.shipping_address,
+                    payload.shipping_iran_extension ?? null,
+                );
             }
             if (payload.payment_gateway_id !== undefined) {
                 const gateway = await PaymentGateway.find(payload.payment_gateway_id, { client: trx });
@@ -98,23 +159,30 @@ export default class CheckoutDraftController {
         return Order.query().where("cart_hash", String(cart.id)).where("status", OrderStatus.Draft).orderBy("id", "desc").first();
     }
 
+    /**
+     * A saved address of the cart's (signed-in) shopper. Someone else's address id — or any id from
+     * a guest cart — answers 404, exactly like the address book does.
+     */
+    private async findSavedAddress(ctx: HttpContext, cart: Cart, id: number): Promise<CustomerAddress> {
+        const address =
+            cart.customerId === null
+                ? null
+                : await CustomerAddress.query().where("id", id).where("customer_id", Number(cart.customerId)).first();
+        if (!address) {
+            throw new AddressRuleException(
+                "E_ADDRESS_NOT_FOUND",
+                ctx.i18n.t("messages.errors.addresses.not_found", {}, "Address not found"),
+                404,
+            );
+        }
+        return address;
+    }
+
     private async persistAddress(
+        ctx: HttpContext,
         order: Order,
         kind: "billing" | "shipping",
-        payload: {
-            first_name: string;
-            last_name: string;
-            company?: string | null;
-            address_line_1: string;
-            address_line_2?: string | null;
-            city: string;
-            region_id?: number | null;
-            region_text?: string | null;
-            postcode?: string | null;
-            country: string;
-            phone?: string | null;
-            email?: string | null;
-        },
+        payload: CheckoutAddressPayload,
         iranExt: {
             national_id?: string | null;
             corporate_national_id?: string | null;
@@ -135,7 +203,7 @@ export default class CheckoutDraftController {
             phone: payload.phone ?? null,
             iran_extension: iranExt ?? null,
         });
-        throwIfErrors(errors);
+        throwIfErrors(errors, ctx.i18n, `${kind}_address.`);
 
         const existing = await OrderAddress.query().where("order_id", Number(order.id)).where("kind", kind).first();
         const row = existing ?? new OrderAddress();
@@ -150,6 +218,8 @@ export default class CheckoutDraftController {
         row.regionId = payload.region_id ?? null;
         row.regionText = payload.region_text ?? null;
         row.postcode = payload.postcode ?? null;
+        row.plaque = payload.plaque ?? null;
+        row.unit = payload.unit ?? null;
         row.country = country;
         row.phone = payload.phone ?? null;
         row.email = payload.email ?? null;

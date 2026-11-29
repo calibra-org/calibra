@@ -175,6 +175,31 @@
             "quantity_exceeds": "The quantity is more than can be returned for this item.",
             "illegal_transition": "This status change isn't allowed for the return.",
             "photo_invalid": "The photo isn't a valid image."
+        },
+        "addresses": {
+            "not_found": "Address not found.",
+            "limit_reached": "You can keep up to {limit} addresses. Delete one to add a new address.",
+            "required": "This field is required.",
+            "format": "This field's format is not valid.",
+            "first_name_required": "Enter the recipient's first name.",
+            "last_name_required": "Enter the recipient's last name.",
+            "address_line_1_required": "Enter the street address.",
+            "city_required": "Choose a city.",
+            "region_id_required": "Choose a province.",
+            "region_id_country_mismatch": "The chosen province is not valid.",
+            "city_id_mismatch": "The chosen city is not in this province.",
+            "postcode_required": "Enter the postal code.",
+            "postcode_format": "The postal code must be 10 digits, without dashes.",
+            "phone_required": "Enter the recipient's mobile number.",
+            "phone_format": "Enter a valid mobile number, like 09121234567.",
+            "iran_extension_national_id_checksum": "The national ID is not valid."
+        },
+        "delivery_slots": {
+            "window_order": "Each delivery window must end after it starts.",
+            "window_overlap": "Delivery windows must not overlap.",
+            "windows_required": "Add at least one delivery window to turn on delivery times.",
+            "days_required": "Pick at least one delivery day.",
+            "closed_date_invalid": "One of the closed dates is not a valid date."
         }
     },
     "order": {

@@ -94,14 +94,22 @@ function shell(
 }
 
 /** Localised pick. */
+/** `label + delivery phrase` when the order booked a delivery slot, else `""` (keeps SMS short). */
+function deliverySuffix(ctx: RenderContext, label: string): string {
+    const text = deliveryText(ctx);
+    return text ? `${label}${text}` : "";
+}
+
 function t(ctx: RenderContext, fa: string, en: string): string {
     return ctx.locale === "en" ? en : fa;
 }
 
 function orderFacts(ctx: RenderContext, extra: Array<[string, string]> = []): string {
+    const delivery = deliveryText(ctx);
     return facts([
         [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
         [t(ctx, "مبلغ", "Total"), p(ctx, "total")],
+        ...(delivery ? ([[t(ctx, "زمان ارسال", "Delivery"), delivery]] as Array<[string, string]>) : []),
         ...extra,
     ]);
 }
@@ -118,6 +126,37 @@ function unsubscribeNote(ctx: RenderContext): string {
         ? ` <a href="${escapeHtml(url)}" style="color:#64748b">${escapeHtml(t(ctx, "لغو اطلاع‌رسانی", "Unsubscribe"))}</a>`
         : "";
     return `<p style="margin:16px 0 0;font-size:12px;line-height:1.8;color:#94a3b8">${escapeHtml(text)}${link}</p>`;
+}
+
+/**
+ * The booked delivery slot as one phrase — "شنبه ۸ آذر، ساعت ۰۹:۰۰ تا ۱۳:۰۰" (Jalali for Persian) /
+ * "Saturday, Nov 29, 09:00–13:00" — from the `delivery_date` (`YYYY-MM-DD`, Tehran) and
+ * `delivery_window` (`HH:MM–HH:MM`) params, or `""` when the order has no slot.
+ */
+export function deliveryText(ctx: Pick<RenderContext, "locale" | "params">): string {
+    const date = p(ctx as RenderContext, "delivery_date");
+    const window = p(ctx as RenderContext, "delivery_window");
+    if (!date || !window) return "";
+    const [from = "", to = ""] = window.split("-");
+    const day = new Date(`${date}T12:00:00+03:30`);
+    if (Number.isNaN(day.getTime())) return "";
+    if (ctx.locale === "en") {
+        const label = new Intl.DateTimeFormat("en-US", {
+            weekday: "long",
+            month: "short",
+            day: "numeric",
+            timeZone: "Asia/Tehran",
+        }).format(day);
+        return `${label}, ${from}–${to}`;
+    }
+    const label = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "Asia/Tehran",
+    }).format(day);
+    const digits = (value: string) => value.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]!);
+    return `${label}، ساعت ${digits(from)} تا ${digits(to)}`;
 }
 
 /**
@@ -163,8 +202,8 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         smsText: (ctx) =>
             t(
                 ctx,
-                `${ctx.shopName}\nسفارش ${p(ctx, "order_number")} ثبت شد. مبلغ: ${p(ctx, "total")}\nسپاس از خرید شما.`,
-                `${ctx.shopName}\nOrder ${p(ctx, "order_number")} received. Total: ${p(ctx, "total")}\nThank you!`,
+                `${ctx.shopName}\nسفارش ${p(ctx, "order_number")} ثبت شد. مبلغ: ${p(ctx, "total")}${deliverySuffix(ctx, "\nارسال: ")}\nسپاس از خرید شما.`,
+                `${ctx.shopName}\nOrder ${p(ctx, "order_number")} received. Total: ${p(ctx, "total")}${deliverySuffix(ctx, "\nDelivery: ")}\nThank you!`,
             ),
         email: (ctx) =>
             shell(ctx, {

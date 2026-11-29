@@ -11,7 +11,11 @@ properties:
         description: BIGINT id serialised as a string (Lucid default for safety above 2^53).
     kind:
         type: string
-        enum: [billing, shipping]
+        enum: [billing, shipping, both]
+    label_kind:
+        type: [string, "null"]
+        enum: [home, work, other, null]
+        description: The card's label chip; `label` holds the free-text name for `other`.
     label: { type: [string, "null"] }
     first_name: { type: string }
     last_name: { type: string }
@@ -19,14 +23,29 @@ properties:
     address_line_1: { type: string }
     address_line_2: { type: [string, "null"] }
     city: { type: string }
+    city_id:
+        type: [integer, "null"]
+        description: City region (child of `region_id`) from `GET /storefront/regions/{id}/cities`.
     region_id: { type: [integer, "null"] }
     region_text: { type: [string, "null"] }
     postcode: { type: [string, "null"] }
+    plaque: { type: [string, "null"], description: "Building number (پلاک)." }
+    unit: { type: [string, "null"], description: "Unit / apartment (واحد)." }
     country:
         type: string
         description: ISO-3166-1 alpha-2 country code (uppercase).
-    phone: { type: [string, "null"] }
+    phone: { type: [string, "null"], description: "Recipient phone (E.164)." }
+    latitude:
+        type: [number, "null"]
+        description: Reserved for a future map picker; not used yet.
+    longitude:
+        type: [number, "null"]
+        description: Reserved for a future map picker; not used yet.
     is_default: { type: boolean }
+    last_used_at:
+        type: [string, "null"]
+        format: date-time
+        description: When checkout last shipped to this address.
     attributes:
         type: object
         additionalProperties: true

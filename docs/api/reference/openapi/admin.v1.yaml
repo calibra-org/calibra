@@ -805,6 +805,13 @@ paths:
             $ref: "./admin/paths/store-config/shipping-methods-id.patch.yaml"
         delete:
             $ref: "./admin/paths/store-config/shipping-methods-id.delete.yaml"
+    /api/v1/admin/shipping-methods/{id}/delivery-slots:
+        get:
+            $ref: "./admin/paths/store-config/shipping-methods-id-delivery-slots.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        put:
+            $ref: "./admin/paths/store-config/shipping-methods-id-delivery-slots.put.yaml"
 
     /api/v1/admin/shipping-zones:
         get:

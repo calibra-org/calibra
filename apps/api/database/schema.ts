@@ -205,7 +205,7 @@ export class CartSavedItemSchema extends BaseModel {
 }
 
 export class CartSchema extends BaseModel {
-  static $columns = ['abandonedAt', 'attributes', 'country', 'createdAt', 'currency', 'customerId', 'id', 'ipAddress', 'lastActivityAt', 'postcode', 'regionId', 'shippingZoneMethodId', 'tenantId', 'token', 'updatedAt', 'userAgent'] as const
+  static $columns = ['abandonedAt', 'attributes', 'country', 'createdAt', 'currency', 'customerId', 'deliverySlotDate', 'deliverySlotWindowId', 'id', 'ipAddress', 'lastActivityAt', 'postcode', 'regionId', 'shippingZoneMethodId', 'tenantId', 'token', 'updatedAt', 'userAgent'] as const
   $columns = CartSchema.$columns
   @column.dateTime()
   declare abandonedAt: DateTime | null
@@ -219,6 +219,10 @@ export class CartSchema extends BaseModel {
   declare currency: string
   @column()
   declare customerId: bigint | number | null
+  @column.date()
+  declare deliverySlotDate: DateTime | null
+  @column()
+  declare deliverySlotWindowId: bigint | number | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -432,7 +436,7 @@ export class CurrencySchema extends BaseModel {
 }
 
 export class CustomerAddressSchema extends BaseModel {
-  static $columns = ['addressLine1', 'addressLine2', 'attributes', 'city', 'company', 'country', 'createdAt', 'customerId', 'firstName', 'id', 'isDefault', 'kind', 'label', 'lastName', 'phone', 'postcode', 'regionId', 'regionText', 'tenantId', 'updatedAt'] as const
+  static $columns = ['addressLine1', 'addressLine2', 'attributes', 'city', 'cityId', 'company', 'country', 'createdAt', 'customerId', 'firstName', 'id', 'isDefault', 'kind', 'label', 'labelKind', 'lastName', 'lastUsedAt', 'latitude', 'longitude', 'phone', 'plaque', 'postcode', 'regionId', 'regionText', 'tenantId', 'unit', 'updatedAt'] as const
   $columns = CustomerAddressSchema.$columns
   @column()
   declare addressLine1: string
@@ -442,6 +446,8 @@ export class CustomerAddressSchema extends BaseModel {
   declare attributes: any
   @column()
   declare city: string
+  @column()
+  declare cityId: bigint | number | null
   @column()
   declare company: string | null
   @column()
@@ -461,9 +467,19 @@ export class CustomerAddressSchema extends BaseModel {
   @column()
   declare label: string | null
   @column()
+  declare labelKind: string | null
+  @column()
   declare lastName: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare latitude: number | null
+  @column()
+  declare longitude: number | null
   @column()
   declare phone: string | null
+  @column()
+  declare plaque: string | null
   @column()
   declare postcode: string | null
   @column()
@@ -472,6 +488,8 @@ export class CustomerAddressSchema extends BaseModel {
   declare regionText: string | null
   @column()
   declare tenantId: bigint | number
+  @column()
+  declare unit: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -748,6 +766,60 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userId: bigint | number | null
+}
+
+export class DeliverySlotConfigSchema extends BaseModel {
+  static $columns = ['closedDates', 'createdAt', 'daySurcharges', 'daysAhead', 'deliveryDays', 'enabled', 'id', 'leadTimeMinutes', 'sameDayCutoff', 'shippingMethodId', 'tenantId', 'updatedAt'] as const
+  $columns = DeliverySlotConfigSchema.$columns
+  @column()
+  declare closedDates: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare daySurcharges: any
+  @column()
+  declare daysAhead: number
+  @column()
+  declare deliveryDays: any
+  @column()
+  declare enabled: boolean
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare leadTimeMinutes: number
+  @column()
+  declare sameDayCutoff: string | null
+  @column()
+  declare shippingMethodId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class DeliverySlotWindowSchema extends BaseModel {
+  static $columns = ['capacity', 'createdAt', 'endsAt', 'id', 'position', 'shippingMethodId', 'startsAt', 'surcharge', 'tenantId', 'updatedAt'] as const
+  $columns = DeliverySlotWindowSchema.$columns
+  @column()
+  declare capacity: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endsAt: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare position: number
+  @column()
+  declare shippingMethodId: bigint | number
+  @column()
+  declare startsAt: string
+  @column()
+  declare surcharge: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class EmailVerificationTokenSchema extends BaseModel {
@@ -1077,7 +1149,7 @@ export class OrderAddressIranExtensionSchema extends BaseModel {
 }
 
 export class OrderAddressSchema extends BaseModel {
-  static $columns = ['addressLine1', 'addressLine2', 'attributes', 'city', 'company', 'country', 'createdAt', 'email', 'firstName', 'id', 'kind', 'lastName', 'orderId', 'phone', 'postcode', 'regionId', 'regionText', 'tenantId', 'updatedAt'] as const
+  static $columns = ['addressLine1', 'addressLine2', 'attributes', 'city', 'company', 'country', 'createdAt', 'email', 'firstName', 'id', 'kind', 'lastName', 'orderId', 'phone', 'plaque', 'postcode', 'regionId', 'regionText', 'tenantId', 'unit', 'updatedAt'] as const
   $columns = OrderAddressSchema.$columns
   @column()
   declare addressLine1: string
@@ -1108,6 +1180,8 @@ export class OrderAddressSchema extends BaseModel {
   @column()
   declare phone: string | null
   @column()
+  declare plaque: string | null
+  @column()
   declare postcode: string | null
   @column()
   declare regionId: bigint | number | null
@@ -1115,6 +1189,8 @@ export class OrderAddressSchema extends BaseModel {
   declare regionText: string | null
   @column()
   declare tenantId: bigint | number
+  @column()
+  declare unit: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -1491,7 +1567,7 @@ export class OrderTaxLineSchema extends BaseModel {
 }
 
 export class OrderSchema extends BaseModel {
-  static $columns = ['attributes', 'billingEmail', 'cartHash', 'createdAt', 'createdVia', 'currency', 'currencyDisplay', 'customerId', 'customerNote', 'dateCompletedAt', 'datePaidAt', 'deletedAt', 'discountTaxTotal', 'discountTotal', 'feesTaxTotal', 'feesTotal', 'grandTotal', 'id', 'idempotencyKey', 'ipAddress', 'itemsTaxTotal', 'itemsTotal', 'lastPaymentAttemptId', 'orderKey', 'orderNumber', 'paymentGatewayIdSnapshot', 'paymentMethodCodeSnapshot', 'paymentMethodTitleSnapshot', 'pricesIncludeTax', 'shippingTaxTotal', 'shippingTotal', 'status', 'taxTotal', 'tenantId', 'transactionId', 'updatedAt', 'userAgent'] as const
+  static $columns = ['attributes', 'billingEmail', 'cartHash', 'createdAt', 'createdVia', 'currency', 'currencyDisplay', 'customerId', 'customerNote', 'dateCompletedAt', 'datePaidAt', 'deletedAt', 'deliverySlotDate', 'deliverySlotEndsAt', 'deliverySlotStartsAt', 'deliverySlotSurcharge', 'deliverySlotWindowId', 'discountTaxTotal', 'discountTotal', 'feesTaxTotal', 'feesTotal', 'grandTotal', 'id', 'idempotencyKey', 'ipAddress', 'itemsTaxTotal', 'itemsTotal', 'lastPaymentAttemptId', 'orderKey', 'orderNumber', 'paymentGatewayIdSnapshot', 'paymentMethodCodeSnapshot', 'paymentMethodTitleSnapshot', 'pricesIncludeTax', 'shippingTaxTotal', 'shippingTotal', 'status', 'taxTotal', 'tenantId', 'transactionId', 'updatedAt', 'userAgent'] as const
   $columns = OrderSchema.$columns
   @column()
   declare attributes: any
@@ -1517,6 +1593,16 @@ export class OrderSchema extends BaseModel {
   declare datePaidAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column.date()
+  declare deliverySlotDate: DateTime | null
+  @column()
+  declare deliverySlotEndsAt: string | null
+  @column()
+  declare deliverySlotStartsAt: string | null
+  @column()
+  declare deliverySlotSurcharge: bigint | number
+  @column()
+  declare deliverySlotWindowId: bigint | number | null
   @column()
   declare discountTaxTotal: bigint | number
   @column()

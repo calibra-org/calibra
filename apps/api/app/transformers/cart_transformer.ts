@@ -6,6 +6,7 @@ import type CartItem from "#models/cart_item";
 import type CartSavedItem from "#models/cart_saved_item";
 import type { LineAvailability } from "#services/cart_line_availability";
 import type { CartTotalsResult } from "#services/cart_totals_service";
+import type { CartSlotResolution } from "#services/delivery_slots/cart_slot";
 import type { ShippingRateOption } from "#services/shipping_rate_service";
 
 /**
@@ -26,6 +27,8 @@ export interface CartView {
     appliedCoupons: CartAppliedCoupon[];
     totals: CartTotalsResult;
     shippingOptions: ShippingRateOption[];
+    /** Delivery time-slot state for the selected rate (absent on envelopes that skip it). */
+    deliverySlot?: CartSlotResolution;
     locale: string;
 }
 
@@ -57,6 +60,7 @@ export default class CartTransformer extends BaseTransformer<CartView> {
                 shippingOptions,
                 cart.shippingZoneMethodId === null ? null : Number(cart.shippingZoneMethodId),
             ),
+            delivery_slot: serializeDeliverySlot(this.resource.deliverySlot),
             address: {
                 country: cart.country ?? null,
                 region_id: cart.regionId === null || cart.regionId === undefined ? null : Number(cart.regionId),
@@ -161,6 +165,27 @@ export default class CartTransformer extends BaseTransformer<CartView> {
             selected: selectedId === option.id,
         }));
     }
+}
+
+/**
+ * `delivery_slot` on the cart envelope: whether the selected shipping method needs a time slot and
+ * the current pick (date in `YYYY-MM-DD`, Tehran wall-clock window, surcharge in minor units).
+ */
+function serializeDeliverySlot(resolution: CartSlotResolution | undefined) {
+    const selected = resolution?.selected ?? null;
+    return {
+        required: resolution?.required ?? false,
+        selected:
+            selected === null
+                ? null
+                : {
+                      date: selected.date,
+                      window_id: selected.windowId,
+                      starts_at: selected.startsAt,
+                      ends_at: selected.endsAt,
+                      surcharge: selected.surcharge,
+                  },
+    };
 }
 
 /**
