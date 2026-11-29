@@ -46,7 +46,15 @@ export class RedirectPspAdapter implements PaymentAdapter {
     readonly capabilities: PaymentAdapterCapabilities;
     readonly provider: PspProviderMetadata;
 
-    constructor(private readonly psp: PspProvider) {
+    /**
+     * @param options.allowSandbox `false` in production: an attempt against a provider whose
+     *   settings select the PSP sandbox is refused before any HTTP call (sandbox "payments" move
+     *   no money, so verifying one would ship an unpaid order).
+     */
+    constructor(
+        private readonly psp: PspProvider,
+        private readonly options: { allowSandbox: boolean } = { allowSandbox: true },
+    ) {
         this.code = psp.metadata.code;
         this.provider = psp.metadata;
         /**
@@ -77,7 +85,20 @@ export class RedirectPspAdapter implements PaymentAdapter {
         };
     }
 
+    /** `true` when the settings select the PSP sandbox. */
+    isSandbox(settings: PspSettings): boolean {
+        return this.psp.isSandbox?.(settings) ?? false;
+    }
+
     async init(args: InitArgs): Promise<InitResult> {
+        const sandbox = this.isSandbox(args.settings);
+        if (sandbox && !this.options.allowSandbox) {
+            throw new PspRequestRejectedError(
+                "gateway_sandbox_in_production",
+                `${this.code}: sandbox mode is not allowed in production`,
+                null,
+            );
+        }
         const unit = this.unit(args.settings);
         const amount = rialToProviderAmount(Number(args.attempt.amountMinor), unit);
         const orderRef = String(args.order.orderNumber ?? args.order.id);
@@ -107,6 +128,7 @@ export class RedirectPspAdapter implements PaymentAdapter {
                 redirect_url: result.redirectUrl,
                 amount_unit: unit,
                 provider_amount: amount,
+                ...(sandbox ? { sandbox: true } : {}),
                 request: redactSecrets(result.raw),
             },
         };
@@ -142,7 +164,10 @@ export class RedirectPspAdapter implements PaymentAdapter {
 
         let result;
         try {
-            result = await this.psp.verifyPayment({ authority, amount, amountUnit: unit }, this.context(args.settings));
+            result = await this.psp.verifyPayment(
+                { authority, amount, amountUnit: unit, attemptRef: String(args.attempt.id) },
+                this.context(args.settings),
+            );
         } catch (error) {
             if (error instanceof PspTransportError) {
                 return {
@@ -219,6 +244,9 @@ export class RedirectPspAdapter implements PaymentAdapter {
                     referenceId: args.attempt.gatewayTransactionId,
                     amount: rialToProviderAmount(args.amount_minor, unit),
                     amountUnit: unit,
+                    capturedAmount: rialToProviderAmount(Number(args.attempt.amountMinor), unit),
+                    refundedAmount: rialToProviderAmount(args.refunded_minor ?? 0, unit),
+                    idempotencyKey: args.idempotency_key,
                     reason: args.reason,
                 },
                 this.context(args.settings),
@@ -232,7 +260,7 @@ export class RedirectPspAdapter implements PaymentAdapter {
             }
             return {
                 ok: false,
-                error_code: `psp_refund_${result.providerCode ?? "failed"}`,
+                error_code: result.errorCode ?? `psp_refund_${result.providerCode ?? "failed"}`,
                 error_message: result.message ?? "refund rejected",
                 payload: redactSecrets(result.raw),
             };
@@ -249,7 +277,10 @@ export class RedirectPspAdapter implements PaymentAdapter {
 
     async inquire(args: { attempt: PaymentAttempt; settings: Record<string, unknown> }): Promise<PspInquiryResult> {
         if (!this.psp.inquire || !args.attempt.gatewayAuthority) return { status: "unknown", raw: null };
-        const result = await this.psp.inquire({ authority: args.attempt.gatewayAuthority }, this.context(args.settings));
+        const result = await this.psp.inquire(
+            { authority: args.attempt.gatewayAuthority, attemptRef: String(args.attempt.id) },
+            this.context(args.settings),
+        );
         return { ...result, raw: redactSecrets(result.raw) };
     }
 

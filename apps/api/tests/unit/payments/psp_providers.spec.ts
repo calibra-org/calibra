@@ -32,10 +32,10 @@ test.group("Payment provider contract — production guard", () => {
         assert.isTrue(shouldMountMockPsp({ inProduction: false }));
     });
 
-    test("every real PSP stays a stub until validated; the mock is live", ({ assert }) => {
+    test("only sandbox-verified PSPs are live; the rest stay stubs", ({ assert }) => {
         const registry = createPaymentAdapterRegistry({ includeDevOnly: true });
-        for (const code of ["zarinpal", "idpay", "nextpay", "payir", "zibal"])
-            assert.equal(registry.implementationStatus(code), "stub");
+        for (const code of ["zarinpal", "zibal"]) assert.equal(registry.implementationStatus(code), "live");
+        for (const code of ["idpay", "nextpay", "payir"]) assert.equal(registry.implementationStatus(code), "stub");
         assert.equal(registry.implementationStatus("mock"), "live");
         assert.equal(registry.implementationStatus("cod"), "live");
         assert.equal(registry.implementationStatus("nope"), "stub");

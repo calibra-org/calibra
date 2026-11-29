@@ -352,7 +352,12 @@ export class RefundService {
      */
     private async callGatewayRefund(order: Order, refund: OrderRefund, trx: TransactionClientContract): Promise<void> {
         try {
-            const result = await paymentService.refund(order, Number(refund.amountMinor), refund.reason ?? undefined);
+            const result = await paymentService.refund(
+                order,
+                Number(refund.amountMinor),
+                refund.reason ?? undefined,
+                `refund-${refund.id}`,
+            );
             refund.useTransaction(trx);
             if (result.ok && result.gateway_refund_id) {
                 refund.gatewayRefundId = result.gateway_refund_id;

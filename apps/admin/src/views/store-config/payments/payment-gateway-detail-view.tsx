@@ -42,6 +42,7 @@ const SENSITIVE_KEYS = new Set([
     "private_key",
     "password",
     "token",
+    "access_token",
 ]);
 
 /**

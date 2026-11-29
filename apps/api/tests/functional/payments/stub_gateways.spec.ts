@@ -10,8 +10,8 @@ import { iranRegionId } from "#tests/helpers/orders";
 import { resetPhase08 } from "#tests/helpers/payments";
 
 /**
- * The stub PSP gateways (`zarinpal`, `idpay`, `nextpay`, `payir`, `zibal`) all share one
- * adapter class (`UnimplementedPspGateway`) and must be honestly unreachable through every
+ * The PSP gateways still marked `stub` (`idpay`, `nextpay`, `payir` — not sandbox-verified) share one
+ * guard (`implementationStatus === "stub"`) and must be honestly unreachable through every
  * surface — admin enable PATCH, storefront submit, and stray PSP callback redirect.
  */
 
@@ -37,10 +37,10 @@ test.group("Stub PSP gateways", (group) => {
 
     test("admin PATCH refuses to flip a stub gateway to enabled with E_GATEWAY_NOT_IMPLEMENTED", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const zarinpal = await PaymentGateway.findByOrFail("code", "zarinpal");
+        const stub = await PaymentGateway.findByOrFail("code", "idpay");
 
         const response = await client
-            .patch(`/api/v1/admin/payment-gateways/${Number(zarinpal.id)}`)
+            .patch(`/api/v1/admin/payment-gateways/${Number(stub.id)}`)
             .withGuard("api")
             .loginAs(admin)
             .json({ enabled: true });
@@ -48,25 +48,25 @@ test.group("Stub PSP gateways", (group) => {
         response.assertStatus(422);
         const body = response.body() as { errors: Array<{ code: string; gateway: string; phase: string }> };
         assert.equal(body.errors[0]?.code, "E_GATEWAY_NOT_IMPLEMENTED");
-        assert.equal(body.errors[0]?.gateway, "zarinpal");
+        assert.equal(body.errors[0]?.gateway, "idpay");
         assert.equal(body.errors[0]?.phase, "enable");
 
-        const reloaded = await PaymentGateway.findOrFail(Number(zarinpal.id));
+        const reloaded = await PaymentGateway.findOrFail(Number(stub.id));
         assert.isFalse(reloaded.enabled, "stub gateway should still be disabled after the rejected PATCH");
     });
 
     test("admin PATCH still applies settings on a stub gateway even when enable is omitted", async ({ client, assert }) => {
         const admin = await createAdmin();
-        const zarinpal = await PaymentGateway.findByOrFail("code", "zarinpal");
+        const stub = await PaymentGateway.findByOrFail("code", "idpay");
 
         const response = await client
-            .patch(`/api/v1/admin/payment-gateways/${Number(zarinpal.id)}`)
+            .patch(`/api/v1/admin/payment-gateways/${Number(stub.id)}`)
             .withGuard("api")
             .loginAs(admin)
             .json({ settings: { merchant_id: "PREP-FOR-INTEGRATION" } });
 
         response.assertStatus(200);
-        const reloaded = await PaymentGateway.findOrFail(Number(zarinpal.id));
+        const reloaded = await PaymentGateway.findOrFail(Number(stub.id));
         assert.isFalse(reloaded.enabled, "stub gateway stays disabled even when settings are rotated in preparation");
         assert.equal((reloaded.settings as Record<string, unknown>).merchant_id, "PREP-FOR-INTEGRATION");
     });
@@ -74,7 +74,7 @@ test.group("Stub PSP gateways", (group) => {
     test("storefront checkout selecting a stub gateway is rejected before reaching the adapter", async ({ client, assert }) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const regionId = await iranRegionId();
-        const zarinpal = await PaymentGateway.findByOrFail("code", "zarinpal");
+        const stub = await PaymentGateway.findByOrFail("code", "idpay");
 
         const seeded = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
         const token = tokenFromResponse(seeded);
@@ -98,13 +98,13 @@ test.group("Stub PSP gateways", (group) => {
                     phone: "+989121234567",
                     email: "t@example.test",
                 },
-                payment_gateway_id: Number(zarinpal.id),
+                payment_gateway_id: Number(stub.id),
             });
 
         setMethod.assertStatus(422);
         const body = setMethod.body() as { errors?: Array<{ code?: string; gateway?: string; phase?: string }> };
         assert.equal(body.errors?.[0]?.code, "E_GATEWAY_NOT_IMPLEMENTED");
-        assert.equal(body.errors?.[0]?.gateway, "zarinpal");
+        assert.equal(body.errors?.[0]?.gateway, "idpay");
 
         const processing = await Order.query().where("status", OrderStatus.Processing);
         assert.lengthOf(processing, 0, "no order should have transitioned to processing");
@@ -112,8 +112,8 @@ test.group("Stub PSP gateways", (group) => {
 
     test("stray PSP callback redirects to /checkout/failed?reason=gateway_not_implemented", async ({ client, assert }) => {
         const callback = await client
-            .get("/api/v1/payment/callback/zarinpal")
-            .qs({ Authority: "ASTRAY00000000000000000000000001", Status: "OK" })
+            .get("/api/v1/payment/callback/idpay")
+            .qs({ id: "astray0000000000000000000000001", status: "100" })
             .redirects(0);
 
         assert.equal(callback.response.status, 302);

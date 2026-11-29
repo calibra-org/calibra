@@ -23,10 +23,10 @@ const STUB_PSP_CODES = ["zarinpal", "idpay", "nextpay", "payir", "zibal"] as con
  * suite poke `enabled = true` directly to exercise the disabled-vs-unimplemented branch, so
  * this helper restores `enabled: false` on each of them as the canonical phase-08 invariant.
  *
- * Note: this used to also enable `zarinpal` so callback tests could mock its HTTP endpoints.
- * That coverage was retired when the PSP adapters were stubbed out — every PSP that requires a
- * real HTTP integration (`zarinpal`, `idpay`, `nextpay`, `payir`, `zibal`) now resolves to
- * `UnimplementedPspGateway` and the registry refuses to serve them regardless of `enabled`.
+ * `zarinpal` and `zibal` are `live` since their sandbox round trips passed, but they stay in the
+ * list: the seed ships every real PSP disabled, and tests drive checkout through the mock PSP
+ * (which speaks the ZarinPal dialect) rather than the real hosts. `idpay`, `nextpay` and `payir`
+ * are still `stub`, so the registry refuses to serve them regardless of `enabled`.
  */
 export async function resetPhase08(): Promise<void> {
     await resetPhase05();

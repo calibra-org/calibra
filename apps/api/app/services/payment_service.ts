@@ -312,8 +312,14 @@ export class PaymentService {
      * Call the adapter's `refund` if available. Returns `ok: false` (not throwing) when the
      * gateway doesn't support refunds, so refund bookkeeping can fall through to manual
      * reconciliation gracefully.
+     *
+     * Every successful PSP refund is appended to the attempt's `gateway_payload.refunds` ledger
+     * (with `refundKey` when given). The ledger makes the call idempotent — a key already on it
+     * returns the recorded refund without calling the PSP again — and bounds partial refunds: the
+     * ledger sum plus this amount may not exceed what the shopper paid. The attempt flips to
+     * `refunded` once the ledger covers the captured amount.
      */
-    async refund(order: Order, amountMinor: number, reason?: string): Promise<PaymentRefundResult> {
+    async refund(order: Order, amountMinor: number, reason?: string, refundKey?: string): Promise<PaymentRefundResult> {
         const refundStartedAt = process.hrtime.bigint();
         const attempt = await PaymentAttempt.query()
             .where("order_id", Number(order.id))
@@ -331,23 +337,50 @@ export class PaymentService {
                 error_message: `Gateway "${gateway.code}" does not support refunds`,
             };
         }
+        const payload = (attempt.gatewayPayload as Record<string, unknown>) ?? {};
+        const ledger = (Array.isArray(payload.refunds) ? payload.refunds : []) as Array<Record<string, unknown>>;
+        if (refundKey) {
+            const previous = ledger.find((entry) => entry.refund_key === refundKey);
+            if (previous) return { ok: true, gateway_refund_id: String(previous.refund_id) };
+        }
+        const capturedMinor = Number(attempt.amountMinor);
+        const refundedMinor = ledger.reduce((sum, entry) => sum + (Number(entry.amount_minor) || 0), 0);
+        if (refundedMinor + amountMinor > capturedMinor) {
+            return {
+                ok: false,
+                error_code: "refund_exceeds_captured",
+                error_message: `Refund of ${amountMinor} exceeds the ${capturedMinor - refundedMinor} still refundable on this payment`,
+            };
+        }
+        if (!adapter.capabilities.partial_refunds && (refundedMinor > 0 || amountMinor < capturedMinor)) {
+            return {
+                ok: false,
+                error_code: "partial_refunds_unsupported",
+                error_message: `Gateway "${gateway.code}" only refunds the full payment`,
+            };
+        }
         const result = await adapter.refund({
             attempt,
             amount_minor: amountMinor,
+            refunded_minor: refundedMinor,
+            idempotency_key: refundKey,
             reason,
             settings: await this.adapterSettings(gateway),
         });
         if (result.ok) {
-            const payload = (attempt.gatewayPayload as Record<string, unknown>) ?? {};
-            const refunds = Array.isArray(payload.refunds) ? payload.refunds : [];
             attempt.gatewayPayload = {
                 ...payload,
                 refunds: [
-                    ...refunds,
-                    { refund_id: result.gateway_refund_id, amount_minor: amountMinor, at: DateTime.utc().toISO() },
+                    ...ledger,
+                    {
+                        refund_id: result.gateway_refund_id,
+                        amount_minor: amountMinor,
+                        at: DateTime.utc().toISO(),
+                        ...(refundKey ? { refund_key: refundKey } : {}),
+                    },
                 ],
             };
-            if (amountMinor >= Number(attempt.amountMinor)) attempt.status = PaymentAttemptStatus.Refunded;
+            if (refundedMinor + amountMinor >= capturedMinor) attempt.status = PaymentAttemptStatus.Refunded;
             await attempt.save();
             recordPaymentAttempt(gateway.code, PaymentAttemptStatus.Refunded);
         }
@@ -631,7 +664,9 @@ export class PaymentService {
 /** Stable `reason` for an `init` failure — also the `payments.reasons.*` i18n key. */
 function initErrorReason(error: unknown): string {
     if (error instanceof PspTransportError) return error.errorCode;
-    if (error instanceof PspRequestRejectedError) return "psp_rejected";
+    if (error instanceof PspRequestRejectedError) {
+        return error.errorCode === "gateway_sandbox_in_production" ? error.errorCode : "psp_rejected";
+    }
     if (error instanceof AmountNotRepresentableError) return error.errorCode;
     if (error instanceof GatewayNotImplementedException) return "gateway_not_implemented";
     return "gateway_error";

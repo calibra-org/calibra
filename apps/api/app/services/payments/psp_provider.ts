@@ -129,6 +129,17 @@ export interface PspVerifyRequest {
     /** Locked amount from the attempt row, in the provider unit. */
     amount: number;
     amountUnit: PspAmountUnit;
+    /**
+     * The `attemptRef` sent with {@link PspCreatePaymentRequest} (Calibra `payment_attempts.id`).
+     * PSPs that key verify on the merchant's own order id (IDPay's `order_id`) echo it back here.
+     */
+    attemptRef?: string;
+}
+
+/** Read-only status lookup. `attemptRef` mirrors {@link PspVerifyRequest.attemptRef}. */
+export interface PspInquiryRequest {
+    authority: string;
+    attemptRef?: string;
 }
 
 /**
@@ -159,15 +170,31 @@ export interface PspVerifyResult {
 export interface PspRefundRequest {
     authority: string;
     referenceId: string | null;
-    /** Amount in the provider unit. */
+    /** Amount to refund now, in the provider unit. */
     amount: number;
     amountUnit: PspAmountUnit;
+    /** Amount the shopper paid on this attempt, in the provider unit. */
+    capturedAmount: number;
+    /** Sum of earlier successful refunds on this attempt, in the provider unit (0 for the first). */
+    refundedAmount: number;
+    /**
+     * Stable per-refund key (Calibra `order_refunds.id`). Providers that can list a payment's
+     * refunds use it to recognise a refund an earlier, timed-out call already created, so a retry
+     * never refunds twice.
+     */
+    idempotencyKey?: string;
     reason?: string;
 }
 
 export interface PspRefundResult {
     status: "refunded" | "pending" | "failed";
     refundId?: string;
+    /**
+     * Stable engine error code for a failed refund (`refund_window_expired`,
+     * `refund_requires_access_token`, …) — the `payments.reasons.*` i18n key. Defaults to
+     * `psp_refund_<providerCode>`.
+     */
+    errorCode?: string;
     providerCode?: string;
     message?: string;
     raw: unknown;
@@ -198,7 +225,14 @@ export interface PspProvider {
     refund?(request: PspRefundRequest, ctx: PspCallContext): Promise<PspRefundResult>;
 
     /** Read-only status lookup used by reconcile before deciding to verify or expire. */
-    inquire?(request: { authority: string }, ctx: PspCallContext): Promise<PspInquiryResult>;
+    inquire?(request: PspInquiryRequest, ctx: PspCallContext): Promise<PspInquiryResult>;
+
+    /**
+     * `true` when these settings point the provider at the PSP's sandbox (test merchant, fake
+     * money). The engine refuses sandbox payments in production — a sandbox "paid" would ship an
+     * order nobody paid for.
+     */
+    isSandbox?(settings: PspSettings): boolean;
 
     /** Parse an (already signature-checked) server-to-server notification body. */
     parseWebhook?(body: Record<string, unknown>, settings: PspSettings): PspParsedCallback;
