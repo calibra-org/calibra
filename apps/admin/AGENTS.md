@@ -84,6 +84,11 @@ It renders nothing before the first open, keeps the overlay mounted with the las
 
 Any setting that controls display order is set by dragging rows via `<SortableList>` (`#/components/ui/sortable-list`) — or `DataTable`'s `sortable` prop, which wraps it — **never** a numeric "order" / «ترتیب» field, column or input. Persist with `useSortableOrder` (`#/lib/queries/use-sortable-order`: optimistic, settle-then-persist, rollback + toast) feeding a reorder mutation that posts every id in its new order to the resource's `POST …/reorder` endpoint (`#services/reorder_service` on the API: contiguous positions, tenant-checked, no-op when unchanged). Keep the DB column; drop the field from forms.
 
+## Lists and count tabs never shift
+
+- **List queries use `useListQuery`** (`#/lib/queries/list-query`) instead of `useQuery` — every list, table, leaderboard or report whose key changes with tab / filter / sort / page / search. It bakes in keep-previous-data, so a switch keeps the old rows (and every count on the envelope) on screen while the next page loads; pass `isPlaceholderData` to `DataTable`'s `isRefetching` to dim them. Skeletons (`isLoading={isPending}`) only show on the very first load. Lists that belong to one record pass `scope: id` so another record's rows are never borrowed. Never use it for single-record / detail queries or settings.
+- **Count tabs use `<CountTabs>`** (`#/components/CountTabs`), built on panel-kit's `TabCount` + `useStableCounts`. The count slot is always rendered (muted placeholder until known), counts are remembered across refetches, and active / inactive triggers share one font weight and padding. **Never conditionally render a count badge** (`count !== undefined && …`) — use `TabCount` for any other count chip. `CountTabs.test.tsx` guards this.
+
 ## Deployment
 
 ```sh

@@ -30,6 +30,7 @@ import { BulkSelectionBar } from "#/components/ui/bulk-selection-bar";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
+import { TabCount } from "#/components/ui/tab-count";
 import { toast } from "#/components/ui/toast";
 import { formatNumber } from "#/lib/format";
 import type { AdminCategory } from "#/lib/types";
@@ -571,17 +572,19 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
                             aria-pressed={active}
                         >
                             <span>{entry.label}</span>
-                            {entry.count !== undefined && (
-                                <Badge
-                                    variant="secondary"
-                                    className={cn(
-                                        "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
-                                        active && "bg-primary/15 text-primary",
-                                    )}
-                                >
-                                    {formatNumber(entry.count, locale)}
-                                </Badge>
-                            )}
+                            <Badge
+                                variant="secondary"
+                                className={cn(
+                                    "h-4 min-w-5 justify-center bg-secondary/70 px-1 font-normal text-[10px] tabular-nums",
+                                    active && "bg-primary/15 text-primary",
+                                )}
+                            >
+                                <TabCount
+                                    count={entry.count}
+                                    format={(count) => formatNumber(count, locale)}
+                                    className="min-w-0"
+                                />
+                            </Badge>
                         </button>
                     );
                 })}

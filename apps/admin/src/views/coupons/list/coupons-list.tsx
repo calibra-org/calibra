@@ -202,6 +202,7 @@ export function CouponsListClient() {
     const {
         data: result,
         isPending,
+        isPlaceholderData,
         isError,
         refetch,
     } = useCouponsList({
@@ -396,6 +397,7 @@ export function CouponsListClient() {
                 onColumnSizingChange={ui.setColumnSizing}
                 density={ui.density}
                 isLoading={isPending}
+                isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}

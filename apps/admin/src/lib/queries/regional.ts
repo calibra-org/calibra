@@ -1,10 +1,10 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import type { AdminRegionalCountry, AdminRegionalProvinceDetail } from "#/lib/types";
 
 /* ----------------------------- Wire types ------------------------------ */
@@ -123,7 +123,7 @@ export interface RegionalFilters {
  */
 export function useRegionalProvinces(filters: RegionalFilters = {}) {
     const locale = useLocale() as Locale;
-    return useQuery<SdkCountryEnvelope, Error, AdminRegionalCountry>({
+    return useListQuery<SdkCountryEnvelope, Error, AdminRegionalCountry>({
         queryKey: ["dashboard", "regional", "provinces", { locale, ...filters }],
         queryFn: () =>
             apiGet<SdkCountryEnvelope>("insights/regional/provinces", {
@@ -132,7 +132,6 @@ export function useRegionalProvinces(filters: RegionalFilters = {}) {
             }),
         select: adaptCountry,
         staleTime: 60_000,
-        placeholderData: (previous) => previous,
     });
 }
 
@@ -149,8 +148,9 @@ export interface RegionalProvinceFilters extends RegionalFilters {
  */
 export function useRegionalProvinceDetail(code: string | null, filters: RegionalProvinceFilters = {}) {
     const locale = useLocale() as Locale;
-    return useQuery<SdkProvinceDetailEnvelope, Error, AdminRegionalProvinceDetail>({
+    return useListQuery<SdkProvinceDetailEnvelope, Error, AdminRegionalProvinceDetail>({
         queryKey: ["dashboard", "regional", "province", code, { locale, ...filters }],
+        scope: code,
         queryFn: () =>
             apiGet<SdkProvinceDetailEnvelope>(`insights/regional/provinces/${code}`, {
                 locale,
@@ -163,6 +163,5 @@ export function useRegionalProvinceDetail(code: string | null, filters: Regional
         select: adaptProvince,
         staleTime: 60_000,
         enabled: code !== null && code.length > 0,
-        placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[3] === code ? previous : undefined),
     });
 }

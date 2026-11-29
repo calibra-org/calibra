@@ -7,6 +7,7 @@ import { useLocale } from "next-intl";
 
 import { isCouponId, toAdminCoupon } from "#/lib/adapters/coupons";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminCoupon, AdminCouponCounts, CouponTabKey, Paginated } from "#/lib/types";
 
@@ -61,7 +62,7 @@ export function useCouponsList(params: CouponsListParams = {}) {
         has_category_constraints: params.has_category_constraints === true ? true : undefined,
         has_email_restrictions: params.has_email_restrictions === true ? true : undefined,
     } satisfies CouponsListExtras);
-    return useQuery<CouponListEnvelope, Error, Paginated<AdminCoupon>>({
+    return useListQuery<CouponListEnvelope, Error, Paginated<AdminCoupon>>({
         queryKey: ["admin", "coupons", "list", { locale, sdkQuery }],
         queryFn: () => apiGet<CouponListEnvelope>("coupons", { locale, query: sdkQuery }),
         select: (payload) => ({
@@ -263,8 +264,9 @@ interface RedemptionsEnvelope {
 
 export function useCouponRedemptions(id: number, page = 1, limit = 10) {
     const locale = useLocale() as Locale;
-    return useQuery<RedemptionsEnvelope>({
+    return useListQuery<RedemptionsEnvelope>({
         queryKey: ["admin", "coupons", "redemptions", { locale, id, page, limit }],
+        scope: id,
         queryFn: () => apiGet<RedemptionsEnvelope>(`coupons/${id}/redemptions`, { locale, query: { page, limit } }),
         /** The create flow passes `0` and a malformed URL `NaN` — neither has redemptions to fetch. */
         enabled: isCouponId(id),

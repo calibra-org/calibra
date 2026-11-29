@@ -2,9 +2,9 @@
 
 import type { AdminSchemas } from "@calibra/sdk";
 import type { Locale } from "@calibra/shared/i18n";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useListQuery } from "#/lib/queries/list-query";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 
 import { apiGet } from "./api-client";
@@ -24,10 +24,9 @@ interface MessagesEnvelope {
 export function useMessagesList(query: TableViewQuery) {
     const locale = useLocale() as Locale;
     const sdkQuery = tableViewQueryToSdkQuery(query, {});
-    return useQuery<MessagesEnvelope>({
+    return useListQuery<MessagesEnvelope>({
         queryKey: ["admin", "messages", "list", { locale, sdkQuery }],
         queryFn: () => apiGet<MessagesEnvelope>("messages", { locale, query: sdkQuery }),
-        placeholderData: keepPreviousData,
         refetchInterval: 15_000,
     });
 }

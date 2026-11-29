@@ -1,11 +1,11 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
 import type { ComboboxOption } from "#/components/ui/combobox";
+import { useListQuery } from "#/lib/queries/list-query";
 
 import { apiGet } from "./api-client";
 
@@ -74,8 +74,9 @@ export function useResourceSearcher(kind: ResourceKind, baseExtra?: Record<strin
 export function useResourceList(kind: ResourceKind, options: ResourceSearchOptions = { query: "" }) {
     const locale = useLocale() as Locale;
     const { query, limit = 20, extra } = options;
-    return useQuery<ComboboxOption[]>({
+    return useListQuery<ComboboxOption[]>({
         queryKey: ["admin", kind, "search", { locale, query, limit, extra }],
+        scope: kind,
         queryFn: async () => {
             const params: Record<string, string | number | undefined> = {
                 ...extra,

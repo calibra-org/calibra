@@ -6,6 +6,7 @@ import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
 
+import { CountTabs } from "#/components/CountTabs";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
 import {
@@ -19,7 +20,6 @@ import {
     useSelectionState,
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
@@ -129,7 +129,7 @@ export function ReviewsList() {
 
     const { data: statusCounts } = useReviewCountsByStatus();
 
-    const { data, isPending, isError, refetch } = useReviewsList({
+    const { data, isPending, isPlaceholderData, isError, refetch } = useReviewsList({
         query: tv.query,
         search: q.length > 0 ? q : undefined,
         tab: status,
@@ -436,24 +436,19 @@ export function ReviewsList() {
             </header>
 
             <div className={tabStripClass}>
-                <Tabs value={status} onValueChange={onTabChange} variant="line" aria-label={t("title")}>
-                    <TabsList className={tabStripListClass}>
-                        {STATUS_TABS.map((value) => {
-                            const count = statusCounts?.[value];
-                            const label = value === "any" ? statusT("any") : statusT(value as ReviewStatus);
-                            return (
-                                <TabsTrigger key={value} value={value} className="px-0">
-                                    <span>{label}</span>
-                                    {count !== undefined && (
-                                        <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                            ({formatNumber(count, locale)})
-                                        </span>
-                                    )}
-                                </TabsTrigger>
-                            );
-                        })}
-                    </TabsList>
-                </Tabs>
+                <CountTabs
+                    aria-label={t("title")}
+                    value={status}
+                    onChange={onTabChange}
+                    locale={locale}
+                    scrollable={false}
+                    listClassName={tabStripListClass}
+                    tabs={STATUS_TABS.map((value) => ({
+                        key: value,
+                        label: value === "any" ? statusT("any") : statusT(value as ReviewStatus),
+                        count: statusCounts?.[value],
+                    }))}
+                />
             </div>
 
             <DataTable<AdminReview>
@@ -479,6 +474,7 @@ export function ReviewsList() {
                 onColumnSizingChange={ui.setColumnSizing}
                 density={ui.density}
                 isLoading={isPending}
+                isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
                 hasActiveFilters={hasActiveFilters}

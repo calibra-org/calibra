@@ -2,10 +2,10 @@
 
 import type { AdminSchemas } from "@calibra/sdk";
 import type { Locale } from "@calibra/shared/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 
 /**
  * Analytics report hooks. Each report widget owns a `useQuery` keyed on the shared toolbar window
@@ -50,19 +50,17 @@ function statsQuery(win: ReportWindow): Record<string, string | undefined> {
 
 export function useSalesStats(win: ReportWindow) {
     const locale = useLocale() as Locale;
-    return useQuery({
+    return useListQuery({
         queryKey: ["analytics", "sales-stats", { locale, ...win }],
         queryFn: () => apiGet<ReportSalesStats>("reports/sales-stats", { locale, query: statsQuery(win) }),
-        placeholderData: (previous) => previous,
     });
 }
 
 export function useCouponsStats(win: ReportWindow) {
     const locale = useLocale() as Locale;
-    return useQuery({
+    return useListQuery({
         queryKey: ["analytics", "coupons-stats", { locale, ...win }],
         queryFn: () => apiGet<ReportCouponsStats>("reports/coupons-stats", { locale, query: statsQuery(win) }),
-        placeholderData: (previous) => previous,
     });
 }
 
@@ -84,7 +82,7 @@ export interface ReportTableEnvelope<T> {
 
 function useReportTable<T>(report: string, win: ReportWindow, params: TableParams) {
     const locale = useLocale() as Locale;
-    return useQuery({
+    return useListQuery({
         queryKey: ["analytics", report, "table", { locale, from: win.from, to: win.to, interval: win.interval, ...params }],
         queryFn: () =>
             apiGet<ReportTableEnvelope<T>>(`reports/${report}`, {
@@ -101,7 +99,6 @@ function useReportTable<T>(report: string, win: ReportWindow, params: TableParam
                     category_id: params.categoryId,
                 },
             }),
-        placeholderData: (previous) => previous,
     });
 }
 
@@ -129,7 +126,7 @@ export interface StockParams {
 
 export function useStockReport(params: StockParams = {}) {
     const locale = useLocale() as Locale;
-    return useQuery({
+    return useListQuery({
         queryKey: ["analytics", "stock", "table", { locale, ...params }],
         queryFn: () =>
             apiGet<ReportTableEnvelope<StockReportRow>>("reports/stock", {
@@ -143,7 +140,6 @@ export function useStockReport(params: StockParams = {}) {
                     order_dir: params.orderDir,
                 },
             }),
-        placeholderData: (previous) => previous,
     });
 }
 
@@ -154,7 +150,7 @@ interface LeaderboardResponse<T> {
 
 export function useTopProductsLeaderboard(days = 30, limit = 5) {
     const locale = useLocale() as Locale;
-    return useQuery({
+    return useListQuery({
         queryKey: ["analytics", "top-products", { locale, days, limit }],
         queryFn: () => apiGet<LeaderboardResponse<TopProduct>>("reports/top-products", { locale, query: { days, limit } }),
     });
@@ -162,7 +158,7 @@ export function useTopProductsLeaderboard(days = 30, limit = 5) {
 
 export function useTopCategoriesLeaderboard(days = 30, limit = 5) {
     const locale = useLocale() as Locale;
-    return useQuery({
+    return useListQuery({
         queryKey: ["analytics", "top-categories", { locale, days, limit }],
         queryFn: () => apiGet<LeaderboardResponse<TopCategory>>("reports/top-categories", { locale, query: { days, limit } }),
     });
