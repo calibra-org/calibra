@@ -28,6 +28,21 @@ function statusTone(status: AdminMessageDelivery["status"]): "default" | "info" 
     return "default";
 }
 
+/** A queued SMS held by the shop's quiet hours: its release instant while still in the future. */
+function heldUntilOf(row: AdminMessageDelivery): string | null {
+    if (row.status !== "queued" || !row.scheduled_for) return null;
+    return Date.parse(row.scheduled_for) > Date.now() ? row.scheduled_for : null;
+}
+
+/** Quiet hours are defined in Tehran time, so the release time is shown in Tehran time too. */
+function formatTehranTime(iso: string, locale: Locale): string {
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Tehran",
+    }).format(new Date(iso));
+}
+
 /**
  * Admin "Sent messages" log: every SMS / email the messaging engine queued for this shop, newest
  * first, with delivery status, attempts and the provider's error. Recipients arrive masked from the
@@ -91,11 +106,21 @@ export function MessagesLog() {
             {
                 id: "status",
                 header: t("col.status"),
-                cell: ({ row }) => (
-                    <Badge variant="secondary" tone={statusTone(row.original.status)} dot>
-                        {t(`status.${row.original.status}`)}
-                    </Badge>
-                ),
+                cell: ({ row }) => {
+                    const heldUntil = heldUntilOf(row.original);
+                    if (heldUntil) {
+                        return (
+                            <Badge variant="secondary" tone="info" dot title={formatDateTime(heldUntil, locale)}>
+                                {t("heldUntil", { time: formatTehranTime(heldUntil, locale) })}
+                            </Badge>
+                        );
+                    }
+                    return (
+                        <Badge variant="secondary" tone={statusTone(row.original.status)} dot>
+                            {t(`status.${row.original.status}`)}
+                        </Badge>
+                    );
+                },
             },
             {
                 id: "attempts",

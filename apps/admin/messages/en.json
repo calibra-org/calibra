@@ -4302,58 +4302,6 @@
                 "payment_callback_base_url": {
                     "label": "Payment callback base address",
                     "help": "The public API address gateways call back to after payment. Leave empty for the automatic default."
-                },
-                "sms_from_number": {
-                    "label": "SMS sender number",
-                    "help": "Line used to send verification codes. Empty uses the platform default."
-                },
-                "order_placed_sms": {
-                    "label": "Order placed — SMS to shopper",
-                    "help": "Text the shopper when: Order placed."
-                },
-                "order_placed_email": {
-                    "label": "Order placed — Email to shopper",
-                    "help": "Email the shopper when: Order placed."
-                },
-                "order_paid_sms": {
-                    "label": "Payment received — SMS to shopper",
-                    "help": "Text the shopper when: Payment received."
-                },
-                "order_paid_email": {
-                    "label": "Payment received — Email to shopper",
-                    "help": "Email the shopper when: Payment received."
-                },
-                "order_shipped_sms": {
-                    "label": "Order shipped (with tracking) — SMS to shopper",
-                    "help": "Text the shopper when: Order shipped (with tracking)."
-                },
-                "order_shipped_email": {
-                    "label": "Order shipped (with tracking) — Email to shopper",
-                    "help": "Email the shopper when: Order shipped (with tracking)."
-                },
-                "order_cancelled_sms": {
-                    "label": "Order cancelled — SMS to shopper",
-                    "help": "Text the shopper when: Order cancelled."
-                },
-                "order_cancelled_email": {
-                    "label": "Order cancelled — Email to shopper",
-                    "help": "Email the shopper when: Order cancelled."
-                },
-                "order_refunded_sms": {
-                    "label": "Refund issued — SMS to shopper",
-                    "help": "Text the shopper when: Refund issued."
-                },
-                "order_refunded_email": {
-                    "label": "Refund issued — Email to shopper",
-                    "help": "Email the shopper when: Refund issued."
-                },
-                "owner_new_order_email": {
-                    "label": "New-order email to the shop owner",
-                    "help": "Email the shop owner whenever a new order is placed."
-                },
-                "sms_template_otp": {
-                    "label": "OTP SMS template",
-                    "help": "Name of the approved template in your SMS provider panel (e.g. Kavenegar lookup). Empty sends plain text."
                 }
             },
             "notifications": {
@@ -4366,8 +4314,115 @@
             "datetime": "How dates and times are displayed across the store.",
             "media": "Image sizes and how uploaded files are stored.",
             "products": "Inventory defaults for products.",
-            "advanced": "Payment return addresses and the SMS sender.",
+            "advanced": "Payment return addresses.",
             "notifications": "SMS and emails your shoppers and staff receive."
+        },
+        "notificationsPage": {
+            "tabs": {
+                "sms": "SMS",
+                "email": "Email"
+            },
+            "saving": "Saving…",
+            "pendingSave": "Saving shortly…",
+            "saveError": "Couldn't save. Try again.",
+            "orders": {
+                "title": "Orders",
+                "smsSubtitle": "Text the shopper at each step of their order. Login codes (OTP) are always sent.",
+                "emailSubtitle": "Email the shopper at each step of their order. Password-reset emails are always sent."
+            },
+            "owner": {
+                "title": "Shop owner",
+                "subtitle": "Emails to you about your shop."
+            },
+            "events": {
+                "order_placed": "Order placed",
+                "order_paid": "Payment received",
+                "order_shipped": "Order shipped",
+                "order_cancelled": "Order cancelled",
+                "order_refunded": "Refund issued",
+                "owner_new_order": "New order"
+            },
+            "sms": {
+                "order_placed": "Confirms the order with its number right after checkout.",
+                "order_paid": "Lets the shopper know the payment went through.",
+                "order_shipped": "Sends the tracking code once you mark the order shipped.",
+                "order_cancelled": "Tells the shopper the order was cancelled.",
+                "order_refunded": "Tells the shopper a refund is on its way."
+            },
+            "email": {
+                "order_placed": "Order summary with items and totals, right after checkout.",
+                "order_paid": "Payment confirmation with the order summary.",
+                "order_shipped": "Shipping confirmation with the tracking code.",
+                "order_cancelled": "Cancellation notice.",
+                "order_refunded": "Refund notice with the refunded amount.",
+                "owner_new_order": "Email the shop owner whenever a new order is placed."
+            },
+            "quietHours": {
+                "title": "Quiet hours",
+                "subtitle": "Order SMS created at night wait until morning instead of waking your shoppers.",
+                "enabled": "Hold SMS during quiet hours",
+                "enabledHelp": "Login codes, password resets and emails are never held.",
+                "start": "From",
+                "end": "Until",
+                "save": "Save hours",
+                "saved": "Quiet hours saved",
+                "saveError": "Couldn't save quiet hours.",
+                "note": "Times are Tehran time (UTC+03:30). Held messages go out at the end time and show as \"Held until…\" in Sent messages."
+            },
+            "account": {
+                "title": "SMS account",
+                "subtitle": "Send through the platform's SMS account, or connect your own provider account.",
+                "activeShop": "Your own account",
+                "activePlatform": "Platform account",
+                "provider": "Send through",
+                "platformOption": "Platform",
+                "platformHelp": "Messages use the platform's SMS line and credit.",
+                "ownHelp": "Messages use your provider account, line and credit. Delivery reports and costs show in Sent messages.",
+                "apiKey": "API key",
+                "apiKeyHelp": "Stored encrypted and never shown again. Leave empty to keep the saved key.",
+                "fromNumber": "Sender line",
+                "fromNumberHelp": "Your dedicated line on the platform account. Empty uses the platform default.",
+                "fromNumberOwnHelp": "A line on your provider account. SMS.ir and Ghasedak require one.",
+                "templateOtp": "Login code (OTP) template",
+                "templateOtpHelp": "The approved template in your provider panel: a Kavenegar lookup name, an SMS.ir template id (e.g. 123456, or 123456:Code), or a Ghasedak template name. Empty sends plain text.",
+                "webhookUrl": "Delivery report URL",
+                "webhookHelp": "Paste this into your provider panel so delivery reports reach your Sent messages.",
+                "copy": "Copy",
+                "copied": "Copied",
+                "save": "Save account",
+                "saved": "SMS account saved",
+                "saveError": "Couldn't save the SMS account.",
+                "errors": {
+                    "apiKey": "Enter the provider's API key.",
+                    "phone": "Digits only, optionally starting with +.",
+                    "template": "Letters, digits and . _ - : , only."
+                },
+                "test": {
+                    "title": "Send a test SMS",
+                    "subtitle": "Sends one message through the saved account and shows the provider's answer. Up to 5 tests per 10 minutes.",
+                    "saveFirst": "Save your changes first — the test uses the saved account.",
+                    "to": "Mobile number",
+                    "send": "Send test",
+                    "error": "Couldn't send the test.",
+                    "ok": "The provider accepted the message",
+                    "failed": "The provider rejected the message",
+                    "accountShop": "Your own account",
+                    "accountPlatform": "Platform account",
+                    "units": {
+                        "rial": "rial",
+                        "credit": "credits"
+                    },
+                    "rows": {
+                        "account": "Account",
+                        "provider": "Provider",
+                        "to": "To",
+                        "messageId": "Message id",
+                        "providerStatus": "Provider status",
+                        "error": "Error",
+                        "credit": "Remaining credit"
+                    }
+                }
+            }
         }
     },
     "Address": {
@@ -4846,7 +4901,8 @@
             "next": "Next",
             "last": "Last",
             "pageOf": "Page {page} of {lastPage}"
-        }
+        },
+        "heldUntil": "Held until {time}"
     },
     "ForgotPassword": {
         "link": "Forgot your password?",
