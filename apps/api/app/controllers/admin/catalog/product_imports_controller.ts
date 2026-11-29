@@ -14,6 +14,7 @@ import { hashHeaderSet, suggestMapping } from "#services/product_import/import_f
 import { runPreview } from "#services/product_import/preview_runner";
 import { importsLocalPath, readSnapshot, uploadKey } from "#services/product_import/storage";
 import { TEMPLATE_HEADERS, TEMPLATE_SAMPLE_ROWS } from "#services/product_import/template_columns";
+import { SpreadsheetRejectedError } from "#services/product_import/xlsx_guard";
 import { withTenantTransaction } from "#services/tenant_context";
 import { paginated, resource } from "#transformers/api_envelope";
 import ProductImportChangeTransformer from "#transformers/product_import_change_transformer";
@@ -63,12 +64,34 @@ export default class AdminProductImportsController {
 
         const file = request.file("file", {
             size: "100mb",
-            extnames: ["csv", "txt", "xlsx", "xls"],
+            extnames: ["csv", "txt", "xlsx"],
         });
         if (file === null) {
             return response
                 .status(422)
                 .json({ errors: [{ message: "file field is required", rule: "required", field: "file" }] });
+        }
+        /**
+         * Legacy `.xls` (BIFF, pre-2007) has no maintained, safe reader — refuse it with a message
+         * that tells the operator how to fix it rather than the generic extension error. The
+         * bodyparser sniffs magic bytes, so an OLE2 workbook renamed to `.xlsx` surfaces as `cfb`.
+         */
+        const extname = (file.extname ?? "").toLowerCase();
+        if (extname === "xls" || (extname === "cfb" && /\.xlsx?$/i.test(file.clientName ?? ""))) {
+            return response.status(422).json({
+                errors: [
+                    {
+                        message: ctx.i18n.t(
+                            "messages.errors.imports.xls_unsupported",
+                            {},
+                            "Legacy .xls files are not supported — save the file as .xlsx and upload it again.",
+                        ),
+                        code: "E_XLS_UNSUPPORTED",
+                        rule: "extname",
+                        field: "file",
+                    },
+                ],
+            });
         }
         if (!file.isValid) {
             return response.status(422).json({
@@ -111,8 +134,29 @@ export default class AdminProductImportsController {
             row.status = "failed";
             row.exception = err instanceof Error ? err.message : String(err);
             await row.save();
+            if (err instanceof SpreadsheetRejectedError) {
+                return response.status(422).json({
+                    errors: [
+                        {
+                            message: ctx.i18n.t(`messages.errors.imports.${err.code}`, err.params, err.message),
+                            code: `E_${err.code.toUpperCase()}`,
+                            field: "file",
+                            ...err.params,
+                        },
+                    ],
+                });
+            }
             return response.status(422).json({
-                errors: [{ message: "could not read file — try a different encoding or delimiter", code: "E_PARSE_FAILED" }],
+                errors: [
+                    {
+                        message: ctx.i18n.t(
+                            "messages.errors.imports.parse_failed",
+                            {},
+                            "could not read file — try a different encoding or delimiter",
+                        ),
+                        code: "E_PARSE_FAILED",
+                    },
+                ],
             });
         }
 
