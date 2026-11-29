@@ -7,11 +7,6 @@ alias r := ready
 alias b := build
 alias i := install
 alias t := test
-alias te := test-e2e
-alias tec := test-e2e-codegen
-alias teh := test-e2e-headed
-alias teu := test-e2e-ui
-alias ter := test-e2e-report
 alias tc := typecheck
 alias l := lint
 alias fmt := format
@@ -200,26 +195,6 @@ build:
 # Run the full unit + functional Japa suite (api) and Vitest suites (everywhere else).
 test *args:
     pnpm test {{ args }}
-
-# Run the storefront Playwright e2e suite.
-test-e2e *args:
-    pnpm --filter @calibra/web run test:e2e {{ args }}
-
-# Record a new storefront spec via Playwright's codegen recorder.
-test-e2e-codegen *args:
-    pnpm --filter @calibra/web run test:e2e:codegen {{ args }}
-
-# Run the storefront e2e suite in headed mode.
-test-e2e-headed *args:
-    pnpm --filter @calibra/web run test:e2e:headed {{ args }}
-
-# Open Playwright's UI mode against the storefront suite.
-test-e2e-ui *args:
-    pnpm --filter @calibra/web run test:e2e:ui {{ args }}
-
-# Open the last storefront e2e HTML report.
-test-e2e-report *args:
-    pnpm --filter @calibra/web run test:e2e:report {{ args }}
 
 # Run the admin e2e suite.
 test-e2e-admin *args:

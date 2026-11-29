@@ -4,10 +4,10 @@ The agency's headless commerce baseline. Each client engagement starts from this
 
 ## What's inside
 
-- [`apps/web`](./apps/web) — Next.js 16 storefront. App Router, RSC, Tailwind v4, next-intl (Persian default + English RTL toggle).
+- [`apps/web`](./apps/web) — intentionally empty Next.js 16 placeholder. The storefront was dropped for now and will be rebuilt later as its own project.
 - [`apps/admin`](./apps/admin) — Next.js 16 admin panel. Intentionally different design language than the storefront. Persian default + English. Port 3001.
 - [`apps/api`](./apps/api) — AdonisJS 6 backend. Lucid ORM on Postgres. VineJS validators. `@adonisjs/i18n` reads `Accept-Language` for localized responses. Run via Docker.
-- [`packages/sdk`](./packages/sdk) — framework-agnostic TypeScript client for `apps/api`. Used by both `web` and `admin`. Forwards locale via `Accept-Language` automatically.
+- [`packages/sdk`](./packages/sdk) — framework-agnostic TypeScript client for `apps/api`. Used by the operator panels (and the future storefront). Forwards locale via `Accept-Language` automatically.
 - [`packages/shared`](./packages/shared) — shared utilities + types only (`cn()`, locale registry). Not UI components — each frontend keeps its own design language.
 - [`toolings/typescript`](./toolings/typescript) — shared `tsconfig` presets.
 
@@ -17,7 +17,6 @@ Requires Node 24, pnpm 10, and Docker.
 
 ```sh
 cp apps/api/.env.example   apps/api/.env
-cp apps/web/.env.example   apps/web/.env.local
 cp apps/admin/.env.example apps/admin/.env.local
 # generate an APP_KEY for the API
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" >> apps/api/.env
@@ -25,9 +24,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" >> a
 just up
 ```
 
-`just up` boots the AdonisJS API + Postgres in Docker and starts the storefront + admin dev servers. After it's running:
+`just up` boots the AdonisJS API + Postgres in Docker and starts the admin dev server (plus the placeholder storefront). After it's running:
 
-- Storefront → http://localhost:3000
+- Storefront placeholder → http://localhost:3000
 - Admin → http://localhost:3001
 - API → http://localhost:3333/health
 
@@ -51,10 +50,9 @@ just api-ace 'db:seed'         # seed sample data
 Calibra forks this repo per engagement. The agency-side rename steps:
 
 1. Rename the `@calibra/*` npm scope to the client's scope (search-and-replace `@calibra/` → `@<client>/`).
-2. Rebrand the storefront: edit `apps/web/messages/{en,fa}.json` (Site.name, taglines) and `apps/web/src/styles/globals.css` (theme tokens — accent color is the biggest lever).
-3. Rebrand the admin: edit `apps/admin/messages/{en,fa}.json` and `apps/admin/src/styles/globals.css`.
-4. If the API needs client-specific schema: add migrations under `apps/api/database/migrations/` and seeders under `apps/api/database/seeders/`.
-5. Set Docker image tags and deployment URLs in CI.
+2. Rebrand the admin: edit `apps/admin/messages/{en,fa}.json` and `apps/admin/src/styles/globals.css`.
+3. If the API needs client-specific schema: add migrations under `apps/api/database/migrations/` and seeders under `apps/api/database/seeders/`.
+4. Set Docker image tags and deployment URLs in CI.
 
 ## Deployment
 
