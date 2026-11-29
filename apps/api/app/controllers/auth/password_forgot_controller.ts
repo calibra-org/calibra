@@ -1,10 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import logger from "@adonisjs/core/services/logger";
-import { DateTime } from "luxon";
-import crypto from "node:crypto";
 
-import PasswordResetToken from "#models/password_reset_token";
 import User from "#models/user";
+import { sendAccountLink } from "#services/messaging/account_emails";
 import { passwordForgotValidator } from "#validators/auth/password_validator";
 
 const TOKEN_TTL_MINUTES = 60;
@@ -12,24 +9,17 @@ const TOKEN_TTL_MINUTES = 60;
 export default class PasswordForgotController {
     /**
      * Always returns 200, even when the email is unknown — leaking which addresses are registered
-     * lets attackers enumerate accounts. The token is generated, hashed, and stored only when the
-     * email matches; in dev the plaintext token is logged at info level so the smoke flow can
-     * grab it without a real mail provider.
+     * lets attackers enumerate accounts. When the email matches a live user (shopper or shop staff)
+     * a single-use token is minted (digest only at rest) and the reset link is emailed through the
+     * messaging engine: staff links open the shop admin, shopper links the storefront. The token is
+     * never logged; in development read it from Mailpit.
      */
     async handle(ctx: HttpContext) {
         const { email } = await ctx.request.validateUsing(passwordForgotValidator);
 
         const user = await User.findBy("email", email);
         if (user && !user.deletedAt) {
-            const tokenPlain = crypto.randomBytes(32).toString("hex");
-            const tokenHash = crypto.createHash("sha256").update(tokenPlain).digest("hex");
-            await PasswordResetToken.create({
-                userId: user.id,
-                tokenHash,
-                expiresAt: DateTime.utc().plus({ minutes: TOKEN_TTL_MINUTES }),
-            });
-
-            logger.info({ user_id: user.id, token: tokenPlain }, "password reset requested");
+            await sendAccountLink(user, "reset", TOKEN_TTL_MINUTES);
         }
 
         return { message: "If the email matches an account, a reset link has been sent." };

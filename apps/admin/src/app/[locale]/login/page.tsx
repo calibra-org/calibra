@@ -7,6 +7,7 @@ import { LoginForm } from "#/components/LoginForm";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Globe2, ShieldCheck, Sparkles } from "#/icons";
+import { Link } from "#/lib/i18n/navigation";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -22,6 +23,7 @@ export default async function LoginPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     const t = await getTranslations("Login");
+    const tForgot = await getTranslations("ForgotPassword");
 
     const highlights = [
         { icon: ShieldCheck, label: t("highlightSecure") },
@@ -57,6 +59,14 @@ export default async function LoginPage({ params }: PageProps) {
                     </CardHeader>
                     <CardContent>
                         <LoginForm locale={locale} />
+                        <div className="mt-4 text-center">
+                            <Link
+                                href="/forgot-password"
+                                className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
+                            >
+                                {tForgot("link")}
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 

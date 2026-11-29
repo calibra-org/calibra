@@ -56,6 +56,8 @@ tags:
       description: PSP init + gateway callback endpoints (storefront-facing).
     - name: Currency
       description: Public display-currency configuration for the money formatter.
+    - name: Webhooks
+      description: Server-to-server callbacks from third-party providers (SMS delivery reports).
     - name: Tenant
       description: Public tenant profile + runtime branding for the resolved shop.
 
@@ -271,3 +273,8 @@ paths:
     /api/v1/payment/webhook/{gateway_code}:
         post:
             $ref: "./storefront/paths/payment/webhook-gateway_code.post.yaml"
+    /api/v1/webhooks/sms/{provider}:
+        get:
+            $ref: "./storefront/paths/webhooks/sms-provider.get.yaml"
+        post:
+            $ref: "./storefront/paths/webhooks/sms-provider.post.yaml"

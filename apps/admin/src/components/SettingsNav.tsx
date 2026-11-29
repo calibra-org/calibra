@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type CSSProperties, type ComponentType, type SVGProps, useEffect, useRef, useState } from "react";
 
-import { Banknote, CalendarDays, ImageIcon, Package, Palette, Settings2, Sliders, Truck, Wallet } from "#/icons";
+import { Banknote, Bell, CalendarDays, ImageIcon, Inbox, Package, Palette, Settings2, Sliders, Truck, Wallet } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/lib/utils";
 
@@ -30,6 +30,8 @@ const TABS: SettingsTab[] = [
     { href: "/tax/classes", match: "/tax", labelKey: "tax", icon: Wallet },
     { href: "/shipping/zones", match: "/shipping", labelKey: "shipping", icon: Truck },
     { href: "/payments", match: "/payments", labelKey: "payments", icon: Banknote },
+    { href: "/settings/notifications", match: "/settings/notifications", labelKey: "notifications", icon: Bell },
+    { href: "/messages", match: "/messages", labelKey: "messages", icon: Inbox },
     { href: "/settings/advanced", match: "/settings/advanced", labelKey: "advanced", icon: Sliders },
 ];
 

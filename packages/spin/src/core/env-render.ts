@@ -120,7 +120,7 @@ export function renderApiEnv(meta: SpinMeta): string {
         `DB_ADMIN_PASSWORD=${DB_ROLES.admin.password}`,
         `DB_SUPERUSER_USER=${DB_ROLES.superuser.user}`,
         `DB_SUPERUSER_PASSWORD=${DB_ROLES.superuser.password}`,
-        "SMS_DRIVER=log",
+        "SMS_DRIVER=mock",
         `ALLOWED_ORIGINS=${allowedOrigins}`,
         `ADMIN_URL_TEMPLATE=${adminUrlTemplate(meta)}`,
         "MAIL_FROM_ADDRESS=ops@calibra.local",

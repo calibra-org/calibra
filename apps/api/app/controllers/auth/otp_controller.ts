@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 
 import User from "#models/user";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
-import { otpService } from "#services/otp_service";
+import { OtpThrottledError, otpService } from "#services/otp_service";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { currentTenantId } from "#services/tenant_context";
 import UserTransformer from "#transformers/user_transformer";
@@ -23,8 +23,23 @@ export default class OtpController {
      */
     async request(ctx: HttpContext) {
         const { identifier, channel } = await ctx.request.validateUsing(otpRequestValidator);
-        const { expiresIn } = await otpService.request(identifier, channel, "login");
-        return { data: { expires_in: expiresIn } };
+        try {
+            const { expiresIn } = await otpService.request(identifier, channel, "login");
+            return { data: { expires_in: expiresIn } };
+        } catch (error) {
+            if (error instanceof OtpThrottledError) return this.throttled(ctx, error);
+            throw error;
+        }
+    }
+
+    /** 429 with `Retry-After` for a rate-limited or locked identifier. */
+    private throttled(ctx: HttpContext, error: OtpThrottledError) {
+        ctx.response.header("Retry-After", String(Math.max(1, error.retryAfterSeconds)));
+        const message =
+            error.code === "E_OTP_LOCKED"
+                ? ctx.i18n.t("messages.errors.auth.otp_locked", {}, error.message)
+                : ctx.i18n.t("messages.errors.auth.otp_rate_limited", {}, error.message);
+        return ctx.response.status(429).send({ errors: [{ message, code: error.code }] });
     }
 
     /**
@@ -35,7 +50,16 @@ export default class OtpController {
     async verify(ctx: HttpContext) {
         const { identifier, code } = await ctx.request.validateUsing(otpVerifyValidator);
 
-        const ok = await otpService.verify(identifier, code, "login");
+        let ok: boolean;
+        try {
+            ok = await otpService.verify(identifier, code, "login");
+        } catch (error) {
+            if (error instanceof OtpThrottledError) {
+                recordAuthEvent("login_locked");
+                return this.throttled(ctx, error);
+            }
+            throw error;
+        }
         if (!ok) {
             recordAuthEvent("login_fail");
             return ctx.response.status(422).send({

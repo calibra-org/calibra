@@ -39,3 +39,5 @@ responses:
                         data: { $ref: "../../components/schemas/OtpRequestResult.yaml" }
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

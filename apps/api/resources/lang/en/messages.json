@@ -6,6 +6,8 @@
             "unauthenticated": "Authentication is required.",
             "invalid_credentials": "Invalid credentials.",
             "invalid_otp": "Invalid or expired code.",
+            "otp_locked": "Too many wrong codes. Please try again later.",
+            "otp_rate_limited": "Too many codes requested. Please try again later.",
             "forbidden_admin": "Admin access required.",
             "tenant_mismatch": "Account does not belong to this shop."
         },

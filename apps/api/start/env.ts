@@ -46,13 +46,38 @@ export default await Env.create(new URL("../", import.meta.url), {
     DB_DEFAULT_TENANT: Env.schema.number.optional(),
 
     /**
-     * SMS delivery for phone-OTP. `log` (default) writes the code to Pino — the dev/test driver,
-     * no external dependency. `provider` slots an Iranian gateway (Kavenegar/SMS.ir/Ghasedak) over
-     * `fetch` once approved. `SMS_FROM` is the config-level sender-identity fallback used until a
-     * tenant's `sms` settings group (Phase 2) overrides it.
+     * Outbound SMS (`#services/messaging/sms_registry`). Drivers:
+     *  - `mock` — the dev/test default: the Kavenegar adapter pointed at the in-process mock gateway
+     *    (`/__mock/sms/*`, dev inbox UI). Refused in production.
+     *  - `log` — accepts and logs metadata only (never the body); the production default until a
+     *    real gateway is configured.
+     *  - `kavenegar` / `smsir` / `ghasedak` — real gateways over `fetch`.
+     * `SMS_API_KEY` / `SMS_BASE_URL` configure the platform account; `SMS_FROM` is the sender-line
+     * fallback when a shop has no `sms.from_number`; `SMS_TEMPLATE_OTP` is the fallback pre-approved
+     * OTP template. `SMS_MOCK_BASE_URL` overrides where the mock driver reaches the gateway
+     * (default `http://127.0.0.1:$PORT/__mock/sms/v1`); `SMS_MOCK_DLR_DELAY_MS` sets the mock's
+     * delivery-report delay (default 1500ms in development, manual-only in tests).
      */
-    SMS_DRIVER: Env.schema.enum.optional(["log", "provider"] as const),
+    SMS_DRIVER: Env.schema.enum.optional(["log", "mock", "kavenegar", "smsir", "ghasedak"] as const),
     SMS_FROM: Env.schema.string.optional(),
+    SMS_API_KEY: Env.schema.string.optional(),
+    SMS_BASE_URL: Env.schema.string.optional({ format: "url", tld: false }),
+    SMS_TEMPLATE_OTP: Env.schema.string.optional(),
+    SMS_TIMEOUT_MS: Env.schema.number.optional(),
+    SMS_MOCK_BASE_URL: Env.schema.string.optional({ format: "url", tld: false }),
+    SMS_MOCK_DLR_DELAY_MS: Env.schema.number.optional(),
+    /** Shared secret required as `?token=` on `/api/v1/webhooks/sms/*` when set (gateways don't sign DLRs). */
+    SMS_WEBHOOK_TOKEN: Env.schema.string.optional(),
+    /**
+     * Public base URL of this API, used to build provider delivery-report callback URLs
+     * (`{API_PUBLIC_URL}/api/v1/webhooks/sms/{driver}`). Defaults to `http://127.0.0.1:$PORT`.
+     */
+    API_PUBLIC_URL: Env.schema.string.optional({ format: "url", tld: false }),
+    /**
+     * Storefront origin template for links in shopper emails (password reset). `{slug}` → tenant
+     * slug. Unset → the tenant's primary domain, else `https://{slug}.calibra.app`.
+     */
+    STOREFRONT_URL_TEMPLATE: Env.schema.string.optional(),
 
     /** Comma-separated origins allowed via CORS. Empty falls back to `*` in dev. */
     ALLOWED_ORIGINS: Env.schema.string.optional(),
@@ -78,6 +103,18 @@ export default await Env.create(new URL("../", import.meta.url), {
     SMTP_PORT: Env.schema.number(),
     SMTP_USERNAME: Env.schema.string.optional(),
     SMTP_PASSWORD: Env.schema.string.optional(),
+    /**
+     * SMTP transport security (`config/mail.ts`). `SMTP_SECURE=true` → implicit TLS (port 465);
+     * otherwise STARTTLS is attempted, and `SMTP_REQUIRE_TLS` (default **true in production**)
+     * refuses to send over plaintext. `SMTP_IGNORE_TLS` (dev-only, default true outside production,
+     * refused in production) skips STARTTLS for Mailpit-style catchers. `SMTP_TLS_REJECT_UNAUTHORIZED`
+     * (default true) verifies the relay certificate. `SMTP_AUTH_METHOD` picks the SASL mechanism.
+     */
+    SMTP_SECURE: Env.schema.boolean.optional(),
+    SMTP_REQUIRE_TLS: Env.schema.boolean.optional(),
+    SMTP_IGNORE_TLS: Env.schema.boolean.optional(),
+    SMTP_TLS_REJECT_UNAUTHORIZED: Env.schema.boolean.optional(),
+    SMTP_AUTH_METHOD: Env.schema.enum.optional(["login", "plain"] as const),
     MAILPIT_WEB_URL: Env.schema.string.optional(),
 
     /**

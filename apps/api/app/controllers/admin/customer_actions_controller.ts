@@ -1,28 +1,38 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
-import logger from "@adonisjs/core/services/logger";
+import app from "@adonisjs/core/services/app";
 import { DateTime } from "luxon";
 import crypto from "node:crypto";
 
 import Customer from "#models/customer";
 import CustomerImpersonationEvent from "#models/customer_impersonation_event";
 import CustomerMergeHistory from "#models/customer_merge_history";
-import PasswordResetToken from "#models/password_reset_token";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { sendAccountLink } from "#services/messaging/account_emails";
 import { withTenantTransaction } from "#services/tenant_context";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
 import { adminCustomerConvertToAccountValidator, adminCustomerMergeValidator } from "#validators/admin/customer_validator";
 
 const PASSWORD_RESET_TTL_MINUTES = 60;
+/** Account invites (convert-to-account) stay valid for a week, like owner invites. */
+const INVITE_TTL_MINUTES = 7 * 24 * 60;
+
+/**
+ * Reset/invite tokens are emailed, never returned — except outside production, where echoing the
+ * plaintext lets local tooling and specs follow the link without opening Mailpit.
+ */
+function devEcho(token: string | null): string | null {
+    return app.inProduction ? null : token;
+}
 const IMPERSONATION_TTL_MINUTES = 15;
 
 export default class AdminCustomerActionsController {
     /**
      * POST /:id/convert-to-account — links a guest customer to a freshly-created user. Either
-     * `password` is provided directly OR `send_password_reset_email: true` triggers the same flow
-     * the storefront uses (token in `password_reset_tokens`, plaintext logged in dev).
+     * `password` is provided directly OR `send_password_reset_email: true` emails the shopper an
+     * account invite (single-use set-password link, digest-only in `password_reset_tokens`).
      */
     async convertToAccount(ctx: HttpContext) {
         const customer = await this.findCustomerOrFail(ctx.params.id);
@@ -63,17 +73,7 @@ export default class AdminCustomerActionsController {
 
             let tokenPlain: string | null = null;
             if (payload.send_password_reset_email) {
-                tokenPlain = crypto.randomBytes(32).toString("hex");
-                const tokenHash = crypto.createHash("sha256").update(tokenPlain).digest("hex");
-                await PasswordResetToken.create(
-                    {
-                        userId: created.id,
-                        tokenHash,
-                        expiresAt: DateTime.utc().plus({ minutes: PASSWORD_RESET_TTL_MINUTES }),
-                    },
-                    { client: trx },
-                );
-                logger.info({ user_id: created.id, token: tokenPlain }, "password reset issued (admin convert-to-account)");
+                tokenPlain = (await sendAccountLink(created, "invite", INVITE_TTL_MINUTES, { trx })).token;
             }
             return { user: created, resetTokenPlain: tokenPlain };
         });
@@ -94,15 +94,15 @@ export default class AdminCustomerActionsController {
             data: {
                 ...new CustomerTransformer(customer).toObject(),
                 user: new UserTransformer(user).forAdmin(),
-                /** Returned only in dev; the storefront mail provider replaces this with a one-shot link. */
-                reset_token: resetTokenPlain,
+                /** Non-production echo only; production delivers the link by email exclusively. */
+                reset_token: devEcho(resetTokenPlain),
             },
         };
     }
 
     /**
      * POST /:id/send-password-reset — admin-initiated forgot-password trigger. 400 for guest
-     * customers; otherwise mints a token + writes audit row.
+     * customers; otherwise emails a reset link + writes audit row.
      */
     async sendPasswordReset(ctx: HttpContext) {
         const customer = await this.findCustomerOrFail(ctx.params.id);
@@ -117,14 +117,7 @@ export default class AdminCustomerActionsController {
             throw new Exception("Linked user not found", { status: 404, code: "E_NOT_FOUND" });
         }
 
-        const tokenPlain = crypto.randomBytes(32).toString("hex");
-        const tokenHash = crypto.createHash("sha256").update(tokenPlain).digest("hex");
-        await PasswordResetToken.create({
-            userId: customer.user.id,
-            tokenHash,
-            expiresAt: DateTime.utc().plus({ minutes: PASSWORD_RESET_TTL_MINUTES }),
-        });
-        logger.info({ user_id: customer.user.id, token: tokenPlain }, "password reset issued (admin)");
+        const { token: tokenPlain } = await sendAccountLink(customer.user, "reset", PASSWORD_RESET_TTL_MINUTES);
 
         await recordAudit({
             ctx,
@@ -137,8 +130,8 @@ export default class AdminCustomerActionsController {
         return {
             data: {
                 ok: true,
-                /** Dev-only echo; in prod this is sent over email. */
-                reset_token: tokenPlain,
+                /** Non-production echo only; production delivers the link by email exclusively. */
+                reset_token: devEcho(tokenPlain),
             },
         };
     }

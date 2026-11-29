@@ -141,7 +141,7 @@ One shared Postgres holds every tenant. Each per-tenant row carries `tenant_id B
 - **Media storage is per-tenant**: `media.tenant_id` + FORCE RLS (migration `1750002000000`), files land under `storage/uploads/t{tenantId}/…` (`#services/media_storage`), and the public `/uploads/*` route stays unauthenticated because isolation is physical (the `t{id}/` URL segment is the namespace). `media:regenerate-variants` runs per-tenant.
 - **Background jobs run with no request context.** Export/import jobs wrap the runner in `withJobTenantContext` (`#jobs/with_job_tenant_context`): discover the owning row's `tenant_id` on `postgres_admin`, then run the body on the `calibra_app` connection with the GUC set (RLS-scoped). Cross-tenant CLI commands (`cart:purge`, `payments:reconcile`, `media:regenerate-variants`) loop tenants via `forEachTenant` (`#services/tenant_runner`). Both ride the caller's context when one already exists (inline sync-driver dispatch).
 - **Numbering**: per-tenant order/refund numbers come from `nextNumber("order"|"refund")` (`#services/tenant_numbering_service`) — a `tenant_number_counters` row incremented under the request-txn row lock; numbers restart at 1000 per tenant.
-- **Provisioning**: `TenantProvisioningService` / `node ace tenant:create <slug>` create a tenant + subdomain + defaults (tax/shipping/settings/gateway) + owner admin. Defaults include an `sms` settings group (`from_number` / `from_name`, empty → fall back to `SMS_FROM`); OTP send resolves the per-tenant sender via `resolveSmsFrom()` (`#services/sms/sms_sender`). Currency resolves per-tenant too — `resolveCurrencyConfig` reads the General `currency` setting then the tenant row's `currency_code`.
+- **Provisioning**: `TenantProvisioningService` / `node ace tenant:create <slug>` create a tenant + subdomain + defaults (tax/shipping/settings/gateway) + owner admin. Defaults include an `sms` settings group (`from_number` / `from_name`, empty → fall back to `SMS_FROM`); SMS sends resolve the per-tenant sender via `resolveSmsFrom()` (`#services/sms/sms_sender`); delivery itself is the messaging engine (see "Messaging"). Currency resolves per-tenant too — `resolveCurrencyConfig` reads the General `currency` setting then the tenant row's `currency_code`.
 - **Auth**: shoppers + shop staff live in tenant-scoped `users` (per-tenant email/phone uniqueness); phone/email OTP (`/api/v1/auth/otp/{request,verify}`) + email-password login. Platform operators are global `platform_users` authenticated by the standalone `platformAuth` middleware (`pat_` tokens in `platform_access_tokens`) — kept off `ctx.auth` so the tenant-side user type stays `User`. Impersonation mints a short-lived shop-admin token with an `impersonated_by:<id>` ability, audits to `tenant_impersonation_events`, and is surfaced by `/auth/me` + revoked by `/auth/impersonation/stop`.
 - **Request transactions**: `tenant_context_middleware` wraps each tenant request in one transaction carrying the GUC. Controllers/services that need their own transaction use `withTenantTransaction(cb)` (`#services/tenant_context`) — it runs the callback directly on the request transaction so reads/writes/locks stay on one connection (a separate `db.transaction()` can't see the request's uncommitted rows). Reads ride the request transaction too: the `start/tenant_scope` preload wraps every per-tenant model's `query()`. **Caveat**: when a user must be created *and* have an access token minted in the same request, create it on the committed `postgres_admin` connection first (the token provider runs on its own connection) — see `otp_controller` / `register_controller`.
 - **Control-plane surface (Phase 5 brought forward)**: the platform endpoints have a full OpenAPI surface (`docs/api/reference/openapi/platform.v1.yaml`) and a generated SDK surface (`@calibra/sdk` `createPlatformClient` / `client.platform`). `check:api-docs` and the test-spec merge cover all three surfaces (storefront / admin / platform).
@@ -261,6 +261,48 @@ just docs-check                         # bundle OpenAPI specs + node ace check:
 node ace check:api-docs                 # diff registered routes against the bundled spec
 node ace check:api-docs --update-known-drift  # rewrite .check-api-docs-known-drift.json
 ```
+
+## Messaging (SMS + email)
+
+Every outbound shopper/merchant message — OTP, order placed / paid / shipped / cancelled / refunded, password reset, account invite, owner new-order — goes through one engine: `messagingService.enqueue()` (`#services/messaging/messaging_service`).
+
+- **Outbox + ledger**: one `message_deliveries` row per (message, channel), tenant-scoped with FORCE RLS. Status `queued → sent → delivered | failed`, or `suppressed` (rate limit, mail disabled). The full recipient is stored for retries; every API surface masks it. Secrets (OTP code, reset link) live only in the encrypted `secret_payload` and are wiped once the row is terminal. `idempotency_key` is unique per (tenant, channel), so replayed events never send twice.
+- **After-commit dispatch**: `enqueue` writes the row on the request transaction and dispatches `SendMessageJob` (`messages` queue) only after that transaction commits — a rolled-back request never texts anyone, and the worker never races an uncommitted row.
+- **Retries are the engine's, not the queue's**: retryable provider errors (5xx, timeout, network, 429) re-queue the row with backoff (`messagingConfig.retryDelaysMs`, 30s → 2m → 10m, 4 attempts); auth / credit / bad-recipient errors fail at once. Every attempt is visible on the row.
+- **Templates** live in `#services/messaging/templates` (fa + en, SMS text, optional provider template + tokens, RTL/LTR email on `app/mails/_layout.ts`). Phones are normalised once in `#services/messaging/phone` (Persian/Arabic digits, `+98` / `0098` / `98` / bare `9…` → `09xxxxxxxxx`).
+- **Toggles**: the `notifications` settings group (`<type>_<channel>` booleans + `sms_template_otp`), editable in the admin under Settings → Notifications. OTP / reset / invite are `alwaysOn`. Owner new-order email is opt-in.
+- **Wiring**: order notifications are `start/events.ts` listeners on `order:placed`, `order:status_changed` (paid = `pending|on_hold → processing`, cancelled), `order:shipped` (emitted by admin mark-shipped) and `order:refunded`. Payment code is untouched.
+- **OTP abuse limits** (`otpLimits` in `#services/otp_service`): 3 codes / 10 min per phone, 5 guesses per code (persisted on the admin connection so the 422 rollback can't erase them), lockout for 15 min after 10 wrong codes per identifier → `429 E_OTP_LOCKED` / `E_OTP_RATE_LIMITED` with `Retry-After`.
+- **Never log secrets.** `config/logger.ts` redacts `token`, `password`, `otp`, `api_key`, `authorization`, … as a backstop; reset tokens are echoed in admin responses only outside production.
+
+### Adding an SMS provider
+
+The contract is `SmsProvider` in `#services/messaging/contracts`:
+
+```ts
+interface SmsProvider {
+    readonly metadata: SmsProviderMetadata; // id, name, production, supportsTemplates, supportsDeliveryReports, settings[]
+    sendText(req: { to; from; text; localId? }): Promise<SmsSendResult>; // { messageId, status, providerStatus?, cost? }
+    sendTemplate?(req: { to; template; tokens; text? }): Promise<SmsSendResult>; // Kavenegar lookup / SMS.ir verify
+    getStatus?(messageId: string): Promise<SmsDeliveryStatus>;
+    parseDeliveryReport?(req: { body; query; headers }): SmsDeliveryStatus[];
+}
+```
+
+1. **Adapter**: `app/services/messaging/providers/<id>_provider.ts`. Use `providerFetch` (timeout + network errors → retryable `SmsProviderError`) and map every failure to an `SmsErrorKind` (`unauthorized`, `out_of_credit`, `invalid_recipient`, `invalid_sender`, `template_not_found`, `rate_limited`, `server_error`, …) — the kind decides retry vs give-up. `to` is always `09xxxxxxxxx`. Skeletons exist for **Kavenegar** (complete; it is what the mock speaks), **SMS.ir** and **Ghasedak** — fields marked `TODO(verify)` must be checked against the provider docs before go-live.
+2. **Register** one line in `FACTORIES` (`#services/messaging/sms_registry`) and add the id to the `SMS_DRIVER` enum in `start/env.ts`.
+3. **Settings**: platform account via `SMS_API_KEY`, `SMS_BASE_URL` (optional override), `SMS_FROM` (default line), `SMS_TEMPLATE_OTP`; per shop via `sms.from_number` and `sms.template_otp` (admin: Settings → Advanced / Notifications). Declare them in `metadata.settings`.
+4. **Template mapping**: a message type uses `sendTemplate` when the template catalog defines `smsTemplate` (today: OTP → `[code]`), the provider implements `sendTemplate`, and a template name is configured; otherwise it falls back to `sendText`.
+5. **Delivery reports**: implement `parseDeliveryReport`, then point the provider panel at `{API_PUBLIC_URL}/api/v1/webhooks/sms/<id>?token=<SMS_WEBHOOK_TOKEN>`. Providers without push reports implement `getStatus` (`messagingService.refreshStatus(row)` polls).
+6. **Tests to copy**: `tests/unit/services/messaging.spec.ts` (delivery-report status mapping) and `tests/functional/messaging/mock_sms_gateway.spec.ts` (failure kinds, retries, reports). For HTTP-level adapter tests use `#tests/helpers/mock_fetch`.
+
+### Messaging in dev
+
+- **SMS driver `mock` is the dev/test default** (`SMS_DRIVER` unset outside production; the spin writes `SMS_DRIVER=mock`). It is the real Kavenegar adapter pointed at an in-process fake gateway, `/__mock/sms/v1/{key}/…` (Kavenegar wire format, delivery reports POSTed back to `/api/v1/webhooks/sms/mock` after `SMS_MOCK_DLR_DELAY_MS`, default 1.5s). These routes are never registered in production, and `mock` is refused there.
+- **Dev SMS inbox**: `http://localhost:<api-port>/__mock/sms` (filter by phone, OTP highlighted, delivery state, scenario bar). JSON: `GET /__mock/sms/api/messages?phone=…`, `GET /__mock/sms/api/messages/latest?phone=…` (`.data.otp` for e2e), `POST /__mock/sms/api/reports/flush`, `POST /__mock/sms/api/config` (`{ fail_next: { kind: "out_of_credit" | "unauthorized" | "invalid_key" | "invalid_number" | "server_error" | "timeout", remaining }, dlr_outcome, dlr_delay_ms, latency_ms }`). Magic receptors: `…0000` invalid number, `…0001` undelivered, `…0002` blacklisted, `…0003` out of credit.
+- **Email** goes to the spin's Mailpit (`MAILPIT_WEB_URL`, e.g. `https://mail.local.calibra.localhost:13143`). With `MAIL_NOTIFICATIONS_ENABLED=false` email rows are `suppressed`, not failed.
+- **Simulate any message**: `node ace messages:simulate --tenant=aurora --type=order_shipped --to=09121234567 [--email=a@b.c] [--locale=en]` — prints each delivery's status and the inbox / Mailpit URLs. Under `QUEUE_DRIVER=database` the worker must run with the `messages` queue (`node ace queue:work --queue=imports,exports,messages`, the spin does this).
+- **Admin**: Settings → Notifications (toggles) and Settings → Sent messages (`GET /api/v1/admin/messages`, masked log).
 
 ## API spec drift
 

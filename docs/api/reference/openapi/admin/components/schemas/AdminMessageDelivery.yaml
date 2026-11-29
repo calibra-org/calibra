@@ -1,0 +1,48 @@
+title: AdminMessageDelivery
+description: >
+    One outbound message on one channel (`message_deliveries` row) — matches
+    `MessageDeliveryTransformer.toObject()`. The recipient is always masked and the message body /
+    secrets are never exposed: the log shows that a message went out and how it fared.
+type: object
+properties:
+    id: { type: integer }
+    channel: { type: string, enum: [sms, email] }
+    type:
+        type: string
+        enum:
+            [otp, order_placed, order_paid, order_shipped, order_cancelled, order_refunded, password_reset, account_invite, owner_new_order]
+    status:
+        type: string
+        enum: [queued, sent, delivered, failed, suppressed]
+        description: >
+            `queued` (waiting or retrying), `sent` (accepted by the provider/SMTP), `delivered`
+            (provider delivery report), `failed` (permanent error or retries exhausted),
+            `suppressed` (deliberately not sent — rate limit, mail disabled).
+    recipient_masked: { type: string, examples: ["0912****567"] }
+    locale: { type: string }
+    provider: { type: [string, "null"], description: "SMS driver (`mock`, `kavenegar`, …) or `smtp`." }
+    template: { type: [string, "null"], description: Provider template used for a template send. }
+    subject: { type: [string, "null"], description: Email subject (email only). }
+    entity_kind: { type: [string, "null"] }
+    entity_id: { type: [integer, "null"] }
+    attempts: { type: integer }
+    max_attempts: { type: integer }
+    provider_message_id: { type: [string, "null"] }
+    provider_status: { type: [string, "null"] }
+    cost: { type: [integer, "null"], description: Provider-reported cost (Rial for Iranian gateways). }
+    error_code: { type: [string, "null"] }
+    error_message: { type: [string, "null"] }
+    next_attempt_at: { type: [string, "null"], format: date-time }
+    sent_at: { type: [string, "null"], format: date-time }
+    delivered_at: { type: [string, "null"], format: date-time }
+    failed_at: { type: [string, "null"], format: date-time }
+    created_at: { type: [string, "null"], format: date-time }
+required:
+    - id
+    - channel
+    - type
+    - status
+    - recipient_masked
+    - locale
+    - attempts
+    - max_attempts

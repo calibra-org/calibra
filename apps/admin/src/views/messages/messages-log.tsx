@@ -1,0 +1,215 @@
+"use client";
+
+import type { Locale } from "@calibra/shared/i18n";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+
+import { PageHeader } from "#/components/PageHeader";
+import { Badge } from "#/components/ui/badge";
+import { Button } from "#/components/ui/button";
+import { type ColumnDef, DataTable, DEFAULT_LIMIT_OPTIONS } from "#/components/ui/data-grid";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
+import { Mail, MessageSquare, RefreshCw } from "#/icons";
+import { formatDateTime, formatNumber } from "#/lib/format";
+import { type AdminMessageDelivery, useMessagesList } from "#/lib/queries/messages";
+import type { TableViewFilter } from "#/lib/table-view";
+
+type StatusFilter = "all" | AdminMessageDelivery["status"];
+type ChannelFilter = "all" | AdminMessageDelivery["channel"];
+
+const STATUSES: StatusFilter[] = ["all", "queued", "sent", "delivered", "failed", "suppressed"];
+const CHANNELS: ChannelFilter[] = ["all", "sms", "email"];
+
+function statusTone(status: AdminMessageDelivery["status"]): "default" | "info" | "success" | "warning" | "danger" {
+    if (status === "delivered") return "success";
+    if (status === "sent") return "info";
+    if (status === "failed") return "danger";
+    if (status === "queued") return "warning";
+    return "default";
+}
+
+/**
+ * Admin "Sent messages" log: every SMS / email the messaging engine queued for this shop, newest
+ * first, with delivery status, attempts and the provider's error. Recipients arrive masked from the
+ * API. Status and channel filters compose into the TableView `filter[]` grammar; the list polls so
+ * delivery reports show up live.
+ */
+export function MessagesLog() {
+    const t = useTranslations("Messages");
+    const locale = useLocale() as Locale;
+    const [status, setStatus] = useState<StatusFilter>("all");
+    const [channel, setChannel] = useState<ChannelFilter>("all");
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(20);
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+    const [visibility, setVisibility] = useState<Record<string, boolean>>({});
+
+    const filter = useMemo(() => {
+        const out: TableViewFilter[] = [];
+        if (status !== "all") out.push({ field: "status", op: "eq", value: status });
+        if (channel !== "all") out.push({ field: "channel", op: "eq", value: channel });
+        return out;
+    }, [status, channel]);
+
+    const { data, isPending, isError, refetch, isFetching } = useMessagesList({ page, limit, filter, filterOr: [], sort: [] });
+
+    const columns = useMemo<ColumnDef<AdminMessageDelivery>[]>(
+        () => [
+            {
+                id: "created_at",
+                header: t("col.created"),
+                cell: ({ row }) => (
+                    <span className="whitespace-nowrap text-muted-foreground">
+                        {row.original.created_at ? formatDateTime(row.original.created_at, locale) : "—"}
+                    </span>
+                ),
+            },
+            {
+                id: "channel",
+                header: t("col.channel"),
+                cell: ({ row }) => (
+                    <span className="inline-flex items-center gap-1.5">
+                        {row.original.channel === "sms" ? (
+                            <MessageSquare className="size-3.5 text-muted-foreground" aria-hidden />
+                        ) : (
+                            <Mail className="size-3.5 text-muted-foreground" aria-hidden />
+                        )}
+                        {t(`channel.${row.original.channel}`)}
+                    </span>
+                ),
+            },
+            { id: "type", header: t("col.type"), cell: ({ row }) => t(`type.${row.original.type}`) },
+            {
+                id: "recipient",
+                header: t("col.recipient"),
+                cell: ({ row }) => (
+                    <span dir="ltr" className="font-mono text-xs">
+                        {row.original.recipient_masked}
+                    </span>
+                ),
+            },
+            {
+                id: "status",
+                header: t("col.status"),
+                cell: ({ row }) => (
+                    <Badge variant="secondary" tone={statusTone(row.original.status)} dot>
+                        {t(`status.${row.original.status}`)}
+                    </Badge>
+                ),
+            },
+            {
+                id: "attempts",
+                header: t("col.attempts"),
+                cell: ({ row }) => formatNumber(row.original.attempts, locale),
+            },
+            {
+                id: "detail",
+                header: t("col.detail"),
+                cell: ({ row }) => {
+                    const r = row.original;
+                    const detail = r.error_message ?? r.subject ?? r.template ?? r.provider ?? "";
+                    return (
+                        <span className="line-clamp-1 max-w-80 text-muted-foreground text-xs" title={detail}>
+                            {r.error_code ? <span className="me-1 font-medium text-danger">{r.error_code}</span> : null}
+                            {detail}
+                        </span>
+                    );
+                },
+            },
+        ],
+        [t, locale],
+    );
+
+    const meta = data?.meta;
+    const fmt = (value: number) => formatNumber(value, locale);
+    return (
+        <div className="flex flex-col gap-6">
+            <PageHeader title={t("title")} subtitle={t("subtitle")} />
+            <DataTable
+                data={data?.data ?? []}
+                columns={columns}
+                getRowId={(row) => String(row.id)}
+                meta={{
+                    page: meta?.page ?? page,
+                    limit: meta?.limit ?? limit,
+                    total: meta?.total ?? 0,
+                    lastPage: meta?.lastPage ?? 1,
+                }}
+                limitOptions={DEFAULT_LIMIT_OPTIONS}
+                onPageChange={setPage}
+                onLimitChange={(next) => {
+                    setLimit(next);
+                    setPage(1);
+                }}
+                selectedIds={selected}
+                onSelectedIdsChange={setSelected}
+                columnVisibility={visibility}
+                onColumnVisibilityChange={setVisibility}
+                density="compact"
+                isLoading={isPending}
+                isError={isError}
+                onRetry={() => void refetch()}
+                toolbar={
+                    <div className="flex flex-wrap items-center gap-3">
+                        <SegmentedControl
+                            aria-label={t("col.status")}
+                            value={status}
+                            onValueChange={(next) => {
+                                setStatus(next);
+                                setPage(1);
+                            }}
+                        >
+                            {STATUSES.map((value) => (
+                                <SegmentedControlItem key={value} value={value}>
+                                    {value === "all" ? t("allStatuses") : t(`status.${value}`)}
+                                </SegmentedControlItem>
+                            ))}
+                        </SegmentedControl>
+                        <SegmentedControl
+                            aria-label={t("col.channel")}
+                            value={channel}
+                            onValueChange={(next) => {
+                                setChannel(next);
+                                setPage(1);
+                            }}
+                        >
+                            {CHANNELS.map((value) => (
+                                <SegmentedControlItem key={value} value={value}>
+                                    {value === "all" ? t("allChannels") : t(`channel.${value}`)}
+                                </SegmentedControlItem>
+                            ))}
+                        </SegmentedControl>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="ms-auto gap-1.5"
+                            onClick={() => void refetch()}
+                            disabled={isFetching}
+                        >
+                            <RefreshCw className="size-3.5" aria-hidden />
+                            {t("refresh")}
+                        </Button>
+                    </div>
+                }
+                labels={{
+                    empty: { title: t("empty") },
+                    filtered: { title: t("emptyFiltered") },
+                    errorTitle: t("error"),
+                    errorRetry: t("retry"),
+                    pagination: {
+                        rowsPerPage: t("pagination.rowsPerPage"),
+                        showing: (from, to, total) =>
+                            t("pagination.showing", { from: fmt(from), to: fmt(to), total: fmt(total) }),
+                        selectedOf: (n, total) => t("pagination.selectedOf", { selected: fmt(n), total: fmt(total) }),
+                        first: t("pagination.first"),
+                        previous: t("pagination.previous"),
+                        next: t("pagination.next"),
+                        last: t("pagination.last"),
+                        pageOf: (p, last) => t("pagination.pageOf", { page: fmt(p), lastPage: fmt(last) }),
+                    },
+                }}
+                formatNumber={fmt}
+            />
+        </div>
+    );
+}

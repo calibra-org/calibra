@@ -923,6 +923,67 @@ export class MediaSchema extends BaseModel {
   declare width: number | null
 }
 
+export class MessageDeliverySchema extends BaseModel {
+  static $columns = ['attempts', 'channel', 'cost', 'createdAt', 'deliveredAt', 'entityId', 'entityKind', 'errorCode', 'errorMessage', 'failedAt', 'id', 'idempotencyKey', 'locale', 'maxAttempts', 'nextAttemptAt', 'params', 'provider', 'providerMessageId', 'providerStatus', 'recipient', 'secretPayload', 'sentAt', 'status', 'subject', 'template', 'tenantId', 'type', 'updatedAt'] as const
+  $columns = MessageDeliverySchema.$columns
+  @column()
+  declare attempts: number
+  @column()
+  declare channel: string
+  @column()
+  declare cost: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deliveredAt: DateTime | null
+  @column()
+  declare entityId: bigint | number | null
+  @column()
+  declare entityKind: string | null
+  @column()
+  declare errorCode: string | null
+  @column()
+  declare errorMessage: string | null
+  @column.dateTime()
+  declare failedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare idempotencyKey: string
+  @column()
+  declare locale: string
+  @column()
+  declare maxAttempts: number
+  @column.dateTime()
+  declare nextAttemptAt: DateTime | null
+  @column()
+  declare params: any
+  @column()
+  declare provider: string | null
+  @column()
+  declare providerMessageId: string | null
+  @column()
+  declare providerStatus: string | null
+  @column()
+  declare recipient: string
+  @column()
+  declare secretPayload: string | null
+  @column.dateTime()
+  declare sentAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare subject: string | null
+  @column()
+  declare template: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class OrderAddressIranExtensionSchema extends BaseModel {
   static $columns = ['attributes', 'corporateNationalId', 'createdAt', 'economicCode', 'legalCompanyNameFa', 'nationalId', 'orderAddressId', 'tenantId', 'updatedAt'] as const
   $columns = OrderAddressIranExtensionSchema.$columns

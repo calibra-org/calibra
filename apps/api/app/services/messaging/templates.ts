@@ -1,0 +1,364 @@
+import { escapeHtml, layout } from "#mails/_layout";
+import type { MessageParams } from "#models/message_delivery";
+import type { MessageChannel, MessageType } from "#services/messaging/contracts";
+
+export type MessageLocale = "fa" | "en";
+
+/** Everything a template may read. `secret` is decrypted just-in-time inside the send job. */
+export interface RenderContext {
+    locale: MessageLocale;
+    shopName: string;
+    params: MessageParams;
+    secret: Record<string, string>;
+}
+
+export interface RenderedEmail {
+    subject: string;
+    html: string;
+}
+
+/**
+ * A pre-approved provider template for a message type. The template NAME comes from the shop's
+ * `sms.template_<type>` setting, then from `envFallback`; when neither is set (or the provider has
+ * no template support) the engine falls back to the free-text body.
+ */
+export interface SmsTemplateSpec {
+    settingKey: string;
+    envFallback?: "SMS_TEMPLATE_OTP";
+    tokens(ctx: RenderContext): string[];
+}
+
+export interface MessageTemplate {
+    channels: readonly MessageChannel[];
+    /** Render inputs include a secret (OTP code / reset link) that must stay encrypted at rest. */
+    secret: boolean;
+    /** Transactional security messages bypass notification toggles (OTP, password reset). */
+    alwaysOn: boolean;
+    smsText?(ctx: RenderContext): string;
+    smsTemplate?: SmsTemplateSpec;
+    email?(ctx: RenderContext): RenderedEmail;
+}
+
+const ACCENT = { brand: "#2563eb", success: "#16a34a", warn: "#d97706", danger: "#dc2626" } as const;
+
+function p(ctx: RenderContext, key: string): string {
+    const value = ctx.params[key];
+    return value === null || value === undefined ? "" : String(value);
+}
+
+function paragraph(html: string): string {
+    return `<p style="margin:0 0 14px;font-size:14px;line-height:1.9;color:#334155">${html}</p>`;
+}
+
+function button(label: string, url: string, color: string = ACCENT.brand): string {
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0 8px"><tr><td align="center">
+        <a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 28px;background:${color};color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">${escapeHtml(label)}</a>
+    </td></tr></table>`;
+}
+
+/** Two-column facts table (label → value); values render LTR-safe via `<bdi>`. */
+function facts(rows: Array<[string, string]>): string {
+    const cells = rows
+        .filter(([, value]) => value.length > 0)
+        .map(
+            ([label, value]) =>
+                `<tr><td style="padding:6px 0;font-size:13px;color:#64748b;width:40%">${escapeHtml(label)}</td><td style="padding:6px 0;font-size:13px;color:#0f172a;font-weight:600"><bdi>${escapeHtml(value)}</bdi></td></tr>`,
+        )
+        .join("");
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:8px 0 12px;border-top:1px solid #f1f5f9">${cells}</table>`;
+}
+
+function shell(
+    ctx: RenderContext,
+    o: { subject: string; category: string; accent: string; body: string; footerId: string },
+): RenderedEmail {
+    const en = ctx.locale === "en";
+    return {
+        subject: o.subject,
+        html: layout({
+            subject: o.subject,
+            category: o.category,
+            title: o.subject,
+            accent: o.accent,
+            body: o.body,
+            footerId: o.footerId,
+            footerLabel: en ? "Shop" : "فروشگاه",
+            locale: ctx.locale,
+        }),
+    };
+}
+
+/** Localised pick. */
+function t(ctx: RenderContext, fa: string, en: string): string {
+    return ctx.locale === "en" ? en : fa;
+}
+
+function orderFacts(ctx: RenderContext, extra: Array<[string, string]> = []): string {
+    return facts([
+        [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
+        [t(ctx, "مبلغ", "Total"), p(ctx, "total")],
+        ...extra,
+    ]);
+}
+
+/**
+ * Message catalog: one entry per {@link MessageType}. SMS bodies stay short (one Persian SMS
+ * segment is 70 chars) and always name the shop, which operators require for non-template sends.
+ */
+export const TEMPLATES: Record<MessageType, MessageTemplate> = {
+    otp: {
+        channels: ["sms", "email"],
+        secret: true,
+        alwaysOn: true,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nکد ورود شما: ${ctx.secret.code}\nاین کد را در اختیار دیگران قرار ندهید.`,
+                `${ctx.shopName}\nYour login code: ${ctx.secret.code}\nDo not share this code.`,
+            ),
+        smsTemplate: { settingKey: "template_otp", envFallback: "SMS_TEMPLATE_OTP", tokens: (ctx) => [ctx.secret.code] },
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `کد ورود به ${ctx.shopName}`, `Your ${ctx.shopName} login code`),
+                category: t(ctx, "ورود", "Sign in"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "کد ورود شما:", "Your login code:")) +
+                    `<p style="margin:8px 0 16px;font-size:30px;letter-spacing:8px;font-weight:700;text-align:center;direction:ltr;font-family:Consolas,monospace">${escapeHtml(ctx.secret.code ?? "")}</p>` +
+                    paragraph(
+                        t(
+                            ctx,
+                            `این کد تا ${escapeHtml(p(ctx, "ttl_minutes"))} دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.`,
+                            `The code expires in ${escapeHtml(p(ctx, "ttl_minutes"))} minutes. If you didn't request it, ignore this email.`,
+                        ),
+                    ),
+            }),
+    },
+    order_placed: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nسفارش ${p(ctx, "order_number")} ثبت شد. مبلغ: ${p(ctx, "total")}\nسپاس از خرید شما.`,
+                `${ctx.shopName}\nOrder ${p(ctx, "order_number")} received. Total: ${p(ctx, "total")}\nThank you!`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `سفارش ${p(ctx, "order_number")} ثبت شد`, `Order ${p(ctx, "order_number")} received`),
+                category: t(ctx, "تأیید سفارش", "Order confirmation"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            `سفارش شما در ${escapeHtml(ctx.shopName)} ثبت شد.`,
+                            `Thanks for your order at ${escapeHtml(ctx.shopName)}.`,
+                        ),
+                    ) +
+                    orderFacts(ctx) +
+                    paragraph(
+                        t(
+                            ctx,
+                            "پس از تأیید پرداخت، سفارش برای ارسال آماده می‌شود.",
+                            "We'll start preparing it as soon as the payment is confirmed.",
+                        ),
+                    ),
+            }),
+    },
+    order_paid: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nپرداخت سفارش ${p(ctx, "order_number")} تأیید شد. سفارش شما در حال آماده‌سازی است.`,
+                `${ctx.shopName}\nPayment for order ${p(ctx, "order_number")} received. We're preparing it now.`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(
+                    ctx,
+                    `پرداخت سفارش ${p(ctx, "order_number")} تأیید شد`,
+                    `Payment received for order ${p(ctx, "order_number")}`,
+                ),
+                category: t(ctx, "پرداخت", "Payment"),
+                accent: ACCENT.success,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "پرداخت شما با موفقیت دریافت شد.", "Your payment was received successfully.")) +
+                    orderFacts(ctx),
+            }),
+    },
+    order_shipped: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        smsText: (ctx) => {
+            const tracking = p(ctx, "tracking_number");
+            const carrier = p(ctx, "carrier");
+            const link = p(ctx, "tracking_url");
+            const fa = [`${ctx.shopName}`, `سفارش ${p(ctx, "order_number")} ارسال شد.`];
+            const en = [`${ctx.shopName}`, `Order ${p(ctx, "order_number")} has shipped.`];
+            if (tracking) {
+                fa.push(`کد رهگیری${carrier ? ` (${carrier})` : ""}: ${tracking}`);
+                en.push(`Tracking${carrier ? ` (${carrier})` : ""}: ${tracking}`);
+            }
+            if (link) {
+                fa.push(link);
+                en.push(link);
+            }
+            return t(ctx, fa.join("\n"), en.join("\n"));
+        },
+        email: (ctx) => {
+            const link = p(ctx, "tracking_url");
+            return shell(ctx, {
+                subject: t(ctx, `سفارش ${p(ctx, "order_number")} ارسال شد`, `Order ${p(ctx, "order_number")} has shipped`),
+                category: t(ctx, "ارسال سفارش", "Shipping"),
+                accent: ACCENT.success,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "سفارش شما تحویل شرکت حمل‌ونقل شد.", "Your order is on its way.")) +
+                    facts([
+                        [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
+                        [t(ctx, "شرکت حمل", "Carrier"), p(ctx, "carrier")],
+                        [t(ctx, "کد رهگیری", "Tracking number"), p(ctx, "tracking_number")],
+                    ]) +
+                    (link ? button(t(ctx, "پیگیری مرسوله", "Track package"), link, ACCENT.success) : ""),
+            });
+        },
+    },
+    order_cancelled: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nسفارش ${p(ctx, "order_number")} لغو شد. در صورت پرداخت، مبلغ طبق رویهٔ فروشگاه بازگردانده می‌شود.`,
+                `${ctx.shopName}\nOrder ${p(ctx, "order_number")} was cancelled. Any payment will be returned per the shop's policy.`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `سفارش ${p(ctx, "order_number")} لغو شد`, `Order ${p(ctx, "order_number")} cancelled`),
+                category: t(ctx, "لغو سفارش", "Cancellation"),
+                accent: ACCENT.danger,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "سفارش شما لغو شد.", "Your order has been cancelled.")) +
+                    orderFacts(ctx) +
+                    paragraph(
+                        t(
+                            ctx,
+                            "برای هر پرسشی با پشتیبانی فروشگاه در تماس باشید.",
+                            "Contact the shop's support if you have any questions.",
+                        ),
+                    ),
+            }),
+    },
+    order_refunded: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nمبلغ ${p(ctx, "amount")} برای سفارش ${p(ctx, "order_number")} بازپرداخت شد.`,
+                `${ctx.shopName}\n${p(ctx, "amount")} was refunded for order ${p(ctx, "order_number")}.`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `بازپرداخت سفارش ${p(ctx, "order_number")}`, `Refund for order ${p(ctx, "order_number")}`),
+                category: t(ctx, "بازپرداخت", "Refund"),
+                accent: ACCENT.warn,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "بازپرداخت سفارش شما ثبت شد.", "A refund has been issued for your order.")) +
+                    facts([
+                        [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
+                        [t(ctx, "مبلغ بازپرداخت", "Refund amount"), p(ctx, "amount")],
+                    ]) +
+                    paragraph(
+                        t(
+                            ctx,
+                            "زمان واریز به حساب شما به بانک بستگی دارد.",
+                            "It may take a few business days to reach your account.",
+                        ),
+                    ),
+            }),
+    },
+    password_reset: {
+        channels: ["email"],
+        secret: true,
+        alwaysOn: true,
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `بازنشانی رمز عبور ${ctx.shopName}`, `Reset your ${ctx.shopName} password`),
+                category: t(ctx, "امنیت حساب", "Account security"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(ctx, "درخواست بازنشانی رمز عبور حساب شما ثبت شد.", "We received a request to reset your password."),
+                    ) +
+                    button(t(ctx, "تعیین رمز عبور جدید", "Choose a new password"), ctx.secret.url ?? "") +
+                    paragraph(
+                        t(
+                            ctx,
+                            `این لینک یک‌بار مصرف است و تا ${escapeHtml(p(ctx, "ttl_minutes"))} دقیقه اعتبار دارد. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.`,
+                            `The link works once and expires in ${escapeHtml(p(ctx, "ttl_minutes"))} minutes. If you didn't ask for it, ignore this email.`,
+                        ),
+                    ),
+            }),
+    },
+    account_invite: {
+        channels: ["email"],
+        secret: true,
+        alwaysOn: true,
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `حساب کاربری شما در ${ctx.shopName} ساخته شد`, `Your ${ctx.shopName} account is ready`),
+                category: t(ctx, "دعوت", "Invitation"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            `برای شما در ${escapeHtml(ctx.shopName)} حساب کاربری ساخته شد. برای ورود، رمز عبور خود را تعیین کنید.`,
+                            `An account was created for you at ${escapeHtml(ctx.shopName)}. Set a password to sign in.`,
+                        ),
+                    ) +
+                    button(t(ctx, "تعیین رمز عبور", "Set password"), ctx.secret.url ?? "") +
+                    paragraph(
+                        t(
+                            ctx,
+                            `این لینک تا ${escapeHtml(p(ctx, "ttl_minutes"))} دقیقه اعتبار دارد.`,
+                            `The link expires in ${escapeHtml(p(ctx, "ttl_minutes"))} minutes.`,
+                        ),
+                    ),
+            }),
+    },
+    owner_new_order: {
+        channels: ["email"],
+        secret: false,
+        alwaysOn: false,
+        email: (ctx) => {
+            const url = p(ctx, "admin_url");
+            return shell(ctx, {
+                subject: t(ctx, `سفارش جدید ${p(ctx, "order_number")}`, `New order ${p(ctx, "order_number")}`),
+                category: t(ctx, "سفارش جدید", "New order"),
+                accent: ACCENT.success,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "یک سفارش جدید در فروشگاه ثبت شد.", "A new order was placed in your shop.")) +
+                    orderFacts(ctx, [[t(ctx, "مشتری", "Customer"), p(ctx, "customer")]]) +
+                    (url ? button(t(ctx, "مشاهده در پنل مدیریت", "Open in admin"), url, ACCENT.success) : ""),
+            });
+        },
+    },
+};

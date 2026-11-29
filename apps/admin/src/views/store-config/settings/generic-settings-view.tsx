@@ -27,7 +27,7 @@ import {
 import { cn } from "#/lib/utils";
 
 type FieldKey = keyof AdminSettingsGroupValues;
-type FieldKind = "number" | "switch" | "url" | "phone";
+type FieldKind = "number" | "switch" | "url" | "phone" | "text";
 
 /**
  * Controls per registry group. Mirrors the API registry (`#services/settings_groups`) — every key
@@ -42,17 +42,38 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
         { key: "payment_callback_base_url", kind: "url" },
         { key: "sms_from_number", kind: "phone" },
     ],
+    notifications: [
+        { key: "order_placed_sms", kind: "switch" },
+        { key: "order_placed_email", kind: "switch" },
+        { key: "order_paid_sms", kind: "switch" },
+        { key: "order_paid_email", kind: "switch" },
+        { key: "order_shipped_sms", kind: "switch" },
+        { key: "order_shipped_email", kind: "switch" },
+        { key: "order_cancelled_sms", kind: "switch" },
+        { key: "order_cancelled_email", kind: "switch" },
+        { key: "order_refunded_sms", kind: "switch" },
+        { key: "order_refunded_email", kind: "switch" },
+        { key: "owner_new_order_email", kind: "switch" },
+        { key: "sms_template_otp", kind: "text" },
+    ],
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
 /** URL fields may be emptied: the API then derives a per-tenant default (see the field help). */
 const URL_OR_EMPTY_RE = new RegExp(`^$|${URL_RE.source}`, "i");
 const PHONE_RE = /^(\+?[0-9]{3,31})?$/;
+const TEMPLATE_RE = /^[A-Za-z0-9_.-]*$/;
 
 type FormValues = Record<string, string | number | boolean>;
 
+function inputModeFor(kind: FieldKind): "tel" | "url" | "text" {
+    if (kind === "phone") return "tel";
+    if (kind === "url") return "url";
+    return "text";
+}
+
 /**
- * Settings group screen for the registry-driven groups (products, tax, advanced): loads the group
+ * Settings group screen for the registry-driven groups (products, tax, advanced, notifications): loads the group
  * from `GET /admin/settings/:group`, edits it with react-hook-form, and saves only the dirty keys
  * through the sticky save bar (the API no-ops unchanged ones).
  */
@@ -77,6 +98,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
         if (field.kind === "number") shape[field.key] = z.number().int().min(0, t("errors.min")).max(1_000_000);
         else if (field.kind === "switch") shape[field.key] = z.boolean();
         else if (field.kind === "url") shape[field.key] = z.string().trim().max(500).regex(URL_OR_EMPTY_RE, t("errors.url"));
+        else if (field.kind === "text") shape[field.key] = z.string().trim().max(120).regex(TEMPLATE_RE, t("errors.template"));
         else shape[field.key] = z.string().trim().max(32).regex(PHONE_RE, t("errors.phone"));
     }
     const schema = z.object(shape);
@@ -158,7 +180,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                                         <Input
                                             id={id}
                                             dir="ltr"
-                                            inputMode={field.kind === "phone" ? "tel" : "url"}
+                                            inputMode={inputModeFor(field.kind)}
                                             aria-invalid={error !== undefined}
                                             {...register(field.key)}
                                         />

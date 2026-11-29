@@ -14,10 +14,10 @@ interface PageProps {
 }
 
 /**
- * Groups reachable under `/settings/*`. `products` / `advanced` render the registry-driven
+ * Groups reachable under `/settings/*`. `products` / `advanced` / `notifications` render the registry-driven
  * {@link GenericSettingsView}; the tax group's options live in the Tax section (`/tax/options`).
  */
-const GROUPS = ["general", "datetime", "media", "products", "advanced"] as const;
+const GROUPS = ["general", "datetime", "media", "products", "advanced", "notifications"] as const;
 type PageGroup = (typeof GROUPS)[number];
 
 function isPageGroup(value: string): value is PageGroup {
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /**
  * Settings group screen — thin server shell. Keeps the server-side `notFound()` gate for unknown
  * group keys, then delegates rendering: `general`/`datetime`/`media` to their bespoke client views,
- * `products`/`advanced` to the live {@link GenericSettingsView}.
+ * `products`/`advanced`/`notifications` to the live {@link GenericSettingsView}.
  */
 export default async function SettingsGroupPage({ params }: PageProps) {
     const { locale, group } = await params;

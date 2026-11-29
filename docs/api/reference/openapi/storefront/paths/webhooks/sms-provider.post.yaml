@@ -1,0 +1,52 @@
+operationId: smsDeliveryReportPost
+summary: SMS delivery report (POST)
+description: >
+    Server-to-server delivery report from an SMS gateway (configure this URL in the provider panel).
+    The provider adapter parses its own payload — Kavenegar-style gateways send `messageid` +
+    `status` form fields — and the matching outbound message moves to `delivered` / `failed`.
+    Gateways do not sign these callbacks; when the platform sets `SMS_WEBHOOK_TOKEN`, the URL must
+    carry it as `?token=`. Unknown message ids are acknowledged (200) so the gateway stops retrying.
+tags: [Webhooks]
+security: []
+
+parameters:
+    - name: provider
+      in: path
+      required: true
+      description: SMS driver id (`kavenegar`, `mock`, …).
+      schema: { type: string }
+    - name: token
+      in: query
+      required: false
+      description: Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured.
+      schema: { type: string }
+
+requestBody:
+    required: false
+    content:
+        application/x-www-form-urlencoded:
+            schema:
+                type: object
+                additionalProperties: true
+                properties:
+                    messageid: { type: string }
+                    status: { type: string }
+        application/json:
+            schema:
+                type: object
+                additionalProperties: true
+
+responses:
+    "200":
+        description: Report processed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/SmsDeliveryReportResult.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

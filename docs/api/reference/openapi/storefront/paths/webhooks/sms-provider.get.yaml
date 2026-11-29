@@ -1,0 +1,42 @@
+operationId: smsDeliveryReportGet
+summary: SMS delivery report (GET)
+description: >
+    Same as the POST variant for gateways that deliver reports as a GET with query parameters
+    (`?messageid=…&status=…`).
+tags: [Webhooks]
+security: []
+
+parameters:
+    - name: provider
+      in: path
+      required: true
+      description: SMS driver id (`kavenegar`, `mock`, …).
+      schema: { type: string }
+    - name: token
+      in: query
+      required: false
+      description: Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured.
+      schema: { type: string }
+    - name: messageid
+      in: query
+      required: false
+      schema: { type: string }
+    - name: status
+      in: query
+      required: false
+      schema: { type: string }
+
+responses:
+    "200":
+        description: Report processed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/SmsDeliveryReportResult.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
