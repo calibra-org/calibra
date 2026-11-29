@@ -1,5 +1,6 @@
 "use client";
 
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -389,29 +390,37 @@ export function MediaView({ openId }: MediaViewProps) {
                 onDelete={() => setPendingBulkDelete(true)}
             />
 
-            <MediaDetailsModal
-                open={activeId !== null}
-                row={activeRow}
-                locale={locale}
-                canPrev={canPrev}
-                canNext={canNext}
-                saving={updateMutation.isPending}
-                deleting={deleteMutation.isPending}
-                onClose={handleCloseModal}
-                onPrev={handlePrev}
-                onNext={handleNext}
-                onSave={handleModalSave}
-                onDelete={handleModalDelete}
-            />
+            <OverlayTarget target={activeId}>
+                {(_id, { open }) => (
+                    <MediaDetailsModal
+                        open={open}
+                        row={activeRow}
+                        locale={locale}
+                        canPrev={canPrev}
+                        canNext={canNext}
+                        saving={updateMutation.isPending}
+                        deleting={deleteMutation.isPending}
+                        onClose={handleCloseModal}
+                        onPrev={handlePrev}
+                        onNext={handleNext}
+                        onSave={handleModalSave}
+                        onDelete={handleModalDelete}
+                    />
+                )}
+            </OverlayTarget>
 
             <UploadDropzone open={uploadOpen} onClose={() => setUploadOpen(false)} onUploaded={() => undefined} />
 
-            <DeleteOneDialog
-                row={pendingDeleteRow}
-                pending={deleteMutation.isPending}
-                onCancel={() => setPendingDeleteRow(null)}
-                onConfirm={confirmDelete}
-            />
+            <OverlayTarget target={pendingDeleteRow}>
+                {(_row, { open }) => (
+                    <DeleteOneDialog
+                        open={open}
+                        pending={deleteMutation.isPending}
+                        onCancel={() => setPendingDeleteRow(null)}
+                        onConfirm={confirmDelete}
+                    />
+                )}
+            </OverlayTarget>
             <DeleteBulkDialog
                 count={selectedIds.size}
                 open={pendingBulkDelete}
@@ -445,16 +454,16 @@ function FooterCount({ visible, total, locale }: FooterCountProps) {
 }
 
 interface DeleteOneDialogProps {
-    row: AdminMedia | null;
+    open: boolean;
     pending: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-function DeleteOneDialog({ row, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
+function DeleteOneDialog({ open, pending, onCancel, onConfirm }: DeleteOneDialogProps) {
     const t = useTranslations("Media.deleteDialog");
     return (
-        <AlertDialog open={row !== null} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
+        <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t("title")}</AlertDialogTitle>

@@ -26,8 +26,8 @@ export interface RemoveProductTarget {
 
 interface RemoveProductDialogProps {
     open: boolean;
-    /** The removal being confirmed; stays the last one while the dialog animates out. */
-    target: RemoveProductTarget | null;
+    /** The removal being confirmed; mounted through `OverlayTarget`, so it stays filled while the dialog animates out. */
+    target: RemoveProductTarget;
     onOpenChange: (open: boolean) => void;
 }
 
@@ -40,12 +40,11 @@ export function RemoveProductDialog({ open, target, onOpenChange }: RemoveProduc
     const t = useTranslations("Products.list");
     const trashMutation = useTrashProducts();
     const forceMutation = useForceDeleteProducts();
-    const isForce = target?.mode === "force";
-    const name = target?.product.name.fa ?? "";
+    const isForce = target.mode === "force";
+    const name = target.product.name.fa;
     const isPending = isForce ? forceMutation.isPending : trashMutation.isPending;
 
     const onConfirm = async () => {
-        if (target === null) return;
         const ids = [target.product.id];
         if (target.mode === "force") {
             try {
@@ -79,7 +78,7 @@ export function RemoveProductDialog({ open, target, onOpenChange }: RemoveProduc
                     <Button variant="ghost" onClick={() => onOpenChange(false)}>
                         {t("cancel")}
                     </Button>
-                    <Button variant="destructive" onClick={onConfirm} disabled={isPending || target === null}>
+                    <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
                         {isForce ? t("forceDelete.confirm") : t("actions.trash")}
                     </Button>
                 </AlertDialogFooter>

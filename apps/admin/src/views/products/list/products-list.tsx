@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -317,7 +317,6 @@ export function ProductsList() {
 
     /** The per-row removal confirmation lives at list level so it outlives the row it was opened from. */
     const [removing, setRemoving] = useState<RemoveProductTarget | null>(null);
-    const removeDialog = useDialogTarget(removing);
 
     /** A taxonomy chip click opens the editable detail as a stacked `?sheets=taxonomy.detail~<kind>:<id>` layer. */
     const { openRoot: openTaxonomyRoot } = taxonomyDetailSheet.useSheet();
@@ -709,13 +708,17 @@ export function ProductsList() {
                 tone="danger"
                 onConfirm={trashSelected}
             />
-            <RemoveProductDialog
-                open={removeDialog.open}
-                target={removeDialog.value}
-                onOpenChange={(open) => {
-                    if (!open) setRemoving(null);
-                }}
-            />
+            <OverlayTarget target={removing}>
+                {(target, { open }) => (
+                    <RemoveProductDialog
+                        open={open}
+                        target={target}
+                        onOpenChange={(next) => {
+                            if (!next) setRemoving(null);
+                        }}
+                    />
+                )}
+            </OverlayTarget>
             <ShortcutsDialog
                 open={shortcutsOpen}
                 onOpenChange={setShortcutsOpen}

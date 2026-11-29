@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,7 +39,6 @@ export function ImportHistory(): React.JSX.Element {
     const [loading, setLoading] = useState(true);
     const [rollbackingId, setRollbackingId] = useState<number | null>(null);
     const [confirming, setConfirming] = useState<ProductImportRow | null>(null);
-    const confirmDialog = useDialogTarget(confirming);
     const tRollback = useTranslations("ProductsImport.done.rollback");
 
     const load = useCallback(async () => {
@@ -198,37 +197,41 @@ export function ImportHistory(): React.JSX.Element {
                 </>
             )}
 
-            <AlertDialog open={confirmDialog.open} onOpenChange={(open) => !open && setConfirming(null)}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{tRollback("confirmTitle")}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {tRollback("confirmDescription", {
-                                created: fmt(confirmDialog.value?.created_count ?? 0),
-                                updated: fmt(confirmDialog.value?.updated_count ?? 0),
-                            })}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <Button variant="ghost" onClick={() => setConfirming(null)}>
-                            {tRollback("keep")}
-                        </Button>
-                        <Button
-                            variant="default"
-                            tone="danger"
-                            disabled={confirmDialog.value === null || rollbackingId !== null}
-                            onClick={() => confirmDialog.value !== null && handleRollback(confirmDialog.value)}
-                        >
-                            {rollbackingId !== null ? (
-                                <Spinner className="animate-spin" aria-hidden />
-                            ) : (
-                                <RotateCcw aria-hidden />
-                            )}
-                            {tRollback("cta")}
-                        </Button>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <OverlayTarget target={confirming}>
+                {(row, { open }) => (
+                    <AlertDialog open={open} onOpenChange={(next) => !next && setConfirming(null)}>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>{tRollback("confirmTitle")}</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    {tRollback("confirmDescription", {
+                                        created: fmt(row.created_count),
+                                        updated: fmt(row.updated_count),
+                                    })}
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <Button variant="ghost" onClick={() => setConfirming(null)}>
+                                    {tRollback("keep")}
+                                </Button>
+                                <Button
+                                    variant="default"
+                                    tone="danger"
+                                    disabled={rollbackingId !== null}
+                                    onClick={() => handleRollback(row)}
+                                >
+                                    {rollbackingId !== null ? (
+                                        <Spinner className="animate-spin" aria-hidden />
+                                    ) : (
+                                        <RotateCcw aria-hidden />
+                                    )}
+                                    {tRollback("cta")}
+                                </Button>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                )}
+            </OverlayTarget>
         </section>
     );
 }

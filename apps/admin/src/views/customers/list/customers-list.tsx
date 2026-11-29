@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum } from "nuqs";
@@ -253,7 +253,6 @@ export function CustomersListClient() {
 
     const deleteMutation = useDeleteCustomer();
     const [pendingConfirm, setPendingConfirm] = useState<PendingRowConfirm | null>(null);
-    const confirmDialog = useDialogTarget(pendingConfirm);
     const { mutateAsync: restoreCustomer } = useRestoreCustomer();
     const { mutateAsync: setCustomerStatus } = useBulkRowStatusMutation();
     const { mutateAsync: sendPasswordReset } = useBulkRowPasswordResetMutation();
@@ -330,9 +329,7 @@ export function CustomersListClient() {
     );
 
     /** Rejects on failure (after the error toast) so the confirm dialog stays open for a retry. */
-    const confirmPendingRow = () => {
-        const target = confirmDialog.value;
-        if (target === null) return;
+    const confirmPendingRow = (target: PendingRowConfirm) => {
         if (target.kind === "delete") {
             return runWithToast(
                 () => deleteMutation.mutateAsync(target.row.id),
@@ -524,22 +521,26 @@ export function CustomersListClient() {
                 formatNumber={(value: number) => formatNumber(value, locale)}
             />
 
-            <ConfirmDialog
-                open={confirmDialog.open}
-                onOpenChange={(open) => {
-                    if (!open) setPendingConfirm(null);
-                }}
-                title={
-                    confirmDialog.value?.kind === "forceSuspend"
-                        ? t("rowActions.suspendActiveOrdersConfirm")
-                        : t("rowActions.deleteConfirm")
-                }
-                description={confirmDialog.value?.kind === "delete" ? t("feedback.deleteBody") : undefined}
-                confirmLabel={confirmDialog.value?.kind === "forceSuspend" ? t("feedback.suspendAnyway") : t("rowActions.delete")}
-                cancelLabel={t("bulk.cancel")}
-                tone={confirmDialog.value?.kind === "forceSuspend" ? "warning" : "danger"}
-                onConfirm={confirmPendingRow}
-            />
+            <OverlayTarget target={pendingConfirm}>
+                {(target, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setPendingConfirm(null);
+                        }}
+                        title={
+                            target.kind === "forceSuspend"
+                                ? t("rowActions.suspendActiveOrdersConfirm")
+                                : t("rowActions.deleteConfirm")
+                        }
+                        description={target.kind === "delete" ? t("feedback.deleteBody") : undefined}
+                        confirmLabel={target.kind === "forceSuspend" ? t("feedback.suspendAnyway") : t("rowActions.delete")}
+                        cancelLabel={t("bulk.cancel")}
+                        tone={target.kind === "forceSuspend" ? "warning" : "danger"}
+                        onConfirm={() => confirmPendingRow(target)}
+                    />
+                )}
+            </OverlayTarget>
         </section>
     );
 }

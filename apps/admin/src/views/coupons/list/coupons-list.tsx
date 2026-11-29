@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, parseAsStringEnum } from "nuqs";
@@ -224,7 +224,6 @@ export function CouponsListClient() {
     const [duplicateRow, setDuplicateRow] = useState<AdminCoupon | null>(null);
     const [expiryRow, setExpiryRow] = useState<AdminCoupon | null>(null);
     const [trashRow, setTrashRow] = useState<AdminCoupon | null>(null);
-    const trashDialog = useDialogTarget(trashRow);
 
     /**
      * Runs a single-row batch update and reports it. The batch endpoint answers 200 even when it
@@ -468,63 +467,62 @@ export function CouponsListClient() {
                 formatNumber={(value: number) => formatNumber(value, locale)}
             />
 
-            {/**
-             * Sheets / dialogs stay mounted across opens so Base UI's `data-starting-style`
-             * transition fires every time `open` flips true. Each Sheet wraps a Base UI Dialog
-             * primitive that internally toggles `data-open` / `data-closed` on the popup — if the
-             * React tree remounts the wrapper (conditional render OR a changing `key`) the
-             * primitive resets and skips the entry transition.
-             *
-             * Internal state (form, mutation cache) is reset by the sheets themselves when `open`
-             * flips false → true; see their `useEffect` blocks.
-             */}
-            <QuickTestSheet
-                open={quickTestRow !== null}
-                onOpenChange={(open) => !open && setQuickTestRow(null)}
-                couponId={quickTestRow?.id ?? 0}
-            />
-            <DuplicateCouponDialog
-                open={duplicateRow !== null}
-                onOpenChange={(open) => !open && setDuplicateRow(null)}
-                sourceCoupon={duplicateRow}
-                sourcePayload={duplicateRow !== null ? buildDuplicatePayload(duplicateRow) : null}
-            />
-            <ExpirySheet
-                open={expiryRow !== null}
-                onOpenChange={(open) => !open && setExpiryRow(null)}
-                currentExpiresAt={expiryRow?.expiresAt ? expiryRow.expiresAt.slice(0, 10) : ""}
-                onApply={async (nextDate) => {
-                    if (expiryRow === null) return;
-                    const applied = await runRowUpdate(
-                        expiryRow,
-                        { id: expiryRow.id, expires_at: nextDate },
-                        { success: t("feedback.expiryUpdated"), error: t("feedback.expiryFailed") },
-                    );
-                    /** Throwing keeps the sheet open (it swallows the rejection) after the error toast. */
-                    if (!applied) throw new Error("expiry update failed");
-                    setExpiryRow(null);
-                }}
-            />
-            <ConfirmDialog
-                open={trashDialog.open}
-                onOpenChange={(open) => {
-                    if (!open) setTrashRow(null);
-                }}
-                title={t("rowActions.deleteConfirm")}
-                description={trashDialog.value !== null ? <bdi dir="ltr">{trashDialog.value.code}</bdi> : undefined}
-                confirmLabel={t("rowActions.delete")}
-                cancelLabel={t("bulk.cancel")}
-                tone="danger"
-                onConfirm={() => {
-                    const target = trashDialog.value;
-                    if (target === null) return;
-                    return runWithToast(
-                        () => deleteMutation.mutateAsync(target.id),
-                        { success: t("feedback.deleted"), error: t("feedback.deleteFailed") },
-                        { rethrow: true },
-                    );
-                }}
-            />
+            <OverlayTarget target={quickTestRow}>
+                {(row, { open }) => (
+                    <QuickTestSheet open={open} onOpenChange={(next) => !next && setQuickTestRow(null)} couponId={row.id} />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={duplicateRow}>
+                {(row, { open }) => (
+                    <DuplicateCouponDialog
+                        open={open}
+                        onOpenChange={(next) => !next && setDuplicateRow(null)}
+                        sourceCoupon={row}
+                        sourcePayload={buildDuplicatePayload(row)}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={expiryRow}>
+                {(row, { open }) => (
+                    <ExpirySheet
+                        open={open}
+                        onOpenChange={(next) => !next && setExpiryRow(null)}
+                        currentExpiresAt={row.expiresAt ? row.expiresAt.slice(0, 10) : ""}
+                        onApply={async (nextDate) => {
+                            const applied = await runRowUpdate(
+                                row,
+                                { id: row.id, expires_at: nextDate },
+                                { success: t("feedback.expiryUpdated"), error: t("feedback.expiryFailed") },
+                            );
+                            /** Throwing keeps the sheet open (it swallows the rejection) after the error toast. */
+                            if (!applied) throw new Error("expiry update failed");
+                            setExpiryRow(null);
+                        }}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={trashRow}>
+                {(row, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setTrashRow(null);
+                        }}
+                        title={t("rowActions.deleteConfirm")}
+                        description={<bdi dir="ltr">{row.code}</bdi>}
+                        confirmLabel={t("rowActions.delete")}
+                        cancelLabel={t("bulk.cancel")}
+                        tone="danger"
+                        onConfirm={() =>
+                            runWithToast(
+                                () => deleteMutation.mutateAsync(row.id),
+                                { success: t("feedback.deleted"), error: t("feedback.deleteFailed") },
+                                { rethrow: true },
+                            )
+                        }
+                    />
+                )}
+            </OverlayTarget>
         </section>
     );
 }

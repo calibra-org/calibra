@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrozenWhileClosing } from "@calibra/panel-kit";
+import { OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -252,8 +252,6 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
         setDraft(null);
     }, []);
 
-    const pendingDeleteRow = pendingDeleteId === null ? null : (rows.find((row) => row.id === pendingDeleteId) ?? null);
-
     return (
         <section className="flex flex-col gap-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
@@ -307,14 +305,18 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 />
             </div>
 
-            <DeleteOneDialog
-                open={pendingDeleteId !== null}
-                row={pendingDeleteRow}
-                locale={locale}
-                pending={deleteMutation.isPending}
-                onCancel={() => setPendingDeleteId(null)}
-                onConfirm={confirmDelete}
-            />
+            <OverlayTarget target={pendingDeleteId}>
+                {(id, { open }) => (
+                    <DeleteOneDialog
+                        open={open}
+                        row={rows.find((row) => row.id === id) ?? null}
+                        locale={locale}
+                        pending={deleteMutation.isPending}
+                        onCancel={() => setPendingDeleteId(null)}
+                        onConfirm={confirmDelete}
+                    />
+                )}
+            </OverlayTarget>
             <DeleteBulkDialog
                 count={selectedIds.size}
                 open={pendingBulkDelete}
@@ -328,9 +330,10 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
 }
 
 /**
- * `open` follows the pending id rather than the row: the row disappears from the list the moment the
- * optimistic delete starts, and the dialog must stay up (showing its pending label) until the request
- * settles. `row` is frozen to the last one seen so the description never blanks mid-request or mid-exit.
+ * Mounted through `OverlayTarget` on the pending id, not the row: the row disappears from the list the
+ * moment the optimistic delete starts, and the dialog must stay up (showing its pending label) until the
+ * request settles. `row` is frozen to the last one seen so the description never blanks mid-request;
+ * `OverlayTarget` keeps the whole dialog filled through its exit.
  */
 interface DeleteOneDialogProps {
     open: boolean;

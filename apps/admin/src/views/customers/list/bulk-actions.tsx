@@ -1,5 +1,6 @@
 "use client";
 
+import { OverlayTarget } from "@calibra/panel-kit";
 import { useState } from "react";
 
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -138,33 +139,37 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                 </DropdownMenu>
             </DataTableBulkBar>
 
-            <Dialog open={tagDialogMode !== null} onOpenChange={(open) => !open && setTagDialogMode(null)}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{tagDialogMode === "add" ? t("bulk.addTag") : t("bulk.removeTag")}</DialogTitle>
-                        <DialogDescription>{t("bulk.tagDialogHint")}</DialogDescription>
-                    </DialogHeader>
-                    <Input
-                        autoFocus
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        placeholder="vip, b2b, wholesale"
-                        dir="auto"
-                    />
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setTagDialogMode(null)}>
-                            {t("bulk.cancel")}
-                        </Button>
-                        <Button
-                            onClick={submitTags}
-                            disabled={tagsMutation.isPending || parseTagInput(tagInput).length === 0}
-                            isLoading={tagsMutation.isPending}
-                        >
-                            {t("bulk.apply")}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <OverlayTarget target={tagDialogMode}>
+                {(mode, { open }) => (
+                    <Dialog open={open} onOpenChange={(next) => !next && setTagDialogMode(null)}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{mode === "add" ? t("bulk.addTag") : t("bulk.removeTag")}</DialogTitle>
+                                <DialogDescription>{t("bulk.tagDialogHint")}</DialogDescription>
+                            </DialogHeader>
+                            <Input
+                                autoFocus
+                                value={tagInput}
+                                onChange={(e) => setTagInput(e.target.value)}
+                                placeholder="vip, b2b, wholesale"
+                                dir="auto"
+                            />
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setTagDialogMode(null)}>
+                                    {t("bulk.cancel")}
+                                </Button>
+                                <Button
+                                    onClick={submitTags}
+                                    disabled={tagsMutation.isPending || parseTagInput(tagInput).length === 0}
+                                    isLoading={tagsMutation.isPending}
+                                >
+                                    {t("bulk.apply")}
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                )}
+            </OverlayTarget>
 
             <ConfirmDialog
                 open={deleteOpen}

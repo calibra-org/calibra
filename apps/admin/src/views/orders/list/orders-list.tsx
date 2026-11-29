@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -278,7 +278,6 @@ export function OrdersList() {
 
     /** The trash confirmation lives at list level so it outlives the row it was opened from. */
     const [trashing, setTrashing] = useState<AdminOrder | null>(null);
-    const trashDialog = useDialogTarget(trashing);
     const onRequestTrash = useCallback((order: AdminOrder) => setTrashing(order), []);
 
     /** Track which row's "mark completed" quick action is in flight so the icon stays disabled while pending. */
@@ -563,13 +562,17 @@ export function OrdersList() {
             />
 
             <KeyboardHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
-            <TrashOrderDialog
-                open={trashDialog.open}
-                order={trashDialog.value}
-                onOpenChange={(open) => {
-                    if (!open) setTrashing(null);
-                }}
-            />
+            <OverlayTarget target={trashing}>
+                {(order, { open }) => (
+                    <TrashOrderDialog
+                        open={open}
+                        order={order}
+                        onOpenChange={(next) => {
+                            if (!next) setTrashing(null);
+                        }}
+                    />
+                )}
+            </OverlayTarget>
         </section>
     );
 }
