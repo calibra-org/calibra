@@ -2,7 +2,6 @@ import vine from "@vinejs/vine";
 import type { SchemaTypes } from "@vinejs/vine/types";
 
 import type { SettingValueType } from "#models/setting";
-import { DEFAULT_CALLBACK_BASE, DEFAULT_RETURN_FAILED, DEFAULT_RETURN_SUCCESS } from "#services/payment_service";
 
 /** Fallback for `inventory.low_stock_threshold_default` — shared with the products controller. */
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
@@ -32,6 +31,13 @@ const httpUrl = () =>
         .maxLength(500)
         .url({ require_protocol: true, protocols: ["http", "https"], require_tld: false });
 
+/**
+ * Payment URLs accept an empty string meaning "automatic" — `PaymentUrls` derives a per-tenant
+ * default (primary domain in production, this API + the dev return pages otherwise).
+ */
+const httpUrlOrEmpty = () =>
+    vine.union([vine.union.if((value: unknown) => value === "", vine.string().trim().maxLength(0)), vine.union.else(httpUrl())]);
+
 function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinition {
     const properties: Record<string, SchemaTypes> = {};
     for (const [key, field] of Object.entries(fields)) {
@@ -50,7 +56,7 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   (`products_controller#transformerOptions`).
  * - `tax.prices_include_tax` → cart totals + order creation treat catalog prices as gross
  *   (`cart_view_builder`, `order_factory`).
- * - `advanced.*` → payment callback + return URLs (`payment_service`) and the per-shop SMS sender
+ * - `advanced.*` → payment callback + return URLs (`PaymentUrls`; empty = per-tenant automatic default) and the per-shop SMS sender
  *   (`resolveSmsFrom`).
  */
 export const SETTINGS_GROUPS = {
@@ -74,20 +80,20 @@ export const SETTINGS_GROUPS = {
         checkout_return_url_success: {
             storage: { group: "general", key: "checkout_return_url_success" },
             type: "string",
-            fallback: DEFAULT_RETURN_SUCCESS,
-            schema: httpUrl(),
+            fallback: "",
+            schema: httpUrlOrEmpty(),
         },
         checkout_return_url_failed: {
             storage: { group: "general", key: "checkout_return_url_failed" },
             type: "string",
-            fallback: DEFAULT_RETURN_FAILED,
-            schema: httpUrl(),
+            fallback: "",
+            schema: httpUrlOrEmpty(),
         },
         payment_callback_base_url: {
             storage: { group: "payments", key: "callback_base_url" },
             type: "string",
-            fallback: DEFAULT_CALLBACK_BASE,
-            schema: httpUrl(),
+            fallback: "",
+            schema: httpUrlOrEmpty(),
         },
         sms_from_number: {
             storage: { group: "sms", key: "from_number" },

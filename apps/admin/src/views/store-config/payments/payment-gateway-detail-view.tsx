@@ -3,7 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, type UseFormReturn, useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { PageHeader } from "#/components/PageHeader";
@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
 import { Switch } from "#/components/ui/switch";
@@ -23,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/comp
 import { ChevronStart, SearchX } from "#/icons";
 import { Link } from "#/lib/i18n/navigation";
 import { type PaymentGatewayUpdate, usePaymentGateway, useUpdatePaymentGateway } from "#/lib/queries/payments";
-import type { AdminPaymentGateway } from "#/lib/types";
+import type { AdminPaymentGateway, PaymentSettingField } from "#/lib/types";
 
 import { BooleanMark } from "../table-cells";
 
@@ -63,15 +64,29 @@ const formSchema = z.object({
 
 type GatewayForm = z.infer<typeof formSchema>;
 
+/** Provider-declared fields first (their order is the form order), then known + stored extras. */
 function settingKeys(gateway: AdminPaymentGateway): string[] {
-    const keys = new Set([...(KNOWN_SETTINGS[gateway.code] ?? []), ...Object.keys(gateway.settings)]);
+    const keys = new Set([
+        ...gateway.settingsSchema.map((field) => field.key),
+        ...(KNOWN_SETTINGS[gateway.code] ?? []),
+        ...Object.keys(gateway.settings),
+    ]);
     return [...keys];
+}
+
+function schemaField(gateway: AdminPaymentGateway, key: string): PaymentSettingField | undefined {
+    return gateway.settingsSchema.find((field) => field.key === key);
+}
+
+/** Masked on read: the static list, or anything the provider declares as `secret`. */
+function isSecret(gateway: AdminPaymentGateway, key: string): boolean {
+    return SENSITIVE_KEYS.has(key) || schemaField(gateway, key)?.type === "secret";
 }
 
 function toForm(gateway: AdminPaymentGateway): GatewayForm {
     const settings: Record<string, string> = {};
     for (const key of settingKeys(gateway)) {
-        settings[key] = SENSITIVE_KEYS.has(key) ? "" : (gateway.settings[key] ?? "");
+        settings[key] = isSecret(gateway, key) ? "" : (gateway.settings[key] ?? "");
     }
     return { enabled: gateway.enabled, ordering: gateway.ordering, settings };
 }
@@ -80,7 +95,11 @@ function toForm(gateway: AdminPaymentGateway): GatewayForm {
  * Builds the PATCH body from the dirty fields only. An empty sensitive field means "keep the stored
  * secret", so it never reaches the payload.
  */
-function toUpdate(values: GatewayForm, dirty: Partial<Record<keyof GatewayForm, unknown>>): PaymentGatewayUpdate {
+function toUpdate(
+    gateway: AdminPaymentGateway,
+    values: GatewayForm,
+    dirty: Partial<Record<keyof GatewayForm, unknown>>,
+): PaymentGatewayUpdate {
     const body: PaymentGatewayUpdate = {};
     if (dirty.enabled) body.enabled = values.enabled;
     if (dirty.ordering) body.ordering = values.ordering;
@@ -89,7 +108,7 @@ function toUpdate(values: GatewayForm, dirty: Partial<Record<keyof GatewayForm, 
     for (const [key, isDirty] of Object.entries(dirtySettings)) {
         if (!isDirty) continue;
         const value = values.settings[key] ?? "";
-        if (SENSITIVE_KEYS.has(key) && value === "") continue;
+        if (isSecret(gateway, key) && value === "") continue;
         settings[key] = value;
     }
     if (Object.keys(settings).length > 0) body.settings = settings;
@@ -173,10 +192,10 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
     const keys = settingKeys(gateway);
     const gridKeys = keys.filter((key) => !LONG_TEXT_KEYS.has(key));
     const longKeys = keys.filter((key) => LONG_TEXT_KEYS.has(key));
-    const labelFor = (key: string) => fieldLabels[key] ?? key;
+    const labelFor = (key: string) => schemaField(gateway, key)?.label[locale] ?? fieldLabels[key] ?? key;
 
     const onSubmit = handleSubmit((values) => {
-        const body = toUpdate(values, formState.dirtyFields as Partial<Record<keyof GatewayForm, unknown>>);
+        const body = toUpdate(gateway, values, formState.dirtyFields as Partial<Record<keyof GatewayForm, unknown>>);
         if (Object.keys(body).length === 0) {
             reset(values);
             return;
@@ -186,7 +205,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
             {
                 onSuccess: () => {
                     const cleared = { ...values.settings };
-                    for (const key of Object.keys(cleared)) if (SENSITIVE_KEYS.has(key)) cleared[key] = "";
+                    for (const key of Object.keys(cleared)) if (isSecret(gateway, key)) cleared[key] = "";
                     reset({ ...values, settings: cleared });
                     toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
                 },
@@ -259,23 +278,18 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                             />
                             <p className="text-muted-foreground text-xs">{t("orderingHelp")}</p>
                         </div>
-                        {gridKeys.map((key) => {
-                            const sensitive = SENSITIVE_KEYS.has(key);
-                            const hasStoredSecret = sensitive && (gateway.settings[key] ?? "") !== "";
-                            return (
-                                <div key={key} className="flex flex-col gap-1.5">
-                                    <Label htmlFor={`gw-${gateway.code}-${key}`}>{labelFor(key)}</Label>
-                                    <Input
-                                        id={`gw-${gateway.code}-${key}`}
-                                        dir="ltr"
-                                        type={sensitive ? "password" : "text"}
-                                        autoComplete="off"
-                                        placeholder={hasStoredSecret ? t("secretUnchanged") : undefined}
-                                        {...register(`settings.${key}`)}
-                                    />
-                                </div>
-                            );
-                        })}
+                        {gridKeys.map((key) => (
+                            <SettingInput
+                                key={key}
+                                gateway={gateway}
+                                fieldKey={key}
+                                field={schemaField(gateway, key)}
+                                label={labelFor(key)}
+                                locale={locale}
+                                secret={isSecret(gateway, key)}
+                                form={form}
+                            />
+                        ))}
                         {gridKeys.length === 0 ? (
                             <p className="text-muted-foreground text-sm md:col-span-2">{t("noSettings")}</p>
                         ) : null}
@@ -294,6 +308,15 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                             </CardContent>
                         </Card>
                     ))}
+
+                    {gateway.devOnly ? (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="flex items-center gap-2 text-base">{paymentsT("devOnly.badge")}</CardTitle>
+                                <CardDescription>{paymentsT("devOnly.help")}</CardDescription>
+                            </CardHeader>
+                        </Card>
+                    ) : null}
 
                     <Card>
                         <CardContent className="flex flex-col gap-2 text-sm">
@@ -328,5 +351,110 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                 </div>
             </StickyActionBar>
         </form>
+    );
+}
+
+/**
+ * One settings control, typed by the provider's schema: `boolean` → switch, `select` → select,
+ * `number` / `url` → typed input, `secret` → password input that starts empty (empty = keep the
+ * stored value). Values travel as strings; the API's providers parse them.
+ */
+function SettingInput({
+    gateway,
+    fieldKey,
+    field,
+    label,
+    locale,
+    secret,
+    form,
+}: {
+    gateway: AdminPaymentGateway;
+    fieldKey: string;
+    field: PaymentSettingField | undefined;
+    label: string;
+    locale: Locale;
+    secret: boolean;
+    form: UseFormReturn<GatewayForm>;
+}) {
+    const t = useTranslations("Payments.detail");
+    const id = `gw-${gateway.code}-${fieldKey}`;
+    const name = `settings.${fieldKey}` as const;
+    const help = field?.help?.[locale];
+    const fallback = field?.default === null || field?.default === undefined ? undefined : String(field.default);
+    const hasStoredSecret = secret && (gateway.settings[fieldKey] ?? "") !== "";
+
+    if (field?.type === "boolean") {
+        return (
+            <div className="flex items-center justify-between gap-4 md:col-span-2">
+                <div className="flex flex-col gap-1">
+                    <Label htmlFor={id}>{label}</Label>
+                    {help ? <p className="text-muted-foreground text-xs">{help}</p> : null}
+                </div>
+                <Controller
+                    control={form.control}
+                    name={name}
+                    render={({ field: control }) => (
+                        <Switch
+                            id={id}
+                            checked={(control.value || fallback) === "true"}
+                            onCheckedChange={(checked) => control.onChange(checked ? "true" : "false")}
+                        />
+                    )}
+                />
+            </div>
+        );
+    }
+
+    if (field?.type === "select" && field.options) {
+        const options = field.options;
+        return (
+            <div className="flex flex-col gap-1.5">
+                <Label htmlFor={id}>{label}</Label>
+                <Controller
+                    control={form.control}
+                    name={name}
+                    render={({ field: control }) => (
+                        <Select
+                            value={control.value || fallback || ""}
+                            onValueChange={(value) => control.onChange(String(value ?? ""))}
+                        >
+                            <SelectTrigger id={id} className="h-9">
+                                <SelectValue className="flex-1 truncate text-start">
+                                    {(value) => options.find((o) => o.value === value)?.label[locale] ?? String(value ?? "")}
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                {options.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label[locale]}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
+                />
+                {help ? <p className="text-muted-foreground text-xs">{help}</p> : null}
+            </div>
+        );
+    }
+
+    let inputType = "text";
+    if (secret) inputType = "password";
+    else if (field?.type === "number") inputType = "number";
+    else if (field?.type === "url") inputType = "url";
+
+    return (
+        <div className="flex flex-col gap-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+                id={id}
+                dir="ltr"
+                type={inputType}
+                autoComplete="off"
+                placeholder={hasStoredSecret ? t("secretUnchanged") : secret ? undefined : fallback}
+                {...form.register(name)}
+            />
+            {help ? <p className="text-muted-foreground text-xs">{help}</p> : null}
+        </div>
     );
 }

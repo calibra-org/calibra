@@ -15,6 +15,7 @@ export default class PaymentAttemptTransformer extends BaseTransformer<PaymentAt
 
     forList() {
         const attempt = this.resource;
+        const payload = (attempt.gatewayPayload as Record<string, unknown> | null) ?? {};
         return {
             id: Number(attempt.id),
             order_id: Number(attempt.orderId),
@@ -25,6 +26,8 @@ export default class PaymentAttemptTransformer extends BaseTransformer<PaymentAt
             currency: attempt.currency,
             gateway_authority: attempt.gatewayAuthority,
             gateway_transaction_id: attempt.gatewayTransactionId,
+            reference_id: attempt.gatewayTransactionId ?? stringOrNull(payload.reference_id),
+            card_pan_masked: stringOrNull(payload.card_pan_masked),
             error_code: attempt.errorCode,
             error_message: attempt.errorMessage,
             initiated_at: attempt.initiatedAt?.toISO() ?? null,
@@ -40,4 +43,8 @@ export default class PaymentAttemptTransformer extends BaseTransformer<PaymentAt
             gateway_payload: (attempt.gatewayPayload as Record<string, unknown>) ?? {},
         };
     }
+}
+
+function stringOrNull(value: unknown): string | null {
+    return typeof value === "string" && value !== "" ? value : null;
 }

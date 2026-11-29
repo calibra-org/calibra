@@ -104,7 +104,7 @@ test.group("OrderStateMachine.transition", (group) => {
         await orderStateMachine.transition(order, OrderStatus.Pending, { reason: "retry" });
 
         const afterRetry = await InventoryItem.query().where("product_id", Number(product.id)).first();
-        /** Failed leaves stock as-is; the retry transition decrements again per the doc table. */
+        /** Failed released the reservation; the retry transition reserves it again. */
         assert.equal(afterRetry!.stockQuantity, beforeRetry!.stockQuantity - 2);
     });
 });

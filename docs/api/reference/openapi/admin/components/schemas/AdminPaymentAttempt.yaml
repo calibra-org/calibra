@@ -16,6 +16,12 @@ properties:
     currency: { type: string }
     gateway_authority: { type: [string, "null"] }
     gateway_transaction_id: { type: [string, "null"] }
+    reference_id:
+        type: [string, "null"]
+        description: Bank / PSP reference id from a successful verify (ZarinPal `ref_id`). Null until verified.
+    card_pan_masked:
+        type: [string, "null"]
+        description: Masked card number the PSP reported at verify (e.g. `603799******1234`).
     error_code: { type: [string, "null"] }
     error_message: { type: [string, "null"] }
     initiated_at: { type: [string, "null"], format: date-time }

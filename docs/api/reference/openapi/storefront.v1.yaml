@@ -268,3 +268,6 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./storefront/paths/payment/callback-gateway_code.post.yaml"
+    /api/v1/payment/webhook/{gateway_code}:
+        post:
+            $ref: "./storefront/paths/payment/webhook-gateway_code.post.yaml"

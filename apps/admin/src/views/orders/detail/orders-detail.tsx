@@ -32,6 +32,7 @@ import { DetailKeyboardHelp } from "./detail-keyboard-help";
 import { ItemsCard } from "./items-card";
 import { LockedBanner } from "./locked-banner";
 import { MetaFieldsCard } from "./meta-fields-card";
+import { PaymentsCard } from "./payments-card";
 import { RefundsCard } from "./refunds-card";
 import { ShippingCard } from "./shipping-card";
 import { SourceCard } from "./source-card";
@@ -122,6 +123,7 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
             { id: "summary", title: tGrid("summary"), body: <SummaryCard order={order} locale={locale} /> },
             { id: "items", title: tGrid("items"), body: <ItemsCard order={order} locale={locale} /> },
             { id: "shipping", title: tGrid("shipping"), body: <ShippingCard order={order} locale={locale} /> },
+            { id: "payments", title: tGrid("payments"), body: <PaymentsCard order={order} locale={locale} /> },
             { id: "refunds", title: tGrid("refunds"), body: <RefundsCard order={order} locale={locale} /> },
             { id: "meta", title: tGrid("meta"), body: <MetaFieldsCard order={order} /> },
             { id: "timeline", title: tGrid("timeline"), body: <TimelineCard order={order} locale={locale} /> },

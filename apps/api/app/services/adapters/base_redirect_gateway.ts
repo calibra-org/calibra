@@ -2,16 +2,22 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import type Order from "#models/order";
 import type PaymentAttempt from "#models/payment_attempt";
+import type { PspInquiryResult, PspParsedCallback, PspProviderMetadata } from "#services/payments/psp_provider";
 
 /**
- * Shared shape across every PSP adapter. Controllers and the orchestrating
- * {@link PaymentService} branch on capabilities, never on the concrete adapter class — so adding a
- * new PSP is a `register()` call in `payment_adapter_registry.ts` and a class that implements this
- * contract.
+ * Engine-facing adapter shape. Controllers and {@link PaymentService} branch on capabilities,
+ * never on the concrete adapter class.
  *
- * **Money units**: every monetary argument and return is in canonical Rial minor units (matches
- * `orders.grand_total`). PSP-specific conversions (e.g. legacy Toman/Rial divisor mess on some
- * older v3 adapters) live inside the concrete adapter — never leak to the call site.
+ * There are two kinds of adapters:
+ *
+ * - **Offline gateways** (`cod`, `bank_transfer`) implement this interface directly.
+ * - **Redirect PSPs** are never written against this interface. They implement the much smaller
+ *   `PspProvider` contract (`#services/payments/psp_provider`) and are wrapped by
+ *   `RedirectPspAdapter`, which owns amount conversion, transport-error mapping, retries and
+ *   payload redaction. Register them with `registerPspProvider()`.
+ *
+ * **Money units**: every monetary argument and return here is in canonical Rial minor units
+ * (matches `orders.grand_total`). Provider-unit conversion happens inside `RedirectPspAdapter`.
  */
 export interface PaymentAdapterCapabilities {
     /** PSP requires a browser redirect to a hosted page (vs. in-place capture or no-op). */
@@ -29,6 +35,10 @@ export interface InitArgs {
     settings: Record<string, unknown>;
     /** Absolute callback URL the PSP should hand control back to after auth. */
     return_url: string;
+    /** Absolute server-to-server notification URL (PSPs with webhook support). */
+    webhook_url?: string | null;
+    /** Shop display name for the PSP's hosted page / description. */
+    shop_name?: string;
 }
 
 export interface InitResult {
@@ -36,7 +46,7 @@ export interface InitResult {
     authority?: string;
     /** Where the storefront should redirect the browser. `null` for non-redirect gateways (cod, bank_transfer). */
     redirect_url: string | null;
-    /** Free-form PSP payload for forensic stamping. */
+    /** Free-form PSP payload for forensic stamping (secrets redacted). */
     payload?: unknown;
 }
 
@@ -58,9 +68,21 @@ export interface VerifyArgs {
     settings: Record<string, unknown>;
 }
 
+/**
+ * `ok: true` — paid (or already verified by an earlier call). `ok: false, pending: true` — the
+ * outcome is not known yet (bank settling, PSP timeout/5xx): the attempt stays
+ * `awaiting_callback` for reconcile instead of failing a payment that may have succeeded.
+ */
 export type VerifyResult =
-    | { ok: true; transaction_id: string; amount_minor?: number; payload: unknown }
-    | { ok: false; error_code: string; error_message: string; payload: unknown };
+    | {
+          ok: true;
+          transaction_id: string;
+          amount_minor?: number;
+          card_pan_masked?: string;
+          already_verified?: boolean;
+          payload: unknown;
+      }
+    | { ok: false; pending?: boolean; error_code: string; error_message: string; payload: unknown };
 
 export interface RefundArgs {
     attempt: PaymentAttempt;
@@ -75,39 +97,19 @@ export type RefundResult =
 
 /**
  * Adapter contract. `init` is mandatory for every gateway. `parseCallback` / `verify` are
- * mandatory only for `capabilities.redirect=true` gateways — special adapters (`cod`,
- * `bank_transfer`) throw if these are called. `refund` is optional and only present when
- * `capabilities.refunds=true` AND the per-merchant settings haven't opted out.
+ * mandatory only for `capabilities.redirect=true` gateways. `refund` / `inquire` /
+ * `parseWebhook` are optional and only present when the PSP supports them.
  */
 export interface PaymentAdapter {
     readonly code: string;
     readonly capabilities: PaymentAdapterCapabilities;
+    /** Present for PSP-backed adapters: display name, settings schema, status, dev-only flag. */
+    readonly provider?: PspProviderMetadata;
 
     init(args: InitArgs): Promise<InitResult>;
     parseCallback?(args: ParseCallbackArgs): ParsedCallback;
     verify?(args: VerifyArgs): Promise<VerifyResult>;
     refund?(args: RefundArgs): Promise<RefundResult>;
-}
-
-/**
- * Fetch helper with a hard timeout. Every adapter HTTP call goes through here so the standard
- * `error_code='gateway_timeout'` mapping in `payment_service.verifyCallback` covers DNS, TCP, TLS,
- * and server-side latency uniformly. Throws a tagged `Error` on timeout vs. network failure so the
- * caller can map distinctly.
- */
-export async function timeoutFetch(
-    url: string,
-    init: RequestInit & { timeoutMs: number },
-): Promise<{ status: number; body: unknown }> {
-    const { timeoutMs, ...rest } = init;
-    const response = await fetch(url, { ...rest, signal: AbortSignal.timeout(timeoutMs) });
-    const status = response.status;
-    const text = await response.text();
-    let body: unknown;
-    try {
-        body = text ? JSON.parse(text) : null;
-    } catch {
-        body = text;
-    }
-    return { status, body };
+    inquire?(args: { attempt: PaymentAttempt; settings: Record<string, unknown> }): Promise<PspInquiryResult>;
+    parseWebhook?(args: { body: Record<string, unknown>; settings: Record<string, unknown> }): PspParsedCallback;
 }

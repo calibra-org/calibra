@@ -69,7 +69,13 @@ export function PaymentsView() {
                                 >
                                     {row.title[locale]}
                                 </Link>
-                                <span className="text-muted-foreground text-xs">{row.description[locale]}</span>
+                                {row.devOnly ? (
+                                    <span className="w-fit">
+                                        <StatusBadge tone="info">{t("devOnly.badge")}</StatusBadge>
+                                    </span>
+                                ) : (
+                                    <span className="text-muted-foreground text-xs">{row.description[locale]}</span>
+                                )}
                             </div>
                         ),
                     },

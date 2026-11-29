@@ -1,0 +1,27 @@
+{
+    "reasons": {
+        "missing_authority": "The payment gateway's return was incomplete.",
+        "attempt_not_found": "This payment could not be found in the shop.",
+        "attempt_closed": "This payment attempt is already closed.",
+        "callback_failed": "Processing the gateway's return failed.",
+        "psp_cancelled": "You cancelled the payment.",
+        "psp_failed": "The payment failed or was cancelled.",
+        "psp_not_paid": "The bank did not confirm the payment.",
+        "psp_reversed": "The gateway reversed the payment.",
+        "psp_unknown_authority": "The gateway does not recognise this payment.",
+        "psp_error": "The payment gateway returned an unknown error.",
+        "psp_rejected": "The payment gateway rejected the request.",
+        "amount_mismatch": "The paid amount does not match the order total.",
+        "amount_not_representable": "The order total cannot be charged in the gateway's currency unit.",
+        "verify_failed": "Payment verification failed.",
+        "verify_pending": "Your payment is being confirmed. If it is not confirmed, the amount is returned to your account.",
+        "verify_missing_reference": "The gateway did not return a payment reference.",
+        "gateway_timeout": "The payment gateway did not respond in time.",
+        "gateway_unreachable": "The payment gateway could not be reached.",
+        "gateway_server_error": "The payment gateway is temporarily unavailable.",
+        "gateway_invalid_response": "The payment gateway sent an invalid response.",
+        "gateway_not_implemented": "This payment gateway is not available yet.",
+        "gateway_not_configured": "This payment gateway is unavailable.",
+        "gateway_error": "Could not reach the payment gateway. Please try again."
+    }
+}
