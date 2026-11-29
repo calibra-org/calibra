@@ -265,8 +265,8 @@ test.group("/api/v1/admin/products/export — xlsx", (group) => {
         assert.isAtLeast(sheet.getColumn(2).width ?? 0, 40);
         assert.deepEqual(rowValues(sheet, 1), COLUMNS);
         assert.equal(sheet.rowCount, 4);
-        assert.deepEqual(rowValues(sheet, 2), ["test-export-a", "Test product 1", "simple", "publish", 1_000_000, null, "1"]);
-        assert.deepEqual(rowValues(sheet, 3), ["test-export-b", "Test product 2", "simple", "draft", 500_000, 400_000, "0"]);
+        assert.deepEqual(rowValues(sheet, 2), ["test-export-a", "Test product 1", "simple", "publish", 100_000, null, "1"]);
+        assert.deepEqual(rowValues(sheet, 3), ["test-export-b", "Test product 2", "simple", "draft", 50_000, 40_000, "0"]);
         assert.strictEqual(sheet.getRow(2).getCell(5).numFmt, "0");
 
         const csvId = await startExport(client, admin, { columns: COLUMNS, format: "csv" }, "fa");
@@ -370,7 +370,11 @@ test.group("/api/v1/admin/products/export — xlsx", (group) => {
 
         await truncateImportTables();
         const importer = await createImportAdmin();
-        const upload = await client.post("/api/v1/admin/products/import/upload").withGuard("api").loginAs(importer).file("file", path);
+        const upload = await client
+            .post("/api/v1/admin/products/import/upload")
+            .withGuard("api")
+            .loginAs(importer)
+            .file("file", path);
         upload.assertStatus(201);
         const importId = (upload.body() as { data: { id: number } }).data.id;
         const start = await client

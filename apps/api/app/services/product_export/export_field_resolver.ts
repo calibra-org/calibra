@@ -17,8 +17,9 @@ import { IMPORT_FIELD_BY_KEY } from "#services/product_import/import_field_catal
  *  - `digit_style`: `"ascii"` (default) | `"persian"` (visually pretty but breaks re-import; the
  *    importer would re-translate them, so it's still safe round-trip but only via the importer's
  *    normalizer).
- *  - `money_format`: `"major"` (default — the store's display unit, e.g. Toman, with the Persian
- *    thousand separator; exact, with decimals when a price isn't a whole display unit; this is the
+ *  - `money_format`: `"major"` (default — the store's display unit, e.g. Toman: a plain number
+ *    with ASCII digits (so spreadsheets get real numbers), grouped with the Persian thousand separator
+ *    only when `digit_style` is `"persian"`; exact, with decimals when a price isn't a whole display unit; this is the
  *    unit the importer reads, so export → edit → re-import round-trips) | `"minor"` (raw Rial integer,
  *    the storage form — for integrations, NOT re-importable as-is: the importer would scale it again).
  */
@@ -114,8 +115,8 @@ function formatMoney(value: unknown, opts: ExportFormatOptions): string {
         const rest = Math.abs(minor % ratio);
         const decimals = Math.max(0, Math.round(Math.log10(ratio)));
         const fraction = rest === 0 || decimals === 0 ? "" : `.${String(rest).padStart(decimals, "0").replace(/0+$/, "")}`;
-        const grouped = `${whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "٬")}${fraction}`;
-        return opts.digit_style === "persian" ? toPersianDigits(grouped) : grouped;
+        if (opts.digit_style !== "persian") return `${whole}${fraction}`;
+        return toPersianDigits(`${whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "٬")}${fraction}`);
     }
     return opts.digit_style === "persian" ? toPersianDigits(minor) : String(minor);
 }
