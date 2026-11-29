@@ -223,7 +223,7 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
                 <h2 id="identity" className="text-base font-bold text-foreground">
                     {t("identity")}
                 </h2>
-                <div className="grid overflow-hidden rounded-xl border border-border sm:grid-cols-2 [&>*]:border-b sm:[&>*:nth-child(odd)]:border-e">
+                <div className="grid overflow-hidden rounded-xl border border-border sm:grid-cols-2 [&>*]:border-b sm:[&>*:nth-child(even)]:border-e">
                     <InfoCell
                         label={t("fullName")}
                         value={[profile.first_name, profile.last_name].filter(Boolean).join(" ") || notSet}
