@@ -2,6 +2,7 @@ import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
+import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
 import semanticTokens from "./rules/semantic-tokens.js";
 
 /**
@@ -19,6 +20,8 @@ import semanticTokens from "./rules/semantic-tokens.js";
  * - `no-panel-kit-in-web` — the storefront stays pure Tailwind and out of `@calibra/panel-kit`.
  * - `no-direct-sdk-imports` — API clients are built in `lib/api.ts`, the only place that forwards
  *   the active locale to the backend.
+ * - `no-raw-spinner-icon` — loading states render the `<Spinner>` component, never a raw
+ *   `Loader2` / `LoaderCircle` icon that ignores the size scale and does not spin.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -28,6 +31,7 @@ const plugin = {
         "icons-via-proxy": iconsViaProxy,
         "no-panel-kit-in-web": noPanelKitInWeb,
         "no-direct-sdk-imports": noDirectSdkImports,
+        "no-raw-spinner-icon": noRawSpinnerIcon,
     },
 };
 

@@ -46,6 +46,18 @@
             }
         },
         {
+            "files": ["apps/admin/src/**", "apps/platform/src/**", "packages/panel-kit/src/**"],
+            "rules": {
+                "calibra/no-raw-spinner-icon": "error"
+            }
+        },
+        {
+            "files": ["packages/panel-kit/src/spinner/**", "packages/panel-kit/src/icons/**"],
+            "rules": {
+                "calibra/no-raw-spinner-icon": "off"
+            }
+        },
+        {
             "files": ["apps/web/src/**"],
             "rules": {
                 "calibra/no-panel-kit-in-web": "error",
@@ -90,7 +102,8 @@
                 "calibra/logical-utilities": "off",
                 "calibra/icons-via-proxy": "off",
                 "calibra/no-direct-sdk-imports": "off",
-                "calibra/no-panel-kit-in-web": "off"
+                "calibra/no-panel-kit-in-web": "off",
+                "calibra/no-raw-spinner-icon": "off"
             }
         }
     ]
