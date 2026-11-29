@@ -44,7 +44,7 @@ export interface ExportFilters {
 }
 
 export interface ExportFormatOptions {
-    format?: "csv" | "json";
+    format?: "csv" | "xlsx" | "json";
     delimiter?: "," | ";" | "\t";
     enclosure?: string;
     encoding?: "utf-8-bom" | "utf-8" | "windows-1256";

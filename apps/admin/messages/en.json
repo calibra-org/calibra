@@ -251,7 +251,7 @@
     },
     "ProductsExport": {
         "title": "Export products",
-        "subtitle": "Export store products to a CSV file with custom filters.",
+        "subtitle": "Export store products to a CSV, Excel (.xlsx) or JSON file with custom filters.",
         "backToProducts": "Back to products",
         "steps": {
             "aria": "Export steps",
@@ -369,6 +369,10 @@
         },
         "format": {
             "title": "Advanced options",
+            "fileFormat": "File format",
+            "fileFormatCsv": "CSV",
+            "fileFormatXlsx": "Excel (.xlsx)",
+            "fileFormatJson": "JSON",
             "delimiter": "Delimiter",
             "tab": "Tab",
             "encoding": "Encoding",
@@ -390,7 +394,7 @@
         },
         "exporting": {
             "title": "Exporting",
-            "subtitle": "Your CSV is being generated.",
+            "subtitle": "Your export file is being generated.",
             "processedOfTotal": "Processed: {processed} of {total}",
             "slowChunk": "Processing row {row} — this may take a few seconds",
             "cancel": "Cancel",
@@ -497,7 +501,8 @@
             "reject": {
                 "type": "This file type isn't supported. Choose a CSV, XLSX or TXT file.",
                 "tooLarge": "The file is larger than {mb} MB. Split it into smaller files.",
-                "tooMany": "You can import one file at a time."
+                "tooMany": "You can import one file at a time.",
+                "xls": "Old Excel 97–2003 (.xls) files aren't supported. Open the file in Excel, save it as .xlsx (Excel Workbook) and try again."
             }
         },
         "step2": {

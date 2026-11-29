@@ -16,7 +16,6 @@ import { cn } from "#/lib/utils";
 const ACCEPTED_MIME = {
     "text/csv": [".csv"],
     "text/plain": [".txt"],
-    "application/vnd.ms-excel": [".xls"],
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
 };
 const MAX_MB = 100;
@@ -66,7 +65,8 @@ export function StepUpload({ onFileSelected, isUploading, uploadPercent, error }
                 return;
             }
             const code = rejected[0]?.errors[0]?.code;
-            if (code === "file-too-large") setRejection(t("reject.tooLarge", { mb: formatNumber(MAX_MB, locale) }));
+            if (code === "file-invalid-type" && /\.xls$/i.test(rejected[0]?.file.name ?? "")) setRejection(t("reject.xls"));
+            else if (code === "file-too-large") setRejection(t("reject.tooLarge", { mb: formatNumber(MAX_MB, locale) }));
             else if (code === "too-many-files") setRejection(t("reject.tooMany"));
             else if (code !== undefined) setRejection(t("reject.type"));
         },
