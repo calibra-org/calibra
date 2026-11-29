@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
+import { CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import {
@@ -24,6 +25,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
 import { Keyboard, Plus } from "#/icons";
+import { orderCustomerIdentity } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useExportOrders, useMarkShipped, useOrderCounts, useOrdersList } from "#/lib/queries/orders";
@@ -610,17 +612,10 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
                 <span className="font-medium text-sm tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
             </div>
             <div className="flex w-full min-w-0 items-center justify-between gap-2 text-xs">
-                {/**
-                 * The list adapter falls back to the email for `customerName`; an email shows LTR so the
-                 * ellipsis trims the domain end, not the meaningful local part.
-                 */}
-                <span
-                    dir={order.customerName.length > 0 && order.customerName !== order.billingEmail ? undefined : "ltr"}
-                    title={order.customerName || order.billingEmail}
+                <CustomerDisplayName
+                    identity={orderCustomerIdentity(order)}
                     className="min-w-0 truncate text-muted-foreground [text-align:match-parent]"
-                >
-                    {order.customerName || order.billingEmail}
-                </span>
+                />
                 <OrderStatusBadge status={order.status} />
             </div>
             <div className="flex w-full items-center justify-between text-muted-foreground text-xs">

@@ -173,6 +173,10 @@
             "clearSelection": "Clear selection",
             "open": "Open",
             "navigation": "Navigate rows"
+        },
+        "customerName": {
+            "guest": "Guest",
+            "unnamed": "Unnamed customer"
         }
     },
     "Login": {
@@ -2945,26 +2949,76 @@
                 }
             },
             "preview": {
-                "subtitle": "Placed {date} · {total}",
-                "openFull": "Open full view",
+                "openFull": "Open full order",
                 "close": "Close",
                 "previous": "Previous order",
                 "next": "Next order",
-                "noItems": "No line items recorded.",
-                "noTimeline": "No status history yet.",
-                "paymentMethod": "Payment method",
-                "paidAt": "Paid",
-                "completedAt": "Completed",
-                "tracking": "Tracking",
-                "trackingCopied": "Tracking number copied",
-                "changeStatus": "Change status",
+                "loadError": "Couldn't load this order.",
+                "retry": "Try again",
+                "noItems": "No items on this order.",
+                "noTimeline": "No status changes yet.",
                 "statusUpdated": "Status saved",
                 "statusUpdateFailed": "Couldn't change the status",
-                "tabs": {
+                "copy": "Copy {label}",
+                "copied": "{label} copied",
+                "phone": "phone number",
+                "email": "email",
+                "guestBadge": "Guest checkout",
+                "viewCustomer": "View customer",
+                "noContact": "No contact details on file.",
+                "qtyTimes": "{qty} × {price}",
+                "sections": {
+                    "customer": "Customer",
                     "items": "Items",
-                    "addresses": "Addresses",
                     "payment": "Payment",
-                    "timeline": "Timeline"
+                    "shipping": "Shipping",
+                    "timeline": "Status history"
+                },
+                "summary": {
+                    "subtotal": "Subtotal",
+                    "discount": "Discount",
+                    "shipping": "Shipping",
+                    "shippingVia": "Shipping · {method}",
+                    "fees": "Fees",
+                    "tax": "Tax",
+                    "total": "Total",
+                    "paid": "Paid",
+                    "due": "Due"
+                },
+                "payment": {
+                    "method": "Method",
+                    "status": "Payment status",
+                    "paid": "Paid",
+                    "unpaid": "Unpaid",
+                    "attempts": "Attempts",
+                    "attemptCount": "{count, plural, one {{label} attempt} other {{label} attempts}}",
+                    "noAttempts": "No attempts yet",
+                    "reference": "Reference ID"
+                },
+                "shipping": {
+                    "address": "address",
+                    "noAddress": "No shipping address on file.",
+                    "method": "Method",
+                    "tracking": "Tracking number",
+                    "notShipped": "Not shipped yet"
+                },
+                "footer": {
+                    "changeStatus": "Change status to…",
+                    "apply": "Apply",
+                    "finalStatus": "This order is in a final status and can't change."
+                },
+                "actions": {
+                    "markShipped": "Mark shipped",
+                    "trackingPlaceholder": "Tracking number (optional)",
+                    "confirmShipped": "Mark shipped",
+                    "shippedDone": "Marked as shipped",
+                    "shippedFailed": "Couldn't mark as shipped",
+                    "addNote": "Add note",
+                    "notePlaceholder": "Internal note for this order…",
+                    "saveNote": "Add note",
+                    "noteAdded": "Note added",
+                    "noteFailed": "Couldn't add the note",
+                    "cancel": "Cancel"
                 }
             },
             "keyboard": {

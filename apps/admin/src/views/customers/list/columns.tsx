@@ -4,6 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { ArrowUpRight, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck, UserX } from "lucide-react";
 import { memo } from "react";
 
+import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -18,6 +19,7 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { ReceiptText, User } from "#/icons";
+import { customerRecordIdentity, formatPhone, phoneHref } from "#/lib/customer-display";
 import { formatCountry, formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminCustomer } from "#/lib/types";
@@ -45,24 +47,20 @@ interface CustomerCardProps {
  * unchanged customer shouldn't re-run its formatters.
  */
 export const CustomerCard = memo(function CustomerCard({ customer: c, locale, guestLabel, ordersLabel }: CustomerCardProps) {
-    const name = `${c.firstName} ${c.lastName}`.trim();
+    const identity = customerRecordIdentity(c);
     return (
         <Link prefetch={false} href={`/customers/${c.id}` as never} className="flex min-w-0 items-center gap-3">
             <Initials first={c.firstName} last={c.lastName} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                    <span dir="auto" title={name} className="truncate font-medium text-sm [text-align:match-parent]">
-                        {name}
-                    </span>
+                    <CustomerDisplayName identity={identity} className="truncate font-medium text-sm [text-align:match-parent]" />
                     <span className="shrink-0 whitespace-nowrap font-medium text-sm tabular-nums">
                         {formatMoney(c.totalSpent, locale)}
                     </span>
                 </div>
                 <div className="flex min-w-0 items-center justify-between gap-2 text-muted-foreground text-xs">
                     {c.hasAccount ? (
-                        <span dir="ltr" title={c.email} className="truncate [text-align:match-parent]">
-                            {c.email}
-                        </span>
+                        <CustomerContact identity={identity} className="truncate [text-align:match-parent]" />
                     ) : (
                         <span className="truncate">{guestLabel}</span>
                     )}
@@ -144,20 +142,15 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                             <Link
                                 prefetch={false}
                                 href={`/customers/${c.id}` as never}
-                                dir="auto"
-                                title={`${c.firstName} ${c.lastName}`.trim()}
                                 className="block truncate font-medium hover:underline [text-align:match-parent]"
                             >
-                                {c.firstName} {c.lastName}
+                                <CustomerDisplayName identity={customerRecordIdentity(c)} />
                             </Link>
                             {c.hasAccount ? (
-                                <span
-                                    dir="ltr"
-                                    title={c.email}
+                                <CustomerContact
+                                    identity={customerRecordIdentity(c)}
                                     className="block truncate text-muted-foreground text-xs [text-align:match-parent]"
-                                >
-                                    {c.email}
-                                </span>
+                                />
                             ) : (
                                 <span className="truncate text-muted-foreground text-xs">{t("guest")}</span>
                             )}
@@ -184,8 +177,8 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
             size: 140,
             cell: ({ row }) =>
                 row.original.phone ? (
-                    <a href={`tel:${row.original.phone}`} dir="ltr" className="text-xs hover:underline">
-                        {row.original.phone}
+                    <a href={phoneHref(row.original.phone)} dir="ltr" className="text-xs tabular-nums hover:underline">
+                        {formatPhone(row.original.phone, locale)}
                     </a>
                 ) : (
                     <span className="text-muted-foreground">—</span>

@@ -173,6 +173,10 @@
             "clearSelection": "لغو انتخاب",
             "open": "باز کردن",
             "navigation": "ناوبری"
+        },
+        "customerName": {
+            "guest": "مهمان",
+            "unnamed": "مشتری بدون نام"
         }
     },
     "Login": {
@@ -2945,26 +2949,76 @@
                 }
             },
             "preview": {
-                "subtitle": "ثبت‌شده در {date} · {total}",
-                "openFull": "باز کردن کامل",
+                "openFull": "صفحهٔ کامل سفارش",
                 "close": "بستن",
-                "previous": "ردیف قبلی",
-                "next": "ردیف بعدی",
+                "previous": "سفارش قبلی",
+                "next": "سفارش بعدی",
+                "loadError": "بارگذاری سفارش انجام نشد.",
+                "retry": "تلاش دوباره",
                 "noItems": "آیتمی برای این سفارش ثبت نشده است.",
                 "noTimeline": "تغییر وضعیتی ثبت نشده است.",
-                "paymentMethod": "روش پرداخت",
-                "paidAt": "زمان پرداخت",
-                "completedAt": "زمان تکمیل",
-                "tracking": "کد رهگیری",
-                "trackingCopied": "کد رهگیری کپی شد",
-                "changeStatus": "تغییر وضعیت",
                 "statusUpdated": "وضعیت ذخیره شد",
                 "statusUpdateFailed": "تغییر وضعیت با خطا مواجه شد",
-                "tabs": {
-                    "items": "آیتم‌ها",
-                    "addresses": "آدرس‌ها",
+                "copy": "کپی {label}",
+                "copied": "{label} کپی شد",
+                "phone": "شماره تماس",
+                "email": "ایمیل",
+                "guestBadge": "خرید مهمان",
+                "viewCustomer": "پروفایل مشتری",
+                "noContact": "اطلاعات تماسی ثبت نشده است.",
+                "qtyTimes": "{qty} × {price}",
+                "sections": {
+                    "customer": "مشتری",
+                    "items": "اقلام",
                     "payment": "پرداخت",
-                    "timeline": "زمان‌بندی"
+                    "shipping": "ارسال",
+                    "timeline": "تاریخچهٔ وضعیت"
+                },
+                "summary": {
+                    "subtotal": "جمع اقلام",
+                    "discount": "تخفیف",
+                    "shipping": "هزینهٔ ارسال",
+                    "shippingVia": "ارسال · {method}",
+                    "fees": "کارمزد",
+                    "tax": "مالیات",
+                    "total": "مبلغ کل",
+                    "paid": "پرداخت‌شده",
+                    "due": "مانده"
+                },
+                "payment": {
+                    "method": "روش پرداخت",
+                    "status": "وضعیت پرداخت",
+                    "paid": "پرداخت‌شده",
+                    "unpaid": "پرداخت‌نشده",
+                    "attempts": "تلاش‌های پرداخت",
+                    "attemptCount": "{label} تلاش",
+                    "noAttempts": "هنوز تلاشی ثبت نشده",
+                    "reference": "شمارهٔ مرجع"
+                },
+                "shipping": {
+                    "address": "آدرس",
+                    "noAddress": "آدرس ارسالی ثبت نشده است.",
+                    "method": "روش ارسال",
+                    "tracking": "کد رهگیری",
+                    "notShipped": "هنوز ارسال نشده"
+                },
+                "footer": {
+                    "changeStatus": "تغییر وضعیت به…",
+                    "apply": "اعمال",
+                    "finalStatus": "وضعیت این سفارش نهایی است و تغییر نمی‌کند."
+                },
+                "actions": {
+                    "markShipped": "ثبت ارسال",
+                    "trackingPlaceholder": "کد رهگیری (اختیاری)",
+                    "confirmShipped": "ثبت ارسال",
+                    "shippedDone": "ارسال ثبت شد",
+                    "shippedFailed": "ثبت ارسال انجام نشد",
+                    "addNote": "افزودن یادداشت",
+                    "notePlaceholder": "یادداشت داخلی برای این سفارش…",
+                    "saveNote": "ثبت یادداشت",
+                    "noteAdded": "یادداشت ثبت شد",
+                    "noteFailed": "ثبت یادداشت انجام نشد",
+                    "cancel": "انصراف"
                 }
             },
             "keyboard": {

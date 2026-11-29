@@ -3,7 +3,9 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { Mail, Phone } from "lucide-react";
 
+import { CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { Badge } from "#/components/ui/badge";
+import { customerRecordIdentity, formatPhone, phoneHref } from "#/lib/customer-display";
 import { formatRelativeTime } from "#/lib/format";
 import type { AdminCustomer } from "#/lib/types";
 import { localDigits } from "#/views/orders/shared/address-parts";
@@ -38,7 +40,7 @@ export function DetailHeader({ customer, locale, t, statusT }: DetailHeaderProps
                     <Initials first={customer.firstName} last={customer.lastName} />
                     <div className="flex min-w-0 flex-col">
                         <h1 className="truncate font-semibold text-lg">
-                            {customer.firstName} {customer.lastName}
+                            <CustomerDisplayName identity={customerRecordIdentity(customer)} />
                         </h1>
                         <span className="text-muted-foreground text-sm">{t("detail.subtitle", { since: memberSince })}</span>
                     </div>
@@ -72,12 +74,12 @@ export function DetailHeader({ customer, locale, t, statusT }: DetailHeaderProps
                     )}
                     {customer.phone && (
                         <a
-                            href={`tel:${customer.phone}`}
+                            href={phoneHref(customer.phone)}
                             dir="ltr"
                             className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-accent-foreground text-xs hover:bg-accent/80"
                         >
                             <Phone className="size-3.5" aria-hidden="true" />
-                            {customer.phone}
+                            {formatPhone(customer.phone, locale)}
                         </a>
                     )}
                 </div>

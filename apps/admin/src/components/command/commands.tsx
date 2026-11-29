@@ -31,6 +31,12 @@ import { toAdminCustomer } from "#/lib/adapters/customers";
 import { type SdkAdminOrderListRow, toAdminOrderListRow } from "#/lib/adapters/orders";
 import { toAdminProduct } from "#/lib/adapters/products";
 import { useMoney } from "#/lib/currency/provider";
+import {
+    type CustomerIdentity,
+    customerRecordIdentity,
+    orderCustomerIdentity,
+    resolveCustomerDisplay,
+} from "#/lib/customer-display";
 import { getPathname, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { useDuplicateProduct } from "#/lib/products/mutations";
 import { apiGet } from "#/lib/queries/api-client";
@@ -62,6 +68,8 @@ export interface Tools {
     duplicateProduct: (productId: number) => Promise<number>;
     formatMoney: (minor: number) => string;
     orderStatus: (status: string) => string;
+    /** The shared customer display name (name → recipient → phone → email → «مشتری بدون نام»). */
+    customerName: (identity: CustomerIdentity) => string;
     /** Toasts the generic "that didn't work" message for a failed command. */
     failed: () => void;
 }
@@ -69,6 +77,7 @@ export interface Tools {
 export function useMakeTools(): Tools {
     const t = useTranslations("Command");
     const statusT = useTranslations("OrderStatus");
+    const customerNameT = useTranslations("Common.customerName");
     const locale = useLocale() as Locale;
     const router = useRouter();
     const pathname = usePathname();
@@ -94,9 +103,12 @@ export function useMakeTools(): Tools {
             duplicateProduct: async (id) => (await duplicateAsync({ id })).data.id,
             formatMoney: (minor) => money.format(minor),
             orderStatus: (status) => statusT(status as never),
+            customerName: (identity) =>
+                resolveCustomerDisplay(identity, locale, { guest: customerNameT("guest"), unnamed: customerNameT("unnamed") })
+                    .text,
             failed: () => toast.add({ title: t("failed"), timeout: 4000, data: { tone: "error" } }),
         }),
-        [t, statusT, locale, router, openOrderSheet, openCustomerCreateSheet, resendAsync, duplicateAsync, money],
+        [t, statusT, customerNameT, locale, router, openOrderSheet, openCustomerCreateSheet, resendAsync, duplicateAsync, money],
     );
 }
 
@@ -243,11 +255,6 @@ function useEntitySearch(query: string, locale: Locale): EntitySearch {
             void customers.refetch();
         },
     };
-}
-
-function customerName(c: Pick<AdminCustomer, "firstName" | "lastName" | "email" | "id">): string {
-    const name = `${c.firstName} ${c.lastName}`.trim();
-    return name.length > 0 ? name : c.email.length > 0 ? c.email : `#${c.id}`;
 }
 
 function productName(p: AdminProduct, locale: Locale): string {
@@ -496,12 +503,14 @@ export function useRootRows(tools: Tools, query: string, memory: PaletteMemory, 
                 orderCommand(tools, {
                     id: o.id,
                     number: o.orderNumber,
-                    customer: o.customerName,
+                    customer: tools.customerName(orderCustomerIdentity(o)),
                     subtitle: `${tools.orderStatus(o.status)} · ${tools.formatMoney(o.grandTotal)}`,
                 }),
             ),
             ...search.products.map((p) => productCommand(tools, { id: p.id, name: productName(p, tools.locale), sku: p.sku })),
-            ...search.customers.map((c) => customerCommand(tools, { id: c.id, name: customerName(c), email: c.email })),
+            ...search.customers.map((c) =>
+                customerCommand(tools, { id: c.id, name: tools.customerName(customerRecordIdentity(c)), email: c.email }),
+            ),
         ],
         [tools, search.orders, search.products, search.customers],
     );
