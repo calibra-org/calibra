@@ -5,15 +5,18 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Badge } from "#/components/ui/badge";
+import { EmptyState } from "#/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
-import { ArrowEnd, CircleSlash, Info, MinusCircle, Plus, RefreshCw, TriangleAlert, XCircle } from "#/icons";
+import { ArrowEnd, CheckCircle2, CircleSlash, Info, MinusCircle, Plus, RefreshCw, TriangleAlert, XCircle } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import type { AnomalyFinding, PreviewFailure, PreviewResult, PreviewUpdate } from "#/lib/imports/types";
 import { cn } from "#/lib/utils";
+import { SlugChip } from "#/views/products/_taxonomy-shared/slug-chip";
 
 import type { EffectiveOutcome, ReviewChoice } from "./import-mode";
+import { OutcomeMeta, OutcomeNote, OutcomeRow } from "./outcome-row";
 
-const PANEL_CLASS = "col-start-1 row-start-1 p-4 sm:p-5 [&[hidden]]:invisible [&[hidden]]:block";
+const PANEL_CLASS = "col-start-1 row-start-1 self-start [&[hidden]]:invisible [&[hidden]]:block";
 
 export type OutcomeTab = "create" | "update" | "skip" | "fail" | "warnings";
 
@@ -48,7 +51,7 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
 
     return (
         <Tabs variant="line" value={tab} onValueChange={(value) => onTabChange(value as OutcomeTab)} className="gap-0">
-            <TabsList scrollable className="w-full px-2 sm:px-3">
+            <TabsList scrollable className="w-full px-1 sm:px-2">
                 {tabs.map((item) => (
                     <TabsTrigger key={item.key} value={item.key} className="h-auto flex-col items-start gap-0.5 px-3 pt-3 pb-2.5">
                         <span
@@ -104,12 +107,25 @@ export function initialOutcomeTab(preview: PreviewResult): OutcomeTab {
     return "create";
 }
 
-function PanelNote({ icon, children }: { icon: ReactNode; children: ReactNode }): React.JSX.Element {
+type IconComponent = typeof Info;
+
+/** A tab with nothing to list: the panel's whole height, centred, in the shared empty-state voice. */
+function PanelEmpty({
+    icon,
+    title,
+    description,
+}: {
+    icon: IconComponent;
+    title: ReactNode;
+    description?: ReactNode;
+}): React.JSX.Element {
     return (
-        <div className="flex h-full min-h-60 flex-col items-center justify-center gap-2 text-center text-muted-foreground text-sm">
-            <span className="text-muted-foreground/70 [&_svg]:size-6">{icon}</span>
-            <div className="max-w-sm">{children}</div>
-        </div>
+        <EmptyState
+            icon={icon}
+            title={title}
+            description={description}
+            className="min-h-80 justify-center rounded-none border-0 bg-transparent p-6 text-sm"
+        />
     );
 }
 
@@ -118,19 +134,19 @@ function CreatePanel({ outcome, choice }: { outcome: EffectiveOutcome; choice: R
     const locale = useLocale() as Locale;
     if (choice.mode === "updateOnly") {
         return (
-            <PanelNote icon={<CircleSlash aria-hidden />}>
-                {t("createSkippedByMode", { count: outcome.skippedByMode, n: formatNumber(outcome.skippedByMode, locale) })}
-            </PanelNote>
+            <PanelEmpty
+                icon={CircleSlash}
+                title={t("createSkippedByMode", { count: outcome.skippedByMode, n: formatNumber(outcome.skippedByMode, locale) })}
+            />
         );
     }
-    if (outcome.create === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noCreate")}</PanelNote>;
+    if (outcome.create === 0) return <PanelEmpty icon={Info} title={t("noCreate")} />;
     return (
-        <PanelNote icon={<Plus aria-hidden />}>
-            <p className="text-foreground">
-                {t("createSummary", { count: outcome.create, n: formatNumber(outcome.create, locale) })}
-            </p>
-            <p className="mt-1 text-xs">{t("createHint")}</p>
-        </PanelNote>
+        <PanelEmpty
+            icon={Plus}
+            title={t("createSummary", { count: outcome.create, n: formatNumber(outcome.create, locale) })}
+            description={t("createHint")}
+        />
     );
 }
 
@@ -145,25 +161,26 @@ function UpdatePanel({
 }): React.JSX.Element {
     const t = useTranslations("ProductsImport.preview");
     const locale = useLocale() as Locale;
-    if (choice.mode === "createOnly") {
-        return <PanelNote icon={<CircleSlash aria-hidden />}>{t("updateOffInMode")}</PanelNote>;
-    }
-    if (outcome.update === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noUpdates")}</PanelNote>;
+    if (choice.mode === "createOnly") return <PanelEmpty icon={CircleSlash} title={t("updateOffInMode")} />;
+    if (outcome.update === 0) return <PanelEmpty icon={Info} title={t("noUpdates")} />;
     const listed = preview.updatesPreview;
     const unlisted = Math.max(0, preview.totals.update - listed.length);
+    if (listed.length === 0) {
+        return (
+            <PanelEmpty icon={RefreshCw} title={t("updateUnchanged", { count: unlisted, n: formatNumber(unlisted, locale) })} />
+        );
+    }
     return (
-        <div className="flex flex-col gap-2">
-            <ul className="flex flex-col divide-y rounded-md border">
+        <div>
+            <ul className="divide-y">
                 {listed.map((row) => (
                     <UpdateRow key={`${row.sku}-${row.rowNumber}`} row={row} />
                 ))}
             </ul>
             {unlisted > 0 ? (
-                <p className="text-muted-foreground text-xs">
-                    {listed.length === 0
-                        ? t("updateUnchanged", { count: unlisted, n: formatNumber(unlisted, locale) })
-                        : t("updateMore", { count: unlisted, n: formatNumber(unlisted, locale) })}
-                </p>
+                <OutcomeNote position="bottom">
+                    {t("updateMore", { count: unlisted, n: formatNumber(unlisted, locale) })}
+                </OutcomeNote>
             ) : null}
         </div>
     );
@@ -180,12 +197,13 @@ function UpdateRow({ row }: { row: PreviewUpdate }): React.JSX.Element {
         return value;
     };
     return (
-        <li className="flex flex-col gap-1.5 px-3 py-2.5">
-            <div className="flex items-baseline justify-between gap-2">
-                <bdi className="font-medium font-mono text-sm">{row.sku}</bdi>
-                <span className="text-muted-foreground text-xs">{t("rowLabel", { n: formatNumber(row.rowNumber, locale) })}</span>
-            </div>
-            <dl className="flex flex-col gap-1 text-sm">
+        <OutcomeRow
+            icon={<RefreshCw />}
+            tone="info"
+            title={<SlugChip value={row.sku} className="text-foreground" />}
+            rowLabel={t("rowLabel", { n: formatNumber(row.rowNumber, locale) })}
+        >
+            <dl className="flex flex-col gap-1 text-sm leading-5">
                 {row.diffs.map((diff) => (
                     <div key={diff.field} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <dt className="text-muted-foreground">
@@ -201,7 +219,7 @@ function UpdateRow({ row }: { row: PreviewUpdate }): React.JSX.Element {
                                 <Badge
                                     variant="secondary"
                                     tone={diff.percentChange > 0 ? "warning" : "info"}
-                                    className="font-normal text-[11px] tabular-nums"
+                                    className="py-px font-normal tabular-nums"
                                 >
                                     {diff.percentChange > 0 ? "+" : ""}
                                     {formatNumber(Math.round(diff.percentChange * 10) / 10, locale)}٪
@@ -211,105 +229,80 @@ function UpdateRow({ row }: { row: PreviewUpdate }): React.JSX.Element {
                     </div>
                 ))}
             </dl>
-        </li>
+        </OutcomeRow>
     );
 }
 
 function SkipPanel({ preview, outcome }: { preview: PreviewResult; outcome: EffectiveOutcome }): React.JSX.Element {
     const t = useTranslations("ProductsImport.preview");
     const locale = useLocale() as Locale;
-    if (outcome.skip === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noSkip")}</PanelNote>;
+    if (outcome.skip === 0) return <PanelEmpty icon={Info} title={t("noSkip")} />;
     const fileSkipsUnlisted = Math.max(0, outcome.skippedByFile - preview.skips.length);
+    const fmt = (n: number) => formatNumber(n, locale);
     return (
-        <div className="flex flex-col gap-3">
-            <ul className="flex flex-col divide-y rounded-md border text-sm">
+        <div>
+            <ul className="divide-y">
                 {outcome.skippedByMode > 0 ? (
-                    <SkipGroup count={outcome.skippedByMode} label={t("skipGroup.mode")} help={t("skipGroupHelp.mode")} />
+                    <OutcomeRow
+                        icon={<MinusCircle />}
+                        title={t("skipGroup.mode")}
+                        rowLabel={fmt(outcome.skippedByMode)}
+                        description={t("skipGroupHelp.mode")}
+                    />
                 ) : null}
                 {outcome.skippedByWarnings > 0 ? (
-                    <SkipGroup
-                        count={outcome.skippedByWarnings}
-                        label={t("skipGroup.warnings")}
-                        help={t("skipGroupHelp.warnings")}
+                    <OutcomeRow
+                        icon={<MinusCircle />}
+                        title={t("skipGroup.warnings")}
+                        rowLabel={fmt(outcome.skippedByWarnings)}
+                        description={t("skipGroupHelp.warnings")}
                     />
                 ) : null}
                 {preview.skips.map((skip) => (
-                    <li key={`${skip.rowNumber}-${skip.code}`} className="flex flex-col gap-0.5 px-3 py-2.5">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <span className="flex items-center gap-2">
-                                <Badge variant="outline" className="font-normal text-xs">
-                                    {t(`skipReason.${skip.code}`)}
-                                </Badge>
-                                <bdi className="font-mono text-sm">{skip.sku ?? "—"}</bdi>
-                            </span>
-                            <span className="text-muted-foreground text-xs">
-                                {t("rowLabel", { n: formatNumber(skip.rowNumber, locale) })}
-                            </span>
-                        </div>
-                        <p className="text-muted-foreground text-xs">{t(`skipReasonHelp.${skip.code}`)}</p>
-                    </li>
+                    <OutcomeRow
+                        key={`${skip.rowNumber}-${skip.code}`}
+                        icon={<MinusCircle />}
+                        title={t(`skipReason.${skip.code}`)}
+                        rowLabel={t("rowLabel", { n: fmt(skip.rowNumber) })}
+                        description={t(`skipReasonHelp.${skip.code}`)}
+                        meta={<OutcomeMeta sku={skip.sku} />}
+                    />
                 ))}
             </ul>
             {fileSkipsUnlisted > 0 ? (
-                <p className="text-muted-foreground text-xs">
-                    {t("skipMore", { count: fileSkipsUnlisted, n: formatNumber(fileSkipsUnlisted, locale) })}
-                </p>
+                <OutcomeNote position="bottom">
+                    {t("skipMore", { count: fileSkipsUnlisted, n: fmt(fileSkipsUnlisted) })}
+                </OutcomeNote>
             ) : null}
         </div>
-    );
-}
-
-function SkipGroup({ count, label, help }: { count: number; label: string; help: string }): React.JSX.Element {
-    const locale = useLocale() as Locale;
-    return (
-        <li className="flex items-start justify-between gap-3 px-3 py-2.5">
-            <div className="flex flex-col gap-0.5">
-                <span className="font-medium">{label}</span>
-                <span className="text-muted-foreground text-xs">{help}</span>
-            </div>
-            <span className="font-semibold tabular-nums">{formatNumber(count, locale)}</span>
-        </li>
     );
 }
 
 function FailPanel({ failures, total }: { failures: PreviewFailure[]; total: number }): React.JSX.Element {
     const t = useTranslations("ProductsImport.preview");
     const locale = useLocale() as Locale;
-    if (total === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noFail")}</PanelNote>;
+    if (total === 0) return <PanelEmpty icon={CheckCircle2} title={t("noFail")} />;
     return (
-        <div className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-xs">{t("failHint")}</p>
-            <ul className="flex flex-col divide-y rounded-md border text-sm">
+        <div>
+            <OutcomeNote>{t("failHint")}</OutcomeNote>
+            <ul className="divide-y">
                 {failures.map((failure) => (
-                    <li
+                    <OutcomeRow
                         key={`${failure.rowNumber}-${failure.columnName ?? "row"}-${failure.code}`}
-                        className="flex flex-col gap-0.5 px-3 py-2.5"
-                    >
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <span className="flex items-center gap-2">
-                                <XCircle className="size-4 text-destructive" aria-hidden />
-                                <span className="font-medium">
-                                    {t.has(`failureCode.${failure.code}`) ? t(`failureCode.${failure.code}`) : failure.message}
-                                </span>
-                            </span>
-                            <span className="text-muted-foreground text-xs">
-                                {t("rowLabel", { n: formatNumber(failure.rowNumber, locale) })}
-                            </span>
-                        </div>
-                        <p className="flex flex-wrap gap-x-2 text-muted-foreground text-xs">
-                            {failure.sku !== null ? <bdi className="font-mono">{failure.sku}</bdi> : null}
-                            {failure.columnName !== null ? (
-                                <span>
-                                    {t("failColumn")} <bdi>{failure.columnName}</bdi>
-                                </span>
-                            ) : null}
-                            {failure.originalValue !== null ? (
-                                <span>
-                                    {t("failValue")} «<bdi>{failure.originalValue}</bdi>»
-                                </span>
-                            ) : null}
-                        </p>
-                    </li>
+                        icon={<XCircle />}
+                        tone="danger"
+                        title={t.has(`failureCode.${failure.code}`) ? t(`failureCode.${failure.code}`) : failure.message}
+                        rowLabel={t("rowLabel", { n: formatNumber(failure.rowNumber, locale) })}
+                        meta={
+                            <OutcomeMeta
+                                sku={failure.sku}
+                                field={failure.columnName}
+                                fieldPrefix={t("failColumn")}
+                                value={failure.originalValue}
+                                valuePrefix={t("failValue")}
+                            />
+                        }
+                    />
                 ))}
             </ul>
         </div>
@@ -320,41 +313,36 @@ function WarningsPanel({ warnings, choice }: { warnings: AnomalyFinding[]; choic
     const t = useTranslations("ProductsImport.preview");
     const tField = useTranslations("ProductsImport.fields");
     const locale = useLocale() as Locale;
-    if (warnings.length === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noWarnings")}</PanelNote>;
+    if (warnings.length === 0) return <PanelEmpty icon={CheckCircle2} title={t("noWarnings")} />;
     return (
-        <div className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-xs">
-                {choice.warningRows === "skip" ? t("warningsSkipped") : t("warningsImported")}
-            </p>
-            <ul className="flex flex-col divide-y rounded-md border text-sm">
+        <div>
+            <OutcomeNote>{choice.warningRows === "skip" ? t("warningsSkipped") : t("warningsImported")}</OutcomeNote>
+            <ul className="divide-y">
                 {warnings.map((finding) => (
-                    <li
+                    <OutcomeRow
                         key={`${finding.code}-${finding.field ?? "row"}-${finding.rowNumbers.join("_")}`}
-                        className="flex flex-col gap-0.5 px-3 py-2.5"
-                    >
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <span className="flex items-center gap-2">
-                                <TriangleAlert className="size-4 text-warning" aria-hidden />
-                                <span className="font-medium">{t(`anomaly.${finding.code}`)}</span>
-                            </span>
-                            <span className="text-muted-foreground text-xs">
-                                {t("rowsList", {
-                                    count: finding.rowNumbers.length,
-                                    rows: finding.rowNumbers
-                                        .slice(0, 5)
-                                        .map((n) => formatNumber(n, locale))
-                                        .join("، "),
-                                })}
-                            </span>
-                        </div>
-                        <p className="flex flex-wrap gap-x-2 text-muted-foreground text-xs">
-                            <span>{t(`anomalyHelp.${finding.code}`)}</span>
-                            {finding.sku !== undefined ? <bdi className="font-mono">{finding.sku}</bdi> : null}
-                            {finding.field !== undefined && tField.has(`${finding.field}.label`) ? (
-                                <span>· {tField(`${finding.field}.label`)}</span>
-                            ) : null}
-                        </p>
-                    </li>
+                        icon={<TriangleAlert />}
+                        tone="warning"
+                        title={t(`anomaly.${finding.code}`)}
+                        rowLabel={t("rowsList", {
+                            count: finding.rowNumbers.length,
+                            rows: finding.rowNumbers
+                                .slice(0, 5)
+                                .map((n) => formatNumber(n, locale))
+                                .join("، "),
+                        })}
+                        description={t(`anomalyHelp.${finding.code}`)}
+                        meta={
+                            <OutcomeMeta
+                                sku={finding.sku}
+                                field={
+                                    finding.field !== undefined && tField.has(`${finding.field}.label`)
+                                        ? tField(`${finding.field}.label`)
+                                        : finding.field
+                                }
+                            />
+                        }
+                    />
                 ))}
             </ul>
         </div>

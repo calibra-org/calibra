@@ -197,7 +197,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                 aria-busy={pending}
                 className="rounded-lg border bg-card text-card-foreground shadow-xs"
             >
-                <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5">
+                <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5 sm:pt-5">
                     <h2 id="import-outcome-title" className="font-semibold text-lg">
                         {t("outcome.title")}
                     </h2>
@@ -291,7 +291,7 @@ function ModeConsequence({ mode, state }: { mode: ImportMode; state: ReviewState
     const preview = previewFor(state.previews, mode);
     if (preview === undefined || (mode === "createOnly" && state.previews.withUpdates === undefined)) {
         return (
-            <span className="flex min-h-8 items-start pt-1">
+            <span className="flex min-h-10 items-start pt-1.5">
                 <span className="h-2.5 w-36 animate-pulse rounded-full bg-muted motion-reduce:animate-none" aria-hidden />
                 <span className="sr-only">{t("counting")}</span>
             </span>
@@ -299,7 +299,7 @@ function ModeConsequence({ mode, state }: { mode: ImportMode; state: ReviewState
     }
     const outcome: EffectiveOutcome = effectiveOutcome(preview, { mode, warningRows: state.choice.warningRows });
     return (
-        <span className="min-h-8 text-muted-foreground text-xs leading-4">
+        <span className="min-h-10 text-muted-foreground text-xs leading-5">
             {t(`${mode}.consequence`, consequenceValues(mode, outcome, state, locale))}
         </span>
     );

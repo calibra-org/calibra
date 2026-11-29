@@ -37,6 +37,8 @@ import { importErrorReportUrl, listImportErrors, retryFailedImport, retryImportR
 import type { ProductImportErrorRow, ProductImportRow } from "#/lib/imports/types";
 import { cn } from "#/lib/utils";
 
+import { OutcomeMeta, OutcomeRow } from "./outcome-row";
+
 export interface StepDoneProps {
     importRow: ProductImportRow;
     onAnother: () => void;
@@ -152,7 +154,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
 
     return (
         <article className="flex flex-col gap-4">
-            <section className={cn("rounded-lg border bg-card p-6 text-card-foreground shadow-xs", statusTone.border)}>
+            <section className={cn("rounded-lg border bg-card p-4 text-card-foreground shadow-xs sm:p-5", statusTone.border)}>
                 <header className="flex items-start gap-3">
                     <StatusIcon status={row.status} className={cn("size-6 shrink-0", statusTone.icon)} />
                     <div className="flex-1">
@@ -205,8 +207,8 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
             ) : null}
 
             {errors.length > 0 ? (
-                <section className="rounded-lg border bg-card p-6 text-card-foreground shadow-xs">
-                    <header className="flex flex-wrap items-center justify-between gap-3">
+                <section className="rounded-lg border bg-card text-card-foreground shadow-xs">
+                    <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
                         <h3 className="font-semibold text-lg">{t("errors.title")}</h3>
                         <div className="flex items-center gap-2">
                             <Button asChild size="sm" variant="outline">
@@ -224,34 +226,36 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                         </div>
                     </header>
 
-                    <ul className="mt-4 space-y-2">
+                    <ul className="divide-y">
                         {errors.map((err) => (
-                            <li key={err.id} className="rounded-md border p-3">
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <Badge variant={err.severity === "error" ? "destructive" : "outline"} className="text-xs">
-                                            {t(`severity.${err.severity}`)}
-                                        </Badge>
-                                        <span className="font-mono text-sm">{err.sku ?? "—"}</span>
-                                        <span className="text-muted-foreground text-xs">
-                                            {t("errors.rowLabel", { n: fmt(err.row_number) })}
-                                        </span>
-                                        {err.column_name !== null ? (
-                                            <span className="text-muted-foreground text-xs">· {err.column_name}</span>
+                            <OutcomeRow
+                                key={err.id}
+                                icon={err.severity === "error" ? <XCircle /> : <TriangleAlert />}
+                                tone={err.severity === "error" ? "danger" : "warning"}
+                                title={
+                                    <>
+                                        <span className="sr-only">{t(`severity.${err.severity}`)}: </span>
+                                        {err.message}
+                                    </>
+                                }
+                                rowLabel={
+                                    <span className="inline-flex items-center gap-2">
+                                        {t("errors.rowLabel", { n: fmt(err.row_number) })}
+                                        {err.retried_at !== null ? (
+                                            <Badge variant="outline" tone="success" className="py-px font-normal">
+                                                {t("errors.retried")}
+                                            </Badge>
                                         ) : null}
-                                    </div>
-                                    {err.retried_at !== null ? (
-                                        <Badge variant="outline" className="text-success text-xs">
-                                            {t("errors.retried")}
-                                        </Badge>
-                                    ) : null}
-                                </div>
-                                <p className="mt-1 text-sm">{err.message}</p>
+                                    </span>
+                                }
+                                meta={<OutcomeMeta sku={err.sku} field={err.column_name} />}
+                            >
                                 {err.column_name !== null ? (
-                                    <div className="mt-2 flex items-center gap-2">
+                                    <div className="flex items-center gap-2 pt-1">
                                         <Input
                                             value={edits[err.id] ?? err.original_value ?? ""}
                                             onChange={(e) => setEdits((current) => ({ ...current, [err.id]: e.target.value }))}
+                                            aria-label={err.column_name}
                                             className="h-8 max-w-xs text-sm"
                                             disabled={err.retried_at !== null}
                                         />
@@ -267,17 +271,17 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                                     </div>
                                 ) : null}
                                 {retryErrors[err.id] !== undefined ? (
-                                    <p role="alert" className="mt-1.5 text-destructive text-xs">
+                                    <p role="alert" className="text-destructive text-xs leading-5">
                                         {retryErrors[err.id]}
                                     </p>
                                 ) : null}
-                            </li>
+                            </OutcomeRow>
                         ))}
                     </ul>
                 </section>
             ) : null}
             {!errorsLoaded && (row.failed_count > 0 || row.skipped_count > 0) ? (
-                <section aria-busy className="rounded-lg border bg-card p-6 shadow-xs">
+                <section aria-busy className="rounded-lg border bg-card p-4 shadow-xs sm:p-5">
                     <span className="sr-only">{t("errors.loading")}</span>
                     <Skeleton className="h-6 w-48" />
                     <div className="mt-4 flex flex-col gap-2">
