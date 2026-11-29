@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { UnsubscribeView } from "#/templates/bazaar/views/auth";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("alerts");
+    return { title: t("unsubscribeTitle"), robots: { index: false } };
+}
 
-/** `/alerts/unsubscribe` (bazaar). Placeholder until its page builder lands the view. */
-export default async function UnsubscribePage({ params }: { params: Promise<{ locale: string }> }) {
-    const { locale } = await params;
+/** `/alerts/unsubscribe` (bazaar): the "stop" link in back-in-stock / price-drop messages. */
+export default async function UnsubscribePage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ token?: string | string[] }>;
+}) {
+    const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    return <PlaceholderView page="unsubscribe" />;
+    const token = typeof query.token === "string" && /^[0-9a-f]{40}$/.test(query.token) ? query.token : null;
+    return <UnsubscribeView token={token} />;
 }
