@@ -1,0 +1,61 @@
+title: AdminProductExport
+description: >
+    One product-export job. The runner streams matching products into a CSV, Excel (`.xlsx`) or
+    JSON file (`format_options.format`); when it completes, `is_downloadable` turns true and the
+    file is fetched through the signed download route. `filters`, `columns` and `format_options`
+    echo what the job was started with.
+type: object
+required:
+    - id
+    - user_id
+    - status
+    - scope
+    - filters
+    - columns
+    - format_options
+    - file_size_bytes
+    - has_file
+    - is_downloadable
+    - total_rows
+    - processed_rows
+properties:
+    id: { type: integer }
+    user_id: { type: integer }
+    status:
+        type: string
+        enum: [queued, running, completed, completed_with_errors, failed, cancelled]
+    scope:
+        type: string
+        enum: [all, filter, selected, preset]
+    preset_id: { type: [integer, "null"] }
+    filters:
+        type: object
+        additionalProperties: true
+        description: The product filters the job matched against.
+    columns:
+        type: array
+        items: { type: string }
+        description: Export columns in file order (import-catalog field keys or `meta:<key>`).
+    format_options:
+        $ref: "./AdminProductExportFormatOptions.yaml"
+    original_filename:
+        type: [string, "null"]
+        description: Download filename, e.g. `products-12-1764400000000.xlsx`. Set once the runner starts.
+    file_size_bytes: { type: integer }
+    compressed:
+        type: boolean
+        description: >
+            True when the file was gzipped (served as `application/gzip` with a `.gz` suffix). XLSX
+            is never gzipped automatically. Absent on the freshly-queued row returned by the start
+            endpoint (the column default is applied by the database).
+    has_file: { type: boolean }
+    download_expires_at: { type: [string, "null"], format: date-time }
+    is_downloadable: { type: boolean }
+    total_rows: { type: integer }
+    processed_rows: { type: integer }
+    started_at: { type: [string, "null"], format: date-time }
+    finished_at: { type: [string, "null"], format: date-time }
+    cancellation_requested_at: { type: [string, "null"], format: date-time }
+    exception: { type: [string, "null"] }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

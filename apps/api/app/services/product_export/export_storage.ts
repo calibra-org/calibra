@@ -9,7 +9,7 @@ import { createGzip } from "node:zlib";
  * in `config/drive.ts`). Every site references files by **key**, so swapping the disk's driver
  * to S3/R2 later is a config-only change.
  *
- * The runner streams CSV/JSON rows out chunk by chunk; {@link openExportWriter} returns a
+ * The runner streams CSV/JSON/XLSX rows out chunk by chunk; {@link openExportWriter} returns a
  * Node `PassThrough` the runner writes to and an `uploadDone` promise it awaits after `.end()`.
  * Internally, `drive.putStream(key, passthrough)` consumes the readable side concurrently — for
  * the `fs` driver that's just a `pipeline(passthrough, fs.createWriteStream(localPath))`, so
@@ -22,13 +22,29 @@ import { createGzip } from "node:zlib";
 
 const DISK = "exports" as const;
 
+/** File extension per export format. */
+export type ExportExtension = ".csv" | ".xlsx" | ".json";
+
+/** Download `Content-Type` per format (gzipped artifacts are served as `application/gzip`). */
+export const EXPORT_CONTENT_TYPES = {
+    csv: "text/csv; charset=utf-8",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    json: "application/json; charset=utf-8",
+} as const;
+
+/** Resolve the stored `format_options.format` to a known format, defaulting to CSV like the runner. */
+export function exportFormatOf(formatOptions: Record<string, unknown> | null | undefined): keyof typeof EXPORT_CONTENT_TYPES {
+    const format = formatOptions?.format;
+    return format === "xlsx" || format === "json" ? format : "csv";
+}
+
 /** Disk key for the raw export payload (uncompressed). */
-export function exportKey(exportId: number, extension: ".csv" | ".json"): string {
+export function exportKey(exportId: number, extension: ExportExtension): string {
     return `${exportId}-export${extension}`;
 }
 
 /** Disk key for the gzipped variant — base key with `.gz` appended. */
-export function compressedExportKey(exportId: number, extension: ".csv" | ".json"): string {
+export function compressedExportKey(exportId: number, extension: ExportExtension): string {
     return `${exportKey(exportId, extension)}.gz`;
 }
 
@@ -44,7 +60,7 @@ export function exportsLocalPath(key: string): string {
  */
 export async function openExportWriter(
     exportId: number,
-    extension: ".csv" | ".json",
+    extension: ExportExtension,
 ): Promise<{ stream: PassThrough; key: string; uploadDone: Promise<void> }> {
     return openExportWriterAt(exportKey(exportId, extension));
 }

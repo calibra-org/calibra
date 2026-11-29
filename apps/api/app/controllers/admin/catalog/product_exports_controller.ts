@@ -11,7 +11,7 @@ import ProductExportFilterPreset from "#models/product_export_filter_preset";
 import { type ExportableProduct, resolveRow } from "#services/product_export/export_field_resolver";
 import { buildExportQuery, type ExportFilters } from "#services/product_export/export_query_builder";
 import { mintSignedUrl, verifySignedUrl } from "#services/product_export/export_signed_url";
-import { deleteExportArtifact } from "#services/product_export/export_storage";
+import { deleteExportArtifact, EXPORT_CONTENT_TYPES, exportFormatOf } from "#services/product_export/export_storage";
 import { currentTrx } from "#services/tenant_context";
 import { collection, paginated, resource } from "#transformers/api_envelope";
 import ProductExportFilterPresetTransformer from "#transformers/product_export_filter_preset_transformer";
@@ -174,9 +174,7 @@ export default class AdminProductExportsController {
 
         const contentType = row.compressed
             ? "application/gzip"
-            : row.formatOptions !== null && (row.formatOptions as Record<string, unknown>).format === "json"
-              ? "application/json; charset=utf-8"
-              : "text/csv; charset=utf-8";
+            : EXPORT_CONTENT_TYPES[exportFormatOf(row.formatOptions as Record<string, unknown> | null)];
         const downloadName = row.compressed ? `${row.originalFilename}.gz` : row.originalFilename;
         ctx.response.header("content-type", contentType);
         ctx.response.header("content-length", String(row.fileSizeBytes));

@@ -1,0 +1,81 @@
+title: AdminProductExportStartRequest
+description: >
+    Body of `POST /api/v1/admin/products/export/start`: the product filter envelope (all optional,
+    absent = no constraint), the columns to write, and the file-format options. With
+    `save_as_preset` + `preset_name` the filter/column/format profile is also saved as a preset.
+type: object
+required: [columns]
+properties:
+    scope:
+        type: string
+        enum: [all, filter, selected, preset]
+    columns:
+        type: array
+        minItems: 1
+        maxItems: 200
+        items: { type: string, minLength: 1, maxLength: 120 }
+        description: Import-catalog field keys (`sku`, `name`, `regular_price`, …) or `meta:<key>`, in file order.
+    status:
+        type: array
+        items: { type: string, enum: [publish, draft, pending, private] }
+    type:
+        type: array
+        items: { type: string, enum: [simple, variable, grouped, external] }
+    categories: { type: array, items: { type: integer } }
+    include_descendant_categories: { type: boolean }
+    brands: { type: array, items: { type: integer } }
+    tags: { type: array, items: { type: integer } }
+    tags_match: { type: string, enum: [any, all] }
+    stock_status:
+        type: array
+        items: { type: string, enum: [instock, outofstock, onbackorder] }
+    low_stock: { type: boolean }
+    low_stock_threshold: { type: integer, minimum: 0 }
+    price_min: { type: number, minimum: 0 }
+    price_max: { type: number, minimum: 0 }
+    on_sale: { type: boolean }
+    featured: { type: boolean }
+    has_images: { type: boolean }
+    has_variations: { type: boolean }
+    include_variations: { type: boolean }
+    tax_class: { type: array, items: { type: string } }
+    shipping_class: { type: array, items: { type: string } }
+    created_after: { type: string }
+    created_before: { type: string }
+    updated_after: { type: string }
+    updated_before: { type: string }
+    sku_pattern: { type: string, description: "Glob — `*` matches any run of characters." }
+    search: { type: string }
+    attributes:
+        type: array
+        maxItems: 50
+        items:
+            type: object
+            required: [attribute_id, term_ids]
+            properties:
+                attribute_id: { type: integer }
+                term_ids: { type: array, items: { type: integer } }
+    ids: { type: array, maxItems: 10000, items: { type: integer } }
+    with_trashed: { type: boolean }
+    format:
+        type: string
+        enum: [csv, xlsx, json]
+        description: File format. Defaults to `csv`.
+    delimiter: { type: string, enum: [",", ";", "\t"] }
+    enclosure: { type: string, maxLength: 1 }
+    encoding: { type: string, enum: [utf-8-bom, utf-8, windows-1256] }
+    line_ending: { type: string, enum: ["\n", "\r\n"] }
+    digit_style: { type: string, enum: [ascii, persian] }
+    date_format: { type: string, enum: [iso, jalali, ddmmyyyy] }
+    money_format: { type: string, enum: [minor, major] }
+    compress: { type: string, enum: [auto, always, never] }
+    header_language: { type: string, enum: [en, fa] }
+    include_meta: { type: boolean }
+    meta_strategy: { type: string, enum: [all, min_count, selected] }
+    meta_min_count: { type: integer, minimum: 1 }
+    meta_keys: { type: array, items: { type: string } }
+    show_hidden_meta: { type: boolean }
+    redact_pii: { type: boolean }
+    save_as_preset: { type: boolean }
+    preset_name: { type: string, minLength: 1, maxLength: 200 }
+    preset_id: { type: integer }

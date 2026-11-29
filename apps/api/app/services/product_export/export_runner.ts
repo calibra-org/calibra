@@ -7,22 +7,29 @@ import { recordExportRows } from "#services/metrics/domain_metrics";
 import { publishExportEvent } from "#services/product_export/export_event_bus";
 import type { ExportableProduct } from "#services/product_export/export_field_resolver";
 import { buildExportQuery, type ExportFilters } from "#services/product_export/export_query_builder";
-import { createRowEmitter, type EmitterOptions } from "#services/product_export/export_row_emitter";
+import { createExportSink, type EmitterOptions } from "#services/product_export/export_row_emitter";
 import { mintSignedUrl } from "#services/product_export/export_signed_url";
-import { fileSize, gzipExportKey, openExportWriter } from "#services/product_export/export_storage";
+import {
+    type ExportExtension,
+    exportFormatOf,
+    fileSize,
+    gzipExportKey,
+    openExportWriter,
+} from "#services/product_export/export_storage";
 import { notifyExportTerminal } from "#services/product_io_notifier";
 
 /**
  * Top-level orchestrator for an export run. Same shape as `import_runner.ts`:
  *
  *   1. Set status = "running", publish `reading_products` with the total row count.
- *   2. Open a writable stream to `storage/exports/{id}-export.csv` (or `.json`).
+ *   2. Open a writable stream to `storage/exports/{id}-export.csv` (or `.xlsx` / `.json`).
  *   3. Iterate the matched products via Lucid `.paginate` chunks of 50, preloading the
  *      relations the field resolver needs (translations + categories + tags + brand +
  *      images + optionally variations).
  *   4. Per chunk: check cancellation flag, emit one row per product (+ one per variation when
  *      `include_variations`), update DB counters, publish `chunk_complete`.
- *   5. Close stream. Compress (gzip) when size > 5 MB (or per the operator's choice).
+ *   5. Close stream. Compress (gzip) when size > 5 MB (or per the operator's choice). XLSX is
+ *      already a zip, so `auto` never gzips it; only an explicit `always` does.
  *   6. Mint the signed download URL, persist the hash + expiry on the row, publish `complete`.
  *
  * The function is fire-and-forget from the controller's POV (`void runExport(...).catch(...)`),
@@ -60,7 +67,8 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
         };
 
         const includeVariations = filters.has_variations === true || formatOptions.include_variations === true;
-        const extension = formatOptions.format === "json" ? ".json" : ".csv";
+        const format = exportFormatOf(formatOptions);
+        const extension: ExportExtension = `.${format}`;
 
         const countPaginator = await buildExportQuery(filters).paginate(1, 1);
         const totalProducts = countPaginator.total;
@@ -87,8 +95,11 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
         await row.save();
 
         const baseRatio = (await resolveCurrencyConfig()).baseRatio;
-        const emitter = createRowEmitter(columns, normalizeEmitterOptions(formatOptions, baseRatio));
-        writer.stream.write(emitter.writeHeader());
+        const emitterOptions = normalizeEmitterOptions(formatOptions, baseRatio);
+        const sink = createExportSink(columns, emitterOptions, writer.stream, {
+            rightToLeft: opts.locale === "fa" || emitterOptions.header_language === "fa",
+        });
+        sink.writeHeader();
 
         let processed = 0;
         let page = 1;
@@ -96,7 +107,7 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
 
         for (;;) {
             if (await isCancellationRequested(opts.exportId)) {
-                writer.stream.end();
+                await sink.abort();
                 row.status = "cancelled";
                 row.finishedAt = DateTime.utc();
                 await row.save();
@@ -133,12 +144,12 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
             let chunkRows = 0;
             for (const product of products) {
                 const loose = product as unknown as Record<string, unknown>;
-                writer.stream.write(emitter.appendRow(toExportable(loose, opts.locale)));
+                sink.appendRow(toExportable(loose, opts.locale));
                 processed++;
                 chunkRows++;
                 if (includeVariations && Array.isArray(loose.variations)) {
                     for (const variation of loose.variations as Array<Record<string, unknown>>) {
-                        writer.stream.write(emitter.appendRow(toExportableVariation(loose, variation)));
+                        sink.appendRow(toExportableVariation(loose, variation));
                         chunkRows++;
                     }
                 }
@@ -159,8 +170,7 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
             page++;
         }
 
-        writer.stream.write(emitter.close());
-        writer.stream.end();
+        await sink.finish();
         /**
          * `uploadDone` resolves once Drive has finished consuming the PassThrough — for the fs
          * driver that means the local file is fully written. Awaiting before checking size
@@ -170,7 +180,7 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
 
         let finalKey = writer.key;
         const rawSize = await fileSize(finalKey);
-        const wantCompress = decideCompress(formatOptions.compress ?? "auto", rawSize);
+        const wantCompress = decideCompress(formatOptions.compress ?? "auto", rawSize, format === "xlsx");
         if (wantCompress) {
             publishExportEvent({
                 type: "compressing",
@@ -229,7 +239,7 @@ export async function runExport(opts: RunExportOptions): Promise<void> {
 function normalizeEmitterOptions(opts: Partial<EmitterOptions> & Record<string, unknown>, baseRatio: number): EmitterOptions {
     return {
         base_ratio: baseRatio,
-        format: opts.format === "json" ? "json" : "csv",
+        format: exportFormatOf(opts),
         delimiter: (opts.delimiter as EmitterOptions["delimiter"] | undefined) ?? ",",
         enclosure: (opts.enclosure as string | undefined) ?? '"',
         encoding: (opts.encoding as EmitterOptions["encoding"] | undefined) ?? "utf-8-bom",
@@ -241,9 +251,9 @@ function normalizeEmitterOptions(opts: Partial<EmitterOptions> & Record<string, 
     };
 }
 
-function decideCompress(mode: "auto" | "always" | "never", rawSize: number): boolean {
+function decideCompress(mode: "auto" | "always" | "never", rawSize: number, alreadyZipped: boolean): boolean {
     if (mode === "always") return true;
-    if (mode === "never") return false;
+    if (mode === "never" || alreadyZipped) return false;
     return rawSize > COMPRESS_THRESHOLD_BYTES;
 }
 

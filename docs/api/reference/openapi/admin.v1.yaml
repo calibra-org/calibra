@@ -533,6 +533,9 @@ paths:
     /api/v1/admin/products/restore:
         post:
             $ref: "./admin/paths/catalog/products-restore.post.yaml"
+    /api/v1/admin/products/export/start:
+        post:
+            $ref: "./admin/paths/catalog/products-export-start.post.yaml"
     /api/v1/admin/products/{id}:
         get:
             $ref: "./admin/paths/catalog/products-id.get.yaml"
