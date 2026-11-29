@@ -2212,6 +2212,14 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * OrderPaymentStatus
+         * @description Where the money for an order stands, computed by the server from the order itself (`date_paid_at`, status, payment method, refunds) — never from the latest payment attempt. Offline gateways (`cod`, `bank_transfer`) mark their attempt `verified` at checkout only in the "accepted" sense; their orders stay `awaiting_collection` / `awaiting_transfer` until the shop confirms receipt (`POST /api/v1/admin/orders/{id}/mark-paid`).
+         *
+         *     `paid` — money received (PSP verified, or the shop confirmed an offline payment). `awaiting_payment` — online gateway, the shopper has not completed the payment. `awaiting_collection` — cash on delivery, not collected yet. `awaiting_transfer` — bank transfer, deposit not confirmed yet. `failed` — payment declined / not verified. `cancelled` — order cancelled before any money was received. `refunded` — refunds cover the whole order. `partially_refunded` — part of a paid order was refunded.
+         * @enum {string}
+         */
+        OrderPaymentStatus: "paid" | "awaiting_payment" | "awaiting_collection" | "awaiting_transfer" | "failed" | "cancelled" | "refunded" | "partially_refunded";
+        /**
          * Order
          * @description Customer-facing order card — matches `OrderTransformer.forList()` exactly. Returned by `/account/orders` listings. The detail variant `OrderDetail` adds line items, shipping + tax lines, billing/shipping addresses, customer-visible status history, and customer notes. Money fields are in Rial minor units.
          */
@@ -2242,6 +2250,9 @@ export interface components {
             date_paid_at?: string | null;
             /** Format: date-time */
             date_completed_at?: string | null;
+            payment_status: components["schemas"]["OrderPaymentStatus"];
+            /** @description Sum of every refund issued on the order, in Rial minor units (0 when none). */
+            refunded_total: number;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */
