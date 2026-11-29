@@ -74,8 +74,5 @@ export function useFacetSearch(): { query: string; setQuery: (query: string) => 
 
 /** Normalize for accent/case-insensitive substring search. */
 export function normalizeForSearch(text: string): string {
-    return text
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase();
+    return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
