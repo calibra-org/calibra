@@ -52,7 +52,7 @@ export function SelectTrigger({ className, children, loading, ...props }: Select
             {children}
             <BaseSelect.Icon>
                 {loading === true ? (
-                    <Spinner size="sm" className="text-muted-foreground" />
+                    <Spinner className="text-muted-foreground" />
                 ) : (
                     <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden="true" />
                 )}

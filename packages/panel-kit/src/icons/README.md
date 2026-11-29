@@ -6,15 +6,16 @@ Single re-export surface for every icon used in the admin. **This is the only pl
 
 1. **Centralised swap.** If we ever migrate off lucide-react (Phosphor, Tabler, custom set), every consumer changes via this module — not 135 files.
 2. **RTL-aware directional icons.** Logical aliases (`ChevronStart`, `ChevronEnd`, `ArrowStart`, `ArrowEnd`, `ChevronsStart`, `ChevronsEnd`) tag the underlying icon with `data-rtl-flip` so the CSS rule in `globals.css` flips it under `dir="rtl"` automatically. Business code never picks the wrong direction by accident.
-3. **One name for "loading".** `Spinner` is an alias for `Loader2` so the admin uses one consistent name.
+3. **No loader icons.** Loading is the `<Spinner>` component (`#/components/ui/spinner`), not an icon — it owns the size scale (`xs`…`xl`), the spin, and reduced-motion. `Loader2` is exported only for that component; `calibra/no-raw-spinner-icon` blocks `Loader` / `Loader2` / `LoaderCircle` imports everywhere else.
 
 ## How to use
 
 ```tsx
-import { Search, Trash2, Spinner, ChevronStart, ChevronEnd } from "#/icons";
+import { Search, Trash2, ChevronStart, ChevronEnd } from "#/icons";
+import { Spinner } from "#/components/ui/spinner";
 
 <Search className="size-4" aria-hidden />
-<Spinner className="size-4 animate-spin" aria-hidden />
+<Spinner size="sm" />                     {/* never a raw loader icon */}
 <ChevronStart className="size-4" aria-hidden />   {/* flips under RTL */}
 ```
 

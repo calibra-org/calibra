@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
-import { ArrowStart, Play, Spinner } from "#/icons";
+import { Spinner } from "#/components/ui/spinner";
+import { ArrowStart, Play } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { previewImport, startImport } from "#/lib/imports/api";
 import type { PreviewResult, ProductImportRow } from "#/lib/imports/types";
@@ -208,7 +209,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                             pending ? "opacity-100" : "opacity-0",
                         )}
                     >
-                        <Spinner className="size-3.5 animate-spin" aria-hidden />
+                        <Spinner size="sm" />
                         {t("outcome.updating")}
                     </span>
                 </header>
@@ -240,7 +241,7 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                         disabled={startLoading || pending || importCount === 0}
                         className="min-w-40 tabular-nums"
                     >
-                        {startLoading ? <Spinner className="animate-spin" aria-hidden /> : <Play aria-hidden />}
+                        {startLoading ? <Spinner /> : <Play aria-hidden />}
                         {importCount === 0
                             ? t("startNothing")
                             : t("start", { count: importCount, n: formatNumber(importCount, locale) })}

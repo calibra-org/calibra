@@ -2,7 +2,7 @@
 
 import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
-import { ChevronRight, Loader2, Minimize2, X } from "lucide-react";
+import { ChevronRight, Minimize2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -225,7 +225,7 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
                 </div>
                 {slow ? (
                     <p className="mt-2 flex items-center gap-2 text-warning text-xs">
-                        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                        <Spinner size="sm" />
                         {t("slowChunk", { row: fmt(row.processed_rows + 1) })}
                     </p>
                 ) : null}

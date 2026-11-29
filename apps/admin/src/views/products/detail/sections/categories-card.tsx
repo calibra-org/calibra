@@ -1,13 +1,14 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { ChevronsDownUp, ChevronsUpDown, Loader2, Search } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Spinner } from "#/components/ui/spinner";
 import { useCreateCategoryInline } from "#/lib/products/mutations";
 import { useCategoriesTree, useMostUsedCategories } from "#/lib/products/queries";
 import type { AdminCategory } from "#/lib/types";
@@ -190,7 +191,7 @@ export function CategoriesBody() {
             <div role="tree" aria-label={t("treeLabel")} className="flex max-h-72 flex-col gap-0.5 overflow-y-auto pe-1">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-4 text-muted-foreground">
-                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        <Spinner />
                     </div>
                 ) : visibleRows.length === 0 ? (
                     <p className="px-2 py-3 text-center text-muted-foreground text-xs">

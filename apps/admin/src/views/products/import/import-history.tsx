@@ -17,7 +17,8 @@ import {
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { ArrowStart, Download, Eye, History as HistoryIcon, RotateCcw, Spinner } from "#/icons";
+import { Spinner } from "#/components/ui/spinner";
+import { ArrowStart, Download, Eye, History as HistoryIcon, RotateCcw } from "#/icons";
 import { formatDateTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
@@ -220,11 +221,7 @@ export function ImportHistory(): React.JSX.Element {
                                     disabled={rollbackingId !== null}
                                     onClick={() => handleRollback(row)}
                                 >
-                                    {rollbackingId !== null ? (
-                                        <Spinner className="animate-spin" aria-hidden />
-                                    ) : (
-                                        <RotateCcw aria-hidden />
-                                    )}
+                                    {rollbackingId !== null ? <Spinner /> : <RotateCcw aria-hidden />}
                                     {tRollback("cta")}
                                 </Button>
                             </AlertDialogFooter>

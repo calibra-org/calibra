@@ -13,6 +13,7 @@ The rules are plain ESLint-compatible modules. oxlint loads them through the `js
 | `calibra/icons-via-proxy` | Icons come from the `#/icons` proxy, never `lucide-react` directly. | `warn` — see below |
 | `calibra/no-panel-kit-in-web` | `apps/web` never imports `@calibra/panel-kit`. | `error` in `apps/web/src` |
 | `calibra/no-direct-sdk-imports` | SDK client factories are called only in an app's `lib/api.ts`. | `warn` |
+| `calibra/no-raw-spinner-icon` | Loading states use the `<Spinner>` component, never a raw `Loader` / `Loader2` / `LoaderCircle` icon. | `error` in `apps/{admin,platform}/src` and `packages/panel-kit/src` |
 
 Severities and per-directory scoping live in `.oxlintrc.json` `overrides`, not in the rules — a rule never inspects its own file path, which keeps it portable and keeps every exemption visible in one file.
 
@@ -24,6 +25,7 @@ Each one fails silently and late:
 
 - A raw palette utility looks correct until the theme changes under it.
 - A physical utility renders fine in English and mirrors wrongly in Persian — the default locale.
+- A raw `Loader2` handed the Spinner's `size="sm"` falls back to lucide's 24px and never spins — a big static glyph that only shows while something loads.
 - A hand-built SDK client drops `Accept-Language`, so the API answers in the wrong language while the page around it looks right.
 
 None of those throw. They ship.

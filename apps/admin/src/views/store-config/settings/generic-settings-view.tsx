@@ -203,7 +203,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
                         {t("discard")}
                     </Button>
                     <Button type="submit" disabled={!formState.isDirty || update.isPending} className="gap-2">
-                        {update.isPending ? <Spinner className="size-4" /> : null}
+                        {update.isPending ? <Spinner /> : null}
                         {tRoot("save")}
                     </Button>
                 </div>
