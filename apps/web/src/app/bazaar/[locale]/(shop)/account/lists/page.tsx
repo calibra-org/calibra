@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { getWishlists } from "#/lib/data";
+import { AccountListsView } from "#/templates/bazaar/views/account-lists";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("wishlist");
+    return { title: t("myLists"), robots: { index: false } };
+}
 
-/** `/account/lists` (bazaar). Placeholder until its page builder lands the view. */
+/** `/account/lists` (bazaar): favourites and named lists. */
 export default async function ListsPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <PlaceholderView page="lists" />;
+    const lists = await getWishlists();
+    return <AccountListsView lists={lists} />;
 }

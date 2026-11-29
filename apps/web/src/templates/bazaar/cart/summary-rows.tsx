@@ -39,7 +39,7 @@ export function SummaryRows({ cart, shippingKnown, className }: { cart: Cart; sh
                 if (row.key === "subtotal") label = tb("itemsPrice", { count, formatted: formatNumber(count, locale) });
                 if (row.key === "discount") {
                     label = tb("savings");
-                    value = <Amount value={-row.amount} sign="minus" size="sm" className="text-success-ink" />;
+                    value = <Amount value={-row.amount} negative size="sm" className="text-success-ink" />;
                 }
                 if (row.key === "shipping" && !shippingKnown) {
                     value = <span className="text-body-sm text-muted-foreground">{t("shippingAtCheckout")}</span>;

@@ -121,7 +121,7 @@ export function PaymentStep({
                     />
                 )}
                 {checkout.method?.kind === "redirect" ? (
-                    <Notice plain tone="info" className="mt-3 text-muted-foreground">
+                    <Notice plain live={false} tone="info" className="mt-3 text-muted-foreground">
                         {t("redirectNote")}
                     </Notice>
                 ) : null}

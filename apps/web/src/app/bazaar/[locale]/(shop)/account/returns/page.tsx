@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { getReturns } from "#/lib/account-data";
+import { parsePage } from "#/lib/account-orders";
+import { AccountReturnsView } from "#/templates/bazaar/views/account-returns";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("returns");
+    return { title: t("title"), robots: { index: false } };
+}
 
-/** `/account/returns` (bazaar). Placeholder until its page builder lands the view. */
-export default async function ReturnsPage({ params }: { params: Promise<{ locale: string }> }) {
-    const { locale } = await params;
+/** `/account/returns` (bazaar): the shopper's return requests. */
+export default async function ReturnsPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ page?: string }>;
+}) {
+    const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    return <PlaceholderView page="returns" />;
+    const page = parsePage(query.page);
+    const returns = await getReturns(page);
+    return <AccountReturnsView page={page} returns={returns} />;
 }

@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { getProductAlerts } from "#/lib/data";
+import { AccountAlertsView } from "#/templates/bazaar/views/account-simple";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("alerts");
+    return { title: t("title"), robots: { index: false } };
+}
 
-/** `/account/alerts` (bazaar). Placeholder until its page builder lands the view. */
+/** `/account/alerts` (bazaar): back-in-stock and price-drop alerts. */
 export default async function AlertsPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <PlaceholderView page="alerts" />;
+    const alerts = await getProductAlerts(1);
+    return <AccountAlertsView alerts={alerts.data} />;
 }

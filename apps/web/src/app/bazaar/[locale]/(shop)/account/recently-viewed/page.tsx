@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { getRecentlyViewed } from "#/lib/data";
+import { AccountRecentlyViewedView } from "#/templates/bazaar/views/account-simple";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("recent");
+    return { title: t("title"), robots: { index: false } };
+}
 
-/** `/account/recently-viewed` (bazaar). Placeholder until its page builder lands the view. */
+/** `/account/recently-viewed` (bazaar): the viewing history (newest first, up to 50). */
 export default async function RecentlyViewedPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <PlaceholderView page="recentlyViewed" />;
+    const rows = await getRecentlyViewed(50);
+    return <AccountRecentlyViewedView products={rows.map((row) => row.product)} />;
 }

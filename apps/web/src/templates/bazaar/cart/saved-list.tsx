@@ -127,17 +127,17 @@ function SavedTile({ item, onMoved }: { item: CartSavedItem; onMoved: () => void
                 )}
             </div>
             {state.kind === "outOfStock" ? (
-                <Notice plain tone="danger">
+                <Notice plain live={false} tone="danger">
                     {t("savedSoldOutBody")}
                 </Notice>
             ) : null}
             {state.kind === "unavailable" ? (
-                <Notice plain tone="danger">
+                <Notice plain live={false} tone="danger">
                     {t("savedUnavailableBody")}
                 </Notice>
             ) : null}
             {change && !blocked ? (
-                <Notice plain tone={change.to < change.from ? "success" : "warning"}>
+                <Notice plain live={false} tone={change.to < change.from ? "success" : "warning"}>
                     {change.to < change.from ? t("savedCheaper") : t("savedPricier")}
                 </Notice>
             ) : null}

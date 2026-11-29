@@ -7,7 +7,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
  * server and client components alike (a `<Link>` styled as a button uses `buttonClasses`).
  */
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger-ghost" | "on-deal";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "danger-ghost" | "on-deal";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
@@ -15,6 +15,7 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
     secondary: "bg-accent-soft text-accent-ink hover:bg-accent-soft/70",
     outline: "border border-border-strong bg-surface text-foreground hover:bg-muted",
     ghost: "text-foreground hover:bg-muted",
+    danger: "bg-danger text-surface hover:bg-danger/90",
     "danger-ghost": "text-danger-ink hover:bg-danger-soft",
     "on-deal": "border border-deal-foreground/60 text-deal-foreground hover:bg-deal-foreground/10",
 };
