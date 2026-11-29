@@ -111,6 +111,7 @@ router
 
                 router.get("/plans", [PlansController, "index"]).as("platform.plans.index");
                 router.post("/plans", [PlansController, "store"]).as("platform.plans.store");
+                router.post("/plans/reorder", [PlansController, "reorder"]).as("platform.plans.reorder");
                 router.patch("/plans/:id", [PlansController, "update"]).as("platform.plans.update");
                 router.delete("/plans/:id", [PlansController, "destroy"]).as("platform.plans.destroy");
                 router.post("/plans/:id/archive", [PlansController, "archive"]).as("platform.plans.archive");

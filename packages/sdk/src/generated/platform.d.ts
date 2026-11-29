@@ -1101,6 +1101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/plans/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder the plan catalogue
+         * @description Sets the display order of the active plans by drag and drop. `ids` must list every active (non-archived) plan exactly once — 422 `E_PLAN_REORDER_MISMATCH` otherwise. `sort_order` becomes `0..n-1`; archived plans keep theirs. When the submitted order already matches, nothing is written and no `platform_audit_log` row is recorded; otherwise one `plan.reorder` row is.
+         */
+        post: operations["platformPlansReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/plans/{id}": {
         parameters: {
             query?: never;
@@ -2148,6 +2168,10 @@ export interface components {
             limits?: {
                 [key: string]: number;
             };
+        };
+        /** @description Drag-and-drop display order of the plan catalogue — every active (non-archived) plan id, in its new order. The server writes contiguous `sort_order` values; an unchanged order writes nothing. */
+        PlatformPlanReorderRequest: {
+            ids: number[];
         };
     };
     responses: {
@@ -3846,6 +3870,34 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformPlansReorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformPlanReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The active plans in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformPlan"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
         };
     };

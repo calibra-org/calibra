@@ -224,6 +224,9 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./platform/paths/plans/plans.post.yaml"
+    /api/v1/platform/plans/reorder:
+        post:
+            $ref: "./platform/paths/plans/plans-reorder.post.yaml"
     /api/v1/platform/plans/{id}:
         patch:
             $ref: "./platform/paths/plans/plans-id.patch.yaml"

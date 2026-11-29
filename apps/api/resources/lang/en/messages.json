@@ -122,6 +122,7 @@
             "E_INVALID_TIMEZONE": "Unknown timezone.",
             "E_PLAN_ARCHIVED": "This plan is archived.",
             "E_PLAN_NOT_FOUND": "Plan not found.",
+            "E_PLAN_REORDER_MISMATCH": "Send every active plan exactly once, and nothing else.",
             "E_ALREADY_CANCELED": "This subscription is already canceled.",
             "E_NOT_CANCELED": "Only a canceled subscription can be reactivated.",
             "E_NOT_TRIALING": "Only a subscription in trial can be extended.",

@@ -1,6 +1,7 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { PlanService } from "#services/platform/plan_service";
+import { adminReorderValidator } from "#validators/admin/reorder_validator";
 import { createPlanValidator, plansIndexValidator, updatePlanValidator } from "#validators/platform/plan_validator";
 
 /**
@@ -24,6 +25,12 @@ export default class PlatformPlansController {
     async update(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(updatePlanValidator);
         return { data: await new PlanService().update(ctx, Number(ctx.params.id), payload) };
+    }
+
+    /** Drag-and-drop display order: every active plan id in its new order. Returns the active list. */
+    async reorder(ctx: HttpContext) {
+        const { ids } = await ctx.request.validateUsing(adminReorderValidator);
+        return { data: await new PlanService().reorder(ctx, ids) };
     }
 
     async archive(ctx: HttpContext) {

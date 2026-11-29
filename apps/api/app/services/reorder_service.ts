@@ -1,4 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
+import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 import type { LucidModel, LucidRow, ModelQueryBuilderContract } from "@adonisjs/lucid/types/model";
 
 import { BusinessRuleException } from "#exceptions/domain_exceptions";
@@ -41,6 +42,11 @@ export interface ReorderOptions<M extends LucidModel> {
     ids: readonly number[];
     /** Narrows the query to one sibling set (a zone's methods, a class's rates) and adds preloads. */
     scope?: (query: ModelQueryBuilderContract<M>) => void;
+    /**
+     * Explicit query client for global (non-tenant) tables — e.g. the platform's `postgres_admin`
+     * transaction for plans. Tenant-scoped lists omit it and ride the request transaction.
+     */
+    client?: QueryClientContract;
 }
 
 export interface ReorderResult<T> {
@@ -69,7 +75,7 @@ function rankOf(row: LucidRow, attribute: string): number {
 export async function reorderSiblings<M extends LucidModel>(options: ReorderOptions<M>): Promise<ReorderResult<InstanceType<M>>> {
     const { model, attribute, ids } = options;
     const column = model.$getColumn(attribute)?.columnName ?? attribute;
-    const query = model.query();
+    const query = options.client === undefined ? model.query() : model.query({ client: options.client });
     scopeToTenant(model, query);
     options.scope?.(query);
     query.orderBy(`${model.table}.${column}`, "asc").orderBy(`${model.table}.id`, "asc");
