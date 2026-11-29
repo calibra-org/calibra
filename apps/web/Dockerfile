@@ -1,35 +1,72 @@
-FROM node:24-alpine AS base
-RUN apk add --no-cache libc6-compat
-RUN corepack enable && corepack prepare pnpm@10.32.1 --activate
+# syntax=docker/dockerfile:1.7
+#
+# Storefront (Next.js standalone). Deliberately generic: it assumes only `output: "standalone"` and
+# a `build` script, so it survives the storefront being rebuilt from scratch. Build from the REPO ROOT:
+#
+#   docker build -f apps/web/Dockerfile \
+#     --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.ir \
+#     --build-arg NEXT_PUBLIC_SHOPS_ROOT=shops.example.ir \
+#     -t calibra-web .
+#
+# NEXT_PUBLIC_* values are inlined at BUILD time; each environment needs its own image.
+#
+# Health: the probe treats any non-5xx answer on HEALTHCHECK_PATH as alive, so it works whether or
+# not the app defines a dedicated route there.
+
+ARG NODE_IMAGE=node:24.14.0-alpine
+
+FROM ${NODE_IMAGE} AS base
+ARG NPM_REGISTRY=https://registry.npmjs.org/
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH \
+    COREPACK_NPM_REGISTRY=${NPM_REGISTRY} \
+    npm_config_registry=${NPM_REGISTRY} \
+    TURBO_TELEMETRY_DISABLED=1 \
+    NEXT_TELEMETRY_DISABLED=1
+RUN apk add --no-cache libc6-compat \
+    && corepack enable \
+    && corepack prepare pnpm@10.32.1 --activate
 WORKDIR /repo
 
-FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json .npmrc ./
-COPY apps/web/package.json ./apps/web/
-COPY packages/sdk/package.json ./packages/sdk/
-COPY toolings/typescript/package.json ./toolings/typescript/
-RUN pnpm install --frozen-lockfile
+FROM base AS pruner
+COPY . .
+RUN pnpm dlx turbo@2.10.12 prune @calibra/web --docker
 
 FROM base AS builder
-COPY --from=deps /repo /repo
-COPY . .
-RUN pnpm --filter @calibra/sdk run build
-RUN pnpm --filter @calibra/web run build
+COPY --from=pruner /repo/out/json/ ./
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store \
+    && pnpm install --frozen-lockfile
+COPY --from=pruner /repo/out/full/ ./
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_DEFAULT_LOCALE=fa
+ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_SHOPS_ROOT
+ARG NEXT_PUBLIC_TEMPLATE_KEY=default
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
+    NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
+    NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
+    NEXT_PUBLIC_SHOPS_ROOT=${NEXT_PUBLIC_SHOPS_ROOT} \
+    NEXT_PUBLIC_TEMPLATE_KEY=${NEXT_PUBLIC_TEMPLATE_KEY}
+RUN pnpm turbo run build --filter=@calibra/web \
+    && mkdir -p apps/web/public
 
-FROM node:24-alpine AS runner
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV HOSTNAME=0.0.0.0
-
-RUN addgroup --system --gid 1001 nodejs \
-    && adduser --system --uid 1001 nextjs
-
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0 \
+    HEALTHCHECK_PATH=/api/health
+RUN apk add --no-cache tini \
+    && addgroup -S -g 1001 nodejs \
+    && adduser -S -u 1001 -G nodejs nextjs
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/public ./apps/web/public
-
 USER nextjs
 EXPOSE 3000
-
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+process.env.HEALTHCHECK_PATH,{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "apps/web/server.js"]
