@@ -7,10 +7,15 @@
         "build": "next build",
         "dev": "next dev",
         "start": "next start",
+        "test": "node --import ./tests/register-ts.mjs --test \"src/**/*.test.ts\"",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@calibra/sdk": "workspace:*",
+        "@calibra/shared": "workspace:*",
+        "lucide-react": "catalog:",
         "next": "catalog:",
+        "next-intl": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:"
     },

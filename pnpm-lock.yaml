@@ -656,9 +656,21 @@ importers:
 
   apps/web:
     dependencies:
+      '@calibra/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@calibra/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.84.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 'catalog:'
         version: 16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next-intl:
+        specifier: 'catalog:'
+        version: 4.16.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1

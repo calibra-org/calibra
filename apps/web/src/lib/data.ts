@@ -1,0 +1,268 @@
+import "server-only";
+import type { StorefrontOperations, StorefrontSchemas } from "@calibra/sdk";
+import { cache } from "react";
+
+import { apiServer } from "#/lib/api";
+import { isNotFound, isUnauthorized } from "#/lib/errors";
+import { FALLBACK_MONEY_CONFIG, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
+import { cartToken, sessionToken } from "#/lib/session";
+
+/**
+ * The storefront's read layer. Every loader goes through {@link apiServer} (locale + tenant + session
+ * forwarded) and is wrapped in React `cache()` so a page that renders the same data in several
+ * components (layout header + page body) asks the API once per request. Writes live in
+ * `src/actions/*`.
+ */
+
+type Schemas = StorefrontSchemas["schemas"];
+export type Product = Schemas["Product"];
+export type ProductDetail = Schemas["ProductDetail"];
+export type Category = Schemas["Category"];
+export type Brand = Schemas["Brand"];
+export type Attribute = Schemas["Attribute"];
+export type AttributeTerm = Schemas["AttributeTerm"];
+export type Review = Schemas["Review"];
+export type Cart = Schemas["Cart"];
+export type CartLine = Schemas["CartLine"];
+export type Order = Schemas["Order"];
+export type OrderDetail = Schemas["OrderDetail"];
+export type OrderHistoryEntry = Schemas["OrderHistoryEntry"];
+export type OrderNoteEntry = Schemas["OrderNoteEntry"];
+export type CustomerAddress = Schemas["CustomerAddress"];
+export type CustomerDownload = Schemas["CustomerDownload"];
+export type PaymentMethod = Schemas["PaymentMethod"];
+export type Region = Schemas["Region"];
+export type AuthUser = Schemas["AuthUser"];
+export type CustomerProfile = Schemas["CustomerProfile"];
+export type PaginationMeta = Schemas["PaginationMeta"];
+export type ProductListQuery = NonNullable<StorefrontOperations["catalogProductsIndex"]["parameters"]["query"]> & {
+    attribute?: string;
+    attribute_term?: string;
+    featured?: boolean;
+};
+
+/** The shop's display-currency formatter config (falls back to Toman when the API is unreachable). */
+export const getMoneyConfig = cache(async (): Promise<MoneyFormatConfig> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/currency");
+        return data ? toMoneyConfig(data.data.display) : FALLBACK_MONEY_CONFIG;
+    } catch {
+        return FALLBACK_MONEY_CONFIG;
+    }
+});
+
+/** Every category (flat, `parent_id` links them), in the shop's menu order. */
+export const getCategories = cache(async (): Promise<Category[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/categories");
+        return (data?.data ?? []).slice().sort((a, b) => a.menu_order - b.menu_order);
+    } catch {
+        return [];
+    }
+});
+
+/** A category by its localized slug, or `null`. */
+export const getCategory = cache(async (slug: string): Promise<Category | null> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/categories/{slug}", { params: { path: { slug } } });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+});
+
+export const getBrands = cache(async (): Promise<Brand[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/brands");
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+});
+
+/** Attributes with their terms — the attribute facets of the catalog filter and the PDP picker labels. */
+export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attribute; terms: AttributeTerm[] }[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/attributes");
+        const attributes = data?.data ?? [];
+        return await Promise.all(
+            attributes.map(async (attribute) => {
+                const res = await api.storefront.GET("/api/v1/attributes/{id}/terms", { params: { path: { id: attribute.id } } });
+                const terms = (res.data?.data ?? []).slice().sort((a, b) => a.menu_order - b.menu_order);
+                return { attribute, terms };
+            }),
+        );
+    } catch {
+        return [];
+    }
+});
+
+/** One page of the catalog. */
+export const listProducts = cache(async (query: ProductListQuery): Promise<{ data: Product[]; meta: PaginationMeta }> => {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/products", { params: { query } });
+    return data ?? { data: [], meta: { page: 1, limit: query.limit ?? 20, total: 0, lastPage: 0 } };
+});
+
+/** A product rail (home / related). Failures render an empty rail instead of breaking the page. */
+export async function productRail(query: ProductListQuery): Promise<Product[]> {
+    try {
+        return (await listProducts(query)).data;
+    } catch {
+        return [];
+    }
+}
+
+/** A product by its localized slug, or `null` when it does not exist in this locale. */
+export const getProduct = cache(async (slug: string): Promise<ProductDetail | null> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/products/{slug}", { params: { path: { slug } } });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+});
+
+/** Variation rows with their `image_media_id` (the detail payload omits it). */
+export const getVariationImages = cache(async (productId: number): Promise<Record<number, number | null>> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/products/{id}/variations", { params: { path: { id: productId } } });
+        return Object.fromEntries((data?.data ?? []).map((row) => [row.id, row.image_media_id ?? null]));
+    } catch {
+        return {};
+    }
+});
+
+/** Approved reviews of a product, newest first. */
+export const getReviews = cache(async (productId: number): Promise<Review[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/products/{id}/reviews", { params: { path: { id: productId } } });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+});
+
+/**
+ * The shopper's cart, or `null` when there is none yet. A render never creates a cart: without a
+ * cart cookie or a session there is nothing to fetch, and asking would mint an orphan cart row per
+ * page view. The first add-to-cart (a server action) creates it.
+ */
+export const getCart = cache(async (): Promise<Cart | null> => {
+    const [cart, session] = await Promise.all([cartToken(), sessionToken()]);
+    if (!cart && !session) return null;
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/cart");
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/** The signed-in shopper (user + customer profile), or `null` when signed out or the session expired. */
+export const getMe = cache(async (): Promise<{ user: AuthUser; customer: CustomerProfile | null } | null> => {
+    if (!(await sessionToken())) return null;
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/me");
+        return data ? { user: data.user, customer: data.customer } : null;
+    } catch (error) {
+        if (isUnauthorized(error) || isNotFound(error)) return null;
+        return null;
+    }
+});
+
+export const getRegions = cache(async (): Promise<Region[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/regions", { params: { query: { country: "IR" } } });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+});
+
+export const getPaymentMethods = cache(async (): Promise<PaymentMethod[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/payment-methods");
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+});
+
+export async function getOrders(page: number): Promise<{ data: Order[]; meta: PaginationMeta }> {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/account/orders", {
+        params: { query: { page, limit: 10, "sort[]": ["id:desc"] } },
+    });
+    return data ?? { data: [], meta: { page, limit: 10, total: 0, lastPage: 0 } };
+}
+
+/** Find one of the shopper's orders by its human order number (the gateway return carries only that). */
+export async function findOrderByNumber(orderNumber: number): Promise<Order | null> {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/account/orders", {
+        params: { query: { "filter[]": [`order_number:eq:${orderNumber}`], limit: 1 } },
+    });
+    return data?.data[0] ?? null;
+}
+
+export const getOrder = cache(async (id: number): Promise<OrderDetail | null> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/orders/{id}", { params: { path: { id } } });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+});
+
+export async function getOrderHistory(id: number): Promise<OrderHistoryEntry[]> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/orders/{id}/history", {
+            params: { path: { id }, query: { limit: 100, "sort[]": ["occurred_at:asc"] } },
+        });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+}
+
+export async function getOrderNotes(id: number): Promise<OrderNoteEntry[]> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/orders/{id}/notes", {
+            params: { path: { id }, query: { limit: 100 } },
+        });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+}
+
+export async function getAddresses(): Promise<CustomerAddress[]> {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/account/addresses", { params: { query: { limit: 50 } } });
+    return data?.data ?? [];
+}
+
+export async function getDownloads(): Promise<CustomerDownload[]> {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/account/downloads", { params: { query: { limit: 50 } } });
+    return data?.data ?? [];
+}

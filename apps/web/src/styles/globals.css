@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/*
+ * Storefront design tokens. Every colour a component uses is one of these semantic roles — never a
+ * raw palette utility (`calibra/semantic-tokens` enforces it). The seven brand roles
+ * (background … accent-foreground) are overridden per shop at runtime by the theme stylesheet the
+ * root layout injects from `GET /storefront/tenant` (light + derived dark); the values below are the
+ * fallback when a shop has no branding. Status roles (success / warning / danger) stay fixed so a
+ * shop palette can never make an error look like a success.
+ */
+@theme {
+    --color-background: oklch(99% 0.005 230);
+    --color-foreground: oklch(20% 0.03 250);
+    --color-muted: oklch(96% 0.01 230);
+    --color-muted-foreground: oklch(50% 0.02 250);
+    --color-border: oklch(90% 0.012 230);
+    --color-accent: oklch(60% 0.16 230);
+    --color-accent-foreground: oklch(99% 0 0);
+
+    --color-surface: color-mix(in srgb, var(--color-background) 70%, white);
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, var(--color-background));
+    --color-success: oklch(58% 0.14 155);
+    --color-success-soft: color-mix(in srgb, var(--color-success) 14%, var(--color-background));
+    --color-warning: oklch(70% 0.15 70);
+    --color-warning-soft: color-mix(in srgb, var(--color-warning) 16%, var(--color-background));
+    --color-danger: oklch(57% 0.2 25);
+    --color-danger-soft: color-mix(in srgb, var(--color-danger) 14%, var(--color-background));
+    --color-overlay: oklch(15% 0.02 250 / 0.5);
+    --color-star: oklch(78% 0.16 80);
+
+    --font-sans: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+    --radius-card: 1.25rem;
+    --shadow-card: 0 1px 2px oklch(20% 0.03 250 / 0.04), 0 8px 24px -12px oklch(20% 0.03 250 / 0.12);
+    --shadow-lift: 0 2px 4px oklch(20% 0.03 250 / 0.05), 0 18px 40px -16px oklch(20% 0.03 250 / 0.22);
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] body {
+    --color-surface: color-mix(in srgb, var(--color-background) 88%, white);
+    --color-overlay: oklch(5% 0 0 / 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="system"],
+    :root[data-theme="system"] body {
+        --color-surface: color-mix(in srgb, var(--color-background) 88%, white);
+        --color-overlay: oklch(5% 0 0 / 0.6);
+    }
+}
+
+html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-feature-settings: "ss01";
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* Operator-authored rich text (sanitized server-side) — readable defaults without a typography plugin. */
+.rich-text {
+    line-height: 2;
+    color: var(--color-foreground);
+}
+.rich-text > * + * {
+    margin-block-start: 0.85em;
+}
+.rich-text h2,
+.rich-text h3,
+.rich-text h4 {
+    font-weight: 700;
+    line-height: 1.5;
+    margin-block-start: 1.4em;
+}
+.rich-text h2 {
+    font-size: 1.25rem;
+}
+.rich-text h3 {
+    font-size: 1.1rem;
+}
+.rich-text ul,
+.rich-text ol {
+    padding-inline-start: 1.4em;
+}
+.rich-text ul {
+    list-style: disc;
+}
+.rich-text ol {
+    list-style: decimal;
+}
+.rich-text a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.rich-text img {
+    border-radius: 0.75rem;
+    max-width: 100%;
+    height: auto;
+}
+.rich-text blockquote {
+    border-inline-start: 3px solid var(--color-accent);
+    padding-inline-start: 1em;
+    color: var(--color-muted-foreground);
+}
+.rich-text table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.rich-text td,
+.rich-text th {
+    border: 1px solid var(--color-border);
+    padding: 0.5em 0.75em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
