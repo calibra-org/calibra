@@ -475,24 +475,29 @@
         },
         "step1": {
             "title": "Upload file",
-            "subtitle": "Upload a CSV or XLSX file; you'll match its columns in the next step.",
+            "subtitle": "Drop your CSV or XLSX product file here. You'll check its columns next and see the result before anything changes.",
             "downloadTemplate": "Download template",
             "history": "Import history",
-            "dropOrClick": "Drop the file here or click to browse",
             "dropHere": "Drop the file here",
-            "pasteHint": "You can also paste CSV with Ctrl+V",
-            "accepted": "Accepted formats: CSV, TXT, XLSX  •  max {mb} MB",
-            "dropzoneAria": "File dropzone for product import",
-            "uploading": "Uploading ({percent}%)",
+            "pasteHint": "or paste CSV content with Ctrl+V",
+            "accepted": "CSV, XLSX or TXT, up to {mb} MB",
+            "dropzoneAria": "Choose a file to import products",
+            "uploading": "Uploading… {percent}%",
             "uploadFailed": "File upload failed.",
-            "updateExisting": {
-                "label": "Update existing products",
-                "help": "Products whose SKU matches a row in the file will be updated. Products not in the file are not deleted."
-            },
             "advanced": {
-                "title": "Advanced options",
-                "delimiter": "Delimiter",
-                "encoding": "Encoding"
+                "title": "File reading settings",
+                "delimiter": "Column delimiter",
+                "encoding": "Text encoding",
+                "hint": "Only change these if text looks garbled in the next step.",
+                "comma": "Comma (,)",
+                "semicolon": "Semicolon (;)"
+            },
+            "dropPrompt": "Drag your file here",
+            "chooseFile": "Choose file",
+            "reject": {
+                "type": "This file type isn't supported. Choose a CSV, XLSX or TXT file.",
+                "tooLarge": "The file is larger than {mb} MB. Split it into smaller files.",
+                "tooMany": "You can import one file at a time."
             }
         },
         "step2": {
@@ -817,7 +822,6 @@
         },
         "importing": {
             "title": "Importing",
-            "subtitle": "Your CSV is being processed.",
             "processedOfTotal": "Processed: {processed} of {total}",
             "slowChunk": "Processing row {row} — this may take a few seconds",
             "created": "Created",
@@ -826,8 +830,6 @@
             "failed": "Failed",
             "cancel": "Cancel",
             "background": "Continue in background",
-            "notificationAsk": "Allow notifications when the import finishes?",
-            "notificationDenied": "Notifications are blocked — enable them in your browser settings.",
             "connection": {
                 "sse": "Live",
                 "polling": "Polling…",
@@ -840,6 +842,17 @@
                 "cancelled": "Import cancelled",
                 "status": "Import status",
                 "body": "{created} created · {updated} updated · {failed} failed"
+            },
+            "notify": {
+                "ask": "Notify me when it's done",
+                "granted": "You'll get a notification when it's done",
+                "denied": "Notifications are blocked in your browser"
+            },
+            "cancelConfirm": {
+                "title": "Stop the import?",
+                "description": "The remaining rows won't be imported. The {done} products created or updated so far stay, and you can roll them back later.",
+                "keep": "Keep importing",
+                "confirm": "Stop import"
             }
         },
         "done": {
@@ -857,15 +870,10 @@
                 "rolled_back": "Rolled back"
             },
             "totals": {
-                "totalRows": "Total rows in file",
                 "created": "Created",
                 "updated": "Updated",
-                "skipped": "Skipped (warnings)",
-                "failed": "Failed (errors)",
-                "newCategories": "New categories created",
-                "newTags": "New tags created",
-                "queuedImages": "Images queued for upload",
-                "duration": "Duration"
+                "skipped": "Skipped",
+                "failed": "Errors"
             },
             "severity": {
                 "error": "Error",
@@ -875,7 +883,10 @@
                 "banner": "You can roll this import back for the next 24 hours",
                 "cta": "Roll back this import",
                 "afterMessage": "Rolled back at {at} by admin",
-                "failed": "Rollback failed."
+                "failed": "Rollback failed.",
+                "confirmTitle": "Roll back this import?",
+                "confirmDescription": "The {created} created products are removed and the {updated} updated products return to their previous values. This can't be undone.",
+                "keep": "Cancel"
             },
             "errors": {
                 "title": "Errors and warnings",
@@ -884,14 +895,22 @@
                 "retryAll": "Retry with edited values",
                 "retryRow": "Retry",
                 "retried": "Retried",
-                "rowLabel": "Row {n}"
+                "rowLabel": "Row {n}",
+                "retryFailed": "The retry failed."
             },
             "actions": {
                 "viewProducts": "View products",
                 "importAnother": "Import another file",
                 "history": "Import history"
             },
-            "rollbackFailed": "Rollback failed."
+            "rollbackFailed": "Rollback failed.",
+            "facts": {
+                "totalRows": "{n} rows in file",
+                "newCategories": "{n} new categories",
+                "newTags": "{n} new tags",
+                "queuedImages": "{n} images queued",
+                "duration": "Took {value}"
+            }
         },
         "history": {
             "title": "Product import history",
