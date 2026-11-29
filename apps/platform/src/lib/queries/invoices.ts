@@ -1,11 +1,12 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { platformGet, platformSend } from "#/lib/api-client";
 import type { Invoice, InvoiceListItem, InvoiceListMeta, Paginated, Payment, PaymentRecorded } from "#/lib/types";
 
 import { invalidateBilling } from "./billing";
+import { useListQuery } from "./list-query";
 import type { Envelope } from "./tenants";
 
 /** Invoices + payments hooks. Every mutation invalidates the billing caches for the shop. */
@@ -36,10 +37,10 @@ function invoicesQs(query: InvoicesQuery): string {
 /** Fleet invoices, or one shop's when `tenantId` is given. */
 export function useInvoices(query: InvoicesQuery, tenantId?: number | string) {
     const base = tenantId === undefined ? "invoices" : `tenants/${tenantId}/invoices`;
-    return useQuery({
+    return useListQuery({
         queryKey: ["invoices", tenantId === undefined ? "all" : String(tenantId), query],
+        scope: tenantId === undefined ? "all" : String(tenantId),
         queryFn: () => platformGet<{ data: InvoiceListItem[]; meta: InvoiceListMeta }>(`${base}?${invoicesQs(query)}`),
-        placeholderData: keepPreviousData,
     });
 }
 
@@ -174,9 +175,8 @@ export function usePayments(query: PaymentsQuery) {
     if (query.q) params.set("q", query.q);
     if (query.method) params.append("filter[]", `method:eq:${query.method}`);
     if (query.tenantId) params.append("filter[]", `tenant_id:eq:${query.tenantId}`);
-    return useQuery({
+    return useListQuery({
         queryKey: ["payments", query],
         queryFn: () => platformGet<Paginated<Payment>>(`payments?${params.toString()}`),
-        placeholderData: keepPreviousData,
     });
 }

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString } from "nuqs";
 import { memo, useCallback, useMemo, useState } from "react";
 
+import { CountTabs } from "#/components/CountTabs";
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -24,7 +25,6 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { OnboardingHint } from "#/components/ui/onboarding-hint";
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { toast } from "#/components/ui/toast";
 import { Download, FilePen, PackagePlus, Plus, Star, Upload } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
@@ -237,7 +237,7 @@ export function ProductsList() {
 
     const { data: statusCounts } = useProductCountsByStatus();
 
-    const { data, isPending, isError, refetch } = useProductsList({
+    const { data, isPending, isPlaceholderData, isError, refetch } = useProductsList({
         query: tv.query,
         q: tv.q.length > 0 ? tv.q : undefined,
         status,
@@ -531,32 +531,22 @@ export function ProductsList() {
              * parenthetical count exactly like the Positions / Open Orders bar in the reference.
              */}
             <div className={tabStripClass}>
-                <Tabs value={activeTab} onValueChange={onTabChange} variant="line" aria-label={t("title")}>
-                    <TabsList className={tabStripListClass}>
-                        {STATUS_TABS.map((value) => {
-                            const count = statusCounts?.[value];
-                            const label = value === "any" ? t("status.any") : statusT(value as ProductStatus);
-                            return (
-                                <TabsTrigger key={value} value={value} className="px-0">
-                                    <span>{label}</span>
-                                    {count !== undefined && (
-                                        <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                            ({formatNumber(count, locale)})
-                                        </span>
-                                    )}
-                                </TabsTrigger>
-                            );
-                        })}
-                        <TabsTrigger value={TRASH_TAB} className="px-0">
-                            <span>{t("status.trash")}</span>
-                            {statusCounts?.trash !== undefined && (
-                                <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                    ({formatNumber(statusCounts.trash, locale)})
-                                </span>
-                            )}
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <CountTabs
+                    aria-label={t("title")}
+                    value={activeTab}
+                    onChange={onTabChange}
+                    locale={locale}
+                    scrollable={false}
+                    listClassName={tabStripListClass}
+                    tabs={[
+                        ...STATUS_TABS.map((value) => ({
+                            key: value,
+                            label: value === "any" ? t("status.any") : statusT(value as ProductStatus),
+                            count: statusCounts?.[value],
+                        })),
+                        { key: TRASH_TAB, label: t("status.trash"), count: statusCounts?.trash },
+                    ]}
+                />
             </div>
 
             {showOnboardingHint && (
@@ -591,6 +581,7 @@ export function ProductsList() {
                 onColumnSizingChange={ui.setColumnSizing}
                 density={ui.density}
                 isLoading={isPending}
+                isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
                 hasActiveFilters={hasActiveFilters}

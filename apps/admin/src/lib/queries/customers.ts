@@ -18,6 +18,7 @@ import {
 } from "#/lib/adapters/customers";
 import { runBatched } from "#/lib/bulk/run-batched";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type {
     AdminCustomer,
@@ -105,7 +106,7 @@ export function useCustomersList(params: CustomersListParams = {}) {
         with_orders: params.with_orders,
         no_orders: params.no_orders,
     } satisfies CustomersListExtras);
-    return useQuery<ListEnvelope, Error, Paginated<AdminCustomer>>({
+    return useListQuery<ListEnvelope, Error, Paginated<AdminCustomer>>({
         queryKey: ["admin", "customers", "list", { locale, sdkQuery }],
         queryFn: () => apiGet<ListEnvelope>("customers", { locale, query: sdkQuery }),
         select: (payload) => ({
@@ -201,7 +202,7 @@ export function useDeleteCustomerNote(customerId: number) {
 
 export function useCustomerTagSuggestions(q: string) {
     const locale = useLocale() as Locale;
-    return useQuery<{ data: Parameters<typeof toAdminCustomerTag>[0][] }, Error, AdminCustomerTagRow[]>({
+    return useListQuery<{ data: Parameters<typeof toAdminCustomerTag>[0][] }, Error, AdminCustomerTagRow[]>({
         queryKey: ["admin", "customer-tags", { locale, q }],
         /** The API rejects an empty `q` (min length 1), so the unfiltered suggestion list omits it. */
         queryFn: () => apiGet("customer-tags", { locale, query: q.trim() === "" ? { limit: 50 } : { q: q.trim(), limit: 50 } }),
@@ -389,8 +390,13 @@ export function useCustomerStatusHistory(customerId: number | null) {
 export function useCustomerTimeline(customerId: number | null, types: string[] = []) {
     const locale = useLocale() as Locale;
     const typesParam = types.length > 0 ? types.join(",") : undefined;
-    return useQuery<{ data: Array<Parameters<typeof toAdminCustomerTimeline>[0][number]> }, Error, AdminCustomerTimelineEntry[]>({
+    return useListQuery<
+        { data: Array<Parameters<typeof toAdminCustomerTimeline>[0][number]> },
+        Error,
+        AdminCustomerTimelineEntry[]
+    >({
         queryKey: ["admin", "customers", "timeline", { locale, customerId, typesParam }],
+        scope: customerId,
         queryFn: () => apiGet(`customers/${customerId}/timeline`, { locale, query: { types: typesParam, limit: 100 } }),
         select: (payload) => toAdminCustomerTimeline(payload.data),
         enabled: customerId !== null && customerId > 0,

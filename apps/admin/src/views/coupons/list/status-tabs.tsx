@@ -2,8 +2,7 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
-import { formatNumber } from "#/lib/format";
+import { CountTabs } from "#/components/CountTabs";
 import type { AdminCouponCounts, CouponTabKey } from "#/lib/types";
 
 const TAB_ORDER: CouponTabKey[] = ["any", "active", "scheduled", "used", "disabled", "expired", "trashed"];
@@ -38,22 +37,12 @@ function tabCount(counts: AdminCouponCounts | undefined, key: CouponTabKey): num
 
 export function CouponStatusTabs({ value, onChange, counts, locale, t }: CouponStatusTabsProps) {
     return (
-        <Tabs value={value} onValueChange={(next) => onChange(next as CouponTabKey)} variant="line">
-            <TabsList scrollable className="gap-6 px-0">
-                {TAB_ORDER.map((key) => {
-                    const count = tabCount(counts, key);
-                    return (
-                        <TabsTrigger key={key} value={key} className="px-0">
-                            <span>{t(`tabs.${key}`)}</span>
-                            {count !== undefined && (
-                                <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                    ({formatNumber(count, locale)})
-                                </span>
-                            )}
-                        </TabsTrigger>
-                    );
-                })}
-            </TabsList>
-        </Tabs>
+        <CountTabs
+            value={value}
+            onChange={onChange}
+            locale={locale}
+            listClassName="gap-6"
+            tabs={TAB_ORDER.map((key) => ({ key, label: t(`tabs.${key}`), count: tabCount(counts, key) }))}
+        />
     );
 }

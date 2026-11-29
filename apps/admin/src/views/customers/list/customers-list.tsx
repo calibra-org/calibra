@@ -240,6 +240,7 @@ export function CustomersListClient() {
     const {
         data: result,
         isPending,
+        isPlaceholderData,
         isError,
         refetch,
     } = useCustomersList({
@@ -428,6 +429,7 @@ export function CustomersListClient() {
                 onColumnSizingChange={ui.setColumnSizing}
                 density={ui.density}
                 isLoading={isPending}
+                isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => refetch()}
                 onClearFilters={clearAllFilters}

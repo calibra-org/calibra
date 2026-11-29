@@ -3,8 +3,7 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { useTranslations } from "next-intl";
 
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs";
-import { formatNumber } from "#/lib/format";
+import { CountTabs } from "#/components/CountTabs";
 import type { OrderCountsMap } from "#/lib/queries/orders";
 import type { OrderStatus } from "#/lib/types";
 
@@ -31,33 +30,21 @@ interface StatusTabsProps {
 }
 
 /**
- * Tab strip across the top of the orders list. Counts are sourced from `useOrderCounts()` and
- * rendered as muted parentheticals so an empty bucket reads visually distinct from a never-loaded
- * one (the latter omits the parenthesis entirely until the request resolves).
+ * Tab strip across the top of the orders list. Counts are sourced from `useOrderCounts()`; the
+ * shared {@link CountTabs} keeps every count slot rendered (a muted placeholder until the request
+ * resolves) so the strip never re-measures.
  */
 export function StatusTabs({ value, onChange, counts, locale }: StatusTabsProps) {
     const t = useTranslations("Orders.list");
     const statusT = useTranslations("OrderStatus");
-
     return (
-        <Tabs value={value} onValueChange={(next) => onChange(next as StatusTabKey)} variant="line" aria-label={t("title")}>
-            <TabsList scrollable className="gap-3 px-0">
-                {TAB_ORDER.map((key) => {
-                    const count = countFor(counts, key);
-                    const label = labelFor(key, t, statusT);
-                    return (
-                        <TabsTrigger key={key} value={key} className="px-0">
-                            <span>{label}</span>
-                            {count !== undefined && (
-                                <span className="ms-1 text-muted-foreground/80 tabular-nums">
-                                    ({formatNumber(count, locale)})
-                                </span>
-                            )}
-                        </TabsTrigger>
-                    );
-                })}
-            </TabsList>
-        </Tabs>
+        <CountTabs
+            aria-label={t("title")}
+            value={value}
+            onChange={onChange}
+            locale={locale}
+            tabs={TAB_ORDER.map((key) => ({ key, label: labelFor(key, t, statusT), count: countFor(counts, key) }))}
+        />
     );
 }
 

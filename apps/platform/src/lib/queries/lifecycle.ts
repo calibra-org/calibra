@@ -1,10 +1,11 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { platformGet, platformSend } from "#/lib/api-client";
 import type { ImpersonationEvent, LifecycleEvent, Paginated, TenantDetail } from "#/lib/types";
 
+import { useListQuery } from "./list-query";
 import { type Envelope, invalidateTenant } from "./tenants";
 
 export type ReasonCode = "non_payment" | "client_request" | "abuse" | "migration" | "technical" | "other";
@@ -38,17 +39,17 @@ export function useLifecycleTransition() {
 }
 
 export function useLifecycleEvents(id: number | string, page = 1) {
-    return useQuery({
+    return useListQuery({
         queryKey: ["lifecycle", String(id), page],
+        scope: String(id),
         queryFn: () => platformGet<Paginated<LifecycleEvent>>(`tenants/${id}/lifecycle-events?page=${page}&limit=50`),
-        placeholderData: keepPreviousData,
     });
 }
 
 export function useImpersonations(id: number | string, page = 1) {
-    return useQuery({
+    return useListQuery({
         queryKey: ["impersonations", String(id), page],
+        scope: String(id),
         queryFn: () => platformGet<Paginated<ImpersonationEvent>>(`tenants/${id}/impersonations?page=${page}&limit=25`),
-        placeholderData: keepPreviousData,
     });
 }

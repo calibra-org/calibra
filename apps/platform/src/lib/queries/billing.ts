@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { platformGet, platformSend } from "#/lib/api-client";
@@ -13,6 +13,7 @@ import type {
     SubscriptionListMeta,
 } from "#/lib/types";
 
+import { useListQuery } from "./list-query";
 import { type Envelope, invalidateTenant } from "./tenants";
 
 /**
@@ -138,10 +139,9 @@ export function useSubscriptions(query: SubscriptionsQuery) {
     if (query.q) params.set("q", query.q);
     if (query.tab && query.tab !== "all") params.set("tab", query.tab);
     if (query.autoInvoiceOff) params.append("filter[]", "auto_invoice:eq:false");
-    return useQuery({
+    return useListQuery({
         queryKey: ["subscriptions", query],
         queryFn: () =>
             platformGet<{ data: SubscriptionListItem[]; meta: SubscriptionListMeta }>(`subscriptions?${params.toString()}`),
-        placeholderData: keepPreviousData,
     });
 }

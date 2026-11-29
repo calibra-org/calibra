@@ -90,6 +90,11 @@ Third-party providers (payment gateways, SMS providers, carriers, any integratio
 
 A new integration adds its official logo to `packages/panel-kit/src/provider-logo/logos/`, a row in `logos/SOURCES.md` (source URL and retrieval date), and an entry in `registry.ts`. Logos are bundled locally. Never hotlink a provider's asset or add a `next/image` remote pattern for it.
 
+## Lists and count tabs never shift
+
+- **List queries use `useListQuery`** (`#/lib/queries/list-query`) instead of `useQuery` — every list, table, leaderboard or report whose key changes with tab / filter / sort / page / search. It bakes in keep-previous-data, so a switch keeps the old rows (and every count on the envelope) on screen while the next page loads; pass `isPlaceholderData` to `DataTable`'s `isRefetching` to dim them. Skeletons (`isLoading={isPending}`) only show on the very first load. Lists that belong to one record pass `scope: id` so another record's rows are never borrowed. Never use it for single-record / detail queries or settings.
+- **Count tabs use `<CountTabs>`** (`#/components/CountTabs`), built on panel-kit's `TabCount` + `useStableCounts`. The count slot is always rendered (muted placeholder until known), counts are remembered across refetches, and active / inactive triggers share one font weight and padding. **Never conditionally render a count badge** (`count !== undefined && …`) — use `TabCount` for any other count chip. `CountTabs.test.tsx` guards this.
+
 ## Deployment
 
 ```sh

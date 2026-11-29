@@ -1,11 +1,12 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminReview, LocalizedString, Paginated, ReviewStatus } from "#/lib/types";
@@ -94,7 +95,7 @@ export function useReviewsList(params: ReviewsListParams = {}) {
         [productLookup, params.tab, params.search, sortSpec, query.page, query.limit],
     );
 
-    return useQuery<ReviewListEnvelope, Error, Paginated<AdminReview>>({
+    return useListQuery<ReviewListEnvelope, Error, Paginated<AdminReview>>({
         queryKey: [
             "admin",
             "reviews",
@@ -108,7 +109,6 @@ export function useReviewsList(params: ReviewsListParams = {}) {
             },
         ],
         queryFn: () => apiGet<ReviewListEnvelope>("reviews", { locale, query: sdkQuery }),
-        placeholderData: keepPreviousData,
         select,
     });
 }

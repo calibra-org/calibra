@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } from "#/lib/adapters/orders";
 import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import { tableViewQueryToSdkQuery } from "#/lib/table-view/to-sdk-query";
 import type { TableViewQuery } from "#/lib/table-view/types";
 import type { AdminOrder, OrderStatus, Paginated } from "#/lib/types";
@@ -141,14 +142,13 @@ export function useOrdersList(params: OrdersListParams = {}) {
         trashed: params.trashed === true ? true : undefined,
         country: params.country,
     } satisfies OrdersListExtras);
-    return useQuery<OrderListEnvelope, Error, Paginated<AdminOrder>>({
+    return useListQuery<OrderListEnvelope, Error, Paginated<AdminOrder>>({
         queryKey: ["admin", "orders", "list", { locale, sdkQuery }],
         queryFn: () => apiGet<OrderListEnvelope>("orders", { locale, query: sdkQuery }),
         select: (payload) => ({
             data: (payload.data ?? []).map(toAdminOrderListRow),
             meta: payload.meta ?? { page: query.page, limit: query.limit, total: payload.data?.length ?? 0, lastPage: 1 },
         }),
-        placeholderData: (previous) => previous,
     });
 }
 

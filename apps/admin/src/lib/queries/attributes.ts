@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import type { AdminAttribute, AdminAttributeTerm, LocalizedString } from "#/lib/types";
 
 type Schemas = AdminSchemas["schemas"];
@@ -73,7 +74,7 @@ export function useAttributesList(params: AttributesListParams = {}) {
     const page = params.page ?? 1;
     const limit = params.limit ?? 200;
     const search = params.search;
-    return useQuery<AttributeListEnvelope, Error, AdminAttribute[]>({
+    return useListQuery<AttributeListEnvelope, Error, AdminAttribute[]>({
         queryKey: ["admin", "attributes", "list", { locale, page, limit, search }],
         queryFn: ({ signal }) =>
             apiGet<AttributeListEnvelope>("attributes", { locale, query: { page, limit, q: search }, signal }),

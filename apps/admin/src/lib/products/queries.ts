@@ -2,12 +2,13 @@
 
 import type { AdminSchemas } from "@calibra/sdk";
 import type { Locale } from "@calibra/shared/i18n";
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { type AdminProductDetailView, toAdminProductDetail } from "#/lib/adapters/product-detail";
 import { toAdminProduct } from "#/lib/adapters/products";
 import { apiGet } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
 import type { AdminBrand, AdminCategory, AdminProduct, AdminTag, ProductStatus } from "#/lib/types";
 
@@ -124,10 +125,9 @@ export function useProductsList(
         include: params.include,
     } satisfies ProductsListExtras);
 
-    return useQuery<ProductListEnvelope, Error, ProductsListResult>({
+    return useListQuery<ProductListEnvelope, Error, ProductsListResult>({
         queryKey: ["admin", "products", "list", { locale, sdkQuery }],
         queryFn: () => apiGet<ProductListEnvelope>("products", { locale, query: sdkQuery }),
-        placeholderData: keepPreviousData,
         select: (payload): ProductsListResult => {
             const data = (payload.data ?? []).map(toAdminProduct);
             const meta = payload.meta ?? { page: query.page, limit: query.limit, total: data.length, lastPage: 1 };

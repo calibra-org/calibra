@@ -16,6 +16,8 @@ import type {
     TenantMetrics,
 } from "#/lib/types";
 
+import { useListQuery } from "./list-query";
+
 /** Single envelope unwrap helper — every control-plane response is `{ data, … }`. */
 export type Envelope<T> = { data: T };
 
@@ -65,7 +67,7 @@ export function useOverview() {
 }
 
 export function useTenants(query: TenantsQuery) {
-    return useQuery({
+    return useListQuery({
         queryKey: ["tenants", query],
         queryFn: () => platformGet<{ data: TenantListItem[]; meta: TenantListMeta }>(`tenants?${tenantsQueryString(query)}`),
     });
@@ -81,8 +83,9 @@ export function useTenant(id: number | string | null) {
 }
 
 export function useTenantMetrics(id: number | string, range: MetricsRange) {
-    return useQuery({
+    return useListQuery({
         queryKey: ["tenant-metrics", String(id), range],
+        scope: String(id),
         queryFn: () => platformGet<Envelope<TenantMetrics>>(`tenants/${id}/metrics?range=${range}`).then((r) => r.data),
     });
 }

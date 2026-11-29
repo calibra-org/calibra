@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 
 export type AdminTaxClass = AdminSchemas["schemas"]["AdminTaxClass"];
 export type AdminTaxRate = AdminSchemas["schemas"]["AdminTaxRate"];
@@ -80,7 +81,7 @@ const RATES_KEY = (locale: string, taxClassId: number | null) => [...TAX_ROOT, "
  */
 export function useTaxRates(taxClassId: number | null) {
     const locale = useLocale();
-    return useQuery({
+    return useListQuery({
         queryKey: RATES_KEY(locale, taxClassId),
         queryFn: ({ signal }) =>
             apiGet<ListEnvelope<AdminTaxRate>>("tax-rates", {
@@ -92,7 +93,6 @@ export function useTaxRates(taxClassId: number | null) {
                 },
             }),
         select: (res) => res.data ?? [],
-        placeholderData: (previous) => previous,
     });
 }
 
