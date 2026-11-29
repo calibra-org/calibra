@@ -1,10 +1,10 @@
 # apps/web
 
-The **starter storefront template** (`template_key: default`): a complete, working shop on top of the storefront API — browse, search, product page, cart, coupons, checkout, online payment through the shop's gateways, phone OTP sign-in, account, orders, addresses, downloads, and reviews. It is meant to be cloned and extended per client, and to be the reference a larger template (e.g. a Digikala-style one) is built from. Next.js 16 App Router, Tailwind v4, next-intl (Persian default + English).
+The storefront app. It serves every shop template as its own route tree: the **starter template** (`template_key: default`, described first below) and the **bazaar** marketplace template (see **Bazaar template**). The starter template is a complete, working shop on top of the storefront API — browse, search, product page, cart, coupons, checkout, online payment through the shop's gateways, phone OTP sign-in, account, orders, addresses, downloads, and reviews. It is meant to be cloned and extended per client, and to be the reference a larger template (e.g. a Digikala-style one) is built from. Next.js 16 App Router, Tailwind v4, next-intl (Persian default + English).
 
 Repo-wide rules in the root [`AGENTS.md`](../../AGENTS.md) apply. Storefront specifics:
 
-- **Pure Tailwind, hand-written components.** No shadcn, no Radix, no class-variance-authority, never `@calibra/panel-kit` (lint-enforced). `cn()` from `@calibra/shared`; icons from `lucide-react`.
+- **Per-template UI rules.** The `default` template (`src/components/**`, `src/app/[locale]/**`) stays pure Tailwind with hand-written components: no shadcn, no Radix, no Base UI, no class-variance-authority (lint-enforced by a `no-restricted-imports` override). The `bazaar` template (`src/templates/bazaar/**`, `src/app/bazaar/**`) may use **Base UI** (`@base-ui/react`) for headless primitives, **TanStack Query** (through `src/lib/client/*`), **embla-carousel** and **motion**. Both templates keep: Tailwind v4 only, semantic tokens, logical utilities, `lucide-react` icons, JSDoc-only comments, never `@calibra/panel-kit` (lint-enforced), light-only (no `dark:`), and the shared data plane (`lib/data.ts`, `src/actions/*`, BFF route handlers). `cn()` comes from `@calibra/shared` in the default template and from `#/templates/bazaar/lib/cn` in bazaar (it knows the bazaar type scale — see **Bazaar template**).
 - **Semantic colour tokens only** (`bg-background`, `text-accent`, `bg-danger-soft`, …) — raw palette utilities are a lint error. **Logical utilities** (`ms-*`, `pe-*`, `start-*`, `text-start`) so RTL just works.
 - **JSDoc comments only**, no inline `//` (pragmas excepted, with a reason).
 - **Money is never computed here.** Every amount is the API's (Rial minor units); the UI only formats it through the shop's own currency config (`GET /currency` → `formatPrice`). Totals boxes list the API's numbers (`lib/cart.ts#totalRows`); they are not re-added.
@@ -13,9 +13,10 @@ Repo-wide rules in the root [`AGENTS.md`](../../AGENTS.md) apply. Storefront spe
 
 ```
 src/
-├── proxy.ts                  # Host → tenant → (platform page | next-intl locale routing)
+├── proxy.ts                  # Host → tenant → template (registry) → next-intl locale routing → rewrite into the template's tree
 ├── app/
-│   ├── [locale]/             # every shop page (fa at /, en at /en/…)
+│   ├── bazaar/[locale]/      # the bazaar template's route tree (see "Bazaar template"); never addressed directly
+│   ├── [locale]/             # the default template: every shop page (fa at /, en at /en/…)
 │   │   ├── layout.tsx        # <html lang/dir>, theme stylesheet, header/footer/bottom nav, providers
 │   │   ├── page.tsx          # home: branded hero, categories, product rails
 │   │   ├── products/ search/ categories/ category/[slug]/   # catalog (CatalogView)
@@ -24,22 +25,28 @@ src/
 │   │   ├── login/            # phone OTP
 │   │   └── account/          # overview+profile, orders, orders/[id], addresses, downloads (auth-gated layout)
 │   ├── platform/             # shop not found / closed / misrouted (no tenant, bilingual)
-│   └── api/                  # route handlers: health, search suggestions
+│   └── api/                  # route handlers: health, search suggestions, products (client listing reads)
 ├── actions/                  # server actions — the ONLY write path (cart, checkout, auth, account)
-├── components/               # layout/ product/ catalog/ cart/ checkout/ account/ auth/ ui/ money.tsx
+├── components/               # default template presentation: layout/ product/ catalog/ cart/ checkout/ account/ auth/ ui/ money.tsx
+├── templates/bazaar/         # bazaar template presentation (styles.css, ui/, product/, shell/, views/, lib/)
 ├── lib/
+│   ├── templates/            # template registry + the proxy's pure rewrite builder (+ route-parity test)
+│   ├── client/               # shared client data layer (TanStack Query hooks, pure client helpers)
+│   ├── page-models/          # shared multi-call server loaders both templates render from (deliver-to, …)
 │   ├── api.ts                # the only SDK client factory (locale + tenant + bearer + cart cookie)
 │   ├── data.ts               # read loaders (React cache), typed from @calibra/sdk schemas
 │   ├── session.ts            # storefront cookies: session token, mirrored cart_token, theme
 │   ├── tenant/               # resolve-host, current tenant, branding → CSS variables
 │   ├── i18n/                 # routing / request / navigation (always import Link etc. from here)
 │   └── format.ts cart.ts variations.ts catalog-query.ts sanitize-html.ts phone.ts errors.ts …
-└── styles/globals.css        # design tokens (@theme) + .rich-text
+└── styles/globals.css        # default template design tokens (@theme) + .rich-text
 messages/{fa,en}.json         # UI copy (payment reason texts mirror apps/api/resources/lang/*/payments.json)
+messages/bazaar/{fa,en}/<area>.json   # bazaar copy, one file per area, loaded under `bazaar.<area>`
 ```
 
 ## Data flow
 
+- **Template.** Each shop's `template_key` (`GET /storefront/tenant`, edited in the console) picks a route tree from `lib/templates/registry.ts`: `default` → `app/[locale]`, `bazaar` → `app/bazaar/[locale]`. After next-intl's locale routing, `buildTemplateRewrite()` prefixes the internal path (`/product/x` → `/bazaar/fa/product/x`); the visitor's URL never changes, and a public path starting with a reserved segment (`/bazaar/…`) renders the template's 404. An unknown key renders "misrouted". `NEXT_PUBLIC_TEMPLATE_KEYS` (comma list, default: all) narrows what a deployment serves. In dev (or with `TEMPLATE_PREVIEW=1`), `?template=bazaar` sets the `calibra_template_preview` cookie and previews another template on any shop; `?template=` clears it.
 - **Tenant.** `proxy.ts` resolves the `Host` (`<slug>.<NEXT_PUBLIC_SHOPS_ROOT>`, the spin's `<slug>.web.<spin>.calibra.localhost`, or a custom domain), validates it with `GET /storefront/tenant`, and either rewrites to `/platform/{not-found,unavailable,misrouted}` or passes the tenant on as request headers. `apiServer()` forwards it as `X-Calibra-Tenant` on every call. Route handlers under `/api` (outside the proxy) resolve it from the Host themselves.
 - **Branding.** The root layout injects the shop theme as a `<style>` before first paint — derived from the shop accent (`lib/tenant/branding.ts`, see **Theme**).
 - **BFF.** The browser never calls the API. Server components read through `lib/data.ts`; mutations are server actions in `src/actions/*`. `apiServer()` forwards `Accept-Language`, the bearer token (httpOnly `calibra_session` cookie), and the API's own `cart_token` cookie, which it mirrors onto the shop domain whenever the API sets or clears it (server actions / route handlers only — renders are read-only and **never create a cart**: no cart cookie and no session → `getCart()` returns `null` without calling the API).
@@ -64,7 +71,7 @@ just spin --with-web          # or: pnpm spin <slug> --with-web
 
 Spin writes `apps/web/.env.local` (`NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SHOPS_ROOT=shops.localhost`, …). Without Caddy, `pnpm --filter @calibra/web dev` and open `http://aurora.shops.localhost:3000` (`*.localhost` resolves to loopback). `allowedDevOrigins` covers `*.calibra.localhost` at every depth Next needs (`*` is one label: `web.local…` → `*.*.calibra.localhost`, `aurora.web.local…` → `*.*.*.calibra.localhost`).
 
-Env: `NEXT_PUBLIC_API_BASE_URL` (required), `API_BASE_URL` (optional server-side override, e.g. an internal URL), `NEXT_PUBLIC_SHOPS_ROOT`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NEXT_PUBLIC_TEMPLATE_KEY` (default `default`), `NEXT_PUBLIC_MEDIA_URL` (production bucket/CDN origin for `next/image`; dev allows `localhost`).
+Env: `NEXT_PUBLIC_API_BASE_URL` (required), `API_BASE_URL` (optional server-side override, e.g. an internal URL), `NEXT_PUBLIC_SHOPS_ROOT`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NEXT_PUBLIC_TEMPLATE_KEYS` (optional allow-list of served templates, default all), `TEMPLATE_PREVIEW=1` (allow `?template=` previews in production builds), `NEXT_PUBLIC_MEDIA_URL` (production bucket/CDN origin for `next/image`; dev allows `localhost`).
 
 Checks: `pnpm --filter @calibra/web typecheck`, `pnpm --filter @calibra/web test` (Node's built-in test runner with a small resolve hook in `tests/register-ts.mjs` — pure helpers only: money/locale formatting + currency labels, cart totals rows + line issues/limits, API error → message mapping, checkout validation, theme contrast derivation, variation matching, catalog URL state, sanitizer, phone, host resolution), `pnpm --filter @calibra/web build`.
 
@@ -78,12 +85,65 @@ Checks: `pnpm --filter @calibra/web typecheck`, `pnpm --filter @calibra/web test
 6. Fill the address, pick a delivery rate and **درگاه آزمایشی**, pay. On the mock page pick an outcome: **success** → order success page; **insufficient funds / cancel / …** → failure page with the reason and "pay again"; **delayed settlement** → "confirming payment".
 7. See the order under **Account → Orders** (status timeline, totals) and in the admin's order list.
 
-## Extending or replacing it (future templates)
+## Templates (one app, one route tree each)
 
-- A new template is a **separate deployment** with its own `NEXT_PUBLIC_TEMPLATE_KEY`; the API's per-tenant `template_key` routes shops to it, and this app shows "misrouted" for the others. Fork `apps/web`, or keep this app and swap the presentation.
-- **Keep** (template-agnostic plumbing): `proxy.ts`, `lib/api.ts`, `lib/session.ts`, `lib/data.ts`, `lib/tenant/*`, `lib/i18n/*`, `src/actions/*`, and the pure helpers in `lib/` — they carry the business rules (never recompute money, idempotent submit, cart-cookie mirroring, slug locale switching, sanitizer).
-- **Replace freely** (presentation): `components/**`, `styles/globals.css` tokens, page layouts. Pages are thin compositions of loaders + components, so a denser Digikala-style home/PDP/listing replaces components and page JSX without touching the data layer.
-- Add shop-facing copy to both `messages/*.json`; new API needs go into `docs/api/reference/openapi/storefront/**` + `pnpm --filter @calibra/sdk codegen`, never hand-written fetches.
+- Templates are **route trees in this app**, not separate deployments: `app/[locale]` (default) and `app/bazaar/[locale]` (bazaar), each with its own root layout, stylesheet, loading/error/not-found. The proxy rewrites a shop's requests into its tree (see **Template** above). Switch a shop in the console (Edit shop → template key) or `PATCH /api/v1/platform/tenants/{id}` `{ "template_key": "bazaar" }`.
+- **Adding a template:** a new tree `app/<key>/[locale]/**`, one line in `TEMPLATES` (`lib/templates/registry.ts`), its own stylesheet imported only by its root layout, and `@source not` for its folders in the other templates' stylesheets. `lib/templates/route-parity.test.ts` fails until the tree serves every public path the default template serves (emails, gateway return URLs and the language switch point at them).
+- **Keep** (template-agnostic plumbing): `proxy.ts`, `lib/api.ts`, `lib/session.ts`, `lib/data.ts`, `lib/tenant/*`, `lib/i18n/*`, `lib/templates/*`, `lib/client/*`, `lib/page-models/*`, `src/actions/*`, and the pure helpers in `lib/` — they carry the business rules (never recompute money, idempotent submit, cart-cookie mirroring, slug locale switching, sanitizer).
+- **Replace freely** (presentation): a template's components, tokens and page layouts. Pages are thin compositions of loaders + components.
+- Add shop-facing copy to both locales (`messages/*.json` for the default template, `messages/bazaar/<locale>/<area>.json` for bazaar); new API needs go into `docs/api/reference/openapi/storefront/**` + `pnpm --filter @calibra/sdk codegen`, never hand-written fetches.
+
+## Bazaar template
+
+A dense, mobile-first marketplace experience (`template_key: bazaar`). Spec: [`docs/templates/bazaar.md`](docs/templates/bazaar.md). It takes the reference marketplace's patterns and quality bar, never its brand: colour from the shop accent, logo/name from branding, `lucide-react` icons, icon-based empty states, original copy.
+
+```
+src/app/bazaar/[locale]/
+├── layout.tsx                # <html>, bazaar theme <style>, providers (direction, query cache seed, money, toasts)
+├── not-found.tsx             # 404 above the route groups (no chrome)
+├── (shop)/                   # full chrome: header, footer, bottom nav — every browsing + account page
+│   ├── layout.tsx  loading.tsx  error.tsx  not-found.tsx  [...rest]/
+│   ├── page.tsx  products/  search/  categories/  category/[slug]/  product/[slug]/(review/)  deals/  brands/
+│   ├── cart/  verify-email/  alerts/unsubscribe/
+│   └── account/              # layout.tsx = auth gate; orders, returns, reviews, addresses, profile, lists, …
+└── (focus)/                  # minimal header (back · logo · secure): checkout, checkout/success|failed, login
+src/templates/bazaar/
+├── styles.css                # Tailwind entry + tokens (light only); scans only templates/bazaar + app/bazaar
+├── providers.tsx             # client providers for the tree
+├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail
+├── ui/                       # primitives (Base UI underneath where interactive)
+├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, HeartButton, AddToCartButton, ProductRail, DealsRail
+├── shell/                    # Header, MegaMenu, SearchPanel/SearchOverlay, DeliverTo, BottomNav, Footer, TrustBadges, CategoryBrowser/Sheet, FocusHeader, ShellHide, LocaleSwitch, getBazaarShell()
+└── views/                    # one view per route; page files stay thin (params → loaders → view)
+```
+
+Rules:
+
+- **Page files are thin:** params → `setRequestLocale` → loaders (`lib/data.ts`, `lib/page-models/*`, `getBazaarShell()`) → `<SomeView/>`. Views and components never call the SDK; writes go through `src/actions/*` (client: `useCartAction` / `useCartActions` / `useFavorite`), client reads through `/api/*` route handlers (`useSuggest`, `useInfiniteProducts`, `useProductList`, `useProductTotal`).
+- **`cn` from `#/templates/bazaar/lib/cn`**, never `@calibra/shared`: plain `tailwind-merge` reads the custom `text-<size>` names as colours and silently drops `text-accent-foreground` next to `text-body`.
+- **Tokens:** the default template's semantic names (branded per shop by `bazaarThemeStylesheet()`), plus `deal` / `deal-strong` / `deal-foreground` / `deal-ink` (accent-derived, AA on both gradient stops), `fast`, `divider`, `band`, `scrim`, `chip` / `chip-active`, `toast`. Type: `text-caption` 11, `text-body-sm` 12, `text-body` 14, `text-title-sm` 16, `text-title` 18, `text-headline` 20, `text-display` 28, `text-price-sm|price|price-lg`. Radius: `rounded-control|card|tile|banner|sheet|pill`. Shadow: `shadow-xs|header|card-hover|float|popover|bar`. Layers: `z-sticky-bar` 30 < `z-header`/`z-bottom-nav` 40 < `z-overlay` 50 < `z-toast` 60. Sticky offsets: `top-(--sticky-top)` (header + desktop nav row, follows the nav collapse); page ends pad with `pb-bottom-nav`.
+- **Shell control from a page:** `<ShellHide parts={["mobile-header" | "bottom-nav" | "footer"]}/>` — pure CSS (`:has()`), correct in the server HTML. The PDP hides the mobile header (own toolbar) and bottom nav (sticky buy bar); the cart hides the bottom nav.
+- **Money and "on sale":** prices only through `PriceBlock` (one formatting path with the default template); "on sale" is the API's `on_sale`, never `sale_price` alone (it can outlive the window); deal deadlines via `soonestSaleEnd()`; countdowns get the server's `now` so they render real time without a placeholder.
+- **Copy:** `useTranslations("bazaar.<area>")`; each page builder owns its area file(s) (`common` and `shell` belong to the shared layer). Business vocabulary reuses the shared namespaces (`errors`, `status`, `accountNav`, `delivery`, `wishlist`, …).
+- **Adding a page:** create `views/<page>.tsx` (server by default, `"use client"` islands only where needed), point the route's `page.tsx` at it (replace its `PlaceholderView`), add `loading.tsx` where the default has one, and reuse `ui/` + `product/` parts. **Adding a component:** a primitive goes in `ui/` (Base UI underneath for anything interactive: focus, keyboard, ARIA), with variants as lookup maps in `ui/styles.ts` (no cva); a page section goes in that page's own folder (`home/`, `catalog/`, `pdp/`, `cart/`, `checkout/`, `account/`, `auth/`). Put its pure logic in `lib/*.ts` with a `*.test.ts` next to it.
+
+### Shared client hooks (`src/lib/client`)
+
+| Hook / helper | What it gives you |
+| --- | --- |
+| `useCart()` | `{ cart, count, refetch, isFetching }` — seeded from the layout, replaced by every cart mutation |
+| `useCartAction(action)` / `useCartActions()` | `{ run(...args) → CartResult, isPending }` per action (`add`, `updateLine`, `removeLine`, `acceptCurrentPrice`, `saveForLater`, `moveSavedToCart`, `removeSaved`, `applyCoupon`, `removeCoupon`, `setDestination`, `selectShippingRate`, `selectDeliverySlot`); success writes the cart, a failure adopts `CartFailure.cart`; never throws |
+| `useLineQuantity(line)` | optimistic, debounced stepper: `{ value, setValue, remove, error, isSyncing }` |
+| `useCartLineFor(productId, variationId?)` | the line already in the cart, or `null` |
+| `useFavorite(productId, onSettled?)` / `useFavoriteIds()` | settle-then-persist heart (`{ on, toggle, signedIn }`); guests go to sign in |
+| `useSession()` | `{ session: { name, phone } \| null, signedIn }` |
+| `useSuggest(q)` | debounced `/api/suggest` hits (`keepPreviousData`) |
+| `useInfiniteProducts(query, initial)` | continues a server-rendered first page through `/api/products` |
+| `useProductList(query, { limit, enabled })` / `useProductTotal(query)` | small lazy lists; "show N results" counts |
+| `useRecentSearches()` | localStorage recents (guarded), `{ items, add, remove, clear }` |
+| `useCountdown(endsAt, serverNow)` / `useNow()` | one shared 1s clock for every countdown on the page |
+| `useCities(regionId)` | province → cities (cached per visit) |
+| `toCardProduct()`, `cardRating()`, `soonestSaleEnd()`, `remainingTime()`, `keys` | pure helpers (tested) |
 
 ## Known API gaps (not faked in the UI)
 
