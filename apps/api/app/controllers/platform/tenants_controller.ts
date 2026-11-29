@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
 import { adminUrlFor } from "#services/platform/admin_url";
+import { shopHostFor } from "#services/platform/domain_suffixes";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
 import { OwnerCredentialsService } from "#services/platform/owner_credentials_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
@@ -18,7 +19,6 @@ import { toTenantDetail, toTenantListItem } from "#transformers/platform/tenant_
 import { createTenantValidator, updateTenantValidator } from "#validators/platform/tenant_validator";
 
 /** Suffix the auto-provisioned primary subdomain uses; also the CNAME target for custom domains. */
-const SHOP_DOMAIN_SUFFIX = "shops.calibra.app";
 
 /** Lifecycle tabs. `live` (the default) hides archived shops; `all` includes them. */
 const TABS = ["live", "active", "suspended", "archived", "all"] as const;
@@ -212,7 +212,7 @@ export default class PlatformTenantsController {
         return {
             data: {
                 ...toTenantDetail(tenant, tenant.domains, usage),
-                shop_url: `https://${result.slug}.${SHOP_DOMAIN_SUFFIX}`,
+                shop_url: `https://${shopHostFor(result.slug)}`,
                 setup_invoice: await this.setupInvoiceSummary(result.setupInvoiceId),
                 owner_credentials: {
                     login: (payload.owner_email ?? payload.owner_phone) as string,

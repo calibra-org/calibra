@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import User from "#models/user";
 import type { BillingCycle } from "#services/platform/billing_dates";
+import { shopDomainSuffix } from "#services/platform/domain_suffixes";
 import { InvoiceService } from "#services/platform/invoice_service";
 import { generateTemporaryPassword } from "#services/platform/owner_credentials_service";
 import { SubscriptionService } from "#services/platform/subscription_service";
@@ -58,7 +59,7 @@ export interface ProvisionInput {
     /** Storefront locale + initial template. Default to Persian / `default` when unset. */
     primaryLocale?: string;
     templateKey?: string;
-    /** Hostname suffix for the auto-created subdomain. Defaults to `shops.calibra.app`. */
+    /** Hostname suffix for the auto-created subdomain. Defaults to `SHOP_DOMAIN_SUFFIX` (`shops.calibra.app`). */
     domainSuffix?: string;
     /** Subscription terms. Unset fields fall back to the plan (trial days) and the owner (billing email). */
     billing?: ProvisionBillingInput;
@@ -150,7 +151,7 @@ export class TenantProvisioningService {
                 .returning(["id"]);
             const tenantId = Number(tenantRows[0].id);
 
-            const suffix = input.domainSuffix ?? "shops.calibra.app";
+            const suffix = input.domainSuffix ?? shopDomainSuffix();
             await trx.table("tenant_domains").insert({
                 tenant_id: tenantId,
                 domain: `${slug}.${suffix}`,

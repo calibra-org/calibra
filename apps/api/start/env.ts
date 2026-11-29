@@ -66,6 +66,15 @@ export default await Env.create(new URL("../", import.meta.url), {
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
 
     /**
+     * Tenant hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin
+     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `shops.calibra.app` / `admin.calibra.app`. Must match
+     * the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
+     * `ADMIN_URL_TEMPLATE`, when set, still wins for the impersonation URL.
+     */
+    SHOP_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),
+    ADMIN_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),
+
+    /**
      * Mail / SMTP. The spin script writes `localhost:11025` (Mailpit) by default;
      * production overrides to the real relay. `MAIL_NOTIFICATIONS_ENABLED` is the runner-side
      * opt-out — CI runs with no catcher set it to `false` so terminal-event notifications
