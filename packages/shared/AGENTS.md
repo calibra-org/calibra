@@ -8,6 +8,7 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Top-level (`import { … } from "@calibra/shared"`):
     - `cn(...inputs)` — Tailwind class composer (`clsx` + `tailwind-merge`). Used in both apps.
+    - `createCn({ text, shadow, radius })` — a `cn()` that knows a design system's custom theme scales (plain `tailwind-merge` reads an unknown `text-<name>` as a colour and drops the real colour class). The storefront's bazaar template builds its `cn` with it.
 - Subpath (`import { … } from "@calibra/shared/i18n"`):
     - `locales`, `Locale`, `isLocale`, `directionFor` — shared locale registry. `defaultLocale` is intentionally **not** exported; each app picks its own.
 - Subpath `@calibra/shared/fuzzy` — `rank`, `match`, `fold`, `terms`: the bilingual (fa/en) fuzzy matcher behind the operator panels' command palettes.
