@@ -401,7 +401,7 @@ export interface paths {
         };
         /**
          * Fetch a product by slug
-         * @description Returns the storefront detail-page payload for the matching product. Slugs are locale-aware and case-sensitive (slugs are lowercased server-side at write-time). For variable products, the response includes every variation with its own price and stock status.
+         * @description Returns the storefront detail-page payload for the matching product. Slugs are locale-aware and case-sensitive (slugs are lowercased server-side at write-time). For variable products, the response includes every variation with its own price and stock status. A purely numeric `slug` that matches no slug in the active locale is read as the product id, so a storefront can switch language on a product page (slugs differ per locale) and redirect to the returned slug.
          */
         get: operations["catalogProductBySlug"];
         put?: never;
@@ -2363,49 +2363,28 @@ export interface components {
             };
         };
         /**
-         * Address
-         * @description Postal address as stored on a customer's address book or snapshotted onto an order. Country is required (ISO-3166-1 alpha-2); `region_id` references {@link Region} and is preferred over the free-text `region_text` fallback. Iranian addresses can carry the optional {@link IranAddressExtension} block with fiscal identifiers.
+         * CheckoutAddressInput
+         * @description An address as `PUT /checkout` accepts it (matches `checkoutDraftValidator`). Country-specific rules are enforced server-side: an `IR` address needs `region_id` (or `region_text`) and a 10-digit `postcode` when one is given. `email` on the billing address becomes the order's billing email.
          */
-        Address: {
-            /** @description Stable address id (only present on returned addresses, not on create payloads). */
-            id?: number;
-            /**
-             * @example علی
-             * @example Ali
-             */
+        CheckoutAddressInput: {
             first_name: string;
-            /**
-             * @example محمدی
-             * @example Mohammadi
-             */
             last_name: string;
             company?: string | null;
-            /**
-             * @example خیابان ولیعصر، شماره ۱۲۳
-             * @example 123 Valiasr Street
-             */
-            address_line1: string;
-            address_line2?: string | null;
-            /**
-             * @example تهران
-             * @example Tehran
-             */
+            address_line_1: string;
+            address_line_2?: string | null;
             city: string;
-            /** @description FK to {@link Region}; preferred over `region_text`. */
+            /** @description Id from `GET /storefront/regions`. */
             region_id?: number | null;
-            /** @description Free-text region fallback when `region_id` is null. */
             region_text?: string | null;
-            /** @example 1593945657 */
             postcode?: string | null;
             /**
-             * @description ISO-3166-1 alpha-2 country code.
+             * @description ISO-3166-1 alpha-2.
              * @example IR
              */
             country: string;
-            /** @example +989121234567 */
             phone?: string | null;
-            /** @description Country-scoped fiscal identifiers, present only on IR addresses that carry them. */
-            iran_extension?: components["schemas"]["IranAddressExtension"] | null;
+            /** Format: email */
+            email?: string | null;
         };
         /**
          * PaymentInfo
@@ -3736,13 +3715,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** Format: email */
-                    billing_email?: string;
                     customer_note?: string | null;
                     /** @description Id from `GET /storefront/payment-methods`. */
                     payment_gateway_id?: number;
-                    billing_address?: components["schemas"]["Address"];
-                    shipping_address?: components["schemas"]["Address"] | null;
+                    billing_address?: components["schemas"]["CheckoutAddressInput"];
+                    shipping_address?: components["schemas"]["CheckoutAddressInput"];
+                    billing_iran_extension?: components["schemas"]["IranAddressExtension"] | null;
+                    shipping_iran_extension?: components["schemas"]["IranAddressExtension"] | null;
                 };
             };
         };

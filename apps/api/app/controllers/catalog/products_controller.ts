@@ -262,11 +262,17 @@ export default class ProductsController {
             .select("product_id")
             .first();
 
-        if (!translation) {
+        /**
+         * Slugs are per-locale, so a storefront switching language mid-page cannot know the other
+         * locale's slug. A purely numeric ref that matches no slug is therefore read as the product
+         * id — the storefront's language switch links `/products/{id}` and redirects to the
+         * localized slug from the response.
+         */
+        if (!translation && !/^\d+$/.test(String(slug))) {
             return ctx.response.status(404).json({ error: "product_not_found" });
         }
 
-        const productId = Number(translation.product_id);
+        const productId = translation ? Number(translation.product_id) : Number(slug);
         const cached = await cache.getOrSet({
             key: CacheKeys.catalog.productDetail(currentTenantId(), productId, locale),
             ttl: "5m",

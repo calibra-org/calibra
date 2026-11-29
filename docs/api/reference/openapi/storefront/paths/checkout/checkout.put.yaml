@@ -18,18 +18,21 @@ requestBody:
             schema:
                 type: object
                 properties:
-                    billing_email:
-                        type: string
-                        format: email
                     customer_note:
                         type: [string, "null"]
+                        maxLength: 2000
                     payment_gateway_id:
                         type: integer
                         description: Id from `GET /storefront/payment-methods`.
-                    billing_address: { $ref: "../../../common/components/schemas/Address.yaml" }
-                    shipping_address:
-                        anyOf:
-                            - $ref: "../../../common/components/schemas/Address.yaml"
+                    billing_address: { $ref: "../../components/schemas/CheckoutAddressInput.yaml" }
+                    shipping_address: { $ref: "../../components/schemas/CheckoutAddressInput.yaml" }
+                    billing_iran_extension:
+                        oneOf:
+                            - $ref: "../../../common/components/schemas/IranAddressExtension.yaml"
+                            - type: "null"
+                    shipping_iran_extension:
+                        oneOf:
+                            - $ref: "../../../common/components/schemas/IranAddressExtension.yaml"
                             - type: "null"
 
 responses:
