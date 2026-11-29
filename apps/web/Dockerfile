@@ -45,14 +45,15 @@ ARG NEXT_PUBLIC_API_BASE_URL
 ARG NEXT_PUBLIC_DEFAULT_LOCALE=fa
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SHOPS_ROOT
-ARG NEXT_PUBLIC_TEMPLATE_KEY=default
+# Optional comma-separated allow-list of storefront templates this image serves (empty = every registered template).
+ARG NEXT_PUBLIC_TEMPLATE_KEYS
 # Public bucket/CDN origin product images are served from (MEDIA_PUBLIC_URL on the api); next/image only optimizes listed hosts.
 ARG NEXT_PUBLIC_MEDIA_URL
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_SHOPS_ROOT=${NEXT_PUBLIC_SHOPS_ROOT} \
-    NEXT_PUBLIC_TEMPLATE_KEY=${NEXT_PUBLIC_TEMPLATE_KEY} \
+    NEXT_PUBLIC_TEMPLATE_KEYS=${NEXT_PUBLIC_TEMPLATE_KEYS} \
     NEXT_PUBLIC_MEDIA_URL=${NEXT_PUBLIC_MEDIA_URL}
 RUN pnpm turbo run build --filter=@calibra/web \
     && mkdir -p apps/web/public

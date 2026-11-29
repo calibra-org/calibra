@@ -207,7 +207,6 @@ export function renderWebEnv(meta: SpinMeta): string {
         `NEXT_PUBLIC_SITE_URL=http://localhost:${meta.ports.web}`,
         "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
         "NEXT_PUBLIC_SHOPS_ROOT=shops.localhost",
-        "NEXT_PUBLIC_TEMPLATE_KEY=default",
         "",
     ].join("\n");
 }

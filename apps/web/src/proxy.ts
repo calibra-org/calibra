@@ -2,13 +2,27 @@ import createMiddleware from "next-intl/middleware";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { routing } from "#/lib/i18n/routing";
-import { SHOPS_ROOT, TEMPLATE_KEY, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
+import {
+    allowedTemplates,
+    previewRequest,
+    selectTemplate,
+    TEMPLATE_HEADER,
+    TEMPLATE_PREVIEW_COOKIE,
+} from "#/lib/templates/registry";
+import { buildTemplateRewrite } from "#/lib/templates/rewrite";
+import { SHOPS_ROOT, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 
 const handleI18n = createMiddleware(routing);
 
 type Outcome = { status: "ok"; tenant: StorefrontTenant } | { status: "not-found" } | { status: "unavailable" };
+
+/** Whether `?template=` previews are honoured (never in production unless explicitly enabled). */
+const PREVIEW_ENABLED = process.env.NODE_ENV !== "production" || process.env.TEMPLATE_PREVIEW === "1";
+
+/** The templates this deployment serves (`NEXT_PUBLIC_TEMPLATE_KEYS`, default: every registered one). */
+const ALLOWED_TEMPLATES = allowedTemplates(process.env.NEXT_PUBLIC_TEMPLATE_KEYS);
 
 /**
  * Validate a tenant ref against the API's public tenant endpoint. The API answers 404 for an
@@ -39,11 +53,37 @@ function platformRewrite(request: NextRequest, segment: string): NextResponse {
 }
 
 /**
+ * The request headers the render should see: the incoming set, next-intl's overrides (forwarded via
+ * Next's `x-middleware-request-*` protocol), and ours.
+ */
+function renderHeaders(request: NextRequest, intl: NextResponse, extra: Record<string, string>): Headers {
+    const headers = new Headers(request.headers);
+    const overrides = intl.headers.get("x-middleware-override-headers");
+    for (const name of overrides?.split(",") ?? []) {
+        const value = intl.headers.get(`x-middleware-request-${name}`);
+        if (value !== null) headers.set(name, value);
+    }
+    for (const [name, value] of Object.entries(extra)) headers.set(name, value);
+    return headers;
+}
+
+/** Apply a `?template=` preview change to the response cookie (dev only; `null` leaves it alone). */
+function withPreviewCookie(response: NextResponse, change: string | null): NextResponse {
+    if (change === null) return response;
+    if (change === "") response.cookies.delete(TEMPLATE_PREVIEW_COOKIE);
+    else response.cookies.set(TEMPLATE_PREVIEW_COOKIE, change, { path: "/", sameSite: "lax", httpOnly: true });
+    return response;
+}
+
+/**
  * Storefront request pipeline. The `Host` resolves to a tenant ref, the ref is validated against the
  * API, and every non-OK outcome rewrites to a `/platform/*` page — so no shop route ever renders
- * without an active, correctly-templated tenant. On success the tenant rides to the render path as
- * request headers (`x-calibra-tenant` for API scoping, `x-calibra-tenant-data` for branding) and the
- * request continues through next-intl's locale routing. Tenant and locale are independent axes.
+ * without an active tenant whose template this app serves. The shop's `template_key` picks a route
+ * tree from the template registry (`lib/templates/registry.ts`): `default` renders `app/[locale]`,
+ * `bazaar` renders `app/bazaar/[locale]`, through an internal rewrite after next-intl's locale
+ * routing (the visitor's URL never changes). On success the tenant rides to the render path as
+ * request headers (`x-calibra-tenant` for API scoping, `x-calibra-tenant-data` for branding,
+ * `x-calibra-template`). Tenant, template and locale are independent axes.
  */
 export default async function proxy(request: NextRequest) {
     const ref = tenantRefFor(resolveHost(request.headers.get("host"), SHOPS_ROOT));
@@ -52,42 +92,71 @@ export default async function proxy(request: NextRequest) {
     const outcome = await fetchTenant(ref);
     if (outcome.status === "unavailable") return platformRewrite(request, "unavailable");
     if (outcome.status !== "ok") return platformRewrite(request, "not-found");
-    if (outcome.tenant.template_key !== TEMPLATE_KEY) return platformRewrite(request, "misrouted");
+
+    const previewChange = PREVIEW_ENABLED ? previewRequest(request.nextUrl.searchParams) : null;
+    const previewCookie = PREVIEW_ENABLED ? (request.cookies.get(TEMPLATE_PREVIEW_COOKIE)?.value ?? null) : null;
+    const template = selectTemplate({
+        tenantKey: outcome.tenant.template_key,
+        previewKey: previewChange ?? previewCookie,
+        allowed: ALLOWED_TEMPLATES,
+    });
+    if (template === null) return platformRewrite(request, "misrouted");
 
     const intl = handleI18n(request);
     /** A locale redirect (e.g. stripping the default-locale prefix) re-enters the proxy — pass it on. */
-    if (intl.headers.has("location")) return intl;
+    if (intl.headers.has("location")) return withPreviewCookie(intl, previewChange);
 
-    const encoded = encodeURIComponent(JSON.stringify(outcome.tenant));
+    const ours: Record<string, string> = {
+        [TENANT_HEADER]: ref,
+        [TENANT_DATA_HEADER]: encodeURIComponent(JSON.stringify(outcome.tenant)),
+        [TEMPLATE_HEADER]: template.key,
+    };
+
+    /** A prefixed template (or a reserved path) renders from another internal path than next-intl's. */
+    const templateTarget = buildTemplateRewrite({
+        requestUrl: request.url,
+        intlRewrite: intl.headers.get("x-middleware-rewrite"),
+        template,
+        locales: routing.locales,
+        defaultLocale: routing.defaultLocale,
+    });
+    if (templateTarget !== null) {
+        const response = NextResponse.rewrite(new URL(templateTarget), {
+            request: { headers: renderHeaders(request, intl, ours) },
+        });
+        const link = intl.headers.get("link");
+        if (link !== null) response.headers.set("link", link);
+        for (const cookie of intl.cookies.getAll()) response.cookies.set(cookie);
+        return withPreviewCookie(response, previewChange);
+    }
 
     /**
      * next-intl forwards the request-header set to the render via Next's `x-middleware-*` protocol;
-     * append our two headers to that set. Without an override set, replicate next-intl's decision.
+     * append ours to that set. Without an override set, replicate next-intl's decision.
      */
     const overrides = intl.headers.get("x-middleware-override-headers");
     if (overrides !== null) {
-        intl.headers.set("x-middleware-override-headers", `${overrides},${TENANT_HEADER},${TENANT_DATA_HEADER}`);
-        intl.headers.set(`x-middleware-request-${TENANT_HEADER}`, ref);
-        intl.headers.set(`x-middleware-request-${TENANT_DATA_HEADER}`, encoded);
-        return intl;
+        intl.headers.set("x-middleware-override-headers", `${overrides},${Object.keys(ours).join(",")}`);
+        for (const [name, value] of Object.entries(ours)) intl.headers.set(`x-middleware-request-${name}`, value);
+        return withPreviewCookie(intl, previewChange);
     }
 
     const requestHeaders = new Headers(request.headers);
-    requestHeaders.set(TENANT_HEADER, ref);
-    requestHeaders.set(TENANT_DATA_HEADER, encoded);
+    for (const [name, value] of Object.entries(ours)) requestHeaders.set(name, value);
     const rewrite = intl.headers.get("x-middleware-rewrite");
     const response = rewrite
         ? NextResponse.rewrite(new URL(rewrite, request.url), { request: { headers: requestHeaders } })
         : NextResponse.next({ request: { headers: requestHeaders } });
     for (const cookie of intl.cookies.getAll()) response.cookies.set(cookie);
-    return response;
+    return withPreviewCookie(response, previewChange);
 }
 
 export const config = {
     /**
      * Every route request except Next internals, route handlers under `/api`, the platform state
      * pages, and static files. Only known static extensions are excluded, so a product slug that
-     * happens to contain a dot still reaches the shop.
+     * happens to contain a dot still reaches the shop. Template trees (`/bazaar`) are deliberately
+     * NOT excluded: the proxy is what keeps them unaddressable from outside.
      */
     matcher: [
         "/((?!api|platform|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",

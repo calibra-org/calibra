@@ -1,0 +1,115 @@
+/**
+ * Storefront template registry. A shop picks its template per tenant (`tenants.template_key`, edited
+ * in the console); every template is a route tree inside this one app, and the proxy rewrites each
+ * request into the tree of the shop's template. The visitor's URL never changes.
+ *
+ * - `default` lives at `app/[locale]/**` (route prefix `""`).
+ * - `bazaar` lives at `app/bazaar/[locale]/**` (route prefix `/bazaar`).
+ *
+ * Adding a template is a new route tree + one line here. Pure module: imported by the proxy and by
+ * tests, so it must not touch `next/headers` or the network.
+ */
+
+/** Every template this app implements, keyed by the API's `template_key`. */
+export const TEMPLATES = {
+    default: { key: "default", routePrefix: "" },
+    bazaar: { key: "bazaar", routePrefix: "/bazaar" },
+} as const;
+
+export type TemplateKey = keyof typeof TEMPLATES;
+export type Template = (typeof TEMPLATES)[TemplateKey];
+
+/** The template a shop falls back to when nothing else applies. */
+export const DEFAULT_TEMPLATE: Template = TEMPLATES.default;
+
+/** Cookie that overrides the shop's template while previewing (dev, or `TEMPLATE_PREVIEW=1`). */
+export const TEMPLATE_PREVIEW_COOKIE = "calibra_template_preview";
+
+/** Query parameter that sets (`?template=bazaar`) or clears (`?template=`) the preview cookie. */
+export const TEMPLATE_PREVIEW_PARAM = "template";
+
+/** Request header the proxy sets with the resolved template key, for server code that needs it. */
+export const TEMPLATE_HEADER = "x-calibra-template";
+
+/** Internal path segment the reserved-path guard rewrites to; no route matches it, so it 404s. */
+export const RESERVED_NOT_FOUND_SEGMENT = "_reserved";
+
+/** Whether `key` names a registered template. */
+export function isTemplateKey(key: unknown): key is TemplateKey {
+    return typeof key === "string" && Object.hasOwn(TEMPLATES, key);
+}
+
+/** The registered template for a key, or `null` for an unknown/absent key. */
+export function resolveTemplate(key: string | null | undefined): Template | null {
+    return isTemplateKey(key) ? TEMPLATES[key] : null;
+}
+
+/**
+ * The first path segment of every non-empty route prefix (`bazaar`). These segments address an
+ * internal route tree and are never valid as a public shop path.
+ */
+export const RESERVED_SEGMENTS: ReadonlySet<string> = new Set(
+    Object.values(TEMPLATES)
+        .map((t) => t.routePrefix.split("/").find(Boolean))
+        .filter((s): s is string => Boolean(s)),
+);
+
+/**
+ * The templates this deployment serves. `raw` is the optional comma-separated allow-list
+ * (`NEXT_PUBLIC_TEMPLATE_KEYS`); empty or absent means every registered template. Unknown names in
+ * the list are ignored, so a typo can only narrow the set, never invent a template.
+ */
+export function allowedTemplates(raw: string | null | undefined): ReadonlySet<TemplateKey> {
+    const all = Object.keys(TEMPLATES) as TemplateKey[];
+    const listed = (raw ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(isTemplateKey);
+    return new Set(listed.length > 0 ? listed : all);
+}
+
+/**
+ * Pick the template for a request. A valid preview key (from the preview cookie) wins over the
+ * shop's own key; both must be registered and allowed by this deployment. `null` means the shop's
+ * template is not served here (the proxy shows the "misrouted" page).
+ */
+export function selectTemplate(input: {
+    tenantKey: string | null | undefined;
+    previewKey?: string | null;
+    allowed: ReadonlySet<TemplateKey>;
+}): Template | null {
+    const preview = resolveTemplate(input.previewKey);
+    if (preview && input.allowed.has(preview.key)) return preview;
+    const own = resolveTemplate(input.tenantKey);
+    return own && input.allowed.has(own.key) ? own : null;
+}
+
+/**
+ * The internal pathname a request renders from. `localized` is the locale-prefixed path next-intl
+ * resolved (`/fa/product/x`); the template's prefix goes in front of it (`/bazaar/fa/product/x`). The
+ * default template's prefix is empty, so its paths pass through unchanged.
+ *
+ * A path whose first segment after the locale is reserved (`/bazaar/...`) goes to a path no route
+ * matches, so it renders the template's not-found page: an internal tree can never be addressed
+ * directly (`/bazaar/fa/cart` must not double as `/cart`).
+ */
+export function templatePathname(template: Template, localized: string, locale: string): string {
+    const path = localized.startsWith("/") ? localized : `/${localized}`;
+    const segments = path.split("/").filter(Boolean);
+    const afterLocale = segments[0] === locale ? segments.slice(1) : segments;
+    if (afterLocale[0] !== undefined && RESERVED_SEGMENTS.has(afterLocale[0])) {
+        return `${template.routePrefix}/${locale}/${RESERVED_NOT_FOUND_SEGMENT}`;
+    }
+    if (template.routePrefix === "") return path;
+    return `${template.routePrefix}${path === "/" ? "" : path}`;
+}
+
+/**
+ * Read the preview change a URL requests: `?template=bazaar` → `"bazaar"`, `?template=` (or an
+ * unknown key) → `""` (clear), no parameter → `null` (leave the cookie alone).
+ */
+export function previewRequest(searchParams: URLSearchParams): string | null {
+    if (!searchParams.has(TEMPLATE_PREVIEW_PARAM)) return null;
+    const value = searchParams.get(TEMPLATE_PREVIEW_PARAM)?.trim() ?? "";
+    return isTemplateKey(value) ? value : "";
+}

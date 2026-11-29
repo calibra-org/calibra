@@ -12,13 +12,6 @@ export const TENANT_HEADER = "x-calibra-tenant";
 export const TENANT_DATA_HEADER = "x-calibra-tenant-data";
 
 /**
- * The template this deployment implements. `apps/web` serves every tenant whose `template_key`
- * matches; a tenant routed here with a different template renders the "misrouted" page. A future
- * template (e.g. a Digikala-style one) ships as its own deployment with its own key.
- */
-export const TEMPLATE_KEY = process.env.NEXT_PUBLIC_TEMPLATE_KEY ?? "default";
-
-/**
  * Root domain shop subdomains live under: a shop is reached at `<slug>.<SHOPS_ROOT>`.
  * `shops.calibra.app` in production; `shops.localhost` in dev (`aurora.shops.localhost:<port>`).
  */
