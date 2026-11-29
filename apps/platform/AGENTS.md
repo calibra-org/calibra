@@ -19,3 +19,9 @@ A dialog, sheet, alert or confirm that opens for *something* (a row being edited
 ```
 
 It renders nothing before the first open, keeps the overlay mounted with the last target while it animates out, remounts once per opening so forms re-seed, and (with `identity`) remounts when another target is swapped in while open. It owns the React key and derives it only from the frozen target, so a param or state that clears on close can never remount the root mid-exit. Plain boolean overlays (`open={helpOpen}`) stay as they are. The URL-synced `?sheets=` stack has its own frozen layer and does not need it.
+
+## Third-party providers show their logo
+
+Third-party providers (payment gateways, SMS providers, carriers, any integration a screen names) always appear with `<ProviderLogo>` from `#/components/ui/provider-logo` beside the name: list rows, cards, detail headers, segmented controls, select options, filter options. Pass the provider's machine code (`gateway.code`, the SMS driver id, a delivery's `provider`). The logo is decorative next to visible text; pass `alt` only when it stands alone. Calibra's own options (COD, bank transfer, the platform account, the mock gateway) resolve to icons, and unknown codes render a monogram, so it is always safe to render.
+
+A new integration adds its official logo to `packages/panel-kit/src/provider-logo/logos/`, a row in `logos/SOURCES.md` (source URL and retrieval date), and an entry in `registry.ts`. Logos are bundled locally. Never hotlink a provider's asset or add a `next/image` remote pattern for it.
