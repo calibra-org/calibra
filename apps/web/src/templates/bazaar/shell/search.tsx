@@ -351,7 +351,12 @@ export function SearchOverlay({
     variant = "home",
     brandSlot,
     className,
-}: SearchData & { variant?: "home" | "compact"; brandSlot?: React.ReactNode; className?: string }) {
+}: SearchData & {
+    /** `home`: the full-width pill with the shop mark; `compact`: an inner-page pill; `icon`: a bare icon button (PDP toolbar). */
+    variant?: "home" | "compact" | "icon";
+    brandSlot?: React.ReactNode;
+    className?: string;
+}) {
     const t = useTranslations("bazaar.shell");
     const listId = useId();
     const [open, setOpen] = useState(false);
@@ -366,14 +371,19 @@ export function SearchOverlay({
     return (
         <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger
-                className={cn(
-                    "flex h-11 min-w-0 flex-1 items-center gap-2 rounded-tile bg-muted px-3 text-start text-body text-muted-foreground",
-                    FOCUS_RING,
-                    className,
-                )}
+                aria-label={variant === "icon" ? t("search") : undefined}
+                className={
+                    variant === "icon"
+                        ? cn(iconButtonClasses({ size: "lg" }), className)
+                        : cn(
+                              "flex h-11 min-w-0 flex-1 items-center gap-2 rounded-tile bg-muted px-3 text-start text-body text-muted-foreground",
+                              FOCUS_RING,
+                              className,
+                          )
+                }
             >
-                <Search aria-hidden="true" className="size-5 shrink-0" />
-                {!current && variant === "home" && brandSlot ? (
+                <Search aria-hidden="true" className={variant === "icon" ? "size-6" : "size-5 shrink-0"} />
+                {variant === "icon" ? null : !current && variant === "home" && brandSlot ? (
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
                         <span className="shrink-0">{t("searchIn")}</span>
                         {brandSlot}

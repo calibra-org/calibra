@@ -2,13 +2,27 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
-import { loadProductsByIds } from "#/actions/recently-viewed";
-import { RECENT_STORAGE_KEY, orderByIds, parseRecent, recentIds } from "#/lib/recently-viewed";
+import { loadProductsByIds, recordView } from "#/actions/recently-viewed";
+import { RECENT_STORAGE_KEY, orderByIds, parseRecent, pushRecent, readRecent, recentIds, writeRecent } from "#/lib/recently-viewed";
 
 import { type CardProduct, toCardProduct } from "./card-product";
 import { keys } from "./keys";
+
+/**
+ * Record one product-page view per visit: on the API for a signed-in shopper, in this browser for a
+ * guest (merged into the account on sign-in). Best effort, never throws.
+ */
+export function useRecordView(productId: number, signedIn: boolean): void {
+    useEffect(() => {
+        if (signedIn) {
+            void recordView(productId).catch(() => undefined);
+            return;
+        }
+        writeRecent(pushRecent(readRecent(), productId, new Date()));
+    }, [productId, signedIn]);
+}
 
 /** Re-read the guest list when another tab changes it. */
 function subscribe(onChange: () => void): () => void {

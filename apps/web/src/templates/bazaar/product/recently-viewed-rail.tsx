@@ -3,7 +3,7 @@
 import { History } from "lucide-react";
 
 import type { CardProduct } from "#/lib/client/card-product";
-import { useRecentlyViewed } from "#/lib/client/use-recently-viewed";
+import { useRecentlyViewed, useRecordView } from "#/lib/client/use-recently-viewed";
 
 import { ProductRail } from "./product-rail";
 
@@ -43,4 +43,10 @@ export function RecentlyViewedRail({
             className={className}
         />
     );
+}
+
+/** Records one product-page view (account for signed-in shoppers, this browser for guests). Renders nothing. */
+export function RecordView({ productId, signedIn }: { productId: number; signedIn: boolean }) {
+    useRecordView(productId, signedIn);
+    return null;
 }
