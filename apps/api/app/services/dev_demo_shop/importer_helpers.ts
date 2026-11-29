@@ -16,6 +16,18 @@ function escapeHtml(text: string): string {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/**
+ * The demo shop is ours, not the source's: mentions of the source marketplace in copied copy
+ * ("…عرضه‌شده در دیجی‌کالا", "سرویس ویژه دیجی کالا") are replaced by a neutral "this store", so no
+ * page claims to be Digikala / Digistyle.
+ */
+export function neutralizeSource(text: string): string;
+export function neutralizeSource(text: string | null): string | null;
+export function neutralizeSource(text: string | null): string | null {
+    if (text === null) return null;
+    return text.replace(/دیجی[\s‌]?(کالا|استایل)/g, "فروشگاه").replace(/digi[\s-]?(kala|style)(\.com)?/gi, "the store");
+}
+
 /** Plain text → `<p>` paragraphs (blank-line or newline separated), escaped. */
 export function paragraphs(text: string | null | undefined): string {
     if (!text) return "";

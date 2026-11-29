@@ -8,6 +8,7 @@ import {
     buildDescriptionHtml,
     demoPrices,
     demoStock,
+    neutralizeSource,
     paragraphs,
     titleCaseFromCode,
 } from "#services/dev_demo_shop/importer_helpers";
@@ -654,7 +655,7 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
             });
         const id = Number(row.id);
         const nameEn = brand.titleEn && /[a-z]/i.test(brand.titleEn) ? brand.titleEn : titleCaseFromCode(brand.code);
-        const description = paragraphs(htmlToPlain(brand.descriptionHtml).slice(0, 4000)) || null;
+        const description = paragraphs(neutralizeSource(htmlToPlain(brand.descriptionHtml)).slice(0, 4000)) || null;
         const faSlug = await uniqueSlug(
             trx,
             "product_brand_translations",
@@ -1106,8 +1107,11 @@ async function importProduct(
     const productId = Number(productRow.id);
 
     /** Translations: fa (full content) + en (English title when the source has one). */
-    const description = buildDescriptionHtml(p.description, p.expertSections, hosted, p.titleFa).slice(0, MAX_DESCRIPTION);
-    const shortDescription = p.description ? p.description.split("\n")[0]!.slice(0, 480) : null;
+    const description = neutralizeSource(buildDescriptionHtml(p.description, p.expertSections, hosted, p.titleFa)).slice(
+        0,
+        MAX_DESCRIPTION,
+    );
+    const shortDescription = p.description ? neutralizeSource(p.description.split("\n")[0]!).slice(0, 480) : null;
     const nameEn = p.titleEn && /[a-z]/i.test(p.titleEn) ? p.titleEn : p.titleFa;
     const productSlug = async (text: string, locale: "fa" | "en") => {
         const base = await slugFor(text, locale, `dk-${p.id}`);
@@ -1124,8 +1128,9 @@ async function importProduct(
             slug: faSlug,
             description: description || null,
             short_description: shortDescription,
-            key_features: p.keyFeatures.length > 0 ? JSON.stringify(p.keyFeatures.slice(0, 12)) : null,
-            warranty: lead.warranty ?? p.warranty,
+            key_features:
+                p.keyFeatures.length > 0 ? JSON.stringify(p.keyFeatures.slice(0, 12).map((f) => neutralizeSource(f))) : null,
+            warranty: neutralizeSource(lead.warranty ?? p.warranty),
             created_at: now,
             updated_at: now,
         },
@@ -1181,7 +1186,7 @@ async function importProduct(
                 product_id: productId,
                 position: specRows,
                 name: row.title.slice(0, 200),
-                values: JSON.stringify(row.values.map((v) => v.slice(0, MAX_SPEC_VALUE)).slice(0, 50)),
+                values: JSON.stringify(row.values.map((v) => neutralizeSource(v).slice(0, MAX_SPEC_VALUE)).slice(0, 50)),
                 visible: true,
                 group_name: group.title.slice(0, 200),
                 created_at: now,
@@ -1272,7 +1277,7 @@ async function importProduct(
     /** Reviews: anonymized author, PII-stripped text, approved so the storefront shows them. */
     let reviews = 0;
     for (const review of pickReviews(item.reviews)) {
-        const body = cleanUserText(review.body, 3);
+        const body = cleanUserText(neutralizeSource(review.body), 3);
         if (!body) continue;
         const cleanList = (list: string[]) =>
             list

@@ -7,7 +7,13 @@ import { CrawlFetcher, HALT_AFTER_BLOCKS, mapConcurrent, parseRetryAfter } from 
 import { cleanUserText, fakePersianName, fakeReviewerEmail, stripPii } from "#services/dev_demo_shop/anonymize";
 import { listingPagesFor, rankCandidates, redistribute } from "#services/dev_demo_shop/crawler";
 import { collapseVariants, pickFacets, pickReviews, variationThemes } from "#services/dev_demo_shop/importer";
-import { buildDescriptionHtml, demoPrices, demoStock, titleCaseFromCode } from "#services/dev_demo_shop/importer_helpers";
+import {
+    buildDescriptionHtml,
+    demoPrices,
+    demoStock,
+    neutralizeSource,
+    titleCaseFromCode,
+} from "#services/dev_demo_shop/importer_helpers";
 import { jalaliToGregorian, parseJalaliDate } from "#services/dev_demo_shop/jalali";
 import { DEMO_SHOPS, rootQuotas } from "#services/dev_demo_shop/shops";
 import {
@@ -336,6 +342,13 @@ test.group("dev:demo-shop · import decisions", () => {
 
     test("title-cased English names from source codes", ({ assert }) => {
         assert.equal(titleCaseFromCode("bluetooth-headphone"), "Bluetooth Headphone");
+    });
+
+    test("copy never names the source marketplace", ({ assert }) => {
+        assert.equal(neutralizeSource("سرویس ویژه دیجی کالا: 7 روز"), "سرویس ویژه فروشگاه: 7 روز");
+        assert.equal(neutralizeSource("عرضه‌شده در دیجی‌کالا و دیجی‌استایل"), "عرضه‌شده در فروشگاه و فروشگاه");
+        assert.equal(neutralizeSource("Sold on Digikala.com"), "Sold on the store");
+        assert.isNull(neutralizeSource(null));
     });
 });
 
