@@ -2,6 +2,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
+import { TABLE_VIEW_MAX_LIMIT } from "#lib/table_view/index";
 import Media from "#models/media";
 import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
@@ -13,10 +14,16 @@ import { toMediaUploadConfig } from "#transformers/media_settings_transformer";
 import MediaTransformer from "#transformers/media_transformer";
 import { updateMediaValidator } from "#validators/admin/media_validator";
 
+/**
+ * Largest page the media list serves (the OpenAPI `maximum` on `limit`). A bigger `limit` is a
+ * translated 422 — clients page through the library with `page=N`, they never grow `limit`.
+ */
+export const ADMIN_MEDIA_MAX_LIMIT = TABLE_VIEW_MAX_LIMIT;
+
 /** Strict mode: declares the bespoke top-level extras that don't fit per-column filtering
  * (`q` is multi-column ILIKE; `type` is a MIME-group keyword; `month` is a YYYY-MM window;
  * `uploaded_by` is a controller-side scope). Default page size is 60 (the media grid's natural
- * row count — ~5 rows of 12 cards). */
+ * row count — ~5 rows of 12 cards), capped at {@link ADMIN_MEDIA_MAX_LIMIT}. */
 const adminMediaListValidator = adminMediaView.compileStrict({
     extras: {
         q: vine.string().trim().maxLength(120).optional(),
@@ -29,6 +36,7 @@ const adminMediaListValidator = adminMediaView.compileStrict({
         uploaded_by: vine.number().positive().optional(),
     },
     defaultLimit: 60,
+    maxLimit: ADMIN_MEDIA_MAX_LIMIT,
 });
 
 /** Maps the WordPress-style filter token to a Postgres-friendly MIME prefix check. */
@@ -83,7 +91,10 @@ export default class AdminMediaController {
     /** `GET /api/v1/admin/media` — paginated listing with filters. */
     async index(ctx: HttpContext) {
         const { request, auth } = ctx;
-        const parsed = await adminMediaListValidator.validate(request.qs());
+        /** Locale-aware messages (`messages.validator.messages.<field>.<rule>`), so an over-cap `limit` reads in the operator's language. */
+        const parsed = await adminMediaListValidator.validate(request.qs(), {
+            messagesProvider: ctx.i18n.createMessagesProvider("messages.validator"),
+        });
 
         const query = Media.query();
 

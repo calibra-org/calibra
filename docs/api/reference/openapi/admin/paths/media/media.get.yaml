@@ -15,14 +15,22 @@ description: >
     **TableView orderable fields**: `id`, `size_bytes`, `created_at`, `filename`.
 
 
-    Default `limit` is 60 (the media grid's natural row count); legacy `?perPage=` / `?per_page=`
-    keep working as aliases for `limit` so the existing FE doesn't need a wire refactor in this
-    PR.
+    Default `limit` is 60 (the media grid's natural row count) and the maximum is 100. To load
+    more, request the next `page` at the same `limit`; a `limit` above 100 is rejected with a
+    localized 422 (`rule: max`, `field: limit`), never served as a bigger page.
 tags: [Admin / Media]
 
 parameters:
     - $ref: "../../../common/components/parameters/table-view/Page.yaml"
-    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - name: limit
+      in: query
+      required: false
+      description: Items per page. Defaults to 60; capped at 100 (a larger value is a 422). Page with `page`, never by growing `limit`.
+      schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 60
     - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
     - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
     - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
@@ -64,3 +72,4 @@ responses:
                         meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

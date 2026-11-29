@@ -3,14 +3,14 @@
 import type { Locale } from "@calibra/shared/i18n";
 import { Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "#/components/ui/dialog";
 import { formatNumber } from "#/lib/format";
 import type { AdminMedia } from "#/lib/types";
 import { cn } from "#/lib/utils";
-import { useMediaList, useMediaMonths } from "#/views/media/queries";
+import { useMediaInfiniteList, useMediaMonths } from "#/views/media/queries";
 import { buildMonthOptions, type MediaTypeFilter } from "#/views/media/types";
 import { UploadDropzone } from "#/views/media/upload-dropzone";
 
@@ -28,7 +28,6 @@ interface MediaPickerProps {
     onSelect: (selection: AdminMedia | AdminMedia[]) => void;
 }
 
-const PER_PAGE = 60;
 const SEARCH_DEBOUNCE_MS = 250;
 
 /**
@@ -53,7 +52,6 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [type, setType] = useState<MediaTypeFilter>("all");
     const [month, setMonth] = useState("");
-    const [limit, setLimit] = useState(PER_PAGE);
 
     /** Reset state every time the dialog opens so a stale selection doesn't leak between rows. */
     useEffect(() => {
@@ -64,7 +62,6 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
         setDebouncedSearch("");
         setType("all");
         setMonth("");
-        setLimit(PER_PAGE);
     }, [open, value]);
 
     useEffect(() => {
@@ -72,37 +69,18 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
         return () => window.clearTimeout(id);
     }, [search]);
 
-    const setSearchWithReset = useCallback((next: string) => {
-        setSearch(next);
-        setLimit(PER_PAGE);
-    }, []);
-    const setTypeWithReset = useCallback((next: MediaTypeFilter) => {
-        setType(next);
-        setLimit(PER_PAGE);
-    }, []);
-    const setMonthWithReset = useCallback((next: string) => {
-        setMonth(next);
-        setLimit(PER_PAGE);
-    }, []);
-
-    const query = useMediaList({
-        limit,
+    /** Same infinite list as the workbench: filters are the key, "Load more" fetches the next page. */
+    const query = useMediaInfiniteList({
         q: debouncedSearch.length > 0 ? debouncedSearch : undefined,
         type,
         month,
     });
     const monthsQuery = useMediaMonths();
-    const rows = query.data?.data ?? [];
+    const rows = query.items;
     const months = useMemo(() => buildMonthOptions(rows, monthsQuery.data ?? []), [rows, monthsQuery.data]);
 
-    const total = query.data?.meta.total ?? rows.length;
-    const canLoadMore = rows.length < total;
-
-    const previousLimit = useRef(limit);
-    const isLoadingMore = query.isFetching && previousLimit.current !== limit;
-    useEffect(() => {
-        if (!query.isFetching) previousLimit.current = limit;
-    }, [limit, query.isFetching]);
+    const canLoadMore = query.hasNextPage;
+    const isLoadingMore = query.isFetchingNextPage;
 
     const isFiltering = debouncedSearch.length > 0 || type !== "all" || month.length > 0;
 
@@ -113,9 +91,10 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
         [mode],
     );
 
+    const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
     const handleLoadMore = useCallback(() => {
-        setLimit((current) => current + PER_PAGE);
-    }, []);
+        if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     const handleUploaded = useCallback(
         (row: AdminMedia) => {
@@ -171,11 +150,11 @@ export function MediaPicker({ open, mode, value, onOpenChange, onSelect }: Media
 
                     <MediaPickerToolbar
                         search={search}
-                        onSearchChange={setSearchWithReset}
+                        onSearchChange={setSearch}
                         type={type}
-                        onTypeChange={setTypeWithReset}
+                        onTypeChange={setType}
                         month={month}
-                        onMonthChange={setMonthWithReset}
+                        onMonthChange={setMonth}
                         months={months}
                         locale={locale}
                     />

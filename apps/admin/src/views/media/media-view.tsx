@@ -4,7 +4,7 @@ import { OverlayTarget, StableHeight } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
     AlertDialog,
@@ -28,7 +28,7 @@ import { MediaDetailsModal } from "./media-details-modal";
 import { MediaGrid } from "./media-grid";
 import { MediaList } from "./media-list";
 import { MediaToolbar } from "./media-toolbar";
-import { useBulkDeleteMedia, useDeleteMedia, useMedia, useMediaList, useMediaMonths, useUpdateMedia } from "./queries";
+import { useBulkDeleteMedia, useDeleteMedia, useMedia, useMediaInfiniteList, useMediaMonths, useUpdateMedia } from "./queries";
 import { buildMonthOptions, classifyMediaType, type MediaTypeFilter, type MediaViewMode } from "./types";
 import { UploadDropzone } from "./upload-dropzone";
 
@@ -41,7 +41,6 @@ interface MediaViewProps {
     openId?: number;
 }
 
-const PER_PAGE = 60;
 const SEARCH_DEBOUNCE_MS = 250;
 
 /**
@@ -74,7 +73,6 @@ export function MediaView({ openId }: MediaViewProps) {
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [type, setType] = useState<MediaTypeFilter>("all");
     const [month, setMonth] = useState("");
-    const [limit, setLimit] = useState(PER_PAGE);
 
     useEffect(() => {
         const id = window.setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
@@ -82,36 +80,22 @@ export function MediaView({ openId }: MediaViewProps) {
     }, [search]);
 
     /**
-     * Filter setters wrap state mutations with a `limit` reset so the previous "Load more" page
-     * window doesn't leak across queries (and bloat the response). Co-locating the reset with the
-     * setters is clearer than chasing a separate effect that watches the same state.
+     * Infinite list: the filters are the query key (a change starts again from page 1), and
+     * "Load more" fetches the next fixed-size page instead of growing `limit`.
      */
-    const setSearchWithReset = useCallback((value: string) => {
-        setSearch(value);
-        setLimit(PER_PAGE);
-    }, []);
-    const setTypeWithReset = useCallback((value: MediaTypeFilter) => {
-        setType(value);
-        setLimit(PER_PAGE);
-    }, []);
-    const setMonthWithReset = useCallback((value: string) => {
-        setMonth(value);
-        setLimit(PER_PAGE);
-    }, []);
-
-    const query = useMediaList({
-        limit,
+    const query = useMediaInfiniteList({
         q: debouncedSearch.length > 0 ? debouncedSearch : undefined,
         type,
         month,
     });
 
     const monthsQuery = useMediaMonths();
-    const rows = useMemo(() => query.data?.data ?? [], [query.data?.data]);
+    const rows = query.items;
     const months = useMemo(() => buildMonthOptions(rows, monthsQuery.data ?? []), [rows, monthsQuery.data]);
 
-    const total = query.data?.meta.total ?? rows.length;
-    const canLoadMore = rows.length < total;
+    const total = query.total;
+    const canLoadMore = query.hasNextPage;
+    const isLoadingMore = query.isFetchingNextPage;
 
     /**
      * Sync `?view=` to the URL. Use `router.replace` so the back button keeps its normal meaning
@@ -170,9 +154,10 @@ export function MediaView({ openId }: MediaViewProps) {
         if (!next) setSelectedIds(new Set());
     }, []);
 
+    const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
     const handleLoadMore = useCallback(() => {
-        setLimit((current) => current + PER_PAGE);
-    }, []);
+        if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     const handleOpen = useCallback((row: AdminMedia) => setActiveId(row.id), []);
     const handleCloseModal = useCallback(() => setActiveId(null), []);
@@ -287,13 +272,6 @@ export function MediaView({ openId }: MediaViewProps) {
 
     const isFiltering = debouncedSearch.length > 0 || type !== "all" || month.length > 0;
 
-    /** Track which row count we have currently rendered so "Load more" knows whether the click landed. */
-    const previousLimit = useRef(limit);
-    const isLoadingMore = query.isFetching && previousLimit.current !== limit;
-    useEffect(() => {
-        if (!query.isFetching) previousLimit.current = limit;
-    }, [limit, query.isFetching]);
-
     const gridOrList =
         view === "grid" ? (
             <MediaGrid
@@ -355,11 +333,11 @@ export function MediaView({ openId }: MediaViewProps) {
             <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
                 <MediaToolbar
                     search={search}
-                    onSearchChange={setSearchWithReset}
+                    onSearchChange={setSearch}
                     type={type}
-                    onTypeChange={setTypeWithReset}
+                    onTypeChange={setType}
                     month={month}
-                    onMonthChange={setMonthWithReset}
+                    onMonthChange={setMonth}
                     months={months}
                     view={view}
                     onViewChange={handleViewChange}
@@ -379,7 +357,7 @@ export function MediaView({ openId }: MediaViewProps) {
                     aria-busy={query.isPlaceholderData || undefined}
                     className={cn(
                         "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
-                        query.isPlaceholderData && !isLoadingMore && "opacity-60 delay-150",
+                        query.isPlaceholderData && "opacity-60 delay-150",
                     )}
                 >
                     {query.isError ? (

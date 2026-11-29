@@ -10,7 +10,8 @@ import Media from "#models/media";
  *   - `unattached` / `mine` are existence checks against `product_images` / current user.
  *
  * The view exposes the per-column surface for the operator to fine-tune via `filter[]=`,
- * `sort[]=`, and `limit`. Default cap stays at the higher 200 (media grid loads many tiles).
+ * `sort[]=`, and `limit`. The controller's strict validator defaults `limit` to 60 and caps it at
+ * the standard 100; the admin grid loads more by paging (`page=N`), never by growing `limit`.
  */
 export const adminMediaView = createTableView({
     model: Media,
