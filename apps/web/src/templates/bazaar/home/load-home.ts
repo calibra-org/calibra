@@ -3,6 +3,7 @@ import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import { soonestSaleEnd } from "#/lib/client/countdown";
 import { getBrands, getMe, getRecentlyViewed, listProducts, productRail } from "#/lib/data";
 
+import { type BrandTileData, toBrandTiles } from "../lib/brands";
 import type { CategoryNode } from "../lib/category-tree";
 import { type CategoryProducts, orderDeals, pickHeroProducts } from "../lib/home";
 
@@ -71,20 +72,12 @@ export async function loadHomeCategories(tree: readonly CategoryNode[]): Promise
     };
 }
 
-/** A brand tile's data. */
-export interface HomeBrand {
-    id: number;
-    name: string;
-    slug: string | null;
-    image: string | null;
-}
-
 /** The lower rails: featured picks, newest, brands and (signed in) the recently viewed list. */
 export interface HomeRails {
     featured: CardProduct[];
     newest: CardProduct[];
     /** Up to 18 brands, the ones with a logo first. */
-    brands: HomeBrand[];
+    brands: BrandTileData[];
     /** How many named brands the shop has. */
     brandCount: number;
     /** A signed-in shopper's views from the API; `null` for guests (their list is in the browser). */
@@ -99,14 +92,7 @@ export async function loadHomeRails(): Promise<HomeRails> {
         getMe().catch(() => null),
     ]);
     const recent = me ? (await getRecentlyViewed(12).catch(() => [])).map((row) => toCardProduct(row.product)) : null;
-    const named: HomeBrand[] = brands
-        .filter((brand) => (brand.name ?? "").trim() !== "")
-        .map((brand) => ({
-            id: brand.id,
-            name: brand.name!.trim(),
-            slug: brand.slug ?? null,
-            image: (brand as { image_url?: string | null }).image_url ?? null,
-        }));
+    const named = toBrandTiles(brands);
     return {
         featured: featured.map(toCardProduct),
         newest: newest.map(toCardProduct),

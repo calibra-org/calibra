@@ -111,9 +111,11 @@ src/templates/bazaar/
 ├── styles.css                # Tailwind entry + tokens (light only); scans only templates/bazaar + app/bazaar
 ├── providers.tsx             # client providers for the tree
 ├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail
-├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla)
+├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla): Button, Sheet, Dialog, Tabs/LinkTabs, Select, QuantityStepper, Notice, Amount, Pager, Expandable, Toast, Countdown, Rail, …
 ├── home/                     # home sections (hero, shortcuts, offer grids, banners, ranked list, brands, trust) + their loaders
-├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, HeartButton, AddToCartButton, ProductRail, DealsRail, RecentlyViewedRail
+├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, Stars/StarPicker, HeartButton, AddToCartButton, ProductRail, DealsRail, RecentlyViewedRail/RecordView, BrandTile
+├── address/                  # AddressCard, AddressFields, AddressEditor (sheet on useAddressForm), AddressPicker — shared by checkout and the address book
+├── catalog/ pdp/ cart/ checkout/ account/ auth/   # page sections, one folder per page family
 ├── shell/                    # Header, MegaMenu, SearchPanel/SearchOverlay, DeliverTo, BottomNav, Footer, TrustBadges, CategoryBrowser/Sheet, FocusHeader, ShellHide, LocaleSwitch, getBazaarShell()
 └── views/                    # one view per route; page files stay thin (params → loaders → view)
 ```
@@ -125,8 +127,9 @@ Rules:
 - **Tokens:** the default template's semantic names (branded per shop by `bazaarThemeStylesheet()`), plus `deal` / `deal-strong` / `deal-foreground` / `deal-ink` (accent-derived, AA on both gradient stops), `fast`, `divider`, `band`, `scrim`, `chip` / `chip-active`, `toast`. Type: `text-caption` 11, `text-body-sm` 12, `text-body` 14, `text-title-sm` 16, `text-title` 18, `text-headline` 20, `text-display` 28, `text-price-sm|price|price-lg`. Radius: `rounded-control|card|tile|banner|sheet|pill`. Shadow: `shadow-xs|header|card-hover|float|popover|bar`. Layers: `z-sticky-bar` 30 < `z-header`/`z-bottom-nav` 40 < `z-overlay` 50 < `z-toast` 60. Sticky offsets: `top-(--sticky-top)` (header + desktop nav row, follows the nav collapse); page ends pad with `pb-bottom-nav`.
 - **Shell control from a page:** `<ShellHide parts={["mobile-header" | "bottom-nav" | "footer"]}/>` — pure CSS (`:has()`), correct in the server HTML. The PDP hides the mobile header (own toolbar) and bottom nav (sticky buy bar); the cart hides the bottom nav.
 - **Money and "on sale":** prices only through `PriceBlock` (one formatting path with the default template); "on sale" is the API's `on_sale`, never `sale_price` alone (it can outlive the window); deal deadlines via `soonestSaleEnd()`; countdowns get the server's `now` so they render real time without a placeholder.
+- **One component per job.** Before adding a part, check `ui/`, `product/` and `address/`: one `QuantityStepper` (cart, PDP, returns), one `Notice`, one `Amount` (money that is not a product price), one `AddressCard` / `AddressEditor`, one `Stars` / `StarPicker`. Extend with a prop rather than forking a page-local copy.
 - **Copy:** `useTranslations("bazaar.<area>")`; each page builder owns its area file(s) (`common` and `shell` belong to the shared layer). Business vocabulary reuses the shared namespaces (`errors`, `status`, `accountNav`, `delivery`, `wishlist`, …).
-- **Adding a page:** create `views/<page>.tsx` (server by default, `"use client"` islands only where needed), point the route's `page.tsx` at it (replace its `PlaceholderView`), add `loading.tsx` where the default has one, and reuse `ui/` + `product/` parts. **Adding a component:** a primitive goes in `ui/` (Base UI underneath for anything interactive: focus, keyboard, ARIA), with variants as lookup maps in `ui/styles.ts` (no cva); a page section goes in that page's own folder (`home/`, `catalog/`, `pdp/`, `cart/`, `checkout/`, `account/`, `auth/`). Put its pure logic in `lib/*.ts` with a `*.test.ts` next to it.
+- **Adding a page:** create `views/<page>.tsx` (server by default, `"use client"` islands only where needed), point the route's `page.tsx` at it, add `loading.tsx` where the default has one, and reuse `ui/` + `product/` parts. **Adding a component:** a primitive goes in `ui/` (Base UI underneath for anything interactive: focus, keyboard, ARIA), with variants as lookup maps in `ui/styles.ts` (no cva); a page section goes in that page's own folder (`home/`, `catalog/`, `pdp/`, `cart/`, `checkout/`, `account/`, `auth/`). Put its pure logic in `lib/*.ts` with a `*.test.ts` next to it.
 
 ### Shared client hooks (`src/lib/client`)
 
@@ -144,7 +147,7 @@ Rules:
 | `useRecentSearches()` | localStorage recents (guarded), `{ items, add, remove, clear }` |
 | `useCountdown(endsAt, serverNow)` / `useNow()` | one shared 1s clock for every countdown on the page |
 | `useCities(regionId)` | province → cities (cached per visit) |
-| `useRecentlyViewed(initial, excludeId?)` | recently viewed cards: the server list for signed-in shoppers, else this browser's list loaded after hydration (`RecentlyViewedRail` renders it) |
+| `useRecentlyViewed(initial, excludeId?)` / `useRecordView(id, signedIn)` | recently viewed cards: the server list for signed-in shoppers, else this browser's list loaded after hydration (`RecentlyViewedRail` renders it) |
 | `toCardProduct()`, `cardRating()`, `soonestSaleEnd()`, `remainingTime()`, `keys` | pure helpers (tested) |
 
 ## Known API gaps (not faked in the UI)

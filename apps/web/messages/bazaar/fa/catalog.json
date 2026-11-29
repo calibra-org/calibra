@@ -85,5 +85,10 @@
     "featuredIn": "منتخب‌های {name}",
     "seeAllProducts": "مشاهده همه {formatted} کالای {name}",
     "subcategories": "زیردسته‌ها",
-    "removeRecent": "حذف «{q}» از جستجوهای اخیر"
+    "removeRecent": "حذف «{q}» از جستجوهای اخیر",
+    "brandsTitle": "برندها",
+    "brandsCount": "{formatted} برند",
+    "brandsIndex": "فهرست حروف",
+    "brandsNoMatch": "برندی با این نام پیدا نشد",
+    "brandsEmpty": "هنوز برندی ثبت نشده است"
 }

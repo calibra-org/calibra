@@ -85,5 +85,10 @@
     "featuredIn": "Featured in {name}",
     "seeAllProducts": "See all {formatted} products in {name}",
     "subcategories": "Subcategories",
-    "removeRecent": "Remove “{q}” from recent searches"
+    "removeRecent": "Remove “{q}” from recent searches",
+    "brandsTitle": "Brands",
+    "brandsCount": "{count, plural, one {# brand} other {{formatted} brands}}",
+    "brandsIndex": "Letter index",
+    "brandsNoMatch": "No brand matches that name",
+    "brandsEmpty": "No brands yet"
 }

@@ -1,4 +1,4 @@
-import { Hammer, SearchX } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "#/lib/i18n/navigation";
@@ -8,61 +8,6 @@ import { ButtonLink } from "../ui/button";
 import { ChipLink } from "../ui/chip";
 import { EmptyState, Skeleton } from "../ui/feedback";
 import { Container } from "../ui/layout";
-
-/** The bazaar pages a builder still has to fill (keys under `bazaar.common.pages`). */
-export type PlaceholderPage =
-    | "products"
-    | "search"
-    | "category"
-    | "product"
-    | "review"
-    | "deals"
-    | "brands"
-    | "cart"
-    | "verifyEmail"
-    | "unsubscribe"
-    | "account"
-    | "orders"
-    | "order"
-    | "orderReturn"
-    | "invoice"
-    | "returns"
-    | "return"
-    | "reviews"
-    | "addresses"
-    | "profile"
-    | "downloads"
-    | "lists"
-    | "list"
-    | "recentlyViewed"
-    | "alerts"
-    | "checkout"
-    | "checkoutSuccess"
-    | "checkoutFailed"
-    | "login";
-
-/**
- * Stand-in for a route a page builder has not implemented yet: keeps route parity (every public path
- * the default template serves answers here too) while the real view is built. Replace the page's
- * render with its view; delete this once no route uses it.
- */
-export function PlaceholderView({ page }: { page: PlaceholderPage }) {
-    const t = useTranslations("bazaar.common");
-    return (
-        <Container className="py-6">
-            <EmptyState
-                icon={Hammer}
-                title={t(`pages.${page}`)}
-                body={t("placeholderBody")}
-                action={
-                    <ButtonLink href="/" variant="outline">
-                        {t("home")}
-                    </ButtonLink>
-                }
-            />
-        </Container>
-    );
-}
 
 /**
  * The bazaar 404: an icon, the message, the way home, and the top categories as chips — never a dead

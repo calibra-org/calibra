@@ -19,10 +19,12 @@ import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import type { BrandTileData } from "../lib/brands";
 import type { CategoryNode } from "../lib/category-tree";
 import { type CategoryProducts, type PromoBanner, categoryTileImage, onSaleFirst } from "../lib/home";
 import { productHref, saleDiscount } from "../lib/product";
 import { chunk } from "../lib/rail";
+import { BrandTile } from "../product/brand-tile";
 import { DiscountBadge } from "../product/price-block";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
@@ -325,13 +327,7 @@ export function BestSellers({ products }: { products: readonly CardProduct[] }) 
 }
 
 /** A brand tile row: logo tiles when the API sends brand images, else the brand name set as a wordmark. */
-export function BrandRow({
-    shop,
-    brands,
-}: {
-    shop: string;
-    brands: readonly { id: number; name: string; slug: string | null; image: string | null }[];
-}) {
+export function BrandRow({ shop, brands }: { shop: string; brands: readonly BrandTileData[] }) {
     const t = useTranslations("bazaar.home");
     if (brands.length < 3) return null;
     return (
@@ -339,29 +335,12 @@ export function BrandRow({
             <SectionHeader title={<span id="home-brands">{t("brands", { shop })}</span>} icon={Award} href="/brands" />
             <Rail label={t("brands", { shop })} itemClassName="w-28 lg:w-36">
                 {brands.map((brand) => (
-                    <Link
+                    <BrandTile
                         key={brand.id}
-                        href={`/products?brand=${encodeURIComponent(brand.slug ?? String(brand.id))}`}
-                        aria-label={t("brandProducts", { brand: brand.name })}
-                        className={cn(
-                            "flex h-full flex-col items-center gap-2 rounded-tile border border-divider bg-surface px-2 py-2.5 text-center transition-colors hover:border-border-strong",
-                            FOCUS_RING,
-                        )}
-                    >
-                        {brand.image ? (
-                            <span className="relative h-12 w-full lg:h-14">
-                                <ProductImage src={brand.image} alt="" sizes="128px" className="p-0" />
-                            </span>
-                        ) : (
-                            <span
-                                aria-hidden="true"
-                                className="grid h-12 w-full place-items-center text-title-sm font-black text-foreground lg:h-14 lg:text-title"
-                            >
-                                <bdi className="line-clamp-1">{brand.name}</bdi>
-                            </span>
-                        )}
-                        <span className="line-clamp-1 text-caption font-medium text-muted-foreground">{t("brandCta")}</span>
-                    </Link>
+                        brand={brand}
+                        cta={t("brandCta")}
+                        label={t("brandProducts", { brand: brand.name })}
+                    />
                 ))}
             </Rail>
         </section>
