@@ -2348,12 +2348,6 @@ export interface components {
             checks: components["schemas"]["PlatformInfraCheck"][];
         };
         /**
-         * PlatformInfraUnavailableReason
-         * @description Why a section has no data: `not_configured` (env unset, e.g. no `INFRA_DOCKER_URL`), `unreachable`, `timeout`, `denied` (proxy/permission refused), `unsupported` (no `/proc`), `error`.
-         * @enum {string}
-         */
-        PlatformInfraUnavailableReason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error";
-        /**
          * PlatformInfraDisk
          * @description `statfs` of one configured path (`INFRA_DISK_PATHS`); paths on the same device are collapsed.
          */
@@ -2373,7 +2367,11 @@ export interface components {
          */
         PlatformInfraHost: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             cpu_count?: number;
             cpu_ratio?: number | null;
             /**
@@ -2403,11 +2401,15 @@ export interface components {
                 total_bytes: number;
                 used_bytes: number;
             };
-            cgroup?: null | {
+            /**
+             * PlatformInfraCgroup
+             * @description The api container's own cgroup v2 ceiling (null fields = unlimited); null outside a container.
+             */
+            cgroup?: {
                 memory_limit_bytes: number | null;
                 memory_used_bytes: number | null;
                 cpu_limit: number | null;
-            };
+            } | null;
             disks?: components["schemas"]["PlatformInfraDisk"][];
             uptime_seconds?: number;
             hostname?: string;
@@ -2421,7 +2423,11 @@ export interface components {
          */
         PlatformInfraContainersSummary: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             total?: number;
             running?: number;
             problems?: string[];
@@ -2434,7 +2440,11 @@ export interface components {
          */
         PlatformInfraPostgres: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             version?: string;
             max_connections?: number;
             /**
@@ -2467,7 +2477,11 @@ export interface components {
          */
         PlatformInfraRedis: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             version?: string;
             uptime_seconds?: number;
             used_memory_bytes?: number;
@@ -2517,7 +2531,11 @@ export interface components {
          */
         PlatformInfraQueues: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             queues?: components["schemas"]["PlatformInfraQueue"][];
             workers?: components["schemas"]["PlatformInfraWorker"][];
             driver?: string;
@@ -2541,24 +2559,15 @@ export interface components {
          */
         PlatformInfraStorageSummary: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             objects?: number;
             variants?: number;
             bytes?: number;
             bucket?: components["schemas"]["PlatformInfraBucket"];
-        };
-        /**
-         * PlatformInfraBackupMarker
-         * @description The marker `deploy/backup/backup.sh` writes after a successful run.
-         */
-        PlatformInfraBackupMarker: {
-            /** Format: date-time */
-            finished_at: string;
-            stamp: string | null;
-            size_bytes: number | null;
-            files: string[];
-            encrypted: boolean;
-            offbox: boolean;
         };
         /**
          * PlatformInfraBackups
@@ -2568,8 +2577,24 @@ export interface components {
          */
         PlatformInfraBackups: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
-            last?: null | components["schemas"]["PlatformInfraBackupMarker"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
+            /**
+             * PlatformInfraBackupMarker
+             * @description The marker `deploy/backup/backup.sh` writes after a successful run.
+             */
+            last?: {
+                /** Format: date-time */
+                finished_at: string;
+                stamp: string | null;
+                size_bytes: number | null;
+                files: string[];
+                encrypted: boolean;
+                offbox: boolean;
+            } | null;
             age_hours?: number | null;
         };
         /**
@@ -2658,7 +2683,11 @@ export interface components {
          */
         PlatformInfraContainerList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraContainer"][];
         };
         /**
@@ -2691,7 +2720,11 @@ export interface components {
          */
         PlatformInfraTableList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraTable"][];
         };
         /**
@@ -2716,7 +2749,11 @@ export interface components {
          */
         PlatformInfraVacuumList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraVacuumRow"][];
         };
         /**
@@ -2739,7 +2776,11 @@ export interface components {
          */
         PlatformInfraLongQueryList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraLongQuery"][];
         };
         /**
@@ -2796,7 +2837,11 @@ export interface components {
          */
         PlatformInfraFailedJobList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraFailedJob"][];
         };
         /**
@@ -2824,7 +2869,11 @@ export interface components {
          */
         PlatformInfraScheduleList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraSchedule"][];
         };
         /**
@@ -2846,7 +2895,11 @@ export interface components {
          */
         PlatformInfraCronRunList: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             items?: components["schemas"]["PlatformInfraCronRun"][];
         };
         /**
@@ -2882,7 +2935,11 @@ export interface components {
          */
         PlatformInfraMedia: {
             available: boolean;
-            reason: null | components["schemas"]["PlatformInfraUnavailableReason"];
+            /**
+             * @description Null when available; otherwise why not — not_configured (env unset), unreachable, timeout, denied (proxy or permission refused), unsupported (no /proc), error.
+             * @enum {string|null}
+             */
+            reason: "not_configured" | "unreachable" | "timeout" | "denied" | "unsupported" | "error" | null;
             objects?: number;
             variants?: number;
             bytes?: number;

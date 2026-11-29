@@ -9,7 +9,8 @@ properties:
     available:
         type: boolean
     reason:
-        description: Null when available; otherwise why not (see PlatformInfraUnavailableReason).
+        description: Null when available; otherwise why not — not_configured (env unset), unreachable, timeout,
+            denied (proxy or permission refused), unsupported (no /proc), error.
         type:
             - string
             - 'null'
