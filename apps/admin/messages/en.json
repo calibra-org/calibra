@@ -2849,7 +2849,8 @@
                 "idpay": "IDPay",
                 "nextpay": "NextPay",
                 "payir": "Pay.ir",
-                "zibal": "Zibal"
+                "zibal": "Zibal",
+                "mock": "Test gateway"
             },
             "source": {
                 "checkout": "Online checkout",
@@ -4881,6 +4882,7 @@
         "col": {
             "created": "Time",
             "channel": "Channel",
+            "provider": "Provider",
             "type": "Message",
             "recipient": "Recipient",
             "status": "Status",

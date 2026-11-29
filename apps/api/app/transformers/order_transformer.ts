@@ -56,6 +56,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             customer_name: customerName,
             billing_email: order.billingEmail,
             payment_method_title: order.paymentMethodTitleSnapshot ?? null,
+            payment_method_code: order.paymentMethodCodeSnapshot ?? null,
             item_count: itemCount,
             coupon_codes: couponLines.map((row) => row.codeSnapshot ?? "").filter((code) => code.length > 0),
             risk_flags: this.computeRiskFlags(order),

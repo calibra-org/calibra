@@ -38,6 +38,7 @@ export * from "./number-field";
 export * from "./onboarding-hint";
 export * from "./popover";
 export * from "./progress";
+export * from "./provider-logo";
 export * from "./radio-group";
 export * from "./scroll-area";
 export * from "./segmented-control";

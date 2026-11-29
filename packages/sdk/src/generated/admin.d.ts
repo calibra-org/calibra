@@ -7541,6 +7541,8 @@ export interface operations {
                             /** Format: date-time */
                             date_completed_at?: string | null;
                             payment_method_title?: string | null;
+                            /** @description Gateway code snapshotted at checkout (`zarinpal`, `cod`, …) — keys the admin's provider logo. */
+                            payment_method_code?: string | null;
                             item_count?: number;
                             coupon_codes?: string[];
                             risk_flags?: string[];

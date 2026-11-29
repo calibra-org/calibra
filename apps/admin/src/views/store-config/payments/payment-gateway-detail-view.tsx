@@ -13,6 +13,7 @@ import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
@@ -217,7 +218,12 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
             <div className="flex flex-col gap-3">
                 <BackToPayments />
                 <PageHeader
-                    title={t("title", { title: gateway.title[locale] })}
+                    title={
+                        <span className="flex items-center gap-3">
+                            <ProviderLogo code={gateway.code} size="xl" name={gateway.title[locale]} />
+                            <span className="min-w-0">{t("title", { title: gateway.title[locale] })}</span>
+                        </span>
+                    }
                     subtitle={t(longKeys.length > 0 ? "subtitle" : "subtitleBasic")}
                 />
             </div>

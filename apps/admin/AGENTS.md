@@ -84,6 +84,12 @@ It renders nothing before the first open, keeps the overlay mounted with the las
 
 Any setting that controls display order is set by dragging rows via `<SortableList>` (`#/components/ui/sortable-list`) — or `DataTable`'s `sortable` prop, which wraps it — **never** a numeric "order" / «ترتیب» field, column or input. Persist with `useSortableOrder` (`#/lib/queries/use-sortable-order`: optimistic, settle-then-persist, rollback + toast) feeding a reorder mutation that posts every id in its new order to the resource's `POST …/reorder` endpoint (`#services/reorder_service` on the API: contiguous positions, tenant-checked, no-op when unchanged). Keep the DB column; drop the field from forms.
 
+## Third-party providers show their logo
+
+Third-party providers (payment gateways, SMS providers, carriers, any integration a screen names) always appear with `<ProviderLogo>` from `#/components/ui/provider-logo` beside the name: list rows, cards, detail headers, segmented controls, select options, filter options. Pass the provider's machine code (`gateway.code`, the SMS driver id, a delivery's `provider`). The logo is decorative next to visible text; pass `alt` only when it stands alone. Calibra's own options (COD, bank transfer, the platform account, the mock gateway) resolve to icons, and unknown codes render a monogram, so it is always safe to render.
+
+A new integration adds its official logo to `packages/panel-kit/src/provider-logo/logos/`, a row in `logos/SOURCES.md` (source URL and retrieval date), and an entry in `registry.ts`. Logos are bundled locally. Never hotlink a provider's asset or add a `next/image` remote pattern for it.
+
 ## Deployment
 
 ```sh

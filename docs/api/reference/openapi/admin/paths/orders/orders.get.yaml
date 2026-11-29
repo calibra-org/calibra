@@ -84,6 +84,9 @@ responses:
                                     date_paid_at: { type: [string, "null"], format: date-time }
                                     date_completed_at: { type: [string, "null"], format: date-time }
                                     payment_method_title: { type: [string, "null"] }
+                                    payment_method_code:
+                                        type: [string, "null"]
+                                        description: Gateway code snapshotted at checkout (`zarinpal`, `cod`, …) — keys the admin's provider logo.
                                     item_count: { type: integer }
                                     coupon_codes:
                                         type: array

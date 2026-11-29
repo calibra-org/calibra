@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import type { FacetedFilterDef } from "#/components/ui/data-grid";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 
 const PAYMENT_METHODS = ["cod", "bank_transfer", "zarinpal", "idpay", "nextpay", "payir", "zibal"] as const;
 const SOURCES = ["checkout", "admin", "api", "import"] as const;
@@ -29,7 +30,11 @@ export function useOrderFilters(): { facets: FacetedFilterDef[] } {
                 label: t("payment"),
                 multiple: true,
                 icon: <Banknote className="size-3.5" aria-hidden="true" />,
-                options: PAYMENT_METHODS.map((code) => ({ value: code, label: safeT(paymentT, code, code) })),
+                options: PAYMENT_METHODS.map((code) => ({
+                    value: code,
+                    label: safeT(paymentT, code, code),
+                    icon: <ProviderLogo code={code} size="xs" />,
+                })),
             },
             {
                 paramKey: "source",

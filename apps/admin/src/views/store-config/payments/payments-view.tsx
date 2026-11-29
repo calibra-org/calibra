@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { DataTable } from "#/components/DataTable";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
 import { Info, Pencil } from "#/icons";
@@ -74,20 +75,23 @@ export function PaymentsView() {
                         header: cols.title,
                         card: "title",
                         cell: (row) => (
-                            <div className="flex flex-col">
-                                <Link
-                                    href={`/payments/${row.code}` as never}
-                                    className="w-fit font-medium hover:underline focus-visible:underline"
-                                >
-                                    {row.title[locale]}
-                                </Link>
-                                {row.devOnly ? (
-                                    <span className="w-fit">
-                                        <StatusBadge tone="info">{t("devOnly.badge")}</StatusBadge>
-                                    </span>
-                                ) : (
-                                    <span className="text-muted-foreground text-xs">{row.description[locale]}</span>
-                                )}
+                            <div className="flex items-center gap-2.5">
+                                <ProviderLogo code={row.code} size="lg" name={row.title[locale]} />
+                                <div className="flex min-w-0 flex-col">
+                                    <Link
+                                        href={`/payments/${row.code}` as never}
+                                        className="w-fit font-medium hover:underline focus-visible:underline"
+                                    >
+                                        {row.title[locale]}
+                                    </Link>
+                                    {row.devOnly ? (
+                                        <span className="w-fit">
+                                            <StatusBadge tone="info">{t("devOnly.badge")}</StatusBadge>
+                                        </span>
+                                    ) : (
+                                        <span className="text-muted-foreground text-xs">{row.description[locale]}</span>
+                                    )}
+                                </div>
                             </div>
                         ),
                     },
