@@ -1,4 +1,3 @@
-import drive from "@adonisjs/drive/services/main";
 import mail from "@adonisjs/mail/services/main";
 import { test } from "@japa/runner";
 import sharp from "sharp";
@@ -175,7 +174,6 @@ test.group("Account / returns — request", (group) => {
     });
 
     test("photos: upload re-encodes to WebP under the shopper's prefix; foreign keys are refused", async ({ client, assert }) => {
-        drive.fake("media");
         const { user, customer } = await createShopper();
         const png = await sharp({ create: { width: 40, height: 30, channels: 3, background: "#ff0000" } })
             .png()
@@ -212,7 +210,6 @@ test.group("Account / returns — request", (group) => {
             .json({ items: [{ order_line_item_id: Number(line.id), quantity: 1 }], reason: "damaged", photos: [foreign] });
         refused.assertStatus(422);
         assert.equal(refused.body().errors[0].code, "E_RETURN_PHOTO_INVALID");
-        drive.restore("media");
     });
 
     test("list + detail are scoped to the shopper; a pending request can be withdrawn", async ({ client, assert }) => {
