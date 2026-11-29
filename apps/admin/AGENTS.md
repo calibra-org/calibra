@@ -68,6 +68,18 @@ apps/admin/
 - **Same-origin admin proxy.** `src/app/api/admin/[...path]/route.ts` is a GET-only route handler that reads the `admin_session` cookie server-side, attaches `Authorization: Bearer …` and `Accept-Language`, and forwards to `/api/v1/admin/<path>` on the AdonisJS origin. The bearer never reaches client JavaScript. Upstream 401/403 clears the session cookie so the next render bounces to `/login`. Mutations (POST/PATCH/DELETE) aren't proxied yet — keep using server actions or server-repos for writes.
 - **Auth is a real bearer token.** Login posts to `/api/v1/auth/login` via `loginAction`, asserts the returned user has `role: "admin"`, and stores `{ token, userId, email, displayName }` JSON in the `admin_session` cookie (httpOnly). `apiServer()` reads the cookie via `getSession()` and forwards the token as `Authorization: Bearer …`. The bulk seeder provisions `admin@bulk.calibra.dev` / `Passw0rd1!` as a known login.
 
+## Overlays driven by a target
+
+A dialog, sheet, alert or confirm that opens for *something* (a row being edited or deleted, a request, `"new"`) MUST mount through `OverlayTarget` from `@calibra/panel-kit`. Never write `{target ? <XDialog open … /> : null}`, never drive `open={target !== null}` while the content reads `target?.name`, and never put a `key` on an overlay root (or a wrapper around it) computed from live state.
+
+```tsx
+<OverlayTarget target={editing} identity={(row) => row.id}>
+    {(row, { open }) => <TaxClassDialog open={open} taxClass={row} onClose={() => setEditing(null)} />}
+</OverlayTarget>
+```
+
+It renders nothing before the first open, keeps the overlay mounted with the last target while it animates out, remounts once per opening so forms re-seed, and (with `identity`) remounts when another target is swapped in while open. It owns the React key and derives it only from the frozen target, so a param or state that clears on close can never remount the root mid-exit. Plain boolean overlays (`open={helpOpen}`) stay as they are. The URL-synced `?sheets=` stack has its own frozen layer and does not need it.
+
 ## Deployment
 
 ```sh

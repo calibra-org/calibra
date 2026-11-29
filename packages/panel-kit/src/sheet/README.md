@@ -70,3 +70,7 @@ The convenience `Sheet` renders its own `SheetContent`. Putting another `SheetCo
 - Slide is 200ms (`--duration-regular`) on `ease-out`; `prefers-reduced-motion` disables it.
 - Close button is shared with `Dialog` (muted icon, `ring-[3px]`, no ring-offset halo) and labelled from the `PanelKit.close` catalog key; `closeLabel` overrides.
 - The header reserves an inline-end gutter while the close button is shown, so long titles wrap before the ×.
+
+## Opening for a target
+
+A sheet that opens for a target (a row, a request) mounts through `OverlayTarget` so it keeps its content through the exit animation and re-seeds per opening. See [`dialog/README.md`](../dialog/README.md#opening-for-a-target-overlaytarget).

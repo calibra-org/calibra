@@ -39,3 +39,7 @@ Two exports:
 ```
 
 `tone="danger"` / `tone="warning"` / `tone="default"` on `ConfirmDialog` colours the confirm button via the same compound-variant table as the `Button` primitive. `isConfirming` flows through to the confirm `Button`'s `isLoading` — width preserved, spinner overlay, pointer events disabled.
+
+## Opening for a target
+
+A confirm or alert that opens for a target (a row, a request) mounts through `OverlayTarget` so it keeps its content through the exit animation and re-seeds per opening. See [`dialog/README.md`](../dialog/README.md#opening-for-a-target-overlaytarget).

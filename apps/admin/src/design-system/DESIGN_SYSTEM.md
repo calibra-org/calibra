@@ -164,6 +164,11 @@ A primitive cannot import from `#/lib/queries/`, `#/lib/server-repos`, or any vi
 
 Money → `formatMoney`; dates → `formatDate`/`formatDateTime`; numbers → `formatNumber`; percent → `formatPercent`. Forbidden: raw `Intl.NumberFormat` / `Intl.DateTimeFormat` calls in view or primitive code.
 
+### 3.14 Target-driven overlays mount through `OverlayTarget`
+
+Any overlay that opens for a target (a row, a request, `"new"`) is mounted as `<OverlayTarget target={x} identity?={(v) => v.id}>{(value, { open }) => <XDialog open={open} … />}</OverlayTarget>` (`@calibra/panel-kit`). It renders nothing before the first open, keeps the last value on screen through the exit animation, remounts per opening (fresh form) and on an `identity` change while open. Forbidden: conditional mounts (`{x ? <Dialog open /> : null}`), `open={x !== null}` with content reading `x?.field`, and any `key` on an overlay root derived from live state; each of those either blanks the closing content or remounts the root and kills its exit animation.
+
+
 ---
 
 ## 4. Token reference

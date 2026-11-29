@@ -62,3 +62,22 @@ Every date input flow in the admin opens the Calendar inside a `Dialog`, never i
 - Backdrop is the mellow `bg-overlay` scrim with a 2px blur on the `--z-modal` layer (above sheets). Opened inside a sheet, the dialog still renders its own backdrop.
 - The corner close button is shared with `Sheet`, localized via `PanelKit.close` (`closeLabel` overrides) and has no ring-offset halo in dark mode.
 - `ConfirmDialog` locks while `isConfirming`: Cancel is disabled and Esc can't dismiss it.
+
+## Opening for a target: `OverlayTarget`
+
+When the dialog opens for *something* (a row to edit or delete, a request, `"new"`), mount it through `OverlayTarget` instead of a conditional or an always-mounted root with `open={x !== null}`:
+
+```tsx
+import { OverlayTarget } from "@calibra/panel-kit";
+
+<OverlayTarget target={editing} identity={(row) => row.id}>
+    {(row, { open }) => <TaxClassDialog open={open} taxClass={row} onClose={() => setEditing(null)} />}
+</OverlayTarget>
+```
+
+- Nothing renders until `target` is first set.
+- After `target` clears, the render prop keeps receiving the last value with `open: false`, so the root plays its exit animation with its content filled.
+- The subtree remounts once per opening (forms re-seed from the new target) and, when `identity` is given, whenever a different target is swapped in while open.
+- The component owns the key and derives it only from the frozen target. Never add a `key` from live state (a URL param, the nullable target itself) to the root: it remounts on close and the exit animation is lost.
+
+`useOverlayTarget(target, identity?)` is the hook form (`null` before the first open, else `{ open, value, key }`) for the rare site the render prop cannot wrap. `useDialogTarget` / `useFrozenWhileClosing` remain the lower-level building blocks; call sites should not combine them by hand.
