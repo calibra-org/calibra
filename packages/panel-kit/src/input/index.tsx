@@ -14,7 +14,7 @@ export function Input({ className, type, ...props }: InputProps) {
             type={type}
             data-slot="input"
             className={cn(
-                "flex h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                "flex h-9 w-full min-w-0 rounded-md border border-input bg-field px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow,border-color]",
                 "selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground/70",
                 "file:inline-flex file:h-7 file:border-0 file:bg-transparent file:font-medium file:text-foreground file:text-sm",
                 "hover:border-ring/40",

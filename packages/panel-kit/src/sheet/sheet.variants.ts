@@ -32,7 +32,7 @@ export const SHEET_SIZE_WIDTH: Record<SheetSize, string> = {
  */
 export const sheetContent = tv({
     base: [
-        "group/sheet fixed z-(--z-overlay) flex min-h-0 flex-col bg-card text-card-foreground shadow-modal outline-none",
+        "group/sheet fixed z-(--z-overlay) flex min-h-0 flex-col bg-dialog text-dialog-foreground shadow-modal outline-none",
         "transition-[translate] duration-(--duration-regular) ease-out motion-reduce:transition-none",
     ].join(" "),
     variants: {

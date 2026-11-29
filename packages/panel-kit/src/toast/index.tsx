@@ -74,7 +74,7 @@ function ToastList({ closeLabel }: ToasterProps) {
                         swipeDirection={["down", "left", "right"]}
                         className={cn(
                             "absolute end-0 bottom-0 box-border w-full cursor-default select-none",
-                            "rounded-xl border border-border bg-card bg-clip-padding p-4 text-card-foreground shadow-modal outline-none",
+                            "rounded-xl border border-border bg-popover bg-clip-padding p-4 text-popover-foreground shadow-modal outline-none",
                             "z-[calc(1090-var(--toast-index))]",
                             "[--gap:0.625rem] [--peek:0.625rem]",
                             "[--scale:calc(max(0,1-(var(--toast-index)*0.1)))]",

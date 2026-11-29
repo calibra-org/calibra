@@ -1,6 +1,6 @@
 # `Sheet`
 
-Tier-2 edge-anchored modal primitive. Built on Base UI's `Dialog` — there's no swipe / drag dismissal; the sheet closes via Esc, backdrop click, or explicit Close. Visual language is heavier than `Dialog` (full-bleed edges, larger close button, `bg-card`) so the sheet reads as a workspace column rather than a floating card.
+Tier-2 edge-anchored modal primitive. Built on Base UI's `Dialog` — there's no swipe / drag dismissal; the sheet closes via Esc, backdrop click, or explicit Close. Visual language is heavier than `Dialog` (full-bleed edges, larger close button, `bg-dialog`) so the sheet reads as a workspace column rather than a floating card.
 
 ## API
 

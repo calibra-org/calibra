@@ -97,7 +97,7 @@ export function NumberField({
             <BaseNumberField.Group
                 data-slot="number-field-group"
                 className={cn(
-                    "group/number-field flex h-9 w-full items-stretch overflow-hidden rounded-md border border-input bg-background text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                    "group/number-field flex h-9 w-full items-stretch overflow-hidden rounded-md border border-input bg-field text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                     "hover:border-ring/40",
                     "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/40",
                     ariaInvalid === true && "border-destructive ring-destructive/20",

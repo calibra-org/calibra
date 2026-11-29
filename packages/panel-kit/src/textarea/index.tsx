@@ -9,7 +9,7 @@ export function Textarea({ className, ...props }: TextareaProps) {
         <textarea
             data-slot="textarea"
             className={cn(
-                "flex min-h-20 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                "flex min-h-20 w-full min-w-0 rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                 "placeholder:text-muted-foreground/70",
                 "hover:border-ring/40",
                 "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",

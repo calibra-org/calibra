@@ -18,7 +18,7 @@ const TRACK_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-8", md: 
 const ITEM_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-7 px-2.5", md: "h-8 px-3" };
 
 const TRACK_CLASS: Record<SegmentedControlVariant, string> = {
-    neutral: "border-input bg-background",
+    neutral: "border-input bg-field",
     primary: "border-input bg-muted",
 };
 

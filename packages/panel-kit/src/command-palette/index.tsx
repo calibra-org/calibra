@@ -177,7 +177,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                         aria-label={labels.title}
                         data-slot="command-palette"
                         className={cn(
-                            "flex w-full origin-top flex-col overflow-hidden bg-card text-card-foreground outline-none",
+                            "flex w-full origin-top flex-col overflow-hidden bg-dialog text-dialog-foreground outline-none",
                             "h-dvh sm:h-auto sm:max-h-[min(30rem,calc(100dvh-6rem))] sm:max-w-xl sm:rounded-xl sm:border sm:border-border sm:shadow-modal",
                             "transition-[opacity,scale,translate] duration-(--duration-overlay) ease-overlay motion-reduce:transition-opacity",
                             "data-[starting-style]:-translate-y-2 data-[starting-style]:scale-97 data-[starting-style]:opacity-0",

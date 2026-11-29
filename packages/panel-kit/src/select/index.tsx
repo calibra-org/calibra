@@ -40,7 +40,7 @@ export function SelectTrigger({ className, children, loading, ...props }: Select
         <BaseSelect.Trigger
             data-slot="select-trigger"
             className={cn(
-                "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                 "hover:border-ring/40",
                 "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 "data-[popup-open]:border-ring",

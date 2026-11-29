@@ -34,7 +34,7 @@ The shell is deliberately dumb: **the caller ranks the rows, owns the page stack
 
 ## Tokens
 
-`bg-card`, `border-border`, `bg-accent` (highlighted row), `text-muted-foreground`, `text-danger`, `bg-overlay` (shared modal backdrop), `shadow-modal`, `z-(--z-modal)`, `--duration-overlay` / `ease-overlay`. No literals — each panel's `globals.css` decides the look.
+`bg-dialog`, `border-border`, `bg-accent` (highlighted row), `text-muted-foreground`, `text-danger`, `bg-overlay` (shared modal backdrop), `shadow-modal`, `z-(--z-modal)`, `--duration-overlay` / `ease-overlay`. No literals — each panel's `globals.css` decides the look.
 
 ## Also exported
 

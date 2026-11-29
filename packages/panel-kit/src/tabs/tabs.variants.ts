@@ -36,7 +36,8 @@ export const tabs = tv({
             default: {
                 list: "gap-1 rounded-lg bg-muted p-1",
                 trigger: "data-[active]:text-foreground",
-                indicator: "top-[var(--active-tab-top)] h-[var(--active-tab-height)] rounded-md bg-background shadow-sm",
+                indicator:
+                    "top-[var(--active-tab-top)] h-[var(--active-tab-height)] rounded-md bg-background shadow-sm dark:bg-accent",
             },
             line: {
                 list: "gap-1 rounded-none bg-transparent",

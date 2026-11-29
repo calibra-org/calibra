@@ -24,7 +24,7 @@ export const buttonVariants = tv({
             default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
             secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
             outline:
-                "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground data-[popup-open]:bg-accent",
+                "border border-input bg-field shadow-xs hover:bg-accent hover:text-accent-foreground data-[popup-open]:bg-accent",
             ghost: "hover:bg-accent hover:text-accent-foreground data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground",
             link: "text-primary underline-offset-4 hover:underline",
             destructive:

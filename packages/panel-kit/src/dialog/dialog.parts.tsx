@@ -82,7 +82,7 @@ export const MODAL_BACKDROP_CLASS = cn(
  */
 export const MODAL_POPUP_CLASS = cn(
     "fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2rem)] flex-col gap-4 overflow-y-auto",
-    "group/dialog rounded-lg border border-border bg-card p-6 text-card-foreground shadow-modal outline-none",
+    "group/dialog rounded-lg border border-border bg-dialog p-6 text-dialog-foreground shadow-modal outline-none",
     "transition-[opacity,translate,scale] duration-(--duration-overlay) ease-overlay motion-reduce:transition-none",
     "data-[starting-style]:-translate-y-3 data-[starting-style]:scale-96 data-[starting-style]:opacity-0",
     "data-[ending-style]:-translate-y-1.5 data-[ending-style]:scale-97 data-[ending-style]:opacity-0 data-[ending-style]:duration-(--duration-quick)",

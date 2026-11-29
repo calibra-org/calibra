@@ -25,7 +25,7 @@ export function Radio({ className, children, ...props }: RadioProps) {
         <BaseRadio.Root
             data-slot="radio"
             className={cn(
-                "group relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-background outline-none transition-[color,box-shadow,background-color,border-color]",
+                "group relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-field outline-none transition-[color,box-shadow,background-color,border-color]",
                 "hover:border-foreground/60",
                 "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
@@ -62,7 +62,7 @@ export function RadioCard({ className, children, ...props }: RadioProps) {
         <BaseRadio.Root
             data-slot="radio-card"
             className={cn(
-                "group flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-background px-3.5 py-3 text-start outline-none transition-[color,box-shadow,background-color,border-color]",
+                "group flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-field px-3.5 py-3 text-start outline-none transition-[color,box-shadow,background-color,border-color]",
                 "hover:bg-accent/40",
                 "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 "data-[checked]:border-primary data-[checked]:bg-primary/5",

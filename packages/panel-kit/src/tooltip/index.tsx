@@ -33,7 +33,7 @@ export function TooltipContent({
                 <BaseTooltip.Popup
                     data-slot="tooltip-content"
                     className={cn(
-                        "rounded-md bg-foreground px-2 py-1 text-background text-xs shadow-popover",
+                        "rounded-md bg-foreground px-2 py-1 text-background text-xs shadow-popover dark:border dark:border-border dark:bg-popover dark:text-popover-foreground",
                         FLOATING_MOTION_CLASS,
                         className,
                     )}
