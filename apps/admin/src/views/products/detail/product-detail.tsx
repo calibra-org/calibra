@@ -46,6 +46,7 @@ import { GalleryBody } from "./sections/gallery-card";
 import { MediaUrlMapProvider } from "./sections/media-url-map";
 import { SellingModeBody } from "./sections/selling-mode-card";
 import { SpecsBody } from "./sections/specs-card";
+import { StockAlertsBody } from "./sections/stock-alerts-card";
 import { TagsBody } from "./sections/tags-card";
 import { VersionsBody } from "./sections/versions-card";
 
@@ -266,9 +267,20 @@ export function ProductDetail({
         return sections;
     }, [type, isDigital, t, locale, initial?.id, requestVariable]);
 
+    /** Stock editing + waiting-shopper counts exist only once the product is saved. */
+    const savedProductId = isNew ? undefined : initial?.id;
     const sidebarSections: SectionSpec[] = useMemo(() => {
         const sections: SectionSpec[] = [
             { id: "publish", title: t("sections.publish"), body: <PublishBody /> },
+            ...(savedProductId === undefined
+                ? []
+                : [
+                      {
+                          id: "stockAlerts",
+                          title: t("sections.stockAlerts"),
+                          body: <StockAlertsBody productId={savedProductId} />,
+                      },
+                  ]),
             { id: "featuredImage", title: t("sections.image"), body: <FeaturedImageBody /> },
             { id: "gallery", title: t("sections.gallery"), body: <GalleryBody /> },
             { id: "categories", title: t("sections.categories"), body: <CategoriesBody /> },
@@ -285,7 +297,7 @@ export function ProductDetail({
             });
         }
         return sections;
-    }, [t, isDigital, taxClassOptions, shippingClassOptions]);
+    }, [t, isDigital, taxClassOptions, shippingClassOptions, savedProductId]);
 
     const headerActions = (
         <div className="flex items-center gap-2">

@@ -1334,7 +1334,8 @@
                 "brand": "Brand",
                 "tags": "Tags",
                 "tax": "Tax",
-                "reviews": "Reviews"
+                "reviews": "Reviews",
+                "stockAlerts": "Stock & waiting shoppers"
             },
             "fields": {
                 "type": "Product type",
@@ -1834,6 +1835,29 @@
                 "grabHandle": "Reorder section",
                 "collapse": "Collapse",
                 "expand": "Expand"
+            },
+            "stockAlerts": {
+                "waitingStock": "Waiting for restock",
+                "waitingPrice": "Waiting for a price drop",
+                "stockTitle": "Stock on hand",
+                "noRows": "This product has no inventory rows (stock isn't tracked).",
+                "productLevel": "Whole product",
+                "variation": "Version #{id}",
+                "soldOut": "Sold out",
+                "untracked": "Not tracked",
+                "quantityFor": "Stock quantity for {label}",
+                "save": "Save stock",
+                "saved": "Stock saved",
+                "saveError": "Couldn't save the stock.",
+                "notifyHint": "When a sold-out product comes back, shoppers waiting for it get an SMS or email.",
+                "latest": "Latest requests",
+                "typeStock": "Back in stock",
+                "typePrice": "Price drop",
+                "status": {
+                    "active": "Waiting",
+                    "fulfilled": "Notified",
+                    "cancelled": "Cancelled"
+                }
             }
         }
     },
@@ -4446,7 +4470,9 @@
                 "owner_new_order": "New order",
                 "return_requested": "Return requested",
                 "return_approved": "Return approved",
-                "return_rejected": "Return rejected"
+                "return_rejected": "Return rejected",
+                "product_back_in_stock": "Back in stock",
+                "product_price_drop": "Price drop"
             },
             "sms": {
                 "order_placed": "Confirms the order with its number right after checkout.",
@@ -4456,7 +4482,9 @@
                 "order_refunded": "Tells the shopper a refund is on its way.",
                 "return_requested": "Confirms the request with its return number.",
                 "return_approved": "Tells the customer to send the items back.",
-                "return_rejected": "Lets the customer know the request was declined."
+                "return_rejected": "Lets the customer know the request was declined.",
+                "product_back_in_stock": "When a sold-out product is back, with a buy link and a stop link.",
+                "product_price_drop": "When the price falls below the shopper's target (or drops at all)."
             },
             "email": {
                 "order_placed": "Order summary with items and totals, right after checkout.",
@@ -4467,7 +4495,9 @@
                 "owner_new_order": "Email the shop owner whenever a new order is placed.",
                 "return_requested": "Confirmation that the return request was received.",
                 "return_approved": "Approval with the shop's note.",
-                "return_rejected": "Decline notice with the reason."
+                "return_rejected": "Decline notice with the reason.",
+                "product_back_in_stock": "A “back in stock” email with the price and a buy button.",
+                "product_price_drop": "A price-drop email with the old and new price."
             },
             "quietHours": {
                 "title": "Quiet hours",
@@ -4539,6 +4569,11 @@
                 "title": "Returns",
                 "smsSubtitle": "Text the customer at each step of a return request.",
                 "emailSubtitle": "Email the customer at each step of a return request."
+            },
+            "alerts": {
+                "title": "Shopper alerts",
+                "smsSubtitle": "Text shoppers who asked to hear when a product is back or cheaper. Each request is sent once.",
+                "emailSubtitle": "Email shoppers who asked to hear when a product is back or cheaper. Each request is sent once."
             }
         }
     },
@@ -5008,7 +5043,9 @@
             "order_refunded": "Refund issued",
             "password_reset": "Password reset",
             "account_invite": "Account invite",
-            "owner_new_order": "New order (owner)"
+            "owner_new_order": "New order (owner)",
+            "product_back_in_stock": "Back in stock",
+            "product_price_drop": "Price drop"
         },
         "pagination": {
             "rowsPerPage": "Rows per page",
