@@ -3,11 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CheckoutForm } from "#/components/checkout/checkout-form";
 import { PageHeader } from "#/components/ui/misc";
-import { localMobile } from "#/lib/address";
-import { type CustomerAddress, getAddresses, getMe, getPaymentMethods, getRegions, loadCart } from "#/lib/data";
-import { devSmsInboxUrl } from "#/lib/dev";
 import { redirect } from "#/lib/i18n/navigation";
-import { deliverTo } from "#/lib/session";
+import { loadCheckout } from "#/lib/page-models/checkout";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("checkout");
@@ -23,46 +20,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    const [t, cart, me, regions, methods, chosen] = await Promise.all([
-        getTranslations("checkout"),
-        loadCart(),
-        getMe(),
-        getRegions(),
-        getPaymentMethods(),
-        deliverTo(),
-    ]);
-    if (!cart || cart.items.length === 0) redirect({ href: "/cart", locale });
-    let addresses: CustomerAddress[] = [];
-    if (me) {
-        try {
-            addresses = await getAddresses();
-        } catch {
-            addresses = [];
-        }
-    }
-    const phone = me?.customer?.phone ?? "";
-    const owner = me
-        ? {
-              firstName: me.customer?.first_name ?? "",
-              lastName: me.customer?.last_name ?? "",
-              phone: phone ? localMobile(phone) : "",
-          }
-        : null;
+    const [t, model] = await Promise.all([getTranslations("checkout"), loadCheckout()]);
+    if (!model) return redirect({ href: "/cart", locale });
     return (
         <div>
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
             <CheckoutForm
-                initialCart={cart!}
-                regions={regions}
-                methods={methods}
-                addresses={addresses}
-                owner={owner}
-                signedInAs={me ? (phone ? localMobile(phone) : (me.user.email ?? "")) : null}
-                preferredAddressId={chosen.addressId}
-                guestDestination={
-                    chosen.regionId ? { regionId: chosen.regionId, cityId: chosen.cityId, cityName: chosen.cityName } : null
-                }
-                devInboxUrl={devSmsInboxUrl()}
+                initialCart={model.cart}
+                regions={model.regions}
+                methods={model.methods}
+                addresses={model.addresses}
+                owner={model.owner}
+                signedInAs={model.signedInAs}
+                preferredAddressId={model.preferredAddressId}
+                guestDestination={model.guestDestination}
+                devInboxUrl={model.devInboxUrl}
             />
         </div>
     );

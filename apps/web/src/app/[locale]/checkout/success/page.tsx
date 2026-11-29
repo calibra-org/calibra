@@ -4,16 +4,16 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Price } from "#/components/money";
 import { buttonClass } from "#/components/ui/button";
-import { findOrderByNumber, getMe, getPaymentMethods, type Order } from "#/lib/data";
 import { localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { loadCheckoutSuccess, type SuccessQuery } from "#/lib/page-models/checkout";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("result");
     return { title: t("successTitle"), robots: { index: false } };
 }
 
-type Query = Promise<{ order_number?: string; order_key?: string; method?: string }>;
+type Query = Promise<SuccessQuery>;
 
 /**
  * Where the payment gateway (or an offline method) lands the shopper after a successful order. The
@@ -29,27 +29,15 @@ export default async function CheckoutSuccessPage({
 }) {
     const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    const [t, ts, to, tk, activeLocale, me, methods] = await Promise.all([
+    const [t, ts, to, tk, activeLocale, model] = await Promise.all([
         getTranslations("result"),
         getTranslations("status"),
         getTranslations("order"),
         getTranslations("checkout"),
         getLocale(),
-        getMe(),
-        getPaymentMethods(),
+        loadCheckoutSuccess(query),
     ]);
-    const number = Number(query.order_number);
-    let order: Order | null = null;
-    if (me && Number.isFinite(number) && number > 0) {
-        try {
-            order = await findOrderByNumber(number);
-        } catch {
-            order = null;
-        }
-    }
-    const methodCode = query.method ?? null;
-    const offline = methodCode === "cod" || methodCode === "bank_transfer";
-    const bank = methodCode === "bank_transfer" ? methods.find((m) => m.code === "bank_transfer")?.instructions : null;
+    const { order, methodCode, offline, bank, signedIn } = model;
     const shownNumber = localDigits(query.order_number ?? "", activeLocale);
     const body =
         methodCode === "cod"
@@ -117,7 +105,7 @@ export default async function CheckoutSuccessPage({
                         <Link href={`/account/orders/${order.id}`} className={buttonClass()}>
                             {t("viewOrder")}
                         </Link>
-                    ) : me ? (
+                    ) : signedIn ? (
                         <Link href="/account/orders" className={buttonClass()}>
                             {t("myOrders")}
                         </Link>
