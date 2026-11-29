@@ -14,8 +14,9 @@ import env from "#start/env";
  *
  * Jobs land on three queues — `default` (control-plane schedules + `mail.sendLater`), `imports`,
  * `exports` — so every worker must run `node ace queue:work --queue=default,imports,exports`. A
- * worker that omits `default` silently starves billing renew/dunning and queued mail. Run it as a
- * single replica: `start/schedules.ts` registers the cron schedules from inside that process.
+ * worker that omits `default` silently starves billing renew/dunning and queued mail. Every worker
+ * also registers the cron schedules (`start/schedules.ts`); extra workers are safe because schedules
+ * upsert by id and each due run is claimed with `FOR UPDATE SKIP LOCKED`.
  */
 export default defineConfig({
     default: env.get("QUEUE_DRIVER"),
