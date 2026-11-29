@@ -35,6 +35,23 @@ const CODE_KEYS: Record<string, string> = {
     E_OTP_LOCKED: "otpLocked",
     E_OTP_RATE_LIMITED: "otpRateLimited",
     E_ACCOUNT_LOCKED: "accountLocked",
+    E_EMAIL_TAKEN: "emailTaken",
+    E_EMAIL_ALREADY_VERIFIED: "emailAlreadyVerified",
+    E_EMAIL_VERIFY_THROTTLED: "emailThrottled",
+    E_EMAIL_TOKEN_INVALID: "emailTokenInvalid",
+    E_ORDER_NOT_CANCELLABLE: "orderNotCancellable",
+    E_INVOICE_UNAVAILABLE: "invoiceUnavailable",
+    E_REVIEW_NOT_EDITABLE: "reviewNotEditable",
+    E_REVIEW_DUPLICATE: "reviewDuplicate",
+    E_REVIEWS_DISABLED: "reviewsDisabled",
+    E_RETURNS_DISABLED: "returnsDisabled",
+    E_RETURN_NOT_DELIVERED: "returnNotDelivered",
+    E_RETURN_WINDOW_EXPIRED: "returnWindowExpired",
+    E_RETURN_NOTHING_LEFT: "returnNothingLeft",
+    E_RETURN_LINE_INVALID: "returnLineInvalid",
+    E_RETURN_QUANTITY_EXCEEDS: "returnQuantityExceeds",
+    E_RETURN_ILLEGAL_TRANSITION: "returnIllegalTransition",
+    E_RETURN_PHOTO_INVALID: "returnPhotoInvalid",
 };
 
 /** Every reason `POST /cart/coupons` / `DELETE /cart/coupons/{code}` can answer with. */
