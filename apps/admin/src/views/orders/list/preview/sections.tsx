@@ -33,7 +33,7 @@ import {
 import { formatPhone, orderCustomerIdentity, phoneHref } from "#/lib/customer-display";
 import { formatDateTime, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { amountReceived, isPaymentReceived } from "#/lib/payment-status";
+import { amountReceived, attemptDisplayStatus, isPaymentReceived } from "#/lib/payment-status";
 import { useAddOrderNote, useMarkShipped } from "#/lib/queries/orders";
 import { type OrderPaymentAttempt, useOrderPaymentAttempts } from "#/lib/queries/payments";
 import type { AdminOrder, AdminOrderAddress, AdminOrderLineItem } from "#/lib/types";
@@ -46,6 +46,7 @@ const ATTEMPT_TONE: Record<string, StatusTone> = {
     initiated: "neutral",
     awaiting_callback: "warning",
     verified: "success",
+    accepted: "neutral",
     failed: "danger",
     cancelled: "neutral",
     refunded: "info",
@@ -383,7 +384,9 @@ function PaymentSection({ order, locale, attempts, isPending }: PaymentSectionPr
                                 label: formatNumber(attempts?.length ?? 0, locale),
                             })}
                         </span>
-                        <StatusBadge tone={ATTEMPT_TONE[latest.status] ?? "neutral"}>{attemptLabel(latest.status)}</StatusBadge>
+                        <StatusBadge tone={ATTEMPT_TONE[attemptDisplayStatus(latest)] ?? "neutral"}>
+                            {attemptLabel(attemptDisplayStatus(latest))}
+                        </StatusBadge>
                     </span>
                 )}
             </Row>

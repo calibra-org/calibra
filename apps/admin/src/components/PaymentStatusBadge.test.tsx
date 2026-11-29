@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
     amountReceived,
+    attemptDisplayStatus,
     isAwaitingOfflinePayment,
     normalisePaymentStatus,
     ORDER_PAYMENT_STATUSES,
@@ -95,6 +96,14 @@ describe("payment-status mapping", () => {
     it("mark-received is offered only for offline payments still awaited", () => {
         const offered = ORDER_PAYMENT_STATUSES.filter(isAwaitingOfflinePayment);
         expect(offered).toEqual(["awaiting_collection", "awaiting_transfer"]);
+    });
+
+    it("an offline gateway's verified attempt reads as accepted, a PSP's as verified", () => {
+        expect(attemptDisplayStatus({ status: "verified", gateway_code: "cod" })).toBe("accepted");
+        expect(attemptDisplayStatus({ status: "verified", gateway_code: "bank_transfer" })).toBe("accepted");
+        expect(attemptDisplayStatus({ status: "verified", gateway_code: "mock" })).toBe("verified");
+        expect(attemptDisplayStatus({ status: "failed", gateway_code: "cod" })).toBe("failed");
+        expect(fa.Orders.detail.paymentsCard.status.accepted).not.toBe(fa.Orders.detail.paymentsCard.status.verified);
     });
 
     it("received amount follows the status, not the attempts", () => {

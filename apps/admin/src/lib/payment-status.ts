@@ -55,6 +55,18 @@ export function isAwaitingOfflinePayment(status: OrderPaymentStatus): boolean {
     return status === "awaiting_collection" || status === "awaiting_transfer";
 }
 
+/** Gateways with no PSP callback; their attempt is `verified` at checkout without any money moving. */
+const OFFLINE_GATEWAYS: ReadonlySet<string> = new Set(["cod", "bank_transfer"]);
+
+/**
+ * The status key to show for one payment attempt. An offline gateway's `verified` attempt only
+ * means "accepted at checkout", so it reads `accepted` (neutral) instead of the PSP's "paid".
+ */
+export function attemptDisplayStatus(attempt: { status: string; gateway_code?: string | null }): string {
+    if (attempt.status === "verified" && OFFLINE_GATEWAYS.has(attempt.gateway_code ?? "")) return "accepted";
+    return attempt.status;
+}
+
 /** Amount received for the order: the grand total once paid, otherwise nothing. */
 export function amountReceived(order: { paymentStatus: OrderPaymentStatus; grandTotal: number }): number {
     return isPaymentReceived(order.paymentStatus) ? order.grandTotal : 0;

@@ -3282,7 +3282,8 @@
                     "verified": "پرداخت شده",
                     "failed": "ناموفق",
                     "cancelled": "لغو شده",
-                    "refunded": "بازپرداخت شده"
+                    "refunded": "بازپرداخت شده",
+                    "accepted": "ثبت‌شده، بدون درگاه"
                 },
                 "amount": "مبلغ",
                 "authority": "شناسه پرداخت (Authority)",

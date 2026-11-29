@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { formatDateTime, formatMoney } from "#/lib/format";
+import { attemptDisplayStatus } from "#/lib/payment-status";
 import { type OrderPaymentAttempt, useOrderPaymentAttempts } from "#/lib/queries/payments";
 import type { AdminOrder } from "#/lib/types";
 
@@ -18,6 +19,7 @@ const STATUS_TONE: Record<string, StatusTone> = {
     initiated: "neutral",
     awaiting_callback: "warning",
     verified: "success",
+    accepted: "neutral",
     failed: "danger",
     cancelled: "neutral",
     refunded: "info",
@@ -46,7 +48,8 @@ export function PaymentsCard({ order, locale }: PaymentsCardProps) {
 
 function AttemptRow({ attempt, locale }: { attempt: OrderPaymentAttempt; locale: Locale }) {
     const t = useTranslations("Orders.detail.paymentsCard");
-    const statusLabel = t.has(`status.${attempt.status}`) ? t(`status.${attempt.status}` as never) : attempt.status;
+    const status = attemptDisplayStatus(attempt);
+    const statusLabel = t.has(`status.${status}`) ? t(`status.${status}` as never) : status;
     const rows: Array<{ key: string; label: string; value: string; mono?: boolean }> = [
         { key: "amount", label: t("amount"), value: formatMoney(attempt.amount_minor, locale) },
     ];
@@ -71,7 +74,7 @@ function AttemptRow({ attempt, locale }: { attempt: OrderPaymentAttempt; locale:
                 ) : (
                     <span className="font-medium font-mono text-xs">—</span>
                 )}
-                <StatusBadge tone={STATUS_TONE[attempt.status] ?? "neutral"}>{statusLabel}</StatusBadge>
+                <StatusBadge tone={STATUS_TONE[status] ?? "neutral"}>{statusLabel}</StatusBadge>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                 {rows.map((row) => (

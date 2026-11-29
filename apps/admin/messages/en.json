@@ -3282,7 +3282,8 @@
                     "verified": "Paid",
                     "failed": "Failed",
                     "cancelled": "Cancelled",
-                    "refunded": "Refunded"
+                    "refunded": "Refunded",
+                    "accepted": "Accepted, no gateway"
                 },
                 "amount": "Amount",
                 "authority": "Authority",
