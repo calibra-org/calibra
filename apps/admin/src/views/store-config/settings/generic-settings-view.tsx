@@ -45,6 +45,8 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
+/** URL fields may be emptied: the API then derives a per-tenant default (see the field help). */
+const URL_OR_EMPTY_RE = new RegExp(`^$|${URL_RE.source}`, "i");
 const PHONE_RE = /^(\+?[0-9]{3,31})?$/;
 
 type FormValues = Record<string, string | number | boolean>;
@@ -74,7 +76,7 @@ function SettingsGroupForm({ group, data }: { group: SettingsGroupKey; data: Adm
     for (const field of fields) {
         if (field.kind === "number") shape[field.key] = z.number().int().min(0, t("errors.min")).max(1_000_000);
         else if (field.kind === "switch") shape[field.key] = z.boolean();
-        else if (field.kind === "url") shape[field.key] = z.string().trim().max(500).regex(URL_RE, t("errors.url"));
+        else if (field.kind === "url") shape[field.key] = z.string().trim().max(500).regex(URL_OR_EMPTY_RE, t("errors.url"));
         else shape[field.key] = z.string().trim().max(32).regex(PHONE_RE, t("errors.phone"));
     }
     const schema = z.object(shape);

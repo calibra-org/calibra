@@ -492,7 +492,18 @@ export interface AdminCouponCounts {
 
 export type CouponTabKey = "any" | "active" | "disabled" | "expired" | "scheduled" | "used" | "trashed";
 
-export type PaymentGatewayCode = "zarinpal" | "idpay" | "nextpay" | "payir" | "zibal" | "cod" | "bank_transfer";
+export type PaymentGatewayCode = "zarinpal" | "idpay" | "nextpay" | "payir" | "zibal" | "mock" | "cod" | "bank_transfer";
+
+/** One provider-declared settings field (mirrors the API's `PaymentProviderSettingField`). */
+export interface PaymentSettingField {
+    key: string;
+    type: "text" | "secret" | "url" | "boolean" | "number" | "select";
+    label: LocalizedString;
+    help: LocalizedString | null;
+    required: boolean;
+    default: string | number | boolean | null;
+    options: { value: string; label: LocalizedString }[] | null;
+}
 
 export type PaymentGatewayImplementationStatus = "stub" | "live";
 
@@ -510,6 +521,10 @@ export interface AdminPaymentGateway {
      * toggle on these rows; the storefront refuses to submit against them.
      */
     implementationStatus: PaymentGatewayImplementationStatus;
+    /** Test-only provider (the mock PSP) — the API never lists it in production. */
+    devOnly: boolean;
+    /** Provider-declared settings form; empty for gateways that don't declare one. */
+    settingsSchema: PaymentSettingField[];
     settings: Record<string, string>;
 }
 

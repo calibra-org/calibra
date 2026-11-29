@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
-import type { AdminPaymentGateway, LocalizedString, PaymentGatewayCode } from "#/lib/types";
+import type { AdminPaymentGateway, LocalizedString, PaymentGatewayCode, PaymentSettingField } from "#/lib/types";
 
 type SdkAdminPaymentGateway = AdminSchemas["schemas"]["AdminPaymentGateway"];
 
@@ -27,6 +27,7 @@ const KNOWN_GATEWAY_TITLES: Record<string, LocalizedString> = {
     nextpay: { fa: "نکست‌پی", en: "NextPay" },
     payir: { fa: "پی پینگ", en: "Pay.ir" },
     zibal: { fa: "زیبال", en: "Zibal" },
+    mock: { fa: "درگاه آزمایشی", en: "Mock PSP (test)" },
     cod: { fa: "پرداخت در محل", en: "Cash on Delivery" },
     bank_transfer: { fa: "انتقال بانکی", en: "Bank Transfer" },
 };
@@ -42,7 +43,8 @@ function dup(value: string | null | undefined): LocalizedString {
  * `server-repos.ts` so it runs client-side; identical semantics.
  */
 export function toAdminPaymentGateway(g: SdkAdminPaymentGateway): AdminPaymentGateway {
-    const titles = KNOWN_GATEWAY_TITLES[g.code] ?? { fa: g.code, en: g.code };
+    const provider = g.provider ?? null;
+    const titles = provider?.display_name ?? KNOWN_GATEWAY_TITLES[g.code] ?? { fa: g.code, en: g.code };
     const settings: Record<string, string> = {};
     for (const [k, v] of Object.entries(g.settings ?? {})) settings[k] = v === null || v === undefined ? "" : String(v);
     return {
@@ -54,6 +56,8 @@ export function toAdminPaymentGateway(g: SdkAdminPaymentGateway): AdminPaymentGa
         ordering: g.ordering ?? 0,
         supportsRefunds: Boolean((g.supports as Record<string, unknown>)?.refunds ?? false),
         implementationStatus: g.implementation_status === "live" ? "live" : "stub",
+        devOnly: Boolean(provider?.dev_only),
+        settingsSchema: (provider?.settings_schema ?? []) as PaymentSettingField[],
         settings,
     };
 }
@@ -102,5 +106,26 @@ export function useUpdatePaymentGateway() {
         mutationFn: ({ id, body }: { id: number; body: PaymentGatewayUpdate }) =>
             apiMutate<{ data: SdkAdminPaymentGateway }>("PATCH", `payment-gateways/${id}`, { locale, body }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "payment-gateways"] }),
+    });
+}
+
+export type OrderPaymentAttempt = AdminSchemas["schemas"]["AdminPaymentAttempt"];
+
+/**
+ * Every payment attempt for one order, newest first — PSP authority, reference id, masked PAN and
+ * error code from the payment engine. Always refetched: payment state is financial truth.
+ */
+export function useOrderPaymentAttempts(orderId: number) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: ["admin", "payment-attempts", "order", orderId, { locale }] as const,
+        queryFn: ({ signal }) =>
+            apiGet<{ data: OrderPaymentAttempt[] }>(`payment-attempts?filter[]=order_id:eq:${orderId}&sort[]=id:desc&limit=50`, {
+                locale,
+                signal,
+            }),
+        select: (res) => res.data ?? [],
+        enabled: orderId > 0,
+        staleTime: 0,
     });
 }
