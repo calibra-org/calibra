@@ -52,16 +52,20 @@ export const ORDER_TRANSITIONS: ReadonlyArray<OrderTransition> = [
     { from: OrderStatus.Pending, to: OrderStatus.OnHold, effects: [] },
     /** pending → processing: PSP callback confirms payment success — stamps `date_paid_at`. */
     { from: OrderStatus.Pending, to: OrderStatus.Processing, effects: ["set_paid_at"] },
-    /** pending → failed: payment declined. Stock stays reserved until ops cancels. */
-    { from: OrderStatus.Pending, to: OrderStatus.Failed, effects: [] },
+    /**
+     * pending → failed: payment declined / not verified. Releases the reservation — there is no
+     * `failed → cancelled` edge, so stock held here would leak forever, and the pay-link retry
+     * (`failed → pending`) reserves again.
+     */
+    { from: OrderStatus.Pending, to: OrderStatus.Failed, effects: ["restore_stock"] },
     /** pending → cancelled: customer/admin cancel OR inventory-hold timeout. Restores stock. */
     { from: OrderStatus.Pending, to: OrderStatus.Cancelled, effects: ["restore_stock"] },
     /** on_hold → processing: admin marks paid OR async confirm. */
     { from: OrderStatus.OnHold, to: OrderStatus.Processing, effects: ["set_paid_at"] },
     /** on_hold → cancelled: admin/customer. Restores stock. */
     { from: OrderStatus.OnHold, to: OrderStatus.Cancelled, effects: ["restore_stock"] },
-    /** on_hold → failed: async negative. */
-    { from: OrderStatus.OnHold, to: OrderStatus.Failed, effects: [] },
+    /** on_hold → failed: async negative. Releases stock for the same reason as pending → failed. */
+    { from: OrderStatus.OnHold, to: OrderStatus.Failed, effects: ["restore_stock"] },
     /**
      * processing → completed: ship physical orders, auto-complete for virtual / downloadable.
      * Stamps the completion timestamp and runs `grant_downloads`, which is a no-op today but is
