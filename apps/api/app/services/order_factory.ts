@@ -66,41 +66,7 @@ export class OrderFactory {
             order.pricesIncludeTax = await settings.get<boolean>("tax", "prices_include_tax", true);
             order.createdVia = "checkout";
             order.cartHash = String(cart.id);
-            order.itemsTotal = totals.itemsTotal;
-            order.itemsTaxTotal = totals.itemsTaxTotal;
-            order.shippingTotal = totals.shippingTotal;
-            order.shippingTaxTotal = totals.shippingTaxTotal;
-            order.feesTotal = 0;
-            order.feesTaxTotal = 0;
-            order.discountTotal = totals.discountTotal;
-            order.discountTaxTotal = totals.discountTaxTotal;
-            order.taxTotal = totals.taxTotal;
-            order.grandTotal = totals.grandTotal;
-            await order.save();
-
-            for (const snap of snapshots) {
-                const line = new OrderLineItem();
-                line.useTransaction(trx);
-                line.orderId = order.id;
-                line.productId = snap.productId;
-                line.variationId = snap.variationId;
-                line.nameSnapshot = snap.name;
-                line.skuSnapshot = snap.sku;
-                line.quantity = snap.quantity;
-                line.priceSnapshot = snap.priceSnapshot;
-                const lineGross = snap.priceSnapshot * snap.quantity;
-                line.subtotal = lineGross;
-                line.subtotalTax = 0;
-                line.total = lineGross;
-                line.totalTax = 0;
-                line.taxClassIdSnapshot = snap.taxClassId;
-                line.attributesSnapshot = snap.attributesSnapshot;
-                await line.save();
-            }
-
-            await this.writeShippingLine(order, cart, totals.shippingTotal, totals.shippingTaxTotal, trx);
-            await this.writeCouponLines(order, cart, totals, trx);
-
+            await this.writeCartSnapshot(order, cart, snapshots, totals, trx);
             return order;
         };
 
@@ -108,6 +74,81 @@ export class OrderFactory {
             return run(opts.trx);
         }
         return withTenantTransaction(run);
+    }
+
+    /**
+     * Bring an existing draft back in line with its cart. A draft is materialized the first time the
+     * shopper opens checkout, but the cart stays editable afterwards — quantities change, coupons are
+     * applied, a shipping rate is picked. Without this the draft would keep the stale lines and
+     * totals and `submit` would charge the old amount. Lines, shipping, and coupon rows are rebuilt
+     * from the cart; addresses, the chosen payment method, and the customer note are kept.
+     */
+    async resyncDraft(order: Order, cart: Cart, opts: { locale?: string } = {}): Promise<Order> {
+        return withTenantTransaction(async (trx) => {
+            await cart.useTransaction(trx).load("items");
+            if (cart.items.length === 0) {
+                throw new Exception("Cannot create a draft order from an empty cart", {
+                    status: 422,
+                    code: "E_CART_EMPTY",
+                });
+            }
+            const snapshots = await this.snapshotLines(cart, opts.locale ?? "fa", trx);
+            const totals = await this.computeTotals(cart, snapshots, trx);
+
+            await OrderLineItem.query({ client: trx }).where("order_id", Number(order.id)).delete();
+            await OrderShippingLine.query({ client: trx }).where("order_id", Number(order.id)).delete();
+            await OrderCouponLine.query({ client: trx }).where("order_id", Number(order.id)).delete();
+
+            order.useTransaction(trx);
+            order.customerId = cart.customerId === null ? order.customerId : Number(cart.customerId);
+            order.cartHash = String(cart.id);
+            await this.writeCartSnapshot(order, cart, snapshots, totals, trx);
+            return order;
+        });
+    }
+
+    /** Stamp the cart's totals on the order and write its line, shipping, and coupon rows. */
+    private async writeCartSnapshot(
+        order: Order,
+        cart: Cart,
+        snapshots: LineSnapshot[],
+        totals: Awaited<ReturnType<OrderFactory["computeTotals"]>>,
+        trx: TransactionClientContract,
+    ): Promise<void> {
+        order.itemsTotal = totals.itemsTotal;
+        order.itemsTaxTotal = totals.itemsTaxTotal;
+        order.shippingTotal = totals.shippingTotal;
+        order.shippingTaxTotal = totals.shippingTaxTotal;
+        order.feesTotal = 0;
+        order.feesTaxTotal = 0;
+        order.discountTotal = totals.discountTotal;
+        order.discountTaxTotal = totals.discountTaxTotal;
+        order.taxTotal = totals.taxTotal;
+        order.grandTotal = totals.grandTotal;
+        await order.save();
+
+        for (const snap of snapshots) {
+            const line = new OrderLineItem();
+            line.useTransaction(trx);
+            line.orderId = order.id;
+            line.productId = snap.productId;
+            line.variationId = snap.variationId;
+            line.nameSnapshot = snap.name;
+            line.skuSnapshot = snap.sku;
+            line.quantity = snap.quantity;
+            line.priceSnapshot = snap.priceSnapshot;
+            const lineGross = snap.priceSnapshot * snap.quantity;
+            line.subtotal = lineGross;
+            line.subtotalTax = 0;
+            line.total = lineGross;
+            line.totalTax = 0;
+            line.taxClassIdSnapshot = snap.taxClassId;
+            line.attributesSnapshot = snap.attributesSnapshot;
+            await line.save();
+        }
+
+        await this.writeShippingLine(order, cart, totals.shippingTotal, totals.shippingTaxTotal, trx);
+        await this.writeCouponLines(order, cart, totals, trx);
     }
 
     /**

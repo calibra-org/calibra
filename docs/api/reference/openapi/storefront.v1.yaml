@@ -111,6 +111,18 @@ paths:
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 
+    /api/v1/storefront/regions:
+        get:
+            $ref: "./storefront/paths/tenant/regions.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+
+    /api/v1/storefront/payment-methods:
+        get:
+            $ref: "./storefront/paths/tenant/payment-methods.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+
     /api/v1/products:
         get:
             $ref: "./storefront/paths/catalog/products.get.yaml"

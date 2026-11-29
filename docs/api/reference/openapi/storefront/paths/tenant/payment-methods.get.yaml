@@ -1,0 +1,26 @@
+operationId: storefrontPaymentMethodsIndex
+summary: Payment methods the shop accepts (public)
+description: >
+    Enabled payment gateways whose adapter is implemented, in the shop's configured order. Stub
+    providers are left out, and dev-only providers (the mock PSP) never appear in production. The
+    checkout renders one option per row and sends the chosen `id` as `payment_gateway_id` on
+    `PUT /checkout`. Credentials never appear; only the public bank-transfer instructions do.
+tags: [Checkout]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Payment method list (empty when the shop has enabled none).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: "../../components/schemas/PaymentMethod.yaml"

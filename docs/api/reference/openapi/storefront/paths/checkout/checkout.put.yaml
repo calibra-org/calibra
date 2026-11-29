@@ -25,7 +25,7 @@ requestBody:
                         type: [string, "null"]
                     payment_gateway_id:
                         type: integer
-                        description: Id from `GET /payment-gateways` (currently embedded under settings or surfaced via admin endpoints).
+                        description: Id from `GET /storefront/payment-methods`.
                     billing_address: { $ref: "../../../common/components/schemas/Address.yaml" }
                     shipping_address:
                         anyOf:

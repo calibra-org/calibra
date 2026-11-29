@@ -1,0 +1,37 @@
+title: PaymentMethod
+description: >
+    One payment method offered at checkout. `kind: redirect` sends the shopper to the PSP's hosted
+    page after `POST /checkout/submit` (its `payment.redirect_url`); `kind: offline` (cash on
+    delivery, bank transfer) places the order on hold with no redirect. `test_mode` marks the
+    dev-only mock gateway so the storefront can label it.
+type: object
+required: [id, code, name, kind, test_mode, instructions]
+properties:
+    id:
+        type: integer
+        description: Gateway id — send it as `payment_gateway_id` on `PUT /checkout`.
+    code:
+        type: string
+        description: Stable adapter code.
+        examples: [zarinpal, mock, cod, bank_transfer]
+    name:
+        type: string
+        description: Display name in the active locale.
+        examples: ["زرین‌پال", "Cash on delivery"]
+    kind:
+        type: string
+        enum: [redirect, offline]
+    test_mode:
+        type: boolean
+        description: True for dev-only providers (the mock PSP).
+    instructions:
+        description: Bank-transfer payee details; `null` for every other method.
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [iban, account_name, bank_name, notes]
+              properties:
+                  iban: { type: [string, "null"] }
+                  account_name: { type: [string, "null"] }
+                  bank_name: { type: [string, "null"] }
+                  notes: { type: [string, "null"] }

@@ -26,6 +26,16 @@ allOf:
                       position: { type: integer }
                       url: { type: [string, "null"] }
                       alt: { type: [string, "null"] }
+                      variants:
+                          type: [object, "null"]
+                          description: Resized WebP renditions keyed by size name (`thumbnail`, `medium`, …).
+                          additionalProperties:
+                              type: object
+                              required: [url]
+                              properties:
+                                  url: { type: string }
+                                  width: { type: integer }
+                                  height: { type: integer }
           variations:
               type: array
               description: Present only when `type=variable`.
@@ -40,6 +50,11 @@ allOf:
                       effective_price: { type: [integer, "null"] }
                       on_sale: { type: boolean }
                       manage_stock_mode: { type: string }
+                      status: { type: [string, "null"] }
+                      stock_status:
+                          type: [string, "null"]
+                          enum: [in_stock, out_of_stock, on_backorder, null]
+                          description: This variation's purchasable state; no inventory row means unmanaged (`in_stock`).
                       attribute_pins:
                           type: array
                           items:
@@ -59,9 +74,26 @@ allOf:
                       position: { type: integer }
                       visible: { type: boolean }
                       used_for_variation: { type: boolean }
+                      display_type:
+                          type: string
+                          description: Picker hint for variation attributes (`dropdown`, `button`, `color`, …).
                       term_ids:
                           type: array
                           items: { type: integer }
+          custom_attributes:
+              type: array
+              description: Free-form product-local specs (name + values) shown in the specifications table when `visible`.
+              items:
+                  type: object
+                  required: [id, position, name, values, visible]
+                  properties:
+                      id: { type: integer }
+                      position: { type: integer }
+                      name: { type: string }
+                      values:
+                          type: array
+                          items: { type: string }
+                      visible: { type: boolean }
           categories:
               type: array
               items:

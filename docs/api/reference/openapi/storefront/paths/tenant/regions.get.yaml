@@ -1,0 +1,30 @@
+operationId: storefrontRegionsIndex
+summary: Regions (provinces) of a country (public)
+description: >
+    Top-level regions of one country — Iran's 31 ostans by default — with names resolved from
+    `Accept-Language` and sorted alphabetically in that locale. The checkout and address-book forms
+    render this as the province picker; the `id` is what `region_id` expects on `POST /cart/customer`,
+    `PUT /checkout` and `/account/addresses`.
+tags: [Checkout]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: country
+      in: query
+      description: ISO-3166-1 alpha-2 country code (case-insensitive). Defaults to `IR`.
+      schema: { type: string, default: IR }
+
+responses:
+    "200":
+        description: Region list (empty for a country with no seeded regions).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: "../../../common/components/schemas/Region.yaml"
