@@ -35,7 +35,8 @@ test.group("/api/v1/admin/payment-gateways", (group) => {
         response.assertAgainstApiSpec();
         const list = response.body().data as Array<{ code: string; implementation_status: "stub" | "live" }>;
         const byCode = new Map(list.map((g) => [g.code, g.implementation_status]));
-        assert.equal(byCode.get("zarinpal"), "stub");
+        assert.equal(byCode.get("zarinpal"), "live");
+        assert.equal(byCode.get("zibal"), "live");
         assert.equal(byCode.get("idpay"), "stub");
         assert.equal(byCode.get("cod"), "live");
         assert.equal(byCode.get("bank_transfer"), "live");

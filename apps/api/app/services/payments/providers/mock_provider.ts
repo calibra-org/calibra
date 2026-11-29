@@ -34,7 +34,7 @@ export type MockFailureMode = (typeof MOCK_FAILURE_MODES)[number];
  * every checkout test exercises the production request/verify/inquiry mapping. It adds only the
  * mock's documented extensions:
  *
- * - `refund.json` (ZarinPal refunds live on a separate GraphQL API we don't integrate);
+ * - `refund.json` in place of real ZarinPal's `reverse.json` + GraphQL `AddRefund` pair (one endpoint, partials allowed);
  * - a "bank still settling" verify code ({@link MOCK_PSP_PENDING_CODE}) for the delayed-verify outcome;
  * - an optional HMAC-signed server-to-server notification (`metadata.webhook_url`);
  * - failure injection + latency via `mock_fail` / `mock_latency_ms` query params, driven by settings.

@@ -87,6 +87,10 @@ export type VerifyResult =
 export interface RefundArgs {
     attempt: PaymentAttempt;
     amount_minor: number;
+    /** Sum of earlier successful PSP refunds on this attempt (Rial minor units). */
+    refunded_minor?: number;
+    /** Stable per-refund key so a retried call can be recognised by the PSP adapter. */
+    idempotency_key?: string;
     reason?: string;
     settings: Record<string, unknown>;
 }

@@ -44,7 +44,18 @@ export interface PspHttpClient {
 }
 
 /** Keys never written to logs, at any depth. */
-const REDACTED_KEYS = new Set(["merchant_id", "merchant", "api_key", "api", "token", "secret", "password", "card_hash"]);
+const REDACTED_KEYS = new Set([
+    "merchant_id",
+    "merchant",
+    "api_key",
+    "api",
+    "token",
+    "access_token",
+    "authorization",
+    "secret",
+    "password",
+    "card_hash",
+]);
 
 /** Deep-copies `value` replacing secret-bearing keys with `"[redacted]"`. Used for logs and forensic payloads. */
 export function redactSecrets(value: unknown): unknown {

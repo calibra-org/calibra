@@ -22,6 +22,19 @@
         "gateway_invalid_response": "The payment gateway sent an invalid response.",
         "gateway_not_implemented": "This payment gateway is not available yet.",
         "gateway_not_configured": "This payment gateway is unavailable.",
-        "gateway_error": "Could not reach the payment gateway. Please try again."
+        "gateway_error": "Could not reach the payment gateway. Please try again.",
+        "gateway_sandbox_in_production": "This gateway is set to sandbox mode and cannot take real payments.",
+        "no_verified_attempt": "This order has no verified payment to refund.",
+        "refunds_unsupported": "This gateway does not support automatic refunds; return the money manually.",
+        "partial_refunds_unsupported": "This gateway can only refund the full payment.",
+        "refund_exceeds_captured": "The refund is larger than what is still refundable on this payment.",
+        "refund_requires_access_token": "Partial refunds and refunds after 30 minutes need the gateway's API access token in its settings.",
+        "refund_window_expired": "The instant reversal window has passed; add the gateway's API access token in its settings to refund.",
+        "refund_missing_reference": "The payment reference needed for the refund is missing.",
+        "refund_payment_not_found": "The gateway could not find this order's payment to refund.",
+        "refund_not_refundable": "This payment cannot be refunded in its current state, or was already reversed.",
+        "refund_unauthorized": "The gateway's API access token is invalid or expired.",
+        "refund_rejected": "The gateway rejected the refund request.",
+        "refund_insufficient_balance": "The gateway account balance is too low for this refund."
     }
 }

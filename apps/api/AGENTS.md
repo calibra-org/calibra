@@ -185,16 +185,40 @@ Redirect PSPs (the Iranian norm: create → hosted page → browser callback →
 - **Provider** (`app/services/payments/providers/<code>_provider.ts`) — ONLY the PSP's wire protocol, implementing `PspProvider` from [`app/services/payments/psp_provider.ts`](app/services/payments/psp_provider.ts): `createPayment`, `parseCallback`, `verifyPayment`, optional `refund` / `inquire` / `parseWebhook`, plus `metadata` (code, fa/en name, `status: "stub" | "live"`, `devOnly`, amount unit, capabilities, admin settings schema, optional webhook signature header + secret env key).
 - **Engine** — everything else. `RedirectPspAdapter` (`app/services/payments/redirect_psp_adapter.ts`) converts the locked Rial amount to the provider unit (exact or refused), maps transport errors (`PspTransportError` from `createPspHttpClient`: timeouts/DNS/5xx, retried for verify/inquiry) and verify statuses onto stable error codes, and redacts secrets from stored payloads. `PaymentService` owns attempt rows, the callback idempotency ledger, `FOR UPDATE` locking, order transitions (stock reserve/release via the state machine), HMAC webhooks, metrics and reconcile. `PaymentUrls` builds per-tenant callback/webhook/return URLs (`?tenant=<slug>` is appended so a shared host still resolves the tenant). Reason codes are translated in `resources/lang/{fa,en}/payments.json`.
 
-Key engine rules: a verify that times out or answers "pending" **never fails** a payment — the attempt stays `awaiting_callback` and `payments:reconcile` finishes it; `already_verified` from the PSP counts as paid; an amount echoed back different from the locked attempt amount is `amount_mismatch` (order failed, Sentry error); a NOK callback is never verified.
+Key engine rules: a verify that times out or answers "pending" **never fails** a payment — the attempt stays `awaiting_callback` and `payments:reconcile` finishes it; `already_verified` from the PSP counts as paid; an amount echoed back different from the locked attempt amount is `amount_mismatch` (order failed, Sentry error); a NOK callback is never verified; **sandbox mode is refused in production** (`isSandbox(settings)` → init fails with `gateway_sandbox_in_production` before any HTTP call — a sandbox "paid" would ship an unpaid order).
+
+**Refunds** (`PaymentService.refund`, called by `RefundService` with the key `refund-<order_refunds.id>`): every successful PSP refund lands in the attempt's `gateway_payload.refunds` ledger; a key already on the ledger returns the recorded refund without calling the PSP (retries never double-refund); the ledger sum bounds partial refunds (`refund_exceeds_captured`); gateways without `partialRefunds` refuse anything but the full amount (`partial_refunds_unsupported`); the attempt flips to `refunded` when the ledger covers the captured amount. Providers receive `capturedAmount`, `refundedAmount` and `idempotencyKey`, and return a stable `errorCode` (`refund_window_expired`, `refund_requires_access_token`, `refund_unauthorized`, …) translated under `payments.reasons.*`.
+
+### PSP status
+
+Verified against the real sandboxes on 2026-11-29 — raw responses, fixed mismatches and the live-merchant checklist are in [`docs/payments/psp-sandbox-results.md`](../../docs/payments/psp-sandbox-results.md); the recorded bodies are the fixtures in `tests/helpers/psp_sandbox_recordings.ts`.
+
+| PSP | Status | Sandbox | Refunds | Notes |
+| --- | --- | --- | --- | --- |
+| ZarinPal | live | `sandbox: true` → `sandbox.zarinpal.com`, any UUID merchant | full within 30 min via `reverse.json` (sandbox-verified); partial / later via GraphQL `AddRefund` (needs `access_token`; **no sandbox — unverified**) | errors come as HTTP 401/422 with `data: {}` |
+| Zibal | live | `sandbox: true` → test merchant `zibal` | none (separate Zibal service) | sandbox verify returns `refNumber: null` → reference falls back to `trackId` |
+| Pay.ir | stub | `sandbox: true` → `api: "test"` | none | `pay.ir` does not resolve outside Iran — run the check from an Iranian network |
+| IDPay | stub | `sandbox: true` → `X-SANDBOX: 1` (real key still needed) | none | API TLS certificate expired 2025-05-27; service suspended |
+| NextPay | stub | none | full within 20 min (`refund_request: yes_money_back`) | no public test key — needs a real-money round trip |
+
+Round-trip a sandbox (real network; never in CI — the Japa twin `tests/unit/payments/psp_sandbox_live.spec.ts` only runs with `PSP_SANDBOX_LIVE=1`):
+
+```sh
+node ace payments:sandbox-check zarinpal --refund     # request → headless pay → verify ×2 → inquiry → reverse ×2
+node ace payments:sandbox-check zibal --outcome=cancel
+node ace payments:sandbox-check nextpay --api-key=…   # real money; idpay likewise needs --api-key
+```
+
+Exit `0` passed, `1` mapping mismatch, `2` blocked; `--json` prints the full report.
 
 ### Adding a payment provider
 
-1. **Implement the contract.** Copy [`providers/zarinpal_provider.ts`](app/services/payments/providers/zarinpal_provider.ts) (the reference implementation) or replace the TODO methods of the existing stub (`idpay`, `nextpay`, `payir`, `zibal` — their JSDoc lists the public endpoints). Do every HTTP call through `ctx.http.postJson(url, body, { idempotent })` — never raw `fetch` — and read settings with `readSetting()`. Return business outcomes; don't throw for "declined".
+1. **Implement the contract.** Copy [`providers/zarinpal_provider.ts`](app/services/payments/providers/zarinpal_provider.ts) (the reference implementation) or [`providers/zibal_provider.ts`](app/services/payments/providers/zibal_provider.ts) (a non-ZarinPal dialect). If the PSP has a sandbox, add a `sandbox` boolean setting and implement `isSandbox(settings)` so production refuses it. Do every HTTP call through `ctx.http.postJson(url, body, { idempotent })` — never raw `fetch` — and read settings with `readSetting()`. Return business outcomes; don't throw for "declined".
 2. **Map statuses.** `verifyPayment` → `paid | already_verified | pending | amount_mismatch | failed | not_found | error` with `referenceId` (required for paid) and `cardPanMasked`. `inquire` (if the PSP has one) → `paid | verified | pending | failed | reversed | not_found` — reconcile uses it to avoid verifying a payment the shopper is still completing. `parseCallback` reads the token + OK flag from the return hop and never throws.
 3. **Declare metadata.** `amountUnit` (`rial` / `toman`; override per merchant via an `amountUnit(settings)` method), `capabilities`, and the `settings` schema — the admin form renders it automatically (`secret` fields are masked on read).
 4. **Register it** — one line in `createPaymentAdapterRegistry()` (`app/services/payment_adapter_registry.ts`): `registry.registerPspProvider(myProvider)`. No seeder or migration: the admin gateway list creates the tenant's row (disabled) on first load.
 5. **Test it.** Copy the wire-mapping specs in `tests/unit/payments/psp_providers.spec.ts` (fake `PspHttpClient`, one row per PSP code). If the PSP's dialect can be served by the mock, add it there and reuse `tests/functional/payments/mock_psp_flow.spec.ts`.
-6. **Go live.** Round-trip the PSP sandbox, then flip `metadata.status` to `"live"` in the same PR. Until then the admin can store credentials but cannot enable it.
+6. **Go live.** Teach `app/services/payments/sandbox_check.ts` the PSP (settings + headless hosted-page driver if the sandbox allows it), run `node ace payments:sandbox-check <code>`, record the raw responses as fixtures + in `docs/payments/psp-sandbox-results.md`, then flip `metadata.status` to `"live"` in the same PR — only if the round trip passed end to end. Until then the admin can store credentials but cannot enable it.
 
 ### The mock PSP (dev/test only)
 

@@ -21,23 +21,26 @@ test.group("PaymentAdapterRegistry", (group) => {
         assert.throws(() => paymentAdapterRegistry.get("not_a_real_gateway"), /not_a_real_gateway/);
     });
 
-    test("stub PSPs advertise the capabilities they would support if implemented", async ({ assert }) => {
+    test("PSPs advertise the refund capabilities their APIs actually have", async ({ assert }) => {
         const zarinpal = paymentAdapterRegistry.get("zarinpal");
-        assert.deepEqual(zarinpal.capabilities, { redirect: true, refunds: false, partial_refunds: false });
+        assert.deepEqual(zarinpal.capabilities, { redirect: true, refunds: true, partial_refunds: true });
 
         const zibal = paymentAdapterRegistry.get("zibal");
-        assert.deepEqual(zibal.capabilities, { redirect: true, refunds: true, partial_refunds: false });
+        assert.deepEqual(zibal.capabilities, { redirect: true, refunds: false, partial_refunds: false });
+
+        const nextpay = paymentAdapterRegistry.get("nextpay");
+        assert.deepEqual(nextpay.capabilities, { redirect: true, refunds: true, partial_refunds: false });
     });
 
     test("resolveForCode on a stub gateway throws E_GATEWAY_NOT_IMPLEMENTED — even when the row is enabled", async ({
         assert,
     }) => {
-        const zarinpal = await PaymentGateway.findByOrFail("code", "zarinpal");
-        zarinpal.enabled = true;
-        await zarinpal.save();
+        const idpay = await PaymentGateway.findByOrFail("code", "idpay");
+        idpay.enabled = true;
+        await idpay.save();
 
-        await assert.rejects(() => paymentAdapterRegistry.resolveForCode("zarinpal"), /not yet implemented/);
-        await assert.rejects(() => paymentAdapterRegistry.resolveForGatewayId(zarinpal.id), /not yet implemented/);
+        await assert.rejects(() => paymentAdapterRegistry.resolveForCode("idpay"), /not yet implemented/);
+        await assert.rejects(() => paymentAdapterRegistry.resolveForGatewayId(idpay.id), /not yet implemented/);
     });
 
     test("disabled live gateway throws GatewayNotConfigured", async ({ assert }) => {

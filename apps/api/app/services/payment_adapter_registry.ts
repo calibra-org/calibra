@@ -30,7 +30,12 @@ import { RedirectPspAdapter } from "#services/payments/redirect_psp_adapter";
 export class PaymentAdapterRegistry {
     private readonly adapters = new Map<string, PaymentAdapter>();
 
-    constructor(private readonly options: { includeDevOnly: boolean }) {}
+    /**
+     * @param options.includeDevOnly register `devOnly` providers (the mock PSP) — `false` in production.
+     * @param options.allowSandbox let gateways run against a PSP sandbox; defaults to `includeDevOnly`
+     *   so production refuses sandbox payments.
+     */
+    constructor(private readonly options: { includeDevOnly: boolean; allowSandbox?: boolean }) {}
 
     register(adapter: PaymentAdapter): void {
         this.adapters.set(adapter.code, adapter);
@@ -39,7 +44,9 @@ export class PaymentAdapterRegistry {
     /** The one line a new PSP needs. Returns `false` when skipped (dev-only provider in production). */
     registerPspProvider(provider: PspProvider): boolean {
         if (provider.metadata.devOnly && !this.options.includeDevOnly) return false;
-        this.register(new RedirectPspAdapter(provider));
+        this.register(
+            new RedirectPspAdapter(provider, { allowSandbox: this.options.allowSandbox ?? this.options.includeDevOnly }),
+        );
         return true;
     }
 
@@ -111,7 +118,10 @@ export class PaymentAdapterRegistry {
  * class). Exported as a factory so tests can assert the production shape without booting in
  * production.
  */
-export function createPaymentAdapterRegistry(options: { includeDevOnly: boolean }): PaymentAdapterRegistry {
+export function createPaymentAdapterRegistry(options: {
+    includeDevOnly: boolean;
+    allowSandbox?: boolean;
+}): PaymentAdapterRegistry {
     const registry = new PaymentAdapterRegistry(options);
     registry.registerPspProvider(zarinpalProvider);
     registry.registerPspProvider(idpayProvider);
