@@ -1348,6 +1348,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks/sms/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS delivery report (GET)
+         * @description Same as the POST variant for gateways that deliver reports as a GET with query parameters (`?messageid=…&status=…`).
+         */
+        get: operations["smsDeliveryReportGet"];
+        put?: never;
+        /**
+         * SMS delivery report (POST)
+         * @description Server-to-server delivery report from an SMS gateway (configure this URL in the provider panel). The provider adapter parses its own payload — Kavenegar-style gateways send `messageid` + `status` form fields — and the matching outbound message moves to `delivered` / `failed`. Gateways do not sign these callbacks; when the platform sets `SMS_WEBHOOK_TOKEN`, the URL must carry it as `?token=`. Unknown message ids are acknowledged (200) so the gateway stops retrying.
+         */
+        post: operations["smsDeliveryReportPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2312,6 +2336,16 @@ export interface components {
             /** @description Hosted-checkout URL. Null for non-redirecting gateways. */
             redirect_url: string | null;
         };
+        /**
+         * SmsDeliveryReportResult
+         * @description Acknowledgement for an SMS gateway delivery-report callback.
+         */
+        SmsDeliveryReportResult: {
+            /** @description Reports parsed from the callback. */
+            received: number;
+            /** @description Reports that matched a known outbound message. */
+            matched: number;
+        };
     };
     responses: {
         /** @description Validation failed (422). The `errors` array contains one item per field that failed validation. VineJS rule name is in `rule`; the failing path is in `field`. */
@@ -2328,6 +2362,19 @@ export interface components {
         /** @description Bad request (400) — the request body or parameters were structurally invalid, or a precondition failed. */
         BadRequest: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
+        /** @description Too many requests (429) — a rate limit or lockout applies. `Retry-After` carries the seconds until the caller may try again. Examples: too many OTP codes requested for one phone (`E_OTP_RATE_LIMITED`), or an identifier locked after repeated wrong codes (`E_OTP_LOCKED`). */
+        TooManyRequests: {
+            headers: {
+                /** @description Seconds until the limit resets. */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -2554,6 +2601,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     authOtpVerify: {
@@ -2586,6 +2634,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     authImpersonationStop: {
@@ -4082,6 +4131,80 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    smsDeliveryReportGet: {
+        parameters: {
+            query?: {
+                /** @description Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured. */
+                token?: string;
+                messageid?: string;
+                status?: string;
+            };
+            header?: never;
+            path: {
+                /** @description SMS driver id (`kavenegar`, `mock`, …). */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report processed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SmsDeliveryReportResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    smsDeliveryReportPost: {
+        parameters: {
+            query?: {
+                /** @description Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured. */
+                token?: string;
+            };
+            header?: never;
+            path: {
+                /** @description SMS driver id (`kavenegar`, `mock`, …). */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    messageid?: string;
+                    status?: string;
+                } & {
+                    [key: string]: unknown;
+                };
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Report processed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SmsDeliveryReportResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

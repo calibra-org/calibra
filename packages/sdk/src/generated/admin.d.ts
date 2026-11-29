@@ -2240,6 +2240,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List outbound messages
+         * @description The shop's outbound message log — every SMS and email the messaging engine queued (OTP, order notifications, password resets, invites) with delivery status, attempts and provider ids. Recipients are masked; bodies and secrets are never returned. Never cached: statuses change as provider delivery reports arrive.
+         *
+         *     **TableView filterable fields**: `id`, `channel`, `type`, `status`, `entity_kind`, `entity_id`, `created_at`.
+         *
+         *     **TableView orderable fields**: `id`, `status`, `created_at`.
+         */
+        get: operations["adminMessagesIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/top-products": {
         parameters: {
             query?: never;
@@ -5531,7 +5573,7 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`, `sms_from_number`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`, `sms_from_number`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `sms_template_otp`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -5546,6 +5588,30 @@ export interface components {
             payment_callback_base_url?: string;
             /** @description SMS sender line for OTP messages; empty falls back to the platform default. */
             sms_from_number?: string;
+            /** @description Send `order_placed` to the shopper by SMS. */
+            order_placed_sms?: boolean;
+            /** @description Send `order_placed` to the shopper by email. */
+            order_placed_email?: boolean;
+            /** @description Send `order_paid` to the shopper by SMS. */
+            order_paid_sms?: boolean;
+            /** @description Send `order_paid` to the shopper by email. */
+            order_paid_email?: boolean;
+            /** @description Send `order_shipped` to the shopper by SMS. */
+            order_shipped_sms?: boolean;
+            /** @description Send `order_shipped` to the shopper by email. */
+            order_shipped_email?: boolean;
+            /** @description Send `order_cancelled` to the shopper by SMS. */
+            order_cancelled_sms?: boolean;
+            /** @description Send `order_cancelled` to the shopper by email. */
+            order_cancelled_email?: boolean;
+            /** @description Send `order_refunded` to the shopper by SMS. */
+            order_refunded_sms?: boolean;
+            /** @description Send `order_refunded` to the shopper by email. */
+            order_refunded_email?: boolean;
+            /** @description Send `owner_new_order` to the shop owner by email. */
+            owner_new_order_email?: boolean;
+            /** @description Pre-approved provider template for OTP SMS (Kavenegar lookup / SMS.ir verify); empty sends free text. */
+            sms_template_otp?: string;
         };
         /**
          * AdminSettingsGroup
@@ -5553,7 +5619,7 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "advanced";
+            group: "products" | "tax" | "advanced" | "notifications";
             values: components["schemas"]["AdminSettingsGroupValues"];
         };
         /**
@@ -5842,6 +5908,51 @@ export interface components {
             gateway_payload?: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * AdminMessageDelivery
+         * @description One outbound message on one channel (`message_deliveries` row) — matches `MessageDeliveryTransformer.toObject()`. The recipient is always masked and the message body / secrets are never exposed: the log shows that a message went out and how it fared.
+         */
+        AdminMessageDelivery: {
+            id: number;
+            /** @enum {string} */
+            channel: "sms" | "email";
+            /** @enum {string} */
+            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order";
+            /**
+             * @description `queued` (waiting or retrying), `sent` (accepted by the provider/SMTP), `delivered` (provider delivery report), `failed` (permanent error or retries exhausted), `suppressed` (deliberately not sent — rate limit, mail disabled).
+             * @enum {string}
+             */
+            status: "queued" | "sent" | "delivered" | "failed" | "suppressed";
+            /** @example 0912****567 */
+            recipient_masked: string;
+            locale: string;
+            /** @description SMS driver (`mock`, `kavenegar`, …) or `smtp`. */
+            provider?: string | null;
+            /** @description Provider template used for a template send. */
+            template?: string | null;
+            /** @description Email subject (email only). */
+            subject?: string | null;
+            entity_kind?: string | null;
+            entity_id?: number | null;
+            attempts: number;
+            max_attempts: number;
+            provider_message_id?: string | null;
+            provider_status?: string | null;
+            /** @description Provider-reported cost (Rial for Iranian gateways). */
+            cost?: number | null;
+            error_code?: string | null;
+            error_message?: string | null;
+            /** Format: date-time */
+            next_attempt_at?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** Format: date-time */
+            delivered_at?: string | null;
+            /** Format: date-time */
+            failed_at?: string | null;
+            /** Format: date-time */
+            created_at?: string | null;
         };
         /**
          * TopProduct
@@ -8978,7 +9089,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced";
+                group: "products" | "tax" | "advanced" | "notifications";
             };
             cookie?: never;
         };
@@ -9008,7 +9119,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced";
+                group: "products" | "tax" | "advanced" | "notifications";
             };
             cookie?: never;
         };
@@ -10484,6 +10595,42 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminMessagesIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated delivery log. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminMessageDelivery"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     adminReportsTopProducts: {
