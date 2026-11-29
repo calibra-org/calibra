@@ -370,7 +370,11 @@ test.group("/api/v1/admin/products/export — xlsx", (group) => {
 
         await truncateImportTables();
         const importer = await createImportAdmin();
-        const upload = await client.post("/api/v1/admin/products/import/upload").withGuard("api").loginAs(importer).file("file", path);
+        const upload = await client
+            .post("/api/v1/admin/products/import/upload")
+            .withGuard("api")
+            .loginAs(importer)
+            .file("file", path);
         upload.assertStatus(201);
         const importId = (upload.body() as { data: { id: number } }).data.id;
         const start = await client
