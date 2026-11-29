@@ -1,0 +1,91 @@
+import { directionFor, type Locale } from "@calibra/shared/i18n";
+import type { Metadata, Viewport } from "next";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { toShopSession } from "#/lib/client/session";
+import { getCart, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
+import { fontVariables } from "#/lib/fonts";
+import { routing } from "#/lib/i18n/routing";
+import { requireTenant } from "#/lib/tenant/current-tenant";
+import { bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
+import { BazaarProviders } from "#/templates/bazaar/providers";
+
+import "../../../templates/bazaar/styles.css";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const tenant = await requireTenant();
+    const brand = tenant.branding;
+    return {
+        title: { default: brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name, template: `%s | ${brand.name}` },
+        description: brand.tagline || brand.name,
+        applicationName: brand.name,
+        icons: brand.faviconUrl ? { icon: brand.faviconUrl } : undefined,
+        openGraph: { siteName: brand.name, type: "website" },
+    };
+}
+
+export const viewport: Viewport = {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    themeColor: "#ffffff",
+};
+
+/**
+ * The bazaar template's root layout (its own `<html>`: the proxy rewrites a bazaar shop's requests
+ * into `app/bazaar/[locale]`, so this never shares a document with the default template). It injects
+ * the shop theme before first paint (light only), wires the client providers with the server's
+ * cart / favourites / session as the query cache seed, and leaves the chrome to the route groups:
+ * `(shop)` renders the full header/footer/bottom nav, `(focus)` the minimal checkout/login header.
+ */
+export default async function BazaarLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
+    const { locale } = await params;
+    if (!hasLocale(routing.locales, locale)) notFound();
+    setRequestLocale(locale);
+
+    const [tenant, money, cart, me, favorites, t] = await Promise.all([
+        requireTenant(),
+        getMoneyConfig(),
+        getCart(),
+        getMe(),
+        getFavoriteIds(),
+        getTranslations("bazaar.common"),
+    ]);
+    const direction = directionFor(locale as Locale);
+
+    return (
+        <html
+            lang={locale}
+            dir={direction}
+            data-template="bazaar"
+            data-scroll-behavior="smooth"
+            className={fontVariables}
+            suppressHydrationWarning
+        >
+            <head>
+                {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; values are pattern-checked in readAccent() */}
+                <style id="shop-theme" dangerouslySetInnerHTML={{ __html: bazaarThemeStylesheet(tenant.branding?.palette) }} />
+            </head>
+            <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">
+                <NextIntlClientProvider>
+                    <BazaarProviders
+                        direction={direction}
+                        money={money}
+                        seed={{ cart, favorites: me ? (favorites ?? []) : null, session: toShopSession(me) }}
+                    >
+                        <a
+                            href="#main"
+                            className="sr-only z-toast rounded-control bg-accent px-4 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+                        >
+                            {t("skipToContent")}
+                        </a>
+                        {children}
+                    </BazaarProviders>
+                </NextIntlClientProvider>
+            </body>
+        </html>
+    );
+}
