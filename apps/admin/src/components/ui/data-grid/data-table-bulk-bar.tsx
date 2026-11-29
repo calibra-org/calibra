@@ -34,6 +34,11 @@ export const BulkBarOpenContext = createContext<boolean | null>(null);
  *
  * It stays mounted while closed — sliding out on the shared floating-bar motion, `inert` so its
  * hidden buttons leave the tab order — and keeps showing the last count while it leaves.
+ *
+ * Light mode inverts it (`bg-foreground` / `text-background`). In dark mode an inverted pill is a
+ * glaring off-white slab where `text-danger` drops under 3:1, so the bar re-points `--foreground` /
+ * `--background` at the popover pair for itself and its children: the actions keep writing
+ * `text-background` and `hover:bg-background/10`, and the bar renders as an elevated dark surface.
  */
 export function DataTableBulkBar({ children, selectedCount, onClear, label, clearLabel }: DataTableBulkBarProps) {
     const hostOpen = useContext(BulkBarOpenContext);
@@ -62,6 +67,7 @@ export function DataTableBulkBar({ children, selectedCount, onClear, label, clea
                 data-state={visible ? "open" : "closed"}
                 className={cn(
                     "flex max-w-full items-center gap-2 overflow-x-auto rounded-full bg-foreground px-3 py-1.5 text-background shadow-lg data-[state=open]:pointer-events-auto",
+                    "dark:border dark:border-border dark:shadow-popover dark:[--background:var(--popover-foreground)] dark:[--foreground:var(--popover)]",
                     FLOATING_BAR_MOTION_CLASS,
                 )}
             >
