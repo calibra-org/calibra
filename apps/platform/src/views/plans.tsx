@@ -61,7 +61,9 @@ export function PlansView() {
     const sheetReady = sheet !== null && (sheet.mode === "new" || sheetPlan !== null);
     /** Keeps the editor mounted (with its last plan) while it slides out; re-keyed on every opening. */
     const editor = useDialogTarget(
-        sheetReady ? { plan: sheet?.mode === "new" ? null : sheetPlan, duplicate: sheet?.mode === "dup" } : null,
+        sheetReady
+            ? { plan: sheet?.mode === "new" ? null : sheetPlan, duplicate: sheet?.mode === "dup", sheetParam: url.sheet ?? "" }
+            : null,
     );
 
     function openSheet(value: string | null) {
@@ -149,7 +151,12 @@ export function PlansView() {
 
             {editor.value !== null ? (
                 <PlanEditorSheet
-                    key={`${editor.key}:${url.sheet ?? ""}`}
+                    /**
+                     * Re-key per opening and per target (plan:1 → plan:2 while open re-seeds the form), but
+                     * from the FROZEN target — keying on the live `url.sheet` remounted the sheet the moment
+                     * the param cleared, so it vanished without its exit animation.
+                     */
+                    key={`${editor.key}:${editor.value.sheetParam}`}
                     open={editor.open}
                     onOpenChange={(next) => {
                         if (!next) openSheet(null);
