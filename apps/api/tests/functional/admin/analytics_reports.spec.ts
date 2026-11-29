@@ -10,6 +10,7 @@ import Order from "#models/order";
 import OrderLineItem from "#models/order_line_item";
 import { CacheTags } from "#services/cache_keys";
 import { createTaxableProduct } from "#tests/helpers/cart";
+import { nextTestNumber } from "#tests/helpers/orders";
 import { resetWithPhase07 } from "#tests/helpers/refunds";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -37,15 +38,8 @@ async function plainUser() {
     return user;
 }
 
-async function nextOrderNumber(): Promise<number> {
-    const result = (await db.rawQuery("SELECT nextval('order_number_seq') as next")) as { rows?: Array<{ next: unknown }> };
-    return Number(result.rows?.[0]?.next ?? 0);
-}
-
-async function nextRefundNumber(): Promise<number> {
-    const result = (await db.rawQuery("SELECT nextval('refund_number_seq') as next")) as { rows?: Array<{ next: unknown }> };
-    return Number(result.rows?.[0]?.next ?? 0);
-}
+const nextOrderNumber = () => nextTestNumber("order");
+const nextRefundNumber = () => nextTestNumber("refund");
 
 interface OrderSpec {
     productId: number;

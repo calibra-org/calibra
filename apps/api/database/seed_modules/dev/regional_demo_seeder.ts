@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 
 import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
 import { OrderStatus } from "#enums/order_status";
+import { reserveNumberBlock } from "#services/tenant_numbering_service";
 
 interface CustomerRow {
     id: string | number;
@@ -123,10 +124,12 @@ export default class RegionalDemoSeeder extends DevOnlySeeder {
             return;
         }
 
-        const maxOrderRow = (await this.client.from("orders").max("order_number as max").first()) as
-            | { max: string | number | null }
-            | undefined;
-        const orderNumberBase = Math.max(900_000, Number(maxOrderRow?.max ?? 0) + 1);
+        /**
+         * Reserve the block from the tenant's `order` counter (tenant from the connection's
+         * `app.current_tenant`, the same value the `tenant_id` column default reads) so later real
+         * orders continue after the demo rows instead of colliding with them.
+         */
+        const orderNumberBase = await reserveNumberBlock("order", toInsert, { client: this.client });
 
         const provincePool: string[] = [];
         const explicit = new Set(this.WEIGHTS.map((w) => w.code));

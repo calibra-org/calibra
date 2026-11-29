@@ -651,7 +651,7 @@ export interface paths {
         put?: never;
         /**
          * Issue a refund against an order
-         * @description Runs the {@link RefundService} transaction: 1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize. 2. Idempotency-key short-circuit — replays return the original row. 3. Validate the request: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding. 4. Allocate `refund_number` from `refund_number_seq`. 5. Write `order_refunds` + optional `order_refund_line_items`. 6. Restock requested lines via {@link InventoryService.increment}. 7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
+         * @description Runs the {@link RefundService} transaction: 1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize. 2. Idempotency-key short-circuit — replays return the original row. 3. Validate the request: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding. 4. Allocate `refund_number` from the shop's own refund counter. 5. Write `order_refunds` + optional `order_refund_line_items`. 6. Restock requested lines via {@link InventoryService.increment}. 7. Dispatch to the gateway adapter's `refund()` — failures are recorded on
          *        `attributes.gateway_refund` but do not block the booking.
          *     8. If cumulative refunds ≥ `grand_total`, transition the order to `refunded`. 9. Append an internal audit note. 10. Emit `order:refunded`.
          *     Pass `Idempotency-Key` to make retries safe; the second call with the same key returns the original refund row.
@@ -5030,7 +5030,7 @@ export interface components {
         AdminRefund: {
             id: number;
             order_id: number;
-            /** @description Human-facing reference allocated from `refund_number_seq`. */
+            /** @description Human-facing reference allocated from the shop's own refund counter (numbering restarts at 1000 per shop). */
             refund_number: number;
             amount_minor: components["schemas"]["Money"];
             tax_amount_minor?: components["schemas"]["Money"];

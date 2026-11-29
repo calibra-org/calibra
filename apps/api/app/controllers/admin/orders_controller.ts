@@ -12,9 +12,9 @@ import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
-import { orderNumberService } from "#services/order_number_service";
 import { orderStateMachine } from "#services/order_state_machine";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
+import { nextNumber } from "#services/tenant_numbering_service";
 import { type AdminOrdersViewQuery, adminOrdersView } from "#table_views/admin/orders";
 import OrderTransformer from "#transformers/order_transformer";
 import {
@@ -128,7 +128,7 @@ export default class AdminOrdersController {
         const order = await withTenantTransaction(async (trx) => {
             const created = new Order();
             created.useTransaction(trx);
-            created.orderNumber = await orderNumberService.allocate(trx);
+            created.orderNumber = await nextNumber("order", { client: trx });
             created.status = OrderStatus.Draft;
             created.customerId = payload.customer_id ?? null;
             created.currency = "IRR";
