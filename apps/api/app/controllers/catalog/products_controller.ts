@@ -96,6 +96,16 @@ function applyStorefrontSort(query: ProductQuery, sort: StorefrontSort): void {
     query.orderBy("featured", "desc").orderBy("created_at", "desc");
 }
 
+/** `include=1,2,3` (WooCommerce Store API style) → up to 100 distinct positive ids, `null` when absent/empty. */
+function parseIdList(raw: unknown): number[] | null {
+    if (raw === undefined || raw === null || raw === "") return null;
+    const parts = Array.isArray(raw) ? raw : String(raw).split(",");
+    const ids = [
+        ...new Set(parts.map((part) => Number(String(part).trim())).filter((id) => Number.isInteger(id) && id > 0)),
+    ].slice(0, 100);
+    return ids.length > 0 ? ids.sort((a, b) => a - b) : null;
+}
+
 export default class ProductsController {
     /**
      * `GET /api/v1/products` — paginated, filtered storefront product list. Query parameters mirror
@@ -130,6 +140,7 @@ export default class ProductsController {
             stockStatus: request.input("stock_status") ?? null,
             featured: request.input("featured") ?? null,
             sort: request.input("sort") ?? null,
+            include: parseIdList(request.input("include")),
         };
 
         const search = request.input("search");
@@ -213,6 +224,9 @@ export default class ProductsController {
             if (filters.featured) {
                 query.where("featured", true);
             }
+            if (filters.include !== null) {
+                query.whereIn("id", filters.include);
+            }
             if (search) {
                 const needle = `%${String(search)}%`;
                 query.whereIn("id", (sub) => sub.select("product_id").from("product_translations").whereILike("name", needle));
@@ -285,10 +299,13 @@ export default class ProductsController {
                     .preload("images", (q) => q.preload("media"))
                     .preload("variations", (q) => q.preload("translations").preload("attributePins"))
                     .preload("attributeLinks", (q) => q.preload("terms"))
+                    .preload("customAttributes", (q) => q.orderBy("position"))
                     .preload("categories", (q) => q.preload("translations"))
                     .preload("tags", (q) => q.preload("translations"))
                     .preload("brands", (q) => q.preload("translations"))
                     .preload("inventoryItems")
+                    .preload("crossSells", (q) => q.where("status", "publish").whereNull("deleted_at"))
+                    .preload("upsells", (q) => q.where("status", "publish").whereNull("deleted_at"))
                     .first();
 
                 if (!product || product.status !== "publish") {

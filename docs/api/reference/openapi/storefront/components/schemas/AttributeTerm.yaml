@@ -11,6 +11,9 @@ properties:
     slug: { type: [string, "null"] }
     description: { type: [string, "null"] }
     locale: { type: string }
+    color_hex:
+        type: [string, "null"]
+        description: Swatch colour (`#rrggbb`) for terms of a `color_swatch` attribute; `null` when unset.
 required:
     - id
     - attribute_id

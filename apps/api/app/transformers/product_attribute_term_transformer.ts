@@ -3,6 +3,12 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 import type ProductAttributeTerm from "#models/product_attribute_term";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
+function colorHex(attributes: unknown): string | null {
+    const value =
+        attributes !== null && typeof attributes === "object" ? (attributes as Record<string, unknown>).color_hex : null;
+    return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
+}
+
 export default class ProductAttributeTermTransformer extends BaseTransformer<ProductAttributeTerm> {
     constructor(
         resource: ProductAttributeTerm,
@@ -22,6 +28,8 @@ export default class ProductAttributeTermTransformer extends BaseTransformer<Pro
             slug: translation?.slug ?? null,
             description: translation?.description ?? null,
             locale: translation?.locale ?? this.locale,
+            /** Swatch colour for `color_swatch` attributes (`attributes.color_hex`), `null` when unset. */
+            color_hex: colorHex(t.attributes),
         };
     }
 

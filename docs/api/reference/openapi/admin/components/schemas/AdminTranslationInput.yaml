@@ -20,3 +20,12 @@ properties:
         type: [string, "null"]
     description:
         type: [string, "null"]
+    key_features:
+        type: [array, "null"]
+        description: Products only — short "key features" bullets (max 20). Omit to keep the stored list.
+        maxItems: 20
+        items: { type: string, maxLength: 300 }
+    warranty:
+        type: [string, "null"]
+        maxLength: 500
+        description: Products only — warranty line. Omit to keep the stored value.

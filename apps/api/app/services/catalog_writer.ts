@@ -12,7 +12,19 @@ export interface TranslationInput {
     short_description?: string | null;
     purchase_note?: string | null;
     external_button_text?: string | null;
+    key_features?: string[] | null;
+    warranty?: string | null;
 }
+
+export type TranslationField =
+    | "name"
+    | "slug"
+    | "description"
+    | "short_description"
+    | "purchase_note"
+    | "external_button_text"
+    | "key_features"
+    | "warranty";
 
 /**
  * Write/replace translation rows for a translatable parent. `parentColumn` is the FK column on the
@@ -25,7 +37,7 @@ export async function upsertTranslations(
     parentColumn: string,
     parentId: bigint | number,
     rows: TranslationInput[],
-    fields: Array<"name" | "slug" | "description" | "short_description" | "purchase_note" | "external_button_text">,
+    fields: TranslationField[],
 ): Promise<void> {
     if (rows.length === 0) return;
     const now = DateTime.utc().toSQL();
@@ -50,6 +62,11 @@ export async function upsertTranslations(
                 record.purchase_note = row.purchase_note ?? null;
             } else if (field === "external_button_text") {
                 record.external_button_text = row.external_button_text ?? null;
+            } else if (field === "key_features") {
+                const features = (row.key_features ?? []).map((f) => f.trim()).filter(Boolean);
+                record.key_features = features.length > 0 ? JSON.stringify(features) : null;
+            } else if (field === "warranty") {
+                record.warranty = row.warranty ?? null;
             }
         }
         return record;
@@ -261,6 +278,8 @@ export interface CustomAttributeInput {
     values: string[];
     position?: number;
     visible?: boolean;
+    /** Specification group ("Display", "Battery", …); `undefined` keeps the stored group on update. */
+    group_name?: string | null;
 }
 
 /**
@@ -297,6 +316,7 @@ export async function syncProductCustomAttributes(
                     values: valuesJson,
                     position,
                     visible: row.visible ?? true,
+                    ...(row.group_name !== undefined ? { group_name: row.group_name?.trim() || null } : {}),
                     updated_at: now,
                 });
         } else {
@@ -306,6 +326,7 @@ export async function syncProductCustomAttributes(
                 values: valuesJson,
                 position,
                 visible: row.visible ?? true,
+                group_name: row.group_name?.trim() || null,
                 created_at: now,
                 updated_at: now,
             });

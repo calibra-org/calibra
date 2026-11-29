@@ -94,6 +94,18 @@ const PRODUCT_TRANSLATION_FIELDS = [
     "external_button_text",
 ] as const;
 
+/**
+ * Translation columns a write touches: the base set, plus `key_features` / `warranty` only when
+ * every inbound row carries the key — an editor that doesn't send them keeps the stored values.
+ */
+function productTranslationFields(rows: ReadonlyArray<Record<string, unknown>> | undefined): string[] {
+    const fields: string[] = [...PRODUCT_TRANSLATION_FIELDS];
+    for (const optional of ["key_features", "warranty"]) {
+        if (rows && rows.length > 0 && rows.every((row) => row[optional] !== undefined)) fields.push(optional);
+    }
+    return fields;
+}
+
 const FACET_COUNT_KEYS = ["type", "stock_status", "category", "brand", "tag", "catalog_visibility"] as const;
 
 /** Orders whose line items still pin a real product reference for the "in use" force-delete guard. */
@@ -425,7 +437,7 @@ export default class AdminProductsController {
                 "product_id",
                 row.id,
                 payload.translations as never,
-                PRODUCT_TRANSLATION_FIELDS as never,
+                productTranslationFields(payload.translations) as never,
             );
             await syncLinks(trx, "product_category_links", "product_id", row.id, "category_id", payload.category_ids);
             await syncLinks(trx, "product_tag_links", "product_id", row.id, "tag_id", payload.tag_ids);
@@ -486,7 +498,7 @@ export default class AdminProductsController {
                     "product_id",
                     product.id,
                     payload.translations as never,
-                    PRODUCT_TRANSLATION_FIELDS as never,
+                    productTranslationFields(payload.translations) as never,
                 );
             }
             await syncLinks(trx, "product_category_links", "product_id", product.id, "category_id", payload.category_ids);
@@ -756,6 +768,8 @@ export default class AdminProductsController {
                 short_description: t.shortDescription,
                 purchase_note: t.purchaseNote,
                 external_button_text: t.externalButtonText,
+                key_features: Array.isArray(t.keyFeatures) ? (t.keyFeatures as string[]) : null,
+                warranty: t.warranty,
             }));
             await upsertTranslations(
                 trx,
@@ -763,7 +777,7 @@ export default class AdminProductsController {
                 "product_id",
                 row.id,
                 translationRows as never,
-                PRODUCT_TRANSLATION_FIELDS as never,
+                [...PRODUCT_TRANSLATION_FIELDS, "key_features", "warranty"] as never,
             );
             const mediaIds = source.images
                 .slice()
@@ -805,7 +819,7 @@ export default class AdminProductsController {
                     "product_id",
                     row.id,
                     validated.translations as never,
-                    PRODUCT_TRANSLATION_FIELDS as never,
+                    productTranslationFields(validated.translations) as never,
                 );
                 await syncLinks(trx, "product_category_links", "product_id", row.id, "category_id", validated.category_ids);
                 await syncLinks(trx, "product_tag_links", "product_id", row.id, "tag_id", validated.tag_ids);
@@ -828,7 +842,7 @@ export default class AdminProductsController {
                         "product_id",
                         row.id,
                         validated.translations as never,
-                        PRODUCT_TRANSLATION_FIELDS as never,
+                        productTranslationFields(validated.translations) as never,
                     );
                 }
                 await syncLinks(trx, "product_category_links", "product_id", row.id, "category_id", validated.category_ids);

@@ -2,6 +2,11 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type ProductReview from "#models/product_review";
 
+/** A jsonb string list (pros / cons); anything else reads as empty. */
+function stringList(value: unknown): string[] {
+    return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
 export default class ProductReviewTransformer extends BaseTransformer<ProductReview> {
     toObject() {
         const r = this.resource;
@@ -14,6 +19,12 @@ export default class ProductReviewTransformer extends BaseTransformer<ProductRev
             rating: r.rating,
             status: r.status,
             verified: r.verified,
+            title: r.title ?? null,
+            pros: stringList(r.pros),
+            cons: stringList(r.cons),
+            recommended: r.recommended ?? null,
+            likes_count: r.likesCount ?? 0,
+            dislikes_count: r.dislikesCount ?? 0,
             created_at: r.createdAt?.toISO(),
             /** The shop's public reply, threaded under the review on the storefront. */
             reply:

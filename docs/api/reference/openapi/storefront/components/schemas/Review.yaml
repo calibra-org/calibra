@@ -10,6 +10,20 @@ properties:
     rating: { type: integer, minimum: 1, maximum: 5 }
     status: { type: string, enum: [pending, approved, rejected, spam] }
     verified: { type: boolean }
+    title: { type: [string, "null"], description: "Optional headline the reviewer gave the review." }
+    pros:
+        type: array
+        description: Strengths the reviewer listed, in their order.
+        items: { type: string }
+    cons:
+        type: array
+        description: Weaknesses the reviewer listed, in their order.
+        items: { type: string }
+    recommended:
+        type: [boolean, "null"]
+        description: The reviewer's "I recommend this product" answer; `null` when they didn't say.
+    likes_count: { type: integer, minimum: 0, description: "Shoppers who found the review helpful." }
+    dislikes_count: { type: integer, minimum: 0, description: "Shoppers who found the review unhelpful." }
     created_at: { type: [string, "null"], format: date-time }
     reply:
         description: The shop's public reply, or `null` when there is none.

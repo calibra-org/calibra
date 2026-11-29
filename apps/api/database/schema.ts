@@ -2098,10 +2098,12 @@ export class ProductCrossSellSchema extends BaseModel {
 }
 
 export class ProductCustomAttributeSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'position', 'productId', 'tenantId', 'updatedAt', 'values', 'visible'] as const
+  static $columns = ['createdAt', 'groupName', 'id', 'name', 'position', 'productId', 'tenantId', 'updatedAt', 'values', 'visible'] as const
   $columns = ProductCustomAttributeSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare groupName: string | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -2431,20 +2433,30 @@ export class ProductImportSchema extends BaseModel {
 }
 
 export class ProductReviewSchema extends BaseModel {
-  static $columns = ['body', 'createdAt', 'customerId', 'id', 'productId', 'rating', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'updatedAt', 'verified'] as const
+  static $columns = ['body', 'cons', 'createdAt', 'customerId', 'dislikesCount', 'id', 'likesCount', 'productId', 'pros', 'rating', 'recommended', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'title', 'updatedAt', 'verified'] as const
   $columns = ProductReviewSchema.$columns
   @column()
   declare body: string
+  @column()
+  declare cons: any
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare customerId: bigint | number | null
+  @column()
+  declare dislikesCount: number
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
+  declare likesCount: number
+  @column()
   declare productId: bigint | number
   @column()
+  declare pros: any
+  @column()
   declare rating: number
+  @column()
+  declare recommended: boolean | null
   @column.dateTime()
   declare repliedAt: DateTime | null
   @column()
@@ -2459,6 +2471,8 @@ export class ProductReviewSchema extends BaseModel {
   declare status: string
   @column()
   declare tenantId: bigint | number
+  @column()
+  declare title: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()
@@ -2557,7 +2571,7 @@ export class ProductTagSchema extends BaseModel {
 }
 
 export class ProductTranslationSchema extends BaseModel {
-  static $columns = ['createdAt', 'description', 'externalButtonText', 'locale', 'name', 'productId', 'purchaseNote', 'shortDescription', 'slug', 'tenantId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'description', 'externalButtonText', 'keyFeatures', 'locale', 'name', 'productId', 'purchaseNote', 'shortDescription', 'slug', 'tenantId', 'updatedAt', 'warranty'] as const
   $columns = ProductTranslationSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -2565,6 +2579,8 @@ export class ProductTranslationSchema extends BaseModel {
   declare description: string | null
   @column()
   declare externalButtonText: string | null
+  @column()
+  declare keyFeatures: any | null
   @column()
   declare locale: string
   @column()
@@ -2581,6 +2597,8 @@ export class ProductTranslationSchema extends BaseModel {
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare warranty: string | null
 }
 
 export class ProductUpsellSchema extends BaseModel {

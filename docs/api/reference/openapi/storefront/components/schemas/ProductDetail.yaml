@@ -15,6 +15,17 @@ allOf:
           purchase_note:
               type: [string, "null"]
               description: Operator-supplied note shown to the customer after purchase.
+          key_features:
+              type: array
+              description: Short "key features" bullets shown next to the gallery (active locale).
+              items: { type: string }
+          warranty:
+              type: [string, "null"]
+              description: Warranty line shown with the purchase panel (active locale).
+          related_product_ids:
+              type: array
+              description: Published cross-sell then upsell product ids, de-duplicated, in the shop's order — the "related products" rail.
+              items: { type: integer }
           images:
               type: array
               items:
@@ -94,6 +105,9 @@ allOf:
                           type: array
                           items: { type: string }
                       visible: { type: boolean }
+                      group_name:
+                          type: [string, "null"]
+                          description: Specification group the row belongs to ("Display", "Battery", …); `null` = ungrouped.
           categories:
               type: array
               items:
