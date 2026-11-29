@@ -115,7 +115,19 @@ interface WorkbookReaderMeta {
  */
 function isFirstSheet(reader: unknown, worksheet: unknown): boolean {
     const first = (reader as WorkbookReaderMeta).model?.sheets?.[0]?.name;
-    const name = (worksheet as { name?: string }).name;
-    if (first === undefined || name === undefined) return true;
+    /**
+     * ExcelJS's `WorksheetReader.name` getter dereferences `workbook.model.sheets`. A sheet's stream
+     * can arrive before `workbook.xml` is parsed (zip entry order + load timing), and touching `.name`
+     * then throws "Cannot read properties of undefined (reading 'sheets')". So only read the name once
+     * the workbook model exists; until then the first emitted sheet is the first sheet.
+     */
+    if (first === undefined) return true;
+    let name: string | undefined;
+    try {
+        name = (worksheet as { name?: string }).name;
+    } catch {
+        return true;
+    }
+    if (name === undefined) return true;
     return name === first;
 }
