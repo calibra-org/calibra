@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import { bandFor } from "#/components/charts/severity";
 import { InlineEmpty, Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -105,6 +106,7 @@ export function QueuesTab() {
                     range={range}
                     format={(v) => formatDecimal(v, locale, 0)}
                     loading={series.isLoading}
+                    band={bandFor(series.data?.thresholds, "queue.depth")}
                 />
                 <InfraChart
                     title={t("chart.redisMemory")}

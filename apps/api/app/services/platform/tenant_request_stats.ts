@@ -28,12 +28,38 @@ function emptyBucket(): Bucket {
  *
  * Metrics written: `requests_total`, `requests_5xx`, `admin_requests`, `admin_logins`.
  *
+ * It also keeps a 5-minute **traffic window** per shop (requests, 5xx, latency sum, slow count —
+ * additive figures only, so replicas sum and a mean latency stays exact) that
+ * {@link TenantRequestStats.flushTraffic} writes to `tenant_usage_samples` for the Usage views.
+ *
  * Limitation: failed queue jobs are not attributable per tenant (`queue_jobs` carries no tenant
  * id), so the health score's jobs signal reads `product_imports` / `product_exports` statuses
  * instead of the queue tables.
  */
+/** One shop's traffic inside the current 5-minute window (additive figures only). */
+interface Traffic {
+    requests: number;
+    errors: number;
+    latencyMsSum: number;
+    slow: number;
+}
+
+/** Width of a traffic window in `tenant_usage_samples`. */
+export const TRAFFIC_WINDOW_MS = 5 * 60_000;
+/** Shops written per window per replica; the rest fold into `tenant_id = 0` (bounded cardinality). */
+export const TRAFFIC_TENANT_CAP = 200;
+/** A request slower than this counts as `slow`. */
+export const SLOW_REQUEST_MS = 1000;
+/** Finished windows kept in memory while Postgres is unreachable (one hour). */
+const MAX_PENDING_WINDOWS = 12;
+
 export class TenantRequestStats {
     private buckets = new Map<number, Bucket>();
+    private traffic = new Map<number, Traffic>();
+    /** Index of the open window (`-1` until the first request). */
+    private trafficWindow = -1;
+    /** Finished windows waiting for {@link flushTraffic}, oldest first. */
+    private closedTraffic: Array<{ window: number; rows: Map<number, Traffic> }> = [];
 
     private bucket(tenantId: number): Bucket {
         let entry = this.buckets.get(tenantId);
@@ -44,11 +70,15 @@ export class TenantRequestStats {
         return entry;
     }
 
-    /** Count one served request. Admin requests (`/api/v1/admin/*`, status < 400) mark activity. */
-    record(tenantId: number, status: number, path: string, at: Date = new Date()): void {
+    /**
+     * Count one served request. Admin requests (`/api/v1/admin/*`, status < 400) mark activity.
+     * `durationMs` (when known) also feeds the 5-minute traffic window behind the Usage views.
+     */
+    record(tenantId: number, status: number, path: string, at: Date = new Date(), durationMs?: number): void {
         const entry = this.bucket(tenantId);
         entry.total += 1;
         if (status >= 500) entry.s5xx += 1;
+        if (durationMs !== undefined) this.recordTraffic(tenantId, status, durationMs, at.getTime());
         if (status < 400 && (path === ADMIN_PREFIX || path.startsWith(`${ADMIN_PREFIX}/`))) {
             entry.admin += 1;
             if (!entry.lastAdminAt || entry.lastAdminAt < at) entry.lastAdminAt = at;
@@ -122,10 +152,84 @@ export class TenantRequestStats {
         return drained.size;
     }
 
+    /** O(1), no allocation after a shop's first request in the window. */
+    private recordTraffic(tenantId: number, status: number, durationMs: number, atMs: number): void {
+        this.rollTrafficWindow(atMs);
+        let entry = this.traffic.get(tenantId);
+        if (!entry) {
+            entry = { requests: 0, errors: 0, latencyMsSum: 0, slow: 0 };
+            this.traffic.set(tenantId, entry);
+        }
+        entry.requests += 1;
+        if (status >= 500) entry.errors += 1;
+        entry.latencyMsSum += durationMs;
+        if (durationMs >= SLOW_REQUEST_MS) entry.slow += 1;
+    }
+
+    private rollTrafficWindow(atMs: number): void {
+        const window = Math.floor(atMs / TRAFFIC_WINDOW_MS);
+        if (window <= this.trafficWindow) return;
+        if (this.trafficWindow >= 0 && this.traffic.size > 0)
+            this.closedTraffic.push({ window: this.trafficWindow, rows: this.traffic });
+        if (this.closedTraffic.length > MAX_PENDING_WINDOWS) this.closedTraffic.shift();
+        this.traffic = new Map();
+        this.trafficWindow = window;
+    }
+
+    /**
+     * Write every finished 5-minute window into `tenant_usage_samples` (one multi-row INSERT).
+     * Additive rows, so each replica writes its own slice and readers `sum()`. The busiest
+     * {@link TRAFFIC_TENANT_CAP} shops of a window keep their own row; the rest fold into
+     * `tenant_id = 0`. On failure the windows are put back for the next minute's attempt.
+     * `closeCurrent` (shutdown) also writes the still-open window — safe, since rows are additive.
+     */
+    async flushTraffic(nowMs: number = Date.now(), closeCurrent = false): Promise<number> {
+        this.rollTrafficWindow(closeCurrent ? nowMs + TRAFFIC_WINDOW_MS : nowMs);
+        if (this.closedTraffic.length === 0) return 0;
+        const pending = this.closedTraffic;
+        this.closedTraffic = [];
+        const rows = pending.flatMap(({ window, rows: byTenant }) => trafficRows(window, byTenant));
+        try {
+            if (rows.length > 0) await db.connection("postgres_admin").table("tenant_usage_samples").multiInsert(rows);
+        } catch (error) {
+            this.closedTraffic = [...pending, ...this.closedTraffic].slice(-MAX_PENDING_WINDOWS);
+            throw error;
+        }
+        return rows.length;
+    }
+
     /** Drop everything buffered (tests only). */
     reset(): void {
         this.buckets = new Map();
+        this.traffic = new Map();
+        this.closedTraffic = [];
+        this.trafficWindow = -1;
     }
+}
+
+function trafficRows(window: number, byTenant: Map<number, Traffic>) {
+    const ts = new Date(window * TRAFFIC_WINDOW_MS);
+    const ranked = [...byTenant.entries()].sort((a, b) => b[1].requests - a[1].requests);
+    const kept = ranked.slice(0, TRAFFIC_TENANT_CAP);
+    const rest = ranked.slice(TRAFFIC_TENANT_CAP);
+    if (rest.length > 0) {
+        const other: Traffic = { requests: 0, errors: 0, latencyMsSum: 0, slow: 0 };
+        for (const [, t] of rest) {
+            other.requests += t.requests;
+            other.errors += t.errors;
+            other.latencyMsSum += t.latencyMsSum;
+            other.slow += t.slow;
+        }
+        kept.push([0, other]);
+    }
+    return kept.map(([tenantId, t]) => ({
+        ts,
+        tenant_id: tenantId,
+        requests: t.requests,
+        errors: t.errors,
+        latency_ms_sum: Math.round(t.latencyMsSum * 10) / 10,
+        slow: t.slow,
+    }));
 }
 
 /** The process-wide collector the middleware, auth controllers and the flush preload share. */

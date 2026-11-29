@@ -6,14 +6,18 @@ import { platformGet } from "#/lib/api-client";
 import type {
     InfraContainers,
     InfraDatabase,
+    InfraEvents,
     InfraOverview,
     InfraQueuesDetail,
     InfraRange,
     InfraSeriesGroup,
     InfraStorage,
+    InfraTenants,
     InfraTimeseries,
+    TenantUsage,
 } from "#/lib/types";
 
+import { useListQuery } from "./list-query";
 import type { Envelope } from "./tenants";
 
 /**
@@ -72,6 +76,47 @@ export function useInfraQueues(paused: boolean) {
 
 export function useInfraStorage(paused: boolean) {
     return useQuery(live<InfraStorage>("storage", "storage", paused));
+}
+
+/**
+ * Infrastructure → Shops: every shop's resource attribution over `range`. A list keyed by range,
+ * so the previous range's rows stay on screen while the next loads. Refreshes every 60s — traffic
+ * lands in 5-minute windows and usage hourly, so faster polling would only re-read the same rows.
+ */
+export function useInfraTenants(range: InfraRange, paused: boolean) {
+    return useListQuery({
+        queryKey: ["infra", "tenants", range],
+        queryFn: () => platformGet<Envelope<InfraTenants>>(`infrastructure/tenants?range=${range}`).then((r) => r.data),
+        refetchInterval: interval(SERIES_MS, paused),
+        refetchIntervalInBackground: false,
+        retry: 1,
+        staleTime: 30_000,
+    });
+}
+
+/** Infrastructure → Overview → Incidents over the chart range (refreshes with the live panels). */
+export function useInfraEvents(range: InfraRange, paused: boolean) {
+    return useListQuery({
+        queryKey: ["infra", "events", range],
+        queryFn: () => platformGet<Envelope<InfraEvents>>(`infrastructure/events?range=${range}`).then((r) => r.data),
+        refetchInterval: interval(LIVE_MS * 3, paused),
+        refetchIntervalInBackground: false,
+        retry: 1,
+        staleTime: 15_000,
+    });
+}
+
+/** Shop detail → Usage: one shop's current figures and series over `range` (scoped to the shop). */
+export function useTenantUsage(id: number | string, range: InfraRange, paused = false) {
+    return useListQuery({
+        queryKey: ["tenant-usage", String(id), range],
+        queryFn: () => platformGet<Envelope<TenantUsage>>(`tenants/${id}/usage?range=${range}`).then((r) => r.data),
+        refetchInterval: interval(SERIES_MS, paused),
+        refetchIntervalInBackground: false,
+        retry: 1,
+        staleTime: 30_000,
+        scope: String(id),
+    });
 }
 
 /** Every series of one tab for one range — one request per tab, never one per chart. */

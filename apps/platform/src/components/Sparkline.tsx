@@ -3,6 +3,8 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 
+import { gradientStops, SEVERITY_COLOR } from "#/components/charts/severity";
+import type { InfraThreshold } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 interface SparklineProps {
@@ -15,6 +17,11 @@ interface SparklineProps {
     /** Fill the area under the line with a faint gradient of the stroke colour. */
     fill?: boolean;
     className?: string;
+    /**
+     * Warning / critical band (from the API) — the stretches past a threshold take the status
+     * colours, like the full charts. The caller still states the level in text beside it.
+     */
+    band?: InfraThreshold;
 }
 
 /**
@@ -29,6 +36,7 @@ export function Sparkline({
     strokeClass = "stroke-primary",
     fill = true,
     className,
+    band,
 }: SparklineProps) {
     const reduce = useReducedMotion();
     const gradientId = useId();
@@ -48,6 +56,9 @@ export function Sparkline({
     });
     const line = points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
     const area = `${line} L${width.toFixed(1)},${height} L0,${height} Z`;
+    const scale = (value: number) => pad + (usableH - ((value - min) / range) * usableH);
+    const stops = band ? gradientStops(band, scale, 0, height) : null;
+    const strokeId = `${gradientId}-severity`;
 
     return (
         <svg
@@ -70,9 +81,19 @@ export function Sparkline({
                     <path d={area} className={cn(strokeClass.replace("stroke-", "text-"))} fill={`url(#${gradientId})`} />
                 </>
             ) : null}
+            {stops ? (
+                <defs>
+                    <linearGradient id={strokeId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={height}>
+                        {stops.map((stop, index) => (
+                            <stop key={`${stop.level}-${index}`} offset={stop.offset} stopColor={SEVERITY_COLOR[stop.level]} />
+                        ))}
+                    </linearGradient>
+                </defs>
+            ) : null}
             <motion.path
                 d={line}
-                className={strokeClass}
+                className={stops ? undefined : strokeClass}
+                stroke={stops ? `url(#${strokeId})` : undefined}
                 strokeWidth={1.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"

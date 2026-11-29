@@ -8,20 +8,12 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { Archive, Boxes, HardDrive, ImageIcon, TriangleAlert } from "#/icons";
 import { formatBytes, formatCount, formatDateTime, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { useInfraSeries, useInfraStorage } from "#/lib/queries";
+import { useInfraOverview, useInfraSeries, useInfraStorage } from "#/lib/queries";
 import type { InfraLevel } from "#/lib/types";
 
 import { formatDuration, formatPercent } from "./format";
 import { InfraChart, pickSeries } from "./InfraChart";
 import { Facts, LevelPill, SortableTable, Unavailable, UsageBar, useInfraLive } from "./primitives";
-
-/** Same bands as the API's `backupAgeHours` threshold (26h warning, 50h critical). */
-function backupLevel(ageHours: number | null | undefined): InfraLevel {
-    if (ageHours === null || ageHours === undefined) return "critical";
-    if (ageHours >= 50) return "critical";
-    if (ageHours >= 26) return "warning";
-    return "ok";
-}
 
 /** Storage & Backups: media footprint per shop (from the media table), growth, last backup. */
 export function StorageTab() {
@@ -29,6 +21,8 @@ export function StorageTab() {
     const locale = useLocale();
     const { paused, range } = useInfraLive();
     const query = useInfraStorage(paused);
+    /** Same cached snapshot the header reads — the backup level comes from the API's thresholds, never a copy here. */
+    const overview = useInfraOverview(paused);
     const series = useInfraSeries("storage", range, paused);
     const data = query.data;
 
@@ -43,7 +37,9 @@ export function StorageTab() {
     }
     const { media, backups, bucket } = data;
     const total = media.available ? (media.bytes ?? 0) : 0;
-    const level = backups.available ? backupLevel(backups.last ? backups.age_hours : null) : "unknown";
+    const level: InfraLevel = backups.available
+        ? (overview.data?.status.checks.find((c) => c.key === "backup_age")?.level ?? "unknown")
+        : "unknown";
 
     return (
         <div className="flex flex-col gap-5">

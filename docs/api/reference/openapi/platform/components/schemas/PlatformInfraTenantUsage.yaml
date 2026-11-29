@@ -1,0 +1,87 @@
+title: PlatformInfraTenantUsage
+description: One shop's resource attribution. Traffic figures cover the requested range (summed over every api
+    replica's 5-minute windows); the usage figures come from the newest hourly snapshot. `db_bytes` is an
+    estimate (see `PlatformInfraUsageMethod`). Counts suffixed "recent" in the UI (`jobs`, `sms`, `emails`,
+    `payments`, `payment_amount`) cover the last `method.recent_hours` hours.
+type: object
+properties:
+    tenant_id:
+        type: integer
+    slug:
+        type: string
+    name:
+        type: string
+    status:
+        type: string
+    db_bytes:
+        type: integer
+    media_bytes:
+        type: integer
+    media_objects:
+        type: integer
+    orders:
+        type: integer
+    products:
+        type: integer
+    customers:
+        type: integer
+    jobs:
+        type: integer
+        description: Background jobs created (message deliveries + product imports / exports).
+    sms:
+        type: integer
+    emails:
+        type: integer
+    payments:
+        type: integer
+        description: Verified gateway payments.
+    payment_amount:
+        type: integer
+        description: Verified gateway volume in minor units (Rial).
+    requests:
+        type: integer
+    errors:
+        type: integer
+        description: 5xx responses.
+    error_rate:
+        type:
+            - number
+            - 'null'
+        description: 5xx share (0–1); null below `method.min_requests_for_rate` requests.
+    avg_latency_ms:
+        type:
+            - number
+            - 'null'
+    slow:
+        type: integer
+        description: Requests slower than one second.
+    level:
+        $ref: ./PlatformInfraLevel.yaml
+    spark:
+        type: array
+        description: Requests per bucket over the range, oldest first, zero-filled.
+        items:
+            type: number
+required:
+    - tenant_id
+    - slug
+    - name
+    - status
+    - db_bytes
+    - media_bytes
+    - media_objects
+    - orders
+    - products
+    - customers
+    - jobs
+    - sms
+    - emails
+    - payments
+    - payment_amount
+    - requests
+    - errors
+    - error_rate
+    - avg_latency_ms
+    - slow
+    - level
+    - spark

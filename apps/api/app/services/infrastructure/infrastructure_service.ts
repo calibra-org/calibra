@@ -26,7 +26,7 @@ import { requestStats } from "#services/infrastructure/request_window";
 import { type InfraRange, readSeries, type Series } from "#services/infrastructure/samples";
 import { infraSources, reasonOf, type UnavailableReason } from "#services/infrastructure/sources";
 import { describeBucket, readMediaTotals } from "#services/infrastructure/storage_probe";
-import { INFRA_THRESHOLDS, type InfraLevel, levelFor, worstLevel } from "#services/infrastructure/thresholds";
+import { band, type InfraLevel, levelFor, seriesBands, worstLevel } from "#services/infrastructure/thresholds";
 import env from "#start/env";
 
 /**
@@ -111,6 +111,11 @@ export function trackTps(vitals: PgVitals, now = Date.now()): number | null {
 
 /* ------------------------------------------------------------------ section builders */
 
+/** Runnable jobs waiting in one queue (what the `queue.depth` series and its band measure). */
+function depthOf(q: QueueStats): number {
+    return q.pending + q.active + q.delayed;
+}
+
 function isProblemContainer(c: ContainerRow): boolean {
     return c.state === "restarting" || c.health === "unhealthy";
 }
@@ -179,21 +184,22 @@ function buildChecks(input: {
     queues: Section<{ queues: QueueStats[]; workers: WorkerBeat[]; driver: string }>;
     backups: Section<{ age_hours: number | null }>;
     errorRate: number | null;
+    p95Ms: number | null;
 }): InfraCheck[] {
     const checks: InfraCheck[] = [];
     const { host, containers, postgres, redis, queues, backups } = input;
     if (host.available) {
-        checks.push({ key: "cpu", level: levelFor(host.cpu_ratio, INFRA_THRESHOLDS.cpu), value: host.cpu_ratio, label: null });
+        checks.push({ key: "cpu", level: levelFor(host.cpu_ratio, band("cpu")), value: host.cpu_ratio, label: null });
         checks.push({
             key: "memory",
-            level: levelFor(host.memory.used_ratio, INFRA_THRESHOLDS.memory),
+            level: levelFor(host.memory.used_ratio, band("memory")),
             value: host.memory.used_ratio,
             label: null,
         });
         for (const disk of host.disks) {
             checks.push({
                 key: "disk",
-                level: levelFor(disk.used_ratio, INFRA_THRESHOLDS.disk),
+                level: levelFor(disk.used_ratio, band("disk")),
                 value: disk.used_ratio,
                 label: disk.label,
             });
@@ -210,24 +216,33 @@ function buildChecks(input: {
     }
     if (postgres.available) {
         const ratio = postgres.max_connections > 0 ? postgres.connections.total / postgres.max_connections : null;
-        checks.push({ key: "db_connections", level: levelFor(ratio, INFRA_THRESHOLDS.dbConnections), value: ratio, label: null });
+        checks.push({ key: "db_connections", level: levelFor(ratio, band("dbConnections")), value: ratio, label: null });
     }
     if (redis.available && redis.max_memory_bytes) {
         const ratio = redis.used_memory_bytes / redis.max_memory_bytes;
-        checks.push({ key: "redis_memory", level: levelFor(ratio, INFRA_THRESHOLDS.redisMemory), value: ratio, label: null });
+        checks.push({ key: "redis_memory", level: levelFor(ratio, band("redisMemory")), value: ratio, label: null });
     }
     if (queues.available) {
         const oldest = Math.max(0, ...queues.queues.map((q) => q.oldest_pending_seconds ?? 0));
         checks.push({
             key: "queue_oldest",
-            level: levelFor(oldest, INFRA_THRESHOLDS.oldestPendingSeconds),
+            level: levelFor(oldest, band("oldestPendingSeconds")),
             value: oldest,
             label: null,
         });
+        const deepest = [...queues.queues].sort((a, b) => depthOf(b) - depthOf(a))[0];
+        if (deepest) {
+            checks.push({
+                key: "queue_depth",
+                level: levelFor(depthOf(deepest), band("queueDepth")),
+                value: depthOf(deepest),
+                label: deepest.name,
+            });
+        }
         const failed = queues.queues.reduce((sum, q) => sum + q.failed_last_hour, 0);
         checks.push({
             key: "failed_jobs",
-            level: levelFor(failed, INFRA_THRESHOLDS.failedJobsLastHour),
+            level: levelFor(failed, band("failedJobsLastHour")),
             value: failed,
             label: null,
         });
@@ -236,7 +251,7 @@ function buildChecks(input: {
             const silence = newest ? (Date.now() - Date.parse(newest)) / 1000 : null;
             checks.push({
                 key: "worker",
-                level: silence === null ? "critical" : levelFor(silence, INFRA_THRESHOLDS.workerSilenceSeconds),
+                level: silence === null ? "critical" : levelFor(silence, band("workerSilenceSeconds")),
                 value: silence === null ? null : Math.round(silence),
                 label: null,
             });
@@ -245,15 +260,21 @@ function buildChecks(input: {
     if (backups.available) {
         checks.push({
             key: "backup_age",
-            level: backups.age_hours === null ? "critical" : levelFor(backups.age_hours, INFRA_THRESHOLDS.backupAgeHours),
+            level: backups.age_hours === null ? "critical" : levelFor(backups.age_hours, band("backupAgeHours")),
             value: backups.age_hours,
             label: null,
         });
     }
     checks.push({
         key: "error_rate",
-        level: levelFor(input.errorRate, INFRA_THRESHOLDS.errorRate),
+        level: levelFor(input.errorRate, band("errorRate")),
         value: input.errorRate,
+        label: null,
+    });
+    checks.push({
+        key: "latency",
+        level: levelFor(input.p95Ms, band("p95Ms")),
+        value: input.p95Ms,
         label: null,
     });
     return checks;
@@ -285,6 +306,7 @@ export function overview() {
             queues,
             backups,
             errorRate: appInfo.requests.error_rate,
+            p95Ms: appInfo.requests.p95_ms,
         });
         const containers: Section<{ total: number; running: number; problems: string[] }> = containersRaw.available
             ? {
@@ -362,7 +384,7 @@ export async function storageDetail() {
 /* ------------------------------------------------------------------ timeseries */
 
 export const SERIES_GROUPS = {
-    overview: ["host.cpu_ratio", "host.mem_used_bytes", "host.disk_used_bytes", "http.rate", "http.p95_ms", "http.error_rate"],
+    overview: ["host.cpu_ratio", "host.mem_ratio", "host.disk_ratio", "http.rate", "http.p95_ms", "http.error_rate"],
     containers: ["container.cpu_ratio", "container.mem_bytes"],
     database: ["pg.db_bytes", "pg.connections", "pg.connections_active", "pg.tps"],
     queues: ["queue.depth", "redis.used_bytes", "redis.ops"],
@@ -386,6 +408,19 @@ export function timeseries(group: SeriesGroup, range: InfraRange) {
         if (group === "containers") {
             series = [...topSeries(series, "container.cpu_ratio", 5), ...topSeries(series, "container.mem_bytes", 5)];
         }
-        return { group, range, generated_at: new Date().toISOString(), series };
+        const maxConnections =
+            group === "database"
+                ? await cached.pgVitals().then(
+                      (v) => v.max_connections,
+                      () => null,
+                  )
+                : null;
+        return {
+            group,
+            range,
+            generated_at: new Date().toISOString(),
+            series,
+            thresholds: seriesBands(keys, { maxConnections }),
+        };
     });
 }

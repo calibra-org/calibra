@@ -209,7 +209,8 @@
         "openStorefront": "باز کردن فروشگاه",
         "tab_billing": "صورتحساب",
         "tab_health": "سلامت",
-        "tabsLabel": "بخش‌های فروشگاه"
+        "tabsLabel": "بخش‌های فروشگاه",
+        "tab_usage": "مصرف"
     },
     "Domains": {
         "title": "دامنه‌ها",
@@ -410,7 +411,9 @@
             "toggle": "باز/بستن"
         },
         "openNav": "باز کردن منو",
-        "goInfrastructure": "رفتن به زیرساخت"
+        "goInfrastructure": "رفتن به زیرساخت",
+        "goUsage": "مصرف منابع فروشگاه‌ها",
+        "usage": "مصرف"
     },
     "Shortcuts": {
         "title": "میان‌برهای صفحه‌کلید",
@@ -1023,7 +1026,8 @@
             "containers": "کانتینرها",
             "database": "پایگاه داده",
             "queues": "Redis و صف‌ها",
-            "storage": "ذخیره‌سازی و پشتیبان"
+            "storage": "ذخیره‌سازی و پشتیبان",
+            "shops": "فروشگاه‌ها"
         },
         "level": {
             "ok": "سالم",
@@ -1057,7 +1061,10 @@
             "failed_jobs": "jobهای ناموفق در ساعت",
             "worker": "Worker",
             "backup_age": "پشتیبان",
-            "error_rate": "نرخ 5xx"
+            "error_rate": "نرخ 5xx",
+            "queue_depth": "طول صف",
+            "queueDepthOf": "صف {label}",
+            "latency": "تأخیر p95"
         },
         "tile": {
             "cpu": "CPU",
@@ -1267,6 +1274,110 @@
             "files": "فایل‌ها",
             "encrypted": "رمزنگاری‌شده",
             "offbox": "کپی خارج از سرور"
+        },
+        "severity": {
+            "warningTip": "هشدار: برابر یا بیشتر از {value}",
+            "criticalTip": "بحرانی: برابر یا بیشتر از {value}",
+            "warning_above": "هشدار از {value}",
+            "critical_above": "بحرانی از {value}",
+            "warning_below": "هشدار زیر {value}",
+            "critical_below": "بحرانی زیر {value}",
+            "offScale": "(بیرون از محور)",
+            "reached": {
+                "warning": "هشدار در این بازه",
+                "critical": "بحرانی در این بازه"
+            }
+        },
+        "shops": {
+            "title": "مصرف منابع به تفکیک فروشگاه",
+            "hint": "ترافیک در بازه‌ی انتخاب‌شده؛ فضا و شمارش‌ها از نمونه‌ی {at}.",
+            "hintNoSnapshot": "ترافیک در بازه‌ی انتخاب‌شده؛ اولین نمونه‌ی ساعتیِ فضا هنوز گرفته نشده.",
+            "shop": "فروشگاه",
+            "requests": "درخواست‌ها",
+            "busiest": "پرترافیک‌ترین: {name}",
+            "rangeOf": {
+                "1h": "یک ساعت اخیر",
+                "24h": "۲۴ ساعت اخیر",
+                "7d": "۷ روز اخیر"
+            },
+            "db": "فضای پایگاه داده",
+            "dbShort": "DB (تخمینی)",
+            "dbEstimate": "تخمین از بزرگ‌ترین جدول‌ها",
+            "media": "فضای رسانه",
+            "mediaShort": "رسانه",
+            "shopsCount": "در {count} فروشگاه",
+            "flagged": "فروشگاه‌های نیازمند توجه",
+            "noneFlagged": "هیچ فروشگاهی از آستانه رد نشده",
+            "shareTitle": "سهم از کل پلتفرم",
+            "shareHint": "چهار فروشگاه پرمصرف بر اساس DB، رسانه و درخواست؛ رنگ هر فروشگاه ثابت است.",
+            "others": "بقیه",
+            "topShare": "بیشترین سهم {share} از {total}",
+            "errorRate": "نرخ 5xx",
+            "latency": "میانگین تأخیر",
+            "jobs": "job در ۲۴ ساعت",
+            "messages": "پیام در ۲۴ ساعت",
+            "messagesValue": "{sms} پیامک · {email} ایمیل",
+            "payments": "پرداخت در ۲۴ ساعت",
+            "paymentsValue": "{count} · {amount}",
+            "orders": "سفارش",
+            "products": "محصول",
+            "customers": "مشتری",
+            "methodTitle": "این اعداد چطور اندازه‌گیری می‌شوند",
+            "methodDb": "فضای DB تخمینی است: حجم هر یک از {count} جدول بزرگی که شناسه‌ی فروشگاه دارند (heap + index + TOAST) به نسبت تعداد ردیف‌های فروشگاه تقسیم می‌شود:",
+            "methodTraffic": "درخواست، 5xx و تأخیر را هر replica از API در پنجره‌های {minutes} دقیقه‌ای برای هر فروشگاه می‌شمارد و جمع می‌شود.",
+            "methodRate": "نرخ 5xx و تأخیر فقط از {n} درخواست به بالا ارزیابی می‌شود تا یک خطای تکی فروشگاه کم‌ترافیک را علامت نزند.",
+            "methodRecent": "job، پیام و پرداخت مربوط به {hours} ساعت اخیر است؛ همه‌چیز جز ترافیک ساعتی به‌روز می‌شود."
+        },
+        "incidents": {
+            "title": "رخدادها",
+            "hint": "هر باری که یک بررسی سلامت در این بازه از حالت سالم خارج شد، روی همان محور زمانی نمودارها.",
+            "open": "{count, plural, other {# باز}}",
+            "none": "در این بازه هیچ بررسی‌ای از حالت سالم خارج نشد.",
+            "reached_warning": "به هشدار رسید",
+            "reached_critical": "به بحرانی رسید",
+            "resolved": "{at} · {duration} طول کشید",
+            "ongoing": "از {at} · تا الان {duration}",
+            "ongoingPill": "ادامه دارد"
         }
+    },
+    "Usage": {
+        "level": {
+            "ok": "در محدوده‌ی آستانه‌ها",
+            "warning": "رد شدن از آستانه‌ی هشدار",
+            "critical": "رد شدن از آستانه‌ی بحرانی",
+            "unknown": "ترافیک برای ارزیابی کافی نیست"
+        },
+        "snapshotAt": "فضا و شمارش‌ها از {at}",
+        "shareOf": "{share} از کل پلتفرم",
+        "requests": "درخواست‌ها",
+        "errorRate": "نرخ 5xx",
+        "lowTraffic": "از {n} درخواست ارزیابی می‌شود",
+        "errorsCount": "{n} پاسخ 5xx",
+        "latency": "میانگین تأخیر",
+        "slowCount": "{n} کندتر از ۱ ثانیه",
+        "db": "فضای DB (تخمینی)",
+        "media": "فضای رسانه",
+        "traffic": "ترافیک",
+        "growth": "فضا و فعالیت",
+        "chartRequests": "درخواست در دقیقه",
+        "chartErrorRate": "نرخ خطای 5xx",
+        "chartLatency": "میانگین تأخیر",
+        "chartSlow": "درخواست‌های کند (بیش از ۱ ثانیه)",
+        "chartDb": "فضای پایگاه داده",
+        "chartDbHint": "ساعتی از روی بزرگ‌ترین جدول‌ها تخمین زده می‌شود.",
+        "chartMedia": "فضای رسانه",
+        "chartCatalog": "محصول، سفارش و مشتری",
+        "products": "محصول",
+        "orders": "سفارش",
+        "customers": "مشتری",
+        "chartMessages": "پیام‌ها و jobها",
+        "recentHint": "شمارش {hours} ساعت اخیر، ساعتی نمونه‌برداری می‌شود.",
+        "sms": "پیامک",
+        "emails": "ایمیل",
+        "jobs": "job",
+        "payments": "{count} پرداخت درگاهی ({amount}) در {hours} ساعت اخیر.",
+        "noSnapshot": "فضا و شمارش‌ها ساعتی ثبت می‌شوند؛ برای دیدن روند ۲۴ ساعت یا ۷ روز را انتخاب کنید.",
+        "noTraffic": "هنوز درخواستی از این فروشگاه در این بازه نیست.",
+        "pill": "{requests} درخواست در ۲۴ ساعت"
     }
 }

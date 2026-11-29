@@ -22,6 +22,7 @@ import { LifecycleTab } from "#/components/shop/LifecycleTab";
 import { PlanUsageCard } from "#/components/shop/PlanUsageCard";
 import { ResetCredentialsDialog } from "#/components/shop/ResetCredentialsDialog";
 import { lifecycleActionFor, ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
+import { UsageTab } from "#/components/shop/UsageTab";
 import { StatTile } from "#/components/StatTile";
 import { bandLabel, healthBandTone, StatusPill, tenantStatusTone } from "#/components/StatusPill";
 import { TabStrip } from "#/components/TabStrip";
@@ -60,10 +61,10 @@ import { copyText } from "#/lib/clipboard";
 import { formatBytes, formatCount, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { isEditableTarget } from "#/lib/keyboard";
-import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics } from "#/lib/queries";
+import { useInvoices, useSendOwnerInvite, useTenant, useTenantMetrics, useTenantUsage } from "#/lib/queries";
 import type { InvoiceListItem, MetricsRange, TenantDetail } from "#/lib/types";
 
-const TABS = ["overview", "billing", "health", "domains", "lifecycle", "access"] as const;
+const TABS = ["overview", "billing", "health", "usage", "domains", "lifecycle", "access"] as const;
 
 /** Trend delta for a tile: first → last point, localized; undefined when it can't be computed. */
 function trendOf(series: number[], locale: string, label: string) {
@@ -107,7 +108,7 @@ export function ShopDetailView({ id }: { id: string }) {
     };
 
     /**
-     * `1`–`5` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
+     * `1`–`7` switch tabs; `S` opens suspend / restore / unarchive for the current status; `P` records
      * a payment against the oldest open invoice and `I` starts a new invoice (both on the Billing tab).
      */
     useEffect(() => {
@@ -166,7 +167,13 @@ export function ShopDetailView({ id }: { id: string }) {
                     <ArrowStart className="size-3.5" aria-hidden="true" />
                     {t("back")}
                 </Button>
-                <Header shop={shop} id={id} onAction={setAction} onHealth={() => void setTab("health")} />
+                <Header
+                    shop={shop}
+                    id={id}
+                    onAction={setAction}
+                    onHealth={() => void setTab("health")}
+                    onUsage={() => void setTab("usage")}
+                />
             </div>
 
             {shop.billing.flagged ? (
@@ -195,6 +202,7 @@ export function ShopDetailView({ id }: { id: string }) {
                     <ShopBillingTab shop={shop} dialog={activeBillingDialog} onDialog={onBillingDialog} />
                 ) : null}
                 {tab === "health" ? <HealthTab id={id} /> : null}
+                {tab === "usage" ? <UsageTab id={id} /> : null}
                 {tab === "domains" ? <DomainsTab id={id} shop={shop} /> : null}
                 {tab === "lifecycle" ? <LifecycleTab shop={shop} onAction={setAction} /> : null}
                 {tab === "access" ? <AccessTab tenantId={shop.id} /> : null}
@@ -252,11 +260,13 @@ function Header({
     id,
     onAction,
     onHealth,
+    onUsage,
 }: {
     shop: TenantDetail;
     id: string;
     onAction: (request: ShopActionRequest) => void;
     onHealth: () => void;
+    onUsage: () => void;
 }) {
     const t = useTranslations("ShopDetail");
     const thl = useTranslations("Health");
@@ -296,6 +306,7 @@ function Header({
                                 </StatusPill>
                             </button>
                         ) : null}
+                        <UsagePill id={id} onOpen={onUsage} />
                         {shop.maintenance_mode ? (
                             <StatusPill tone="warning">
                                 <span className="inline-flex items-center gap-1">
@@ -399,6 +410,32 @@ function Header({
     function toastInvite(sent: boolean) {
         toast.add({ title: sent ? t("inviteSent") : t("inviteQueuedNoMail"), data: { tone: sent ? "success" : "warning" } });
     }
+}
+
+/**
+ * Header chip: the shop's last-24h request count, toned by its usage level (5xx rate / latency
+ * against the API's bands). Shares the Usage tab's cached query, so it costs no extra request
+ * once that tab is open, and opens it on click.
+ */
+function UsagePill({ id, onOpen }: { id: string; onOpen: () => void }) {
+    const t = useTranslations("Usage");
+    const locale = useLocale();
+    const usage = useTenantUsage(id, "24h");
+    const now = usage.data?.current;
+    if (!now) return null;
+    const tone = now.level === "critical" ? "danger" : now.level === "warning" ? "warning" : "neutral";
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            className="inline-flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-label={`${t("pill", { requests: formatCount(now.requests, locale) })} · ${t(`level.${now.level}`)}`}
+        >
+            <StatusPill tone={tone}>
+                <span className="tabular-nums">{t("pill", { requests: formatCount(now.requests, locale) })}</span>
+            </StatusPill>
+        </button>
+    );
 }
 
 function MetricsTab({ id, shop }: { id: string; shop: TenantDetail }) {

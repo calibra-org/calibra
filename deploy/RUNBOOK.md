@@ -414,6 +414,8 @@ read-only; nothing in it can restart, stop or change a service.
 | Storage | `media` table (bytes of originals + variant count) | No bucket listing. |
 | Backups | `BACKUP_DIR/status/last-success.json`, written by `backup/backup.sh` | Warning after 26h, critical after 50h. Bind-mounted read-only; the dumps themselves are never visible to the api. |
 | App | `CALIBRA_VERSION` (baked by the images workflow), process stats, the api's in-process request window | Other services' versions come from their image tag / `org.opencontainers.image.revision` label. |
+| Shops (per-shop usage) | `tenant_usage_samples`: 5-minute traffic windows (requests, 5xx, latency sum, slow) written by **every** api replica, plus an hourly usage snapshot from the sampler | DB size per shop is an estimate: the 8 largest `tenant_id` tables split by row share. Messages / jobs / payments are rolling 24h counts. At most 200 shops per window per replica keep their own row; the rest fold into `tenant_id = 0`. |
+| Incidents | `check.level` rows in `infra_samples`, written only when a health check changes level | Re-seeded from the table after a restart, so a deploy never re-opens an incident. |
 
 **Docker access is read-only by construction.** The `docker-socket-proxy` service (haproxy,
 `tecnativa/docker-socket-proxy`, pinned by digest) mounts the socket read-only and allows `GET
@@ -443,6 +445,14 @@ as `sampler.tick_ms` / `sampler.cpu_ms`. Expect ~50k rows/day and ~10 MB/day (�
 steady state) with a dozen containers. `InfraSamplesPurgeJob` deletes rows
 older than 7 days every hour. Console responses are memoised for 5–10s and shared by every viewer;
 the console stops polling while its tab is hidden. `INFRA_SAMPLER=false` turns the sampler off.
+
+Every chart band (warning / critical lines, the coloured stretches, the incident levels) comes from
+`app/services/infrastructure/thresholds.ts`, the same module the header pills use. The per-shop
+usage snapshot adds ~100 ms to one tick an hour (`sampler.usage_ms`); level transitions add one
+cached overview read per tick. Each replica's traffic flush is one multi-row INSERT every 5 minutes.
+`tenant_usage_samples` is ~250 KB per active shop per week and is purged with `infra_samples`.
+To force warning / critical states on a dev box, set `INFRA_THRESHOLDS_OVERRIDE` (JSON bands,
+ignored in production).
 
 **Enabling `pg_stat_statements`** (top-queries table; ~1–2% overhead, off by default because it needs
 a Postgres restart). Add two lines to the `postgres` command in `compose.yaml`, then:

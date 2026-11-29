@@ -1,0 +1,62 @@
+title: PlatformInfraIncident
+description: One health check's excursion out of `ok` — opened when it left ok, closed when it came back. `steps`
+    are every level change inside it (escalations, de-escalations, the final ok).
+type: object
+properties:
+    id:
+        type: string
+        description: Check id (`cpu`, `disk:root`, `queue_depth:imports`, …).
+    check:
+        type: string
+    label:
+        type:
+            - string
+            - 'null'
+    peak:
+        type: string
+        enum:
+            - warning
+            - critical
+    started_at:
+        type: string
+        format: date-time
+    resolved_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    duration_seconds:
+        type: integer
+    peak_value:
+        type:
+            - number
+            - 'null'
+    steps:
+        type: array
+        items:
+            title: PlatformInfraIncidentStep
+            type: object
+            properties:
+                at:
+                    type: string
+                    format: date-time
+                level:
+                    $ref: ./PlatformInfraLevel.yaml
+                value:
+                    type:
+                        - number
+                        - 'null'
+            required:
+                - at
+                - level
+                - value
+required:
+    - id
+    - check
+    - label
+    - peak
+    - started_at
+    - resolved_at
+    - duration_seconds
+    - peak_value
+    - steps

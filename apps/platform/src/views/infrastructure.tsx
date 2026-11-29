@@ -5,47 +5,23 @@ import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useState } from "react";
 
+import { checkText } from "#/components/infrastructure/checks";
 import { ContainersTab } from "#/components/infrastructure/ContainersTab";
 import { DatabaseTab } from "#/components/infrastructure/DatabaseTab";
-import { formatDuration, formatPercent } from "#/components/infrastructure/format";
 import { OverviewTab } from "#/components/infrastructure/OverviewTab";
 import { InfraLiveProvider, LevelPill, Unavailable, UpdatedAgo } from "#/components/infrastructure/primitives";
 import { QueuesTab } from "#/components/infrastructure/QueuesTab";
+import { ShopsTab } from "#/components/infrastructure/ShopsTab";
 import { StorageTab } from "#/components/infrastructure/StorageTab";
 import { PageHeader } from "#/components/PageHeader";
 import { Reveal } from "#/components/Reveal";
 import { TabStrip } from "#/components/TabStrip";
 import { Button } from "#/components/ui/button";
 import { Pause, Play } from "#/icons";
-import { formatNumber } from "#/lib/format";
 import { useInfraOverview } from "#/lib/queries";
-import type { InfraCheck } from "#/lib/types";
 
-export const INFRA_TABS = ["overview", "containers", "database", "queues", "storage"] as const;
+export const INFRA_TABS = ["overview", "shops", "containers", "database", "queues", "storage"] as const;
 export const INFRA_RANGES = ["1h", "24h", "7d"] as const;
-
-/** One header pill's text: the check name plus its figure in the unit that check measures. */
-function checkText(check: InfraCheck, t: ReturnType<typeof useTranslations<"Infra">>, locale: string): string {
-    const name = check.key === "disk" && check.label ? t("check.diskOf", { label: check.label }) : t(`check.${check.key}`);
-    if (check.value === null) return name;
-    switch (check.key) {
-        case "cpu":
-        case "memory":
-        case "disk":
-        case "db_connections":
-        case "redis_memory":
-            return `${name} ${formatPercent(check.value, locale)}`;
-        case "error_rate":
-            return `${name} ${formatPercent(check.value, locale, 1)}`;
-        case "queue_oldest":
-        case "worker":
-            return check.value > 0 ? `${name} ${formatDuration(check.value, locale)}` : name;
-        case "backup_age":
-            return `${name} ${formatDuration(check.value * 3600, locale)}`;
-        default:
-            return `${name} ${formatNumber(check.value, locale)}`;
-    }
-}
 
 /**
  * Console → Infrastructure (`/infrastructure?tab=&range=`): a read-only view of the box. The header
@@ -127,6 +103,7 @@ export function InfrastructureView() {
                 />
 
                 {tab === "overview" ? <OverviewTab data={data} /> : null}
+                {tab === "shops" ? <ShopsTab /> : null}
                 {tab === "containers" ? <ContainersTab /> : null}
                 {tab === "database" ? <DatabaseTab /> : null}
                 {tab === "queues" ? <QueuesTab /> : null}

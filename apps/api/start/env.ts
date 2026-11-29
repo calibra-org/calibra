@@ -279,6 +279,8 @@ export default await Env.create(new URL("../", import.meta.url), {
      *  - `INFRA_BACKUP_STATUS_FILE` — the JSON marker `deploy/backup/backup.sh` writes after a
      *    successful run (`last-success.json`), mounted read-only into the api container.
      *  - `INFRA_SAMPLER` — `false` disables the 60s time-series sampler in this process.
+     *  - `INFRA_THRESHOLDS_OVERRIDE` — dev-only JSON of threshold bands to force warning / critical
+     *    states (`{"cpu":{"warning":0.02,"critical":0.05}}`); ignored when `NODE_ENV=production`.
      *  - `CALIBRA_VERSION` — git sha baked into the image at build time (images workflow).
      */
     INFRA_DOCKER_URL: Env.schema.string.optional({ format: "url", tld: false }),
@@ -286,5 +288,6 @@ export default await Env.create(new URL("../", import.meta.url), {
     INFRA_DISK_PATHS: Env.schema.string.optional(),
     INFRA_BACKUP_STATUS_FILE: Env.schema.string.optional(),
     INFRA_SAMPLER: Env.schema.boolean.optional(),
+    INFRA_THRESHOLDS_OVERRIDE: Env.schema.string.optional(),
     CALIBRA_VERSION: Env.schema.string.optional(),
 });

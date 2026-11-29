@@ -1,0 +1,36 @@
+operationId: platformInfrastructureTenants
+summary: Shops by resource usage
+description: Every live shop with its DB-size estimate, media storage, request volume / 5xx rate / mean latency over
+    `range` (default 24h) with a request sparkline, recent jobs, messages and gateway payments, and business counts.
+    Memoised 30–60s; usage figures are the newest hourly snapshot.
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: range
+        in: query
+        required: false
+        schema:
+            type: string
+            enum:
+                - 1h
+                - 24h
+                - 7d
+            default: 24h
+responses:
+    '200':
+        description: Shops by resource usage
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraTenants.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

@@ -23,8 +23,14 @@ properties:
         type: array
         items:
             $ref: ./PlatformInfraSeries.yaml
+    thresholds:
+        type: array
+        description: Warning / critical bands for the series that have one (charts draw them as reference lines).
+        items:
+            $ref: ./PlatformInfraThreshold.yaml
 required:
     - group
     - range
     - generated_at
     - series
+    - thresholds

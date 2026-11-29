@@ -1,0 +1,64 @@
+title: PlatformTenantUsage
+description: One shop's usage over `range` (shop detail → Usage). Traffic series (`tenant.requests` per minute,
+    `tenant.error_rate`, `tenant.latency_ms` mean, `tenant.slow`) use ≥ 5-minute buckets; usage series
+    (`tenant.db_bytes`, `tenant.media_bytes`, `tenant.orders`, …) are hourly snapshots.
+type: object
+properties:
+    tenant_id:
+        type: integer
+    range:
+        type: string
+        enum:
+            - 1h
+            - 24h
+            - 7d
+    generated_at:
+        type: string
+        format: date-time
+    usage_sampled_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    method:
+        $ref: ./PlatformInfraUsageMethod.yaml
+    current:
+        oneOf:
+            - $ref: ./PlatformInfraTenantUsage.yaml
+            - type: 'null'
+    fleet:
+        title: PlatformInfraFleetUsage
+        description: Fleet sums, for "share of the platform".
+        type: object
+        properties:
+            shops:
+                type: integer
+            db_bytes:
+                type: integer
+            media_bytes:
+                type: integer
+            requests:
+                type: integer
+        required:
+            - shops
+            - db_bytes
+            - media_bytes
+            - requests
+    series:
+        type: array
+        items:
+            $ref: ./PlatformInfraSeries.yaml
+    thresholds:
+        type: array
+        items:
+            $ref: ./PlatformInfraThreshold.yaml
+required:
+    - tenant_id
+    - range
+    - generated_at
+    - usage_sampled_at
+    - method
+    - current
+    - fleet
+    - series
+    - thresholds

@@ -13,4 +13,7 @@ properties:
     history:
         type: array
         items: { $ref: "./PlatformHealthHistoryPoint.yaml" }
-required: [score, band, computed_at, signals, flags, history]
+    threshold:
+        description: "The band cut-offs (`direction` below: a score under `warning` is a warning)."
+        $ref: "./PlatformInfraThreshold.yaml"
+required: [score, band, computed_at, signals, flags, history, threshold]

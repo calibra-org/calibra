@@ -209,7 +209,8 @@
         "openStorefront": "Open storefront",
         "tab_billing": "Billing",
         "tab_health": "Health",
-        "tabsLabel": "Shop sections"
+        "tabsLabel": "Shop sections",
+        "tab_usage": "Usage"
     },
     "Domains": {
         "title": "Domains",
@@ -410,7 +411,9 @@
             "toggle": "Open/close"
         },
         "openNav": "Open navigation",
-        "goInfrastructure": "Go to infrastructure"
+        "goInfrastructure": "Go to infrastructure",
+        "goUsage": "Shops by resource usage",
+        "usage": "Usage"
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
@@ -1023,7 +1026,8 @@
             "containers": "Containers",
             "database": "Database",
             "queues": "Redis & queues",
-            "storage": "Storage & backups"
+            "storage": "Storage & backups",
+            "shops": "Shops"
         },
         "level": {
             "ok": "OK",
@@ -1057,7 +1061,10 @@
             "failed_jobs": "Failed jobs/h",
             "worker": "Worker",
             "backup_age": "Backup",
-            "error_rate": "5xx rate"
+            "error_rate": "5xx rate",
+            "queue_depth": "Queue depth",
+            "queueDepthOf": "Queue {label}",
+            "latency": "p95 latency"
         },
         "tile": {
             "cpu": "CPU",
@@ -1267,6 +1274,110 @@
             "files": "Files",
             "encrypted": "Encrypted",
             "offbox": "Copied off the server"
+        },
+        "severity": {
+            "warningTip": "Warning: at or above {value}",
+            "criticalTip": "Critical: at or above {value}",
+            "warning_above": "Warning at {value}",
+            "critical_above": "Critical at {value}",
+            "warning_below": "Warning below {value}",
+            "critical_below": "Critical below {value}",
+            "offScale": "(off scale)",
+            "reached": {
+                "warning": "Warning in range",
+                "critical": "Critical in range"
+            }
+        },
+        "shops": {
+            "title": "Shops by resource usage",
+            "hint": "Traffic over the selected range; storage and counts from the snapshot taken {at}.",
+            "hintNoSnapshot": "Traffic over the selected range; the first hourly storage snapshot hasn't run yet.",
+            "shop": "Shop",
+            "requests": "Requests",
+            "busiest": "Busiest: {name}",
+            "rangeOf": {
+                "1h": "Last hour",
+                "24h": "Last 24 hours",
+                "7d": "Last 7 days"
+            },
+            "db": "DB storage",
+            "dbShort": "DB (est.)",
+            "dbEstimate": "Estimated from the largest tables",
+            "media": "Media storage",
+            "mediaShort": "Media",
+            "shopsCount": "Across {count} shops",
+            "flagged": "Shops needing attention",
+            "noneFlagged": "No shop past a threshold",
+            "shareTitle": "Share of the platform",
+            "shareHint": "The four heaviest shops by DB, media and requests together; each keeps one colour.",
+            "others": "Everyone else",
+            "topShare": "Top shop {share} of {total}",
+            "errorRate": "5xx rate",
+            "latency": "Mean latency",
+            "jobs": "Jobs 24h",
+            "messages": "Messages 24h",
+            "messagesValue": "{sms} SMS · {email} email",
+            "payments": "Payments 24h",
+            "paymentsValue": "{count} · {amount}",
+            "orders": "Orders",
+            "products": "Products",
+            "customers": "Customers",
+            "methodTitle": "How this is measured",
+            "methodDb": "DB storage is an estimate: each of the {count} largest tables that carry a shop id (heap + indexes + TOAST) is split by the shop's share of its rows:",
+            "methodTraffic": "Requests, 5xx and latency are counted per shop by every API replica in {minutes}-minute windows and summed.",
+            "methodRate": "5xx rate and latency are graded only from {n} requests up, so a quiet shop isn't flagged by one error.",
+            "methodRecent": "Jobs, messages and payments cover the last {hours} hours; everything except traffic refreshes hourly."
+        },
+        "incidents": {
+            "title": "Incidents",
+            "hint": "Every time a health check left OK in this range, on the same time axis as the charts.",
+            "open": "{count, plural, one {# open} other {# open}}",
+            "none": "No check left OK in this range.",
+            "reached_warning": "reached warning",
+            "reached_critical": "reached critical",
+            "resolved": "{at} · lasted {duration}",
+            "ongoing": "Since {at} · {duration} so far",
+            "ongoingPill": "Ongoing"
         }
+    },
+    "Usage": {
+        "level": {
+            "ok": "Within thresholds",
+            "warning": "Past a warning threshold",
+            "critical": "Past a critical threshold",
+            "unknown": "Too little traffic to grade"
+        },
+        "snapshotAt": "Storage and counts from {at}",
+        "shareOf": "{share} of the platform",
+        "requests": "Requests",
+        "errorRate": "5xx rate",
+        "lowTraffic": "Graded from {n} requests",
+        "errorsCount": "{n} 5xx responses",
+        "latency": "Mean latency",
+        "slowCount": "{n} slower than 1 s",
+        "db": "DB storage (est.)",
+        "media": "Media storage",
+        "traffic": "Traffic",
+        "growth": "Storage and activity",
+        "chartRequests": "Requests per minute",
+        "chartErrorRate": "5xx error rate",
+        "chartLatency": "Mean latency",
+        "chartSlow": "Slow requests (over 1 s)",
+        "chartDb": "DB storage",
+        "chartDbHint": "Estimated hourly from the largest tables.",
+        "chartMedia": "Media storage",
+        "chartCatalog": "Catalog, orders and customers",
+        "products": "Products",
+        "orders": "Orders",
+        "customers": "Customers",
+        "chartMessages": "Messages and jobs",
+        "recentHint": "Rolling {hours}-hour counts, sampled hourly.",
+        "sms": "SMS",
+        "emails": "Email",
+        "jobs": "Jobs",
+        "payments": "{count} gateway payments ({amount}) in the last {hours} hours.",
+        "noSnapshot": "Storage and counts are sampled hourly — pick 24h or 7d to see the trend.",
+        "noTraffic": "No requests from this shop in this range yet.",
+        "pill": "{requests} requests / 24h"
     }
 }
