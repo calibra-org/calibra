@@ -1,6 +1,15 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+    createElement,
+    Fragment,
+    type ReactNode,
+    startTransition,
+    useEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from "react";
 
 /**
  * Hand back `value` while `open` is true and the last open value once it turns false.
@@ -89,6 +98,67 @@ export function useDialogTarget<T>(target: T | null): DialogTarget<T> {
     const key = generation.current;
     /* oxlint-enable react/refs */
     return { open, value, key };
+}
+
+/** What {@link useOverlayTarget} hands back once a target has been set at least once. */
+export interface OverlayTargetState<T> {
+    /** True while a target is set. */
+    open: boolean;
+    /** The live target while open, the last one while the exit animation plays. */
+    value: T;
+    /**
+     * React key for the overlay subtree: changes once per opening and whenever the (frozen) target's
+     * identity changes while open, never when the overlay closes.
+     */
+    key: string;
+}
+
+/**
+ * The hook behind {@link OverlayTarget}: `null` until the first opening, then the frozen target plus a
+ * key derived ONLY from frozen state, so closing can never remount the overlay mid-exit.
+ *
+ * Prefer the component. Reach for the hook only when the key has to land somewhere the render prop
+ * cannot wrap, and then put exactly this `key` on the overlay root, never one read from live state.
+ */
+export function useOverlayTarget<T>(target: T | null, identity?: (value: T) => string | number): OverlayTargetState<T> | null {
+    const dialog = useDialogTarget(target);
+    if (dialog.value === null) return null;
+    const suffix = identity === undefined ? "" : String(identity(dialog.value));
+    return { open: dialog.open, value: dialog.value, key: `${dialog.key}:${suffix}` };
+}
+
+export interface OverlayTargetProps<T> {
+    /** What the overlay is about: a row, a request, `"new"`. `null` closes it. */
+    target: T | null;
+    /**
+     * Stable id of a target. When it changes while the overlay is open (`plan:1` to `plan:2`) the
+     * subtree remounts so forms re-seed. Omit it when a swap while open should keep the form state.
+     */
+    identity?: (value: T) => string | number;
+    /** Renders the overlay root; pass `state.open` to it. `value` stays filled while the overlay closes. */
+    children: (value: T, state: { open: boolean }) => ReactNode;
+}
+
+/**
+ * The one way to mount an overlay (dialog, sheet, alert, confirm) driven by a nullable target.
+ *
+ * - Renders nothing until the target is first set, so idle pages pay nothing for the overlay.
+ * - Stays mounted after the target clears, handing the render prop the last value so the closing
+ *   overlay keeps its content through the exit animation.
+ * - Owns the React key: it bumps once per opening (each open re-seeds form defaults) and follows
+ *   `identity` of the FROZEN value, so the key can never come from live state that clears on close,
+ *   which would remount the root and cut its exit animation short.
+ *
+ * ```tsx
+ * <OverlayTarget target={editing}>
+ *     {(row, { open }) => <TaxClassDialog open={open} taxClass={row} onClose={() => setEditing(null)} />}
+ * </OverlayTarget>
+ * ```
+ */
+export function OverlayTarget<T>({ target, identity, children }: OverlayTargetProps<T>): ReactNode {
+    const overlay = useOverlayTarget(target, identity);
+    if (overlay === null) return null;
+    return createElement(Fragment, { key: overlay.key }, children(overlay.value, { open: overlay.open }));
 }
 
 /**
