@@ -12,9 +12,10 @@ import { Label } from "#/components/ui/label";
 import { MoneyInput } from "#/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
+import { SortableHandle, type SortableHandleProps, SortableItem, SortableList } from "#/components/ui/sortable-list";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "#/icons";
+import { Pencil, Plus, Trash2 } from "#/icons";
 import { formatMoney } from "#/lib/format";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
@@ -30,11 +31,16 @@ import {
     useZoneMethods,
 } from "#/lib/queries/shipping";
 import { useSettleMutation } from "#/lib/queries/use-settle-mutation";
+import { useSortableOrder } from "#/lib/queries/use-sortable-order";
+
+/** Stable empty list so the order hook's committed ids don't change identity while loading. */
+const NO_ROWS: AdminShippingZoneMethod[] = [];
 
 /**
  * Manages the methods one zone offers — exactly what checkout lists for addresses in the zone:
- * enabled methods in this order, with these titles and prices. The enable switch persists through
- * settle-then-persist (a quick on→off writes nothing); price / title edits save explicitly.
+ * enabled methods in this order, with these titles and prices. Rows reorder by drag and drop and the
+ * enable switch persists, both through settle-then-persist (a burst of drags or a quick on→off
+ * writes once or not at all); price / title edits save explicitly.
  */
 export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone: AdminShippingZone; onClose: () => void }) {
     const t = useTranslations("Shipping.zoneMethods");
@@ -46,20 +52,14 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
     const [toAdd, setToAdd] = useState("");
     const [editingId, setEditingId] = useState<number | null>(null);
 
-    const rows = instances.data ?? [];
+    const order = useSortableOrder({
+        items: instances.data ?? NO_ROWS,
+        getId: (row: AdminShippingZoneMethod) => row.id,
+        persist: reorder.mutateAsync,
+    });
+    const rows = order.ordered;
     const offered = new Set(rows.map((row) => row.method_id));
     const available = (catalog.data ?? []).filter((method) => !offered.has(method.id));
-
-    const move = (index: number, delta: -1 | 1) => {
-        const ids = rows.map((row) => row.id);
-        const target = index + delta;
-        if (target < 0 || target >= ids.length) return;
-        [ids[index], ids[target]] = [ids[target]!, ids[index]!];
-        reorder.mutate(ids, {
-            onError: (error) =>
-                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } }),
-        });
-    };
 
     const addMethod = () => {
         const methodId = Number(toAdd);
@@ -103,24 +103,40 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                         {t("empty")}
                     </p>
                 ) : (
-                    <ul className="flex flex-col divide-y rounded-md border">
-                        {rows.map((row, index) => (
-                            <li key={row.id} className="flex flex-col gap-3 px-3 py-3">
-                                <ZoneMethodRow
-                                    zoneId={zone.id}
-                                    row={row}
-                                    isFirst={index === 0}
-                                    isLast={index === rows.length - 1}
-                                    reordering={reorder.isPending}
-                                    onMove={(delta) => move(index, delta)}
-                                    onEdit={() => setEditingId(editingId === row.id ? null : row.id)}
-                                />
-                                {editingId === row.id ? (
-                                    <ZoneMethodEditor zoneId={zone.id} row={row} onDone={() => setEditingId(null)} />
-                                ) : null}
-                            </li>
-                        ))}
-                    </ul>
+                    <SortableList
+                        id={`zone-methods-${zone.id}`}
+                        items={rows}
+                        getId={(row) => row.id}
+                        getLabel={(row) => row.title}
+                        onReorder={(ids) => order.reorder(ids as number[])}
+                        disabled={order.isSaving}
+                        renderOverlay={(row) => (
+                            <div className="flex items-center gap-3 rounded-md bg-card px-3 py-3">
+                                <span className="truncate font-medium text-sm">{row.title}</span>
+                                <span className="font-mono text-muted-foreground text-xs">{row.method_code}</span>
+                            </div>
+                        )}
+                    >
+                        <ul className="flex flex-col divide-y rounded-md border bg-card">
+                            {rows.map((row) => (
+                                <SortableItem key={row.id} id={row.id} className="flex flex-col gap-3 bg-card px-3 py-3">
+                                    {(handle) => (
+                                        <>
+                                            <ZoneMethodRow
+                                                zoneId={zone.id}
+                                                row={row}
+                                                handle={handle}
+                                                onEdit={() => setEditingId(editingId === row.id ? null : row.id)}
+                                            />
+                                            {editingId === row.id ? (
+                                                <ZoneMethodEditor zoneId={zone.id} row={row} onDone={() => setEditingId(null)} />
+                                            ) : null}
+                                        </>
+                                    )}
+                                </SortableItem>
+                            ))}
+                        </ul>
+                    </SortableList>
                 )}
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -157,18 +173,12 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
 function ZoneMethodRow({
     zoneId,
     row,
-    isFirst,
-    isLast,
-    reordering,
-    onMove,
+    handle,
     onEdit,
 }: {
     zoneId: number;
     row: AdminShippingZoneMethod;
-    isFirst: boolean;
-    isLast: boolean;
-    reordering: boolean;
-    onMove: (delta: -1 | 1) => void;
+    handle: SortableHandleProps;
     onEdit: () => void;
 }) {
     const locale = useLocale() as Locale;
@@ -192,26 +202,7 @@ function ZoneMethodRow({
 
     return (
         <div className="flex flex-wrap items-center gap-3">
-            <div className="flex flex-col">
-                <IconButton
-                    variant="ghost"
-                    size="xs"
-                    aria-label={t("moveUp")}
-                    disabled={isFirst || reordering}
-                    onClick={() => onMove(-1)}
-                >
-                    <ArrowUp aria-hidden="true" />
-                </IconButton>
-                <IconButton
-                    variant="ghost"
-                    size="xs"
-                    aria-label={t("moveDown")}
-                    disabled={isLast || reordering}
-                    onClick={() => onMove(1)}
-                >
-                    <ArrowDown aria-hidden="true" />
-                </IconButton>
-            </div>
+            <SortableHandle {...handle} />
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-center gap-2">
                     <span className="truncate font-medium text-sm">{row.title}</span>

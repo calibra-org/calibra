@@ -13,7 +13,6 @@ import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { NumberField } from "#/components/ui/number-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { StickyActionBar } from "#/components/ui/sticky-action-bar";
@@ -58,7 +57,6 @@ const LONG_TEXT_KEYS = new Set(["notes"]);
 
 const formSchema = z.object({
     enabled: z.boolean(),
-    ordering: z.number().int().min(0),
     settings: z.record(z.string(), z.string()),
 });
 
@@ -88,7 +86,7 @@ function toForm(gateway: AdminPaymentGateway): GatewayForm {
     for (const key of settingKeys(gateway)) {
         settings[key] = isSecret(gateway, key) ? "" : (gateway.settings[key] ?? "");
     }
-    return { enabled: gateway.enabled, ordering: gateway.ordering, settings };
+    return { enabled: gateway.enabled, settings };
 }
 
 /**
@@ -102,7 +100,6 @@ function toUpdate(
 ): PaymentGatewayUpdate {
     const body: PaymentGatewayUpdate = {};
     if (dirty.enabled) body.enabled = values.enabled;
-    if (dirty.ordering) body.ordering = values.ordering;
     const dirtySettings = (dirty.settings ?? {}) as Record<string, boolean | undefined>;
     const settings: Record<string, string> = {};
     for (const [key, isDirty] of Object.entries(dirtySettings)) {
@@ -260,23 +257,6 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
                                     )}
                                 />
                             )}
-                        </div>
-                        <div className="flex flex-col gap-1.5 md:col-span-2">
-                            <Label htmlFor={`ordering-${gateway.code}`}>{t("ordering")}</Label>
-                            <Controller
-                                control={control}
-                                name="ordering"
-                                render={({ field }) => (
-                                    <NumberField
-                                        id={`ordering-${gateway.code}`}
-                                        value={field.value}
-                                        onValueChange={(next) => field.onChange(next ?? 0)}
-                                        min={0}
-                                        className="max-w-40"
-                                    />
-                                )}
-                            />
-                            <p className="text-muted-foreground text-xs">{t("orderingHelp")}</p>
                         </div>
                         {gridKeys.map((key) => (
                             <SettingInput

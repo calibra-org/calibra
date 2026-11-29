@@ -9,10 +9,9 @@ import type { AdminPaymentGateway, LocalizedString, PaymentGatewayCode, PaymentS
 
 type SdkAdminPaymentGateway = AdminSchemas["schemas"]["AdminPaymentGateway"];
 
-/** PATCH body for `/admin/payment-gateways/:id`; `settings` merges key-by-key server-side. */
+/** PATCH body for `/admin/payment-gateways/:id`; `settings` merges key-by-key server-side. Order is set by drag and drop (`useReorderPaymentGateways`). */
 export interface PaymentGatewayUpdate {
     enabled?: boolean;
-    ordering?: number;
     settings?: Record<string, string>;
 }
 
@@ -106,6 +105,37 @@ export function useUpdatePaymentGateway() {
         mutationFn: ({ id, body }: { id: number; body: PaymentGatewayUpdate }) =>
             apiMutate<{ data: SdkAdminPaymentGateway }>("PATCH", `payment-gateways/${id}`, { locale, body }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "payment-gateways"] }),
+    });
+}
+
+/**
+ * Persists the checkout order of the gateways (`POST /admin/payment-gateways/reorder`, every id in
+ * its new order). The cached list is reordered on mutate and restored on failure, so the table
+ * never jumps; pair it with `useSortableOrder` so a burst of drops sends one request.
+ */
+export function useReorderPaymentGateways() {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    const key = LIST_KEY(locale);
+    return useMutation({
+        mutationFn: (ids: number[]) =>
+            apiMutate<PaymentGatewaysEnvelope>("POST", "payment-gateways/reorder", { locale, body: { ids } }),
+        onMutate: async (ids) => {
+            await qc.cancelQueries({ queryKey: key });
+            const previous = qc.getQueryData<PaymentGatewaysEnvelope>(key);
+            if (previous) {
+                const rank = new Map(ids.map((id, index) => [id, index]));
+                qc.setQueryData<PaymentGatewaysEnvelope>(key, {
+                    ...previous,
+                    data: previous.data.map((row) => ({ ...row, ordering: rank.get(row.id) ?? row.ordering })),
+                });
+            }
+            return { previous };
+        },
+        onError: (_error, _ids, context) => {
+            if (context?.previous) qc.setQueryData(key, context.previous);
+        },
+        onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "payment-gateways"] }),
     });
 }
 

@@ -18,6 +18,7 @@ import { ArrowLeft, Plus, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { useAttribute } from "#/lib/queries/attributes";
+import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import type { AdminAttribute, AdminAttributeTerm } from "#/lib/types";
 
 import { notifyMutationError } from "../../_shared/taxonomy-mutations";
@@ -27,6 +28,7 @@ import { WorkbenchAside, workbenchGridClass } from "../../_shared/workbench-layo
 import {
     useAttributeTermsList,
     useBulkDeleteAttributeTerms,
+    useReorderAttributeTerms,
     useCreateAttributeTerm,
     useDeleteAttributeTerm,
     useUpdateAttributeTerm,
@@ -34,13 +36,15 @@ import {
 import { type AdminAttributeTermDraft, TermInspector } from "./term-inspector";
 import { TermsList } from "./terms-list";
 
-export type TermSortKey = "name" | "slug";
+/** `manual` is the stored drag-and-drop order (`menu_order`), the server's default listing order. */
+export type TermSortKey = "manual" | "name" | "slug";
 
 interface AttributeTermsViewProps {
     attributeId: number;
 }
 
 const SORT_COMPARATORS: Record<TermSortKey, (a: AdminAttributeTerm, b: AdminAttributeTerm, locale: Locale) => number> = {
+    manual: () => 0,
     name: (a, b, locale) => (a.name[locale] ?? "").localeCompare(b.name[locale] ?? "", locale),
     slug: (a, b) => a.slug.localeCompare(b.slug, "en"),
 };
@@ -87,7 +91,8 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const rows = query.data ?? initialRows;
 
     const [search, setSearch] = useState("");
-    const [sortKey, setSortKey] = useState<TermSortKey>("name");
+    const isManual = attribute.orderBy === "menu_order";
+    const [sortKey, setSortKey] = useState<TermSortKey>(isManual ? "manual" : "name");
     const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
@@ -120,9 +125,18 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
         setDraft({ ...selected, description: selected.description ?? { fa: "", en: "" } });
     }, [deleting, selected]);
 
+    const reorderMutation = useReorderAttributeTerms(attribute.id);
+    const order = useSortableOrder({
+        items: rows,
+        getId: (row: AdminAttributeTerm) => row.id,
+        persist: reorderMutation.mutateAsync,
+    });
+    /** Dragging only makes sense on the full list in its stored order — not while searching or sorted by name. */
+    const canReorder = isManual && sortKey === "manual" && search.trim().length === 0;
+
     const visibleRows = useMemo(
-        () => filterAndSortRows({ rows, search, sortKey, sortDir, locale }),
-        [rows, search, sortKey, sortDir, locale],
+        () => filterAndSortRows({ rows: order.ordered, search, sortKey, sortDir, locale }),
+        [order.ordered, search, sortKey, sortDir, locale],
     );
 
     const submitting = createMutation.isPending || updateMutation.isPending;
@@ -338,6 +352,17 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
                     locale={locale}
                     onSearchChange={setSearch}
                     onSort={handleSort}
+                    manualOrder={
+                        isManual
+                            ? {
+                                  active: sortKey === "manual",
+                                  onActivate: () => setSortKey("manual"),
+                                  sortable: canReorder
+                                      ? { onReorder: (ids) => order.reorder(ids), disabled: order.isSaving }
+                                      : undefined,
+                              }
+                            : undefined
+                    }
                     onSelectRow={handleSelectRow}
                     onToggleSelected={handleToggleSelected}
                     onToggleAllSelected={handleToggleAllSelected}
@@ -461,6 +486,7 @@ function filterAndSortRows({ rows, search, sortKey, sortDir, locale }: FilterAnd
         const slug = row.slug.toLowerCase();
         return name.includes(term) || slug.includes(term);
     });
+    if (sortKey === "manual") return filtered;
     const comparator = SORT_COMPARATORS[sortKey];
     const sorted = [...filtered].sort((a, b) => comparator(a, b, locale));
     return sortDir === "asc" ? sorted : sorted.reverse();
