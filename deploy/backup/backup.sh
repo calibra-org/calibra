@@ -10,6 +10,7 @@
 #
 # Layout:  $BACKUP_DIR/daily/<UTC stamp>/{db.dump,storage.tar.gz}[.age|.gpg] + SHA256SUMS
 #          Sundays are also kept under weekly/, the 1st of the month under monthly/ (hard links).
+#          status/last-success.json is rewritten after every successful run (console → Backups).
 #
 # Overridable for tests / non-compose hosts:
 #   PG_EXEC       command prefix that runs pg_dump inside the db host   (default: compose exec postgres)
@@ -119,5 +120,27 @@ if [ "${SKIP_OFFBOX:-0}" != "1" ]; then
         log "WARNING: no off-box target configured — backups exist only on this VPS"
     fi
 fi
+
+# Success marker for the console's Infrastructure → Backups panel. The api mounts ONLY this status
+# directory (read-only, compose.yaml), never the dumps. World-readable on purpose: the api runs as an
+# unprivileged user and the marker holds no secrets (time, size, file names, flags). Written via a
+# temp file + rename so a reader never sees half a JSON document.
+STATUS_DIR="$BACKUP_DIR/status"
+mkdir -p "$STATUS_DIR"
+chmod 755 "$STATUS_DIR"
+offbox=false
+if [ "${SKIP_OFFBOX:-0}" != "1" ] && { [ -n "${BACKUP_RCLONE_REMOTE:-}" ] || [ -n "${BACKUP_RSYNC_TARGET:-}" ]; }; then
+    offbox=true
+fi
+encrypted=false
+if [ -n "${BACKUP_AGE_RECIPIENT:-}" ] || [ -n "${BACKUP_GPG_RECIPIENT:-}" ]; then
+    encrypted=true
+fi
+files_json="$(printf '"%s",' "${files[@]}")"
+printf '{"finished_at":"%s","stamp":"%s","size_bytes":%s,"files":[%s],"encrypted":%s,"offbox":%s}\n' \
+    "$(date -u +%FT%TZ)" "$STAMP" "$(du -sb "$DEST" | cut -f1)" "${files_json%,}" "$encrypted" "$offbox" \
+    >"$STATUS_DIR/.last-success.json.tmp"
+chmod 644 "$STATUS_DIR/.last-success.json.tmp"
+mv -f "$STATUS_DIR/.last-success.json.tmp" "$STATUS_DIR/last-success.json"
 
 log "done"
