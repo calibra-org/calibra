@@ -94,7 +94,16 @@ export const plugins: Config["plugins"] = [
  */
 export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {
     setup: [
-        () => testUtils.db().migrate(),
+        /**
+         * Migrate up, but deliberately DROP the cleanup `migrate()` returns (a full rollback on
+         * teardown). The suite runs against a throwaway database and every group truncates between
+         * tests, so the rollback buys nothing — and it is fragile: a down-migration that can't fit
+         * leftover rows (e.g. restoring the single-tenant `settings_pkey` while per-tenant settings
+         * rows remain) fails, and the runner then hangs until the CI step times out.
+         */
+        async () => {
+            await testUtils.db().migrate();
+        },
         async () => {
             patchTruncateExclusions();
             await bootstrapTestRoles();
