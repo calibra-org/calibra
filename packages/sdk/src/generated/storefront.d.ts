@@ -2324,6 +2324,8 @@ export interface components {
                 attributes_snapshot: {
                     [key: string]: unknown;
                 };
+                /** @description Thumbnail of the variation's image, else the product's first gallery image. Only the admin order endpoints resolve it; elsewhere it is null. */
+                image_url?: string | null;
             }[];
             shipping_lines?: {
                 id: number;

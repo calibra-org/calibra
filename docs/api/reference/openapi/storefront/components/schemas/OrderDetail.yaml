@@ -68,6 +68,9 @@ allOf:
                       attributes_snapshot:
                           type: object
                           additionalProperties: true
+                      image_url:
+                          type: [string, "null"]
+                          description: Thumbnail of the variation's image, else the product's first gallery image. Only the admin order endpoints resolve it; elsewhere it is null.
           shipping_lines:
               type: array
               items:

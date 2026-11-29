@@ -167,6 +167,8 @@ export interface AdminOrderLineItem {
     taxTotal: MoneyMinor;
     total: MoneyMinor;
     imageUrl: string | null;
+    /** Variant attributes snapshotted on the line (`{ color: "red" }`), string values only. */
+    attributes: Record<string, string>;
 }
 
 export interface AdminOrderStatusHistoryEntry {
@@ -227,12 +229,26 @@ export interface AdminOrderShippingInfo {
     shippedAt: string | null;
 }
 
+/** The customer linked to an order (`null` on a guest checkout). */
+export interface AdminOrderCustomer {
+    id: number;
+    firstName: string;
+    lastName: string;
+    phone: string | null;
+    email: string | null;
+    hasAccount: boolean;
+}
+
 export interface AdminOrder {
     id: number;
     orderNumber: number;
     orderKey: string;
     status: OrderStatus;
     customerId: number | null;
+    /** True only for a guest checkout (`customer_id IS NULL`). Use `resolveCustomerDisplay` for the label. */
+    isGuest: boolean;
+    customer: AdminOrderCustomer | null;
+    /** Recipient name from the order's billing (else shipping) address; empty when none. */
     customerName: string;
     billingEmail: string;
     currency: "IRR";

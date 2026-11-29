@@ -64,12 +64,22 @@ responses:
                             type: array
                             items:
                                 type: object
+                                required: [id, order_number, status, customer_id, is_guest, customer]
                                 properties:
                                     id: { type: integer }
                                     order_number: { type: integer }
                                     status: { type: string }
                                     customer_id: { type: [integer, "null"] }
-                                    customer_name: { type: string }
+                                    customer_name:
+                                        type: string
+                                        description: Recipient name from the billing address (shipping address when billing has none); empty when neither has one.
+                                    is_guest:
+                                        type: boolean
+                                        description: True only for a guest checkout (`customer_id` is null).
+                                    customer: { $ref: "../../components/schemas/AdminOrderCustomerSummary.yaml" }
+                                    billing_phone: { type: [string, "null"] }
+                                    shipping_city: { type: [string, "null"] }
+                                    shipping_country: { type: [string, "null"] }
                                     billing_email: { type: [string, "null"] }
                                     grand_total: { $ref: "../../../common/components/schemas/Money.yaml" }
                                     items_total: { type: integer }

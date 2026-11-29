@@ -4791,6 +4791,19 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AdminOrderCustomerSummary
+         * @description The customer linked to an order, as the admin shows it next to the order. `null` on a guest checkout. A shopper who signed in with an SMS code often has no name and no email on file, so `phone` (the customer row's phone, falling back to the linked user's) is the contact the admin falls back to.
+         */
+        AdminOrderCustomerSummary: {
+            id: number;
+            first_name: string;
+            last_name: string;
+            phone: string | null;
+            email: string | null;
+            /** @description True when the customer is linked to a login (`customers.user_id` is set). */
+            has_account: boolean;
+        } | null;
+        /**
          * Money
          * Format: int64
          * @description Monetary amount in Rial minor units. Calibra stores every price column as a `BIGINT` so rounding and tax math stay integer-safe. Display currency is reported separately (`IRR` or `IRT`) and is locked on creation for orders.
@@ -5034,6 +5047,8 @@ export interface components {
                 attributes_snapshot: {
                     [key: string]: unknown;
                 };
+                /** @description Thumbnail of the variation's image, else the product's first gallery image. Only the admin order endpoints resolve it; elsewhere it is null. */
+                image_url?: string | null;
             }[];
             shipping_lines?: {
                 id: number;
@@ -5085,9 +5100,12 @@ export interface components {
         };
         /**
          * AdminOrderDetail
-         * @description Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly — `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null) `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag, and the split `meta` bags. Money is integer Rial minor units.
+         * @description Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly — `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null) `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag, the split `meta` bags, `is_guest`, and the linked `customer` summary. Money is integer Rial minor units.
          */
         AdminOrderDetail: components["schemas"]["OrderDetail"] & {
+            /** @description True only for a guest checkout (`customer_id` is null). */
+            is_guest: boolean;
+            customer: components["schemas"]["AdminOrderCustomerSummary"];
             ip_address?: string | null;
             user_agent?: string | null;
             /** @description Always null — the column is reserved for a future cart-anti-tamper check. */
@@ -7518,11 +7536,18 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            id?: number;
-                            order_number?: number;
-                            status?: string;
-                            customer_id?: number | null;
+                            id: number;
+                            order_number: number;
+                            status: string;
+                            customer_id: number | null;
+                            /** @description Recipient name from the billing address (shipping address when billing has none); empty when neither has one. */
                             customer_name?: string;
+                            /** @description True only for a guest checkout (`customer_id` is null). */
+                            is_guest: boolean;
+                            customer: components["schemas"]["AdminOrderCustomerSummary"];
+                            billing_phone?: string | null;
+                            shipping_city?: string | null;
+                            shipping_country?: string | null;
                             billing_email?: string | null;
                             grand_total?: components["schemas"]["Money"];
                             items_total?: number;

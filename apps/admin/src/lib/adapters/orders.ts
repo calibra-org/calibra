@@ -4,6 +4,7 @@ import type {
     AdminOrder,
     AdminOrderAddress,
     AdminOrderCouponLine,
+    AdminOrderCustomer,
     AdminOrderFeeLine,
     AdminOrderLineItem,
     AdminOrderNote,
@@ -32,6 +33,11 @@ export interface SdkAdminOrderListRow {
     status?: string;
     customer_id?: number | null;
     customer_name?: string | null;
+    is_guest?: boolean;
+    customer?: SdkOrderCustomer | null;
+    billing_phone?: string | null;
+    shipping_city?: string | null;
+    shipping_country?: string | null;
     billing_email?: string | null;
     grand_total?: number;
     items_total?: number;
@@ -50,6 +56,31 @@ export interface SdkAdminOrderListRow {
     item_count?: number;
     coupon_codes?: string[];
     risk_flags?: string[];
+}
+
+type SdkOrderCustomer = Schemas["AdminOrderCustomerSummary"];
+
+/** The linked-customer summary, or `null` for a guest / an unloaded relation. */
+export function toAdminOrderCustomer(c: SdkOrderCustomer | null | undefined): AdminOrderCustomer | null {
+    if (c === null || c === undefined) return null;
+    return {
+        id: Number(c.id),
+        firstName: c.first_name ?? "",
+        lastName: c.last_name ?? "",
+        phone: c.phone ?? null,
+        email: c.email ?? null,
+        hasAccount: c.has_account === true,
+    };
+}
+
+/** String-valued entries of a line's `attributes_snapshot` (variant attributes like colour / size). */
+function stringAttributes(raw: Record<string, unknown> | null | undefined): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(raw ?? {})) {
+        if (typeof value === "string" && value.trim().length > 0) out[key] = value;
+        else if (typeof value === "number") out[key] = String(value);
+    }
+    return out;
 }
 
 const ORDER_STATUS_MAP: Record<string, OrderStatus> = {
@@ -107,14 +138,21 @@ export function toAdminOrderAddress(a: SdkOrderAddress | null | undefined): Admi
 }
 
 export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
-    const customerName = (o.customer_name && o.customer_name.trim().length > 0 ? o.customer_name : o.billing_email) ?? "";
+    const customerId = o.customer_id !== null && o.customer_id !== undefined ? Number(o.customer_id) : null;
+    const billingAddress = toAdminOrderAddress(undefined);
+    billingAddress.phone = o.billing_phone ?? "";
+    const shippingAddress = toAdminOrderAddress(undefined);
+    shippingAddress.city = o.shipping_city ?? "";
+    shippingAddress.country = o.shipping_country ?? "";
     return {
         id: o.id ?? 0,
         orderNumber: Number(o.order_number ?? o.id ?? 0),
         orderKey: "",
         status: normaliseStatus(o.status),
-        customerId: o.customer_id !== null && o.customer_id !== undefined ? Number(o.customer_id) : null,
-        customerName,
+        customerId,
+        isGuest: o.is_guest ?? customerId === null,
+        customer: toAdminOrderCustomer(o.customer),
+        customerName: o.customer_name?.trim() ?? "",
         billingEmail: o.billing_email ?? "",
         currency: "IRR",
         currencyDisplay: (o.currency_display as AdminOrder["currencyDisplay"]) ?? "IRT",
@@ -133,8 +171,8 @@ export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
         itemCount: Number(o.item_count ?? 0),
         couponCodes: o.coupon_codes ?? [],
         riskFlags: (o.risk_flags ?? []) as AdminOrder["riskFlags"],
-        billingAddress: toAdminOrderAddress(undefined),
-        shippingAddress: toAdminOrderAddress(undefined),
+        billingAddress,
+        shippingAddress,
         lineItems: [],
         shippingLines: [],
         feeLines: [],
@@ -179,7 +217,8 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         subtotal: Number(li.subtotal) as MoneyMinor,
         taxTotal: Number(li.subtotal_tax ?? 0) as MoneyMinor,
         total: Number(li.total) as MoneyMinor,
-        imageUrl: null,
+        imageUrl: li.image_url ?? null,
+        attributes: stringAttributes(li.attributes_snapshot),
     }));
     const shippingLines: AdminOrderShippingLine[] = (o.shipping_lines ?? []).map((s) => ({
         id: s.id,
@@ -255,8 +294,9 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         orderKey: o.order_key ?? "",
         status: normaliseStatus(o.status),
         customerId: o.customer_id !== null && o.customer_id !== undefined ? Number(o.customer_id) : null,
-        customerName:
-            `${o.billing_address?.first_name ?? ""} ${o.billing_address?.last_name ?? ""}`.trim() || (o.billing_email ?? ""),
+        isGuest: o.is_guest ?? (o.customer_id === null || o.customer_id === undefined),
+        customer: toAdminOrderCustomer(o.customer),
+        customerName: o.customer_name?.trim() ?? "",
         billingEmail: o.billing_email ?? "",
         currency: "IRR",
         currencyDisplay: "IRR",

@@ -1,0 +1,17 @@
+title: AdminOrderCustomerSummary
+description: >
+    The customer linked to an order, as the admin shows it next to the order. `null` on a guest
+    checkout. A shopper who signed in with an SMS code often has no name and no email on file, so
+    `phone` (the customer row's phone, falling back to the linked user's) is the contact the admin
+    falls back to.
+type: [object, "null"]
+required: [id, first_name, last_name, phone, email, has_account]
+properties:
+    id: { type: integer }
+    first_name: { type: string }
+    last_name: { type: string }
+    phone: { type: [string, "null"] }
+    email: { type: [string, "null"] }
+    has_account:
+        type: boolean
+        description: True when the customer is linked to a login (`customers.user_id` is set).

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { type ComponentType, type ReactNode, type SVGProps, useEffect } from "react";
 
+import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { StatCard } from "#/components/StatCard";
 import { Button } from "#/components/ui/button";
@@ -14,6 +15,7 @@ import { Progress } from "#/components/ui/progress";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ArrowUpRight, PiggyBank, ReceiptText, RefreshCw, Truck, UserPlus } from "#/icons";
+import { customerRecordIdentity } from "#/lib/customer-display";
 import { formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import {
@@ -400,16 +402,14 @@ function RecentCustomersList({ locale, emptyLabel }: { locale: Locale; emptyLabe
                                 {initials || "—"}
                             </span>
                             <div className="flex min-w-0 flex-col">
-                                <span className="truncate font-medium text-sm">
-                                    {customer.firstName} {customer.lastName}
-                                </span>
-                                <span
-                                    dir="ltr"
-                                    title={customer.email}
+                                <CustomerDisplayName
+                                    identity={customerRecordIdentity(customer)}
+                                    className="truncate font-medium text-sm"
+                                />
+                                <CustomerContact
+                                    identity={customerRecordIdentity(customer)}
                                     className="truncate text-muted-foreground text-xs [text-align:match-parent]"
-                                >
-                                    {customer.email}
-                                </span>
+                                />
                             </div>
                         </Link>
                         <span className="shrink-0 text-muted-foreground text-xs">

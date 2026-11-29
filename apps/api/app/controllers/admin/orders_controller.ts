@@ -10,6 +10,7 @@ import OrderLineItem from "#models/order_line_item";
 import PaymentGateway from "#models/payment_gateway";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import { loadAdminOrder } from "#services/admin_order_loader";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
 import { orderStateMachine } from "#services/order_state_machine";
@@ -68,12 +69,17 @@ export default class AdminOrdersController {
             );
         }
 
-        builder.preload("lineItems").preload("couponLines");
+        builder
+            .preload("lineItems")
+            .preload("couponLines")
+            .preload("billingAddress")
+            .preload("shippingAddress")
+            .preload("customer", (customer) => customer.preload("user"));
 
         const { data, meta } = await adminOrdersView.run<Order>(builder, payload);
 
         return {
-            data: data.map((o) => new OrderTransformer(o).forList()),
+            data: data.map((o) => new OrderTransformer(o).forAdminList()),
             meta,
         };
     }
@@ -377,14 +383,6 @@ export default class AdminOrdersController {
     }
 
     private async loadForResponse(order: Order): Promise<void> {
-        await order.load("lineItems");
-        await order.load("billingAddress");
-        await order.load("shippingAddress");
-        await order.load("shippingLines");
-        await order.load("taxLines");
-        await order.load("statusHistory");
-        await order.load("couponLines");
-        await order.load("feeLines");
-        await order.load("meta");
+        await loadAdminOrder(order);
     }
 }

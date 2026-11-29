@@ -11,7 +11,6 @@ import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
 import { ProviderLogo } from "#/components/ui/provider-logo";
 import { formatDate, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -19,6 +18,7 @@ import type { AdminOrder, OrderStatus } from "#/lib/types";
 
 import { RiskFlagsRow } from "../shared/risk-flag-chip";
 
+import { OrderCustomerCell } from "./customer-cell";
 import { RowActions } from "./row-actions";
 
 interface ColumnContext {
@@ -168,62 +168,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                 />
             ),
             size: 220,
-            cell: ({ row }) => {
-                const order = row.original;
-                /** The list adapter falls back to the email for `customerName`; never print the email twice. */
-                const hasName = order.customerName.length > 0 && order.customerName !== order.billingEmail;
-                const name = hasName ? order.customerName : order.billingEmail || ctx.t("guest");
-                const nameIsEmail = !hasName && order.billingEmail.length > 0;
-                return (
-                    <HoverCard>
-                        <HoverCardTrigger
-                            render={
-                                <button
-                                    type="button"
-                                    className="flex w-full min-w-0 flex-col text-start"
-                                    title={order.billingEmail || undefined}
-                                >
-                                    <span
-                                        dir={nameIsEmail ? "ltr" : undefined}
-                                        className="block truncate font-medium text-sm hover:underline [text-align:match-parent]"
-                                    >
-                                        {name}
-                                    </span>
-                                    {hasName && order.billingEmail.length > 0 && (
-                                        <span
-                                            dir="ltr"
-                                            className="block truncate text-muted-foreground text-xs [text-align:match-parent]"
-                                        >
-                                            {order.billingEmail}
-                                        </span>
-                                    )}
-                                </button>
-                            }
-                        />
-                        <HoverCardContent className="w-64">
-                            <div className="flex flex-col gap-1.5 text-xs">
-                                <p className="font-medium text-sm">{name}</p>
-                                {hasName && order.billingEmail && (
-                                    <p dir="ltr" className="break-all text-muted-foreground [text-align:match-parent]">
-                                        {order.billingEmail}
-                                    </p>
-                                )}
-                                {order.customerId !== null ? (
-                                    <Link
-                                        prefetch={false}
-                                        href={`/customers/${order.customerId}` as never}
-                                        className="text-primary hover:underline"
-                                    >
-                                        {ctx.t("openCustomer")}
-                                    </Link>
-                                ) : (
-                                    <span className="text-muted-foreground">{ctx.t("guest")}</span>
-                                )}
-                            </div>
-                        </HoverCardContent>
-                    </HoverCard>
-                );
-            },
+            cell: ({ row }) => <OrderCustomerCell order={row.original} />,
         },
         {
             id: "shipTo",
