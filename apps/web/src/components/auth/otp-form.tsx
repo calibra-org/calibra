@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState, useTransition } from "react";
 
 import { requestOtp, verifyOtp } from "#/actions/auth";
+import { mergeRecentlyViewed } from "#/actions/recently-viewed";
 import { Button } from "#/components/ui/button";
 import { Field, Input } from "#/components/ui/field";
 import { Notice } from "#/components/ui/misc";
@@ -12,6 +13,7 @@ import { useToast } from "#/components/ui/toast";
 import { formatNumber, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { normalizeIranMobile } from "#/lib/phone";
+import { clearRecent, readRecent, toMergeItems } from "#/lib/recently-viewed";
 import { useActionRunner } from "#/lib/use-action";
 
 const RESEND_SECONDS = 60;
@@ -74,6 +76,9 @@ export function OtpForm({
         startTransition(async () => {
             const result = await run(() => verifyOtp(sentTo, code));
             if (result.ok) {
+                /** Hand the guest's browser-kept "recently viewed" over to the account, then forget it. */
+                const recent = readRecent();
+                if (recent.length > 0 && (await mergeRecentlyViewed(toMergeItems(recent)).catch(() => false))) clearRecent();
                 if (result.data.guestItems > 0) {
                     toast({
                         tone: "success",

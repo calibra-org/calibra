@@ -18,9 +18,14 @@ import { ProductHero } from "#/components/product/product-hero";
 import { ProductRail } from "#/components/product/product-rail";
 import type { AxisMeta, PanelVariation } from "#/components/product/purchase-panel";
 import { ReviewForm } from "#/components/product/review-form";
+import { ShareButton } from "#/components/product/share-button";
+import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
+import { RecordView } from "#/components/recently-viewed/record-view";
 import { Breadcrumbs, type Crumb } from "#/components/ui/breadcrumbs";
 import { Badge, Stars } from "#/components/ui/misc";
+import { HeartButton } from "#/components/wishlist/heart-button";
 import {
+    getActiveAlertsFor,
     getAttributesWithTerms,
     getCategories,
     getMe,
@@ -103,6 +108,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               : Promise.resolve([]),
     ]);
     const activeLocale = await getLocale();
+    const activeAlerts = me ? await getActiveAlertsFor(product.id) : [];
 
     const attributeName = (id: number) => attributes.find((a) => a.attribute.id === id)?.attribute.name ?? "";
     const termName = (attributeId: number, termId: number) =>
@@ -222,6 +228,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                         links,
                         axesMeta,
                         variations,
+                        viewer: { signedIn: me !== null, email: me?.user.email ?? null },
+                        activeAlerts: activeAlerts.map((alert) => ({ type: alert.type, variation_id: alert.variation_id })),
                     }}
                     footer={
                         product.downloadable || product.virtual ? (
@@ -245,9 +253,15 @@ export default async function ProductPage({ params }: { params: Params }) {
                             ))}
                             {product.featured ? <Badge tone="accent">{t("featured")}</Badge> : null}
                         </div>
-                        <h1 className="text-xl leading-snug font-extrabold tracking-tight text-foreground sm:text-[1.7rem] sm:leading-snug">
-                            {product.name}
-                        </h1>
+                        <div className="flex items-start gap-3">
+                            <h1 className="flex-1 text-xl leading-snug font-extrabold tracking-tight text-foreground sm:text-[1.7rem] sm:leading-snug">
+                                {product.name}
+                            </h1>
+                            <div className="flex shrink-0 gap-2">
+                                <HeartButton productId={product.id} name={product.name ?? ""} variant="plain" />
+                                <ShareButton name={product.name ?? ""} />
+                            </div>
+                        </div>
                         {reviews.length > 0 ? (
                             <a
                                 href="#reviews"
@@ -436,6 +450,9 @@ export default async function ProductPage({ params }: { params: Params }) {
                     )}
                 </div>
             </section>
+
+            <RecordView productId={product.id} signedIn={me !== null} />
+            <RecentlyViewedSection excludeId={product.id} />
 
             <ProductRail
                 title={t("related")}

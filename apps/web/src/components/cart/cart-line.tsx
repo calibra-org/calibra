@@ -1,11 +1,11 @@
 "use client";
 
 import { cn } from "@calibra/shared";
-import { CircleAlert, Trash2 } from "lucide-react";
+import { Bookmark, CircleAlert, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { acceptCurrentPrice, type CartResult, removeCartLine, updateCartLine } from "#/actions/cart";
+import { acceptCurrentPrice, type CartResult, removeCartLine, saveForLater, updateCartLine } from "#/actions/cart";
 import { QuantityStepper } from "#/components/cart/quantity-stepper";
 import { Price, useMoney } from "#/components/money";
 import { ProductImage } from "#/components/product/product-image";
@@ -38,12 +38,14 @@ export function CartLine({
     onCart,
     onPendingChange,
     onRemoved,
+    onSaved,
 }: {
     line: CartLineData;
     priority?: boolean;
     onCart: (cart: Cart) => void;
     onPendingChange: (lineId: number, pending: boolean) => void;
     onRemoved: (line: CartLineData) => void;
+    onSaved: (line: CartLineData) => void;
 }) {
     const t = useTranslations("cart");
     const tc = useTranslations("common");
@@ -53,7 +55,7 @@ export function CartLine({
     const { format } = useMoney();
     const [desired, setDesired] = useState(line.quantity);
     const [syncing, setSyncing] = useState(false);
-    const [busy, setBusy] = useState<"remove" | "price" | null>(null);
+    const [busy, setBusy] = useState<"remove" | "price" | "save" | null>(null);
     const [error, setError] = useState<string | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const seq = useRef(0);
@@ -126,6 +128,21 @@ export function CartLine({
             onRemoved(line);
             onCart(result.data);
         } else onFailure(result, () => void remove());
+    };
+
+    /** "بعدا می‌خرم": park the line in "خرید بعدی" (variant, quantity and price kept). */
+    const saveLater = async () => {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+        seq.current += 1;
+        setBusy("save");
+        setError(null);
+        const result = await run(() => saveForLater(line.id));
+        setBusy(null);
+        if (result.ok) {
+            onSaved(line);
+            onCart(result.data);
+        } else onFailure(result, () => void saveLater());
     };
 
     const acceptPrice = async () => {
@@ -271,6 +288,20 @@ export function CartLine({
                                 </span>
                             ) : null}
                         </div>
+                        <button
+                            type="button"
+                            onClick={() => void saveLater()}
+                            disabled={busy !== null}
+                            data-testid="save-for-later"
+                            className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold text-accent-ink transition hover:bg-accent-soft disabled:opacity-40"
+                        >
+                            {busy === "save" ? (
+                                <Spinner className="size-3.5" />
+                            ) : (
+                                <Bookmark aria-hidden="true" className="size-3.5" />
+                            )}
+                            {t("saveForLater")}
+                        </button>
                         <p className="text-end leading-tight">
                             <span className="block text-2xs text-muted-foreground">{t("unitPrice")}</span>
                             <Price value={line.price} split className="text-base font-extrabold text-foreground" />

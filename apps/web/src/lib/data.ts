@@ -36,6 +36,11 @@ export type Region = Schemas["Region"];
 export type AuthUser = Schemas["AuthUser"];
 export type CustomerProfile = Schemas["CustomerProfile"];
 export type PaginationMeta = Schemas["PaginationMeta"];
+export type CartSavedItem = Schemas["CartSavedItem"];
+export type Wishlist = Schemas["Wishlist"];
+export type WishlistItem = Schemas["WishlistItem"];
+export type RecentlyViewedProduct = Schemas["RecentlyViewedProduct"];
+export type ProductAlert = Schemas["ProductAlert"];
 export type ProductListQuery = NonNullable<StorefrontOperations["catalogProductsIndex"]["parameters"]["query"]> & {
     attribute?: string;
     attribute_term?: string;
@@ -279,4 +284,79 @@ export async function getDownloads(): Promise<CustomerDownload[]> {
     const api = await apiServer();
     const { data } = await api.storefront.GET("/api/v1/account/downloads", { params: { query: { limit: 50 } } });
     return data?.data ?? [];
+}
+
+/**
+ * Product ids on the signed-in shopper's default list (what fills the hearts), or `null` when signed
+ * out. A failure reads as "nothing hearted" rather than breaking the page.
+ */
+export const getFavoriteIds = cache(async (): Promise<number[] | null> => {
+    if (!(await sessionToken())) return null;
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/favorites");
+        return data?.data.product_ids ?? [];
+    } catch (error) {
+        if (isUnauthorized(error)) return null;
+        return [];
+    }
+});
+
+/** The shopper's lists (default first). */
+export async function getWishlists(): Promise<Wishlist[]> {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/account/wishlists");
+    return data?.data ?? [];
+}
+
+/** One page of a list's products with live cards, or `null` when the list is not the shopper's. */
+export async function getWishlistItems(id: number, page: number): Promise<{ data: WishlistItem[]; meta: PaginationMeta } | null> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/wishlists/{id}/items", {
+            params: { path: { id }, query: { page, limit: 24 } },
+        });
+        return data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+}
+
+/**
+ * The signed-in shopper's recently viewed products (newest first), or `[]` for guests — their list
+ * lives in the browser and is loaded client-side.
+ */
+export const getRecentlyViewed = cache(async (limit: number = 12): Promise<RecentlyViewedProduct[]> => {
+    if (!(await sessionToken())) return [];
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/recently-viewed", { params: { query: { limit } } });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+});
+
+/** One page of the shopper's product alerts. */
+export async function getProductAlerts(page: number): Promise<{ data: ProductAlert[]; meta: PaginationMeta }> {
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/account/product-alerts", {
+        params: { query: { page, limit: 20 } },
+    });
+    return data ?? { data: [], meta: { page, limit: 20, total: 0, lastPage: 0 } };
+}
+
+/** The signed-in shopper's active alerts on one product (to show "we'll let you know"). */
+export async function getActiveAlertsFor(productId: number): Promise<ProductAlert[]> {
+    if (!(await sessionToken())) return [];
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/account/product-alerts", {
+            params: { query: { limit: 20, "filter[]": [`product_id:eq:${productId}`, "status:eq:active"] } },
+        });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
 }

@@ -102,6 +102,53 @@ export async function acceptCurrentPrice(input: {
     }
 }
 
+/** "بعدا می‌خرم": move a line to the cart's "next purchase" list (variant, quantity and price kept). */
+export async function saveForLater(lineId: number): Promise<CartResult> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.POST("/api/v1/cart/items/{line_id}/save-for-later", {
+            params: { path: { line_id: lineId } },
+        });
+        refresh();
+        return ok(data!.data);
+    } catch (error) {
+        return failWithCart(error, "cart");
+    }
+}
+
+/**
+ * "انتقال به سبد": move a saved row back, re-validated by the API (sold out, fewer left, gone). The
+ * line joins the cart at today's price. `quantity` moves fewer units than were saved ("move the 2
+ * that are left").
+ */
+export async function moveSavedToCart(savedId: number, quantity?: number): Promise<CartResult> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.POST("/api/v1/cart/saved/{saved_id}/move-to-cart", {
+            params: { path: { saved_id: savedId } },
+            body: quantity === undefined ? {} : { quantity },
+        });
+        refresh();
+        return ok(data!.data);
+    } catch (error) {
+        return failWithCart(error, "cart");
+    }
+}
+
+/** Drop a row from the "next purchase" list. */
+export async function removeSaved(savedId: number): Promise<CartResult> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.DELETE("/api/v1/cart/saved/{saved_id}", {
+            params: { path: { saved_id: savedId } },
+        });
+        refresh();
+        return ok(data!.data);
+    } catch (error) {
+        return failWithCart(error, "cart");
+    }
+}
+
 /** Re-read the cart (the "try again" after a failed sync). */
 export async function reloadCart(): Promise<CartResult> {
     try {

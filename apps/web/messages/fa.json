@@ -234,7 +234,26 @@
         "appliedCodes": "کدهای تخفیف اعمال‌شده",
         "couponEmpty": "ابتدا کد تخفیف را وارد کنید.",
         "couponSaving": "سود شما: {amount}",
-        "addAnotherCode": "افزودن کد دیگر"
+        "addAnotherCode": "افزودن کد دیگر",
+        "tabCart": "سبد خرید",
+        "tabNext": "خرید بعدی",
+        "saveForLater": "بعدا می‌خرم",
+        "savedForLater": "«{name}» به خرید بعدی منتقل شد",
+        "viewNext": "مشاهده",
+        "nextEmpty": "لیست خرید بعدی شما خالی است",
+        "nextEmptyBody": "کالاهایی را که فعلاً نمی‌خواهید بخرید با «بعدا می‌خرم» این‌جا نگه دارید.",
+        "nextHint": "این کالاها در سبد خرید نیستند و قیمت و موجودی‌شان ممکن است تغییر کند.",
+        "movedToCart": "«{name}» به سبد خرید منتقل شد",
+        "movedAtToday": "با قیمت امروز: {price}",
+        "savedRemoved": "«{name}» از خرید بعدی حذف شد",
+        "savedQuantity": "{count, plural, other {{formatted} عدد}}",
+        "removeSaved": "حذف {name} از خرید بعدی",
+        "moveToCart": "انتقال به سبد",
+        "savedSoldOutBody": "وقتی دوباره موجود شد می‌توانید آن را به سبد منتقل کنید.",
+        "savedUnavailableBody": "این کالا دیگر فروخته نمی‌شود.",
+        "moveCount": "{count, plural, other {انتقال {formatted} عدد}}",
+        "savedCheaper": "قیمت کاهش یافته",
+        "savedPricier": "قیمت افزایش یافته"
     },
     "checkout": {
         "title": "تسویه حساب",
@@ -513,7 +532,17 @@
         "returnLineInvalid": "این کالا متعلق به این سفارش نیست.",
         "returnQuantityExceeds": "تعداد انتخاب‌شده از تعداد قابل مرجوع این کالا بیشتر است.",
         "returnIllegalTransition": "وضعیت این درخواست مرجوعی تغییر کرده است. صفحه را تازه کنید.",
-        "returnPhotoInvalid": "تصویر ارسالی معتبر نیست."
+        "returnPhotoInvalid": "تصویر ارسالی معتبر نیست.",
+        "savedLimit": "لیست خرید بعدی پر است؛ چند کالا را از آن حذف کنید.",
+        "wishlistLimit": "به سقف تعداد لیست‌ها رسیده‌اید.",
+        "wishlistItemsLimit": "این لیست پر است.",
+        "wishlistNameTaken": "لیستی با این نام دارید.",
+        "wishlistDefault": "لیست علاقه‌مندی‌ها را نمی‌توان تغییر داد یا حذف کرد.",
+        "alertInStock": "این کالا موجود است؛ همین حالا می‌توانید بخرید.",
+        "alertTargetNotLower": "قیمت دلخواه باید کمتر از قیمت امروز باشد.",
+        "alertSignIn": "برای دریافت پیامک ابتدا وارد شوید.",
+        "alertPhoneRequired": "شمارهٔ موبایلی در حساب شما ثبت نشده است.",
+        "alertEmailRequired": "ایمیل خود را بنویسید."
     },
     "paymentStatus": {
         "paid": "پرداخت‌شده",
@@ -537,7 +566,10 @@
         "downloads": "دانلودها",
         "logout": "خروج از حساب",
         "editProfile": "ویرایش اطلاعات حساب",
-        "guestName": "کاربر فروشگاه"
+        "guestName": "کاربر فروشگاه",
+        "lists": "لیست‌های من",
+        "recentlyViewed": "بازدیدهای اخیر",
+        "alerts": "اطلاع‌رسانی‌ها"
     },
     "accountHome": {
         "hello": "سلام{name, select, empty {} other {، {name}}}",
@@ -791,5 +823,103 @@
         "updated": "دیدگاه به‌روزرسانی شد",
         "deleted": "دیدگاه حذف شد",
         "deleteConfirm": "این دیدگاه حذف شود؟"
+    },
+    "wishlist": {
+        "added": "«{name}» به علاقه‌مندی‌ها اضافه شد",
+        "removed": "«{name}» از علاقه‌مندی‌ها حذف شد",
+        "addTo": "افزودن {name} به علاقه‌مندی‌ها",
+        "removeFrom": "حذف {name} از علاقه‌مندی‌ها",
+        "inFavorites": "در علاقه‌مندی‌ها",
+        "addToFavorites": "افزودن به علاقه‌مندی‌ها",
+        "share": "اشتراک‌گذاری",
+        "linkCopied": "پیوند کالا کپی شد",
+        "myLists": "لیست‌های من",
+        "myListsBody": "علاقه‌مندی‌ها و لیست‌هایی که خودتان ساخته‌اید.",
+        "newList": "لیست جدید",
+        "newListPlaceholder": "مثلاً هدیه تولد",
+        "nameRequired": "یک نام برای لیست بنویسید.",
+        "create": "ساختن لیست",
+        "listCreated": "لیست «{name}» ساخته شد",
+        "listDeleted": "لیست «{name}» حذف شد",
+        "rename": "نام لیست",
+        "renameList": "تغییر نام {name}",
+        "deleteList": "حذف لیست {name}",
+        "save": "ذخیره",
+        "cancel": "انصراف",
+        "itemCount": "{count, plural, =0 {خالی} other {{formatted} کالا}}",
+        "allLists": "همهٔ لیست‌ها",
+        "emptyList": "این لیست خالی است",
+        "emptyListBody": "روی قلب کالاها بزنید تا این‌جا ذخیره شوند.",
+        "browse": "دیدن کالاها",
+        "moveTo": "انتقال به لیست…",
+        "moved": "به «{name}» منتقل شد",
+        "removeFromList": "حذف {name} از این لیست",
+        "notifyFromList": "ناموجود — خبرم کن",
+        "pages": "صفحه‌ها",
+        "prev": "قبلی",
+        "next": "بعدی"
+    },
+    "recent": {
+        "title": "بازدیدهای اخیر",
+        "subtitle": "کالاهایی که اخیراً دیده‌اید",
+        "pageBody": "آخرین کالاهایی که دیده‌اید، از جدید به قدیم.",
+        "clearAll": "پاک کردن همه",
+        "cleared": "بازدیدهای اخیر پاک شد",
+        "empty": "هنوز کالایی ندیده‌اید",
+        "emptyBody": "کالاهایی که می‌بینید این‌جا می‌مانند تا راحت پیدایشان کنید.",
+        "browse": "دیدن کالاها"
+    },
+    "alerts": {
+        "title": "اطلاع‌رسانی‌ها",
+        "pageBody": "کالاهایی که خواسته‌اید موجود شدن یا ارزان شدنشان را خبر بدهیم.",
+        "notifyStock": "موجود شد خبرم کن",
+        "notifyPrice": "کاهش قیمت را خبرم کن",
+        "subscribedStock": "موجود شد خبرتان می‌کنیم.",
+        "subscribedPrice": "کاهش قیمت را خبرتان می‌کنیم.",
+        "manage": "مدیریت",
+        "formStockTitle": "وقتی موجود شد خبرم کن",
+        "formPriceTitle": "وقتی ارزان‌تر شد خبرم کن",
+        "close": "بستن",
+        "channels": "از چه راهی خبرتان کنیم؟",
+        "sms": "پیامک",
+        "email": "ایمیل",
+        "signInForSms": "برای پیامک وارد شوید",
+        "emailLabel": "ایمیل",
+        "targetLabel": "قیمت دلخواه ({currency})",
+        "optional": "(اختیاری)",
+        "targetHint": "قیمت امروز {price} — خالی بگذارید تا هر کاهشی را خبر بدهیم.",
+        "submit": "ثبت درخواست",
+        "once": "فقط یک بار خبرتان می‌کنیم و هر وقت بخواهید می‌توانید لغوش کنید.",
+        "problem": {
+            "channels": {
+                "none": "دست‌کم یک راه را انتخاب کنید.",
+                "signIn": "برای دریافت پیامک ابتدا وارد شوید."
+            },
+            "email": {
+                "required": "ایمیل خود را بنویسید.",
+                "invalid": "این ایمیل درست نیست."
+            },
+            "target": {
+                "invalid": "قیمت را به عدد بنویسید.",
+                "notLower": "قیمت دلخواه باید کمتر از قیمت امروز باشد."
+            }
+        },
+        "typeStock": "موجود شدن",
+        "typePrice": "کاهش قیمت",
+        "below": "زیر",
+        "status": {
+            "active": "در انتظار",
+            "fulfilled": "خبر داده شد",
+            "cancelled": "لغو شده"
+        },
+        "cancel": "لغو",
+        "empty": "درخواست اطلاع‌رسانی ندارید",
+        "emptyBody": "در صفحهٔ کالاهای ناموجود «موجود شد خبرم کن» را بزنید.",
+        "unavailableProduct": "کالای حذف‌شده",
+        "unsubscribeTitle": "لغو اطلاع‌رسانی",
+        "unsubscribeBody": "دیگر دربارهٔ این کالا پیامی برایتان نمی‌فرستیم.",
+        "unsubscribeConfirm": "لغو اطلاع‌رسانی",
+        "unsubscribed": "اطلاع‌رسانی لغو شد",
+        "badLink": "این پیوند معتبر نیست."
     }
 }
