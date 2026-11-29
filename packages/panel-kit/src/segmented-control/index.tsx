@@ -15,7 +15,7 @@ const AppearanceContext = createContext<{ variant: SegmentedControlVariant; size
 
 /** Track height per size — `sm` matches `h-8` toolbar controls, `md` the `h-9` inputs and buttons. */
 const TRACK_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-8", md: "h-9" };
-const ITEM_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-7 px-2.5", md: "h-8 px-3" };
+const ITEM_SIZE_CLASS: Record<SegmentedControlSize, string> = { sm: "h-full px-2.5", md: "h-full px-3" };
 
 const TRACK_CLASS: Record<SegmentedControlVariant, string> = {
     neutral: "border-input bg-field",
