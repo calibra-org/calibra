@@ -1,0 +1,25 @@
+description: >
+    Too many requests (429) — a rate limit or lockout applies. `Retry-After` carries the seconds
+    until the caller may try again. Examples: too many OTP codes requested for one phone
+    (`E_OTP_RATE_LIMITED`), or an identifier locked after repeated wrong codes (`E_OTP_LOCKED`).
+headers:
+    Retry-After:
+        description: Seconds until the limit resets.
+        schema: { type: integer }
+content:
+    application/json:
+        schema:
+            type: object
+            properties:
+                errors:
+                    type: array
+                    items:
+                        $ref: "../schemas/BasicMessage.yaml"
+            required: [errors]
+        examples:
+            otpLocked:
+                summary: Identifier locked after repeated wrong codes
+                value:
+                    errors:
+                        - message: "Too many wrong codes. Try again later."
+                          code: "E_OTP_LOCKED"
