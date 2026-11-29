@@ -178,6 +178,27 @@ node ace platform:operator:create --email=ops@… --name="…"   # prompts twice
 
 `platform:operator:create` errors if the email exists; `--reset` rotates that operator's password and revokes its console tokens. There are no default credentials in any production path.
 
+### Dev demo images (local only)
+
+`node ace dev:demo-catalog-images` swaps the bulk demo catalog's placeholder images (`BULK-*` products) for real product photos from digikala.com, so the local storefront can be tested like a real shop. With `--realistic` it also overwrites each product's fa/en name, brand and price from the matched Digikala product.
+
+**Boundaries — the photos belong to Digikala and the brands:**
+
+- **Local development only.** The command refuses to run when `app.inProduction` or `NODE_ENV=production`. Never wire it into `MainSeeder`, the system or dev seed sets, CI, Docker images, spin bring-up, or any deploy. It is always a manual, opt-in step.
+- **Nothing it fetches is ever committed.** Downloaded images and Digikala API JSON live in a cache outside the repo, by default `~/calibra-org/research/digikala-storefront/demo-cache/` (`--cache-dir` overrides it; a path inside the checkout is refused). The repo holds only the command and the category → search-term mapping (`app/services/dev_demo_catalog/category_terms.ts`). Tests use hand-written fixtures and sharp-generated images.
+- **Polite and read-only.** Requests go one at a time, at least 1s apart (default 1.5s). It sends anonymous GETs only (no login, cart or forms), skips a product when a request fails, and caches every response, so a re-run makes no network calls.
+
+How it works: it reads the public search API the site itself uses (`api.digikala.com/discovery/api/v2/search?q=…`) with the product's leaf terms plus the brand. It keeps only hits whose title starts with the product type (`matcher.ts`) and prefers the same brand and model. Then it reads the product page (`api.digikala.com/product/v1/products/<id>/`) for the gallery, brand and price. The main image plus up to 3 gallery images go through the real media pipeline (`ingestFile` → WebP + variants under `tenants/<id>/media/…`) and replace the product's image links. Shared placeholder media is left in place. Demo media rows carry `attributes.dev_demo`, so a product that already has demo photos is skipped unless you pass `--refresh`. Digikala prices are already in Rial, so they are stored as-is (the list price becomes `regular_price`, and the selling price becomes `sale_price` when it is ≥3% lower). Variation prices scale by the same factor.
+
+```sh
+just ace 'dev:demo-catalog-images --tenant=aurora --dry-run'      # print planned matches, write nothing
+just ace 'dev:demo-catalog-images --tenant=aurora'                # attach photos
+just ace 'dev:demo-catalog-images --tenant=aurora --realistic'    # + names / brand / prices
+just ace 'dev:demo-catalog-images --category=bk-headphones --limit=5 --refresh'
+```
+
+Products with no hit that passes the gates keep their placeholder; the run lists them as `unmatched`.
+
 ## Payments: provider contract, engine, mock PSP
 
 Redirect PSPs (the Iranian norm: create → hosted page → browser callback → verify) are split in two:
