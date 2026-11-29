@@ -78,4 +78,28 @@ test.group("no bare-db tenant queries (static guard)", () => {
             `Found bare-global-db queries on (likely) tenant tables. Use currentTrx() / withTenantTransaction() / a model so the query rides the request transaction's app.current_tenant GUC. If the target is a GLOBAL non-RLS table, add the file to ALLOWLIST with justification.\n${violations.join("\n")}`,
         );
     });
+
+    test("models never open a bare db.transaction() or query the bare global db", async ({ assert }) => {
+        /**
+         * Model helpers run inside requests (e.g. `Cart.assignCustomer` during sign-in). A bare
+         * `db.transaction()` there opens a pool connection with no tenant GUC, so its writes match
+         * zero rows under `calibra_app` — the guest cart silently failed to reach the shopper after
+         * login. Models must use `withTenantTransaction()` (which joins the request transaction).
+         */
+        const modelsRoot = app.makePath("app", "models");
+        const violations: string[] = [];
+        for (const file of await walkTsFiles(modelsRoot)) {
+            const source = await readFile(file, "utf8");
+            if (!source.includes('from "@adonisjs/lucid/services/db"')) continue;
+            source.split("\n").forEach((line, i) => {
+                if (
+                    /(?<![\w.])db\s*\.\s*(?:transaction|from|table|query|rawQuery)\b/.test(line) &&
+                    !line.trim().startsWith("*")
+                ) {
+                    violations.push(`${file.slice(modelsRoot.length + 1)}:${i + 1}  ${line.trim()}`);
+                }
+            });
+        }
+        assert.deepEqual(violations, [], `Bare global db use in models:\n${violations.join("\n")}`);
+    });
 });

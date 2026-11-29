@@ -45,6 +45,17 @@ properties:
     short_description: { type: [string, "null"] }
     locale: { type: string }
     featured_image_url: { type: [string, "null"] }
+    gallery_image_urls:
+        type: array
+        description: Medium-size URLs of every gallery image in position order (the first is the featured image).
+        items: { type: string }
+    stock_status:
+        type: [string, "null"]
+        enum: [in_stock, out_of_stock, on_backorder, null]
+        description: >
+            Purchasable state collapsed from the product's inventory rows (any in-stock row wins, then
+            backorder). A product with no inventory row is unmanaged and reported `in_stock`. `null`
+            only when the endpoint did not load inventory.
 required:
     - id
     - type

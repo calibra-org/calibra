@@ -23,8 +23,8 @@ export default class AdminSettingsGroupsController {
     async update(ctx: HttpContext) {
         const group = this.resolveGroup(ctx);
         const definition = SETTINGS_GROUPS[group];
-        const { values } = await definition.validator.validate(ctx.request.body());
         const fields: Record<string, SettingField | undefined> = definition.fields;
+        const { values } = await definition.validator.validate(restoreClearedStrings(ctx.request.body(), fields));
         const before = toSettingsGroup(group, await this.readStorage(group)).values;
 
         const changed: Record<string, unknown> = {};
@@ -68,4 +68,23 @@ export default class AdminSettingsGroupsController {
     private async load(group: SettingsGroupKey) {
         return toSettingsGroup(group, await this.readStorage(group));
     }
+}
+
+/**
+ * The body parser turns `""` into `null` (`convertEmptyStringsToNull`), and the group validator
+ * drops `null` as "not sent" — so clearing a string field in the form (e.g. a checkout return URL,
+ * back to the automatic default) silently did nothing. Put the `""` back for string fields before
+ * validating; their schemas already accept the empty string.
+ */
+function restoreClearedStrings(
+    body: Record<string, unknown>,
+    fields: Record<string, SettingField | undefined>,
+): Record<string, unknown> {
+    const values = body.values;
+    if (!values || typeof values !== "object") return body;
+    const restored: Record<string, unknown> = { ...(values as Record<string, unknown>) };
+    for (const [key, value] of Object.entries(restored)) {
+        if (value === null && fields[key]?.type === "string") restored[key] = "";
+    }
+    return { ...body, values: restored };
 }

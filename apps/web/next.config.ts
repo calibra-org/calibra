@@ -1,4 +1,31 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+import path from "node:path";
+
+const withNextIntl = createNextIntlPlugin("./src/lib/i18n/request.ts");
+
+/**
+ * Media hosts product images are served from. Production points `NEXT_PUBLIC_MEDIA_URL` at the
+ * bucket/CDN (`MEDIA_PUBLIC_URL` on the api); the spin serves MinIO on `localhost:<port>`, which the
+ * `localhost` patterns below already cover.
+ */
+function mediaPattern(): { protocol: "http" | "https"; hostname: string; port?: string; pathname: string }[] {
+    const raw = process.env.NEXT_PUBLIC_MEDIA_URL;
+    if (!raw) return [];
+    try {
+        const url = new URL(raw);
+        return [
+            {
+                protocol: url.protocol === "http:" ? "http" : "https",
+                hostname: url.hostname,
+                ...(url.port ? { port: url.port } : {}),
+                pathname: "/**",
+            },
+        ];
+    } catch {
+        return [];
+    }
+}
 
 const nextConfig: NextConfig = {
     /**
@@ -7,11 +34,40 @@ const nextConfig: NextConfig = {
      */
     output: "standalone",
     reactStrictMode: true,
+    /** `@calibra/shared` ships as raw TS source — Next compiles it like a local file (the SDK ships a built `dist`). */
+    transpilePackages: ["@calibra/shared"],
     /**
-     * Allow dev-server requests from the per-spin Caddy hostnames (`web.<slug>.calibra.localhost`).
-     * Next's `*` matches a single dot-less label, hence both patterns.
+     * Allow dev-server requests from the per-spin Caddy hostnames. Next's `*` matches exactly one
+     * dot-less label, so every depth needs its own pattern:
+     * - `web.<spin>.calibra.localhost` → `*.*.calibra.localhost`
+     * - `<shop>.web.<spin>.calibra.localhost` → `*.*.*.calibra.localhost`
+     * - `<shop>.shops.localhost` (direct dev-server access, no Caddy) → `*.shops.localhost`
      */
-    allowedDevOrigins: ["*.calibra.localhost", "*.*.calibra.localhost"],
+    allowedDevOrigins: [
+        "*.calibra.localhost",
+        "*.*.calibra.localhost",
+        "*.*.*.calibra.localhost",
+        "*.shops.localhost",
+        ...(process.env.NEXT_DEV_ALLOWED_ORIGINS?.split(",")
+            .map((s) => s.trim())
+            .filter(Boolean) ?? []),
+    ],
+    images: {
+        /**
+         * The spin's MinIO bucket lives on `localhost`, which the optimizer refuses by default (SSRF
+         * guard). Allowed in development only; production media comes from a public bucket/CDN.
+         */
+        dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+        remotePatterns: [
+            { protocol: "http", hostname: "localhost", pathname: "/**" },
+            { protocol: "http", hostname: "127.0.0.1", pathname: "/**" },
+            ...mediaPattern(),
+        ],
+    },
+    /** Pin Turbopack's root to this monorepo so a worktree nested under the main checkout never resolves the outer workspace. */
+    turbopack: {
+        root: path.resolve(import.meta.dirname, "../.."),
+    },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

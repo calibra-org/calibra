@@ -6,7 +6,7 @@ This is **Calibra's commerce baseline** — the agency clones this repo as the s
 
 ## Monorepo map
 
-- `apps/web/` — **intentionally empty** Next.js 16 placeholder (one "coming soon" page). The storefront was dropped and will be rebuilt later as its own project; the API's storefront endpoints stay for it.
+- `apps/web/` — Next.js 16 storefront, the **starter template** (`template_key: default`): Host-resolved tenant + runtime branding, catalog, cart, checkout with online payment, OTP account. Tailwind v4, next-intl with Persian default + English RTL toggle.
 - `apps/admin/` — Next.js 16 admin panel (App Router, Tailwind v4, next-intl with Persian default + English). Port 3001. Intentionally different design language from `web`.
 - `apps/api/` — AdonisJS 7 backend (Lucid ORM on Postgres, VineJS validators, Japa tests, `@adonisjs/i18n`). Source of truth for products / orders / customers / auth. Run via Docker.
 - `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by `admin` and `platform` (and the future storefront).

@@ -76,11 +76,13 @@ export default class CheckoutDraftController {
     /**
      * Either return an existing draft attached to this customer (or cart), or build one from the
      * current cart via {@link OrderFactory}. The draft is keyed on the cart's `customer_id` when
-     * the user is authenticated; otherwise on `cart_hash = cart.id`.
+     * the user is authenticated; otherwise on `cart_hash = cart.id`. An existing draft is re-synced
+     * from the cart every time, so cart edits made after checkout first opened (quantity, coupon,
+     * shipping rate) are what `submit` charges.
      */
     private async materializeDraft(cart: Cart, locale: string): Promise<Order> {
         const existing = await this.findExistingDraft(cart);
-        if (existing) return existing;
+        if (existing) return orderFactory.resyncDraft(existing, cart, { locale });
         return orderFactory.fromCart(cart, { locale });
     }
 

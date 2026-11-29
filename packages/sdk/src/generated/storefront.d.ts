@@ -278,6 +278,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Regions (provinces) of a country (public)
+         * @description Top-level regions of one country — Iran's 31 ostans by default — with names resolved from `Accept-Language` and sorted alphabetically in that locale. The checkout and address-book forms render this as the province picker; the `id` is what `region_id` expects on `POST /cart/customer`, `PUT /checkout` and `/account/addresses`.
+         */
+        get: operations["storefrontRegionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment methods the shop accepts (public)
+         * @description Enabled payment gateways whose adapter is implemented, in the shop's configured order. Stub providers are left out, and dev-only providers (the mock PSP) never appear in production. The checkout renders one option per row and sends the chosen `id` as `payment_gateway_id` on `PUT /checkout`. Credentials never appear; only the public bank-transfer instructions do.
+         */
+        get: operations["storefrontPaymentMethodsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -325,7 +401,7 @@ export interface paths {
         };
         /**
          * Fetch a product by slug
-         * @description Returns the storefront detail-page payload for the matching product. Slugs are locale-aware and case-sensitive (slugs are lowercased server-side at write-time). For variable products, the response includes every variation with its own price and stock status.
+         * @description Returns the storefront detail-page payload for the matching product. Slugs are locale-aware and case-sensitive (slugs are lowercased server-side at write-time). For variable products, the response includes every variation with its own price and stock status. A purely numeric `slug` that matches no slug in the active locale is read as the product id, so a storefront can switch language on a product page (slugs differ per locale) and redirect to the returned slug.
          */
         get: operations["catalogProductBySlug"];
         put?: never;
@@ -1702,6 +1778,64 @@ export interface components {
             branding: components["schemas"]["TenantBranding"];
         };
         /**
+         * Region
+         * @description Country-scoped region (state, province, ostan). Names are resolved server-side from the active locale; Iran's 31 ostans are seeded with both Persian and English names.
+         */
+        Region: {
+            /** @description Stable region id. */
+            id: number;
+            /**
+             * @description ISO-3166-1 alpha-2 country code.
+             * @example IR
+             */
+            country_code: string;
+            /**
+             * @description Country-scoped region code (e.g. `THR` for Tehran).
+             * @example THR
+             * @example ISF
+             */
+            code: string;
+            /**
+             * @description Region name, resolved from the active locale.
+             * @example تهران
+             * @example Tehran
+             */
+            name: string;
+        };
+        /**
+         * PaymentMethod
+         * @description One payment method offered at checkout. `kind: redirect` sends the shopper to the PSP's hosted page after `POST /checkout/submit` (its `payment.redirect_url`); `kind: offline` (cash on delivery, bank transfer) places the order on hold with no redirect. `test_mode` marks the dev-only mock gateway so the storefront can label it.
+         */
+        PaymentMethod: {
+            /** @description Gateway id — send it as `payment_gateway_id` on `PUT /checkout`. */
+            id: number;
+            /**
+             * @description Stable adapter code.
+             * @example zarinpal
+             * @example mock
+             * @example cod
+             * @example bank_transfer
+             */
+            code: string;
+            /**
+             * @description Display name in the active locale.
+             * @example زرین‌پال
+             * @example Cash on delivery
+             */
+            name: string;
+            /** @enum {string} */
+            kind: "redirect" | "offline";
+            /** @description True for dev-only providers (the mock PSP). */
+            test_mode: boolean;
+            /** @description Bank-transfer payee details; `null` for every other method. */
+            instructions: null | {
+                iban: string | null;
+                account_name: string | null;
+                bank_name: string | null;
+                notes: string | null;
+            };
+        };
+        /**
          * Product
          * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
@@ -1746,6 +1880,13 @@ export interface components {
             short_description?: string | null;
             locale: string;
             featured_image_url?: string | null;
+            /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
+            gallery_image_urls?: string[];
+            /**
+             * @description Purchasable state collapsed from the product's inventory rows (any in-stock row wins, then backorder). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load inventory.
+             * @enum {string|null}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
         };
         /**
          * PaginationMeta
@@ -1785,6 +1926,14 @@ export interface components {
                 position: number;
                 url?: string | null;
                 alt?: string | null;
+                /** @description Resized WebP renditions keyed by size name (`thumbnail`, `medium`, …). */
+                variants?: {
+                    [key: string]: {
+                        url: string;
+                        width?: number;
+                        height?: number;
+                    };
+                } | null;
             }[];
             /** @description Present only when `type=variable`. */
             variations?: {
@@ -1795,6 +1944,12 @@ export interface components {
                 effective_price?: number | null;
                 on_sale: boolean;
                 manage_stock_mode: string;
+                status?: string | null;
+                /**
+                 * @description This variation's purchasable state; no inventory row means unmanaged (`in_stock`).
+                 * @enum {string|null}
+                 */
+                stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
                 attribute_pins: {
                     attribute_id: number;
                     term_id: number;
@@ -1806,7 +1961,17 @@ export interface components {
                 position: number;
                 visible: boolean;
                 used_for_variation: boolean;
+                /** @description Picker hint for variation attributes (`dropdown`, `button`, `color`, …). */
+                display_type?: string;
                 term_ids: number[];
+            }[];
+            /** @description Free-form product-local specs (name + values) shown in the specifications table when `visible`. */
+            custom_attributes?: {
+                id: number;
+                position: number;
+                name: string;
+                values: string[];
+                visible: boolean;
             }[];
             categories?: {
                 id: number;
@@ -2198,49 +2363,28 @@ export interface components {
             };
         };
         /**
-         * Address
-         * @description Postal address as stored on a customer's address book or snapshotted onto an order. Country is required (ISO-3166-1 alpha-2); `region_id` references {@link Region} and is preferred over the free-text `region_text` fallback. Iranian addresses can carry the optional {@link IranAddressExtension} block with fiscal identifiers.
+         * CheckoutAddressInput
+         * @description An address as `PUT /checkout` accepts it (matches `checkoutDraftValidator`). Country-specific rules are enforced server-side: an `IR` address needs `region_id` (or `region_text`) and a 10-digit `postcode` when one is given. `email` on the billing address becomes the order's billing email.
          */
-        Address: {
-            /** @description Stable address id (only present on returned addresses, not on create payloads). */
-            id?: number;
-            /**
-             * @example علی
-             * @example Ali
-             */
+        CheckoutAddressInput: {
             first_name: string;
-            /**
-             * @example محمدی
-             * @example Mohammadi
-             */
             last_name: string;
             company?: string | null;
-            /**
-             * @example خیابان ولیعصر، شماره ۱۲۳
-             * @example 123 Valiasr Street
-             */
-            address_line1: string;
-            address_line2?: string | null;
-            /**
-             * @example تهران
-             * @example Tehran
-             */
+            address_line_1: string;
+            address_line_2?: string | null;
             city: string;
-            /** @description FK to {@link Region}; preferred over `region_text`. */
+            /** @description Id from `GET /storefront/regions`. */
             region_id?: number | null;
-            /** @description Free-text region fallback when `region_id` is null. */
             region_text?: string | null;
-            /** @example 1593945657 */
             postcode?: string | null;
             /**
-             * @description ISO-3166-1 alpha-2 country code.
+             * @description ISO-3166-1 alpha-2.
              * @example IR
              */
             country: string;
-            /** @example +989121234567 */
             phone?: string | null;
-            /** @description Country-scoped fiscal identifiers, present only on IR addresses that carry them. */
-            iran_extension?: components["schemas"]["IranAddressExtension"] | null;
+            /** Format: email */
+            email?: string | null;
         };
         /**
          * PaymentInfo
@@ -2847,6 +2991,59 @@ export interface operations {
             };
         };
     };
+    storefrontRegionsIndex: {
+        parameters: {
+            query?: {
+                /** @description ISO-3166-1 alpha-2 country code (case-insensitive). Defaults to `IR`. */
+                country?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Region list (empty for a country with no seeded regions). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Region"][];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPaymentMethodsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payment method list (empty when the shop has enabled none). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentMethod"][];
+                    };
+                };
+            };
+        };
+    };
     catalogProductsIndex: {
         parameters: {
             query?: {
@@ -2856,22 +3053,29 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Free-text search across product name, slug, and sku. */
                 search?: string;
-                /** @description Filter by category id (single value; chain query strings for OR semantics). */
-                category?: number;
-                /** @description Filter by tag id. */
-                tag?: number;
-                /** @description Filter by brand id. */
-                brand?: number;
+                /** @description Filter by category id or slug (in the active locale). */
+                category?: string;
+                /** @description Filter by tag id or slug. */
+                tag?: string;
+                /** @description Filter by brand id or slug. */
+                brand?: string;
+                /** @description Attribute `code` (e.g. `color`). Applies only together with `attribute_term`. */
+                attribute?: string;
+                /** @description Attribute-term slug under `attribute` (e.g. `color-red`). */
+                attribute_term?: string;
+                /** @description Limit to products the shop marked as featured. */
+                featured?: boolean;
                 /** @description Limit to products currently on sale. */
                 on_sale?: boolean;
+                /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */
                 stock_status?: "in_stock" | "out_of_stock" | "on_backorder";
-                /** @description Minimum current price in Rial minor units. */
+                /** @description Minimum current price (sale price when set, else regular) in Rial minor units. */
                 min_price?: number;
-                /** @description Maximum current price in Rial minor units. */
+                /** @description Maximum current price (sale price when set, else regular) in Rial minor units. */
                 max_price?: number;
                 /**
-                 * @description Sort order. Supported values:
-                 *     - `featured` (default) — featured first, then most recent
+                 * @description Sort order. Omitted → the shop's manual order (`menu_order`). Supported values:
+                 *     - `featured` — featured first, then most recent
                  *     - `price_asc`, `price_desc`
                  *     - `newest`, `oldest`
                  *     - `popularity` — by review count
@@ -3511,13 +3715,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** Format: email */
-                    billing_email?: string;
                     customer_note?: string | null;
-                    /** @description Id from `GET /payment-gateways` (currently embedded under settings or surfaced via admin endpoints). */
+                    /** @description Id from `GET /storefront/payment-methods`. */
                     payment_gateway_id?: number;
-                    billing_address?: components["schemas"]["Address"];
-                    shipping_address?: components["schemas"]["Address"] | null;
+                    billing_address?: components["schemas"]["CheckoutAddressInput"];
+                    shipping_address?: components["schemas"]["CheckoutAddressInput"];
+                    billing_iran_extension?: components["schemas"]["IranAddressExtension"] | null;
+                    shipping_iran_extension?: components["schemas"]["IranAddressExtension"] | null;
                 };
             };
         };

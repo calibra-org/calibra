@@ -4,9 +4,11 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
+import Customer from "#models/customer";
 import User from "#models/user";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
 import { OtpThrottledError, otpService } from "#services/otp_service";
+import phoneService from "#services/phone_service";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { currentTenantId } from "#services/tenant_context";
 import UserTransformer from "#transformers/user_transformer";
@@ -33,6 +35,27 @@ export default class OtpController {
     }
 
     /** 429 with `Retry-After` for a rate-limited or locked identifier. */
+    /**
+     * Every shopper needs a `customers` row: the cart, checkout, and `/account/*` all key off it
+     * (the cart middleware refuses an authenticated user without one). Email/password registration
+     * creates it alongside the user; an OTP sign-up must too. Idempotent — also repairs shoppers
+     * created by OTP before this existed. Names start blank and are filled in at checkout/profile.
+     */
+    private async ensureCustomer(user: User, phone: string | null): Promise<void> {
+        const existing = await Customer.query().where("user_id", Number(user.id)).first();
+        if (existing) return;
+        await Customer.create({
+            userId: user.id,
+            firstName: "",
+            lastName: "",
+            phone: phone ? phoneService.normalize(phone, "IR") : null,
+            countryDefault: "IR",
+            isPayingCustomer: false,
+            status: "active",
+            acquisitionChannel: "otp",
+        });
+    }
+
     private throttled(ctx: HttpContext, error: OtpThrottledError) {
         ctx.response.header("Retry-After", String(Math.max(1, error.retryAfterSeconds)));
         const message =
@@ -121,6 +144,10 @@ export default class OtpController {
         } else {
             user.lastLoginAt = DateTime.utc();
             await user.save();
+        }
+
+        if (user.role === "customer") {
+            await this.ensureCustomer(user, isEmail ? null : value);
         }
 
         const token = await User.accessTokens.create(user);

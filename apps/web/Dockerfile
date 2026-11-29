@@ -6,9 +6,12 @@
 #   docker build -f apps/web/Dockerfile \
 #     --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.ir \
 #     --build-arg NEXT_PUBLIC_SHOPS_ROOT=shops.example.ir \
+#     --build-arg NEXT_PUBLIC_MEDIA_URL=https://media.example.ir/calibra-media \
 #     -t calibra-web .
 #
-# NEXT_PUBLIC_* values are inlined at BUILD time; each environment needs its own image.
+# NEXT_PUBLIC_* values are inlined at BUILD time; each environment needs its own image. At runtime the
+# server may set API_BASE_URL (e.g. an internal service URL) to override NEXT_PUBLIC_API_BASE_URL for
+# its own server-side API calls.
 #
 # Health: the probe treats any non-5xx answer on HEALTHCHECK_PATH as alive, so it works whether or
 # not the app defines a dedicated route there.
@@ -43,11 +46,14 @@ ARG NEXT_PUBLIC_DEFAULT_LOCALE=fa
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SHOPS_ROOT
 ARG NEXT_PUBLIC_TEMPLATE_KEY=default
+# Public bucket/CDN origin product images are served from (MEDIA_PUBLIC_URL on the api); next/image only optimizes listed hosts.
+ARG NEXT_PUBLIC_MEDIA_URL
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_SHOPS_ROOT=${NEXT_PUBLIC_SHOPS_ROOT} \
-    NEXT_PUBLIC_TEMPLATE_KEY=${NEXT_PUBLIC_TEMPLATE_KEY}
+    NEXT_PUBLIC_TEMPLATE_KEY=${NEXT_PUBLIC_TEMPLATE_KEY} \
+    NEXT_PUBLIC_MEDIA_URL=${NEXT_PUBLIC_MEDIA_URL}
 RUN pnpm turbo run build --filter=@calibra/web \
     && mkdir -p apps/web/public
 

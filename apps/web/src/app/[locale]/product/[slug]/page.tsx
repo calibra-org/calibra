@@ -1,0 +1,350 @@
+import { BadgeCheck, Download, MessageSquareReply } from "lucide-react";
+import type { Metadata } from "next";
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { LocaleAlternate } from "#/components/layout/locale-alternate";
+import type { GalleryImage } from "#/components/product/gallery";
+import { ProductHero } from "#/components/product/product-hero";
+import { ProductRail } from "#/components/product/product-rail";
+import type { AxisMeta, PanelVariation } from "#/components/product/purchase-panel";
+import { ReviewForm } from "#/components/product/review-form";
+import { Breadcrumbs, type Crumb } from "#/components/ui/breadcrumbs";
+import { Badge, Stars } from "#/components/ui/misc";
+import {
+    getAttributesWithTerms,
+    getCategories,
+    getMe,
+    getProduct,
+    getReviews,
+    getVariationImages,
+    productRail,
+    type ProductDetail,
+} from "#/lib/data";
+import { formatDate, formatNumber } from "#/lib/format";
+import { Link, redirect } from "#/lib/i18n/navigation";
+import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
+import { requireTenant } from "#/lib/tenant/current-tenant";
+
+type Params = Promise<{ locale: string; slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+    const { slug } = await params;
+    const product = await getProduct(decodeURIComponent(slug));
+    if (!product) return {};
+    const description = htmlToText(product.short_description || product.description).slice(0, 160);
+    const image = product.images?.[0]?.url ?? product.featured_image_url ?? undefined;
+    return {
+        title: product.name ?? undefined,
+        description: description || undefined,
+        openGraph: {
+            title: product.name ?? undefined,
+            description: description || undefined,
+            images: image ? [{ url: image }] : undefined,
+            type: "website",
+        },
+        alternates: { canonical: product.slug ? `/product/${encodeURIComponent(product.slug)}` : undefined },
+    };
+}
+
+/** Gallery entries from the detail payload: full-size for the stage, a small variant for thumbnails. */
+function galleryImages(product: ProductDetail): GalleryImage[] {
+    return (product.images ?? [])
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .filter((img) => img.url)
+        .map((img) => ({
+            mediaId: img.media_id,
+            url: img.variants?.large?.url ?? img.url!,
+            thumb: img.variants?.thumbnail?.url ?? img.variants?.medium?.url ?? img.url!,
+            alt: img.alt ?? "",
+        }));
+}
+
+/**
+ * Product page: breadcrumbs, gallery + purchase panel (variation picker with per-variation price and
+ * stock), description (operator HTML, sanitized server-side), specifications, reviews (list + form),
+ * and related products from the same category. Product + reviews + related stream in parallel.
+ */
+export default async function ProductPage({ params }: { params: Params }) {
+    const { locale, slug } = await params;
+    setRequestLocale(locale);
+    const ref = decodeURIComponent(slug);
+    const product = await getProduct(ref);
+    if (!product) notFound();
+    if (product.slug && ref !== product.slug) redirect({ href: `/product/${encodeURIComponent(product.slug)}`, locale });
+
+    const firstCategory = product.categories?.[0];
+    const [t, tr, tenant, reviews, attributes, variationImages, categories, me, related] = await Promise.all([
+        getTranslations("product"),
+        getTranslations("reviews"),
+        requireTenant(),
+        getReviews(product.id),
+        getAttributesWithTerms(),
+        product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
+        getCategories(),
+        getMe(),
+        firstCategory ? productRail({ category: String(firstCategory.id), limit: 13, sort: "popularity" }) : Promise.resolve([]),
+    ]);
+    const activeLocale = await getLocale();
+
+    const attributeName = (id: number) => attributes.find((a) => a.attribute.id === id)?.attribute.name ?? "";
+    const termName = (attributeId: number, termId: number) =>
+        attributes.find((a) => a.attribute.id === attributeId)?.terms.find((term) => term.id === termId)?.name ?? String(termId);
+    const links = product.attribute_links ?? [];
+    const axesMeta: AxisMeta[] = links
+        .filter((l) => l.used_for_variation)
+        .map((l) => ({
+            attributeId: l.attribute_id,
+            name: attributeName(l.attribute_id),
+            displayType: l.display_type ?? "button",
+            terms: Object.fromEntries(l.term_ids.map((id) => [id, termName(l.attribute_id, id)])),
+        }));
+    const variations: PanelVariation[] = (product.variations ?? []).map((v) => ({
+        ...v,
+        imageMediaId: variationImages[v.id] ?? null,
+    }));
+
+    const specRows: { label: string; value: string }[] = [
+        ...links
+            .filter((l) => l.visible)
+            .map((l) => ({
+                label: attributeName(l.attribute_id),
+                value: l.term_ids.map((id) => termName(l.attribute_id, id)).join("، "),
+            })),
+        ...(product.custom_attributes ?? []).filter((c) => c.visible).map((c) => ({ label: c.name, value: c.values.join("، ") })),
+        ...(product.brands?.length ? [{ label: t("brand"), value: product.brands.map((b) => b.name).join("، ") }] : []),
+        ...(product.sku ? [{ label: t("sku"), value: product.sku }] : []),
+        ...(product.weight_grams
+            ? [{ label: t("weight"), value: t("weightValue", { grams: formatNumber(product.weight_grams, activeLocale) }) }]
+            : []),
+        ...(product.length_mm && product.width_mm && product.height_mm
+            ? [
+                  {
+                      label: t("dimensions"),
+                      value: t("dimensionsValue", {
+                          l: formatNumber(product.length_mm, activeLocale),
+                          w: formatNumber(product.width_mm, activeLocale),
+                          h: formatNumber(product.height_mm, activeLocale),
+                      }),
+                  },
+              ]
+            : []),
+    ].filter((row) => row.label && row.value);
+
+    const trail: Crumb[] = [];
+    if (firstCategory) {
+        const chain = [];
+        let cursor = categories.find((c) => c.id === firstCategory.id);
+        while (cursor) {
+            chain.unshift(cursor);
+            const parentId = cursor.parent_id;
+            cursor = parentId ? categories.find((c) => c.id === parentId) : undefined;
+        }
+        for (const c of chain)
+            trail.push({ label: c.name ?? "", href: `/category/${encodeURIComponent(c.slug ?? String(c.id))}` });
+    }
+    trail.push({ label: product.name ?? "" });
+
+    const average = reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
+    const averageText = formatNumber(average.toFixed(1), activeLocale);
+    const description = sanitizeHtml(product.description);
+    const relatedProducts = related.filter((p) => p.id !== product.id).slice(0, 12);
+    const image = product.images?.[0]?.url ?? product.featured_image_url;
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        sku: product.sku ?? undefined,
+        image: image ? [image] : undefined,
+        description: htmlToText(product.short_description || product.description).slice(0, 500) || undefined,
+        brand: product.brands?.[0]?.name ? { "@type": "Brand", name: product.brands[0].name } : undefined,
+        offers: {
+            "@type": "Offer",
+            price: product.effective_price ?? undefined,
+            priceCurrency: "IRR",
+            availability:
+                product.stock_status === "out_of_stock" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+            seller: { "@type": "Organization", name: tenant.branding.name },
+        },
+        aggregateRating:
+            reviews.length > 0
+                ? { "@type": "AggregateRating", ratingValue: average.toFixed(1), reviewCount: reviews.length }
+                : undefined,
+    };
+
+    return (
+        <article className="space-y-12">
+            <LocaleAlternate path={`/product/${product.id}`} />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+            />
+            <div>
+                <Breadcrumbs items={trail} />
+                <ProductHero
+                    images={galleryImages(product)}
+                    name={product.name ?? ""}
+                    panel={{
+                        product: {
+                            id: product.id,
+                            type: product.type,
+                            regular_price: product.regular_price,
+                            effective_price: product.effective_price,
+                            on_sale: product.on_sale,
+                            stock_status: product.stock_status,
+                            sold_individually: product.sold_individually,
+                            external_url: product.external_url,
+                        },
+                        links,
+                        axesMeta,
+                        variations,
+                    }}
+                    footer={
+                        product.downloadable || product.virtual ? (
+                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <Download aria-hidden="true" className="size-4" />
+                                {t("digital")}
+                            </p>
+                        ) : null
+                    }
+                >
+                    <div className="space-y-3">
+                        <div className="flex flex-wrap gap-2">
+                            {product.brands?.map((b) => (
+                                <Link
+                                    key={b.id}
+                                    href={`/products?brand=${encodeURIComponent(b.slug ?? String(b.id))}`}
+                                    className="text-sm font-semibold text-accent hover:underline"
+                                >
+                                    {b.name}
+                                </Link>
+                            ))}
+                            {product.featured ? <Badge tone="accent">{t("featured")}</Badge> : null}
+                        </div>
+                        <h1 className="text-2xl leading-snug font-extrabold tracking-tight text-foreground sm:text-3xl">
+                            {product.name}
+                        </h1>
+                        {reviews.length > 0 ? (
+                            <a
+                                href="#reviews"
+                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-accent"
+                            >
+                                <Stars rating={average} label={tr("average", { rating: averageText })} />
+                                <span className="font-semibold text-foreground">{averageText}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{tr("count", { count: reviews.length })}</span>
+                            </a>
+                        ) : null}
+                        {product.short_description ? (
+                            <p className="leading-8 text-muted-foreground">{htmlToText(product.short_description)}</p>
+                        ) : null}
+                    </div>
+                </ProductHero>
+            </div>
+
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <section aria-labelledby="desc" className="rounded-(--radius-card) border border-border bg-surface p-6 sm:p-8">
+                    <h2 id="desc" className="mb-4 text-xl font-extrabold text-foreground">
+                        {t("description")}
+                    </h2>
+                    {description ? (
+                        // oxlint-disable-next-line react/no-danger -- operator HTML passed through the server-side allowlist sanitizer (lib/sanitize-html.ts)
+                        <div className="rich-text" dangerouslySetInnerHTML={{ __html: description }} />
+                    ) : (
+                        <p className="text-muted-foreground">{t("noDescription")}</p>
+                    )}
+                </section>
+                {specRows.length > 0 ? (
+                    <section
+                        aria-labelledby="specs"
+                        className="self-start rounded-(--radius-card) border border-border bg-surface p-6 sm:p-8"
+                    >
+                        <h2 id="specs" className="mb-4 text-xl font-extrabold text-foreground">
+                            {t("specs")}
+                        </h2>
+                        <dl className="divide-y divide-border text-sm">
+                            {specRows.map((row) => (
+                                <div key={row.label} className="grid grid-cols-[40%_1fr] gap-3 py-3">
+                                    <dt className="text-muted-foreground">{row.label}</dt>
+                                    <dd className="font-medium text-foreground">{row.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                ) : null}
+            </div>
+
+            <section
+                id="reviews"
+                aria-labelledby="reviews-title"
+                className="grid gap-8 rounded-(--radius-card) border border-border bg-surface p-6 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+            >
+                <div className="space-y-5">
+                    <div className="flex flex-wrap items-center gap-4">
+                        <h2 id="reviews-title" className="text-xl font-extrabold text-foreground">
+                            {tr("title")}
+                        </h2>
+                        {reviews.length > 0 ? (
+                            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <Stars rating={average} label={tr("average", { rating: averageText })} />
+                                {tr("count", { count: reviews.length })}
+                            </span>
+                        ) : null}
+                    </div>
+                    {reviews.length === 0 ? <p className="text-muted-foreground">{tr("empty")}</p> : null}
+                    <ul className="space-y-4">
+                        {reviews.map((review) => (
+                            <li key={review.id} className="space-y-2 rounded-2xl bg-muted/60 p-4">
+                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="font-bold text-foreground">{review.reviewer_name}</span>
+                                    <Stars rating={review.rating} size={14} />
+                                    {review.verified ? (
+                                        <span className="inline-flex items-center gap-1 text-xs text-success">
+                                            <BadgeCheck aria-hidden="true" className="size-3.5" />
+                                            {tr("verified")}
+                                        </span>
+                                    ) : null}
+                                    <span className="ms-auto text-xs text-muted-foreground">
+                                        {formatDate(review.created_at, activeLocale)}
+                                    </span>
+                                </div>
+                                <p className="text-sm leading-7 whitespace-pre-line text-foreground">{review.body}</p>
+                                {review.reply ? (
+                                    <div className="ms-4 rounded-xl border-s-2 border-accent bg-background p-3 text-sm">
+                                        <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-accent">
+                                            <MessageSquareReply aria-hidden="true" className="size-3.5" />
+                                            {tr("shopReply")}
+                                        </p>
+                                        <p className="leading-7 whitespace-pre-line text-foreground">{review.reply.body}</p>
+                                    </div>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+                <div className="lg:border-s lg:border-border lg:ps-8">
+                    {product.reviews_allowed ? (
+                        <ReviewForm
+                            productId={product.id}
+                            defaultName={
+                                [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || undefined
+                            }
+                        />
+                    ) : (
+                        <p className="text-muted-foreground">{tr("disabled")}</p>
+                    )}
+                </div>
+            </section>
+
+            <ProductRail
+                title={t("related")}
+                products={relatedProducts}
+                href={
+                    firstCategory ? `/category/${encodeURIComponent(firstCategory.slug ?? String(firstCategory.id))}` : undefined
+                }
+            />
+            <div className="h-20 md:hidden" aria-hidden="true" />
+        </article>
+    );
+}

@@ -40,6 +40,16 @@ test.group("GET /api/v1/products/:slug", (group) => {
         response.assertStatus(404);
     });
 
+    test("a numeric ref that matches no slug resolves by product id (language switch)", async ({ client, assert }) => {
+        const p = await createProduct({ fa: { name: "شناسه", slug: "shenase" }, en: { name: "By Id", slug: "by-id" } });
+        const response = await client.get(`/api/v1/products/${Number(p.id)}`).header("Accept-Language", "en");
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        assert.equal(response.body().data.slug, "by-id");
+        const missing = await client.get("/api/v1/products/999999").header("Accept-Language", "en");
+        missing.assertStatus(404);
+    });
+
     test("returns 404 for a soft-deleted product", async ({ client }) => {
         const p = await createProduct({ fa: { name: "حذف شده", slug: "deleted" }, en: { name: "Deleted", slug: "deleted-en" } });
         p.deletedAt = DateTime.utc();

@@ -1,0 +1,25 @@
+import { SearchX } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+
+import { buttonClass } from "#/components/ui/button";
+import { EmptyState } from "#/components/ui/misc";
+import { Link } from "#/lib/i18n/navigation";
+
+/** 404 inside the shop shell (unknown route, product, category, or order). */
+export default async function NotFound() {
+    const [t, tc] = await Promise.all([getTranslations("errors"), getTranslations("common")]);
+    return (
+        <div className="py-10">
+            <EmptyState
+                icon={<SearchX aria-hidden="true" className="size-8" />}
+                title={t("notFoundTitle")}
+                body={t("notFoundBody")}
+                action={
+                    <Link href="/" className={buttonClass()}>
+                        {tc("home")}
+                    </Link>
+                }
+            />
+        </div>
+    );
+}

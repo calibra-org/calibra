@@ -1,0 +1,100 @@
+import { majorInputToMinor, type MoneyFormatConfig } from "#/lib/format";
+
+/** The catalog's URL state (`/products?brand=…&min=…&sort=…`). Values are raw strings from the URL. */
+export interface CatalogParams {
+    q?: string;
+    category?: string;
+    brand?: string;
+    min?: string;
+    max?: string;
+    in_stock?: string;
+    on_sale?: string;
+    featured?: string;
+    /** `attributeCode:termSlug`, e.g. `color:color-red`. */
+    attr?: string;
+    sort?: string;
+    page?: string;
+}
+
+export const SORTS = ["featured", "newest", "price_asc", "price_desc", "popularity"] as const;
+export type CatalogSort = (typeof SORTS)[number];
+
+export const PAGE_SIZE = 24;
+
+function first(value: string | string[] | undefined): string | undefined {
+    const v = Array.isArray(value) ? value[0] : value;
+    return v === undefined || v.trim() === "" ? undefined : v.trim();
+}
+
+/** Read the catalog params out of Next's `searchParams`, ignoring arrays and blanks. */
+export function readCatalogParams(raw: Record<string, string | string[] | undefined>): CatalogParams {
+    const keys: (keyof CatalogParams)[] = [
+        "q",
+        "category",
+        "brand",
+        "min",
+        "max",
+        "in_stock",
+        "on_sale",
+        "featured",
+        "attr",
+        "sort",
+        "page",
+    ];
+    const out: CatalogParams = {};
+    for (const key of keys) {
+        const value = first(raw[key]);
+        if (value !== undefined) out[key] = value;
+    }
+    return out;
+}
+
+/**
+ * Translate URL state into the `GET /products` query the API documents. Prices typed in the display
+ * currency are converted to BASE minor units with the shop's own ratio; unknown sorts are dropped.
+ */
+export function toProductQuery(params: CatalogParams, money: MoneyFormatConfig) {
+    const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+    const [attribute, attributeTerm] = params.attr?.includes(":") ? params.attr.split(":", 2) : [undefined, undefined];
+    const sort = SORTS.includes(params.sort as CatalogSort) ? (params.sort as CatalogSort) : undefined;
+    const min = majorInputToMinor(params.min, money);
+    const max = majorInputToMinor(params.max, money);
+    return {
+        page,
+        limit: PAGE_SIZE,
+        ...(params.q ? { search: params.q.slice(0, 100) } : {}),
+        ...(params.category ? { category: params.category } : {}),
+        ...(params.brand ? { brand: params.brand } : {}),
+        ...(min !== null ? { min_price: min } : {}),
+        ...(max !== null ? { max_price: max } : {}),
+        ...(params.in_stock ? { stock_status: "in_stock" as const } : {}),
+        ...(params.on_sale ? { on_sale: true } : {}),
+        ...(params.featured ? { featured: true } : {}),
+        ...(attribute && attributeTerm ? { attribute, attribute_term: attributeTerm } : {}),
+        ...(sort ? { sort } : {}),
+    };
+}
+
+/** Build a catalog URL with some params changed (`null` removes one); page resets unless set. */
+export function catalogHref(
+    pathname: string,
+    params: CatalogParams,
+    changes: Partial<Record<keyof CatalogParams, string | null>>,
+): string {
+    const next: Record<string, string> = {};
+    for (const [key, value] of Object.entries(params)) if (value !== undefined) next[key] = value;
+    if (!("page" in changes)) delete next.page;
+    for (const [key, value] of Object.entries(changes)) {
+        if (value === null || value === undefined || value === "") delete next[key];
+        else next[key] = value;
+    }
+    const qs = new URLSearchParams(next).toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+}
+
+/** Whether any narrowing filter (beyond sort/page/fixed category) is active. */
+export function hasActiveFilters(params: CatalogParams): boolean {
+    return Boolean(
+        params.brand || params.min || params.max || params.in_stock || params.on_sale || params.featured || params.attr,
+    );
+}

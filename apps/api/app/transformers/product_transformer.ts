@@ -81,6 +81,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 .map((img) => pickVariantUrl(img.media, "medium"))
                 .filter((url): url is string => typeof url === "string"),
             is_favorite: this.options.favoriteProductIds?.has(Number(p.id)) ?? false,
+            stock_status: summarizeStockStatus(p.inventoryItems),
         };
     }
 
@@ -116,6 +117,10 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 on_sale: variationPrice.onSale,
                 manage_stock_mode: v.manageStockMode,
                 status: v.status,
+                stock_status:
+                    p.inventoryItems === undefined
+                        ? null
+                        : summarizeStockStatus(p.inventoryItems.filter((item) => Number(item.variationId) === Number(v.id))),
                 attribute_pins: (v.attributePins ?? []).map((pin) => ({
                     attribute_id: Number(pin.attributeId),
                     term_id: Number(pin.termId),
@@ -285,4 +290,20 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             locations,
         };
     }
+}
+
+/** Storefront stock vocabulary — the same values the `stock_status` list filter accepts. */
+export type StorefrontStockStatus = "in_stock" | "out_of_stock" | "on_backorder";
+
+/**
+ * Collapse inventory rows into one purchasable state. `null` when the relation was not loaded (the
+ * caller did not ask). No rows means the product is unmanaged and always purchasable — the same
+ * rule the cart's `assertInStock` applies. Otherwise any in-stock row wins, then any backorder row.
+ */
+export function summarizeStockStatus(items: InventoryItem[] | undefined): StorefrontStockStatus | null {
+    if (items === undefined) return null;
+    if (items.length === 0) return "in_stock";
+    if (items.some((item) => item.stockStatus === "instock")) return "in_stock";
+    if (items.some((item) => item.stockStatus === "onbackorder")) return "on_backorder";
+    return "out_of_stock";
 }

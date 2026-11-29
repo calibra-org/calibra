@@ -3,7 +3,9 @@ summary: Fetch a product by slug
 description: >
     Returns the storefront detail-page payload for the matching product. Slugs are locale-aware
     and case-sensitive (slugs are lowercased server-side at write-time). For variable products,
-    the response includes every variation with its own price and stock status.
+    the response includes every variation with its own price and stock status. A purely numeric
+    `slug` that matches no slug in the active locale is read as the product id, so a storefront can
+    switch language on a product page (slugs differ per locale) and redirect to the returned slug.
 tags: [Catalog]
 security: []
 
