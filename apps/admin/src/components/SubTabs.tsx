@@ -37,7 +37,9 @@ export function SubTabs({ namespace, tabs }: SubTabsProps) {
                             "inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 font-medium outline-none",
                             "transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-out motion-reduce:transition-none",
                             "focus-visible:ring-2 focus-visible:ring-ring/50",
-                            active ? "bg-background text-foreground shadow-sm" : "hover:bg-background/60 hover:text-foreground",
+                            active
+                                ? "bg-background text-foreground shadow-sm dark:bg-accent"
+                                : "hover:bg-background/60 hover:text-foreground dark:hover:bg-accent/60",
                         )}
                     >
                         {t(tab.labelKey as Parameters<typeof t>[0])}

@@ -252,7 +252,7 @@ function TabButton({ active, icon, children, onClick }: TabButtonProps) {
             onClick={onClick}
             className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded px-3 font-medium text-sm transition-colors",
-                active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                active ? "bg-background text-foreground shadow-sm dark:bg-accent" : "text-muted-foreground hover:text-foreground",
             )}
         >
             {icon}

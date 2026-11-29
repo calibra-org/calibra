@@ -268,7 +268,7 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
             onClick={onClick}
             className={cn(
                 "inline-flex h-7 flex-1 items-center justify-center rounded px-2 font-medium text-xs transition-colors",
-                active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                active ? "bg-background text-foreground shadow-sm dark:bg-accent" : "text-muted-foreground hover:text-foreground",
             )}
         >
             {children}

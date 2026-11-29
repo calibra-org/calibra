@@ -84,7 +84,7 @@ export function GranularityTabs({ granularity, allowed, onChange, labelFor, grou
                             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 motion-reduce:transition-none",
                             active
                                 ? "bg-foreground text-background shadow-xs"
-                                : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                                : "text-muted-foreground hover:bg-background/60 hover:text-foreground dark:hover:bg-accent/60",
                         )}
                     >
                         {labelFor(g)}
