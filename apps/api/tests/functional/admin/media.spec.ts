@@ -105,6 +105,58 @@ test.group("/api/v1/admin/media", (group) => {
         assert.equal(body.meta.total, 2);
     });
 
+    test("pages with page=N at a fixed limit and rejects a limit over the cap with a translated 422", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await createAdmin();
+        for (let i = 1; i <= 5; i++) await seedRow({ url: `https://example.com/${i}.jpg`, filename: `${i}.jpg` });
+
+        const first = await client.get("/api/v1/admin/media").qs({ page: 1, limit: 2 }).withGuard("api").loginAs(admin);
+        const second = await client.get("/api/v1/admin/media").qs({ page: 2, limit: 2 }).withGuard("api").loginAs(admin);
+        second.assertStatus(200);
+        second.assertAgainstApiSpec();
+        const firstIds = (first.body() as { data: Array<{ id: number }> }).data.map((row) => row.id);
+        const secondBody = second.body() as {
+            data: Array<{ id: number }>;
+            meta: { page: number; total: number; lastPage: number };
+        };
+        assert.equal(secondBody.meta.page, 2);
+        assert.equal(secondBody.meta.total, 5);
+        assert.equal(secondBody.meta.lastPage, 3);
+        assert.lengthOf(secondBody.data, 2);
+        assert.notIncludeMembers(
+            secondBody.data.map((row) => row.id),
+            firstIds,
+        );
+
+        const atCap = await client.get("/api/v1/admin/media").qs({ limit: 100 }).withGuard("api").loginAs(admin);
+        atCap.assertStatus(200);
+
+        const en = await client
+            .get("/api/v1/admin/media")
+            .qs({ limit: 101 })
+            .header("Accept-Language", "en")
+            .withGuard("api")
+            .loginAs(admin);
+        en.assertStatus(422);
+        const enError = (en.body() as { errors: Array<{ message: string; rule: string; field: string }> }).errors[0];
+        assert.equal(enError?.field, "limit");
+        assert.equal(enError?.rule, "max");
+        assert.equal(enError?.message, "The page size cannot be more than 100 items. Load the next page instead.");
+
+        const fa = await client
+            .get("/api/v1/admin/media")
+            .qs({ limit: 120 })
+            .header("Accept-Language", "fa")
+            .withGuard("api")
+            .loginAs(admin);
+        fa.assertStatus(422);
+        const faError = (fa.body() as { errors: Array<{ message: string; field: string }> }).errors[0];
+        assert.equal(faError?.field, "limit");
+        assert.include(faError?.message ?? "", "اندازهٔ صفحه");
+    });
+
     test("filters by MIME type group", async ({ client, assert }) => {
         const admin = await createAdmin();
         await seedRow({ kind: "image", mime: "image/png", filename: "shot.png" });

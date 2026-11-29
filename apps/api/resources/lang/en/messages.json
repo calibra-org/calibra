@@ -219,5 +219,12 @@
             "title": "New review awaiting moderation",
             "body": "{reviewer} rated a product {rating}/5."
         }
+    },
+    "validator": {
+        "messages": {
+            "limit": {
+                "max": "The page size cannot be more than {max} items. Load the next page instead."
+            }
+        }
     }
 }

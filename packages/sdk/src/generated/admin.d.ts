@@ -4338,7 +4338,7 @@ export interface paths {
          *
          *     **TableView orderable fields**: `id`, `size_bytes`, `created_at`, `filename`.
          *
-         *     Default `limit` is 60 (the media grid's natural row count); legacy `?perPage=` / `?per_page=` keep working as aliases for `limit` so the existing FE doesn't need a wire refactor in this PR.
+         *     Default `limit` is 60 (the media grid's natural row count) and the maximum is 100. To load more, request the next `page` at the same `limit`; a `limit` above 100 is rejected with a localized 422 (`rule: max`, `field: limit`), never served as a bigger page.
          */
         get: operations["adminMediaIndex"];
         put?: never;
@@ -14700,8 +14700,8 @@ export interface operations {
             query?: {
                 /** @description 1-indexed page number. Defaults to 1. */
                 page?: components["parameters"]["Page"];
-                /** @description Items per page. Capped at 100. Defaults to 20. */
-                limit?: components["parameters"]["Limit"];
+                /** @description Items per page. Defaults to 60; capped at 100 (a larger value is a 422). Page with `page`, never by growing `limit`. */
+                limit?: number;
                 /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
                 "filter[]"?: components["parameters"]["Filter"];
                 /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
@@ -14740,6 +14740,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminMediaUpload: {
