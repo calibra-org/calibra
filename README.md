@@ -1,12 +1,12 @@
 # Calibra Commerce
 
-The agency's headless commerce baseline. Each client engagement starts from this repo: clone, rebrand, customise. pnpm + Turborepo + Next.js 16 + AdonisJS 6 + Postgres + Docker.
+The agency's headless commerce baseline. Each client engagement starts from this repo: clone, rebrand, customise. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.
 
 ## What's inside
 
 - [`apps/web`](./apps/web) — Next.js 16 storefront. App Router, RSC, Tailwind v4, next-intl (Persian default + English RTL toggle).
 - [`apps/admin`](./apps/admin) — Next.js 16 admin panel. Intentionally different design language than the storefront. Persian default + English. Port 3001.
-- [`apps/api`](./apps/api) — AdonisJS 6 backend. Lucid ORM on Postgres. VineJS validators. `@adonisjs/i18n` reads `Accept-Language` for localized responses. Run via Docker.
+- [`apps/api`](./apps/api) — AdonisJS 7 backend. Lucid ORM on Postgres. VineJS validators. `@adonisjs/i18n` reads `Accept-Language` for localized responses. Run via Docker.
 - [`packages/sdk`](./packages/sdk) — framework-agnostic TypeScript client for `apps/api`. Used by both `web` and `admin`. Forwards locale via `Accept-Language` automatically.
 - [`packages/shared`](./packages/shared) — shared utilities + types only (`cn()`, locale registry). Not UI components — each frontend keeps its own design language.
 - [`toolings/typescript`](./toolings/typescript) — shared `tsconfig` presets.
@@ -58,11 +58,9 @@ Calibra forks this repo per engagement. The agency-side rename steps:
 
 ## Deployment
 
-No Vercel-specific glue — all three apps deploy via Docker:
+Production runs on a single VPS from [`deploy/`](./deploy): a Docker Compose stack (api, queue worker, cron scheduler, console, shop admin, storefront, Postgres 17, Redis, Caddy edge with wildcard + on-demand TLS, optional Meilisearch / GlitchTip / Uptime Kuma), backup + restore scripts, and `deploy.sh` for pull → migrate → restart → health-check → rollback. Start with [`deploy/RUNBOOK.md`](./deploy/RUNBOOK.md).
 
-- `apps/api/Dockerfile` → standalone Node bundle. Compose file in `apps/api/docker-compose.yml` is the production reference.
-- `apps/web/Dockerfile` → Next.js standalone server. Build from repo root: `docker build -f apps/web/Dockerfile -t web .`
-- `apps/admin/Dockerfile` → same pattern as `web`, port 3001.
+Images are built from the repo root (`docker build -f apps/<app>/Dockerfile .`) and published by the `Images` GitHub workflow, tagged with the git sha and `main`. `NEXT_PUBLIC_*` values are baked in at build time, so each domain needs its own image set. The per-spin compose under `apps/api/` and `docker/` is the local dev stack, not a production reference.
 
 ## Conventions
 
