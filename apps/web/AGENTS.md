@@ -111,8 +111,9 @@ src/templates/bazaar/
 ├── styles.css                # Tailwind entry + tokens (light only); scans only templates/bazaar + app/bazaar
 ├── providers.tsx             # client providers for the tree
 ├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail
-├── ui/                       # primitives (Base UI underneath where interactive)
-├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, HeartButton, AddToCartButton, ProductRail, DealsRail
+├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla)
+├── home/                     # home sections (hero, shortcuts, offer grids, banners, ranked list, brands, trust) + their loaders
+├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, HeartButton, AddToCartButton, ProductRail, DealsRail, RecentlyViewedRail
 ├── shell/                    # Header, MegaMenu, SearchPanel/SearchOverlay, DeliverTo, BottomNav, Footer, TrustBadges, CategoryBrowser/Sheet, FocusHeader, ShellHide, LocaleSwitch, getBazaarShell()
 └── views/                    # one view per route; page files stay thin (params → loaders → view)
 ```
@@ -143,6 +144,7 @@ Rules:
 | `useRecentSearches()` | localStorage recents (guarded), `{ items, add, remove, clear }` |
 | `useCountdown(endsAt, serverNow)` / `useNow()` | one shared 1s clock for every countdown on the page |
 | `useCities(regionId)` | province → cities (cached per visit) |
+| `useRecentlyViewed(initial, excludeId?)` | recently viewed cards: the server list for signed-in shoppers, else this browser's list loaded after hydration (`RecentlyViewedRail` renders it) |
 | `toCardProduct()`, `cardRating()`, `soonestSaleEnd()`, `remainingTime()`, `keys` | pure helpers (tested) |
 
 ## Known API gaps (not faked in the UI)

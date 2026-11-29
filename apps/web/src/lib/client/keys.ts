@@ -9,6 +9,7 @@ export const keys = {
     favorites: () => ["favorites"] as const,
     session: () => ["session"] as const,
     suggest: (q: string, locale: string) => ["suggest", locale, q.trim().toLowerCase()] as const,
+    recentlyViewed: (ids: readonly number[], locale: string) => ["recently-viewed", locale, ids.join(",")] as const,
     products: {
         all: ["products"] as const,
         list: (query: Readonly<Record<string, string>>, locale: string) => ["products", locale, canonicalQuery(query)] as const,

@@ -2,5 +2,65 @@
     "categories": "دسته‌بندی‌ها",
     "deals": "پیشنهادهای شگفت‌انگیز",
     "bestSellers": "پرفروش‌ترین کالاها",
-    "newest": "تازه‌ترین کالاها"
+    "newest": "تازه‌ترین کالاها",
+    "hero": {
+        "label": "پیشنهادهای ویژه {shop}",
+        "slide": "اسلاید {index} از {count}",
+        "pause": "توقف نمایش خودکار",
+        "play": "ادامه نمایش خودکار",
+        "brandCta": "شروع خرید",
+        "brandSecondary": "همه دسته‌بندی‌ها",
+        "catalog": "{formatted} کالای متنوع، با ارسال سریع و پرداخت امن",
+        "catalogEmpty": "خرید آسان، ارسال سریع و پرداخت امن",
+        "productEyebrow": "منتخب {shop}",
+        "dealEyebrow": "تخفیف ویژه",
+        "productCta": "مشاهده و خرید"
+    },
+    "promo": {
+        "deals": "{formatted} کالا همین حالا با تخفیف",
+        "dealsGeneric": "تخفیف‌های امروز را از دست ندهید",
+        "cta": "مشاهده"
+    },
+    "shortcuts": {
+        "title": "دسترسی سریع",
+        "deals": "تخفیف‌ها",
+        "bestSellers": "پرفروش‌ها",
+        "newest": "تازه‌ها",
+        "featured": "منتخب‌ها",
+        "brands": "برندها",
+        "categories": "دسته‌بندی‌ها",
+        "orders": "سفارش‌های من",
+        "lists": "لیست‌های من"
+    },
+    "offers": {
+        "label": "پیشنهادهای ویژه هر دسته",
+        "title": "برترین‌های {category}",
+        "titleOnSale": "تخفیف‌های {category}",
+        "cta": "مشاهده کالاها"
+    },
+    "banners": {
+        "label": "پیشنهادهای ویژه",
+        "upTo": "تا {percent}٪ تخفیف",
+        "explore": "تازه‌ترین‌ها",
+        "cta": "خرید کنید"
+    },
+    "shopByCategory": "خرید بر اساس دسته‌بندی",
+    "featured": "منتخب {shop}",
+    "topRated": "محبوب‌ترین از نگاه خریداران",
+    "brands": "برندهای {shop}",
+    "brandCta": "مشاهده کالاها",
+    "brandProducts": "کالاهای {brand}",
+    "recent": "بازدیدهای اخیر شما",
+    "recentSubtitle": "کالاهایی که اخیراً دیده‌اید",
+    "trust": {
+        "label": "چرا {shop}؟",
+        "products": "{formatted} کالا",
+        "productsBody": "تنوع کالا در یک فروشگاه",
+        "categories": "{formatted} دسته‌بندی",
+        "categoriesBody": "پیدا کردن آسان هر کالا",
+        "brands": "{formatted} برند",
+        "brandsBody": "از برندهای معتبر",
+        "deals": "{formatted} پیشنهاد فعال",
+        "dealsBody": "تخفیف‌هایی که همین حالا برقرارند"
+    }
 }
