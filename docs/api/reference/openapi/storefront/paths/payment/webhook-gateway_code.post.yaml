@@ -1,0 +1,53 @@
+operationId: paymentWebhook
+summary: Server-to-server PSP notification
+description: >
+    Called by the PSP (not the shopper's browser) when a payment's state changes. The raw body must
+    carry a hex HMAC-SHA256 signature in the provider's signature header (the mock PSP uses
+    `X-Mock-PSP-Signature`); the secret comes from the provider's env key
+    (`PAYMENT_WEBHOOK_SECRET_<CODE>`). A valid notification for a paid authority runs the same
+    verify → finalize path as the browser callback; it has its own idempotency-ledger key, so a
+    webhook racing the callback is safe in either order. The tenant resolves from the `tenant`
+    query parameter the engine put on the URL it handed the PSP. Non-2xx responses tell the PSP to
+    retry.
+tags: [Payment]
+security: []
+
+parameters:
+    - name: gateway_code
+      in: path
+      required: true
+      description: Adapter code of a provider with webhook support (e.g. `mock`).
+      schema: { type: string }
+    - name: tenant
+      in: query
+      required: false
+      description: Tenant slug, appended by the payment engine when it builds the webhook URL.
+      schema: { type: string }
+
+requestBody:
+    required: true
+    description: Provider-specific notification body (signed as raw bytes).
+    content:
+        application/json:
+            schema:
+                type: object
+                additionalProperties: true
+
+responses:
+    "200":
+        description: Notification accepted and processed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PaymentWebhookAck.yaml" }
+    "400":
+        $ref: "../../../common/components/responses/BadRequest.yaml"
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

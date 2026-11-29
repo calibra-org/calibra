@@ -15,10 +15,22 @@ parameters:
       required: true
       description: Stable adapter code (e.g. `zarinpal`, `irankish`, `bank_transfer`).
       schema: { type: string }
+    - name: tenant
+      in: query
+      required: false
+      description: >
+          Tenant slug the payment engine appends to the callback URL it hands the PSP, so the
+          tenant resolves even on a shared API host. Ignored when `X-Calibra-Tenant` is sent.
+      schema: { type: string }
 
 responses:
     "302":
-        description: Redirect to the storefront's success / failure URL.
+        description: >
+            Redirect to the tenant's success / failure return URL (settings
+            `checkout_return_url_success|failed`; empty → the tenant's primary domain
+            `/checkout/*` in production, the API's dev return pages otherwise). Success carries
+            `order_key` + `order_number`; failure adds a stable `reason` code (`psp_failed`,
+            `psp_not_paid`, `amount_mismatch`, `verify_pending`, `attempt_not_found`, …).
         headers:
             Location:
                 schema: { type: string }

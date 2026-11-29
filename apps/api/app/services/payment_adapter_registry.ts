@@ -1,38 +1,58 @@
+import app from "@adonisjs/core/services/app";
+
 import { GatewayNotConfiguredException, GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import PaymentGateway from "#models/payment_gateway";
 import { bankTransferGateway } from "#services/adapters/bank_transfer_gateway";
-import type { PaymentAdapter, PaymentAdapterCapabilities } from "#services/adapters/base_redirect_gateway";
+import type { PaymentAdapter } from "#services/adapters/base_redirect_gateway";
 import { codGateway } from "#services/adapters/cod_gateway";
-import { UnimplementedPspGateway } from "#services/adapters/unimplemented_psp_gateway";
-import { readImplementationStatus } from "#transformers/payment_gateway_transformer";
+import { idpayProvider } from "#services/payments/providers/idpay_provider";
+import { mockPspProvider } from "#services/payments/providers/mock_provider";
+import { nextpayProvider } from "#services/payments/providers/nextpay_provider";
+import { payirProvider } from "#services/payments/providers/payir_provider";
+import { zarinpalProvider } from "#services/payments/providers/zarinpal_provider";
+import { zibalProvider } from "#services/payments/providers/zibal_provider";
+import type { PspProvider } from "#services/payments/psp_provider";
+import { RedirectPspAdapter } from "#services/payments/redirect_psp_adapter";
 
 /**
- * Singleton registry of every PSP adapter. The map is initialized at module load — no DI
- * container plumbing needed because adapters are stateless (settings come from the gateway row at
- * resolve time, not at construction). New PSPs are a one-line `register()` call in the file
- * footer.
+ * Registry of every payment adapter, keyed by gateway code. Adapters are stateless (settings
+ * come from the gateway row at resolve time), so the map is built once at module load.
  *
- * Resolution throws {@link GatewayNotConfiguredException} when:
- *   1. The `code` is not registered (typo, future PSP, never wired).
- *   2. The matching `payment_gateways` row is missing OR disabled.
+ * Redirect PSPs register through {@link PaymentAdapterRegistry.registerPspProvider}, which wraps
+ * the provider in the generic {@link RedirectPspAdapter} engine. Providers flagged `devOnly`
+ * (the mock PSP) are skipped entirely when the registry is built for production, so their code
+ * can't be resolved, listed, enabled or called there.
  *
- * Callers never branch on adapter class — they branch on `adapter.capabilities` instead.
- *
- * The five Iranian PSPs (`zarinpal`, `idpay`, `nextpay`, `payir`, `zibal`) all resolve to a
- * single {@link UnimplementedPspGateway} instance per code: each one advertises the capability
- * envelope the real PSP supports in principle (so the admin UI shows accurate "refunds" badges)
- * while every lifecycle method throws `E_GATEWAY_NOT_IMPLEMENTED` until a follow-up phase ships
- * a real adapter and flips `implementation_status` on the seed row to `"live"`.
+ * Resolution throws {@link GatewayNotConfiguredException} when the code is not registered or its
+ * `payment_gateways` row is missing/disabled, and {@link GatewayNotImplementedException} when the
+ * provider is still a `stub`.
  */
 export class PaymentAdapterRegistry {
     private readonly adapters = new Map<string, PaymentAdapter>();
+
+    constructor(private readonly options: { includeDevOnly: boolean }) {}
 
     register(adapter: PaymentAdapter): void {
         this.adapters.set(adapter.code, adapter);
     }
 
+    /** The one line a new PSP needs. Returns `false` when skipped (dev-only provider in production). */
+    registerPspProvider(provider: PspProvider): boolean {
+        if (provider.metadata.devOnly && !this.options.includeDevOnly) return false;
+        this.register(new RedirectPspAdapter(provider));
+        return true;
+    }
+
     has(code: string): boolean {
         return this.adapters.has(code);
+    }
+
+    codes(): string[] {
+        return [...this.adapters.keys()];
+    }
+
+    all(): PaymentAdapter[] {
+        return [...this.adapters.values()];
     }
 
     get(code: string): PaymentAdapter {
@@ -44,21 +64,24 @@ export class PaymentAdapterRegistry {
     }
 
     /**
-     * DB-backed resolver. Loads the row, asserts it's enabled, and returns the adapter + the
-     * row's settings/snapshot data. Use this from the storefront / admin code paths; the
-     * registry-only `get()` is for tests + the future payment-link bridge.
+     * `live` for offline gateways and for providers whose metadata says so; `stub` for providers
+     * not yet validated and for any code nothing registered (fail closed).
      */
+    implementationStatus(code: string): "stub" | "live" {
+        const adapter = this.adapters.get(code);
+        if (!adapter) return "stub";
+        return adapter.provider ? adapter.provider.status : "live";
+    }
+
+    /** DB-backed resolver by gateway code (callback / webhook paths). */
     async resolveForCode(code: string): Promise<{ adapter: PaymentAdapter; gateway: PaymentGateway }> {
         const adapter = this.get(code);
         const gateway = await PaymentGateway.query().where("code", code).first();
         if (!gateway) {
             throw new GatewayNotConfiguredException(code, `Payment gateway row for code "${code}" not found`);
         }
-        /**
-         * Stub gateways short-circuit before the enabled-check so every surface gets a uniform
-         * `E_GATEWAY_NOT_IMPLEMENTED` instead of the misleading "is disabled" message.
-         */
-        if (readImplementationStatus(gateway) === "stub") {
+        /** Stubs short-circuit before the enabled-check so every surface sees `E_GATEWAY_NOT_IMPLEMENTED`. */
+        if (this.implementationStatus(code) === "stub") {
             throw new GatewayNotImplementedException(code, "verify");
         }
         if (!gateway.enabled) {
@@ -72,34 +95,33 @@ export class PaymentAdapterRegistry {
         if (!gateway) {
             throw new GatewayNotConfiguredException(String(gatewayId), `Payment gateway id ${gatewayId} not found`);
         }
-        if (readImplementationStatus(gateway) === "stub") {
+        const adapter = this.get(gateway.code);
+        if (this.implementationStatus(gateway.code) === "stub") {
             throw new GatewayNotImplementedException(gateway.code, "init");
         }
         if (!gateway.enabled) {
             throw new GatewayNotConfiguredException(gateway.code, `Payment gateway "${gateway.code}" is disabled`);
         }
-        return { adapter: this.get(gateway.code), gateway };
+        return { adapter, gateway };
     }
 }
 
-export const paymentAdapterRegistry = new PaymentAdapterRegistry();
-
 /**
- * Per-PSP capability envelopes — kept in sync with each provider's public API surface so the
- * admin UI renders accurate badges even while every adapter is a stub. When a real integration
- * lands, drop the entry here and `register()` the concrete adapter instead.
+ * Builds the registry. Adding a PSP = one `registerPspProvider()` line below (plus its provider
+ * class). Exported as a factory so tests can assert the production shape without booting in
+ * production.
  */
-const STUB_PSP_CAPABILITIES: ReadonlyArray<{ code: string; capabilities: PaymentAdapterCapabilities }> = [
-    { code: "zarinpal", capabilities: { redirect: true, refunds: false, partial_refunds: false } },
-    { code: "idpay", capabilities: { redirect: true, refunds: true, partial_refunds: false } },
-    { code: "nextpay", capabilities: { redirect: true, refunds: false, partial_refunds: false } },
-    { code: "payir", capabilities: { redirect: true, refunds: true, partial_refunds: false } },
-    { code: "zibal", capabilities: { redirect: true, refunds: true, partial_refunds: false } },
-];
-
-for (const { code, capabilities } of STUB_PSP_CAPABILITIES) {
-    paymentAdapterRegistry.register(new UnimplementedPspGateway(code, capabilities));
+export function createPaymentAdapterRegistry(options: { includeDevOnly: boolean }): PaymentAdapterRegistry {
+    const registry = new PaymentAdapterRegistry(options);
+    registry.registerPspProvider(zarinpalProvider);
+    registry.registerPspProvider(idpayProvider);
+    registry.registerPspProvider(nextpayProvider);
+    registry.registerPspProvider(payirProvider);
+    registry.registerPspProvider(zibalProvider);
+    registry.registerPspProvider(mockPspProvider);
+    registry.register(codGateway);
+    registry.register(bankTransferGateway);
+    return registry;
 }
 
-paymentAdapterRegistry.register(codGateway);
-paymentAdapterRegistry.register(bankTransferGateway);
+export const paymentAdapterRegistry = createPaymentAdapterRegistry({ includeDevOnly: !app.inProduction });

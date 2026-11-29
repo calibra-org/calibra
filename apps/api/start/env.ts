@@ -153,6 +153,8 @@ export default await Env.create(new URL("../", import.meta.url), {
     PAYMENT_WEBHOOK_SECRET_NEXTPAY: Env.schema.string.optional(),
     PAYMENT_WEBHOOK_SECRET_PAYIR: Env.schema.string.optional(),
     PAYMENT_WEBHOOK_SECRET_ZIBAL: Env.schema.string.optional(),
+    /** Mock PSP (dev/test only) notification secret; unset → the documented dev secret. */
+    PAYMENT_WEBHOOK_SECRET_MOCK: Env.schema.string.optional(),
 
     /**
      * Per-spin observability mode. When `true`, `config/logger.ts` adds a JSON-line

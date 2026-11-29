@@ -73,3 +73,4 @@ await import("./routes/admin_review_replies.js");
 await import("./routes/admin_notifications.js");
 await import("./routes/uploads.js");
 await import("./routes/payment.js");
+await import("./routes/payment_webhooks.js");

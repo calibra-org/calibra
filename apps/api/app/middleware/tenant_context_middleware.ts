@@ -51,6 +51,20 @@ export function unavailableReason(
     return null;
 }
 
+/**
+ * PSPs send the shopper's browser (and their server-to-server notifications) back to a URL we
+ * minted, with no way to add our tenant header. The payment engine therefore appends
+ * `?tenant=<slug>` to the callback/webhook URLs it hands the PSP, and only on those two path
+ * families is the query accepted as a tenant indicator. Security-neutral: the header it stands in
+ * for is equally client-controlled, and the handlers only act on an authority that exists in that
+ * tenant.
+ */
+export function paymentReturnTenantRef(path: string, qs: Record<string, unknown>): string | undefined {
+    if (!path.startsWith("/api/v1/payment/callback/") && !path.startsWith("/api/v1/payment/webhook/")) return undefined;
+    const ref = qs.tenant;
+    return typeof ref === "string" && /^[a-z0-9-]{1,64}$/i.test(ref) ? ref : undefined;
+}
+
 export default class TenantContextMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
         const path = ctx.request.url();
@@ -58,7 +72,7 @@ export default class TenantContextMiddleware {
             return next();
         }
 
-        const headerRef = ctx.request.header("X-Calibra-Tenant")?.trim();
+        const headerRef = ctx.request.header("X-Calibra-Tenant")?.trim() || paymentReturnTenantRef(path, ctx.request.qs());
         let tenant: ResolvedTenant | null = null;
 
         if (headerRef) {

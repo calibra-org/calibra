@@ -1,0 +1,32 @@
+title: PaymentProviderSettingField
+description: One field of a payment provider's admin settings form. `secret` values are masked on read.
+type: object
+properties:
+    key: { type: string }
+    type:
+        type: string
+        enum: [text, secret, url, boolean, number, select]
+    label: { $ref: "./PaymentLocalizedText.yaml" }
+    help:
+        oneOf:
+            - $ref: "./PaymentLocalizedText.yaml"
+            - type: "null"
+    required: { type: boolean }
+    default:
+        description: Value the provider uses while the setting is unset (string, number, boolean or null).
+    options:
+        type: [array, "null"]
+        items:
+            type: object
+            properties:
+                value: { type: string }
+                label: { $ref: "./PaymentLocalizedText.yaml" }
+            required: [value, label]
+required:
+    - key
+    - type
+    - label
+    - help
+    - required
+    - default
+    - options

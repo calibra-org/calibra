@@ -5788,6 +5788,55 @@ export interface components {
             occurred_at?: string | null;
         };
         /**
+         * PaymentLocalizedText
+         * @description A provider-declared label in both supported locales.
+         */
+        PaymentLocalizedText: {
+            fa: string;
+            en: string;
+        };
+        /**
+         * PaymentProviderSettingField
+         * @description One field of a payment provider's admin settings form. `secret` values are masked on read.
+         */
+        PaymentProviderSettingField: {
+            key: string;
+            /** @enum {string} */
+            type: "text" | "secret" | "url" | "boolean" | "number" | "select";
+            label: components["schemas"]["PaymentLocalizedText"];
+            help: components["schemas"]["PaymentLocalizedText"] | null;
+            required: boolean;
+            /** @description Value the provider uses while the setting is unset (string, number, boolean or null). */
+            default: unknown;
+            options: {
+                value: string;
+                label: components["schemas"]["PaymentLocalizedText"];
+            }[] | null;
+        };
+        /**
+         * PaymentProviderDescriptor
+         * @description Metadata the registered payment adapter declares — matches `providerDescriptor()` in the payment-gateway transformer. Drives the admin settings form so a new PSP needs no admin code. `offline` gateways (`cod`, `bank_transfer`) have no display name and an empty schema.
+         */
+        PaymentProviderDescriptor: {
+            /** @enum {string} */
+            kind: "redirect" | "offline";
+            display_name: components["schemas"]["PaymentLocalizedText"] | null;
+            /** @description Test-only provider (the mock PSP) — never registered in production. */
+            dev_only: boolean;
+            /**
+             * @description Default unit the PSP expects (a provider may let settings override it).
+             * @enum {string}
+             */
+            amount_unit: "rial" | "toman";
+            capabilities: {
+                refunds: boolean;
+                partial_refunds: boolean;
+                inquiry: boolean;
+                webhook: boolean;
+            };
+            settings_schema: components["schemas"]["PaymentProviderSettingField"][];
+        };
+        /**
          * AdminPaymentGateway
          * @description Payment gateway registry row — matches `PaymentGatewayTransformer.forAdmin()` exactly. The base `forStorefront()` shape (`id`, `code`, `enabled`, `ordering`, `supports`, `implementation_status`) is augmented with `settings` (sensitive keys masked to `"***"` on GET; PATCH accepts unmasked values for rotation) and audit timestamps.
          */
@@ -5802,10 +5851,12 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
-             * @description `"stub"` — the registry knows about the PSP but every lifecycle method throws `E_GATEWAY_NOT_IMPLEMENTED`; the admin UI disables the enable toggle and the storefront refuses to submit against the row. `"live"` — the adapter is a real integration (today: `cod`, `bank_transfer`). PSP integrations land via follow-up PRs that ship a real adapter and bump this field to `"live"`.
+             * @description Read from the registered provider's metadata. `"stub"` — the platform knows the PSP but it is not validated: every lifecycle method throws `E_GATEWAY_NOT_IMPLEMENTED`, the admin cannot enable it and the storefront refuses it. `"live"` — usable (`cod`, `bank_transfer`, and the dev-only `mock` PSP outside production).
              * @enum {string}
              */
             implementation_status: "stub" | "live";
+            /** @description Provider metadata for rendering the settings form; null for an unregistered code. */
+            provider?: components["schemas"]["PaymentProviderDescriptor"] | null;
             /** @description Free-form per-gateway settings. Sensitive keys masked to `"***"` on GET. */
             settings: {
                 [key: string]: unknown;
@@ -5830,6 +5881,10 @@ export interface components {
             currency: string;
             gateway_authority?: string | null;
             gateway_transaction_id?: string | null;
+            /** @description Bank / PSP reference id from a successful verify (ZarinPal `ref_id`). Null until verified. */
+            reference_id?: string | null;
+            /** @description Masked card number the PSP reported at verify (e.g. `603799******1234`). */
+            card_pan_masked?: string | null;
             error_code?: string | null;
             error_message?: string | null;
             /** Format: date-time */

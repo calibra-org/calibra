@@ -60,6 +60,43 @@ export class GatewayNotImplementedException extends Exception {
 }
 
 /**
+ * The PSP refused or could not be reached while creating the payment (bad merchant, amount below
+ * the PSP minimum, timeout, 5xx). 502 — the failure is upstream. `reason` is a stable code the
+ * storefront maps to copy (`payments.reasons.<reason>` in the i18n catalog); the request
+ * transaction rolls back, so the cart stays intact and the shopper can simply retry.
+ */
+export class PaymentInitFailedException extends Exception {
+    static status = 502;
+    static code = "E_PAYMENT_INIT_FAILED";
+
+    readonly gateway: string;
+    readonly reason: string;
+
+    constructor(gateway: string, reason: string, message?: string) {
+        super(message ?? `Payment gateway "${gateway}" could not start the payment (${reason})`, {
+            status: PaymentInitFailedException.status,
+            code: PaymentInitFailedException.code,
+        });
+        this.gateway = gateway;
+        this.reason = reason;
+    }
+
+    async handle(error: this, ctx: HttpContext) {
+        const fallback = ctx.i18n.t("payments.reasons.gateway_error", {}, error.message);
+        return ctx.response.status(error.status).json({
+            errors: [
+                {
+                    message: ctx.i18n.t(`payments.reasons.${error.reason}`, {}, fallback),
+                    code: error.code,
+                    gateway: error.gateway,
+                    reason: error.reason,
+                },
+            ],
+        });
+    }
+}
+
+/**
  * PSP `verify` call returned a non-success code OR the PSP HTTP layer failed. The attempt is
  * marked failed; the order moves to `failed`. Surfaces as 422 so the storefront can render a "try
  * again" affordance — never a 500.

@@ -1,0 +1,15 @@
+title: PaymentWebhookAck
+description: Acknowledgement returned to the PSP for a processed server-to-server notification.
+type: object
+properties:
+    received:
+        type: boolean
+        enum: [true]
+    outcome:
+        type: string
+        description: >
+            What the notification did — `verified`, `pending`, `failed`, `cancelled`, `replayed`
+            (duplicate delivery), `attempt_closed`, or `missing_authority`.
+required:
+    - received
+    - outcome

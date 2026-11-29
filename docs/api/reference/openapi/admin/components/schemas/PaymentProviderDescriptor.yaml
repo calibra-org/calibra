@@ -1,0 +1,39 @@
+title: PaymentProviderDescriptor
+description: >
+    Metadata the registered payment adapter declares — matches `providerDescriptor()` in the
+    payment-gateway transformer. Drives the admin settings form so a new PSP needs no admin code.
+    `offline` gateways (`cod`, `bank_transfer`) have no display name and an empty schema.
+type: object
+properties:
+    kind:
+        type: string
+        enum: [redirect, offline]
+    display_name:
+        oneOf:
+            - $ref: "./PaymentLocalizedText.yaml"
+            - type: "null"
+    dev_only:
+        type: boolean
+        description: Test-only provider (the mock PSP) — never registered in production.
+    amount_unit:
+        type: string
+        enum: [rial, toman]
+        description: Default unit the PSP expects (a provider may let settings override it).
+    capabilities:
+        type: object
+        properties:
+            refunds: { type: boolean }
+            partial_refunds: { type: boolean }
+            inquiry: { type: boolean }
+            webhook: { type: boolean }
+        required: [refunds, partial_refunds, inquiry, webhook]
+    settings_schema:
+        type: array
+        items: { $ref: "./PaymentProviderSettingField.yaml" }
+required:
+    - kind
+    - display_name
+    - dev_only
+    - amount_unit
+    - capabilities
+    - settings_schema

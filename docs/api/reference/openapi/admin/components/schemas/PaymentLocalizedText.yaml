@@ -1,0 +1,9 @@
+title: PaymentLocalizedText
+description: A provider-declared label in both supported locales.
+type: object
+properties:
+    fa: { type: string }
+    en: { type: string }
+required:
+    - fa
+    - en

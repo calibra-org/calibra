@@ -1348,6 +1348,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payment/webhook/{gateway_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Server-to-server PSP notification
+         * @description Called by the PSP (not the shopper's browser) when a payment's state changes. The raw body must carry a hex HMAC-SHA256 signature in the provider's signature header (the mock PSP uses `X-Mock-PSP-Signature`); the secret comes from the provider's env key (`PAYMENT_WEBHOOK_SECRET_<CODE>`). A valid notification for a paid authority runs the same verify → finalize path as the browser callback; it has its own idempotency-ledger key, so a webhook racing the callback is safe in either order. The tenant resolves from the `tenant` query parameter the engine put on the URL it handed the PSP. Non-2xx responses tell the PSP to retry.
+         */
+        post: operations["paymentWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2311,6 +2331,16 @@ export interface components {
             order_key: string;
             /** @description Hosted-checkout URL. Null for non-redirecting gateways. */
             redirect_url: string | null;
+        };
+        /**
+         * PaymentWebhookAck
+         * @description Acknowledgement returned to the PSP for a processed server-to-server notification.
+         */
+        PaymentWebhookAck: {
+            /** @enum {boolean} */
+            received: true;
+            /** @description What the notification did — `verified`, `pending`, `failed`, `cancelled`, `replayed` (duplicate delivery), `attempt_closed`, or `missing_authority`. */
+            outcome: string;
         };
     };
     responses: {
@@ -4033,7 +4063,10 @@ export interface operations {
     };
     paymentCallbackGet: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Tenant slug the payment engine appends to the callback URL it hands the PSP, so the tenant resolves even on a shared API host. Ignored when `X-Calibra-Tenant` is sent. */
+                tenant?: string;
+            };
             header?: never;
             path: {
                 /** @description Stable adapter code (e.g. `zarinpal`, `irankish`, `bank_transfer`). */
@@ -4043,7 +4076,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to the storefront's success / failure URL. */
+            /** @description Redirect to the tenant's success / failure return URL (settings `checkout_return_url_success|failed`; empty → the tenant's primary domain `/checkout/*` in production, the API's dev return pages otherwise). Success carries `order_key` + `order_number`; failure adds a stable `reason` code (`psp_failed`, `psp_not_paid`, `amount_mismatch`, `verify_pending`, `attempt_not_found`, …). */
             302: {
                 headers: {
                     Location?: string;
@@ -4057,7 +4090,10 @@ export interface operations {
     };
     paymentCallbackPost: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Tenant slug the payment engine appends to the callback URL it hands the PSP, so the tenant resolves even on a shared API host. Ignored when `X-Calibra-Tenant` is sent. */
+                tenant?: string;
+            };
             header?: never;
             path: {
                 /** @description Stable adapter code (e.g. `zarinpal`, `irankish`, `bank_transfer`). */
@@ -4082,6 +4118,45 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    paymentWebhook: {
+        parameters: {
+            query?: {
+                /** @description Tenant slug, appended by the payment engine when it builds the webhook URL. */
+                tenant?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Adapter code of a provider with webhook support (e.g. `mock`). */
+                gateway_code: string;
+            };
+            cookie?: never;
+        };
+        /** @description Provider-specific notification body (signed as raw bytes). */
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Notification accepted and processed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentWebhookAck"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
 }

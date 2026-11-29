@@ -1,7 +1,9 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import type { NextFn } from "@adonisjs/core/types/http";
 
+import { PaymentAttemptStatus } from "#enums/payment_attempt_status";
 import Order from "#models/order";
+import PaymentAttempt from "#models/payment_attempt";
 
 /**
  * Lifts the `Idempotency-Key` header off the request and replays a previously-stored response when
@@ -35,13 +37,25 @@ export default class IdempotencyMiddleware {
                 payment: {
                     gateway_id: existing.paymentGatewayIdSnapshot === null ? null : Number(existing.paymentGatewayIdSnapshot),
                     method_code: existing.paymentMethodCodeSnapshot ?? null,
-                    redirect_url: null,
+                    redirect_url: await this.pendingRedirectUrl(existing),
                 },
             });
         }
 
         ctx.idempotencyKey = key;
         return next();
+    }
+
+    /**
+     * A replayed submit (shopper's network dropped after the order was created) must still get the
+     * PSP page back: the latest attempt's hosted-page URL while it is awaiting the callback.
+     */
+    private async pendingRedirectUrl(order: Order): Promise<string | null> {
+        if (!order.lastPaymentAttemptId) return null;
+        const attempt = await PaymentAttempt.find(Number(order.lastPaymentAttemptId));
+        if (!attempt || attempt.status !== PaymentAttemptStatus.AwaitingCallback) return null;
+        const url = (attempt.gatewayPayload as Record<string, unknown> | null)?.redirect_url;
+        return typeof url === "string" ? url : null;
     }
 
     private async preloadForResponse(order: Order): Promise<void> {

@@ -1,7 +1,7 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 
-import { GatewayNotImplementedException } from "#exceptions/payment_exceptions";
+import { GatewayNotConfiguredException, GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import Order from "#models/order";
 import { paymentService } from "#services/payment_service";
 import { paymentInitValidator } from "#validators/payments/init_validator";
@@ -54,14 +54,32 @@ export default class PaymentController {
              * storefront's failed-page can render the right user-facing copy instead of leaking
              * an internal error message.
              */
-            const reason =
-                error instanceof GatewayNotImplementedException
-                    ? "gateway_not_implemented"
-                    : ((error as Error)?.message ?? "callback_failed").slice(0, 200);
-            const fallback = "http://localhost:3000/checkout/failed";
-            const u = new URL(fallback);
-            u.searchParams.set("reason", reason);
-            return ctx.response.redirect(u.toString());
+            const reason = callbackFailureReason(error);
+            ctx.logger.warn({ gateway: String(code), reason }, "payment_callback_failed");
+            return ctx.response.redirect(await paymentService.failedReturnUrl(reason));
         }
     }
+
+    /**
+     * Server-to-server PSP notification. The raw body is HMAC-checked against the provider's
+     * secret before anything is parsed; the response is a small JSON ack (non-2xx → the PSP retries).
+     */
+    async webhook(ctx: HttpContext) {
+        const code = String(ctx.params.gateway_code);
+        const rawBody = ctx.request.raw() ?? JSON.stringify(ctx.request.body() ?? {});
+        const headers = ctx.request.headers() as Record<string, string | undefined>;
+        const result = await paymentService.handleWebhook(code, rawBody, headers);
+        if (result.status !== 200) {
+            return ctx.response.status(result.status).json({ errors: [{ message: result.outcome, code: "E_WEBHOOK_REJECTED" }] });
+        }
+        return { data: { received: true, outcome: result.outcome } };
+    }
+}
+
+/** Stable, non-leaky reason for a callback that could not be processed (never the raw error message). */
+function callbackFailureReason(error: unknown): string {
+    if (error instanceof GatewayNotImplementedException) return "gateway_not_implemented";
+    if (error instanceof GatewayNotConfiguredException) return "gateway_not_configured";
+    if ((error as { code?: string })?.code === "E_PAYMENT_ATTEMPT_NOT_FOUND") return "attempt_not_found";
+    return "callback_failed";
 }
