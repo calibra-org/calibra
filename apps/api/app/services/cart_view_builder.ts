@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type { DiscounterCouponContext, DiscounterCustomerContext } from "#contracts/discounter";
 import type Cart from "#models/cart";
 import Customer from "#models/customer";
+import { availabilityForLines } from "#services/cart_line_availability";
 import { type CartTotalsItem, type CartTotalsResult, computeCartTotals } from "#services/cart_totals_service";
 import { getDiscounter } from "#services/discounter";
 import { resolvePrice } from "#services/price_resolver";
@@ -113,9 +114,12 @@ export async function buildCartView(
         customer,
     });
 
+    const availability = await availabilityForLines(cart.items);
+
     return {
         cart,
         items: cart.items,
+        availability,
         appliedCoupons: cart.appliedCoupons,
         totals,
         shippingOptions,

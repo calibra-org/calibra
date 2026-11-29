@@ -29,6 +29,25 @@ properties:
         type: object
         additionalProperties: true
         description: Variation/attribute pins captured at add-to-cart time.
+    stock_status:
+        type: string
+        enum: [in_stock, out_of_stock, on_backorder]
+        description: Live stock state of the line's product/variation (no inventory row means unmanaged, `in_stock`).
+    max_quantity:
+        type: [integer, "null"]
+        minimum: 0
+        description: >
+            Most units this line may hold right now — tracked stock with backorders off, capped at 1
+            for sold-individually products; `0` when out of stock; `null` when nothing caps it.
+            A `quantity` above it means the line must be lowered before checkout.
+    current_price:
+        type: [integer, "null"]
+        description: >
+            Today's effective unit price (Rial minor units). Differs from `price` when the product was
+            repriced after the line was added; `null` when it no longer has a price.
+    purchasable:
+        type: boolean
+        description: False when the product/variation was unpublished or deleted, is out of stock, or lost its price.
 required:
     - id
     - product_id
@@ -39,3 +58,7 @@ required:
     - total
     - total_tax
     - attributes_snapshot
+    - stock_status
+    - max_quantity
+    - current_price
+    - purchasable

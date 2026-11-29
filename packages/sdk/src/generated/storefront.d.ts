@@ -790,7 +790,7 @@ export interface paths {
         put?: never;
         /**
          * Add an item to the cart
-         * @description Adds a product (and optional variation) to the cart, snapshotting the current sale-aware price onto the line. Adding the same product+variation pair again increments the existing line's quantity rather than creating a duplicate. Stock is checked against the line's requested quantity; out-of-stock products 422 with `E_PRODUCT_OUT_OF_STOCK`.
+         * @description Adds a product (and optional variation) to the cart, snapshotting the current sale-aware price onto the line. Adding the same product+variation pair again increments the existing line's quantity rather than creating a duplicate. Stock is checked against the line's resulting quantity. Business refusals are 422 `{ errors: [{ message, code, ...meta }] }` with a stable code: `E_PRODUCT_UNAVAILABLE`, `E_VARIATION_REQUIRED`, `E_VARIATION_MISMATCH`, `E_OUT_OF_STOCK`, `E_PRODUCT_PRICELESS`, or `E_INSUFFICIENT_STOCK` (more units than are left; `available` carries the number that can still be bought).
          */
         post: operations["cartAddItem"];
         /**
@@ -822,7 +822,7 @@ export interface paths {
         head?: never;
         /**
          * Update the quantity of one cart line
-         * @description Sets the quantity of an existing cart line. Use `quantity: 0` as a convenience for delete (equivalent to `DELETE /cart/items/{line_id}`).
+         * @description Sets the quantity of an existing cart line. Use `quantity: 0` as a convenience for delete (equivalent to `DELETE /cart/items/{line_id}`). Raising the quantity is checked against live stock: 422 `E_INSUFFICIENT_STOCK` (with `available`), `E_OUT_OF_STOCK`, or `E_PRODUCT_UNAVAILABLE` when the product was unpublished since it was added. Lowering it is always allowed, so a shopper can resolve an over-stock line.
          */
         patch: operations["cartUpdateLine"];
         trace?: never;
@@ -2139,6 +2139,17 @@ export interface components {
             attributes_snapshot: {
                 [key: string]: unknown;
             };
+            /**
+             * @description Live stock state of the line's product/variation (no inventory row means unmanaged, `in_stock`).
+             * @enum {string}
+             */
+            stock_status: "in_stock" | "out_of_stock" | "on_backorder";
+            /** @description Most units this line may hold right now — tracked stock with backorders off, capped at 1 for sold-individually products; `0` when out of stock; `null` when nothing caps it. A `quantity` above it means the line must be lowered before checkout. */
+            max_quantity: number | null;
+            /** @description Today's effective unit price (Rial minor units). Differs from `price` when the product was repriced after the line was added; `null` when it no longer has a price. */
+            current_price: number | null;
+            /** @description False when the product/variation was unpublished or deleted, is out of stock, or lost its price. */
+            purchasable: boolean;
         };
         /**
          * Cart

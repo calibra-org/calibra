@@ -2,10 +2,12 @@ import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
 
+import { CartRuleException } from "#exceptions/domain_exceptions";
 import type Cart from "#models/cart";
 import CartItem from "#models/cart_item";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import { availabilityFor } from "#services/cart_line_availability";
 import { buildCartView, resolveCustomerContext } from "#services/cart_view_builder";
 import { defaultValidationContext, rulesFor } from "#services/country_address_rules/index";
 import { resolvePrice } from "#services/price_resolver";
@@ -63,12 +65,15 @@ export default class CartController {
 
             if (existing) {
                 const sum = existing.quantity + requestedQuantity;
-                existing.quantity = product.soldIndividually ? Math.min(sum, 1) : sum;
+                const next = product.soldIndividually ? Math.min(sum, 1) : sum;
+                if (next > existing.quantity) await this.assertQuantityAvailable(product, variation, next);
+                existing.quantity = next;
                 existing.useTransaction(trx);
                 await existing.save();
                 return;
             }
 
+            await this.assertQuantityAvailable(product, variation, requestedQuantity);
             await CartItem.create(
                 {
                     cartId: cart.id,
@@ -95,11 +100,19 @@ export default class CartController {
         }
 
         const product = await Product.find(line.productId);
-        if (!product) throw new Exception("Cart line references a missing product", { status: 422, code: "E_PRODUCT_MISSING" });
+        if (!product) throw new CartRuleException("E_PRODUCT_MISSING", "Cart line references a missing product", 422);
         const variation = line.variationId === null ? null : await ProductVariation.find(line.variationId);
+        if (
+            product.status !== "publish" ||
+            product.deletedAt ||
+            (line.variationId !== null && (!variation || variation.deletedAt))
+        ) {
+            throw new CartRuleException("E_PRODUCT_UNAVAILABLE", "Product not available", 422);
+        }
 
         await this.assertInStock(product, variation);
         const next = product.soldIndividually ? Math.min(payload.quantity, 1) : payload.quantity;
+        if (next > line.quantity) await this.assertQuantityAvailable(product, variation, next);
         line.quantity = next;
         await line.save();
 
@@ -193,7 +206,7 @@ export default class CartController {
         variationId: number | null,
     ): Promise<{ product: Product; variation: ProductVariation | null }> {
         const product = await Product.query().where("id", productId).whereNull("deleted_at").where("status", "publish").first();
-        if (!product) throw new Exception("Product not available", { status: 422, code: "E_PRODUCT_UNAVAILABLE" });
+        if (!product) throw new CartRuleException("E_PRODUCT_UNAVAILABLE", "Product not available", 422);
 
         let variation: ProductVariation | null = null;
         if (variationId !== null) {
@@ -203,16 +216,10 @@ export default class CartController {
                 .whereNull("deleted_at")
                 .first();
             if (!variation) {
-                throw new Exception("Variation does not belong to product", {
-                    status: 422,
-                    code: "E_VARIATION_MISMATCH",
-                });
+                throw new CartRuleException("E_VARIATION_MISMATCH", "Variation does not belong to product", 422);
             }
         } else if (product.type === "variable") {
-            throw new Exception("Variable products require a variation_id", {
-                status: 422,
-                code: "E_VARIATION_REQUIRED",
-            });
+            throw new CartRuleException("E_VARIATION_REQUIRED", "Variable products require a variation_id", 422);
         }
 
         return { product, variation };
@@ -233,17 +240,28 @@ export default class CartController {
          */
         if (!inventoryItem) return;
         if (inventoryItem.stock_status === "outofstock") {
-            throw new Exception("Product is out of stock", { status: 422, code: "E_OUT_OF_STOCK" });
+            throw new CartRuleException("E_OUT_OF_STOCK", "Product is out of stock", 422);
+        }
+    }
+
+    /**
+     * Refuse a line quantity above what the shop can sell right now (summed tracked stock with
+     * backorders off, or one for sold-individually products). The 422 carries the number still
+     * available so the storefront can offer "update to N" instead of a dead end.
+     */
+    private async assertQuantityAvailable(product: Product, variation: ProductVariation | null, quantity: number): Promise<void> {
+        const { maxQuantity } = await availabilityFor(product, variation);
+        if (maxQuantity !== null && quantity > maxQuantity) {
+            throw new CartRuleException("E_INSUFFICIENT_STOCK", `Only ${maxQuantity} left in stock`, 422, {
+                available: maxQuantity,
+            });
         }
     }
 
     private resolveCurrentPrice(product: Product, variation: ProductVariation | null): number {
         const resolved = resolvePrice(product, variation);
         if (resolved.effectivePrice === null || resolved.effectivePrice === undefined) {
-            throw new Exception("Product has no price configured", {
-                status: 422,
-                code: "E_PRODUCT_PRICELESS",
-            });
+            throw new CartRuleException("E_PRODUCT_PRICELESS", "Product has no price configured", 422);
         }
         return Number(resolved.effectivePrice);
     }
@@ -251,11 +269,11 @@ export default class CartController {
     private async findOwnedLine(cart: Cart, idParam: unknown): Promise<CartItem> {
         const numericId = Number(idParam);
         if (!Number.isFinite(numericId)) {
-            throw new Exception("Cart line not found", { status: 404, code: "E_NOT_FOUND" });
+            throw new CartRuleException("E_NOT_FOUND", "Cart line not found", 404);
         }
         const line = await CartItem.query().where("id", numericId).where("cart_id", Number(cart.id)).first();
         if (!line) {
-            throw new Exception("Cart line not found", { status: 404, code: "E_NOT_FOUND" });
+            throw new CartRuleException("E_NOT_FOUND", "Cart line not found", 404);
         }
         return line;
     }
