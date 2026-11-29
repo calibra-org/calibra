@@ -76,3 +76,5 @@ export type InfraThreshold = S["PlatformInfraThreshold"];
 export type InfraTenants = S["PlatformInfraTenants"];
 export type InfraTenantUsage = S["PlatformInfraTenantUsage"];
 export type TenantUsage = S["PlatformTenantUsage"];
+export type InfraEvents = S["PlatformInfraEvents"];
+export type InfraIncident = S["PlatformInfraIncident"];

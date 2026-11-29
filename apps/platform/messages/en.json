@@ -411,7 +411,9 @@
             "toggle": "Open/close"
         },
         "openNav": "Open navigation",
-        "goInfrastructure": "Go to infrastructure"
+        "goInfrastructure": "Go to infrastructure",
+        "goUsage": "Shops by resource usage",
+        "usage": "Usage"
     },
     "Shortcuts": {
         "title": "Keyboard shortcuts",
@@ -1325,6 +1327,17 @@
             "methodTraffic": "Requests, 5xx and latency are counted per shop by every API replica in {minutes}-minute windows and summed.",
             "methodRate": "5xx rate and latency are graded only from {n} requests up, so a quiet shop isn't flagged by one error.",
             "methodRecent": "Jobs, messages and payments cover the last {hours} hours; everything except traffic refreshes hourly."
+        },
+        "incidents": {
+            "title": "Incidents",
+            "hint": "Every time a health check left OK in this range, on the same time axis as the charts.",
+            "open": "{count, plural, one {# open} other {# open}}",
+            "none": "No check left OK in this range.",
+            "reached_warning": "reached warning",
+            "reached_critical": "reached critical",
+            "resolved": "{at} · lasted {duration}",
+            "ongoing": "Since {at} · {duration} so far",
+            "ongoingPill": "Ongoing"
         }
     },
     "Usage": {
@@ -1364,6 +1377,7 @@
         "jobs": "Jobs",
         "payments": "{count} gateway payments ({amount}) in the last {hours} hours.",
         "noSnapshot": "Storage and counts are sampled hourly — pick 24h or 7d to see the trend.",
-        "noTraffic": "No requests from this shop in this range yet."
+        "noTraffic": "No requests from this shop in this range yet.",
+        "pill": "{requests} requests / 24h"
     }
 }

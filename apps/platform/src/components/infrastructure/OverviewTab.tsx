@@ -12,6 +12,7 @@ import { useInfraSeries } from "#/lib/queries";
 import type { InfraCheck, InfraLevel, InfraOverview } from "#/lib/types";
 
 import { formatDecimal, formatDuration, formatMs, formatPercent } from "./format";
+import { IncidentTimeline } from "./IncidentTimeline";
 import { InfraChart, pickSeries } from "./InfraChart";
 import { Facts, LevelPill, SortableTable, Unavailable, UsageBar, useInfraLive } from "./primitives";
 
@@ -224,6 +225,8 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     empty={!postgres.available || postgres.tps == null}
                 />
             </StatGrid>
+
+            <IncidentTimeline />
 
             <div className="grid gap-4 lg:grid-cols-2">
                 <InfraChart

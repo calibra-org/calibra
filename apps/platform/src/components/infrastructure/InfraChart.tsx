@@ -19,7 +19,16 @@ import {
     YAxis,
 } from "recharts";
 
-import { breachStarts, domainTop, gradientStops, levelOf, onScale, SEVERITY_COLOR, worstOf } from "#/components/charts/severity";
+import {
+    breachStarts,
+    domainTop,
+    gradientStops,
+    levelOf,
+    niceCeil,
+    onScale,
+    SEVERITY_COLOR,
+    worstOf,
+} from "#/components/charts/severity";
 import { SeverityMarker } from "#/components/charts/SeverityMarker";
 import { Panel } from "#/components/Panel";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -75,6 +84,19 @@ function toRows(series: ChartSeries[], stepMs: number): Row[] {
     return out;
 }
 
+/**
+ * A count series (every value a whole number) gets a top that is a multiple of the tick gaps, so
+ * each tick lands on a whole number instead of 0.3 jobs.
+ */
+function integralTop(top: number, rows: Row[], ids: string[], ticks: number, yMax?: number): number {
+    if (yMax !== undefined) return top;
+    const whole = rows.every((row) => ids.every((id) => row[id] === undefined || row[id] === null || Number.isInteger(row[id])));
+    /** A scale under one (a ratio that happens to be all zeros) is not a count — keep it. */
+    if (!whole || top < 1) return top;
+    const gaps = ticks - 1;
+    return Math.max(1, Math.ceil(niceCeil(top / gaps))) * gaps;
+}
+
 function maxOf(rows: Row[], ids: string[]): number {
     let max = 0;
     for (const row of rows) for (const id of ids) max = Math.max(max, row[id] ?? 0);
@@ -116,6 +138,22 @@ function SeverityGradients({ id, band }: { id: string; band: InfraThreshold }) {
             </pattern>
         </defs>
     );
+}
+
+/**
+ * Evenly spaced y ticks from 0 to `top`, minus any whose label repeats the previous one (a count
+ * axis topping out at 1.2 would otherwise read 0 · 0 · 1 · 1 · 1).
+ */
+function yTicks(top: number, count: number, format: (value: number) => string): number[] {
+    const out: number[] = [];
+    let last = "";
+    for (let i = 0; i < count; i++) {
+        const value = (top * i) / (count - 1);
+        const label = format(value);
+        if (label !== last) out.push(value);
+        last = label;
+    }
+    return out;
 }
 
 interface PlotProps {
@@ -217,6 +255,7 @@ function Plot({ series, rows, range, format, top, band, height, compact = false 
                 axisLine={false}
                 width={compact ? 52 : 64}
                 domain={[0, top]}
+                ticks={yTicks(top, compact ? 3 : 5, format)}
                 allowDataOverflow
                 tickFormatter={(v: number) => format(v)}
             />
@@ -421,8 +460,8 @@ export function InfraChart({
     const rows = useMemo(() => toRows(ordered, step), [ordered, step]);
     const sampled = rows.filter((row) => Object.keys(row).length > 1).length;
     const ids = ordered.map((s) => s.id);
-    const top = domainTop(maxOf(rows, ids), band, yMax, yFloor);
     const faceted = band !== undefined && ordered.length > 1;
+    const top = integralTop(domainTop(maxOf(rows, ids), band, yMax, yFloor), rows, ids, faceted ? 3 : 5, yMax);
     const worst = band
         ? worstOf(
               rows.flatMap((row) => ids.map((id) => row[id])),

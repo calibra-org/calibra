@@ -87,20 +87,36 @@ export function gradientStops(band: InfraThreshold, scale: (v: number) => number
     ];
 }
 
+/** Consecutive ok samples needed before a new breach gets its own marker (flap suppression). */
+const MIN_CALM = 2;
+
 /**
  * Indices where a series ENTERS a worse level than the previous sample (a breach starting or
  * escalating). Markers go only there — one per incident, not one per point — so a chart that sat
  * in warning for an hour shows one marker at the moment it crossed, plus the coloured segment.
- * A gap (null) resets the run, so a breach after missing data is marked again.
+ * A gap (null) resets the run, so a breach after missing data is marked again; a value that dips
+ * to ok for a single sample and straight back is one flapping incident, not two.
  */
 export function breachStarts(values: ReadonlyArray<number | null | undefined>, band: InfraThreshold | undefined): number[] {
     if (!band) return [];
     const out: number[] = [];
     let previous: InfraLevel = "unknown";
+    /** Samples back at ok since the last breach; a re-entry after a one-sample dip is the same flap. */
+    let calm = Number.POSITIVE_INFINITY;
     values.forEach((value, index) => {
         const level = levelOf(value, band);
-        if ((level === "warning" || level === "critical") && RANK[level] > Math.max(RANK[previous], RANK.ok)) out.push(index);
-        previous = level === "unknown" ? "unknown" : level;
+        const flagged = level === "warning" || level === "critical";
+        if (flagged) {
+            const escalated = previous === "warning" && level === "critical";
+            const entered = previous !== "warning" && previous !== "critical" && calm >= MIN_CALM;
+            if (escalated || entered) out.push(index);
+            calm = 0;
+        } else if (level === "ok") {
+            calm += 1;
+        } else {
+            calm = Number.POSITIVE_INFINITY;
+        }
+        previous = level;
     });
     return out;
 }

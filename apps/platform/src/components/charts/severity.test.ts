@@ -62,8 +62,12 @@ describe("gradientStops", () => {
 
 describe("breachStarts", () => {
     it("marks the entry into each worse level once, and again after a gap", () => {
-        const values = [0.5, 0.9, 0.9, 0.97, 0.97, 0.9, 0.5, 0.9, null, 0.9];
-        expect(breachStarts(values, CPU)).toEqual([1, 3, 7, 9]);
+        const values = [0.5, 0.9, 0.9, 0.97, 0.97, 0.9, 0.5, 0.5, 0.9, null, 0.9];
+        expect(breachStarts(values, CPU)).toEqual([1, 3, 8, 10]);
+    });
+
+    it("a one-sample dip back to ok is the same flapping incident", () => {
+        expect(breachStarts([0.9, 0.5, 0.9, 0.5, 0.9], CPU)).toEqual([0]);
     });
 
     it("a de-escalation (critical → warning) is not a new breach", () => {

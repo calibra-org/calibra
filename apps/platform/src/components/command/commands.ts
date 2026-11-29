@@ -5,6 +5,7 @@ import { lifecycleActionFor, type ShopActionRequest, type ShopTarget } from "#/c
 import {
     Command as CommandIcon,
     FilePlus,
+    Gauge,
     HeartPulse,
     Layers,
     LayoutDashboard,
@@ -102,6 +103,13 @@ export function actionCommands({ labels, navigate, openShortcuts }: CommandTools
             "backups",
             "disk",
         ]),
+        go("usage", t("goUsage"), Gauge, "/infrastructure?tab=shops", [
+            "usage",
+            "resource usage",
+            "shops by usage",
+            "storage per shop",
+            "heaviest shop",
+        ]),
         go("settings", t("billingSettings"), Settings2, "/settings", ["settings", "billing", "seller", "bank"]),
         go("provision", t("provision"), Plus, "/tenants/new", ["provision", "new shop", "create shop"]),
         {
@@ -157,6 +165,9 @@ export function shopActionCommands(tools: CommandTools, shop: ShopTarget): Comma
             tools.navigate(`/tenants/${shop.id}?tab=billing&do=invoice`),
         ),
         row("health", t("health"), HeartPulse, ["health", "score"], () => tools.navigate(`/tenants/${shop.id}?tab=health`)),
+        row("usage", t("usage"), Gauge, ["usage", "resources", "storage", "requests"], () =>
+            tools.navigate(`/tenants/${shop.id}?tab=usage`),
+        ),
         ...(shop.status === "active"
             ? [
                   row("maintenance", tl("menu_maintenance"), Wrench, ["maintenance"], () =>

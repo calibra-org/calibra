@@ -6,6 +6,7 @@ import { platformGet } from "#/lib/api-client";
 import type {
     InfraContainers,
     InfraDatabase,
+    InfraEvents,
     InfraOverview,
     InfraQueuesDetail,
     InfraRange,
@@ -90,6 +91,18 @@ export function useInfraTenants(range: InfraRange, paused: boolean) {
         refetchIntervalInBackground: false,
         retry: 1,
         staleTime: 30_000,
+    });
+}
+
+/** Infrastructure → Overview → Incidents over the chart range (refreshes with the live panels). */
+export function useInfraEvents(range: InfraRange, paused: boolean) {
+    return useListQuery({
+        queryKey: ["infra", "events", range],
+        queryFn: () => platformGet<Envelope<InfraEvents>>(`infrastructure/events?range=${range}`).then((r) => r.data),
+        refetchInterval: interval(LIVE_MS * 3, paused),
+        refetchIntervalInBackground: false,
+        retry: 1,
+        staleTime: 15_000,
     });
 }
 
