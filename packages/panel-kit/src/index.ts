@@ -6,8 +6,8 @@
  * admin-styled in admin and platform-styled in platform. `apps/web` (pure-Tailwind storefront)
  * never imports this package.
  *
- * The icon registry is exported separately under `@calibra/panel-kit/icons` (it re-exports a
- * `Spinner` alias of `Loader2` that would collide with the Spinner primitive in this barrel).
+ * The icon registry is exported separately under `@calibra/panel-kit/icons` so its several hundred
+ * lucide re-exports stay out of this barrel.
  */
 export * from "./alert-dialog";
 export * from "./avatar";

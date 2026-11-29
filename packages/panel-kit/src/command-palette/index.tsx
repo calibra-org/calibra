@@ -18,10 +18,11 @@ import {
 } from "react";
 
 import { MODAL_BACKDROP_CLASS } from "../dialog/dialog.parts";
-import { AlertTriangle, ChevronEnd, CornerDownLeft, Search, Spinner, X } from "../icons";
+import { AlertTriangle, ChevronEnd, CornerDownLeft, Search, X } from "../icons";
 import { useContentAfterOpen } from "../lib/motion";
 import { useFrozenChildren } from "../lib/overlay";
 import { Skeleton } from "../skeleton";
+import { Spinner } from "../spinner";
 
 /** One selectable row: a page, a record, an action, a step of a flow. */
 export interface CommandPaletteItem {
@@ -246,7 +247,9 @@ export function CommandPalette(props: CommandPaletteProps) {
                                     onKeyDown={onKeyDown}
                                     className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-start placeholder:text-muted-foreground max-sm:h-14 max-sm:text-base"
                                 />
-                                {pending && <Spinner className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
+                                <span className="grid size-4 shrink-0 place-items-center" aria-hidden="true">
+                                    {pending && <Spinner className="text-muted-foreground" />}
+                                </span>
                                 <BaseDialog.Close
                                     aria-label={labels.close}
                                     className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
@@ -391,7 +394,7 @@ const PaletteRow = memo(function PaletteRow({
             {item.subtitle && !item.disabledReason && (
                 <span className="max-w-[45%] shrink-0 truncate text-muted-foreground text-xs">{item.subtitle}</span>
             )}
-            {item.busy && <Spinner className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
+            {item.busy && <Spinner />}
             {item.shortcut && item.shortcut.length > 0 && (
                 <span className="hidden shrink-0 items-center gap-1 sm:flex" aria-hidden="true">
                     {item.shortcut.map((key) => (

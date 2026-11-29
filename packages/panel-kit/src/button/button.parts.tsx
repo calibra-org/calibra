@@ -75,7 +75,7 @@ export function ButtonRoot({
             <span className={cn("contents", isLoading && "invisible")}>{children}</span>
             {isLoading && (
                 <span className="absolute inset-0 inline-flex items-center justify-center" aria-hidden>
-                    <Spinner className="size-4" />
+                    <Spinner />
                 </span>
             )}
         </Comp>

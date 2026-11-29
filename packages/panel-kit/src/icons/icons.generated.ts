@@ -8,8 +8,10 @@
  *   2. If it has a directional reading (chevron, arrow, caret), prefer the **logical** alias in
  *      `./directional.tsx` (`ChevronStart` / `ChevronEnd` / …) so RTL flips automatically.
  *
- * `Spinner` is exported as an alias of `Loader2` so the admin uses one consistent name for
- * "this thing is loading" across every primitive.
+ * There is deliberately no `Spinner` icon alias: "this thing is loading" is the `<Spinner>`
+ * component (`@calibra/panel-kit/spinner`, `#/components/ui/spinner`), which owns the size scale,
+ * the spin animation and reduced-motion handling. `Loader2` stays exported only for that
+ * component; the `calibra/no-raw-spinner-icon` lint rule blocks importing it anywhere else.
  *
  * @see {@link https://lucide.dev/icons | lucide.dev/icons} for the source icon catalogue.
  */
@@ -107,7 +109,6 @@ export {
     ListOrdered,
     ListTree,
     Loader2,
-    Loader2 as Spinner,
     Lock,
     LogOut,
     Mail,
