@@ -35,7 +35,9 @@ export const ADDRESS_LABEL_KINDS = ["home", "work", "other"] as const;
 
 /**
  * Fields shared by create and update. The recipient (`first_name` / `last_name` / `phone`) may be
- * someone other than the account owner; left out on create, it defaults to the owner. `city_id`
+ * someone other than the account owner; left out on create, it defaults to the owner.
+ * `recipient_is_self: true` makes the shopper the recipient: name + phone come from their profile
+ * (a supplied name only fills a profile that has none yet, and is saved to it). `city_id`
  * is a city `regions` row under `region_id` (its name fills `city` when `city` is omitted).
  * `latitude` / `longitude` are stored for a future map picker and not read by anything yet.
  */
@@ -54,6 +56,7 @@ const commonFields = {
     latitude: vine.number().min(-90).max(90).optional().nullable(),
     longitude: vine.number().min(-180).max(180).optional().nullable(),
     is_default: vine.boolean().optional(),
+    recipient_is_self: vine.boolean().optional(),
     iran_extension: iranExtensionShape.optional().nullable(),
 };
 

@@ -234,6 +234,77 @@ test.group("checkout ships to a saved address", (group) => {
         assert.equal(submit.body().data.shipping_address.phone, "+989351112233");
     });
 
+    test("a typed self-recipient address takes the profile's name + phone; a nameless profile stores the typed name", async ({
+        client,
+        assert,
+    }) => {
+        const { user, customer, region } = await shopper("self-checkout@calibra.dev");
+        customer.firstName = "";
+        customer.lastName = "";
+        await customer.save();
+        const product = await createTaxableProduct({ regularPrice: 2_000_000 });
+        await client
+            .post("/api/v1/cart/items")
+            .withGuard("api")
+            .loginAs(user)
+            .json({ product_id: Number(product.id), quantity: 1 });
+        const typed = {
+            address_line_1: "خیابان ولیعصر",
+            city: "تهران",
+            region_id: Number(region.id),
+            postcode: "1965843311",
+            country: "IR",
+            recipient_is_self: true,
+        };
+
+        const refused = await client.put("/api/v1/checkout").withGuard("api").loginAs(user).json({ shipping_address: typed });
+        refused.assertStatus(422);
+        assert.equal(refused.body().errors[0].field, "shipping_address.first_name");
+        assert.equal(refused.body().errors[0].rule, "self_required");
+
+        const draft = await client
+            .put("/api/v1/checkout")
+            .withGuard("api")
+            .loginAs(user)
+            .json({ shipping_address: { ...typed, first_name: "نرگس", last_name: "احمدی" } });
+        draft.assertStatus(200);
+        draft.assertAgainstApiSpec();
+        assert.equal(draft.body().data.shipping_address.first_name, "نرگس");
+        assert.equal(draft.body().data.shipping_address.phone, "+989121234567");
+        assert.isNull(draft.body().data.shipping_address.plaque);
+        await customer.refresh();
+        assert.equal(customer.firstName, "نرگس");
+        assert.equal(customer.lastName, "احمدی");
+    });
+
+    test("a guest can't be a self recipient; other recipients still need their fields", async ({ client, assert }) => {
+        const { region } = await shopper("guest-self@calibra.dev");
+        const product = await createTaxableProduct({ regularPrice: 2_000_000 });
+        const guest = await client.post("/api/v1/cart/items").json({ product_id: Number(product.id), quantity: 1 });
+        const typed = {
+            address_line_1: "خیابان ولیعصر",
+            city: "تهران",
+            region_id: Number(region.id),
+            postcode: "1965843311",
+            country: "IR",
+        };
+        const self = await client
+            .put("/api/v1/checkout")
+            .cookie("cart_token", tokenFrom(guest))
+            .json({ shipping_address: { ...typed, recipient_is_self: true, first_name: "الف", last_name: "ب" } });
+        self.assertStatus(422);
+        assert.equal(self.body().errors[0].rule, "self_guest");
+
+        const missing = await client
+            .put("/api/v1/checkout")
+            .cookie("cart_token", tokenFrom(guest))
+            .json({ shipping_address: typed });
+        missing.assertStatus(422);
+        const fields = (missing.body().errors as Array<{ field: string }>).map((error) => error.field);
+        assert.include(fields, "shipping_address.first_name");
+        assert.include(fields, "shipping_address.phone");
+    });
+
     test("another shopper's address id (or a guest cart) answers 404", async ({ client, assert }) => {
         const { address } = await shopper("owner-addr@calibra.dev");
         const { user: intruder, region } = await shopper("intruder-addr@calibra.dev");

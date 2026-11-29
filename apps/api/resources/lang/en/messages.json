@@ -192,6 +192,9 @@
             "postcode_format": "The postal code must be 10 digits, without dashes.",
             "phone_required": "Enter the recipient's mobile number.",
             "phone_format": "Enter a valid mobile number, like 09121234567.",
+            "first_name_self_required": "Enter your first name; it's saved to your account so you won't be asked again.",
+            "last_name_self_required": "Enter your last name; it's saved to your account so you won't be asked again.",
+            "first_name_self_guest": "Sign in to use your account as the recipient.",
             "iran_extension_national_id_checksum": "The national ID is not valid."
         },
         "delivery_slots": {

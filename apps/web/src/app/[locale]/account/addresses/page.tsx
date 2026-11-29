@@ -16,8 +16,9 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
     setRequestLocale(locale);
     const [t, addresses, regions, me] = await Promise.all([getTranslations("account"), getAddresses(), getRegions(), getMe()]);
     const phone = me?.customer?.phone ?? "";
+    /** Always set for a signed-in shopper: a nameless profile is asked for its name once, in the form. */
     const owner =
-        me?.customer?.first_name || phone
+        me !== null
             ? {
                   firstName: me?.customer?.first_name ?? "",
                   lastName: me?.customer?.last_name ?? "",

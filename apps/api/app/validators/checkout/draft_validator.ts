@@ -1,13 +1,16 @@
 import vine from "@vinejs/vine";
 
 /**
- * Address subobject shared between the storefront draft validator and the admin order create
- * validator. The country-aware rules layer ({@link app/services/country_address_rules/index.ts})
- * runs a second pass for postcode / region / extension checks; this layer covers shape only.
+ * The storefront checkout's address subobject. The country-aware rules layer
+ * ({@link app/services/country_address_rules/index.ts}) runs a second pass for required fields,
+ * postcode / region / extension checks; this layer covers shape only. `recipient_is_self: true` (or
+ * a signed-in shopper's address with no recipient at all) takes the recipient's name + phone from
+ * the shopper's profile; a supplied name then only fills a profile that has none yet.
  */
 const addressShape = vine.object({
-    first_name: vine.string().trim().minLength(1).maxLength(80),
-    last_name: vine.string().trim().minLength(1).maxLength(80),
+    recipient_is_self: vine.boolean().optional(),
+    first_name: vine.string().trim().maxLength(80).optional().nullable(),
+    last_name: vine.string().trim().maxLength(80).optional().nullable(),
     company: vine.string().trim().maxLength(200).optional().nullable(),
     address_line_1: vine.string().trim().minLength(1).maxLength(255),
     address_line_2: vine.string().trim().maxLength(255).optional().nullable(),

@@ -39,12 +39,16 @@ function blankToNull(value: string): string | null {
     return trimmed === "" ? null : trimmed;
 }
 
-/** A typed draft as `PUT /checkout` takes it (billing = shipping for this template). */
-function checkoutAddress(draft: AddressDraft, email: string, phone: string) {
+/**
+ * A typed draft as `PUT /checkout` takes it (billing = shipping for this template). With "I'm the
+ * recipient" the API fills the recipient from the shopper's profile (and stores a once-typed name).
+ */
+function checkoutAddress(draft: AddressDraft, email: string, phone: string | null) {
     const book = addressPayload(draft);
     return {
-        first_name: book.first_name,
-        last_name: book.last_name,
+        recipient_is_self: draft.recipientIsSelf,
+        first_name: blankToNull(book.first_name),
+        last_name: blankToNull(book.last_name),
         address_line_1: book.address_line_1,
         address_line_2: null,
         city: book.city ?? "",
@@ -74,7 +78,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<P
     let typed: ReturnType<typeof checkoutAddress> | null = null;
     if ("address" in destination) {
         const phone = normalizeIranMobile(destination.address.phone);
-        if (!phone) {
+        const selfWithoutPhone = destination.address.recipientIsSelf && destination.address.phone.trim() === "";
+        if (!phone && !selfWithoutPhone) {
             const t = await getTranslations("checkout.errors");
             return invalid(t("phone"), "phone", "E_PHONE");
         }

@@ -8,6 +8,7 @@ import {
     draftFromAddress,
     emptyAddressDraft,
     formatAddressLine,
+    ownerHasName,
     preselectAddress,
     validateAddressDraft,
     validateAddressField,
@@ -52,13 +53,17 @@ describe("address form validation", () => {
         assert.equal(validateAddressField("phone", valid({ phone: "" })), "phoneRequired");
     });
 
-    it("needs a province, a city (picked or typed), a street and a plaque", () => {
+    it("needs a province, a city (picked or typed) and a street; the plaque is optional", () => {
         assert.equal(validateAddressField("regionId", valid({ regionId: null })), "provinceRequired");
         assert.equal(validateAddressField("city", valid({ cityId: null, city: "" })), "cityRequired");
         assert.equal(validateAddressField("city", valid({ cityId: null, city: "لواسان" })), null);
         assert.equal(validateAddressField("addressLine1", valid({ addressLine1: "خ" })), "streetRequired");
-        assert.equal(validateAddressField("plaque", valid({ plaque: "" })), "plaqueRequired");
+        assert.equal(validateAddressField("plaque", valid({ plaque: "" })), null);
+        assert.equal(validateAddressField("plaque", valid({ plaque: "  " })), null);
         assert.equal(validateAddressField("plaque", valid({ plaque: "۴۵/۱" })), null);
+        assert.equal(validateAddressField("plaque", valid({ plaque: "abc" })), "plaque", "a typed plaque must still be a number");
+        assert.deepEqual(validateAddressDraft(valid({ plaque: "", unit: "" })), {});
+        assert.equal(addressPayload(valid({ plaque: "" })).plaque, null);
     });
 
     it("an 'other' label needs a name", () => {
@@ -66,10 +71,27 @@ describe("address form validation", () => {
         assert.equal(validateAddressField("label", valid({ labelKind: "other", label: "خانهٔ مادر" })), null);
     });
 
-    it("prefills the recipient from the owner in local mobile form", () => {
+    it("prefills the recipient from the owner in local mobile form, as 'I'm the recipient'", () => {
         const draft = emptyAddressDraft({ firstName: "علی", lastName: "کریمی", phone: "+989351234567" });
         assert.equal(draft.phone, "09351234567");
         assert.equal(draft.firstName, "علی");
+        assert.equal(draft.recipientIsSelf, true);
+        assert.equal(addressPayload(draft).recipient_is_self, true);
+    });
+
+    it("a guest's draft has no self recipient; a nameless owner's must type their name once", () => {
+        assert.equal(emptyAddressDraft().recipientIsSelf, false);
+        const nameless = emptyAddressDraft({ firstName: "", lastName: "", phone: "+989351234567" });
+        assert.equal(nameless.recipientIsSelf, true);
+        assert.equal(validateAddressField("firstName", nameless), "required");
+        assert.equal(validateAddressField("lastName", nameless), "required");
+        assert.equal(validateAddressField("phone", nameless), null);
+    });
+
+    it("ownerHasName needs both name parts", () => {
+        assert.equal(ownerHasName({ firstName: "علی", lastName: "کریمی", phone: "" }), true);
+        assert.equal(ownerHasName({ firstName: "علی", lastName: " ", phone: "" }), false);
+        assert.equal(ownerHasName(null), false);
     });
 
     it("maps API field errors back onto form fields", () => {
@@ -123,6 +145,14 @@ describe("saved addresses", () => {
         assert.equal(draft.labelKind, "other");
         assert.equal(draft.phone, "09121112233");
         assert.equal(draft.regionId, 30);
+        assert.equal(draft.recipientIsSelf, false);
+    });
+
+    it("reopens an address addressed to the owner with 'I'm the recipient' ticked", () => {
+        const owner = { firstName: "مریم", lastName: "رضایی", phone: "09121112233" };
+        const mine = { id: 4, first_name: "مریم", last_name: "رضایی", phone: "+989121112233" };
+        assert.equal(draftFromAddress(mine, owner).recipientIsSelf, true);
+        assert.equal(draftFromAddress({ ...mine, first_name: "سارا" }, owner).recipientIsSelf, false);
     });
 });
 

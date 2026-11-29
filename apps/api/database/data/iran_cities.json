@@ -1,948 +1,1409 @@
 [
   {
     "provinceCode": "IR-01",
+    "capital": "اراک",
     "cities": [
       {
+        "seq": 1,
         "fa": "آستانه",
-        "en": null
+        "en": "Astaneh"
       },
       {
+        "seq": 2,
         "fa": "آشتیان",
-        "en": null
+        "en": "Ashtian"
       },
       {
+        "seq": 3,
         "fa": "آوه",
-        "en": null
+        "en": "Aveh"
       },
       {
+        "seq": 4,
         "fa": "اراک",
-        "en": null
+        "en": "Arak"
       },
       {
+        "seq": 5,
         "fa": "پرندک",
-        "en": null
+        "en": "Parandak"
       },
       {
+        "seq": 6,
         "fa": "تفرش",
-        "en": null
+        "en": "Tafresh"
       },
       {
+        "seq": 7,
         "fa": "تلخاب",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "توره",
-        "en": null
+        "en": "Tureh"
       },
       {
+        "seq": 9,
         "fa": "جاورسیان",
-        "en": null
+        "en": "Javersiyan"
       },
       {
+        "seq": 10,
         "fa": "خشکرود",
         "en": null
       },
       {
+        "seq": 11,
         "fa": "خمین",
-        "en": null
+        "en": "Khomein"
       },
       {
+        "seq": 12,
         "fa": "خنجین",
-        "en": null
+        "en": "Khenejin"
       },
       {
+        "seq": 13,
         "fa": "خنداب",
-        "en": null
+        "en": "Khondab"
       },
       {
+        "seq": 14,
         "fa": "داودآباد",
         "en": null
       },
       {
+        "seq": 15,
         "fa": "دلیجان",
-        "en": null
+        "en": "Delijan"
       },
       {
+        "seq": 16,
         "fa": "رازقان",
-        "en": null
+        "en": "Razeqan"
       },
       {
+        "seq": 17,
         "fa": "زاویه",
-        "en": null
+        "en": "Zaviyeh"
       },
       {
+        "seq": 18,
         "fa": "ساروق",
-        "en": null
+        "en": "Saruq"
       },
       {
+        "seq": 19,
         "fa": "ساوه",
-        "en": null
+        "en": "Saveh"
       },
       {
+        "seq": 20,
         "fa": "شازند",
-        "en": null
+        "en": "Shazand"
       },
       {
+        "seq": 21,
         "fa": "شهباز",
-        "en": null
+        "en": "Bazneh"
       },
       {
+        "seq": 34,
+        "fa": "غرق آباد",
+        "en": "Gharqabad"
+      },
+      {
+        "seq": 22,
         "fa": "فرمهین",
-        "en": null
+        "en": "Farmahin"
       },
       {
+        "seq": 33,
+        "fa": "قورچی باشی",
+        "en": "Qurchi Bashi"
+      },
+      {
+        "seq": 23,
         "fa": "کارچان",
-        "en": null
+        "en": "Karchan"
       },
       {
+        "seq": 24,
         "fa": "کمیجان",
-        "en": null
+        "en": "Komijan"
       },
       {
+        "seq": 25,
         "fa": "مامونیه",
         "en": null
       },
       {
+        "seq": 26,
         "fa": "محلات",
-        "en": null
+        "en": "Mahallat"
       },
       {
+        "seq": 27,
         "fa": "مهاجران",
         "en": null
       },
       {
+        "seq": 28,
         "fa": "میلاجرد",
-        "en": null
+        "en": "Milajerd"
       },
       {
+        "seq": 29,
         "fa": "نراق",
-        "en": null
+        "en": "Naraq"
       },
       {
+        "seq": 30,
         "fa": "نوبران",
-        "en": null
+        "en": "Nowbaran"
       },
       {
+        "seq": 31,
         "fa": "نیمور",
-        "en": null
+        "en": "Nimvar"
       },
       {
+        "seq": 32,
         "fa": "هندودر",
-        "en": null
+        "en": "Hendudur"
       }
     ]
   },
   {
     "provinceCode": "IR-02",
+    "capital": "رشت",
     "cities": [
       {
+        "seq": 1,
         "fa": "آستارا",
-        "en": null
+        "en": "Astara"
       },
       {
+        "seq": 44,
+        "fa": "آستانه اشرفیه",
+        "en": "Astaneh-ye Ashrafiyeh"
+      },
+      {
+        "seq": 54,
+        "fa": "احمد سرگوراب",
+        "en": "Ahmadsargurab"
+      },
+      {
+        "seq": 2,
         "fa": "اسالم",
-        "en": null
+        "en": "Asalem"
       },
       {
+        "seq": 3,
         "fa": "اطاقور",
-        "en": null
+        "en": "Otaqvar"
       },
       {
+        "seq": 4,
         "fa": "املش",
-        "en": null
+        "en": "Amlash"
       },
       {
+        "seq": 56,
+        "fa": "بازار جمعه",
+        "en": "Bazar Jomeh"
+      },
+      {
+        "seq": 48,
+        "fa": "بره سر",
+        "en": "Bareh Sar"
+      },
+      {
+        "seq": 5,
         "fa": "بندرانزلی",
-        "en": null
+        "en": "Bandar-e Anzali"
       },
       {
+        "seq": 55,
+        "fa": "پره سر",
+        "en": "Pareh Sar"
+      },
+      {
+        "seq": 6,
         "fa": "پیربازار",
         "en": null
       },
       {
+        "seq": 7,
         "fa": "توتکابن",
-        "en": null
+        "en": "Tutkabon"
       },
       {
+        "seq": 8,
         "fa": "جیرنده",
-        "en": null
+        "en": "Jirandeh"
       },
       {
+        "seq": 9,
         "fa": "چابکسر",
-        "en": null
+        "en": "Chaboksar"
       },
       {
+        "seq": 53,
+        "fa": "چاف و چمخاله",
+        "en": "Chaf and Chamkhaleh"
+      },
+      {
+        "seq": 10,
         "fa": "چوبر",
-        "en": null
+        "en": "Chubar"
       },
       {
+        "seq": 11,
         "fa": "چوکام",
         "en": null
       },
       {
+        "seq": 12,
         "fa": "حویق",
-        "en": null
+        "en": "Haviq"
       },
       {
+        "seq": 13,
         "fa": "خشکبیجار",
-        "en": null
+        "en": "Khoshk-e Bijar"
       },
       {
+        "seq": 14,
         "fa": "خمام",
-        "en": null
+        "en": "Khomam"
       },
       {
+        "seq": 15,
         "fa": "دیلمان",
-        "en": null
+        "en": "Deylaman"
       },
       {
+        "seq": 16,
         "fa": "رانکوه",
-        "en": null
+        "en": "Rankuh"
       },
       {
+        "seq": 49,
+        "fa": "رحیم آباد",
+        "en": "Rahimabad"
+      },
+      {
+        "seq": 47,
+        "fa": "رستم آباد",
+        "en": "Rostamabad"
+      },
+      {
+        "seq": 17,
         "fa": "رشت",
-        "en": null
+        "en": "Rasht"
       },
       {
+        "seq": 18,
         "fa": "رضوانشهر",
         "en": null
       },
       {
+        "seq": 19,
         "fa": "رودبار",
-        "en": null
+        "en": "Rudbar"
       },
       {
+        "seq": 20,
         "fa": "رودبنه",
-        "en": null
+        "en": "Rudboneh"
       },
       {
+        "seq": 21,
         "fa": "رودسر",
-        "en": null
+        "en": "Rudsar"
       },
       {
+        "seq": 22,
         "fa": "سنگر",
-        "en": null
+        "en": "Sangar"
       },
       {
+        "seq": 23,
         "fa": "سیاهکل",
-        "en": null
+        "en": "Siahkal"
       },
       {
+        "seq": 24,
         "fa": "شفت",
-        "en": null
+        "en": "Shaft"
       },
       {
+        "seq": 25,
         "fa": "شلمان",
-        "en": null
+        "en": "Shalman"
       },
       {
+        "seq": 51,
+        "fa": "صومعه سرا",
+        "en": "Sowme'eh Sara"
+      },
+      {
+        "seq": 26,
         "fa": "ضیابر",
         "en": null
       },
       {
+        "seq": 50,
+        "fa": "طاهرگوراب",
+        "en": null
+      },
+      {
+        "seq": 27,
         "fa": "فومن",
-        "en": null
+        "en": "Fuman"
       },
       {
+        "seq": 28,
         "fa": "کلاچای",
-        "en": null
+        "en": "Kelachay"
       },
       {
+        "seq": 29,
         "fa": "کوچصفهان",
-        "en": null
+        "en": "Kuchesfahan"
       },
       {
+        "seq": 30,
         "fa": "کومله",
-        "en": null
+        "en": "Kumeleh"
       },
       {
+        "seq": 31,
         "fa": "کیاشهر",
         "en": null
       },
       {
+        "seq": 52,
+        "fa": "گوراب زرمیخ",
+        "en": "Gurab Zarmikh"
+      },
+      {
+        "seq": 32,
         "fa": "لاهیجان",
+        "en": "Lahijan"
+      },
+      {
+        "seq": 46,
+        "fa": "لشت نشاء",
         "en": null
       },
       {
+        "seq": 33,
         "fa": "لنگرود",
-        "en": null
+        "en": "Langarud"
       },
       {
+        "seq": 34,
         "fa": "لوشان",
-        "en": null
+        "en": "Lowshan"
       },
       {
+        "seq": 35,
         "fa": "لولمان",
-        "en": null
+        "en": "Luleman"
       },
       {
+        "seq": 36,
         "fa": "لوندویل",
-        "en": null
+        "en": "Lavandevil"
       },
       {
+        "seq": 37,
         "fa": "لیسار",
-        "en": null
+        "en": "Lisar"
       },
       {
+        "seq": 38,
         "fa": "ماسال",
-        "en": null
+        "en": "Masal"
       },
       {
+        "seq": 39,
         "fa": "ماسوله",
-        "en": null
+        "en": "Masuleh"
       },
       {
+        "seq": 40,
         "fa": "ماکلوان",
-        "en": null
+        "en": "Maklavan"
       },
       {
+        "seq": 41,
         "fa": "مرجقل",
         "en": null
       },
       {
+        "seq": 42,
         "fa": "منجیل",
-        "en": null
+        "en": "Manjil"
       },
       {
+        "seq": 43,
         "fa": "واجارگاه",
+        "en": "Vajargah"
+      },
+      {
+        "seq": 45,
+        "fa": "هشتپر (تالش)",
         "en": null
       }
     ]
   },
   {
     "provinceCode": "IR-03",
+    "capital": "ساری",
     "cities": [
       {
+        "seq": 62,
+        "fa": "آستانه سرا",
+        "en": null
+      },
+      {
+        "seq": 1,
         "fa": "آلاشت",
-        "en": null
+        "en": "Alasht"
       },
       {
+        "seq": 2,
         "fa": "آمل",
-        "en": null
+        "en": "Amol"
       },
       {
+        "seq": 3,
         "fa": "ارطه",
-        "en": null
+        "en": "Arate"
       },
       {
+        "seq": 4,
         "fa": "اکند",
-        "en": null
+        "en": "Akand"
       },
       {
+        "seq": 49,
+        "fa": "امامزاده عبدالله",
+        "en": "Emamzadeh Abdollah"
+      },
+      {
+        "seq": 5,
         "fa": "امیرکلا",
-        "en": null
+        "en": "Amirkola"
       },
       {
+        "seq": 6,
         "fa": "ایزدشهر",
-        "en": null
+        "en": "Izadshahr"
       },
       {
+        "seq": 7,
         "fa": "بابکان",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "بابل",
-        "en": null
+        "en": "Babol"
       },
       {
+        "seq": 9,
         "fa": "بابلسر",
-        "en": null
+        "en": "Babolsar"
       },
       {
+        "seq": 10,
         "fa": "بلده",
-        "en": null
+        "en": "Baladeh"
       },
       {
+        "seq": 11,
         "fa": "بهشهر",
-        "en": null
+        "en": "Behshahr"
       },
       {
+        "seq": 12,
         "fa": "بهنمیر",
-        "en": null
+        "en": "Bahnemir"
       },
       {
+        "seq": 54,
+        "fa": "پایین هولار",
+        "en": "Pain Hular"
+      },
+      {
+        "seq": 56,
+        "fa": "پل سفید",
+        "en": "Pol-e Sefid"
+      },
+      {
+        "seq": 13,
         "fa": "پول",
         "en": null
       },
       {
+        "seq": 14,
         "fa": "تنکابن",
-        "en": null
+        "en": "Tonekabon"
       },
       {
+        "seq": 15,
         "fa": "جویبار",
-        "en": null
+        "en": "Juybar"
       },
       {
+        "seq": 16,
         "fa": "چالوس",
-        "en": null
+        "en": "Chalus"
       },
       {
+        "seq": 17,
         "fa": "چمستان",
-        "en": null
+        "en": "Chamestan"
       },
       {
+        "seq": 52,
+        "fa": "خرم آباد",
+        "en": "Khorramabad"
+      },
+      {
+        "seq": 51,
+        "fa": "خلیل شهر",
+        "en": "Khalil Shahr"
+      },
+      {
+        "seq": 50,
+        "fa": "خوش رودپی",
+        "en": "Khush Rudpey"
+      },
+      {
+        "seq": 18,
         "fa": "دابودشت",
-        "en": null
+        "en": "Dabudasht"
       },
       {
+        "seq": 19,
         "fa": "دالخانی",
         "en": null
       },
       {
+        "seq": 20,
         "fa": "رامسر",
-        "en": null
+        "en": "Ramsar"
       },
       {
+        "seq": 21,
         "fa": "رستمکلا",
-        "en": null
+        "en": "Rostamkola"
       },
       {
+        "seq": 22,
         "fa": "رویان",
-        "en": null
+        "en": "Royan"
       },
       {
+        "seq": 23,
         "fa": "رینه",
-        "en": null
+        "en": "Rineh"
       },
       {
+        "seq": 24,
         "fa": "زرگر",
         "en": null
       },
       {
+        "seq": 25,
         "fa": "زیرآب",
-        "en": null
+        "en": "Zirab"
       },
       {
+        "seq": 26,
         "fa": "ساری",
-        "en": null
+        "en": "Sari"
       },
       {
+        "seq": 27,
         "fa": "سرخرود",
-        "en": null
+        "en": "Sorkhrud"
       },
       {
+        "seq": 63,
+        "fa": "سلمان شهر",
+        "en": "Salman Shahr"
+      },
+      {
+        "seq": 28,
         "fa": "سورک",
-        "en": null
+        "en": "Surak"
       },
       {
+        "seq": 29,
         "fa": "شیرگاه",
-        "en": null
+        "en": "Shirgah"
       },
       {
+        "seq": 30,
         "fa": "شیرود",
-        "en": null
+        "en": "Shirud"
       },
       {
+        "seq": 31,
         "fa": "طبقده",
-        "en": null
+        "en": "Tabaqdeh"
       },
       {
+        "seq": 64,
+        "fa": "عباس آباد",
+        "en": "Abbasabad"
+      },
+      {
+        "seq": 55,
+        "fa": "فرح آباد",
+        "en": "Farahabad"
+      },
+      {
+        "seq": 32,
         "fa": "فریدونکنار",
-        "en": null
+        "en": "Fereydunkenar"
       },
       {
+        "seq": 33,
         "fa": "فریم",
+        "en": "Farim"
+      },
+      {
+        "seq": 57,
+        "fa": "قایم شهر",
         "en": null
       },
       {
+        "seq": 53,
+        "fa": "کتالم و سادات شهر",
+        "en": "Ketalem and Sadat Shahr"
+      },
+      {
+        "seq": 34,
         "fa": "کجور",
-        "en": null
+        "en": "Kojur"
       },
       {
+        "seq": 35,
         "fa": "کلارآباد",
-        "en": null
+        "en": "Kelarabad"
       },
       {
+        "seq": 36,
         "fa": "کلاردشت",
-        "en": null
+        "en": "Kelardasht"
       },
       {
+        "seq": 61,
+        "fa": "کوهی خیل",
+        "en": "Kuhi Kheyl"
+      },
+      {
+        "seq": 37,
         "fa": "کیاسر",
-        "en": null
+        "en": "Kiasar"
       },
       {
+        "seq": 38,
         "fa": "کیاکلا",
-        "en": null
+        "en": "Kiakola"
       },
       {
+        "seq": 39,
         "fa": "گتاب",
-        "en": null
+        "en": "Gatab"
       },
       {
+        "seq": 40,
         "fa": "گزنک",
-        "en": null
+        "en": "Gazanak"
       },
       {
+        "seq": 41,
         "fa": "گلوگاه",
+        "en": "Galugah"
+      },
+      {
+        "seq": 60,
+        "fa": "لاریم",
         "en": null
       },
       {
+        "seq": 42,
         "fa": "محمودآباد",
-        "en": null
+        "en": "Mahmudabad"
       },
       {
+        "seq": 59,
+        "fa": "مرزن آباد",
+        "en": "Marzanabad"
+      },
+      {
+        "seq": 43,
         "fa": "مرزیکلا",
-        "en": null
+        "en": "Marzikola"
       },
       {
+        "seq": 44,
         "fa": "نشتارود",
-        "en": null
+        "en": "Nashtarud"
       },
       {
+        "seq": 45,
         "fa": "نکا",
-        "en": null
+        "en": "Neka"
       },
       {
+        "seq": 46,
         "fa": "نور",
-        "en": null
+        "en": "Nur"
       },
       {
+        "seq": 47,
         "fa": "نوشهر",
+        "en": "Nowshahr"
+      },
+      {
+        "seq": 58,
+        "fa": "هادی شهر",
         "en": null
       },
       {
+        "seq": 48,
         "fa": "هچیرود",
-        "en": null
+        "en": "Hachirud"
       }
     ]
   },
   {
     "provinceCode": "IR-04",
+    "capital": "تبریز",
     "cities": [
       {
+        "seq": 77,
+        "fa": "آبش احمد",
+        "en": "Abish Ahmad"
+      },
+      {
+        "seq": 1,
         "fa": "آذرشهر",
-        "en": null
+        "en": "Azarshahr"
       },
       {
+        "seq": 2,
         "fa": "آقکند",
-        "en": null
+        "en": "Aqkand"
       },
       {
+        "seq": 3,
         "fa": "اچاچی",
-        "en": null
+        "en": "Achachi"
       },
       {
+        "seq": 4,
         "fa": "اربطان",
         "en": null
       },
       {
+        "seq": 5,
         "fa": "اسفهلان",
         "en": null
       },
       {
+        "seq": 6,
         "fa": "اسکو",
-        "en": null
+        "en": "Osku"
       },
       {
+        "seq": 7,
         "fa": "اهر",
-        "en": null
+        "en": "Ahar"
       },
       {
+        "seq": 8,
         "fa": "ایلخچی",
-        "en": null
+        "en": "Ilkhchi"
       },
       {
+        "seq": 9,
         "fa": "باسمنج",
-        "en": null
+        "en": "Basmenj"
       },
       {
+        "seq": 10,
         "fa": "بخشایش",
-        "en": null
+        "en": "Bakhshayesh"
       },
       {
+        "seq": 73,
+        "fa": "بستان آباد",
+        "en": "Bostanabad"
+      },
+      {
+        "seq": 11,
         "fa": "بناب",
-        "en": null
+        "en": "Bonab"
       },
       {
+        "seq": 71,
+        "fa": "بناب مرند",
+        "en": "Benab Marand"
+      },
+      {
+        "seq": 12,
         "fa": "تبریز",
-        "en": null
+        "en": "Tabriz"
       },
       {
-        "fa": "تبریز1",
-        "en": null
-      },
-      {
-        "fa": "تبریز2",
-        "en": null
-      },
-      {
-        "fa": "تبریز3",
-        "en": null
-      },
-      {
-        "fa": "تبریز4",
-        "en": null
-      },
-      {
-        "fa": "تبریز5",
-        "en": null
-      },
-      {
-        "fa": "تبریز6",
-        "en": null
-      },
-      {
-        "fa": "تبریز7",
-        "en": null
-      },
-      {
-        "fa": "تبریز8",
-        "en": null
-      },
-      {
+        "seq": 21,
         "fa": "ترک",
-        "en": null
+        "en": "Tark"
       },
       {
+        "seq": 22,
         "fa": "ترکمانچای",
-        "en": null
+        "en": "Torkamanchay"
       },
       {
+        "seq": 23,
         "fa": "تسوج",
-        "en": null
+        "en": "Tasuj"
       },
       {
+        "seq": 74,
+        "fa": "تیکمه داش",
+        "en": "Tekmeh Dash"
+      },
+      {
+        "seq": 24,
         "fa": "تیمورلو",
-        "en": null
+        "en": "Teymurlu"
       },
       {
+        "seq": 25,
         "fa": "جلفا",
-        "en": null
+        "en": "Jolfa"
       },
       {
+        "seq": 82,
+        "fa": "جوان قلعه",
+        "en": "Javan Qaleh"
+      },
+      {
+        "seq": 26,
         "fa": "خاروانا",
-        "en": null
+        "en": "Kharvana"
       },
       {
+        "seq": 27,
         "fa": "خامنه",
+        "en": "Najaf"
+      },
+      {
+        "seq": 69,
+        "fa": "خداجو(خراجو)",
         "en": null
       },
       {
+        "seq": 28,
         "fa": "خداجوخراجو",
         "en": null
       },
       {
+        "seq": 29,
         "fa": "خسروشاه",
-        "en": null
+        "en": "Khosrowshahr"
       },
       {
+        "seq": 30,
         "fa": "خمارلو",
-        "en": null
+        "en": "Khomarlu"
       },
       {
+        "seq": 31,
         "fa": "خواجه",
+        "en": "Khajeh"
+      },
+      {
+        "seq": 72,
+        "fa": "خوشه مهر",
         "en": null
       },
       {
+        "seq": 32,
         "fa": "داریان",
         "en": null
       },
       {
+        "seq": 33,
         "fa": "دوزدوزان",
+        "en": "Duzduzan"
+      },
+      {
+        "seq": 70,
+        "fa": "دیزج حسین بیگ",
         "en": null
       },
       {
+        "seq": 34,
         "fa": "زرنق",
-        "en": null
+        "en": "Zarnaq"
       },
       {
+        "seq": 35,
         "fa": "زنوز",
-        "en": null
+        "en": "Zonuz"
       },
       {
+        "seq": 36,
         "fa": "سراب",
-        "en": null
+        "en": "Sarab"
       },
       {
+        "seq": 37,
         "fa": "سردرود",
-        "en": null
+        "en": "Sardrud"
       },
       {
+        "seq": 38,
         "fa": "سهند",
-        "en": null
+        "en": "Sahand"
       },
       {
+        "seq": 39,
         "fa": "سیس",
-        "en": null
+        "en": "Sis"
       },
       {
+        "seq": 78,
+        "fa": "سیه رود",
+        "en": "Siah Rud"
+      },
+      {
+        "seq": 40,
         "fa": "شبستر",
-        "en": null
+        "en": "Shabestar"
       },
       {
+        "seq": 41,
         "fa": "شربیان",
-        "en": null
+        "en": "Sharabian"
       },
       {
+        "seq": 42,
         "fa": "شرفخانه",
-        "en": null
+        "en": "Sharafkhaneh"
       },
       {
+        "seq": 43,
         "fa": "شندآباد",
-        "en": null
+        "en": "Shendabad"
       },
       {
+        "seq": 44,
         "fa": "صوفیان",
-        "en": null
+        "en": "Sufian"
       },
       {
+        "seq": 45,
         "fa": "عاشقلو",
         "en": null
       },
       {
+        "seq": 81,
+        "fa": "عجب شیر",
+        "en": "Ajab Shir"
+      },
+      {
+        "seq": 46,
         "fa": "علیشاه",
         "en": null
       },
       {
+        "seq": 80,
+        "fa": "قره آغاج",
+        "en": "Qarah Aghaj"
+      },
+      {
+        "seq": 47,
         "fa": "کردکندی",
         "en": null
       },
       {
+        "seq": 48,
         "fa": "کشکسرای",
-        "en": null
+        "en": "Koshksaray"
       },
       {
+        "seq": 49,
         "fa": "کلوانق",
-        "en": null
+        "en": "Kolvanaq"
       },
       {
+        "seq": 50,
         "fa": "کلیبر",
-        "en": null
+        "en": "Kaleybar"
       },
       {
+        "seq": 76,
+        "fa": "کوزه کنان",
+        "en": "Kuzeh Kanan"
+      },
+      {
+        "seq": 51,
         "fa": "گوگان",
-        "en": null
+        "en": "Gugan"
       },
       {
+        "seq": 52,
         "fa": "لاریجان",
         "en": null
       },
       {
+        "seq": 53,
         "fa": "لاهیجان",
         "en": null
       },
       {
+        "seq": 54,
         "fa": "لیلان",
+        "en": "Leylan"
+      },
+      {
+        "seq": 79,
+        "fa": "مبارک شهر",
         "en": null
       },
       {
+        "seq": 55,
         "fa": "مراغه",
-        "en": null
+        "en": "Maragheh"
       },
       {
+        "seq": 56,
         "fa": "مرند",
-        "en": null
+        "en": "Marand"
       },
       {
+        "seq": 57,
         "fa": "ملکان",
-        "en": null
+        "en": "Malekan"
       },
       {
+        "seq": 58,
         "fa": "ممقان",
-        "en": null
+        "en": "Mamqan"
       },
       {
+        "seq": 59,
         "fa": "مهربان",
-        "en": null
+        "en": "Mehraban"
       },
       {
+        "seq": 60,
         "fa": "میانه",
-        "en": null
+        "en": "Mianeh"
       },
       {
+        "seq": 61,
         "fa": "نظرکهریزی",
+        "en": "Nazarkahrizi"
+      },
+      {
+        "seq": 75,
+        "fa": "نظرلو",
         "en": null
       },
       {
+        "seq": 62,
         "fa": "وایقان",
-        "en": null
+        "en": "Vayqan"
       },
       {
+        "seq": 63,
         "fa": "ورزقان",
-        "en": null
+        "en": "Varzaqan"
       },
       {
+        "seq": 64,
         "fa": "هادیشهر",
-        "en": null
+        "en": "Hadishahr"
       },
       {
+        "seq": 65,
         "fa": "هریس",
-        "en": null
+        "en": "Heris"
       },
       {
+        "seq": 66,
         "fa": "هشترود",
-        "en": null
+        "en": "Hashtrud"
       },
       {
+        "seq": 67,
         "fa": "هوراند",
-        "en": null
+        "en": "Hurand"
       },
       {
+        "seq": 68,
         "fa": "یامچی",
-        "en": null
+        "en": "Yamchi"
       }
     ]
   },
   {
     "provinceCode": "IR-05",
+    "capital": "ارومیه",
     "cities": [
       {
+        "seq": 1,
         "fa": "آواجیق",
-        "en": null
+        "en": "Avajiq"
       },
       {
+        "seq": 2,
         "fa": "ارومیه",
-        "en": null
+        "en": "Urmia"
       },
       {
+        "seq": 3,
         "fa": "اشنویه",
-        "en": null
+        "en": "Oshnavieh"
       },
       {
+        "seq": 4,
         "fa": "ایواوغلی",
-        "en": null
+        "en": "Ivughli"
       },
       {
+        "seq": 5,
         "fa": "باروق",
-        "en": null
+        "en": "Baruq"
       },
       {
+        "seq": 6,
         "fa": "بازرگان",
-        "en": null
+        "en": "Bazargan"
       },
       {
+        "seq": 7,
         "fa": "بکتاش",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "بوکان",
-        "en": null
+        "en": "Bukan"
       },
       {
+        "seq": 9,
         "fa": "پلدشت",
-        "en": null
+        "en": "Poldasht"
       },
       {
+        "seq": 10,
         "fa": "پیرانشهر",
+        "en": "Piranshahr"
+      },
+      {
+        "seq": 42,
+        "fa": "تازه شهر",
+        "en": "Tazeh Shahr"
+      },
+      {
+        "seq": 45,
+        "fa": "تخت سلیمان",
         "en": null
       },
       {
+        "seq": 11,
         "fa": "تکاب",
-        "en": null
+        "en": "Takab"
       },
       {
+        "seq": 12,
         "fa": "چهاربرج",
-        "en": null
+        "en": "Chahar Borj"
       },
       {
+        "seq": 13,
         "fa": "حاجیلار",
         "en": null
       },
       {
+        "seq": 14,
         "fa": "خلیفان",
-        "en": null
+        "en": "Khalifan"
       },
       {
+        "seq": 15,
         "fa": "خوی",
-        "en": null
+        "en": "Khoy"
       },
       {
+        "seq": 41,
+        "fa": "دیزج دیز",
+        "en": "Dizaj Diz"
+      },
+      {
+        "seq": 16,
         "fa": "ربط",
-        "en": null
+        "en": "Rabat"
       },
       {
+        "seq": 17,
         "fa": "زرآباد",
         "en": null
       },
       {
+        "seq": 18,
         "fa": "سردشت",
-        "en": null
+        "en": "Sardasht"
       },
       {
+        "seq": 19,
         "fa": "سرو",
-        "en": null
+        "en": "Serow"
       },
       {
+        "seq": 20,
         "fa": "سلماس",
-        "en": null
+        "en": "Salmas"
       },
       {
+        "seq": 21,
         "fa": "سیلوانه",
-        "en": null
+        "en": "Silvaneh"
       },
       {
+        "seq": 22,
         "fa": "سیمینه",
-        "en": null
+        "en": "Simmineh"
       },
       {
+        "seq": 46,
+        "fa": "سیه چشمه",
+        "en": "Siah Cheshmeh"
+      },
+      {
+        "seq": 44,
+        "fa": "شاهین دژ",
+        "en": "Shahin Dezh"
+      },
+      {
+        "seq": 23,
         "fa": "شوط",
-        "en": null
+        "en": "Showt"
       },
       {
+        "seq": 24,
         "fa": "فیرورق",
-        "en": null
+        "en": "Firuraq"
       },
       {
+        "seq": 48,
+        "fa": "قره ضیاءالدین",
+        "en": "Qarah Zia od Din"
+      },
+      {
+        "seq": 25,
         "fa": "قطور",
-        "en": null
+        "en": "Qatur"
       },
       {
+        "seq": 26,
         "fa": "قوشچی",
-        "en": null
+        "en": "Qushchi"
       },
       {
+        "seq": 27,
         "fa": "کشاورز",
+        "en": "Keshavarz"
+      },
+      {
+        "seq": 43,
+        "fa": "گوگ تپه",
         "en": null
       },
       {
+        "seq": 28,
         "fa": "لاجان",
         "en": null
       },
       {
+        "seq": 29,
         "fa": "ماکو",
         "en": null
       },
       {
+        "seq": 30,
         "fa": "محمدیار",
-        "en": null
+        "en": "Mohammadyar"
       },
       {
+        "seq": 31,
         "fa": "محمودآباد",
-        "en": null
+        "en": "Mahmudabad"
       },
       {
+        "seq": 32,
         "fa": "مرگنلر",
-        "en": null
+        "en": "Margenlar"
       },
       {
+        "seq": 33,
         "fa": "مهاباد",
-        "en": null
+        "en": "Mahabad"
       },
       {
+        "seq": 34,
         "fa": "میاندوآب",
-        "en": null
+        "en": "Miandoab"
       },
       {
+        "seq": 35,
         "fa": "میرآباد",
-        "en": null
+        "en": "Mirabad"
       },
       {
+        "seq": 47,
+        "fa": "نازک علیا",
+        "en": "Nazok-e Olya"
+      },
+      {
+        "seq": 36,
         "fa": "نالوس",
-        "en": null
+        "en": "Nalus"
       },
       {
+        "seq": 37,
         "fa": "نقده",
-        "en": null
+        "en": "Naqadeh"
       },
       {
+        "seq": 38,
         "fa": "نلاس",
         "en": null
       },
       {
+        "seq": 39,
         "fa": "نوشین",
         "en": null
       },
       {
+        "seq": 40,
         "fa": "یولاگلدی",
         "en": null
       }
@@ -950,2071 +1411,3212 @@
   },
   {
     "provinceCode": "IR-06",
+    "capital": "کرمانشاه",
     "cities": [
       {
+        "seq": 1,
         "fa": "ازگله",
-        "en": null
+        "en": "Ozgoleh"
       },
       {
+        "seq": 33,
+        "fa": "اسلام آباد غرب",
+        "en": "Eslamabad-e Gharb"
+      },
+      {
+        "seq": 2,
         "fa": "بانوره",
         "en": null
       },
       {
+        "seq": 3,
         "fa": "باینگان",
-        "en": null
+        "en": "Bayangan"
       },
       {
+        "seq": 4,
         "fa": "بیستون",
-        "en": null
+        "en": "Bisotun"
       },
       {
+        "seq": 5,
         "fa": "پاوه",
-        "en": null
+        "en": "Paveh"
       },
       {
+        "seq": 35,
+        "fa": "تازه آباد",
+        "en": "Tazehabad"
+      },
+      {
+        "seq": 6,
         "fa": "جوانرود",
-        "en": null
+        "en": "Javanrud"
       },
       {
+        "seq": 7,
         "fa": "حمیل",
-        "en": null
+        "en": "Homeyl"
       },
       {
+        "seq": 8,
         "fa": "دینور",
         "en": null
       },
       {
+        "seq": 9,
         "fa": "رباط",
         "en": null
       },
       {
+        "seq": 10,
         "fa": "روانسر",
-        "en": null
+        "en": "Ravansar"
       },
       {
+        "seq": 11,
         "fa": "ریجاب",
         "en": null
       },
       {
+        "seq": 34,
+        "fa": "سرپل ذهاب",
+        "en": "Sarpol-e Zahab"
+      },
+      {
+        "seq": 12,
         "fa": "سرمست",
-        "en": null
+        "en": "Sarmast"
       },
       {
+        "seq": 13,
         "fa": "سطر",
-        "en": null
+        "en": "Satar"
       },
       {
+        "seq": 14,
         "fa": "سنقر",
-        "en": null
+        "en": "Sonqor"
       },
       {
+        "seq": 15,
         "fa": "سومار",
-        "en": null
+        "en": "Sumar"
       },
       {
+        "seq": 16,
         "fa": "شاهو",
         "en": null
       },
       {
+        "seq": 17,
         "fa": "شروینه",
-        "en": null
+        "en": "Sharvineh"
       },
       {
+        "seq": 18,
         "fa": "صحنه",
-        "en": null
+        "en": "Sahneh"
       },
       {
+        "seq": 19,
         "fa": "قصرشیرین",
-        "en": null
+        "en": "Qasr-e Shirin"
       },
       {
+        "seq": 20,
         "fa": "قلعه",
         "en": null
       },
       {
+        "seq": 21,
         "fa": "کرمانشاه",
-        "en": null
+        "en": "Kermanshah"
       },
       {
+        "seq": 22,
         "fa": "کرند",
         "en": null
       },
       {
+        "seq": 23,
         "fa": "کنگاور",
-        "en": null
+        "en": "Kangavar"
       },
       {
+        "seq": 24,
         "fa": "کوزران",
-        "en": null
+        "en": "Kuzaran"
       },
       {
+        "seq": 25,
         "fa": "گودین",
-        "en": null
+        "en": "Gowdin"
       },
       {
+        "seq": 26,
         "fa": "گهواره",
-        "en": null
+        "en": "Gahvareh"
       },
       {
+        "seq": 27,
         "fa": "گیلانغرب",
-        "en": null
+        "en": "Gilan-e Gharb"
       },
       {
+        "seq": 28,
         "fa": "میرآباد",
         "en": null
       },
       {
+        "seq": 29,
         "fa": "نودشه",
-        "en": null
+        "en": "Nowdeshah"
       },
       {
+        "seq": 30,
         "fa": "نوسود",
-        "en": null
+        "en": "Nowsud"
       },
       {
+        "seq": 31,
         "fa": "هرسین",
-        "en": null
+        "en": "Harsin"
       },
       {
+        "seq": 32,
         "fa": "هلشی",
-        "en": null
+        "en": "Halashi"
       }
     ]
   },
   {
     "provinceCode": "IR-07",
+    "capital": "اهواز",
     "cities": [
       {
+        "seq": 1,
         "fa": "آبادان",
-        "en": null
+        "en": "Abadan"
       },
       {
+        "seq": 2,
         "fa": "آبژدان",
         "en": null
       },
       {
+        "seq": 3,
         "fa": "آزادی",
         "en": null
       },
       {
+        "seq": 4,
         "fa": "آغاجاری",
-        "en": null
+        "en": "Aghajari"
       },
       {
+        "seq": 5,
         "fa": "ابوحمیظه",
-        "en": null
+        "en": "Abu Homeyzeh"
       },
       {
+        "seq": 6,
         "fa": "اروندکنار",
-        "en": null
+        "en": "Arvandkenar"
       },
       {
+        "seq": 7,
         "fa": "الوان",
-        "en": null
+        "en": "Alvan"
       },
       {
+        "seq": 8,
         "fa": "الهایی",
-        "en": null
+        "en": "Elhayi"
       },
       {
+        "seq": 9,
         "fa": "امیدیه",
-        "en": null
+        "en": "Omidiyeh"
       },
       {
+        "seq": 10,
         "fa": "اندیمشک",
-        "en": null
+        "en": "Andimeshk"
       },
       {
+        "seq": 11,
         "fa": "اهواز",
-        "en": null
+        "en": "Ahvaz"
       },
       {
-        "fa": "اهواز1",
-        "en": null
-      },
-      {
-        "fa": "اهواز2",
-        "en": null
-      },
-      {
-        "fa": "اهواز3",
-        "en": null
-      },
-      {
-        "fa": "اهواز4",
-        "en": null
-      },
-      {
-        "fa": "اهواز5",
-        "en": null
-      },
-      {
-        "fa": "اهواز6",
-        "en": null
-      },
-      {
-        "fa": "اهواز7",
-        "en": null
-      },
-      {
-        "fa": "اهواز8",
-        "en": null
-      },
-      {
+        "seq": 20,
         "fa": "ایذه",
-        "en": null
+        "en": "Izeh"
       },
       {
+        "seq": 92,
+        "fa": "باغ ملک",
+        "en": "Bagh-e Malek"
+      },
+      {
+        "seq": 21,
         "fa": "باوج",
         "en": null
       },
       {
+        "seq": 22,
         "fa": "بستان",
         "en": null
       },
       {
+        "seq": 81,
+        "fa": "بندر امام خمینی",
+        "en": "Bandar Imam Khomeini"
+      },
+      {
+        "seq": 23,
         "fa": "بندرماهشهر",
-        "en": null
+        "en": "Mahshahr"
       },
       {
+        "seq": 24,
         "fa": "بهبهان",
-        "en": null
+        "en": "Behbahan"
       },
       {
+        "seq": 25,
         "fa": "بیدروبه",
         "en": null
       },
       {
+        "seq": 26,
         "fa": "تراز",
         "en": null
       },
       {
+        "seq": 27,
         "fa": "ترکالکی",
-        "en": null
+        "en": "Torkalaki"
       },
       {
+        "seq": 28,
         "fa": "تشان",
-        "en": null
+        "en": "Tashan"
       },
       {
+        "seq": 29,
         "fa": "جایزان",
+        "en": "Jayezan"
+      },
+      {
+        "seq": 95,
+        "fa": "جنت مکان",
+        "en": "Jannat Makan"
+      },
+      {
+        "seq": 86,
+        "fa": "جندی شاپور",
         "en": null
       },
       {
+        "seq": 30,
         "fa": "جولکی",
         "en": null
       },
       {
+        "seq": 31,
         "fa": "چغامیش",
+        "en": "Choghamish"
+      },
+      {
+        "seq": 80,
+        "fa": "چم گلک",
         "en": null
       },
       {
+        "seq": 32,
         "fa": "چمران",
-        "en": null
+        "en": "Chamran"
       },
       {
+        "seq": 33,
         "fa": "چویبده",
-        "en": null
+        "en": "Chavibdeh"
       },
       {
+        "seq": 34,
         "fa": "حر",
         "en": null
       },
       {
+        "seq": 35,
         "fa": "حسینیه",
-        "en": null
+        "en": "Hoseyniyeh"
       },
       {
+        "seq": 36,
         "fa": "حمزه",
         "en": null
       },
       {
+        "seq": 37,
         "fa": "حمیدیه",
-        "en": null
+        "en": "Hamidiyeh"
       },
       {
+        "seq": 38,
         "fa": "خرمشهر",
-        "en": null
+        "en": "Khorramshahr"
       },
       {
+        "seq": 39,
         "fa": "خنافره",
         "en": null
       },
       {
+        "seq": 40,
         "fa": "دارخوین",
-        "en": null
+        "en": "Darkhoveyn"
       },
       {
+        "seq": 41,
         "fa": "دزفول",
-        "en": null
+        "en": "Dezful"
       },
       {
+        "seq": 42,
         "fa": "دهدز",
-        "en": null
+        "en": "Dehdez"
       },
       {
+        "seq": 43,
         "fa": "رامشیر",
-        "en": null
+        "en": "Ramshir"
       },
       {
+        "seq": 44,
         "fa": "رامهرمز",
-        "en": null
+        "en": "Ramhormoz"
       },
       {
+        "seq": 45,
         "fa": "رفیع",
+        "en": "Rafi"
+      },
+      {
+        "seq": 89,
+        "fa": "رود زرد ماشین",
         "en": null
       },
       {
+        "seq": 46,
         "fa": "زاووت",
         "en": null
       },
       {
+        "seq": 47,
         "fa": "زهره",
-        "en": null
+        "en": "Zahreh"
       },
       {
+        "seq": 48,
         "fa": "سالند",
-        "en": null
+        "en": "Saland"
       },
       {
+        "seq": 49,
         "fa": "سرداران",
         "en": null
       },
       {
+        "seq": 50,
         "fa": "سردشت",
+        "en": "Sardasht"
+      },
+      {
+        "seq": 88,
+        "fa": "سلطان آباد",
         "en": null
       },
       {
+        "seq": 51,
         "fa": "سماله",
-        "en": null
+        "en": "Somaleh"
       },
       {
+        "seq": 52,
         "fa": "سوسنگرد",
-        "en": null
+        "en": "Susangerd"
       },
       {
+        "seq": 85,
+        "fa": "سیاه منصور",
+        "en": "Siah Mansur"
+      },
+      {
+        "seq": 53,
         "fa": "شادگان",
-        "en": null
+        "en": "Shadegan"
       },
       {
+        "seq": 54,
         "fa": "شاوور",
         "en": null
       },
       {
+        "seq": 55,
         "fa": "شرافت",
         "en": null
       },
       {
+        "seq": 82,
+        "fa": "شمس آباد",
+        "en": "Shamsabad"
+      },
+      {
+        "seq": 56,
         "fa": "شوش",
-        "en": null
+        "en": "Shush"
       },
       {
+        "seq": 57,
         "fa": "شوشتر",
+        "en": "Shushtar"
+      },
+      {
+        "seq": 83,
+        "fa": "شهر امام",
         "en": null
       },
       {
+        "seq": 58,
         "fa": "شهیون",
         "en": null
       },
       {
+        "seq": 59,
         "fa": "شیبان",
+        "en": "Sheybani"
+      },
+      {
+        "seq": 94,
+        "fa": "صالح شهر",
         "en": null
       },
       {
+        "seq": 84,
+        "fa": "صفی آباد",
+        "en": "Safiabad"
+      },
+      {
+        "seq": 60,
         "fa": "صیدون",
+        "en": "Seydun"
+      },
+      {
+        "seq": 90,
+        "fa": "عرب حسن",
         "en": null
       },
       {
+        "seq": 61,
         "fa": "عنبر",
         "en": null
       },
       {
-        "fa": "گتوند",
+        "seq": 91,
+        "fa": "فتح المبین",
         "en": null
       },
       {
+        "seq": 93,
+        "fa": "قلعه تل",
+        "en": "Qaleh Tall"
+      },
+      {
+        "seq": 96,
+        "fa": "قلعه خواجه",
+        "en": "Qaleh-ye Khvajeh"
+      },
+      {
+        "seq": 87,
+        "fa": "کوت سیدنعیم",
+        "en": null
+      },
+      {
+        "seq": 97,
+        "fa": "کوت عبداله",
+        "en": null
+      },
+      {
+        "seq": 62,
+        "fa": "گتوند",
+        "en": "Gotvand"
+      },
+      {
+        "seq": 63,
         "fa": "گلگیر",
         "en": null
       },
       {
+        "seq": 64,
         "fa": "گوریه",
-        "en": null
+        "en": "Guriyeh"
       },
       {
+        "seq": 65,
         "fa": "لالی",
-        "en": null
+        "en": "Lali"
       },
       {
+        "seq": 66,
         "fa": "مسجدسلیمان",
-        "en": null
+        "en": "Masjed Soleyman"
       },
       {
+        "seq": 67,
         "fa": "مشراگه",
         "en": null
       },
       {
+        "seq": 68,
         "fa": "مقاومت",
         "en": null
       },
       {
+        "seq": 69,
         "fa": "ملاثانی",
-        "en": null
+        "en": "Mollasani"
       },
       {
+        "seq": 70,
         "fa": "منتظران",
         "en": null
       },
       {
+        "seq": 71,
         "fa": "منصوریه",
         "en": null
       },
       {
+        "seq": 72,
         "fa": "میانرود",
-        "en": null
+        "en": "Mianrud"
       },
       {
+        "seq": 73,
         "fa": "میانکوه",
         "en": null
       },
       {
+        "seq": 74,
         "fa": "میداود",
         "en": null
       },
       {
+        "seq": 75,
         "fa": "مینوشهر",
-        "en": null
+        "en": "Minushahr"
       },
       {
+        "seq": 76,
         "fa": "ویس",
         "en": null
       },
       {
+        "seq": 77,
         "fa": "هفتگل",
         "en": null
       },
       {
+        "seq": 78,
         "fa": "هندیجان",
-        "en": null
+        "en": "Hendijan"
       },
       {
+        "seq": 79,
         "fa": "هویزه",
-        "en": null
+        "en": "Hoveyzeh"
       }
     ]
   },
   {
     "provinceCode": "IR-08",
+    "capital": "شیراز",
     "cities": [
       {
+        "seq": 1,
         "fa": "آباده",
-        "en": null
+        "en": "Abadeh"
       },
       {
+        "seq": 132,
+        "fa": "آباده طشک",
+        "en": "Abadeh Tashk"
+      },
+      {
+        "seq": 2,
         "fa": "ارد",
-        "en": null
+        "en": "Arad"
       },
       {
+        "seq": 3,
         "fa": "اردکان",
-        "en": null
+        "en": "Ardakan"
       },
       {
+        "seq": 4,
         "fa": "ارسنجان",
-        "en": null
+        "en": "Arsanjan"
       },
       {
+        "seq": 5,
         "fa": "استهبان",
-        "en": null
+        "en": "Estahban"
       },
       {
+        "seq": 6,
         "fa": "اسیر",
-        "en": null
+        "en": "Asir"
       },
       {
+        "seq": 7,
         "fa": "اشکنان",
-        "en": null
+        "en": "Eshkanan"
       },
       {
+        "seq": 8,
         "fa": "افزر",
-        "en": null
+        "en": "Efzar"
       },
       {
+        "seq": 9,
         "fa": "اقلید",
-        "en": null
+        "en": "Eqlid"
       },
       {
+        "seq": 10,
         "fa": "اکبرآباد",
         "en": null
       },
       {
+        "seq": 120,
+        "fa": "امام شهر",
+        "en": null
+      },
+      {
+        "seq": 11,
         "fa": "اوز",
-        "en": null
+        "en": "Evaz"
       },
       {
+        "seq": 12,
         "fa": "اهل",
-        "en": null
+        "en": "Ahel"
       },
       {
+        "seq": 13,
         "fa": "ایج",
-        "en": null
+        "en": "Ij"
       },
       {
+        "seq": 14,
         "fa": "ایزدخواست",
-        "en": null
+        "en": "Izadkhast"
       },
       {
+        "seq": 129,
+        "fa": "باب انار",
+        "en": "Bab Anar"
+      },
+      {
+        "seq": 15,
         "fa": "بابامنیر",
+        "en": "Baba Monir"
+      },
+      {
+        "seq": 127,
+        "fa": "باغ صفا",
         "en": null
       },
       {
+        "seq": 16,
         "fa": "بالاده",
         "en": null
       },
       {
+        "seq": 134,
+        "fa": "بلغان",
+        "en": null
+      },
+      {
+        "seq": 17,
         "fa": "بنارویه",
-        "en": null
+        "en": "Banaruiyeh"
       },
       {
+        "seq": 18,
         "fa": "بوانات",
-        "en": null
+        "en": "Bavanat"
       },
       {
+        "seq": 19,
         "fa": "بهمن",
+        "en": "Bahman"
+      },
+      {
+        "seq": 133,
+        "fa": "بیدشهر",
         "en": null
       },
       {
+        "seq": 20,
         "fa": "بیرم",
-        "en": null
+        "en": "Beyram"
       },
       {
+        "seq": 21,
         "fa": "بیضا",
-        "en": null
+        "en": "Beyza"
       },
       {
+        "seq": 22,
         "fa": "پاسخن",
         "en": null
       },
       {
+        "seq": 131,
+        "fa": "تم شولی",
+        "en": null
+      },
+      {
+        "seq": 23,
         "fa": "توجردی",
         "en": null
       },
       {
+        "seq": 110,
+        "fa": "جنت شهر",
+        "en": "Jannat Shahr"
+      },
+      {
+        "seq": 24,
         "fa": "جویم",
-        "en": null
+        "en": "Juyom"
       },
       {
+        "seq": 25,
         "fa": "جهرم",
+        "en": "Jahrom"
+      },
+      {
+        "seq": 118,
+        "fa": "چاه ورز",
         "en": null
       },
       {
+        "seq": 119,
+        "fa": "حاجی آباد",
+        "en": "Hajjiabad"
+      },
+      {
+        "seq": 26,
         "fa": "حسامی",
-        "en": null
+        "en": "Hesami"
       },
       {
+        "seq": 108,
+        "fa": "حسن آباد",
+        "en": "Hasanabad"
+      },
+      {
+        "seq": 111,
+        "fa": "خانه زنیان",
+        "en": "Khaneh Zenyan"
+      },
+      {
+        "seq": 27,
         "fa": "خانیمن",
-        "en": null
+        "en": "Khaniman"
       },
       {
+        "seq": 28,
         "fa": "خاوران",
-        "en": null
+        "en": "Khavaran"
       },
       {
+        "seq": 29,
         "fa": "خرامه",
-        "en": null
+        "en": "Kharameh"
       },
       {
+        "seq": 30,
         "fa": "خشت",
-        "en": null
+        "en": "Khesht"
       },
       {
+        "seq": 31,
         "fa": "خنج",
+        "en": "Khonj"
+      },
+      {
+        "seq": 130,
+        "fa": "خواجه جمالی",
         "en": null
       },
       {
+        "seq": 32,
         "fa": "خور",
-        "en": null
+        "en": "Khur"
       },
       {
+        "seq": 33,
         "fa": "خوزی",
         "en": null
       },
       {
-        "fa": "خیراباد",
+        "seq": 116,
+        "fa": "خومه زار",
+        "en": "Khumeh Zar"
+      },
+      {
+        "seq": 34,
+        "fa": "خیرآباد",
         "en": null
       },
       {
+        "seq": 35,
         "fa": "خیرگو",
         "en": null
       },
       {
+        "seq": 36,
         "fa": "داراب",
-        "en": null
+        "en": "Darab"
       },
       {
+        "seq": 37,
         "fa": "داریان",
-        "en": null
+        "en": "Darian"
       },
       {
+        "seq": 38,
         "fa": "دبیران",
-        "en": null
+        "en": "Dowbaran"
       },
       {
+        "seq": 39,
         "fa": "دژکرد",
         "en": null
       },
       {
+        "seq": 40,
         "fa": "دوبرجی",
-        "en": null
+        "en": "Do Borji"
       },
       {
+        "seq": 41,
         "fa": "دوزه",
-        "en": null
+        "en": "Duzeh"
       },
       {
+        "seq": 42,
         "fa": "دهرم",
-        "en": null
+        "en": "Dehram"
       },
       {
+        "seq": 43,
         "fa": "دهکویه",
         "en": null
       },
       {
+        "seq": 44,
         "fa": "رامجرد",
+        "en": "Ramjerd"
+      },
+      {
+        "seq": 126,
+        "fa": "رحمت آباد",
         "en": null
       },
       {
+        "seq": 45,
         "fa": "رستاق",
         "en": null
       },
       {
+        "seq": 46,
         "fa": "رونیز",
-        "en": null
+        "en": "Roniz"
       },
       {
+        "seq": 47,
         "fa": "زاهدشهر",
-        "en": null
+        "en": "Zahedshahr"
       },
       {
+        "seq": 48,
         "fa": "زرقان",
+        "en": "Zarqan"
+      },
+      {
+        "seq": 115,
+        "fa": "زنگی آباد",
         "en": null
       },
       {
+        "seq": 49,
         "fa": "سده",
-        "en": null
+        "en": "Sedeh"
       },
       {
+        "seq": 50,
         "fa": "سروستان",
+        "en": "Sarvestan"
+      },
+      {
+        "seq": 124,
+        "fa": "سعادت شهر",
+        "en": "Saadat Shahr"
+      },
+      {
+        "seq": 125,
+        "fa": "سلطان شهر",
         "en": null
       },
       {
+        "seq": 51,
         "fa": "سورمق",
-        "en": null
+        "en": "Surmaq"
       },
       {
+        "seq": 52,
         "fa": "سیدان",
-        "en": null
+        "en": "Seyyedan"
       },
       {
+        "seq": 53,
         "fa": "ششده",
-        "en": null
+        "en": "Sheshdeh"
       },
       {
+        "seq": 54,
         "fa": "شهرپیر",
-        "en": null
+        "en": "Shahr-e Pir"
       },
       {
+        "seq": 55,
         "fa": "شهرصدرا",
         "en": null
       },
       {
+        "seq": 56,
         "fa": "شیراز",
-        "en": null
+        "en": "Shiraz"
       },
       {
-        "fa": "شیراز1",
-        "en": null
-      },
-      {
-        "fa": "شیراز2",
-        "en": null
-      },
-      {
-        "fa": "شیراز3",
-        "en": null
-      },
-      {
-        "fa": "شیراز4",
-        "en": null
-      },
-      {
-        "fa": "شیراز5",
-        "en": null
-      },
-      {
-        "fa": "شیراز6",
-        "en": null
-      },
-      {
-        "fa": "شیراز7",
-        "en": null
-      },
-      {
-        "fa": "شیراز8",
-        "en": null
-      },
-      {
+        "seq": 65,
         "fa": "صغاد",
-        "en": null
+        "en": "Soghad"
       },
       {
+        "seq": 66,
         "fa": "صفاشهر",
-        "en": null
+        "en": "Safashahr"
       },
       {
+        "seq": 67,
         "fa": "طسوج",
         "en": null
       },
       {
+        "seq": 68,
         "fa": "علامرودشت",
-        "en": null
+        "en": "Alamarvdasht"
       },
       {
+        "seq": 113,
+        "fa": "عماد شهر",
+        "en": "Emad shahr"
+      },
+      {
+        "seq": 69,
         "fa": "فاروق",
-        "en": null
+        "en": "Faruq"
       },
       {
+        "seq": 70,
         "fa": "فال",
         "en": null
       },
       {
+        "seq": 114,
+        "fa": "فتح آباد",
+        "en": "Karzin"
+      },
+      {
+        "seq": 71,
         "fa": "فدامی",
-        "en": null
+        "en": "Fadami"
       },
       {
+        "seq": 72,
         "fa": "فراشبند",
-        "en": null
+        "en": "Farashband"
       },
       {
+        "seq": 73,
         "fa": "فسا",
-        "en": null
+        "en": "Fasa"
       },
       {
+        "seq": 74,
         "fa": "فیروزآباد",
-        "en": null
+        "en": "Firuzabad"
       },
       {
-        "fa": "قادراباد",
-        "en": null
+        "seq": 75,
+        "fa": "قادرآباد",
+        "en": "Qaderabad"
       },
       {
+        "seq": 76,
         "fa": "قایمیه",
         "en": null
       },
       {
+        "seq": 112,
+        "fa": "قره بلاغ",
+        "en": "Qarah Bolagh"
+      },
+      {
+        "seq": 109,
+        "fa": "قطب آباد",
+        "en": "Qotbabad"
+      },
+      {
+        "seq": 77,
         "fa": "قطرویه",
-        "en": null
+        "en": "Qatruyeh"
       },
       {
+        "seq": 78,
         "fa": "قیر",
+        "en": "Qir"
+      },
+      {
+        "seq": 122,
+        "fa": "کارزین",
         "en": null
       },
       {
+        "seq": 79,
         "fa": "کازرون",
         "en": null
       },
       {
+        "seq": 80,
         "fa": "کامفیروز",
-        "en": null
+        "en": "Kamfiruz"
       },
       {
+        "seq": 128,
+        "fa": "کره ای",
+        "en": "Korehi"
+      },
+      {
+        "seq": 81,
         "fa": "کنارتخته",
-        "en": null
+        "en": "Konartakhteh"
       },
       {
+        "seq": 82,
         "fa": "کوار",
-        "en": null
+        "en": "Kavar"
       },
       {
+        "seq": 83,
         "fa": "کوپن",
         "en": null
       },
       {
+        "seq": 84,
         "fa": "کوره",
         "en": null
       },
       {
+        "seq": 85,
         "fa": "کوهنجان",
         "en": null
       },
       {
+        "seq": 86,
         "fa": "گراش",
-        "en": null
+        "en": "Gerash"
       },
       {
+        "seq": 123,
+        "fa": "گله دار",
+        "en": "Galleh Dar"
+      },
+      {
+        "seq": 87,
         "fa": "لار",
-        "en": null
+        "en": "Lar"
       },
       {
+        "seq": 88,
         "fa": "لامرد",
-        "en": null
+        "en": "Lamerd"
       },
       {
+        "seq": 89,
         "fa": "لپویی",
         "en": null
       },
       {
+        "seq": 90,
         "fa": "لطیفی",
-        "en": null
+        "en": "Latifi"
       },
       {
+        "seq": 91,
         "fa": "مادرسلیمان",
         "en": null
       },
       {
+        "seq": 121,
+        "fa": "مبارک آباد دیز",
+        "en": null
+      },
+      {
+        "seq": 92,
         "fa": "محمله",
         "en": null
       },
       {
+        "seq": 93,
         "fa": "مرودشت",
-        "en": null
+        "en": "Marvdasht"
       },
       {
+        "seq": 94,
         "fa": "مزایجان",
-        "en": null
+        "en": "Mazayjan"
       },
       {
+        "seq": 95,
         "fa": "مشکان",
-        "en": null
+        "en": "Meshkan"
       },
       {
+        "seq": 96,
         "fa": "مصیری",
-        "en": null
+        "en": "Masiri"
       },
       {
+        "seq": 97,
         "fa": "مظفری",
         "en": null
       },
       {
+        "seq": 98,
         "fa": "معزآبادجابری",
         "en": null
       },
       {
+        "seq": 99,
         "fa": "مهر",
-        "en": null
+        "en": "Mohr"
       },
       {
+        "seq": 100,
         "fa": "میانشهر",
-        "en": null
+        "en": "Miyanshahr"
       },
       {
+        "seq": 101,
         "fa": "میمند",
-        "en": null
+        "en": "Meymand"
       },
       {
+        "seq": 102,
         "fa": "نوبندگان",
-        "en": null
+        "en": "Now Bandegan"
       },
       {
+        "seq": 103,
         "fa": "نوجین",
-        "en": null
+        "en": "Nujin"
       },
       {
+        "seq": 104,
         "fa": "نودان",
-        "en": null
+        "en": "Nowdan"
       },
       {
+        "seq": 105,
         "fa": "نورآباد",
-        "en": null
+        "en": "Nurabad"
       },
       {
+        "seq": 117,
+        "fa": "نی ریز",
+        "en": "Neyriz"
+      },
+      {
+        "seq": 106,
         "fa": "وراوی",
-        "en": null
+        "en": "Varavi"
       },
       {
+        "seq": 107,
         "fa": "هماشهر",
-        "en": null
+        "en": "Hamashahr"
       }
     ]
   },
   {
     "provinceCode": "IR-09",
+    "capital": "کرمان",
     "cities": [
       {
+        "seq": 1,
         "fa": "اختیارآباد",
-        "en": null
+        "en": "Ekhtiarabad"
       },
       {
+        "seq": 2,
         "fa": "ارزوییه",
         "en": null
       },
       {
+        "seq": 83,
+        "fa": "امین شهر",
+        "en": "Aminshahr"
+      },
+      {
+        "seq": 3,
         "fa": "انار",
-        "en": null
+        "en": "Anar"
       },
       {
+        "seq": 4,
         "fa": "اندوهجرد",
-        "en": null
+        "en": "Anduhjerd"
       },
       {
+        "seq": 5,
         "fa": "باغین",
-        "en": null
+        "en": "Baghin"
       },
       {
+        "seq": 6,
         "fa": "بافت",
-        "en": null
+        "en": "Baft"
       },
       {
+        "seq": 7,
         "fa": "بردسیر",
-        "en": null
+        "en": "Bardsir"
       },
       {
+        "seq": 8,
         "fa": "بروات",
-        "en": null
+        "en": "Baravat"
       },
       {
+        "seq": 9,
         "fa": "بزنجان",
-        "en": null
+        "en": "Bezenjan"
       },
       {
+        "seq": 10,
         "fa": "بلورد",
-        "en": null
+        "en": "Balvard"
       },
       {
+        "seq": 11,
         "fa": "بلوک",
-        "en": null
+        "en": "Boluk"
       },
       {
+        "seq": 12,
         "fa": "بم",
-        "en": null
+        "en": "Bam"
       },
       {
+        "seq": 13,
         "fa": "بهرمان",
-        "en": null
+        "en": "Bahreman"
       },
       {
+        "seq": 14,
         "fa": "پاریز",
-        "en": null
+        "en": "Pariz"
       },
       {
+        "seq": 15,
         "fa": "پاسفید",
         "en": null
       },
       {
+        "seq": 16,
         "fa": "جبالبارز",
+        "en": "Jebalbarez"
+      },
+      {
+        "seq": 67,
+        "fa": "جوادیه الهیه",
         "en": null
       },
       {
+        "seq": 17,
         "fa": "جوپار",
-        "en": null
+        "en": "Jupar"
       },
       {
+        "seq": 18,
         "fa": "جوزم",
-        "en": null
+        "en": "Jowzam"
       },
       {
+        "seq": 19,
         "fa": "جیرفت",
+        "en": "Jiroft"
+      },
+      {
+        "seq": 79,
+        "fa": "چاه دادخدا",
         "en": null
       },
       {
+        "seq": 75,
+        "fa": "چاه مرید",
+        "en": null
+      },
+      {
+        "seq": 20,
         "fa": "چترود",
-        "en": null
+        "en": "Chatrud"
       },
       {
+        "seq": 71,
+        "fa": "خاتون آباد",
+        "en": "Khatunabad"
+      },
+      {
+        "seq": 21,
         "fa": "خانوک",
-        "en": null
+        "en": "Khanuk"
       },
       {
+        "seq": 70,
+        "fa": "خواجو شهر",
+        "en": "Khvajushahr"
+      },
+      {
+        "seq": 22,
         "fa": "خورسند",
         "en": null
       },
       {
+        "seq": 63,
+        "fa": "درب بهشت",
+        "en": "Darb-e Behesht"
+      },
+      {
+        "seq": 23,
         "fa": "دشتکار",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "دوساری",
+        "en": "Dow Sari"
+      },
+      {
+        "seq": 76,
+        "fa": "ده کهان",
         "en": null
       },
       {
+        "seq": 25,
         "fa": "دهبکری",
         "en": null
       },
       {
+        "seq": 26,
         "fa": "دهج",
+        "en": "Dehaj"
+      },
+      {
+        "seq": 82,
+        "fa": "دهنو اسلام آباد",
         "en": null
       },
       {
+        "seq": 27,
         "fa": "رابر",
-        "en": null
+        "en": "Rabor"
       },
       {
+        "seq": 28,
         "fa": "راور",
-        "en": null
+        "en": "Ravar"
       },
       {
+        "seq": 29,
         "fa": "راین",
+        "en": "Rayen"
+      },
+      {
+        "seq": 80,
+        "fa": "رحمت آباد",
         "en": null
       },
       {
+        "seq": 30,
         "fa": "رفسنجان",
-        "en": null
+        "en": "Rafsanjan"
       },
       {
+        "seq": 31,
         "fa": "رمشک",
         "en": null
       },
       {
+        "seq": 32,
         "fa": "رودبار",
-        "en": null
+        "en": "Rudbar"
       },
       {
+        "seq": 33,
         "fa": "ریحان",
         "en": null
       },
       {
+        "seq": 34,
         "fa": "زرند",
-        "en": null
+        "en": "Zarand"
       },
       {
+        "seq": 73,
+        "fa": "زنگی آباد",
+        "en": "Zangiabad"
+      },
+      {
+        "seq": 35,
         "fa": "زهکلوت",
-        "en": null
+        "en": "Zeh-e Kalut"
       },
       {
+        "seq": 36,
         "fa": "زیدآباد",
-        "en": null
+        "en": "Zeydabad"
       },
       {
+        "seq": 37,
         "fa": "سیرجان",
-        "en": null
+        "en": "Sirjan"
       },
       {
+        "seq": 38,
         "fa": "سیریز",
-        "en": null
+        "en": "Siriz"
       },
       {
+        "seq": 39,
         "fa": "شهداد",
-        "en": null
+        "en": "Shahdad"
       },
       {
+        "seq": 40,
         "fa": "شهربابک",
-        "en": null
+        "en": "Shahr-e Babak"
       },
       {
+        "seq": 41,
         "fa": "صفاییه",
         "en": null
       },
       {
+        "seq": 81,
+        "fa": "عباس آباد سردار",
+        "en": null
+      },
+      {
+        "seq": 65,
+        "fa": "علی آباد (ارزوییه)",
+        "en": null
+      },
+      {
+        "seq": 64,
+        "fa": "علی آباد (جیرفت)",
+        "en": null
+      },
+      {
+        "seq": 42,
         "fa": "عنبرآباد",
-        "en": null
+        "en": "Anbarabad"
       },
       {
+        "seq": 43,
         "fa": "فاریاب",
-        "en": null
+        "en": "Faryab"
       },
       {
+        "seq": 44,
         "fa": "فهرج",
-        "en": null
+        "en": "Fahraj"
       },
       {
+        "seq": 78,
+        "fa": "قلعه گنج",
+        "en": "Qaleh Ganj"
+      },
+      {
+        "seq": 74,
+        "fa": "کاظم آباد",
+        "en": "Kazemabad"
+      },
+      {
+        "seq": 45,
         "fa": "کرمان",
-        "en": null
+        "en": "Kerman"
       },
       {
+        "seq": 46,
         "fa": "کشکوییه",
         "en": null
       },
       {
+        "seq": 47,
         "fa": "کوهبنان",
-        "en": null
+        "en": "Kuhbanan"
       },
       {
+        "seq": 48,
         "fa": "کهنوج",
-        "en": null
+        "en": "Kahnuj"
       },
       {
+        "seq": 49,
         "fa": "کیانشهر",
-        "en": null
+        "en": "Kianshahr"
       },
       {
+        "seq": 50,
         "fa": "گلباف",
-        "en": null
+        "en": "Golbaf"
       },
       {
+        "seq": 51,
         "fa": "گلزار",
-        "en": null
+        "en": "Golzar"
       },
       {
+        "seq": 52,
         "fa": "گنبکی",
         "en": null
       },
       {
+        "seq": 77,
+        "fa": "لاله زار",
+        "en": null
+      },
+      {
+        "seq": 53,
         "fa": "ماهان",
-        "en": null
+        "en": "Mahan"
       },
       {
+        "seq": 54,
         "fa": "محمدآباد",
-        "en": null
+        "en": "Mohammadabad"
       },
       {
+        "seq": 72,
+        "fa": "محی آباد",
+        "en": "Mohiabad"
+      },
+      {
+        "seq": 55,
         "fa": "مردهک",
-        "en": null
+        "en": "Mardehek"
       },
       {
+        "seq": 66,
+        "fa": "مس سرچشمه",
+        "en": "Mes-e Sarcheshmeh"
+      },
+      {
+        "seq": 56,
         "fa": "منوجان",
-        "en": null
+        "en": "Manujan"
       },
       {
+        "seq": 69,
+        "fa": "نجف شهر",
+        "en": "Najaf Shahr"
+      },
+      {
+        "seq": 57,
         "fa": "نرماشیر",
-        "en": null
+        "en": "Narmashir"
       },
       {
+        "seq": 84,
+        "fa": "نظام شهر",
+        "en": "Nezamshahr"
+      },
+      {
+        "seq": 58,
         "fa": "نگار",
-        "en": null
+        "en": "Negar"
       },
       {
+        "seq": 59,
         "fa": "نودژ",
-        "en": null
+        "en": "Nowdezh"
       },
       {
+        "seq": 60,
         "fa": "هجدک",
-        "en": null
+        "en": "Hojedk"
       },
       {
+        "seq": 61,
         "fa": "هماشهر",
-        "en": null
+        "en": "Hamashahr"
       },
       {
+        "seq": 62,
         "fa": "هنزا",
         "en": null
+      },
+      {
+        "seq": 68,
+        "fa": "یزدان شهر",
+        "en": "Yazdan Shahr"
       }
     ]
   },
   {
     "provinceCode": "IR-10",
+    "capital": "مشهد",
     "cities": [
       {
+        "seq": 1,
         "fa": "آلماجق",
         "en": null
       },
       {
+        "seq": 75,
+        "fa": "احمدآباد صولت",
+        "en": null
+      },
+      {
+        "seq": 98,
+        "fa": "اسحق آباد",
+        "en": null
+      },
+      {
+        "seq": 2,
         "fa": "انابد",
-        "en": null
+        "en": "Anabad"
       },
       {
+        "seq": 3,
         "fa": "باجگیران",
-        "en": null
+        "en": "Bajgiran"
       },
       {
+        "seq": 4,
         "fa": "باخرز",
-        "en": null
+        "en": "Bakharz"
       },
       {
+        "seq": 5,
         "fa": "بار",
-        "en": null
+        "en": "Bar"
       },
       {
+        "seq": 6,
         "fa": "بایک",
         "en": null
       },
       {
+        "seq": 7,
         "fa": "بجستان",
-        "en": null
+        "en": "Bajestan"
       },
       {
+        "seq": 8,
         "fa": "بردسکن",
-        "en": null
+        "en": "Bardaskan"
       },
       {
+        "seq": 9,
         "fa": "بیدخت",
-        "en": null
+        "en": "Bidokht"
       },
       {
+        "seq": 10,
         "fa": "تایباد",
-        "en": null
+        "en": "Taybad"
       },
       {
+        "seq": 74,
+        "fa": "تربت جام",
+        "en": "Torbat-e Jam"
+      },
+      {
+        "seq": 72,
+        "fa": "تربت حیدریه",
+        "en": "Torbat-e Heydarieh"
+      },
+      {
+        "seq": 11,
         "fa": "جغتای",
+        "en": "Joghatai"
+      },
+      {
+        "seq": 97,
+        "fa": "جنت آباد",
         "en": null
       },
       {
+        "seq": 12,
         "fa": "جنگل",
-        "en": null
+        "en": "Jangal"
       },
       {
+        "seq": 13,
         "fa": "چاپشلو",
-        "en": null
+        "en": "Chapeshlu"
       },
       {
+        "seq": 14,
         "fa": "چخماق",
         "en": null
       },
       {
+        "seq": 15,
         "fa": "چکنه",
-        "en": null
+        "en": "Chekneh"
       },
       {
+        "seq": 16,
         "fa": "چنار",
         "en": null
       },
       {
+        "seq": 17,
         "fa": "چناران",
+        "en": "Chenaran"
+      },
+      {
+        "seq": 85,
+        "fa": "حسن آباد",
         "en": null
       },
       {
+        "seq": 92,
+        "fa": "حکم آباد",
+        "en": null
+      },
+      {
+        "seq": 18,
         "fa": "خرو",
-        "en": null
+        "en": "Kharv"
       },
       {
+        "seq": 87,
+        "fa": "خلیل آباد",
+        "en": "Khalilabad"
+      },
+      {
+        "seq": 19,
         "fa": "خواف",
-        "en": null
+        "en": "Khaf"
       },
       {
+        "seq": 20,
         "fa": "داورزن",
-        "en": null
+        "en": "Davarzan"
       },
       {
+        "seq": 21,
         "fa": "درگز",
-        "en": null
+        "en": "Dargaz"
       },
       {
+        "seq": 22,
         "fa": "درود",
         "en": null
       },
       {
+        "seq": 91,
+        "fa": "دولت آباد",
+        "en": "Dowlatabad"
+      },
+      {
+        "seq": 23,
         "fa": "رادکان",
         "en": null
       },
       {
+        "seq": 73,
+        "fa": "رباط سنگ",
+        "en": "Robat-e Sang"
+      },
+      {
+        "seq": 24,
         "fa": "رشتخوار",
-        "en": null
+        "en": "Roshtkhar"
       },
       {
+        "seq": 25,
         "fa": "رضویه",
-        "en": null
+        "en": "Razaviyeh"
       },
       {
+        "seq": 26,
         "fa": "روداب",
-        "en": null
+        "en": "Rud Ab"
       },
       {
+        "seq": 27,
         "fa": "روشناوند",
         "en": null
       },
       {
+        "seq": 28,
         "fa": "ریواده",
         "en": null
       },
       {
+        "seq": 29,
         "fa": "ریوش",
-        "en": null
+        "en": "Rivash"
       },
       {
+        "seq": 30,
         "fa": "ریوند",
         "en": null
       },
       {
+        "seq": 31,
         "fa": "سبزوار",
-        "en": null
+        "en": "Sabzevar"
       },
       {
-        "fa": "سبزوار1",
-        "en": null
-      },
-      {
-        "fa": "سبزوار2",
-        "en": null
-      },
-      {
+        "seq": 34,
         "fa": "سده",
         "en": null
       },
       {
+        "seq": 35,
         "fa": "سرخس",
-        "en": null
+        "en": "Sarakhs"
       },
       {
+        "seq": 84,
+        "fa": "سفید سنگ",
+        "en": "Sefid Sang"
+      },
+      {
+        "seq": 36,
         "fa": "سلامی",
+        "en": "Salami"
+      },
+      {
+        "seq": 94,
+        "fa": "سلطان آباد",
+        "en": "Soltanabad"
+      },
+      {
+        "seq": 77,
+        "fa": "سمیع آباد",
         "en": null
       },
       {
+        "seq": 37,
         "fa": "سنگان",
-        "en": null
+        "en": "Sangan"
       },
       {
+        "seq": 38,
         "fa": "سیدآباد",
         "en": null
       },
       {
+        "seq": 39,
         "fa": "شادمهر",
-        "en": null
+        "en": "Shadmehr"
       },
       {
+        "seq": 40,
         "fa": "شامکان",
         "en": null
       },
       {
+        "seq": 41,
         "fa": "شاندیز",
-        "en": null
+        "en": "Shandiz"
       },
       {
+        "seq": 42,
         "fa": "ششتمد",
+        "en": "Sheshtamad"
+      },
+      {
+        "seq": 86,
+        "fa": "شهر زو",
+        "en": "Shahr-e Zow"
+      },
+      {
+        "seq": 79,
+        "fa": "شهر کهنه",
         "en": null
       },
       {
+        "seq": 43,
         "fa": "شهرآباد",
-        "en": null
+        "en": "Shahrabad"
       },
       {
+        "seq": 96,
+        "fa": "صالح آباد",
+        "en": "Salehabad"
+      },
+      {
+        "seq": 44,
         "fa": "طرقبه",
+        "en": "Torqabeh"
+      },
+      {
+        "seq": 88,
+        "fa": "عبدل آباد",
         "en": null
       },
       {
+        "seq": 99,
+        "fa": "عشق آباد",
+        "en": "Eshqabad"
+      },
+      {
+        "seq": 80,
+        "fa": "فرگ قلعه",
+        "en": "Farg Qaleh"
+      },
+      {
+        "seq": 45,
         "fa": "فرهادگرد",
-        "en": null
+        "en": "Farhadgerd"
       },
       {
+        "seq": 46,
         "fa": "فریمان",
-        "en": null
+        "en": "Fariman"
       },
       {
+        "seq": 47,
         "fa": "فیروزه",
-        "en": null
+        "en": "Firuzeh"
       },
       {
+        "seq": 89,
+        "fa": "فیض آباد",
+        "en": "Feyzabad"
+      },
+      {
+        "seq": 82,
+        "fa": "قاسم آباد",
+        "en": "Qasemabad"
+      },
+      {
+        "seq": 48,
         "fa": "قدمگاه",
+        "en": "Qadamgah"
+      },
+      {
+        "seq": 93,
+        "fa": "قلعه نو علیا",
         "en": null
       },
       {
+        "seq": 83,
+        "fa": "قلندر آباد",
+        "en": "Qalandarabad"
+      },
+      {
+        "seq": 49,
         "fa": "قوچان",
-        "en": null
+        "en": "Quchan"
       },
       {
+        "seq": 50,
         "fa": "کاخک",
-        "en": null
+        "en": "Kakhk"
       },
       {
+        "seq": 51,
         "fa": "کاریز",
-        "en": null
+        "en": "Kariz"
       },
       {
+        "seq": 52,
         "fa": "کاشمر",
-        "en": null
+        "en": "Kashmar"
       },
       {
+        "seq": 53,
         "fa": "کدکن",
-        "en": null
+        "en": "Kadkan"
       },
       {
+        "seq": 54,
         "fa": "کلات",
-        "en": null
+        "en": "Kalat"
       },
       {
+        "seq": 55,
         "fa": "کندر",
-        "en": null
+        "en": "Kondor"
       },
       {
+        "seq": 56,
         "fa": "گرماب",
         "en": null
       },
       {
+        "seq": 57,
         "fa": "گلبهار",
-        "en": null
+        "en": "Golbahar"
       },
       {
+        "seq": 58,
         "fa": "گلمکان",
-        "en": null
+        "en": "Golmakann"
       },
       {
+        "seq": 59,
         "fa": "گناباد",
-        "en": null
+        "en": "Gonabad"
       },
       {
+        "seq": 78,
+        "fa": "لطف آباد",
+        "en": "Lotfabad"
+      },
+      {
+        "seq": 60,
         "fa": "مزدآوند",
-        "en": null
+        "en": "Mazdavand"
       },
       {
+        "seq": 61,
         "fa": "مزرج",
         "en": null
       },
       {
+        "seq": 62,
         "fa": "مشکان",
         "en": null
       },
       {
+        "seq": 63,
         "fa": "مشهد",
-        "en": null
+        "en": "Mashhad"
       },
       {
+        "seq": 71,
+        "fa": "مشهد ریزه",
+        "en": "Mashhad Rizeh"
+      },
+      {
+        "seq": 81,
+        "fa": "ملک آباد",
+        "en": "Malekabad"
+      },
+      {
+        "seq": 64,
         "fa": "نسر",
-        "en": null
+        "en": "Nasar"
       },
       {
+        "seq": 65,
         "fa": "نشتیفان",
-        "en": null
+        "en": "Nashtifan"
       },
       {
+        "seq": 66,
         "fa": "نصرآباد",
-        "en": null
+        "en": "Nasrabad"
       },
       {
+        "seq": 67,
         "fa": "نقاب",
-        "en": null
+        "en": "Neqab"
       },
       {
+        "seq": 68,
         "fa": "نوخندان",
+        "en": "Now Khandan"
+      },
+      {
+        "seq": 95,
+        "fa": "نوده انقلاب",
         "en": null
       },
       {
+        "seq": 69,
         "fa": "نیشابور",
-        "en": null
+        "en": "Nishapur"
       },
       {
+        "seq": 76,
+        "fa": "نیل شهر",
+        "en": "Nilshahr"
+      },
+      {
+        "seq": 90,
+        "fa": "همت آباد",
+        "en": "Hemmatabad"
+      },
+      {
+        "seq": 70,
         "fa": "یونسی",
-        "en": null
+        "en": "Yunesi"
       }
     ]
   },
   {
     "provinceCode": "IR-11",
+    "capital": "اصفهان",
     "cities": [
       {
+        "seq": 107,
+        "fa": "آران و بیدگل",
+        "en": "Aran va Bidgol"
+      },
+      {
+        "seq": 1,
         "fa": "ابریشم",
-        "en": null
+        "en": "Abrisham"
       },
       {
+        "seq": 2,
         "fa": "ابوزیدآباد",
-        "en": null
+        "en": "Abuzeydabad"
       },
       {
+        "seq": 3,
         "fa": "اردستان",
-        "en": null
+        "en": "Ardestan"
       },
       {
+        "seq": 4,
         "fa": "اژیه",
-        "en": null
+        "en": "Ezhiyeh"
       },
       {
+        "seq": 5,
         "fa": "اشترجان",
         "en": null
       },
       {
+        "seq": 6,
         "fa": "اصغرآباد",
-        "en": null
+        "en": "Asgharabad"
       },
       {
+        "seq": 7,
         "fa": "اصفهان",
-        "en": null
+        "en": "Isfahan"
       },
       {
+        "seq": 8,
         "fa": "افوس",
-        "en": null
+        "en": "Afus"
       },
       {
+        "seq": 9,
         "fa": "انارک",
-        "en": null
+        "en": "Anarak"
       },
       {
+        "seq": 10,
         "fa": "بادرود",
-        "en": null
+        "en": "Badrud"
       },
       {
+        "seq": 98,
+        "fa": "باغ بهادران",
+        "en": "Bagh Bahadoran"
+      },
+      {
+        "seq": 11,
         "fa": "باغشاد",
-        "en": null
+        "en": "Baghshad"
       },
       {
+        "seq": 12,
         "fa": "بافران",
-        "en": null
+        "en": "Bafran"
       },
       {
+        "seq": 13,
         "fa": "برزک",
+        "en": "Barzok"
+      },
+      {
+        "seq": 92,
+        "fa": "برف انبار",
+        "en": "Barf Anbar"
+      },
+      {
+        "seq": 93,
+        "fa": "بوستان زر",
         "en": null
       },
       {
+        "seq": 112,
+        "fa": "بویین و میاندشت",
+        "en": null
+      },
+      {
+        "seq": 95,
+        "fa": "بهاران شهر",
+        "en": "Baharan Shahr"
+      },
+      {
+        "seq": 14,
         "fa": "بهارستان",
-        "en": null
+        "en": "Baharestan"
       },
       {
+        "seq": 15,
         "fa": "بیده",
         "en": null
       },
       {
+        "seq": 16,
         "fa": "پیربکران",
-        "en": null
+        "en": "Pir Bakran"
       },
       {
+        "seq": 17,
         "fa": "تودشک",
-        "en": null
+        "en": "Tudeshk"
       },
       {
+        "seq": 18,
         "fa": "تیران",
-        "en": null
+        "en": "Tiran"
       },
       {
+        "seq": 19,
         "fa": "جندق",
-        "en": null
+        "en": "Jandaq"
       },
       {
+        "seq": 20,
         "fa": "جوزدان",
-        "en": null
+        "en": "Jowzdan"
       },
       {
+        "seq": 96,
+        "fa": "جوشقان قالی",
+        "en": "Jowshaqan-e Qali"
+      },
+      {
+        "seq": 21,
         "fa": "چادگان",
-        "en": null
+        "en": "Chadegan"
       },
       {
+        "seq": 22,
         "fa": "چرمهین",
-        "en": null
+        "en": "Chermahin"
       },
       {
+        "seq": 23,
         "fa": "چمگردان",
+        "en": "Chamgardan"
+      },
+      {
+        "seq": 110,
+        "fa": "حبیب آباد",
         "en": null
       },
       {
+        "seq": 114,
+        "fa": "حسن آباد",
+        "en": "Hasanabad"
+      },
+      {
+        "seq": 24,
         "fa": "حنا",
-        "en": null
+        "en": "Hana"
       },
       {
+        "seq": 25,
         "fa": "خالدآباد",
-        "en": null
+        "en": "Khaledabad"
       },
       {
+        "seq": 90,
+        "fa": "خمینی شهر",
+        "en": "Khomeyni Shahr"
+      },
+      {
+        "seq": 26,
         "fa": "خوانسار",
-        "en": null
+        "en": "Khvansar"
       },
       {
+        "seq": 27,
         "fa": "خور",
-        "en": null
+        "en": "Khur"
       },
       {
+        "seq": 28,
         "fa": "خورزوق",
-        "en": null
+        "en": "Khvorzuq"
       },
       {
+        "seq": 29,
         "fa": "داران",
-        "en": null
+        "en": "Daran"
       },
       {
+        "seq": 30,
         "fa": "دامنه",
-        "en": null
+        "en": "Damaneh"
       },
       {
+        "seq": 31,
         "fa": "درچه",
         "en": null
       },
       {
+        "seq": 32,
         "fa": "دستگرد",
+        "en": "Dastgerd"
+      },
+      {
+        "seq": 111,
+        "fa": "دولت آباد",
+        "en": "Dowlatabad"
+      },
+      {
+        "seq": 106,
+        "fa": "ده سرخ",
         "en": null
       },
       {
+        "seq": 33,
         "fa": "دهاقان",
-        "en": null
+        "en": "Dehaqan"
       },
       {
+        "seq": 34,
         "fa": "دهق",
-        "en": null
+        "en": "Dehaq"
       },
       {
+        "seq": 35,
         "fa": "دیزیچه",
-        "en": null
+        "en": "Dizicheh"
       },
       {
+        "seq": 36,
         "fa": "رزوه",
-        "en": null
+        "en": "Rozveh"
       },
       {
+        "seq": 37,
         "fa": "رضوانشهر",
-        "en": null
+        "en": "Rezvanshahr"
       },
       {
+        "seq": 38,
         "fa": "زازران",
-        "en": null
+        "en": "Zazeran"
       },
       {
+        "seq": 101,
+        "fa": "زاینده رود",
+        "en": "Zayandeh Rud"
+      },
+      {
+        "seq": 99,
+        "fa": "زرین شهر",
+        "en": "Zarrin Shahr"
+      },
+      {
+        "seq": 39,
         "fa": "زواره",
-        "en": null
+        "en": "Zavareh"
       },
       {
+        "seq": 40,
         "fa": "زیار",
         "en": null
       },
       {
+        "seq": 41,
         "fa": "زیباشهر",
-        "en": null
+        "en": "Zibashahr"
       },
       {
+        "seq": 42,
         "fa": "سجزی",
         "en": null
       },
       {
-        "fa": "سمیرم",
-        "en": null
+        "seq": 100,
+        "fa": "سده لنجان",
+        "en": "Sedeh Lenjan"
       },
       {
+        "seq": 109,
+        "fa": "سفید شهر",
+        "en": "Sefidshahr"
+      },
+      {
+        "seq": 43,
+        "fa": "سمیرم",
+        "en": "Semirom"
+      },
+      {
+        "seq": 44,
         "fa": "سین",
         "en": null
       },
       {
+        "seq": 45,
         "fa": "شاپورآباد",
-        "en": null
+        "en": "Shahpurabad"
       },
       {
+        "seq": 104,
+        "fa": "شاهین شهر",
+        "en": "Shahin Shahr"
+      },
+      {
+        "seq": 46,
         "fa": "شهرضا",
-        "en": null
+        "en": "Shahreza"
       },
       {
+        "seq": 47,
         "fa": "طاد",
         "en": null
       },
       {
+        "seq": 48,
         "fa": "طالخونچه",
+        "en": "Talkhuncheh"
+      },
+      {
+        "seq": 103,
+        "fa": "طرق رود",
         "en": null
       },
       {
+        "seq": 49,
         "fa": "عسگران",
-        "en": null
+        "en": "Asgaran"
       },
       {
+        "seq": 50,
         "fa": "علویجه",
+        "en": "Alavijeh"
+      },
+      {
+        "seq": 91,
+        "fa": "فتح آباد",
         "en": null
       },
       {
+        "seq": 51,
         "fa": "فرخی",
-        "en": null
+        "en": "Farrokhi"
       },
       {
+        "seq": 52,
         "fa": "فریدونشهر",
-        "en": null
+        "en": "Fereydunshahr"
       },
       {
+        "seq": 53,
         "fa": "فلاورجان",
-        "en": null
+        "en": "Falavarjan"
       },
       {
+        "seq": 54,
         "fa": "فولادشهر",
-        "en": null
+        "en": "Fuladshahr"
       },
       {
+        "seq": 55,
         "fa": "قمصر",
-        "en": null
+        "en": "Qamsar"
       },
       {
+        "seq": 56,
         "fa": "قهجاورستان",
-        "en": null
+        "en": "Qahjavarestan"
       },
       {
+        "seq": 57,
         "fa": "قهدریجان",
-        "en": null
+        "en": "Qahderijan"
       },
       {
+        "seq": 58,
         "fa": "کاشان",
+        "en": "Kashan"
+      },
+      {
+        "seq": 97,
+        "fa": "کامو و چوگان",
         "en": null
       },
       {
+        "seq": 59,
         "fa": "کرکوند",
-        "en": null
+        "en": "Karkevand"
       },
       {
+        "seq": 94,
+        "fa": "کلیشاد و سودرجان",
+        "en": "Kelishad va Sudarjan"
+      },
+      {
+        "seq": 60,
         "fa": "کمشچه",
         "en": null
       },
       {
+        "seq": 61,
         "fa": "کمه",
-        "en": null
+        "en": "Komeh"
       },
       {
+        "seq": 62,
         "fa": "کوشک",
-        "en": null
+        "en": "Kushk"
       },
       {
+        "seq": 63,
         "fa": "کوهپایه",
-        "en": null
+        "en": "Kuhpayeh"
       },
       {
+        "seq": 64,
         "fa": "کهریزسنگ",
-        "en": null
+        "en": "Kahriz Sang"
       },
       {
+        "seq": 65,
         "fa": "گرگاب",
         "en": null
       },
       {
+        "seq": 66,
         "fa": "گزبرخوار",
         "en": null
       },
       {
+        "seq": 67,
         "fa": "گلپایگان",
-        "en": null
+        "en": "Golpayegan"
       },
       {
+        "seq": 68,
         "fa": "گلدشت",
-        "en": null
+        "en": "Goldasht"
       },
       {
+        "seq": 69,
         "fa": "گلشن",
         "en": null
       },
       {
+        "seq": 70,
         "fa": "گلشهر",
-        "en": null
+        "en": "Golshahr"
       },
       {
+        "seq": 71,
         "fa": "گوگد",
-        "en": null
+        "en": "Guged"
       },
       {
+        "seq": 105,
+        "fa": "لای بید",
+        "en": "Lay Bid"
+      },
+      {
+        "seq": 72,
         "fa": "مبارکه",
-        "en": null
+        "en": "Mobarakeh"
       },
       {
+        "seq": 73,
         "fa": "مجلسی",
         "en": null
       },
       {
+        "seq": 74,
         "fa": "محمدآباد",
-        "en": null
+        "en": "Mohammadabad"
       },
       {
+        "seq": 75,
         "fa": "مشکات",
-        "en": null
+        "en": "Meshkat"
       },
       {
+        "seq": 76,
         "fa": "منظریه",
-        "en": null
+        "en": "Manzariyeh"
       },
       {
+        "seq": 77,
         "fa": "مهاباد",
-        "en": null
+        "en": "Mahabad"
       },
       {
+        "seq": 78,
         "fa": "میمه",
-        "en": null
+        "en": "Meymeh"
       },
       {
+        "seq": 79,
         "fa": "مینادشت",
         "en": null
       },
       {
+        "seq": 80,
         "fa": "نایین",
         "en": null
       },
       {
+        "seq": 102,
+        "fa": "نجف آباد",
+        "en": "Najafabad"
+      },
+      {
+        "seq": 81,
         "fa": "نصرآباد",
-        "en": null
+        "en": "Nasrabad"
       },
       {
+        "seq": 82,
         "fa": "نطنز",
-        "en": null
+        "en": "Natanz"
       },
       {
+        "seq": 108,
+        "fa": "نوش آباد",
+        "en": "Nushabad"
+      },
+      {
+        "seq": 83,
         "fa": "نیاسر",
-        "en": null
+        "en": "Niasar"
       },
       {
+        "seq": 113,
+        "fa": "نیک آباد",
+        "en": "Nikabad"
+      },
+      {
+        "seq": 84,
         "fa": "ورزنه",
-        "en": null
+        "en": "Varzaneh"
       },
       {
+        "seq": 85,
         "fa": "ورنامخواست",
-        "en": null
+        "en": "Varnamkhast"
       },
       {
+        "seq": 86,
         "fa": "وزوان",
-        "en": null
+        "en": "Vazvan"
       },
       {
+        "seq": 87,
         "fa": "ونک",
-        "en": null
+        "en": "Vanak"
       },
       {
+        "seq": 88,
         "fa": "ویست",
         "en": null
       },
       {
+        "seq": 89,
         "fa": "هرند",
-        "en": null
+        "en": "Harand"
       }
     ]
   },
   {
     "provinceCode": "IR-12",
+    "capital": "زاهدان",
     "cities": [
       {
+        "seq": 1,
         "fa": "آشار",
         "en": null
       },
       {
+        "seq": 2,
         "fa": "ادیمی",
-        "en": null
+        "en": "Adimi"
       },
       {
+        "seq": 3,
         "fa": "اسپکه",
-        "en": null
+        "en": "Espakeh"
       },
       {
+        "seq": 4,
         "fa": "اسفندک",
         "en": null
       },
       {
-        "fa": "ایرانشهر",
+        "seq": 48,
+        "fa": "اسماعیل آباد",
         "en": null
       },
       {
+        "seq": 5,
+        "fa": "ایرانشهر",
+        "en": "Iranshahr"
+      },
+      {
+        "seq": 6,
         "fa": "بریس",
         "en": null
       },
       {
+        "seq": 7,
         "fa": "بزمان",
-        "en": null
+        "en": "Bazman"
       },
       {
+        "seq": 8,
         "fa": "بمپور",
-        "en": null
+        "en": "Bampur"
       },
       {
+        "seq": 9,
         "fa": "بنت",
-        "en": null
+        "en": "Bent"
       },
       {
+        "seq": 10,
         "fa": "بنجار",
-        "en": null
+        "en": "Bonjar"
       },
       {
+        "seq": 11,
         "fa": "پارود",
         "en": null
       },
       {
+        "seq": 12,
         "fa": "پلان",
         "en": null
       },
       {
+        "seq": 13,
         "fa": "پیشین",
-        "en": null
+        "en": "Pishin"
       },
       {
+        "seq": 14,
         "fa": "جالق",
-        "en": null
+        "en": "Jaleq"
       },
       {
+        "seq": 15,
         "fa": "جزینک",
         "en": null
       },
       {
+        "seq": 16,
         "fa": "چانف",
         "en": null
       },
       {
+        "seq": 46,
+        "fa": "چاه بهار",
+        "en": null
+      },
+      {
+        "seq": 17,
         "fa": "چگرد",
         "en": null
       },
       {
+        "seq": 18,
         "fa": "خاش",
+        "en": "Khash"
+      },
+      {
+        "seq": 51,
+        "fa": "دوست محمد",
         "en": null
       },
       {
+        "seq": 47,
+        "fa": "ده رییس",
+        "en": null
+      },
+      {
+        "seq": 19,
         "fa": "راسک",
+        "en": "Rask"
+      },
+      {
+        "seq": 53,
+        "fa": "ریگ ملک",
         "en": null
       },
       {
+        "seq": 20,
         "fa": "زابل",
-        "en": null
+        "en": "Zabol"
       },
       {
+        "seq": 21,
         "fa": "زاهدان",
-        "en": null
+        "en": "Zahedan"
       },
       {
+        "seq": 22,
         "fa": "زرآباد",
-        "en": null
+        "en": "Zarabad"
       },
       {
+        "seq": 23,
         "fa": "زهک",
-        "en": null
+        "en": "Zehak"
       },
       {
+        "seq": 24,
         "fa": "ساربوک",
         "en": null
       },
       {
+        "seq": 25,
         "fa": "سراوان",
-        "en": null
+        "en": "Saravan"
       },
       {
+        "seq": 26,
         "fa": "سرباز",
-        "en": null
+        "en": "Sarbaz"
       },
       {
+        "seq": 27,
         "fa": "سرجنگل",
         "en": null
       },
       {
+        "seq": 28,
         "fa": "سوران",
-        "en": null
+        "en": "Suran"
       },
       {
+        "seq": 29,
         "fa": "سیب",
         "en": null
       },
       {
+        "seq": 30,
         "fa": "سیرکان",
+        "en": "Sirkan"
+      },
+      {
+        "seq": 52,
+        "fa": "علی اکبر",
         "en": null
       },
       {
+        "seq": 31,
         "fa": "فنوج",
+        "en": "Fanuj"
+      },
+      {
+        "seq": 54,
+        "fa": "قاسم آباد",
         "en": null
       },
       {
+        "seq": 32,
         "fa": "قرقری",
         "en": null
       },
       {
+        "seq": 33,
         "fa": "قصرقند",
-        "en": null
+        "en": "Qasr-e Qand"
       },
       {
+        "seq": 34,
         "fa": "کنارک",
-        "en": null
+        "en": "Konarak"
       },
       {
+        "seq": 35,
         "fa": "گتیج",
         "en": null
       },
       {
+        "seq": 36,
         "fa": "گشت",
-        "en": null
+        "en": "Gosht"
       },
       {
+        "seq": 37,
         "fa": "گلمورتی",
-        "en": null
+        "en": "Galmurti"
       },
       {
+        "seq": 38,
         "fa": "لادیز",
         "en": null
       },
       {
+        "seq": 39,
         "fa": "محمدآباد",
         "en": null
       },
       {
+        "seq": 40,
         "fa": "محمدان",
         "en": null
       },
       {
+        "seq": 41,
         "fa": "محمدی",
         "en": null
       },
       {
+        "seq": 42,
         "fa": "مهرستان",
-        "en": null
+        "en": "Mehrestan"
       },
       {
+        "seq": 43,
         "fa": "میرجاوه",
-        "en": null
+        "en": "Mirjaveh"
       },
       {
+        "seq": 49,
+        "fa": "نصرت آباد",
+        "en": "Nosratabad"
+      },
+      {
+        "seq": 44,
         "fa": "نگور",
-        "en": null
+        "en": "Negur"
       },
       {
+        "seq": 55,
+        "fa": "نوک آباد",
+        "en": "Nukabad"
+      },
+      {
+        "seq": 50,
+        "fa": "نیک شهر",
+        "en": "Nik Shahr"
+      },
+      {
+        "seq": 45,
         "fa": "هیدوچ",
-        "en": null
+        "en": "Hiduj"
       }
     ]
   },
   {
     "provinceCode": "IR-13",
+    "capital": "سنندج",
     "cities": [
       {
+        "seq": 1,
         "fa": "آرمرده",
+        "en": "Armardeh"
+      },
+      {
+        "seq": 32,
+        "fa": "اورامان تخت",
         "en": null
       },
       {
+        "seq": 2,
         "fa": "بابارشانی",
-        "en": null
+        "en": "Babarashani"
       },
       {
+        "seq": 3,
         "fa": "بانه",
+        "en": "Baneh"
+      },
+      {
+        "seq": 31,
+        "fa": "برده رشه",
         "en": null
       },
       {
+        "seq": 33,
+        "fa": "بلبان آباد",
+        "en": "Bolbanabad"
+      },
+      {
+        "seq": 26,
+        "fa": "بویین سفلی",
+        "en": "Buin-e Sofla"
+      },
+      {
+        "seq": 4,
         "fa": "بیجار",
-        "en": null
+        "en": "Bijar"
       },
       {
+        "seq": 5,
         "fa": "پیرتاج",
-        "en": null
+        "en": "Pir Taj"
       },
       {
+        "seq": 27,
+        "fa": "توپ آغاج",
+        "en": "Tup Aghaj"
+      },
+      {
+        "seq": 6,
         "fa": "چناره",
+        "en": "Chenareh"
+      },
+      {
+        "seq": 28,
+        "fa": "حسین آباد",
         "en": null
       },
       {
+        "seq": 7,
         "fa": "دزج",
-        "en": null
+        "en": "Dezej"
       },
       {
+        "seq": 8,
         "fa": "دلبران",
-        "en": null
+        "en": "Delbaran"
       },
       {
+        "seq": 9,
         "fa": "دهگلان",
-        "en": null
+        "en": "Dehgolan"
       },
       {
+        "seq": 10,
         "fa": "دیواندره",
-        "en": null
+        "en": "Divandarreh"
       },
       {
+        "seq": 11,
         "fa": "زرینه",
-        "en": null
+        "en": "Zarrineh"
       },
       {
+        "seq": 12,
         "fa": "سروآباد",
-        "en": null
+        "en": "Sarvabad"
       },
       {
+        "seq": 29,
+        "fa": "سریش آباد",
+        "en": "Serishabad"
+      },
+      {
+        "seq": 13,
         "fa": "سقز",
-        "en": null
+        "en": "Saqqez"
       },
       {
+        "seq": 14,
         "fa": "سنته",
         "en": null
       },
       {
+        "seq": 15,
         "fa": "سنندج",
-        "en": null
+        "en": "Sanandaj"
       },
       {
+        "seq": 16,
         "fa": "شویشه",
-        "en": null
+        "en": "Shuyesheh"
       },
       {
+        "seq": 17,
         "fa": "صاحب",
-        "en": null
+        "en": "Saheb"
       },
       {
+        "seq": 18,
         "fa": "قروه",
-        "en": null
+        "en": "Qorveh"
       },
       {
+        "seq": 19,
         "fa": "کامیاران",
-        "en": null
+        "en": "Kamyaran"
       },
       {
+        "seq": 30,
+        "fa": "کانی دینار",
+        "en": "Kani Dinar"
+      },
+      {
+        "seq": 25,
+        "fa": "کانی سور",
+        "en": "Kani Sur"
+      },
+      {
+        "seq": 20,
         "fa": "مالوجه",
         "en": null
       },
       {
+        "seq": 21,
         "fa": "مریوان",
-        "en": null
+        "en": "Marivan"
       },
       {
+        "seq": 22,
         "fa": "موچش",
-        "en": null
+        "en": "Muchesh"
       },
       {
+        "seq": 23,
         "fa": "هزارکانیان",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "یاسوکند",
         "en": null
       }
@@ -3022,1097 +4624,1659 @@
   },
   {
     "provinceCode": "IR-14",
+    "capital": "همدان",
     "cities": [
       {
+        "seq": 1,
         "fa": "آجین",
-        "en": null
+        "en": "Ajin"
       },
       {
+        "seq": 2,
         "fa": "ازندریان",
-        "en": null
+        "en": "Azandarian"
       },
       {
+        "seq": 3,
         "fa": "اسدآباد",
+        "en": "Asadabad"
+      },
+      {
+        "seq": 30,
+        "fa": "اسلام شهر آق گل",
         "en": null
       },
       {
+        "seq": 4,
         "fa": "برزول",
-        "en": null
+        "en": "Barzul"
       },
       {
+        "seq": 5,
         "fa": "بهار",
-        "en": null
+        "en": "Bahar"
       },
       {
+        "seq": 6,
         "fa": "پالیز",
         "en": null
       },
       {
+        "seq": 7,
         "fa": "تویسرکان",
-        "en": null
+        "en": "Tuyserkan"
       },
       {
+        "seq": 8,
         "fa": "جورقان",
-        "en": null
+        "en": "Juraqan"
       },
       {
+        "seq": 9,
         "fa": "جوکار",
-        "en": null
+        "en": "Jowkar"
       },
       {
+        "seq": 10,
         "fa": "دمق",
-        "en": null
+        "en": "Damaq"
       },
       {
+        "seq": 11,
         "fa": "رزن",
-        "en": null
+        "en": "Razan"
       },
       {
+        "seq": 12,
         "fa": "زنگنه",
-        "en": null
+        "en": "Zangeneh"
       },
       {
+        "seq": 13,
         "fa": "سامن",
-        "en": null
+        "en": "Samen"
       },
       {
+        "seq": 14,
         "fa": "سرکان",
-        "en": null
+        "en": "Sarkan"
       },
       {
+        "seq": 15,
         "fa": "شاهنجرین",
         "en": null
       },
       {
+        "seq": 32,
+        "fa": "شیرین سو",
+        "en": "Shirin Su"
+      },
+      {
+        "seq": 33,
+        "fa": "صالح آباد",
+        "en": "Salehabad"
+      },
+      {
+        "seq": 29,
+        "fa": "علی آباددمق",
+        "en": null
+      },
+      {
+        "seq": 16,
         "fa": "فامنین",
-        "en": null
+        "en": "Famenin"
       },
       {
+        "seq": 17,
         "fa": "فرسفج",
-        "en": null
+        "en": "Farasfaj"
       },
       {
+        "seq": 18,
         "fa": "فیروزان",
+        "en": "Firuzan"
+      },
+      {
+        "seq": 34,
+        "fa": "قروه درگزین",
         "en": null
       },
       {
+        "seq": 19,
         "fa": "قهاوند",
-        "en": null
+        "en": "Qahavand"
       },
       {
+        "seq": 20,
         "fa": "کبودرآهنگ",
-        "en": null
+        "en": "Kabudarahang"
       },
       {
+        "seq": 21,
         "fa": "کرفس",
         "en": null
       },
       {
+        "seq": 31,
+        "fa": "گل تپه",
+        "en": "Gol Tappeh"
+      },
+      {
+        "seq": 22,
         "fa": "گیان",
-        "en": null
+        "en": "Giyan"
       },
       {
+        "seq": 23,
         "fa": "لالجین",
-        "en": null
+        "en": "Lalejin"
       },
       {
+        "seq": 24,
         "fa": "مریانج",
-        "en": null
+        "en": "Maryanaj"
       },
       {
+        "seq": 25,
         "fa": "ملایر",
-        "en": null
+        "en": "Malayer"
       },
       {
+        "seq": 26,
         "fa": "مهاجران",
-        "en": null
+        "en": "Mohajeran"
       },
       {
+        "seq": 27,
         "fa": "نهاوند",
-        "en": null
+        "en": "Nahavand"
       },
       {
+        "seq": 28,
         "fa": "همدان",
-        "en": null
+        "en": "Hamadan"
       }
     ]
   },
   {
     "provinceCode": "IR-15",
+    "capital": "شهرکرد",
     "cities": [
       {
+        "seq": 1,
         "fa": "آلونی",
-        "en": null
+        "en": "Aluni"
       },
       {
+        "seq": 2,
         "fa": "اردل",
-        "en": null
+        "en": "Ardal"
       },
       {
+        "seq": 3,
         "fa": "بآباحیدر",
-        "en": null
+        "en": "Babaheydar"
       },
       {
+        "seq": 4,
         "fa": "بازفت",
         "en": null
       },
       {
+        "seq": 5,
         "fa": "بروجن",
-        "en": null
+        "en": "Borujen"
       },
       {
+        "seq": 6,
         "fa": "بلداجی",
-        "en": null
+        "en": "Boldaji"
       },
       {
+        "seq": 7,
         "fa": "بن",
-        "en": null
+        "en": "Ben"
       },
       {
+        "seq": 8,
         "fa": "پردنجان",
-        "en": null
+        "en": "Pardanjan"
       },
       {
+        "seq": 9,
         "fa": "جونقان",
-        "en": null
+        "en": "junaghan"
       },
       {
+        "seq": 10,
         "fa": "چلگرد",
-        "en": null
+        "en": "Chelgard"
       },
       {
+        "seq": 11,
         "fa": "چلیچه",
         "en": null
       },
       {
+        "seq": 12,
         "fa": "دستنا",
         "en": null
       },
       {
+        "seq": 13,
         "fa": "دشتک",
-        "en": null
+        "en": "Dashtak"
       },
       {
+        "seq": 14,
         "fa": "سامان",
-        "en": null
+        "en": "Saman"
       },
       {
+        "seq": 15,
         "fa": "سرخون",
-        "en": null
+        "en": "Sar Khun"
       },
       {
+        "seq": 16,
         "fa": "سردشت",
-        "en": null
+        "en": "Sar Dasht"
       },
       {
+        "seq": 17,
         "fa": "سفیددشت",
-        "en": null
+        "en": "Sefiddasht"
       },
       {
+        "seq": 18,
         "fa": "سودجان",
-        "en": null
+        "en": "Sudjan"
       },
       {
+        "seq": 19,
         "fa": "سورشجان",
-        "en": null
+        "en": "Sureshjan"
       },
       {
+        "seq": 20,
         "fa": "شلمزار",
-        "en": null
+        "en": "Shalamzar"
       },
       {
+        "seq": 21,
         "fa": "شهرکرد",
-        "en": null
+        "en": "Shahr-e Kord"
       },
       {
+        "seq": 22,
         "fa": "صمصامی",
         "en": null
       },
       {
+        "seq": 23,
         "fa": "طاقانک",
-        "en": null
+        "en": "Taqanak"
       },
       {
+        "seq": 24,
         "fa": "فارسان",
-        "en": null
+        "en": "Farsan"
       },
       {
+        "seq": 25,
         "fa": "فرادبنه",
         "en": null
       },
       {
+        "seq": 43,
+        "fa": "فرخ شهر",
+        "en": "Farrokh Shahr"
+      },
+      {
+        "seq": 40,
+        "fa": "فیل آباد",
+        "en": null
+      },
+      {
+        "seq": 26,
         "fa": "کاج",
         "en": null
       },
       {
+        "seq": 27,
         "fa": "کیان",
-        "en": null
+        "en": "Kian"
       },
       {
+        "seq": 28,
         "fa": "گندمان",
-        "en": null
+        "en": "Gandoman"
       },
       {
+        "seq": 29,
         "fa": "گوجان",
-        "en": null
+        "en": "Gujan"
       },
       {
+        "seq": 30,
         "fa": "گهرو",
-        "en": null
+        "en": "Gahru"
       },
       {
+        "seq": 31,
         "fa": "لردگان",
-        "en": null
+        "en": "Lordegan"
       },
       {
+        "seq": 42,
+        "fa": "مال خلیفه",
+        "en": "Mal-e Khalifeh"
+      },
+      {
+        "seq": 32,
         "fa": "منج",
         "en": null
       },
       {
+        "seq": 33,
         "fa": "ناغان",
-        "en": null
+        "en": "Naghan"
       },
       {
+        "seq": 34,
         "fa": "نافچ",
-        "en": null
+        "en": "Nafech"
       },
       {
+        "seq": 35,
         "fa": "نقنه",
         "en": null
       },
       {
+        "seq": 36,
         "fa": "وردنجان",
-        "en": null
+        "en": "Vardenjan"
       },
       {
+        "seq": 37,
         "fa": "هارونی",
         "en": null
       },
       {
+        "seq": 38,
         "fa": "هفشجان",
+        "en": "Hafshejan"
+      },
+      {
+        "seq": 39,
+        "fa": "هوره",
         "en": null
       },
       {
-        "fa": "هوره",
-        "en": null
+        "seq": 41,
+        "fa": "یان چشمه",
+        "en": "Yan Cheshmeh"
       }
     ]
   },
   {
     "provinceCode": "IR-16",
+    "capital": "خرم آباد",
     "cities": [
       {
+        "seq": 1,
         "fa": "ازنا",
-        "en": null
+        "en": "Azna"
       },
       {
+        "seq": 2,
         "fa": "اشترینان",
-        "en": null
+        "en": "Oshtorinan"
       },
       {
+        "seq": 3,
         "fa": "الشتر",
-        "en": null
+        "en": "Aleshtar"
       },
       {
+        "seq": 4,
         "fa": "الیگودرز",
-        "en": null
+        "en": "Aligudarz"
       },
       {
+        "seq": 5,
         "fa": "برخوردار",
         "en": null
       },
       {
+        "seq": 6,
         "fa": "بروجرد",
-        "en": null
+        "en": "Borujerd"
       },
       {
-        "fa": "بروجرد1",
-        "en": null
+        "seq": 29,
+        "fa": "بیران شهر",
+        "en": "Bayranshahr"
       },
       {
-        "fa": "بروجرد2",
-        "en": null
-      },
-      {
+        "seq": 9,
         "fa": "پلدختر",
+        "en": "Pol-e Dokhtar"
+      },
+      {
+        "seq": 25,
+        "fa": "تیتکان بزنوید",
         "en": null
       },
       {
+        "seq": 10,
         "fa": "چالانچولان",
-        "en": null
+        "en": "Chalanchulan"
       },
       {
+        "seq": 11,
         "fa": "چقابل",
+        "en": "Chaqabol"
+      },
+      {
+        "seq": 35,
+        "fa": "چم پلک",
         "en": null
       },
       {
+        "seq": 27,
+        "fa": "چمن سلطان",
+        "en": null
+      },
+      {
+        "seq": 28,
+        "fa": "خرم آباد",
+        "en": "Khorramabad"
+      },
+      {
+        "seq": 31,
+        "fa": "درب گنبد",
+        "en": "Darb-e Gonbad"
+      },
+      {
+        "seq": 12,
         "fa": "دورود",
-        "en": null
+        "en": "Dorud"
       },
       {
+        "seq": 13,
         "fa": "زاغه",
-        "en": null
+        "en": "Zagheh"
       },
       {
+        "seq": 14,
         "fa": "سپیددشت",
+        "en": "Sepiddasht"
+      },
+      {
+        "seq": 33,
+        "fa": "سراب حمام",
         "en": null
       },
       {
+        "seq": 34,
+        "fa": "سراب دوره",
+        "en": "Sarab-e Dowreh"
+      },
+      {
+        "seq": 15,
         "fa": "سوری",
         "en": null
       },
       {
-        "fa": "شاهپوراباد",
+        "seq": 16,
+        "fa": "شاهپورآباد",
         "en": null
       },
       {
+        "seq": 26,
+        "fa": "شول آباد",
+        "en": null
+      },
+      {
+        "seq": 17,
         "fa": "فیروزآباد",
-        "en": null
+        "en": "Firuzabad"
       },
       {
+        "seq": 18,
         "fa": "کوهدشت",
-        "en": null
+        "en": "Kuhdasht"
       },
       {
+        "seq": 19,
         "fa": "کوهنانی",
         "en": null
       },
       {
+        "seq": 20,
         "fa": "گراب",
         "en": null
       },
       {
+        "seq": 21,
         "fa": "معمولان",
-        "en": null
+        "en": "Mamulan"
       },
       {
+        "seq": 32,
+        "fa": "مومن آباد",
+        "en": "Momenabad"
+      },
+      {
+        "seq": 22,
         "fa": "نورآباد",
         "en": null
       },
       {
+        "seq": 23,
         "fa": "ونایی",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "ویسیان",
-        "en": null
+        "en": "Veysian"
+      },
+      {
+        "seq": 30,
+        "fa": "هفت چشمه",
+        "en": "Haft Cheshmeh"
       }
     ]
   },
   {
     "provinceCode": "IR-17",
+    "capital": "ایلام",
     "cities": [
       {
+        "seq": 1,
         "fa": "آبدانان",
-        "en": null
+        "en": "Abdanan"
       },
       {
+        "seq": 25,
+        "fa": "آسمان آباد",
+        "en": "Asemanabad"
+      },
+      {
+        "seq": 2,
         "fa": "ارکواز",
-        "en": null
+        "en": "Arakvaz"
       },
       {
+        "seq": 3,
         "fa": "ایلام",
-        "en": null
+        "en": "Ilam"
       },
       {
+        "seq": 4,
         "fa": "ایوان",
-        "en": null
+        "en": "Eyvan"
       },
       {
+        "seq": 5,
         "fa": "بدره",
-        "en": null
+        "en": "Badreh"
       },
       {
+        "seq": 6,
         "fa": "بلاوه",
         "en": null
       },
       {
+        "seq": 7,
         "fa": "پهله",
-        "en": null
+        "en": "Pahleh"
       },
       {
+        "seq": 8,
         "fa": "توحید",
-        "en": null
+        "en": "Towhid"
       },
       {
-        "fa": "جعفراباد",
-        "en": null
+        "seq": 9,
+        "fa": "جعفرآباد",
+        "en": "Jafarabad"
       },
       {
+        "seq": 28,
+        "fa": "چشمه شیرین",
+        "en": "Cheshmeh Shirin"
+      },
+      {
+        "seq": 10,
         "fa": "چوار",
+        "en": "Chavar"
+      },
+      {
+        "seq": 23,
+        "fa": "دره شهر",
+        "en": "Darreh Shahr"
+      },
+      {
+        "seq": 24,
+        "fa": "دشت عباس",
         "en": null
       },
       {
+        "seq": 11,
         "fa": "دلگشا",
-        "en": null
+        "en": "Delgosha"
       },
       {
+        "seq": 12,
         "fa": "دهلران",
-        "en": null
+        "en": "Dehloran"
       },
       {
+        "seq": 13,
         "fa": "زرنه",
-        "en": null
+        "en": "Zarneh"
       },
       {
+        "seq": 27,
+        "fa": "سراب باغ",
+        "en": "Sarabbagh"
+      },
+      {
+        "seq": 14,
         "fa": "سرابله",
-        "en": null
+        "en": "Sarableh"
       },
       {
+        "seq": 15,
         "fa": "شباب",
         "en": null
       },
       {
+        "seq": 26,
+        "fa": "صالح آباد",
+        "en": "Salehabad"
+      },
+      {
+        "seq": 16,
         "fa": "لومار",
-        "en": null
+        "en": "Lumar"
       },
       {
+        "seq": 17,
         "fa": "ماژین",
-        "en": null
+        "en": "Mazhin"
       },
       {
+        "seq": 18,
         "fa": "مورموری",
-        "en": null
+        "en": "Murmuri"
       },
       {
+        "seq": 19,
         "fa": "موسیان",
-        "en": null
+        "en": "Musian"
       },
       {
+        "seq": 20,
         "fa": "مهر",
         "en": null
       },
       {
+        "seq": 21,
         "fa": "مهران",
-        "en": null
+        "en": "Mehran"
       },
       {
+        "seq": 22,
         "fa": "میمه",
-        "en": null
+        "en": "Meymeh"
       }
     ]
   },
   {
     "provinceCode": "IR-18",
+    "capital": "یاسوج",
     "cities": [
       {
+        "seq": 1,
         "fa": "باشت",
-        "en": null
+        "en": "Basht"
       },
       {
+        "seq": 2,
         "fa": "بوستان",
         "en": null
       },
       {
+        "seq": 3,
         "fa": "پاتاوه",
-        "en": null
+        "en": "Pataveh"
       },
       {
+        "seq": 4,
         "fa": "چرام",
-        "en": null
+        "en": "Choram"
       },
       {
+        "seq": 5,
         "fa": "چیتاب",
-        "en": null
+        "en": "Chitab"
       },
       {
+        "seq": 6,
         "fa": "دوگنبدان",
-        "en": null
+        "en": "Dogonbadan"
       },
       {
+        "seq": 7,
         "fa": "دهدشت",
-        "en": null
+        "en": "Dehdasht"
       },
       {
+        "seq": 8,
         "fa": "دیشموک",
-        "en": null
+        "en": "Dishmok"
       },
       {
+        "seq": 9,
         "fa": "سپیدار",
         "en": null
       },
       {
+        "seq": 21,
+        "fa": "سرآسیاب یوسفی",
+        "en": null
+      },
+      {
+        "seq": 10,
         "fa": "سرفاریاب",
         "en": null
       },
       {
+        "seq": 11,
         "fa": "سوق",
+        "en": "Suq"
+      },
+      {
+        "seq": 19,
+        "fa": "سی سخت",
+        "en": "Sisakht"
+      },
+      {
+        "seq": 18,
+        "fa": "قلعه رییسی",
         "en": null
       },
       {
+        "seq": 20,
+        "fa": "قلعه ممبی",
+        "en": null
+      },
+      {
+        "seq": 17,
+        "fa": "گراب سفلی",
+        "en": "Garab-e Sofla"
+      },
+      {
+        "seq": 12,
         "fa": "لنده",
-        "en": null
+        "en": "Landeh"
       },
       {
+        "seq": 13,
         "fa": "لیکک",
-        "en": null
+        "en": "Likak"
       },
       {
+        "seq": 14,
         "fa": "مادوان",
         "en": null
       },
       {
+        "seq": 15,
         "fa": "مارگون",
-        "en": null
+        "en": "Margown"
       },
       {
+        "seq": 16,
         "fa": "یاسوج",
-        "en": null
+        "en": "Yasuj"
       }
     ]
   },
   {
     "provinceCode": "IR-19",
+    "capital": "بوشهر",
     "cities": [
       {
+        "seq": 39,
+        "fa": "آب پخش",
+        "en": "Ab Pakhsh"
+      },
+      {
+        "seq": 1,
         "fa": "آباد",
         "en": null
       },
       {
+        "seq": 2,
         "fa": "آبدان",
         "en": null
       },
       {
+        "seq": 41,
+        "fa": "امام حسن",
+        "en": "Imam Hassan"
+      },
+      {
+        "seq": 3,
         "fa": "انارستان",
         "en": null
       },
       {
+        "seq": 4,
         "fa": "اهرم",
-        "en": null
+        "en": "Ahram"
       },
       {
+        "seq": 5,
         "fa": "بادوله",
-        "en": null
+        "en": "Baduleh"
       },
       {
+        "seq": 6,
         "fa": "برازجان",
-        "en": null
+        "en": "Borazjan"
       },
       {
+        "seq": 7,
         "fa": "بردخون",
-        "en": null
+        "en": "Bord Khun"
       },
       {
+        "seq": 8,
         "fa": "بردستان",
-        "en": null
+        "en": "Bardestan"
       },
       {
+        "seq": 9,
         "fa": "بندردیر",
-        "en": null
+        "en": "Bandar Deyr"
       },
       {
+        "seq": 10,
         "fa": "بندردیلم",
-        "en": null
+        "en": "Bandar Deylam"
       },
       {
+        "seq": 11,
         "fa": "بندرریگ",
-        "en": null
+        "en": "Bandar Rig"
       },
       {
+        "seq": 12,
         "fa": "بندرکنگان",
-        "en": null
+        "en": "Bandar Kangan"
       },
       {
+        "seq": 13,
         "fa": "بندرگناوه",
-        "en": null
+        "en": "Bandar Ganaveh"
       },
       {
+        "seq": 14,
         "fa": "بنک",
-        "en": null
+        "en": "Bank"
       },
       {
+        "seq": 15,
         "fa": "بوشکان",
-        "en": null
+        "en": "Bushkan"
       },
       {
+        "seq": 16,
         "fa": "بوشهر",
         "en": null
       },
       {
-        "fa": "بوشهر1",
-        "en": null
-      },
-      {
-        "fa": "بوشهر2",
-        "en": null
-      },
-      {
+        "seq": 19,
         "fa": "بهارستان",
         "en": null
       },
       {
+        "seq": 20,
         "fa": "بیدخون",
         "en": null
       },
       {
+        "seq": 40,
+        "fa": "تنگ ارم",
+        "en": "Tang-e Eram"
+      },
+      {
+        "seq": 21,
         "fa": "جم",
+        "en": "Jam"
+      },
+      {
+        "seq": 43,
+        "fa": "چاه مبارک",
         "en": null
       },
       {
+        "seq": 22,
         "fa": "چغادک",
-        "en": null
+        "en": "Choghadak"
       },
       {
+        "seq": 23,
         "fa": "خارک",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "خورموج",
-        "en": null
+        "en": "Khormoj"
       },
       {
+        "seq": 25,
         "fa": "دالکی",
-        "en": null
+        "en": "Dalaki"
       },
       {
+        "seq": 26,
         "fa": "دلوار",
-        "en": null
+        "en": "Delvar"
       },
       {
+        "seq": 27,
         "fa": "دوراهک",
-        "en": null
+        "en": "Dowrahak"
       },
       {
+        "seq": 28,
         "fa": "ریز",
-        "en": null
+        "en": "Riz"
       },
       {
+        "seq": 38,
+        "fa": "سعد آباد",
+        "en": "Sadabad"
+      },
+      {
+        "seq": 29,
         "fa": "سیراف",
         "en": null
       },
       {
+        "seq": 30,
         "fa": "شبانکاره",
-        "en": null
+        "en": "Shabankareh"
       },
       {
+        "seq": 31,
         "fa": "شنبه",
-        "en": null
+        "en": "Shonbeh"
       },
       {
+        "seq": 32,
         "fa": "شیرینو",
         "en": null
       },
       {
+        "seq": 37,
+        "fa": "عالی شهر",
+        "en": "Ali Shahr"
+      },
+      {
+        "seq": 33,
         "fa": "عسلویه",
-        "en": null
+        "en": "Asaluyeh"
       },
       {
+        "seq": 34,
         "fa": "کاکی",
-        "en": null
+        "en": "Kaki"
       },
       {
+        "seq": 35,
         "fa": "کلمه",
-        "en": null
+        "en": "Kalameh"
       },
       {
+        "seq": 42,
+        "fa": "نخل تقی",
+        "en": "Nakhl Taqi"
+      },
+      {
+        "seq": 36,
         "fa": "وحدتیه",
-        "en": null
+        "en": "Vahdatiyeh"
       }
     ]
   },
   {
     "provinceCode": "IR-20",
+    "capital": "زنجان",
     "cities": [
       {
+        "seq": 21,
+        "fa": "آب بر",
+        "en": "Ab Bar"
+      },
+      {
+        "seq": 1,
         "fa": "ابهر",
-        "en": null
+        "en": "Abhar"
       },
       {
+        "seq": 2,
         "fa": "ارمغانخانه",
-        "en": null
+        "en": "Armaghankhaneh"
       },
       {
+        "seq": 3,
         "fa": "چورزق",
-        "en": null
+        "en": "Chavarzaq"
       },
       {
+        "seq": 4,
         "fa": "حلب",
-        "en": null
+        "en": "Halab"
       },
       {
+        "seq": 5,
         "fa": "خرمدره",
-        "en": null
+        "en": "Khorramdarreh"
       },
       {
+        "seq": 6,
         "fa": "دندی",
-        "en": null
+        "en": "Dandi"
       },
       {
+        "seq": 19,
+        "fa": "زرین آباد",
+        "en": "Zarrinabad"
+      },
+      {
+        "seq": 17,
+        "fa": "زرین رود",
+        "en": "Zarrin Rud"
+      },
+      {
+        "seq": 7,
         "fa": "زنجان",
-        "en": null
+        "en": "Zanjan"
       },
       {
+        "seq": 8,
         "fa": "سجاس",
-        "en": null
+        "en": "Sojas"
       },
       {
+        "seq": 9,
         "fa": "سلطانیه",
-        "en": null
+        "en": "Soltaniyeh"
       },
       {
+        "seq": 10,
         "fa": "سهرورد",
-        "en": null
+        "en": "Sohrevard"
       },
       {
+        "seq": 16,
+        "fa": "صایین قلعه",
+        "en": "Sain Qaleh"
+      },
+      {
+        "seq": 11,
         "fa": "قیدار",
-        "en": null
+        "en": "Qeydar"
       },
       {
+        "seq": 12,
         "fa": "کرسف",
-        "en": null
+        "en": "Karasf"
       },
       {
+        "seq": 13,
         "fa": "گرماب",
+        "en": "Garmab"
+      },
+      {
+        "seq": 23,
+        "fa": "گوزلدره سفلی",
         "en": null
       },
       {
+        "seq": 20,
+        "fa": "گیلوان",
+        "en": null
+      },
+      {
+        "seq": 22,
+        "fa": "ماه نشان",
+        "en": "Mah Neshan"
+      },
+      {
+        "seq": 14,
         "fa": "نوربهار",
         "en": null
       },
       {
+        "seq": 18,
+        "fa": "نیک پی",
+        "en": "Nikpey"
+      },
+      {
+        "seq": 15,
         "fa": "هیدج",
-        "en": null
+        "en": "Hidaj"
       }
     ]
   },
   {
     "provinceCode": "IR-21",
+    "capital": "سمنان",
     "cities": [
       {
+        "seq": 1,
         "fa": "آرادان",
-        "en": null
+        "en": "Aradan"
       },
       {
+        "seq": 2,
         "fa": "امیریه",
-        "en": null
+        "en": "Amiriyeh"
       },
       {
+        "seq": 3,
         "fa": "ایوانکی",
-        "en": null
+        "en": "Eyvanki"
       },
       {
+        "seq": 4,
         "fa": "بسطام",
-        "en": null
+        "en": "Bastam"
       },
       {
+        "seq": 5,
         "fa": "بیارجمند",
-        "en": null
+        "en": "Beyarjomand"
       },
       {
+        "seq": 6,
         "fa": "دامغان",
-        "en": null
+        "en": "Damghan"
       },
       {
+        "seq": 7,
         "fa": "درجزین",
-        "en": null
+        "en": "Darjazin"
       },
       {
+        "seq": 8,
         "fa": "دیباج",
-        "en": null
+        "en": "Dibaj"
       },
       {
+        "seq": 9,
         "fa": "رضوان",
         "en": null
       },
       {
+        "seq": 10,
         "fa": "رودیان",
-        "en": null
+        "en": "Rudian"
       },
       {
+        "seq": 11,
         "fa": "سرخه",
-        "en": null
+        "en": "Sorkheh"
       },
       {
+        "seq": 12,
         "fa": "سمنان",
-        "en": null
+        "en": "Semnan"
       },
       {
+        "seq": 13,
         "fa": "شاهرود",
-        "en": null
+        "en": "Shahrud"
       },
       {
+        "seq": 14,
         "fa": "شهمیرزاد",
-        "en": null
+        "en": "Shahmirzad"
       },
       {
+        "seq": 15,
         "fa": "کلاته",
         "en": null
       },
       {
+        "seq": 19,
+        "fa": "کلاته خیج",
+        "en": "Kalateh Khij"
+      },
+      {
+        "seq": 21,
+        "fa": "کهن آباد",
+        "en": "Kohanabad"
+      },
+      {
+        "seq": 16,
         "fa": "گرمسار",
-        "en": null
+        "en": "Garmsar"
       },
       {
+        "seq": 17,
         "fa": "مجن",
-        "en": null
+        "en": "Mojen"
       },
       {
+        "seq": 20,
+        "fa": "مهدی شهر",
+        "en": "Mahdishahr"
+      },
+      {
+        "seq": 18,
         "fa": "میامی",
-        "en": null
+        "en": "Meyami"
       }
     ]
   },
   {
     "provinceCode": "IR-22",
+    "capital": "یزد",
     "cities": [
       {
+        "seq": 1,
         "fa": "ابرکوه",
-        "en": null
+        "en": "Abarkuh"
       },
       {
+        "seq": 24,
+        "fa": "احمد‌آباد",
+        "en": "Ahmadabad"
+      },
+      {
+        "seq": 2,
         "fa": "اردکان",
-        "en": null
+        "en": "Ardakan"
       },
       {
+        "seq": 3,
         "fa": "اشکذر",
-        "en": null
+        "en": "Ashkezar"
       },
       {
+        "seq": 4,
         "fa": "بافق",
-        "en": null
+        "en": "Bafq"
       },
       {
+        "seq": 5,
         "fa": "بخ",
-        "en": null
+        "en": "Bakh"
       },
       {
+        "seq": 6,
         "fa": "بفروییه",
-        "en": null
+        "en": "Bafruiyeh"
       },
       {
+        "seq": 7,
         "fa": "بهاباد",
-        "en": null
+        "en": "Behabad"
       },
       {
+        "seq": 8,
         "fa": "تفت",
-        "en": null
+        "en": "Taft"
       },
       {
+        "seq": 9,
         "fa": "حمیدیا",
-        "en": null
+        "en": "Hamidiya"
       },
       {
+        "seq": 10,
         "fa": "خرانق",
         "en": null
       },
       {
+        "seq": 11,
         "fa": "خضرآباد",
-        "en": null
+        "en": "Khezrabad"
       },
       {
+        "seq": 12,
         "fa": "زارچ",
-        "en": null
+        "en": "Zarch"
       },
       {
+        "seq": 13,
         "fa": "شاهدیه",
-        "en": null
+        "en": "Shahediyeh"
       },
       {
+        "seq": 14,
         "fa": "عقدا",
-        "en": null
+        "en": "Aqda"
       },
       {
+        "seq": 15,
         "fa": "مجومرد",
         "en": null
       },
       {
+        "seq": 16,
         "fa": "مروست",
-        "en": null
+        "en": "Marvast"
       },
       {
+        "seq": 17,
         "fa": "مهردشت",
-        "en": null
+        "en": "Mehrdasht"
       },
       {
+        "seq": 18,
         "fa": "مهریز",
-        "en": null
+        "en": "Mehriz"
       },
       {
+        "seq": 19,
         "fa": "میبد",
-        "en": null
+        "en": "Meybod"
       },
       {
+        "seq": 20,
         "fa": "ندوشن",
-        "en": null
+        "en": "Nadushan"
       },
       {
+        "seq": 21,
         "fa": "نیر",
-        "en": null
+        "en": "Nir"
       },
       {
+        "seq": 22,
         "fa": "هرات",
-        "en": null
+        "en": "Herat"
       },
       {
+        "seq": 23,
         "fa": "یزد",
-        "en": null
+        "en": "Yazd"
       }
     ]
   },
   {
     "provinceCode": "IR-23",
+    "capital": "بندر عباس",
     "cities": [
       {
+        "seq": 1,
         "fa": "ابوموسی",
+        "en": "Abu Musa"
+      },
+      {
+        "seq": 50,
+        "fa": "بالا شهر",
         "en": null
       },
       {
+        "seq": 2,
         "fa": "بستک",
+        "en": "Bastak"
+      },
+      {
+        "seq": 48,
+        "fa": "بند زرک",
         "en": null
       },
       {
+        "seq": 49,
+        "fa": "بندر جاسک",
+        "en": null
+      },
+      {
+        "seq": 44,
+        "fa": "بندر عباس",
+        "en": "Bandar Abbas"
+      },
+      {
+        "seq": 47,
+        "fa": "بندر لنگه",
+        "en": "Bandar Lengeh"
+      },
+      {
+        "seq": 3,
         "fa": "بیکاء",
         "en": null
       },
       {
+        "seq": 4,
         "fa": "پارسیان",
-        "en": null
+        "en": "Parsian"
       },
       {
+        "seq": 5,
         "fa": "پل",
         "en": null
       },
       {
+        "seq": 46,
+        "fa": "تازیان پایین",
+        "en": "Tazian-e Pain"
+      },
+      {
+        "seq": 6,
         "fa": "تخت",
         "en": null
       },
       {
+        "seq": 42,
+        "fa": "تنب بزرگ",
+        "en": "Tunb-e Bozorg"
+      },
+      {
+        "seq": 7,
         "fa": "تیرور",
-        "en": null
+        "en": "Tirur"
       },
       {
+        "seq": 8,
         "fa": "جناح",
-        "en": null
+        "en": "Jenah"
       },
       {
+        "seq": 9,
         "fa": "چارک",
         "en": null
       },
       {
+        "seq": 51,
+        "fa": "حاجی آباد",
+        "en": "Hajjiabad"
+      },
+      {
+        "seq": 10,
         "fa": "خمیر",
         "en": null
       },
       {
+        "seq": 11,
         "fa": "درگهان",
-        "en": null
+        "en": "Dargahan"
       },
       {
+        "seq": 12,
         "fa": "دشتی",
-        "en": null
+        "en": "Dashti"
       },
       {
+        "seq": 13,
         "fa": "دهبارز",
-        "en": null
+        "en": "Rudan"
       },
       {
+        "seq": 14,
         "fa": "رمکان",
         "en": null
       },
       {
+        "seq": 15,
         "fa": "رویدر",
-        "en": null
+        "en": "Ruydar"
       },
       {
+        "seq": 16,
         "fa": "زهوکی",
         "en": null
       },
       {
+        "seq": 17,
         "fa": "زیارتعلی",
-        "en": null
+        "en": "Ziarat-e Ali"
       },
       {
+        "seq": 18,
         "fa": "سردشت",
-        "en": null
+        "en": "Sardasht"
       },
       {
+        "seq": 19,
         "fa": "سرگز",
         "en": null
       },
       {
+        "seq": 20,
         "fa": "سندرک",
-        "en": null
+        "en": "Senderk"
       },
       {
+        "seq": 21,
         "fa": "سوزا",
-        "en": null
+        "en": "Suza"
       },
       {
+        "seq": 22,
         "fa": "سیریک",
+        "en": "Sirik"
+      },
+      {
+        "seq": 43,
+        "fa": "شمیل",
         "en": null
       },
       {
+        "seq": 23,
         "fa": "طبل",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "فارغان",
-        "en": null
+        "en": "Fareghan"
       },
       {
+        "seq": 25,
         "fa": "فین",
-        "en": null
+        "en": "Fin"
       },
       {
+        "seq": 26,
         "fa": "قشم",
+        "en": "Qeshm"
+      },
+      {
+        "seq": 45,
+        "fa": "قلعه قاضی",
         "en": null
       },
       {
+        "seq": 27,
         "fa": "کرگان",
         "en": null
       },
       {
+        "seq": 28,
         "fa": "کنگ",
         "en": null
       },
       {
+        "seq": 29,
         "fa": "کوشکنار",
         "en": null
       },
       {
+        "seq": 30,
         "fa": "کوهستک",
-        "en": null
+        "en": "Kuhestak"
       },
       {
+        "seq": 31,
         "fa": "کوهیچ",
         "en": null
       },
       {
+        "seq": 52,
+        "fa": "کهورستان",
+        "en": null
+      },
+      {
+        "seq": 32,
         "fa": "کیش",
         "en": null
       },
       {
+        "seq": 33,
         "fa": "گروک",
         "en": null
       },
       {
+        "seq": 34,
         "fa": "گوهران",
-        "en": null
+        "en": "Gowharan"
       },
       {
+        "seq": 35,
         "fa": "لافت",
         "en": null
       },
       {
+        "seq": 36,
         "fa": "لمزان",
-        "en": null
+        "en": "Lamazan"
       },
       {
+        "seq": 37,
         "fa": "لیردف",
         "en": null
       },
       {
+        "seq": 38,
         "fa": "میناب",
-        "en": null
+        "en": "Minab"
       },
       {
+        "seq": 39,
         "fa": "هرمز",
-        "en": null
+        "en": "Hormuz"
       },
       {
+        "seq": 40,
         "fa": "هشتبندی",
-        "en": null
+        "en": "Hasht Bandi"
       },
       {
+        "seq": 41,
         "fa": "هنگوییه",
         "en": null
       }
@@ -4120,536 +6284,804 @@
   },
   {
     "provinceCode": "IR-24",
+    "capital": "تهران",
     "cities": [
       {
+        "seq": 1,
         "fa": "آبسرد",
-        "en": null
+        "en": "Absard"
       },
       {
+        "seq": 2,
         "fa": "آبعلی",
-        "en": null
+        "en": "Abali"
       },
       {
+        "seq": 48,
+        "fa": "احمد‌آباد مستوفی",
+        "en": "Ahmadabad-e Mostowfi"
+      },
+      {
+        "seq": 3,
         "fa": "ارجمند",
-        "en": null
+        "en": "Arjomand"
       },
       {
+        "seq": 4,
         "fa": "اسلامشهر",
-        "en": null
+        "en": "Eslamshahr"
       },
       {
+        "seq": 5,
         "fa": "اندیشه",
-        "en": null
+        "en": "Andisheh"
       },
       {
+        "seq": 6,
         "fa": "باغستان",
-        "en": null
+        "en": "Baghestan"
       },
       {
+        "seq": 7,
         "fa": "باقرشهر",
-        "en": null
+        "en": "Baqershahr"
       },
       {
+        "seq": 8,
         "fa": "بومهن",
-        "en": null
+        "en": "Bumahen"
       },
       {
+        "seq": 9,
         "fa": "پاکدشت",
-        "en": null
+        "en": "Pakdasht"
       },
       {
+        "seq": 10,
         "fa": "پردیس",
-        "en": null
+        "en": "Pardis"
       },
       {
+        "seq": 11,
         "fa": "پرند",
-        "en": null
+        "en": "Parand"
       },
       {
+        "seq": 12,
         "fa": "پیشوا",
-        "en": null
+        "en": "Pishva"
       },
       {
-        "fa": "تجریش",
-        "en": null
-      },
-      {
+        "seq": 14,
         "fa": "تهران",
-        "en": null
+        "en": "Tehran"
       },
       {
+        "seq": 51,
+        "fa": "جلیل‌آباد",
+        "en": "Jalilabad"
+      },
+      {
+        "seq": 15,
         "fa": "جوادآباد",
-        "en": null
+        "en": "Javadabad"
       },
       {
+        "seq": 16,
         "fa": "چهاردانگه",
+        "en": "Chahardangeh"
+      },
+      {
+        "seq": 45,
+        "fa": "حسن‌آباد",
+        "en": "Hasanabad"
+      },
+      {
+        "seq": 17,
+        "fa": "خسروآباد",
         "en": null
       },
       {
-        "fa": "خسرواباد",
-        "en": null
-      },
-      {
+        "seq": 18,
         "fa": "دماوند",
-        "en": null
+        "en": "Damavand"
       },
       {
+        "seq": 19,
         "fa": "رباطکریم",
-        "en": null
+        "en": "Robat Karim"
       },
       {
+        "seq": 20,
         "fa": "رودهن",
-        "en": null
+        "en": "Rudehen"
       },
       {
+        "seq": 21,
         "fa": "ری",
         "en": null
       },
       {
-        "fa": "سعیداباد",
+        "seq": 22,
+        "fa": "سعیدآباد",
         "en": null
       },
       {
+        "seq": 23,
         "fa": "شاهدشهر",
-        "en": null
+        "en": "Shahedshahr"
       },
       {
+        "seq": 49,
+        "fa": "شریف آباد",
+        "en": "Sharifabad"
+      },
+      {
+        "seq": 24,
         "fa": "شمشک",
-        "en": null
+        "en": "Shemshak"
       },
       {
+        "seq": 25,
         "fa": "شهریار",
-        "en": null
+        "en": "Shahriar"
       },
       {
-        "fa": "شهریار1",
-        "en": null
-      },
-      {
-        "fa": "شهریار2",
-        "en": null
-      },
-      {
-        "fa": "شهریار3",
-        "en": null
-      },
-      {
+        "seq": 29,
         "fa": "صالحیه",
-        "en": null
+        "en": "Salehiyeh"
       },
       {
+        "seq": 30,
         "fa": "صباشهر",
-        "en": null
+        "en": "Sabashahr"
       },
       {
+        "seq": 31,
         "fa": "صفادشت",
-        "en": null
+        "en": "Safadasht"
       },
       {
+        "seq": 32,
         "fa": "فردوسیه",
-        "en": null
+        "en": "Ferdowsieh"
       },
       {
+        "seq": 50,
+        "fa": "فرون‌آباد",
+        "en": "Ferunabad"
+      },
+      {
+        "seq": 33,
         "fa": "فشم",
-        "en": null
+        "en": "Fasham"
       },
       {
+        "seq": 34,
         "fa": "فیروزکوه",
-        "en": null
+        "en": "Firuzkuh"
       },
       {
+        "seq": 35,
         "fa": "قدس",
-        "en": null
+        "en": "Qods"
       },
       {
+        "seq": 36,
         "fa": "قرچک",
+        "en": "Qarchak"
+      },
+      {
+        "seq": 47,
+        "fa": "قلعه‌نو",
         "en": null
       },
       {
+        "seq": 46,
+        "fa": "قیام‌دشت",
+        "en": null
+      },
+      {
+        "seq": 37,
         "fa": "کهریزک",
-        "en": null
+        "en": "Kahrizak"
       },
       {
+        "seq": 38,
         "fa": "کیلان",
-        "en": null
+        "en": "Kilan"
       },
       {
+        "seq": 39,
         "fa": "گلستان",
-        "en": null
+        "en": "Golestan"
       },
       {
+        "seq": 40,
         "fa": "لواسان",
-        "en": null
+        "en": "Lavasan"
       },
       {
+        "seq": 41,
         "fa": "ملارد",
-        "en": null
+        "en": "Malard"
       },
       {
+        "seq": 52,
+        "fa": "نسیم شهر",
+        "en": "Nasimshahr"
+      },
+      {
+        "seq": 42,
         "fa": "نصیرشهر",
-        "en": null
+        "en": "Nasirshahr"
       },
       {
+        "seq": 43,
         "fa": "وحیدیه",
-        "en": null
+        "en": "Vahidieh"
       },
       {
+        "seq": 44,
         "fa": "ورامین",
-        "en": null
+        "en": "Varamin"
       }
     ]
   },
   {
     "provinceCode": "IR-25",
+    "capital": "اردبیل",
     "cities": [
       {
+        "seq": 33,
+        "fa": "آبی بیگلو",
+        "en": "Abi Beyglu"
+      },
+      {
+        "seq": 1,
         "fa": "آراللو",
         "en": null
       },
       {
+        "seq": 2,
         "fa": "اردبیل",
-        "en": null
+        "en": "Ardabil"
       },
       {
+        "seq": 3,
         "fa": "اردیموسی",
         "en": null
       },
       {
-        "fa": "اصلاندوز",
+        "seq": 32,
+        "fa": "اسلام آباد",
         "en": null
       },
       {
+        "seq": 4,
+        "fa": "اصلاندوز",
+        "en": "Aslan Duz"
+      },
+      {
+        "seq": 5,
         "fa": "النی",
         "en": null
       },
       {
+        "seq": 6,
         "fa": "اولتان",
         "en": null
       },
       {
+        "seq": 34,
+        "fa": "بران علیا",
+        "en": null
+      },
+      {
+        "seq": 28,
+        "fa": "بیله سوار",
+        "en": "Bilesuvar"
+      },
+      {
+        "seq": 30,
+        "fa": "پارس آباد",
+        "en": "Parsabad"
+      },
+      {
+        "seq": 35,
+        "fa": "تازه کندانگوت",
+        "en": null
+      },
+      {
+        "seq": 7,
         "fa": "ثمرین",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "جعفرآباد",
-        "en": null
+        "en": "Jafarabad"
       },
       {
+        "seq": 9,
         "fa": "خلخال",
-        "en": null
+        "en": "Khalkhal"
       },
       {
+        "seq": 10,
         "fa": "رضی",
-        "en": null
+        "en": "Razi"
       },
       {
+        "seq": 11,
         "fa": "زهرا",
         "en": null
       },
       {
+        "seq": 12,
         "fa": "زیوه",
         "en": null
       },
       {
+        "seq": 13,
         "fa": "سرعین",
-        "en": null
+        "en": "Sareyn"
       },
       {
+        "seq": 14,
         "fa": "عنبران",
+        "en": "Anbaran"
+      },
+      {
+        "seq": 15,
+        "fa": "فخرآباد",
         "en": null
       },
       {
-        "fa": "فخراباد",
-        "en": null
-      },
-      {
+        "seq": 16,
         "fa": "فیروزآباد",
         "en": null
       },
       {
+        "seq": 17,
         "fa": "قصابه",
-        "en": null
+        "en": "Qosabeh"
       },
       {
+        "seq": 18,
         "fa": "کلور",
-        "en": null
+        "en": "Kolowr"
       },
       {
+        "seq": 19,
         "fa": "کوراییم",
-        "en": null
+        "en": "Kuraim"
       },
       {
+        "seq": 20,
         "fa": "گرمی",
-        "en": null
+        "en": "Germi"
       },
       {
+        "seq": 21,
         "fa": "گیوی",
-        "en": null
+        "en": "Kivi"
       },
       {
+        "seq": 22,
         "fa": "لاهرود",
-        "en": null
+        "en": "Lahrud"
       },
       {
+        "seq": 23,
         "fa": "مرادلو",
+        "en": "Moradlu"
+      },
+      {
+        "seq": 29,
+        "fa": "مشگین شهر",
+        "en": "Meshginshahr"
+      },
+      {
+        "seq": 31,
+        "fa": "مغان سر",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "نمین",
-        "en": null
+        "en": "Namin"
       },
       {
+        "seq": 25,
         "fa": "نیر",
-        "en": null
+        "en": "Nir"
       },
       {
+        "seq": 26,
         "fa": "هشتجین",
         "en": null
       },
       {
+        "seq": 27,
         "fa": "هیر",
-        "en": null
+        "en": "Hir"
       }
     ]
   },
   {
     "provinceCode": "IR-26",
+    "capital": "قم",
     "cities": [
       {
+        "seq": 1,
         "fa": "جعفریه",
-        "en": null
+        "en": "Jafariyeh"
       },
       {
+        "seq": 2,
         "fa": "دستجرد",
-        "en": null
+        "en": "Dastjerd"
       },
       {
+        "seq": 3,
         "fa": "سلفچگان",
-        "en": null
+        "en": "Salafchegan"
       },
       {
+        "seq": 4,
         "fa": "قاهان",
-        "en": null
+        "en": "Qahan"
       },
       {
+        "seq": 5,
         "fa": "قم",
-        "en": null
+        "en": "Qom"
       },
       {
+        "seq": 6,
         "fa": "قنوات",
-        "en": null
+        "en": "Qanavat"
       },
       {
+        "seq": 7,
         "fa": "کهک",
-        "en": null
+        "en": "Kahak"
       }
     ]
   },
   {
     "provinceCode": "IR-27",
+    "capital": "قزوین",
     "cities": [
       {
+        "seq": 1,
         "fa": "آبگرم",
-        "en": null
+        "en": "Abgarm"
       },
       {
+        "seq": 2,
         "fa": "آبیک",
-        "en": null
+        "en": "Abyek"
       },
       {
+        "seq": 3,
         "fa": "آوج",
-        "en": null
+        "en": "Avaj"
       },
       {
+        "seq": 4,
         "fa": "ارداق",
-        "en": null
+        "en": "Ardak"
       },
       {
+        "seq": 5,
         "fa": "اسفرورین",
-        "en": null
+        "en": "Esfarvarin"
       },
       {
+        "seq": 6,
         "fa": "اقبالیه",
-        "en": null
+        "en": "Eqbaliyeh"
       },
       {
+        "seq": 7,
         "fa": "الوند",
+        "en": "Alvand"
+      },
+      {
+        "seq": 26,
+        "fa": "بویین زهرا",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "بیدستان",
-        "en": null
+        "en": "Bidestan"
       },
       {
+        "seq": 9,
         "fa": "تاکستان",
-        "en": null
+        "en": "Takestan"
       },
       {
+        "seq": 10,
         "fa": "خاکعلی",
-        "en": null
+        "en": "Khak-e Ali"
       },
       {
+        "seq": 11,
         "fa": "خرمدشت",
-        "en": null
+        "en": "Khorramdasht"
       },
       {
+        "seq": 12,
         "fa": "دانسفهان",
-        "en": null
+        "en": "Danesfahan"
       },
       {
+        "seq": 13,
         "fa": "رازمیان",
-        "en": null
+        "en": "Razmian"
       },
       {
+        "seq": 14,
         "fa": "زیاران",
         "en": null
       },
       {
+        "seq": 15,
         "fa": "سگزآباد",
-        "en": null
+        "en": "Sagezabad"
       },
       {
+        "seq": 16,
         "fa": "سیردان",
-        "en": null
+        "en": "Sirdan"
       },
       {
+        "seq": 17,
         "fa": "شال",
-        "en": null
+        "en": "Shal"
       },
       {
+        "seq": 18,
         "fa": "شریفیه",
         "en": null
       },
       {
+        "seq": 19,
         "fa": "ضیاآباد",
         "en": null
       },
       {
-        "fa": "قزوین",
+        "seq": 27,
+        "fa": "عصمت آباد",
         "en": null
       },
       {
+        "seq": 20,
+        "fa": "قزوین",
+        "en": "Qazvin"
+      },
+      {
+        "seq": 21,
         "fa": "قشلاق",
         "en": null
       },
       {
+        "seq": 22,
         "fa": "کوهین",
-        "en": null
+        "en": "Kuhin"
       },
       {
+        "seq": 23,
         "fa": "محمدیه",
-        "en": null
+        "en": "Mohammadiyeh"
       },
       {
+        "seq": 24,
         "fa": "محمودآبادنمونه",
-        "en": null
+        "en": "Mahmudabad Nemuneh"
       },
       {
+        "seq": 28,
+        "fa": "معلم کلایه",
+        "en": "Moallem Kalayeh"
+      },
+      {
+        "seq": 25,
         "fa": "نرجه",
-        "en": null
+        "en": "Narjeh"
       }
     ]
   },
   {
     "provinceCode": "IR-28",
+    "capital": "گرگان",
     "cities": [
       {
+        "seq": 1,
         "fa": "آزادشهر",
-        "en": null
+        "en": "Azadshahr"
       },
       {
+        "seq": 29,
+        "fa": "آق قلا",
+        "en": "Aqqala"
+      },
+      {
+        "seq": 2,
         "fa": "القجر",
         "en": null
       },
       {
+        "seq": 30,
+        "fa": "انبار آلوم",
+        "en": "Anbar Olum"
+      },
+      {
+        "seq": 28,
+        "fa": "اینچه برون",
+        "en": "Incheh Borun"
+      },
+      {
+        "seq": 3,
         "fa": "بندرترکمن",
-        "en": null
+        "en": "Bandar Torkaman"
       },
       {
+        "seq": 4,
         "fa": "بندرگز",
+        "en": "Bandar-e Gaz"
+      },
+      {
+        "seq": 34,
+        "fa": "تاتار علیا",
         "en": null
       },
       {
+        "seq": 5,
         "fa": "جلین",
         "en": null
       },
       {
-        "fa": "دلند",
-        "en": null
+        "seq": 33,
+        "fa": "خان ببین",
+        "en": "Khan Bebin"
       },
       {
+        "seq": 6,
+        "fa": "دلند",
+        "en": "Daland"
+      },
+      {
+        "seq": 7,
         "fa": "دوزین",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "رامیان",
-        "en": null
+        "en": "Ramian"
       },
       {
+        "seq": 9,
         "fa": "سرخنکلاته",
-        "en": null
+        "en": "Sarkhon Kalateh"
       },
       {
+        "seq": 10,
         "fa": "سنگدوین",
-        "en": null
+        "en": "Sangdevin"
       },
       {
+        "seq": 11,
         "fa": "سیجوال",
         "en": null
       },
       {
+        "seq": 36,
+        "fa": "سیمین شهر",
+        "en": "Siminshahr"
+      },
+      {
+        "seq": 37,
+        "fa": "صادق آباد",
+        "en": null
+      },
+      {
+        "seq": 26,
+        "fa": "علی آباد",
+        "en": null
+      },
+      {
+        "seq": 27,
+        "fa": "فاضل آباد",
+        "en": "Fazelabad"
+      },
+      {
+        "seq": 12,
         "fa": "فراغی",
         "en": null
       },
       {
+        "seq": 13,
         "fa": "قرق",
         "en": null
       },
       {
+        "seq": 14,
         "fa": "کردکوی",
-        "en": null
+        "en": "Kordkuy"
       },
       {
+        "seq": 15,
         "fa": "کرند",
         "en": null
       },
       {
+        "seq": 16,
         "fa": "کلاله",
-        "en": null
+        "en": "Kalaleh"
       },
       {
+        "seq": 17,
         "fa": "گالیکش",
-        "en": null
+        "en": "Galikash"
       },
       {
+        "seq": 18,
         "fa": "گرگان",
-        "en": null
+        "en": "Gorgan"
       },
       {
+        "seq": 19,
         "fa": "گلیداغ",
         "en": null
       },
       {
-        "fa": "گنبدکاووس",
+        "seq": 35,
+        "fa": "گمیش تپه",
         "en": null
       },
       {
+        "seq": 20,
+        "fa": "گنبدکاووس",
+        "en": "Gonbad-e Kavus"
+      },
+      {
+        "seq": 21,
         "fa": "مراوه",
         "en": null
       },
       {
+        "seq": 22,
         "fa": "مزرعه",
         "en": null
       },
       {
+        "seq": 23,
         "fa": "مینودشت",
-        "en": null
+        "en": "Minudasht"
       },
       {
+        "seq": 32,
+        "fa": "نگین شهر",
+        "en": "Neginshahr"
+      },
+      {
+        "seq": 31,
+        "fa": "نوده خاندوز",
+        "en": "Now Deh Khanduz"
+      },
+      {
+        "seq": 24,
         "fa": "نوکنده",
-        "en": null
+        "en": "Now Kandeh"
       },
       {
+        "seq": 25,
         "fa": "ینقاق",
         "en": null
       }
@@ -4657,270 +7089,387 @@
   },
   {
     "provinceCode": "IR-29",
+    "capital": "بجنورد",
     "cities": [
       {
+        "seq": 1,
         "fa": "آشخانه",
-        "en": null
+        "en": "Ashkhaneh"
       },
       {
+        "seq": 2,
         "fa": "آوا",
-        "en": null
+        "en": "Ava"
       },
       {
+        "seq": 3,
         "fa": "اسفراین",
-        "en": null
+        "en": "Esfarayen"
       },
       {
+        "seq": 4,
         "fa": "ایور",
-        "en": null
+        "en": "Ivar"
       },
       {
+        "seq": 5,
         "fa": "بجنورد",
-        "en": null
+        "en": "Bojnord"
       },
       {
-        "fa": "بجنورد1",
-        "en": null
+        "seq": 27,
+        "fa": "پیش قلعه",
+        "en": "Pish Qaleh"
       },
       {
-        "fa": "بجنورد2",
-        "en": null
-      },
-      {
+        "seq": 8,
         "fa": "تیتکانلو",
-        "en": null
+        "en": "Titkanlu"
       },
       {
+        "seq": 9,
         "fa": "جاجرم",
-        "en": null
+        "en": "Jajram"
       },
       {
+        "seq": 24,
+        "fa": "چناران شهر",
+        "en": "Chenaranshahr"
+      },
+      {
+        "seq": 10,
         "fa": "حصارگرمخان",
-        "en": null
+        "en": "Hesar-e Garmkhan"
       },
       {
+        "seq": 11,
         "fa": "خانلق",
         "en": null
       },
       {
+        "seq": 12,
         "fa": "درق",
-        "en": null
+        "en": "Daraq"
       },
       {
+        "seq": 13,
         "fa": "راز",
-        "en": null
+        "en": "Raz"
       },
       {
+        "seq": 14,
         "fa": "زیارت",
-        "en": null
+        "en": "Ziarat"
       },
       {
+        "seq": 15,
         "fa": "سنخواست",
-        "en": null
+        "en": "Sankhvast"
       },
       {
+        "seq": 16,
         "fa": "شوقان",
-        "en": null
+        "en": "Shoqan"
       },
       {
+        "seq": 17,
         "fa": "شیروان",
-        "en": null
+        "en": "Shirvan"
       },
       {
+        "seq": 26,
+        "fa": "صفی آباد",
+        "en": "Safiabad"
+      },
+      {
+        "seq": 18,
         "fa": "غلامان",
         "en": null
       },
       {
+        "seq": 19,
         "fa": "فاروج",
-        "en": null
+        "en": "Faruj"
       },
       {
+        "seq": 20,
         "fa": "قاضی",
-        "en": null
+        "en": "Ghazi"
       },
       {
+        "seq": 21,
         "fa": "قوشخانه",
         "en": null
       },
       {
+        "seq": 22,
         "fa": "گرمه",
-        "en": null
+        "en": "Garmeh"
       },
       {
+        "seq": 23,
         "fa": "لوجلی",
+        "en": "Lujali"
+      },
+      {
+        "seq": 25,
+        "fa": "یکه سعود",
         "en": null
       }
     ]
   },
   {
     "provinceCode": "IR-30",
+    "capital": "بیرجند",
     "cities": [
       {
+        "seq": 1,
         "fa": "آبیز",
         "en": null
       },
       {
+        "seq": 30,
+        "fa": "آرین شهر",
+        "en": "Arianshahr"
+      },
+      {
+        "seq": 2,
         "fa": "آیسک",
-        "en": null
+        "en": "Ayask"
       },
       {
+        "seq": 3,
         "fa": "ارسک",
-        "en": null
+        "en": "Eresk"
       },
       {
+        "seq": 4,
         "fa": "اسدیه",
-        "en": null
+        "en": "Asadiyeh"
       },
       {
+        "seq": 5,
         "fa": "اسفدن",
-        "en": null
+        "en": "Esfeden"
       },
       {
+        "seq": 6,
         "fa": "اسلامیه",
-        "en": null
+        "en": "Eslamiyeh"
       },
       {
+        "seq": 7,
         "fa": "باغستان",
         "en": null
       },
       {
+        "seq": 8,
         "fa": "بشرویه",
-        "en": null
+        "en": "Boshruyeh"
       },
       {
+        "seq": 9,
         "fa": "بیرجند",
-        "en": null
+        "en": "Birjand"
       },
       {
-        "fa": "بیرجند1",
-        "en": null
+        "seq": 32,
+        "fa": "حاجی آباد",
+        "en": "Hajjiabad"
       },
       {
-        "fa": "بیرجند2",
-        "en": null
+        "seq": 29,
+        "fa": "خضری دشت بیاض",
+        "en": "Khezri Dasht Beyaz"
       },
       {
+        "seq": 12,
         "fa": "خوسف",
-        "en": null
+        "en": "Khusf"
       },
       {
+        "seq": 13,
         "fa": "درح",
-        "en": null
+        "en": "Doroh"
       },
       {
+        "seq": 14,
         "fa": "دیهوک",
-        "en": null
+        "en": "Deyhuk"
       },
       {
+        "seq": 15,
         "fa": "زهان",
-        "en": null
+        "en": "Zohan"
       },
       {
+        "seq": 16,
         "fa": "سرایان",
-        "en": null
+        "en": "Sarayan"
       },
       {
+        "seq": 17,
         "fa": "سربیشه",
-        "en": null
+        "en": "Sarbisheh"
       },
       {
+        "seq": 31,
+        "fa": "سه قلعه",
+        "en": "Seh Qaleh"
+      },
+      {
+        "seq": 18,
         "fa": "شوسف",
-        "en": null
+        "en": "Shusef"
       },
       {
+        "seq": 19,
         "fa": "طبس",
-        "en": null
+        "en": "Tabas"
       },
       {
+        "seq": 28,
+        "fa": "طبس مسینا",
+        "en": "Tabas-e Masina"
+      },
+      {
+        "seq": 33,
+        "fa": "عشق آباد",
+        "en": "Eshqabad"
+      },
+      {
+        "seq": 20,
         "fa": "فردوس",
-        "en": null
+        "en": "Ferdows"
       },
       {
+        "seq": 21,
         "fa": "قاین",
         "en": null
       },
       {
+        "seq": 22,
         "fa": "قهستان",
-        "en": null
+        "en": "Qohestan"
       },
       {
+        "seq": 23,
         "fa": "گزیک",
         "en": null
       },
       {
+        "seq": 24,
         "fa": "ماژان",
         "en": null
       },
       {
+        "seq": 25,
         "fa": "مود",
-        "en": null
+        "en": "Mud"
       },
       {
+        "seq": 26,
         "fa": "نهبندان",
-        "en": null
+        "en": "Nehbandan"
       },
       {
+        "seq": 27,
         "fa": "نیمبلوک",
-        "en": null
+        "en": "Nimbeluk"
       }
     ]
   },
   {
     "provinceCode": "IR-31",
+    "capital": "کرج",
     "cities": [
       {
+        "seq": 1,
         "fa": "آسارا",
-        "en": null
+        "en": "Asara"
       },
       {
+        "seq": 2,
         "fa": "اشتهارد",
+        "en": "Eshtehard"
+      },
+      {
+        "seq": 17,
+        "fa": "پلنگ آباد",
         "en": null
       },
       {
+        "seq": 3,
         "fa": "تنکمان",
-        "en": null
+        "en": "Tankaman"
       },
       {
+        "seq": 4,
         "fa": "چهارباغ",
-        "en": null
+        "en": "Chaharbagh"
       },
       {
+        "seq": 5,
         "fa": "طالقان",
-        "en": null
+        "en": "Taleghan"
       },
       {
+        "seq": 6,
         "fa": "فردیس",
-        "en": null
+        "en": "Fardis"
       },
       {
+        "seq": 7,
         "fa": "کرج",
-        "en": null
+        "en": "Karaj"
       },
       {
+        "seq": 15,
+        "fa": "کمال شهر",
+        "en": "Kamalshahr"
+      },
+      {
+        "seq": 8,
         "fa": "کوهسار",
-        "en": null
+        "en": "Kuhsar"
       },
       {
+        "seq": 9,
         "fa": "گرمدره",
-        "en": null
+        "en": "Garmdarreh"
       },
       {
+        "seq": 10,
         "fa": "گلسار",
-        "en": null
+        "en": "Golsar"
       },
       {
+        "seq": 11,
         "fa": "ماهدشت",
-        "en": null
+        "en": "Mahdasht"
       },
       {
+        "seq": 16,
+        "fa": "محمدشهر",
+        "en": "Mohammadshahr"
+      },
+      {
+        "seq": 18,
+        "fa": "مشکین‌دشت",
+        "en": "Meshkin Dasht"
+      },
+      {
+        "seq": 12,
         "fa": "مهستان",
         "en": null
       },
       {
+        "seq": 13,
         "fa": "نظرآباد",
-        "en": null
+        "en": "Nazarabad"
       },
       {
+        "seq": 14,
         "fa": "هشتگرد",
         "en": null
       }

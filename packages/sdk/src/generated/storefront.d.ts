@@ -1900,7 +1900,7 @@ export interface paths {
         put?: never;
         /**
          * Save a new address on the customer's address book
-         * @description Creates an address for the authenticated customer (`kind` defaults to `shipping`). The payload is validated per the address-country rules — Iran: province, 10-digit postal code and a mobile recipient phone, with messages in the request's language (Iranian addresses additionally accept an `iran_extension` block that upserts the customer's `customer_iran_profiles` row). The recipient name and phone default to the account owner when left out; `city_id` must be a city of `region_id` and fills `city` when `city` is omitted. The first address becomes the default; `is_default: true` clears any sibling default of the same `kind`. Saving an exact duplicate of an existing address returns that address with `200` instead of creating a copy. At most 20 addresses per shopper (`E_ADDRESS_LIMIT_REACHED`).
+         * @description Creates an address for the authenticated customer (`kind` defaults to `shipping`). The payload is validated per the address-country rules — Iran: province, 10-digit postal code and a mobile recipient phone, with messages in the request's language (Iranian addresses additionally accept an `iran_extension` block that upserts the customer's `customer_iran_profiles` row). The recipient name and phone default to the account owner when left out; `recipient_is_self: true` (or leaving all three out) makes the shopper the recipient from their profile, and a profile with no name yet takes the supplied name and stores it on the customer (a `422` with rule `self_required` on `first_name` / `last_name` when there is none). `plaque` and `unit` are optional. `city_id` must be a city of `region_id` and fills `city` when `city` is omitted. The first address becomes the default; `is_default: true` clears any sibling default of the same `kind`. Saving an exact duplicate of an existing address returns that address with `200` instead of creating a copy. At most 20 addresses per shopper (`E_ADDRESS_LIMIT_REACHED`).
          */
         post: operations["accountAddressesStore"];
         delete?: never;
@@ -1968,7 +1968,7 @@ export interface paths {
         };
         /**
          * Update a saved address
-         * @description Partial update of a customer-owned address. All body fields are optional; only the provided keys are applied. Setting `is_default: true` transparently clears any sibling default of the same `kind`. Phone is normalised against the (possibly new) `country`. Cross-tenant access returns 404, never 403.
+         * @description Partial update of a customer-owned address. All body fields are optional; only the provided keys are applied. Setting `is_default: true` transparently clears any sibling default of the same `kind`. Phone is normalised against the (possibly new) `country`. `recipient_is_self: true` sets the recipient to the shopper's own profile name + phone (a profile with no name yet takes the supplied `first_name` / `last_name` and stores them; a `422` with rule `self_required` when there is none). Cross-tenant access returns 404, never 403.
          */
         patch: operations["accountAddressesUpdate"];
         trace?: never;
@@ -3573,11 +3573,14 @@ export interface components {
         };
         /**
          * CheckoutAddressInput
-         * @description An address as `PUT /checkout` accepts it (matches `checkoutDraftValidator`). Country-specific rules are enforced server-side: an `IR` address needs `region_id` (or `region_text`) and a 10-digit `postcode` when one is given. `email` on the billing address becomes the order's billing email.
+         * @description An address as `PUT /checkout` accepts it (matches `checkoutDraftValidator`). Country-specific rules are enforced server-side: an `IR` address needs `region_id` (or `region_text`) and a 10-digit `postcode` when one is given. `email` on the billing address becomes the order's billing email. `plaque` and `unit` are optional.
+         *     Recipient: `recipient_is_self: true` (or, for a signed-in shopper, leaving `first_name`, `last_name` and `phone` all out) makes the shopper the recipient — name and phone come from their profile. A profile without a name yet takes the supplied `first_name` / `last_name` and stores them on the customer (empty fields only); with neither, a `422` names `first_name` / `last_name` (rule `self_required`). A guest sending `recipient_is_self: true` gets a `422` on `first_name` (rule `self_guest`). Otherwise the recipient fields are required by the country rules.
          */
         CheckoutAddressInput: {
-            first_name: string;
-            last_name: string;
+            /** @description The signed-in shopper receives the order themselves. */
+            recipient_is_self?: boolean;
+            first_name?: string | null;
+            last_name?: string | null;
             company?: string | null;
             address_line_1: string;
             address_line_2?: string | null;
@@ -6671,6 +6674,8 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     label?: string | null;
+                    /** @description The shopper receives it themselves; name + phone come from their profile. */
+                    recipient_is_self?: boolean;
                     /** @description Recipient; defaults to the account owner. */
                     first_name?: string | null;
                     /** @description Recipient; defaults to the account owner. */
@@ -6805,6 +6810,8 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     label?: string | null;
+                    /** @description The shopper receives it themselves; name + phone come from their profile. */
+                    recipient_is_self?: boolean;
                     first_name?: string;
                     last_name?: string;
                     company?: string | null;

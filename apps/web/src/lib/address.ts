@@ -9,6 +9,11 @@ export type AddressLabelKind = "home" | "work" | "other";
  * guest form). `regionId` is a province, `cityId` one of its cities (or `null` with a typed `city`
  * when the province has no city list). `latitude` / `longitude` are the seam for a future map
  * picker: nothing fills them yet, and they pass through untouched.
+ *
+ * `recipientIsSelf` is the "I'm the recipient" switch of a signed-in shopper: the recipient is the
+ * account owner, so `firstName` / `lastName` / `phone` hold the owner's values (prefilled from the
+ * profile, or the name typed once when the profile has none) and the form shows a summary instead of
+ * the fields. The API fills the recipient from the profile and stores a once-typed name on it.
  */
 export interface AddressDraft {
     labelKind: AddressLabelKind;
@@ -24,8 +29,22 @@ export interface AddressDraft {
     unit: string;
     postcode: string;
     isDefault: boolean;
+    recipientIsSelf: boolean;
     latitude?: number | null;
     longitude?: number | null;
+}
+
+/** The signed-in account owner, as the address form prefills the recipient from. */
+export interface AddressOwner {
+    firstName: string;
+    lastName: string;
+    /** Local form (`09…`), or `""` when the account has no phone. */
+    phone: string;
+}
+
+/** Whether the owner's profile already carries a full name (else the form asks for it once). */
+export function ownerHasName(owner: AddressOwner | null | undefined): boolean {
+    return Boolean(owner && owner.firstName.trim() !== "" && owner.lastName.trim() !== "");
 }
 
 export type AddressField = keyof Pick<
@@ -49,13 +68,17 @@ export const ADDRESS_FIELD_ORDER: AddressField[] = [
     "phone",
 ];
 
-/** An empty draft, with the recipient prefilled from the account owner when known. */
+/**
+ * An empty draft. With a signed-in owner the recipient is the owner ("I'm the recipient" ticked),
+ * prefilled from the profile; a guest's draft starts with an empty recipient.
+ */
 export function emptyAddressDraft(owner?: {
     firstName?: string | null;
     lastName?: string | null;
     phone?: string | null;
 }): AddressDraft {
     return {
+        recipientIsSelf: owner !== undefined,
         labelKind: "home",
         label: "",
         firstName: owner?.firstName ?? "",
@@ -95,7 +118,7 @@ export function validateAddressField(field: AddressField, draft: AddressDraft): 
         case "addressLine1":
             return draft.addressLine1.trim().length < 5 ? "streetRequired" : null;
         case "plaque":
-            if (draft.plaque.trim() === "") return "plaqueRequired";
+            if (draft.plaque.trim() === "") return null;
             return isPlaque(draft.plaque) ? null : "plaque";
         case "postcode":
             if (draft.postcode.trim() === "") return "postcodeRequired";
@@ -162,15 +185,27 @@ export interface SavedAddressLike {
     longitude?: number | null;
 }
 
-/** Turn a saved address into an editable draft. */
-export function draftFromAddress(address: SavedAddressLike): AddressDraft {
+/**
+ * Turn a saved address into an editable draft. With the signed-in `owner`, an address whose
+ * recipient is the owner (same name and phone) opens with "I'm the recipient" ticked.
+ */
+export function draftFromAddress(address: SavedAddressLike, owner?: AddressOwner | null): AddressDraft {
     const kind = address.label_kind === "work" || address.label_kind === "other" ? address.label_kind : "home";
+    const phone = address.phone ? localMobile(address.phone) : "";
+    const recipientIsSelf =
+        owner !== null &&
+        owner !== undefined &&
+        ownerHasName(owner) &&
+        (address.first_name ?? "").trim() === owner.firstName.trim() &&
+        (address.last_name ?? "").trim() === owner.lastName.trim() &&
+        phone === owner.phone;
     return {
+        recipientIsSelf,
         labelKind: address.label_kind ? kind : address.label ? "other" : "home",
         label: address.label ?? "",
         firstName: address.first_name ?? "",
         lastName: address.last_name ?? "",
-        phone: address.phone ? localMobile(address.phone) : "",
+        phone,
         regionId: address.region_id ?? null,
         cityId: address.city_id ?? null,
         city: address.city ?? "",
@@ -224,7 +259,11 @@ export function formatAddressLine(
     return parts.join(locale === "fa" ? "، " : ", ");
 }
 
-/** The API payload for an address-book save (the server re-validates everything). */
+/**
+ * The API payload for an address-book save (the server re-validates everything). With
+ * `recipientIsSelf` the API takes the recipient from the profile; the name / phone sent along only
+ * matter when the profile lacks them (a once-typed name is stored on it).
+ */
 export function addressPayload(draft: AddressDraft) {
     const blank = (value: string) => {
         const trimmed = value.trim();
@@ -233,6 +272,7 @@ export function addressPayload(draft: AddressDraft) {
     return {
         label_kind: draft.labelKind,
         label: draft.labelKind === "other" ? blank(draft.label) : null,
+        recipient_is_self: draft.recipientIsSelf,
         first_name: draft.firstName.trim(),
         last_name: draft.lastName.trim(),
         phone: normalizeIranMobile(draft.phone) ?? blank(draft.phone),

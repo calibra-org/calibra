@@ -6,17 +6,20 @@ import { OrderStatus } from "#enums/order_status";
 import { AddressRuleException } from "#exceptions/domain_exceptions";
 import { GatewayNotImplementedException } from "#exceptions/payment_exceptions";
 import type Cart from "#models/cart";
+import Customer from "#models/customer";
 import CustomerAddress from "#models/customer_address";
 import Order from "#models/order";
 import OrderAddress from "#models/order_address";
 import OrderAddressIranExtension from "#models/order_address_iran_extension";
 import PaymentGateway from "#models/payment_gateway";
+import User from "#models/user";
 import { throwIfErrors, validateAddressForCountry } from "#services/address_country_validator";
 import { orderFactory } from "#services/order_factory";
+import { fillProfileName, resolveSelfRecipient, type SelfRecipient } from "#services/self_recipient";
 import { withTenantTransaction } from "#services/tenant_context";
 import OrderTransformer from "#transformers/order_transformer";
 import { readImplementationStatus } from "#transformers/payment_gateway_transformer";
-import { checkoutDraftValidator } from "#validators/checkout/draft_validator";
+import { type CheckoutDraftPayload, checkoutDraftValidator } from "#validators/checkout/draft_validator";
 
 /** An address as the checkout persists it onto the order (typed in the form, or copied from the book). */
 interface CheckoutAddressPayload {
@@ -75,9 +78,14 @@ export default class CheckoutDraftController {
         const payload = await ctx.request.validateUsing(checkoutDraftValidator);
 
         const saved = payload.shipping_address_id ? await this.findSavedAddress(ctx, cart, payload.shipping_address_id) : null;
+        const shipping = await this.resolveRecipient(ctx, cart, "shipping", payload.shipping_address);
+        const billing = await this.resolveRecipient(ctx, cart, "billing", payload.billing_address);
 
         await withTenantTransaction(async (trx) => {
             order.useTransaction(trx);
+            for (const typed of [shipping, billing]) {
+                if (typed?.customer) await fillProfileName(typed.customer, typed.profileFill, trx);
+            }
             if (saved) {
                 const fromBook = { ...addressPayloadOf(saved), email: payload.billing_email ?? null };
                 await this.persistAddress(ctx, order, "shipping", fromBook, payload.shipping_iran_extension ?? null);
@@ -91,17 +99,11 @@ export default class CheckoutDraftController {
             } else if (payload.billing_email !== undefined) {
                 order.billingEmail = payload.billing_email ?? null;
             }
-            if (payload.billing_address) {
-                await this.persistAddress(ctx, order, "billing", payload.billing_address, payload.billing_iran_extension ?? null);
+            if (billing) {
+                await this.persistAddress(ctx, order, "billing", billing.address, payload.billing_iran_extension ?? null);
             }
-            if (payload.shipping_address && !saved) {
-                await this.persistAddress(
-                    ctx,
-                    order,
-                    "shipping",
-                    payload.shipping_address,
-                    payload.shipping_iran_extension ?? null,
-                );
+            if (shipping && !saved) {
+                await this.persistAddress(ctx, order, "shipping", shipping.address, payload.shipping_iran_extension ?? null);
             }
             if (payload.payment_gateway_id !== undefined) {
                 const gateway = await PaymentGateway.find(payload.payment_gateway_id, { client: trx });
@@ -157,6 +159,57 @@ export default class CheckoutDraftController {
             if (own) return own;
         }
         return Order.query().where("cart_hash", String(cart.id)).where("status", OrderStatus.Draft).orderBy("id", "desc").first();
+    }
+
+    /**
+     * A typed checkout address with its recipient settled. "I'm the recipient"
+     * (`recipient_is_self: true`, or a signed-in shopper's address with no recipient at all) takes
+     * the name + phone from the shopper's profile — a nameless profile takes the supplied name, which
+     * the caller then stores on the customer (`profileFill`). A guest can't be "self": the flag is
+     * refused on `first_name`, and an omitted recipient fails the country rules as usual.
+     */
+    private async resolveRecipient(
+        ctx: HttpContext,
+        cart: Cart,
+        kind: "billing" | "shipping",
+        input: CheckoutDraftPayload["shipping_address"],
+    ): Promise<{
+        address: CheckoutAddressPayload;
+        customer: Customer | null;
+        profileFill: SelfRecipient["profileFill"];
+    } | null> {
+        if (!input) return null;
+        const { recipient_is_self: recipientIsSelf, ...fields } = input;
+        const typed: CheckoutAddressPayload = {
+            ...fields,
+            first_name: fields.first_name ?? "",
+            last_name: fields.last_name ?? "",
+        };
+        const omitted = !typed.first_name.trim() && !typed.last_name.trim() && !typed.phone?.trim();
+        const wantsSelf = recipientIsSelf === true || (recipientIsSelf === undefined && omitted);
+        if (!wantsSelf) return { address: typed, customer: null, profileFill: {} };
+
+        const customer = cart.customerId === null ? null : await Customer.find(Number(cart.customerId));
+        if (!customer) {
+            if (recipientIsSelf !== true) return { address: typed, customer: null, profileFill: {} };
+            throwIfErrors(
+                [{ field: "first_name", rule: "self_guest", message: "Sign in to use your account as the recipient" }],
+                ctx.i18n,
+                `${kind}_address.`,
+            );
+        }
+        const user = await User.find(Number(customer!.userId));
+        const self = resolveSelfRecipient(customer!, user, {
+            firstName: fields.first_name,
+            lastName: fields.last_name,
+            phone: fields.phone,
+        });
+        throwIfErrors(self.errors, ctx.i18n, `${kind}_address.`);
+        return {
+            address: { ...typed, first_name: self.firstName as string, last_name: self.lastName as string, phone: self.phone },
+            customer: customer!,
+            profileFill: self.profileFill,
+        };
     }
 
     /**

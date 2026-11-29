@@ -3,12 +3,20 @@ description: >
     An address as `PUT /checkout` accepts it (matches `checkoutDraftValidator`). Country-specific
     rules are enforced server-side: an `IR` address needs `region_id` (or `region_text`) and a
     10-digit `postcode` when one is given. `email` on the billing address becomes the order's
-    billing email.
+    billing email. `plaque` and `unit` are optional.
+
+    Recipient: `recipient_is_self: true` (or, for a signed-in shopper, leaving `first_name`,
+    `last_name` and `phone` all out) makes the shopper the recipient — name and phone come from
+    their profile. A profile without a name yet takes the supplied `first_name` / `last_name` and
+    stores them on the customer (empty fields only); with neither, a `422` names `first_name` /
+    `last_name` (rule `self_required`). A guest sending `recipient_is_self: true` gets a `422` on
+    `first_name` (rule `self_guest`). Otherwise the recipient fields are required by the country rules.
 type: object
-required: [first_name, last_name, address_line_1, city, country]
+required: [address_line_1, city, country]
 properties:
-    first_name: { type: string, minLength: 1, maxLength: 80 }
-    last_name: { type: string, minLength: 1, maxLength: 80 }
+    recipient_is_self: { type: boolean, description: "The signed-in shopper receives the order themselves." }
+    first_name: { type: [string, "null"], maxLength: 80 }
+    last_name: { type: [string, "null"], maxLength: 80 }
     company: { type: [string, "null"], maxLength: 200 }
     address_line_1: { type: string, minLength: 1, maxLength: 255 }
     address_line_2: { type: [string, "null"], maxLength: 255 }

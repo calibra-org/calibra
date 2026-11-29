@@ -263,3 +263,158 @@ test.group("Address book — fields, defaults and limits", (group) => {
         assert.equal(response.body().data.label, "خانهٔ مادر");
     });
 });
+
+test.group("Address book — 'I'm the recipient' and optional plaque", (group) => {
+    group.each.setup(async () => {
+        await truncatePhase03Tables();
+    });
+
+    test("saves an address without a plaque or unit", async ({ client, assert }) => {
+        const { user } = await createShopper("no-plaque@calibra.dev");
+        const { province } = await tehranWithCity();
+        const response = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(homeAddress(Number(province.id), { plaque: null, unit: null }));
+        response.assertStatus(201);
+        response.assertAgainstApiSpec();
+        assert.isNull(response.body().data.plaque);
+        assert.isNull(response.body().data.unit);
+
+        const {
+            plaque: _plaque,
+            unit: _unit,
+            ...omitted
+        } = homeAddress(Number(province.id), {
+            address_line_1: "خیابان انقلاب، کوچه دوم",
+        });
+        const second = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(omitted);
+        second.assertStatus(201);
+        assert.isNull(second.body().data.plaque);
+    });
+
+    test("recipient_is_self fills the recipient from the profile, ignoring a different supplied name", async ({
+        client,
+        assert,
+    }) => {
+        const { user } = await createShopper("self@calibra.dev");
+        const { province } = await tehranWithCity();
+        const response = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(homeAddress(Number(province.id), { recipient_is_self: true, first_name: "دیگری", phone: "09350000000" }));
+        response.assertStatus(201);
+        response.assertAgainstApiSpec();
+        const data = response.body().data;
+        assert.equal(data.first_name, "مریم");
+        assert.equal(data.last_name, "رضایی");
+        assert.equal(data.phone, "+989121112233");
+    });
+
+    test("a nameless profile takes the supplied name once and stores it on the customer", async ({ client, assert }) => {
+        const { user, customer } = await createShopper("nameless@calibra.dev");
+        customer.firstName = "";
+        customer.lastName = "";
+        await customer.save();
+        const { province } = await tehranWithCity();
+
+        const response = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(homeAddress(Number(province.id), { recipient_is_self: true, first_name: "سارا", last_name: "کاظمی" }));
+        response.assertStatus(201);
+        assert.equal(response.body().data.first_name, "سارا");
+        assert.equal(response.body().data.phone, "+989121112233");
+
+        await customer.refresh();
+        assert.equal(customer.firstName, "سارا");
+        assert.equal(customer.lastName, "کاظمی");
+
+        /** From now on the profile name wins; nothing has to be asked again. */
+        const next = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(homeAddress(Number(province.id), { recipient_is_self: true, address_line_1: "خیابان آزادی، کوچه دوم" }));
+        next.assertStatus(201);
+        assert.equal(next.body().data.first_name, "سارا");
+        assert.equal(next.body().data.last_name, "کاظمی");
+    });
+
+    test("a nameless profile with no name supplied is refused with a translated error", async ({ client, assert }) => {
+        const { user, customer } = await createShopper("nameless-refused@calibra.dev");
+        customer.firstName = "";
+        customer.lastName = "";
+        await customer.save();
+        const { province } = await tehranWithCity();
+
+        const response = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .header("Accept-Language", "fa")
+            .json(homeAddress(Number(province.id), { recipient_is_self: true }));
+        response.assertStatus(422);
+        response.assertAgainstApiSpec();
+        const errors = response.body().errors as Array<{ field: string; rule: string; message: string }>;
+        const first = errors.filter((error) => error.field === "first_name");
+        assert.lengthOf(first, 1);
+        assert.equal(first[0].rule, "self_required");
+        assert.include(first[0].message, "نام خودتان");
+        await customer.refresh();
+        assert.equal(customer.firstName, "");
+    });
+
+    test("another recipient still needs a name and mobile", async ({ client, assert }) => {
+        const { user } = await createShopper("other-recipient@calibra.dev");
+        const { province } = await tehranWithCity();
+        const response = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(homeAddress(Number(province.id), { recipient_is_self: false, first_name: "علی", last_name: "", phone: "" }));
+        response.assertStatus(422);
+        const fields = (response.body().errors as Array<{ field: string }>).map((error) => error.field);
+        assert.include(fields, "last_name");
+        assert.include(fields, "phone");
+
+        const ok = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(
+                homeAddress(Number(province.id), {
+                    recipient_is_self: false,
+                    first_name: "علی",
+                    last_name: "کریمی",
+                    phone: "09351234567",
+                }),
+            );
+        ok.assertStatus(201);
+        assert.equal(ok.body().data.first_name, "علی");
+        assert.equal(ok.body().data.phone, "+989351234567");
+    });
+
+    test("patch with recipient_is_self switches the recipient back to the owner", async ({ client, assert }) => {
+        const { user } = await createShopper("patch-self@calibra.dev");
+        const { province } = await tehranWithCity();
+        const created = await client
+            .post("/api/v1/account/addresses")
+            .withGuard("api")
+            .loginAs(user)
+            .json(homeAddress(Number(province.id), { first_name: "علی", last_name: "کریمی", phone: "09351234567" }));
+        const id = created.body().data.id;
+        const response = await client
+            .patch(`/api/v1/account/addresses/${id}`)
+            .withGuard("api")
+            .loginAs(user)
+            .json({ country: "IR", recipient_is_self: true });
+        response.assertStatus(200);
+        response.assertAgainstApiSpec();
+        assert.equal(response.body().data.first_name, "مریم");
+        assert.equal(response.body().data.phone, "+989121112233");
+    });
+});

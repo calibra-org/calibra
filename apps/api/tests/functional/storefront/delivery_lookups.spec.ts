@@ -20,10 +20,30 @@ test.group("GET /api/v1/storefront/regions/:id/cities", (group) => {
         assert.isAbove(names.length, 5);
         assert.include(names, "تهران");
         assert.isTrue((fa.body().data as Array<{ code: string }>).every((row) => row.code.startsWith("IR-24-")));
+        assert.equal(names[0], "تهران", "the province capital is listed first");
+        const rest = names.slice(1);
+        assert.deepEqual(rest, [...rest].sort(new Intl.Collator("fa").compare));
+        assert.isFalse(
+            names.some((name) => /[0-9]$/.test(name)),
+            "numbered municipal zones are not cities",
+        );
 
-        /** The bundled dataset has Persian names only, so English falls back to them. */
+        /** English names come from Wikidata where known; the rest fall back to Persian. */
         const en = await client.get(`/api/v1/storefront/regions/${tehranProvince.id}/cities`).header("Accept-Language", "en");
         assert.lengthOf(en.body().data, names.length);
+        assert.equal(en.body().data[0].name, "Tehran");
+    });
+
+    test("Khuzestan lists Ahvaz once, without its municipal zones", async ({ client, assert }) => {
+        const khuzestan = await Region.findByOrFail("code", "IR-07");
+        const response = await client.get(`/api/v1/storefront/regions/${khuzestan.id}/cities`).header("Accept-Language", "fa");
+        response.assertStatus(200);
+        const names = (response.body().data as Array<{ name: string }>).map((row) => row.name);
+        assert.equal(names[0], "اهواز");
+        assert.lengthOf(
+            names.filter((name) => name.startsWith("اهواز")),
+            1,
+        );
     });
 
     test("an unknown province answers an empty list", async ({ client, assert }) => {
