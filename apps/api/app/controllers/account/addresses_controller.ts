@@ -11,6 +11,7 @@ import { type CountryValidationError, throwIfErrors, validateAddressForCountry }
 import { rulesFor } from "#services/country_address_rules/index";
 import { toLatinDigits } from "#services/messaging/phone";
 import phoneService, { PhoneNormalizationError } from "#services/phone_service";
+import { fillProfileName, resolveSelfRecipient, withSelfErrors } from "#services/self_recipient";
 import { withTenantTransaction } from "#services/tenant_context";
 import { accountAddressesView } from "#table_views/account/addresses";
 import CustomerAddressTransformer from "#transformers/customer_address_transformer";
@@ -79,11 +80,27 @@ export default class AddressesController {
         const country = payload.country.toUpperCase();
         const kind = payload.kind ?? "shipping";
 
-        /** The recipient defaults to the account owner when the form leaves it out. */
-        const owner = await this.ownerContact(ctx, customer);
-        const firstName = blank(payload.first_name) ?? owner.firstName;
-        const lastName = blank(payload.last_name) ?? owner.lastName;
-        const phone = this.normalizePhone(ctx, payload.phone ?? owner.phone, country);
+        /**
+         * "I'm the recipient" (or no recipient sent at all): name + phone come from the shopper's
+         * profile. `recipient_is_self: false` means someone else receives it, so every recipient
+         * field is required as sent; with the flag left out, each missing field defaults to the owner's.
+         */
+        const recipientOmitted = !blank(payload.first_name) && !blank(payload.last_name) && !blank(payload.phone);
+        const self =
+            payload.recipient_is_self === true || (payload.recipient_is_self === undefined && recipientOmitted)
+                ? resolveSelfRecipient(customer, ctx.auth.getUserOrFail(), {
+                      firstName: payload.first_name,
+                      lastName: payload.last_name,
+                      phone: payload.phone,
+                  })
+                : null;
+        const owner =
+            payload.recipient_is_self === false
+                ? { firstName: null, lastName: null, phone: null }
+                : await this.ownerContact(ctx, customer);
+        const firstName = self ? self.firstName : (blank(payload.first_name) ?? owner.firstName);
+        const lastName = self ? self.lastName : (blank(payload.last_name) ?? owner.lastName);
+        const phone = this.normalizePhone(ctx, self ? self.phone : (payload.phone ?? owner.phone), country);
         const postcode = digitsOnly(payload.postcode);
         const city = await this.resolveCity(ctx, payload.city_id ?? null, payload.region_id ?? null, payload.city ?? null);
 
@@ -99,7 +116,7 @@ export default class AddressesController {
             phone,
             iran_extension: payload.iran_extension,
         });
-        throwIfErrors(errors, ctx.i18n);
+        throwIfErrors(withSelfErrors(errors, self), ctx.i18n);
 
         const customerIdNum = Number(customer.id);
         const fields = {
@@ -126,6 +143,7 @@ export default class AddressesController {
         const { address, created } = await withTenantTransaction(async (trx) => {
             /** Serialize concurrent saves of one shopper so the limit + duplicate checks hold. */
             await trx.from("customers").where("id", customerIdNum).forUpdate().first();
+            if (self) await fillProfileName(customer, self.profileFill, trx);
             const siblings = await CustomerAddress.query({ client: trx }).where("customer_id", customerIdNum).where("kind", kind);
 
             const duplicate = siblings.find((row) => sameAddress(row, fields));
@@ -181,12 +199,16 @@ export default class AddressesController {
         const payload = await ctx.request.validateUsing(addressUpdateValidator);
 
         const country = payload.country.toUpperCase();
-        const phone =
-            payload.phone === undefined
-                ? undefined
-                : payload.phone === null
-                  ? null
-                  : this.normalizePhone(ctx, payload.phone, country);
+        /** "I'm the recipient": the recipient becomes the shopper's own profile name + phone. */
+        const self =
+            payload.recipient_is_self === true
+                ? resolveSelfRecipient(customer, ctx.auth.getUserOrFail(), {
+                      firstName: payload.first_name,
+                      lastName: payload.last_name,
+                      phone: payload.phone,
+                  })
+                : null;
+        const phone = self ? this.normalizePhone(ctx, self.phone, country) : this.patchedPhone(ctx, payload.phone, country);
         const regionId = payload.region_id === undefined ? address.regionId : payload.region_id;
         const cityId = payload.city_id === undefined ? address.cityId : payload.city_id;
         const city =
@@ -200,9 +222,11 @@ export default class AddressesController {
                 : address.city;
         const postcode = payload.postcode === undefined ? address.postcode : digitsOnly(payload.postcode);
 
+        const firstName = self ? self.firstName : (payload.first_name ?? address.firstName);
+        const lastName = self ? self.lastName : (payload.last_name ?? address.lastName);
         const errors = await validateAddressForCountry({
-            first_name: payload.first_name ?? address.firstName,
-            last_name: payload.last_name ?? address.lastName,
+            first_name: firstName,
+            last_name: lastName,
             address_line_1: payload.address_line_1 ?? address.addressLine1,
             city,
             region_id: regionId,
@@ -212,19 +236,25 @@ export default class AddressesController {
             country,
             iran_extension: payload.iran_extension,
         });
-        throwIfErrors(errors, ctx.i18n);
+        throwIfErrors(withSelfErrors(errors, self), ctx.i18n);
 
         const customerIdNum = Number(customer.id);
         await withTenantTransaction(async (trx) => {
             if (payload.is_default === true && !address.isDefault) {
                 await this.clearSiblingDefaults(trx, customerIdNum, address.kind);
             }
+            if (self) await fillProfileName(customer, self.profileFill, trx);
 
             address.useTransaction(trx);
             if (payload.label_kind !== undefined) address.labelKind = payload.label_kind ?? null;
             if (payload.label !== undefined) address.label = blank(payload.label);
-            if (payload.first_name !== undefined) address.firstName = payload.first_name;
-            if (payload.last_name !== undefined) address.lastName = payload.last_name;
+            if (self) {
+                address.firstName = firstName as string;
+                address.lastName = lastName as string;
+            } else {
+                if (payload.first_name !== undefined) address.firstName = payload.first_name;
+                if (payload.last_name !== undefined) address.lastName = payload.last_name;
+            }
             if (payload.company !== undefined) address.company = blank(payload.company);
             if (payload.address_line_1 !== undefined) address.addressLine1 = payload.address_line_1;
             if (payload.address_line_2 !== undefined) address.addressLine2 = blank(payload.address_line_2);
@@ -330,6 +360,13 @@ export default class AddressesController {
             });
         }
         return address;
+    }
+
+    /** A PATCH's phone: left out → unchanged (`undefined`), `null` → cleared, else normalized. */
+    private patchedPhone(ctx: HttpContext, raw: string | null | undefined, country: string): string | null | undefined {
+        if (raw === undefined) return undefined;
+        if (raw === null) return null;
+        return this.normalizePhone(ctx, raw, country);
     }
 
     /**

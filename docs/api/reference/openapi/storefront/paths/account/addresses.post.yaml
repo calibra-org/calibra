@@ -5,7 +5,11 @@ description: >
     validated per the address-country rules — Iran: province, 10-digit postal code and a mobile
     recipient phone, with messages in the request's language (Iranian addresses additionally accept
     an `iran_extension` block that upserts the customer's `customer_iran_profiles` row). The
-    recipient name and phone default to the account owner when left out; `city_id` must be a city
+    recipient name and phone default to the account owner when left out; `recipient_is_self: true`
+    (or leaving all three out) makes the shopper the recipient from their profile, and a profile with
+    no name yet takes the supplied name and stores it on the customer (a `422` with rule
+    `self_required` on `first_name` / `last_name` when there is none). `plaque` and `unit` are
+    optional. `city_id` must be a city
     of `region_id` and fills `city` when `city` is omitted. The first address becomes the default;
     `is_default: true` clears any sibling default of the same `kind`. Saving an exact duplicate of
     an existing address returns that address with `200` instead of creating a copy. At most 20
@@ -31,6 +35,9 @@ requestBody:
                     latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
                     longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
                     label: { type: [string, "null"] }
+                    recipient_is_self:
+                        type: boolean
+                        description: The shopper receives it themselves; name + phone come from their profile.
                     first_name: { type: [string, "null"], description: "Recipient; defaults to the account owner." }
                     last_name: { type: [string, "null"], description: "Recipient; defaults to the account owner." }
                     company: { type: [string, "null"] }

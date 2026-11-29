@@ -3,8 +3,10 @@ summary: Update a saved address
 description: >
     Partial update of a customer-owned address. All body fields are optional; only the provided
     keys are applied. Setting `is_default: true` transparently clears any sibling default of
-    the same `kind`. Phone is normalised against the (possibly new) `country`. Cross-tenant
-    access returns 404, never 403.
+    the same `kind`. Phone is normalised against the (possibly new) `country`.
+    `recipient_is_self: true` sets the recipient to the shopper's own profile name + phone (a
+    profile with no name yet takes the supplied `first_name` / `last_name` and stores them; a `422`
+    with rule `self_required` when there is none). Cross-tenant access returns 404, never 403.
 tags: [Account]
 
 parameters:
@@ -25,6 +27,9 @@ requestBody:
                     latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
                     longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
                     label: { type: [string, "null"] }
+                    recipient_is_self:
+                        type: boolean
+                        description: The shopper receives it themselves; name + phone come from their profile.
                     first_name: { type: string }
                     last_name: { type: string }
                     company: { type: [string, "null"] }
