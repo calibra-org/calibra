@@ -51,7 +51,7 @@ export function QuantityStepper({
     return (
         <fieldset
             className={cn(
-                "inline-flex items-center gap-0.5 rounded-control border border-border bg-surface p-0.5 shadow-xs",
+                "inline-flex items-center gap-0.5 rounded-control border border-border bg-surface p-0.5 shadow-xs ltr:flex-row-reverse",
                 disabled && "opacity-60",
                 className,
             )}
