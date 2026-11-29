@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { loadCheckoutSuccess, type SuccessQuery } from "#/lib/page-models/checkout";
+import { CheckoutSuccessView } from "#/templates/bazaar/views/checkout-result";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("result");
+    return { title: t("successTitle"), robots: { index: false } };
+}
 
-/** `/checkout/success` (bazaar). Placeholder until its page builder lands the view. */
-export default async function CheckoutSuccessPage({ params }: { params: Promise<{ locale: string }> }) {
-    const { locale } = await params;
+/** `/checkout/success` (bazaar): where the gateway or an offline method lands the shopper; the shared success model into the result view. */
+export default async function CheckoutSuccessPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<SuccessQuery>;
+}) {
+    const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    return <PlaceholderView page="checkoutSuccess" />;
+    const model = await loadCheckoutSuccess(query);
+    return <CheckoutSuccessView model={model} />;
 }

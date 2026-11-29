@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { redirect } from "#/lib/i18n/navigation";
+import { loadCheckout } from "#/lib/page-models/checkout";
+import { CheckoutPageView } from "#/templates/bazaar/views/checkout";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("checkout");
+    return { title: t("title"), robots: { index: false } };
+}
 
-/** `/checkout` (bazaar). Placeholder until its page builder lands the view. */
-export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
-    const { locale } = await params;
+/** `/checkout` (bazaar): the shared checkout model (an empty cart goes back to the cart) into the two-step view. */
+export default async function CheckoutPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ step?: string | string[] }>;
+}) {
+    const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    return <PlaceholderView page="checkout" />;
+    const model = await loadCheckout();
+    if (!model) return redirect({ href: "/cart", locale });
+    return <CheckoutPageView model={model} initialStep={query.step === "payment" ? "payment" : "delivery"} />;
 }
