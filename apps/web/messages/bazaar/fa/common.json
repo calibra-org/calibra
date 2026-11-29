@@ -57,5 +57,9 @@
         "checkoutSuccess": "نتیجه پرداخت",
         "checkoutFailed": "نتیجه پرداخت",
         "login": "ورود یا ثبت‌نام"
-    }
+    },
+    "increase": "افزایش تعداد",
+    "decrease": "کاهش تعداد",
+    "remove": "حذف",
+    "max": "حداکثر"
 }
