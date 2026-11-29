@@ -3,7 +3,7 @@
 import { cn } from "@calibra/shared";
 import { Briefcase, House, MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { Checkbox, Field, Input, Select, Textarea } from "#/components/ui/field";
 import {
