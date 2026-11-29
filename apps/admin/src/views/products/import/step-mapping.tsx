@@ -156,11 +156,11 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
                             const value = state.mapping[header] ?? null;
                             return (
                                 <tr key={header} className="max-md:grid max-md:grid-cols-1 max-md:gap-2 max-md:px-4 max-md:py-3">
-                                    <td className="min-w-0 px-5 py-3 align-middle max-md:p-0">
-                                        <div className="flex min-w-0 flex-col gap-0.5">
+                                    <td className="min-w-0 px-5 py-2.5 align-middle max-md:p-0">
+                                        <div className="flex min-w-0 flex-col">
                                             <bdi
                                                 className={cn(
-                                                    "block truncate font-medium",
+                                                    "block truncate font-medium leading-5",
                                                     value === null && "text-muted-foreground",
                                                 )}
                                             >
@@ -169,14 +169,14 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
                                             <SamplesLine values={state.samples[header] ?? []} />
                                         </div>
                                     </td>
-                                    <td className="px-3 py-3 align-middle max-md:p-0">
+                                    <td className="px-3 py-2.5 align-middle max-md:p-0">
                                         <DestinationPicker
                                             value={value}
                                             label={t("pickerLabel", { column: header })}
                                             onChange={(next) => updateMapping(header, next)}
                                         />
                                     </td>
-                                    <td className="px-5 py-3 align-middle max-md:p-0">
+                                    <td className="px-5 py-2.5 align-middle max-md:p-0">
                                         <RowStatus
                                             origin={state.origins[header] ?? "none"}
                                             mapped={value !== null}
@@ -274,10 +274,10 @@ function SamplesLine({ values }: { values: string[] }): React.JSX.Element {
     const t = useTranslations("ProductsImport.mapping");
     const filled = values.filter((v) => v.trim() !== "");
     if (filled.length === 0) {
-        return <span className="block text-muted-foreground text-xs">{t("samplesEmpty")}</span>;
+        return <span className="block text-muted-foreground text-xs leading-4">{t("samplesEmpty")}</span>;
     }
     return (
-        <span className="block truncate text-muted-foreground text-xs" title={filled.join(" · ")}>
+        <span className="block truncate text-muted-foreground text-xs leading-4" title={filled.join(" · ")}>
             {filled.slice(0, 3).map((value, idx) => (
                 <span key={`${idx}-${value}`}>
                     {idx > 0 ? <span aria-hidden> · </span> : null}
