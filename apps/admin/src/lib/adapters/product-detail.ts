@@ -13,6 +13,9 @@ export interface ProductTranslationView {
     shortDescription: string | null;
     purchaseNote: string | null;
     externalButtonText: string | null;
+    /** "Key features" bullets shown next to the gallery on the storefront. */
+    keyFeatures: string[];
+    warranty: string | null;
 }
 
 export interface ProductDownloadView {
@@ -98,6 +101,8 @@ export interface AdminProductDetailView {
         name: string;
         values: string[];
         visible: boolean;
+        /** Specification group the storefront renders the row under. */
+        groupName: string | null;
     }[];
     defaultVariationId: number | null;
     createdAt: string;
@@ -194,6 +199,8 @@ export function toAdminProductDetail(p: SdkAdminProductDetail): AdminProductDeta
             shortDescription: t.short_description ?? null,
             purchaseNote: t.purchase_note ?? null,
             externalButtonText: t.external_button_text ?? null,
+            keyFeatures: Array.isArray(t.key_features) ? t.key_features.map((f) => String(f)) : [],
+            warranty: t.warranty ?? null,
         })),
         categoryIds: ((p as { categories?: { id: number }[] }).categories ?? []).map((c) => Number(c.id)),
         tagIds: ((p as { tags?: { id: number }[] }).tags ?? []).map((t) => Number(t.id)),
@@ -234,6 +241,7 @@ export function toAdminProductDetail(p: SdkAdminProductDetail): AdminProductDeta
                         name: string;
                         values: string[];
                         visible: boolean;
+                        group_name?: string | null;
                     }[];
                 }
             ).custom_attributes ?? []
@@ -243,6 +251,7 @@ export function toAdminProductDetail(p: SdkAdminProductDetail): AdminProductDeta
             name: row.name,
             values: Array.isArray(row.values) ? row.values.map((v) => String(v)) : [],
             visible: Boolean(row.visible),
+            groupName: row.group_name ?? null,
         })),
         defaultVariationId:
             (p as { default_variation_id?: number | null }).default_variation_id === null ||

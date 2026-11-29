@@ -138,6 +138,14 @@ export interface AdminReview {
     reply: string | null;
     /** ISO timestamp of the reply edit, when {@link reply} is non-null. Client-side only for now. */
     repliedAt: string | null;
+    /** Optional headline the reviewer gave. */
+    title: string | null;
+    /** Strengths / weaknesses the reviewer listed. */
+    pros: string[];
+    cons: string[];
+    /** "I recommend it" answer; `null` when not given. */
+    recommended: boolean | null;
+    likesCount: number;
 }
 
 export type OrderStatus = "draft" | "pending" | "on_hold" | "processing" | "completed" | "cancelled" | "refunded" | "failed";

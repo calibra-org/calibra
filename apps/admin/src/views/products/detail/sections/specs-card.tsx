@@ -148,6 +148,7 @@ export function SpecsBody({ onRequestVariableType }: SpecsBodyProps = {}) {
             values: [] as string[],
             position: customs.fields.length,
             visible: true,
+            groupName: null,
         });
         setAutoExpandLastCustom(true);
     };
@@ -343,6 +344,8 @@ export function SpecsBody({ onRequestVariableType }: SpecsBodyProps = {}) {
                                                 t("row.valueCount", { count: formatNumber(count, locale) }),
                                             nameLabel: t("row.name"),
                                             namePlaceholder: t("row.namePlaceholder"),
+                                            groupLabel: t("row.group"),
+                                            groupPlaceholder: t("row.groupPlaceholder"),
                                             untitled: t("row.untitled"),
                                             valuesLabel: t("row.values"),
                                             valuesPlaceholder: t("row.valuesPlaceholder"),
@@ -504,6 +507,8 @@ interface SpecCustomRowProps {
         valueCount: (count: number) => string;
         nameLabel: string;
         namePlaceholder: string;
+        groupLabel: string;
+        groupPlaceholder: string;
         untitled: string;
         valuesLabel: string;
         valuesPlaceholder: string;
@@ -523,6 +528,7 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
     const valueCount = row?.values.length ?? 0;
     const displayName = row?.name.trim().length === 0 ? labels.untitled : (row?.name ?? labels.untitled);
     const nameId = useId();
+    const groupId = useId();
     const visibleId = useId();
     const { setNodeRef, attributes: dragAttrs, listeners, transform, transition, isDragging } = useSortable({ id: rowId });
     const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
@@ -563,6 +569,22 @@ function SpecCustomRow({ rowId, index, expanded, onToggleExpand, onRemove, label
                                     value={field.value}
                                     onChange={(event) => field.onChange(event.target.value)}
                                     placeholder={labels.namePlaceholder}
+                                    className="h-8"
+                                />
+                            </label>
+                        )}
+                    />
+                    <Controller
+                        control={control}
+                        name={`customAttributes.${index}.groupName`}
+                        render={({ field }) => (
+                            <label htmlFor={groupId} className="flex flex-col gap-1 text-xs">
+                                <span className="text-muted-foreground">{labels.groupLabel}</span>
+                                <Input
+                                    id={groupId}
+                                    value={field.value ?? ""}
+                                    onChange={(event) => field.onChange(event.target.value === "" ? null : event.target.value)}
+                                    placeholder={labels.groupPlaceholder}
                                     className="h-8"
                                 />
                             </label>

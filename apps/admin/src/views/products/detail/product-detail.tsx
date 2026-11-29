@@ -497,6 +497,28 @@ function GeneralBody({
                 <Textarea id="shortDescription" rows={2} dir={contentDir(locale)} {...register("shortDescription")} />
             </Field>
 
+            <Field
+                id="keyFeaturesText"
+                label={tField("keyFeatures")}
+                span="col-span-12"
+                helper={<HelperTooltip>{tTip("keyFeatures")}</HelperTooltip>}
+            >
+                <Textarea id="keyFeaturesText" rows={4} dir={contentDir(locale)} {...register("keyFeaturesText")} />
+            </Field>
+
+            <Field
+                id="warranty"
+                label={tField("warranty")}
+                span="col-span-12"
+                helper={<HelperTooltip>{tTip("warranty")}</HelperTooltip>}
+            >
+                <Input
+                    id="warranty"
+                    dir={contentDir(locale)}
+                    {...register("warranty", { setValueAs: (v) => (v === "" ? null : v) })}
+                />
+            </Field>
+
             <Controller
                 control={control}
                 name="isDigital"
