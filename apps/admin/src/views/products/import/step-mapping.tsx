@@ -1,221 +1,409 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { matchHeader } from "@calibra/shared/import-fields";
-import { ArrowRight, Eraser, Filter, Wand2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import { Spinner } from "#/components/ui/spinner";
-import { TriangleAlert } from "#/icons";
+import {
+    ArrowEnd,
+    ArrowStart,
+    CheckCircle2,
+    CircleDashed,
+    Eraser,
+    History,
+    Pencil,
+    Sparkles,
+    Spinner,
+    TriangleAlert,
+    Wand2,
+} from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { previewImport } from "#/lib/imports/api";
 import type { PreviewResult } from "#/lib/imports/types";
+import { cn } from "#/lib/utils";
 
+import { buildChecklist, type ChecklistItem, type MappingChecklist, type MappingOrigin, suggestMapping } from "./column-mapping";
 import { DestinationPicker } from "./destination-picker";
-import { deriveInlineWarnings, type InlineWarning } from "./inline-warnings";
-import type { MappingState, ReviewControls } from "./wizard-state";
+import { previewKeyFor } from "./import-mode";
+import { WizardFooter } from "./wizard-footer";
+import type { MappingState } from "./wizard-state";
 
 export interface StepMappingProps {
     state: MappingState;
     onChange: (next: Partial<MappingState>) => void;
-    /**
-     * Hand-off to the dedicated review step. The wizard owner builds the `ReviewState` from
-     * the supplied preview + initial controls (which seed `updateExisting` from the current
-     * mapping state).
-     */
-    onReview: (args: { preview: PreviewResult; controls: ReviewControls }) => void;
+    /** Back to the upload step to pick a different file. */
+    onBack: () => void;
+    /** Hand-off to the review step with the preview for the remembered import mode. */
+    onReview: (preview: PreviewResult) => void;
 }
 
 /**
- * Step 2 — column mapping table + toolbar bulk actions + preset banner. Hands off to the
- * dedicated review step on"Continue to review"— preview now lives on its own page rather than
- * inline below the mapping table, so the operator has a clean workspace for the actual decision.
+ * Step 2 — confirm how the file's columns map onto product fields. Suggestions are applied before
+ * the operator arrives, so for a well-formed file this step is a glance and a click. A fixed
+ * checklist beside the table ticks the fields that matter as they get mapped; nothing above the
+ * table appears or disappears, so the rows never move under the cursor.
  */
-export function StepMapping({ state, onChange, onReview }: StepMappingProps): React.JSX.Element {
+export function StepMapping({ state, onChange, onBack, onReview }: StepMappingProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.mapping");
-    const locale = useLocale();
+    const locale = useLocale() as Locale;
 
     const [previewLoading, setPreviewLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
 
-    const inlineWarnings = useMemo(() => deriveInlineWarnings(state.mapping), [state.mapping]);
+    useEffect(() => () => abortRef.current?.abort(), []);
+
+    const checklist = useMemo(() => buildChecklist(state.headers, state.mapping), [state.headers, state.mapping]);
+    const duplicateColumns = useMemo(() => {
+        const byColumn = new Map<string, string>();
+        for (const dup of checklist.duplicates) {
+            dup.columns.forEach((column, idx) => {
+                const other = dup.columns[idx === 0 ? 1 : 0];
+                if (other !== undefined) byColumn.set(column, other);
+            });
+        }
+        return byColumn;
+    }, [checklist.duplicates]);
 
     const updateMapping = useCallback(
         (header: string, value: string | null) => {
-            onChange({ mapping: { ...state.mapping, [header]: value } });
+            onChange({
+                mapping: { ...state.mapping, [header]: value },
+                origins: { ...state.origins, [header]: value === null ? "none" : "manual" },
+            });
         },
-        [onChange, state.mapping],
+        [onChange, state.mapping, state.origins],
     );
 
-    const handleAutoMap = useCallback(() => {
-        const next: Record<string, string | null> = {};
-        for (const header of state.headers) {
-            const matched = matchHeader(header);
-            next[header] = matched?.key ?? null;
-        }
-        onChange({ mapping: next });
+    const handleUseSuggestions = useCallback(() => {
+        const mapping = suggestMapping(state.headers);
+        const origins: Record<string, MappingOrigin> = {};
+        for (const header of state.headers) origins[header] = mapping[header] === null ? "none" : "suggested";
+        onChange({ mapping, origins });
     }, [onChange, state.headers]);
 
     const handleClearAll = useCallback(() => {
-        const next: Record<string, string | null> = {};
-        for (const header of state.headers) next[header] = null;
-        onChange({ mapping: next });
+        const mapping: Record<string, string | null> = {};
+        const origins: Record<string, MappingOrigin> = {};
+        for (const header of state.headers) {
+            mapping[header] = null;
+            origins[header] = "none";
+        }
+        onChange({ mapping, origins });
     }, [onChange, state.headers]);
 
-    const handleDropUnrelated = useCallback(() => {
-        const next: Record<string, string | null> = { ...state.mapping };
-        for (const header of state.headers) {
-            if (matchHeader(header) === null) next[header] = null;
-        }
-        onChange({ mapping: next });
-    }, [onChange, state.headers, state.mapping]);
-
     const handleContinue = useCallback(async () => {
+        abortRef.current?.abort();
+        const controller = new AbortController();
+        abortRef.current = controller;
         setError(null);
         setPreviewLoading(true);
         try {
             const response = await previewImport(
-                { import_id: state.importRow.id, mapping: state.mapping, update_existing: state.updateExisting },
+                { import_id: state.importRow.id, mapping: state.mapping, update_existing: previewKeyFor(state.choice.mode) },
                 locale,
+                controller.signal,
             );
-            onReview({
-                preview: response.data,
-                controls: {
-                    skipNew: false,
-                    skipUpdates: false,
-                    skipWarningRows: false,
-                    updateExisting: state.updateExisting,
-                },
-            });
+            if (!controller.signal.aborted) onReview(response.data);
         } catch (err) {
+            if (controller.signal.aborted) return;
             setError(err instanceof Error ? err.message : t("previewFailed"));
         } finally {
-            setPreviewLoading(false);
+            if (!controller.signal.aborted) setPreviewLoading(false);
         }
-    }, [locale, onReview, state.importRow.id, state.mapping, state.updateExisting, t]);
+    }, [locale, onReview, state.choice.mode, state.importRow.id, state.mapping, t]);
+
+    const footerStatus = footerStatusText({ error, loading: previewLoading, checklist, total: state.headers.length, t, locale });
 
     return (
-        <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card p-6 text-card-foreground shadow-xs">
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h2 className="font-semibold text-xl">{t("title")}</h2>
-                        <p className="mt-1 text-muted-foreground text-sm">{t("subtitle")}</p>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start">
+            <section className="order-2 min-w-0 rounded-lg border bg-card text-card-foreground shadow-xs xl:order-1">
+                <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <h2 className="font-semibold text-lg">{t("title")}</h2>
+                        <FileFacts state={state} />
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <Button size="sm" variant="ghost" onClick={handleUseSuggestions}>
+                            <Wand2 aria-hidden />
+                            {t("toolbar.useSuggestions")}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={handleClearAll}>
+                            <Eraser aria-hidden />
+                            {t("toolbar.clearAll")}
+                        </Button>
                     </div>
                 </header>
 
-                {state.presetMatch !== null ? (
-                    <div className="mt-4 flex items-start gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-                        <Wand2 className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-                        <p className="text-foreground">{t("presetApplied", { name: state.presetMatch.name })}</p>
-                    </div>
-                ) : null}
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={handleAutoMap}>
-                        <Wand2 className="size-4" aria-hidden />
-                        {t("toolbar.autoMap")}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={handleClearAll}>
-                        <Eraser className="size-4" aria-hidden />
-                        {t("toolbar.clearAll")}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={handleDropUnrelated}>
-                        <Filter className="size-4" aria-hidden />
-                        {t("toolbar.dropUnrelated")}
-                    </Button>
-                </div>
-
-                {inlineWarnings.length > 0 ? (
-                    <ul className="mt-4 space-y-2 text-sm">
-                        {inlineWarnings.map((warning) => (
-                            <li
-                                key={warning.kind === "duplicateField" ? `${warning.kind}-${warning.field}` : warning.kind}
-                                className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-foreground"
-                            >
-                                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-                                <span>
-                                    <InlineWarningText warning={warning} />
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : null}
-
-                <div className="mt-6 overflow-hidden rounded-md border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-muted-foreground">
-                            <tr>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("columnHeader")}
-                                </th>
-                                <th scope="col" className="px-3 py-2 text-start font-medium">
-                                    {t("destinationHeader")}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {state.headers.map((header) => (
-                                <tr key={header} className="border-t md:table-row">
-                                    <td className="px-3 py-3 align-top">
-                                        <div className="flex flex-col gap-1">
-                                            <span className="font-medium">{header}</span>
+                <table className="w-full text-sm md:table-fixed">
+                    <caption className="sr-only">{t("tableCaption")}</caption>
+                    <thead className="text-muted-foreground text-xs max-md:hidden">
+                        <tr className="border-b">
+                            <th scope="col" className="px-5 py-2.5 text-start font-medium">
+                                {t("columnHeader")}
+                            </th>
+                            <th scope="col" className="w-60 px-3 py-2.5 text-start font-medium">
+                                {t("destinationHeader")}
+                            </th>
+                            <th scope="col" className="w-40 px-5 py-2.5 text-start font-medium">
+                                {t("statusHeader")}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                        {state.headers.map((header) => {
+                            const value = state.mapping[header] ?? null;
+                            return (
+                                <tr key={header} className="max-md:grid max-md:grid-cols-1 max-md:gap-2 max-md:px-4 max-md:py-3">
+                                    <td className="min-w-0 px-5 py-3 align-middle max-md:p-0">
+                                        <div className="flex min-w-0 flex-col gap-0.5">
+                                            <bdi
+                                                className={cn(
+                                                    "block truncate font-medium",
+                                                    value === null && "text-muted-foreground",
+                                                )}
+                                            >
+                                                {header}
+                                            </bdi>
                                             <SamplesLine values={state.samples[header] ?? []} />
                                         </div>
                                     </td>
-                                    <td className="px-3 py-3 align-top">
+                                    <td className="px-3 py-3 align-middle max-md:p-0">
                                         <DestinationPicker
-                                            value={state.mapping[header] ?? null}
+                                            value={value}
+                                            label={t("pickerLabel", { column: header })}
                                             onChange={(next) => updateMapping(header, next)}
                                         />
                                     </td>
+                                    <td className="px-5 py-3 align-middle max-md:p-0">
+                                        <RowStatus
+                                            origin={state.origins[header] ?? "none"}
+                                            mapped={value !== null}
+                                            duplicateOf={duplicateColumns.get(header) ?? null}
+                                        />
+                                    </td>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-
-                {error !== null ? (
-                    <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-sm">
-                        {error}
-                    </div>
-                ) : null}
-
-                <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-                    <Button onClick={handleContinue} disabled={previewLoading} size="lg">
-                        {previewLoading ? <Spinner /> : <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />}
-                        {t("continueToReview")}
-                    </Button>
-                </div>
+                            );
+                        })}
+                    </tbody>
+                </table>
             </section>
-        </article>
+
+            <ChecklistPanel checklist={checklist} className="order-1 xl:sticky xl:top-4 xl:order-2" />
+
+            <WizardFooter
+                status={footerStatus}
+                tone={error !== null ? "danger" : "default"}
+                back={
+                    <Button variant="ghost" onClick={onBack}>
+                        <ArrowStart aria-hidden />
+                        {t("back")}
+                    </Button>
+                }
+                primary={
+                    <Button onClick={handleContinue} disabled={previewLoading || !checklist.canContinue}>
+                        {t("continueToReview")}
+                        {previewLoading ? <Spinner className="animate-spin" aria-hidden /> : <ArrowEnd aria-hidden />}
+                    </Button>
+                }
+            />
+        </div>
     );
+}
+
+function footerStatusText(args: {
+    error: string | null;
+    loading: boolean;
+    checklist: MappingChecklist;
+    total: number;
+    t: ReturnType<typeof useTranslations<"ProductsImport.mapping">>;
+    locale: Locale;
+}): ReactNode {
+    const { error, loading, checklist, total, t, locale } = args;
+    if (error !== null) return error;
+    if (loading) return t("footer.previewing");
+    if (!checklist.canContinue) return t.rich("footer.needKey", { bdi: (chunks) => <bdi>{chunks}</bdi> });
+    return t("footer.mappedOfTotal", { mapped: formatNumber(checklist.mappedCount, locale), total: formatNumber(total, locale) });
+}
+
+/** File name, row count and the encoding / delimiter the server detected — the facts to sanity-check garbled text against. */
+function FileFacts({ state }: { state: MappingState }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.mapping.file");
+    const locale = useLocale() as Locale;
+    const row = state.importRow;
+    const delimiterKey = delimiterName(row.detected_delimiter);
+    return (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground text-xs">
+            <bdi className="max-w-64 truncate font-medium text-foreground">{row.original_filename}</bdi>
+            <span aria-hidden>·</span>
+            <span>{t("rows", { count: row.total_rows, n: formatNumber(row.total_rows, locale) })}</span>
+            {row.detected_encoding !== "" && row.detected_encoding !== "auto" ? (
+                <>
+                    <span aria-hidden>·</span>
+                    <bdi>{row.detected_encoding.toUpperCase()}</bdi>
+                </>
+            ) : null}
+            {delimiterKey !== null ? (
+                <>
+                    <span aria-hidden>·</span>
+                    <span>{t(`delimiter.${delimiterKey}`)}</span>
+                </>
+            ) : null}
+            {state.presetMatch !== null ? (
+                <>
+                    <span aria-hidden>·</span>
+                    <span className="inline-flex items-center gap-1">
+                        <History className="size-3.5" aria-hidden />
+                        {t("presetUsed")}
+                    </span>
+                </>
+            ) : null}
+        </p>
+    );
+}
+
+function delimiterName(delimiter: string): "comma" | "semicolon" | "tab" | null {
+    if (delimiter === ",") return "comma";
+    if (delimiter === ";") return "semicolon";
+    if (delimiter === "\t" || delimiter === "tab") return "tab";
+    return null;
 }
 
 function SamplesLine({ values }: { values: string[] }): React.JSX.Element {
     const t = useTranslations("ProductsImport.mapping");
-    if (values.length === 0) {
-        return <span className="text-muted-foreground text-xs">{t("samplesEmpty")}</span>;
+    const filled = values.filter((v) => v.trim() !== "");
+    if (filled.length === 0) {
+        return <span className="block text-muted-foreground text-xs">{t("samplesEmpty")}</span>;
     }
     return (
-        <span className="text-muted-foreground text-xs">
-            {t("samplesLabel")}: {values.join("،")}
+        <span className="block truncate text-muted-foreground text-xs" title={filled.join(" · ")}>
+            {filled.slice(0, 3).map((value, idx) => (
+                <span key={`${idx}-${value}`}>
+                    {idx > 0 ? <span aria-hidden> · </span> : null}
+                    <bdi>{value}</bdi>
+                </span>
+            ))}
         </span>
     );
 }
 
-/** Translated copy for one {@link InlineWarning}; technical terms are bidi-isolated via `<bdi>`. */
-function InlineWarningText({ warning }: { warning: InlineWarning }): React.JSX.Element {
-    const t = useTranslations("ProductsImport.mapping.warnings");
+/** One fixed-height status per row: where the destination came from, or why it needs a second look. */
+function RowStatus({
+    origin,
+    mapped,
+    duplicateOf,
+}: {
+    origin: MappingOrigin;
+    mapped: boolean;
+    duplicateOf: string | null;
+}): React.JSX.Element {
+    const t = useTranslations("ProductsImport.mapping.status");
+    const bdi = (chunks: ReactNode) => <bdi>{chunks}</bdi>;
+    let icon: ReactNode;
+    let text: ReactNode;
+    let tone = "text-muted-foreground";
+    if (duplicateOf !== null) {
+        icon = <TriangleAlert className="size-3.5 shrink-0" aria-hidden />;
+        text = t.rich("duplicate", { column: duplicateOf, bdi });
+        tone = "text-warning";
+    } else if (!mapped) {
+        icon = <CircleDashed className="size-3.5 shrink-0" aria-hidden />;
+        text = t("notImported");
+    } else if (origin === "suggested") {
+        icon = <Sparkles className="size-3.5 shrink-0" aria-hidden />;
+        text = t("suggested");
+        tone = "text-primary";
+    } else if (origin === "preset") {
+        icon = <History className="size-3.5 shrink-0" aria-hidden />;
+        text = t("preset");
+    } else {
+        icon = <Pencil className="size-3.5 shrink-0" aria-hidden />;
+        text = t("manual");
+        tone = "text-foreground";
+    }
+    return (
+        <span className={cn("flex min-h-5 items-center gap-1.5 text-xs", tone)}>
+            {icon}
+            <span className="truncate">{text}</span>
+        </span>
+    );
+}
+
+/** The three fields that decide what the import can do. Always the same three rows, so ticking never reflows. */
+function ChecklistPanel({ checklist, className }: { checklist: MappingChecklist; className?: string }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.mapping.checklist");
     const tField = useTranslations("ProductsImport.fields");
     const locale = useLocale() as Locale;
     const bdi = (chunks: ReactNode) => <bdi>{chunks}</bdi>;
-    if (warning.kind === "duplicateField") {
-        const labelKey = `${warning.field}.label`;
-        const field = tField.has(labelKey) ? tField(labelKey) : warning.field;
-        return <>{t.rich("duplicateField", { field, count: formatNumber(warning.count, locale), bdi })}</>;
-    }
-    return <>{t.rich(warning.kind, { bdi })}</>;
+    const firstDuplicate = checklist.duplicates[0];
+    return (
+        <aside
+            aria-labelledby="mapping-checklist-title"
+            className={cn("rounded-lg border bg-card p-4 text-card-foreground shadow-xs", className)}
+        >
+            <h3 id="mapping-checklist-title" className="font-semibold text-sm">
+                {t("title")}
+            </h3>
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1">
+                {checklist.items.map((item) => (
+                    <ChecklistRow key={item.field} item={item} label={tField(`${item.field}.label`)} />
+                ))}
+            </ul>
+            <p
+                className={cn(
+                    "mt-3 flex min-h-10 items-start gap-1.5 border-t pt-3 text-xs",
+                    firstDuplicate !== undefined ? "text-warning" : "text-muted-foreground",
+                )}
+            >
+                {firstDuplicate !== undefined ? (
+                    <>
+                        <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+                        <span>
+                            {t.rich("duplicate", {
+                                field: tField.has(`${firstDuplicate.field}.label`)
+                                    ? tField(`${firstDuplicate.field}.label`)
+                                    : firstDuplicate.field,
+                                count: formatNumber(firstDuplicate.columns.length, locale),
+                                bdi,
+                            })}
+                        </span>
+                    </>
+                ) : (
+                    <span>{t("noDuplicates")}</span>
+                )}
+            </p>
+        </aside>
+    );
+}
+
+function ChecklistRow({ item, label }: { item: ChecklistItem; label: string }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.mapping.checklist");
+    const done = item.column !== null;
+    return (
+        <li className="flex items-start gap-2.5">
+            {done ? (
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+            ) : (
+                <CircleDashed
+                    className={cn(
+                        "mt-0.5 size-4 shrink-0",
+                        item.need === "recommended" ? "text-muted-foreground" : "text-warning",
+                    )}
+                    aria-hidden
+                />
+            )}
+            <div className="flex min-w-0 flex-col">
+                <span className="font-medium text-sm">
+                    {label}
+                    <span className="sr-only">{done ? t("srDone") : t("srMissing")}</span>
+                </span>
+                <span className="truncate text-muted-foreground text-xs">
+                    {done
+                        ? t.rich("fromColumn", { column: item.column ?? "", bdi: (c) => <bdi>{c}</bdi> })
+                        : t(`need.${item.need}`)}
+                </span>
+            </div>
+        </li>
+    );
 }

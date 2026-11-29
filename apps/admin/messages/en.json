@@ -466,7 +466,8 @@
             "mapping": "Map columns",
             "review": "Review",
             "importing": "Importing",
-            "done": "Done"
+            "done": "Done",
+            "progress": "Step {current} of {total}"
         },
         "common": {
             "auto": "Auto",
@@ -500,111 +501,174 @@
             "comingSoon": "Coming soon"
         },
         "mapping": {
-            "title": "Map CSV columns to product fields",
-            "subtitle": "Connect each CSV column to its matching product field. Leave columns you don't want to import set to \"Don't import\".",
-            "presetApplied": "Applied previous mapping «{name}» — click to change",
-            "columnHeader": "Column",
-            "destinationHeader": "Map to field",
-            "samplesLabel": "Samples",
-            "samplesEmpty": "(all values empty)",
+            "title": "Your file's columns",
+            "columnHeader": "Column in your file",
+            "destinationHeader": "Product field",
+            "samplesEmpty": "Empty in the sample rows",
             "dontImport": "Don't import",
             "searchField": "Search field…",
             "noResults": "No matches.",
-            "preview": "Preview",
-            "rePreview": "Re-run preview",
-            "start": "Start import",
-            "continueToReview": "Continue to review",
-            "previewFirstHint": "Click \"Preview\" first to enable the \"Start import\" button",
-            "stickyBarAria": "Preview summary and actions",
+            "continueToReview": "Review import",
             "previewFailed": "Preview failed.",
-            "startFailed": "Could not start import.",
             "toolbar": {
-                "autoMap": "Auto-map all",
-                "clearAll": "Clear all mappings",
-                "dropUnrelated": "Drop unrelated columns"
+                "clearAll": "Clear all",
+                "useSuggestions": "Use suggestions"
             },
-            "savePreset": {
-                "label": "Save as preset",
-                "placeholder": "Preset name"
+            "tableCaption": "Columns in your file and the product field each one goes into",
+            "statusHeader": "Status",
+            "pickerLabel": "Product field for column “{column}”",
+            "back": "Different file",
+            "footer": {
+                "previewing": "Simulating the import on your file…",
+                "needKey": "Map Product name or <bdi>SKU</bdi> to continue.",
+                "mappedOfTotal": "{mapped} of {total} columns will be imported"
             },
-            "warnings": {
-                "noSku": "No column is mapped to <bdi>SKU</bdi> — only new products will be created",
-                "noName": "Product name isn't mapped — are you sure?",
-                "noPrice": "Regular price isn't mapped — are you sure?",
-                "duplicateField": "Field “<bdi>{field}</bdi>” is mapped from {count} columns — the later column's value wins"
+            "file": {
+                "rows": "{count, plural, one {{n} row} other {{n} rows}}",
+                "presetUsed": "Mapping from last time applied",
+                "delimiter": {
+                    "comma": "Comma-separated",
+                    "semicolon": "Semicolon-separated",
+                    "tab": "Tab-separated"
+                }
+            },
+            "status": {
+                "suggested": "Suggested",
+                "preset": "From last time",
+                "manual": "Set by you",
+                "notImported": "Not imported",
+                "duplicate": "Same field as “<bdi>{column}</bdi>”"
+            },
+            "checklist": {
+                "title": "Key fields",
+                "need": {
+                    "create": "Needed to create new products",
+                    "match": "Needed to update existing products",
+                    "recommended": "Recommended"
+                },
+                "fromColumn": "From column “<bdi>{column}</bdi>”",
+                "srDone": " — mapped",
+                "srMissing": " — not mapped",
+                "noDuplicates": "Every field is filled from one column.",
+                "duplicate": "“<bdi>{field}</bdi>” is filled from {count} columns; the last column wins."
             }
         },
         "review": {
-            "title": "Review and confirm",
-            "subtitle": "Simulation result over the uploaded file — nothing has changed in the database yet.",
-            "controlsTitle": "Run scope",
-            "controlsHelp": "Decide what this run should change. You can narrow the scope before pulling the trigger.",
-            "controls": {
-                "updateExisting": {
-                    "label": "Update existing products",
-                    "help": "Products that share a SKU with file rows are updated."
+            "start": "{count, plural, one {Import {n} product} other {Import {n} products}}",
+            "backToMapping": "Columns",
+            "previewFailed": "The dry run failed. Try again.",
+            "startFailed": "The import couldn't start. Try again.",
+            "mode": {
+                "title": "What should this import do?",
+                "subtitle": "Products are matched to the file by <bdi>SKU</bdi>. Products missing from the file are never deleted.",
+                "counting": "Counting…",
+                "createAndUpdate": {
+                    "label": "Add new products and update existing ones",
+                    "consequence": "Creates {createN} and updates {updateN} products"
                 },
-                "skipNew": {
-                    "label": "Skip new products",
-                    "help": "Rows that would create a new product are skipped."
+                "createOnly": {
+                    "label": "Only add new products",
+                    "consequence": "Creates {createN}; {skippedN} existing products stay untouched"
                 },
-                "skipUpdates": {
-                    "label": "Skip updates",
-                    "help": "Rows that would update an existing product are skipped."
-                },
-                "skipWarningRows": {
-                    "label": "Skip rows with warnings",
-                    "help": "Any row flagged by anomaly detection won't be applied."
+                "updateOnly": {
+                    "label": "Only update existing products",
+                    "consequence": "Updates {updateN}; {skippedN} new rows are ignored"
                 }
             },
-            "effectiveTitle": "Effective outcome after scope",
-            "counters": {
-                "willCreate": "Will create",
-                "willUpdate": "Will update",
-                "willSkip": "Will skip",
-                "willFail": "Will fail"
+            "warningPolicy": {
+                "label": "Rows with warnings",
+                "help": "{count, plural, one {{n} row has a warning} other {{n} rows have warnings}} (such as an unusual price). See the Warnings tab.",
+                "none": "No rows have warnings.",
+                "import": "Import them",
+                "skip": "Skip them"
             },
-            "start": "Confirm and start import",
-            "autoRefreshing": "Refreshing preview…",
-            "backToMapping": "Back to mapping",
-            "previewFailed": "Could not refresh preview.",
-            "startFailed": "Could not start import."
+            "outcome": {
+                "title": "What will happen",
+                "subtitle": "This is a dry run — nothing changes until you start the import.",
+                "updating": "Updating numbers…"
+            },
+            "footer": {
+                "safe": "No products have changed yet.",
+                "starting": "Starting…"
+            },
+            "startNothing": "Nothing to import"
         },
         "preview": {
-            "title": "Import preview",
-            "subtitle": "Simulation result over the uploaded file — nothing has changed in the database yet.",
-            "create": "Create",
-            "update": "Update",
-            "skip": "Skip",
-            "fail": "Failed",
-            "warnings": "Warnings",
-            "noCreate": "No new products will be created.",
-            "noUpdates": "No products will be updated.",
+            "noCreate": "No rows in this file create a new product.",
+            "noUpdates": "No existing products will be updated.",
             "noSkip": "No rows will be skipped.",
-            "noFail": "No failed rows.",
-            "noWarnings": "No warnings.",
-            "createSummary": "{count} new products will be created.",
-            "skipSummary": "{count} rows will be skipped.",
-            "skipMore": "{count} more rows will be skipped for the same reasons.",
+            "noFail": "No rows have errors.",
+            "noWarnings": "No rows have warnings.",
+            "createSummary": "{count, plural, one {{n} new product will be created.} other {{n} new products will be created.}}",
+            "skipMore": "{count, plural, one {{n} more row is skipped for the same reasons.} other {{n} more rows are skipped for the same reasons.}}",
             "skipReason": {
-                "duplicate_sku": "Duplicate SKU",
+                "duplicate_sku": "Existing product",
                 "empty_row": "Empty row",
-                "all_columns_unmapped": "No columns mapped"
+                "all_columns_unmapped": "No mapped columns"
             },
             "skipReasonHelp": {
-                "duplicate_sku": "A product with this SKU already exists and \"Update existing products\" is off.",
-                "empty_row": "None of the mapped columns held a value for this row.",
-                "all_columns_unmapped": "No columns are mapped to product fields — nothing in this row will be applied."
+                "duplicate_sku": "A product with this SKU exists and this import only adds new products.",
+                "empty_row": "The mapped columns are empty in this row.",
+                "all_columns_unmapped": "No column is mapped to a product field."
             },
             "rowLabel": "Row {n}",
-            "rowsLabel": "{n} rows",
             "anomaly": {
                 "price_jump": "Unusual price increase",
                 "price_drop": "Unusual price drop",
-                "duplicate_sku_in_file": "Duplicate SKU in file",
-                "outlier_price": "Outlier price",
-                "missing_required_on_create": "Required field missing on create row",
-                "type_mismatch": "Column type mismatch"
+                "duplicate_sku_in_file": "Duplicate SKU in the file",
+                "outlier_price": "Price far from the rest",
+                "missing_required_on_create": "A new product is missing a key field",
+                "type_mismatch": "Value doesn't fit the column type"
+            },
+            "tab": {
+                "create": "New",
+                "update": "Updated",
+                "skip": "Skipped",
+                "fail": "Errors",
+                "warnings": "Warnings"
+            },
+            "createHint": "New products are created with the status given in the file.",
+            "createSkippedByMode": "This mode creates no new products; {count, plural, one {{n} new row is} other {{n} new rows are}} ignored.",
+            "updateOffInMode": "In this mode existing products are left untouched.",
+            "updateMore": "{count, plural, one {and {n} more product.} other {and {n} more products.}}",
+            "updateUnchanged": "{count, plural, one {{n} existing product matches} other {{n} existing products match}} the file; their price, status and type don't change.",
+            "changesTo": "changes to",
+            "skipGroup": {
+                "mode": "New-product rows",
+                "warnings": "Rows with warnings"
+            },
+            "skipGroupHelp": {
+                "mode": "Ignored because of the “only update” mode.",
+                "warnings": "Because you chose to skip rows with warnings."
+            },
+            "failHint": "These rows won't be imported. Fix them in the file, or retry just these rows after the import.",
+            "failColumn": "Column",
+            "failValue": "Value",
+            "failureCode": {
+                "missing_sku_on_update": "Has neither a SKU nor a name",
+                "invalid_price": "Price isn't a valid number",
+                "sale_gt_regular": "Sale price is higher than the regular price",
+                "invalid_stock": "Stock isn't a valid number",
+                "invalid_type": "Invalid product type",
+                "invalid_status": "Invalid status",
+                "invalid_url": "Invalid URL",
+                "invalid_date": "Invalid date",
+                "invalid_boolean": "Invalid yes/no value",
+                "unknown_tax_class": "Unknown tax class",
+                "category_create_failed": "Couldn't create the category",
+                "db_constraint_violation": "Conflicts with existing data",
+                "unhandled_exception": "Unexpected error"
+            },
+            "warningsImported": "These rows will be imported, as you chose. If you're unsure, choose “Skip them”.",
+            "warningsSkipped": "These rows will be skipped, as you chose.",
+            "rowsList": "{count, plural, one {Row {rows}} other {Rows {rows}}}",
+            "anomalyHelp": {
+                "price_jump": "The new price is at least 50% above the current one.",
+                "price_drop": "The new price is at least 50% below the current one.",
+                "duplicate_sku_in_file": "This SKU appears more than once; only the last row is kept.",
+                "outlier_price": "This price is far from the other prices in the file.",
+                "missing_required_on_create": "The new product would be created without a name or price.",
+                "type_mismatch": "This value doesn't match the type of the rest of the column."
             }
         },
         "fieldTypes": {
@@ -855,7 +919,8 @@
             },
             "stalledShort": "No progress for 15+ minutes — open it to resume.",
             "stalledHint": "This import has made no progress for over 15 minutes. Open its details to resume or retry it."
-        }
+        },
+        "footerAria": "Step actions"
     },
     "Products": {
         "title": "Products",

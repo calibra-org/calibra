@@ -1,337 +1,291 @@
 "use client";
 
-import { FLOATING_BAR_MOTION_CLASS } from "@calibra/panel-kit";
-import { toPersianDigits } from "@calibra/shared/digits";
-import { ArrowLeft, Loader2, Play, Sliders } from "lucide-react";
+import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
-import { Label } from "#/components/ui/label";
-import { Spinner } from "#/components/ui/spinner";
+import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
+import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
+import { ArrowStart, Play, Spinner } from "#/icons";
+import { formatNumber } from "#/lib/format";
 import { previewImport, startImport } from "#/lib/imports/api";
-import type { ProductImportRow } from "#/lib/imports/types";
+import type { PreviewResult, ProductImportRow } from "#/lib/imports/types";
 import { cn } from "#/lib/utils";
 
-import { PreviewPane } from "./preview-pane";
-import type { ReviewControls, ReviewState } from "./wizard-state";
+import {
+    choiceToFlags,
+    type EffectiveOutcome,
+    effectiveOutcome,
+    IMPORT_MODES,
+    type ImportMode,
+    previewFor,
+    previewKeyFor,
+    type ReviewChoice,
+    type WarningPolicy,
+} from "./import-mode";
+import { initialOutcomeTab, type OutcomeTab, OutcomeTabs } from "./preview-pane";
+import { WizardFooter } from "./wizard-footer";
+import type { ReviewState } from "./wizard-state";
 
 export interface StepReviewProps {
     state: ReviewState;
-    onChange: (next: Partial<ReviewState>) => void;
+    onChoiceChange: (choice: ReviewChoice) => void;
+    /** Store a server preview computed with the given `update_existing` value. */
+    onPreview: (updateExisting: boolean, preview: PreviewResult) => void;
     onBackToMapping: () => void;
     onStart: (importRow: ProductImportRow) => void;
 }
 
 /**
- * Step 3 — dedicated **review** workspace. This is the deliberate divergence from WooCommerce's
- *"scroll past the table to find the run button"pattern: the operator gets a clean page focused
- * on the run's scope.
- *
- * The left rail holds per-outcome toggles (`Skip new`, `Skip updates`, `Skip warning rows`,
- * `Update existing`). Flipping any control auto-recomputes the effective counters on the right
- * (locally — the server-side preview only needs to re-run when `updateExisting` changes, because
- * that branch decides create-vs-update on the server). The right side is the existing preview
- * pane with tabs for create / update / skip / failed / warnings.
+ * Step 3 — one decision (the import mode), one secondary policy (rows with warnings), and one
+ * summary of what will happen. The server preview depends only on `update_existing`, so both
+ * variants are fetched up front (current mode first, the other right after); switching mode is
+ * then instant. If the operator is quicker than the prefetch, the last numbers stay on screen,
+ * dimmed, with an inline "updating" note in a slot that is always reserved — nothing collapses.
  */
-export function StepReview({ state, onChange, onBackToMapping, onStart }: StepReviewProps): React.JSX.Element {
+export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, onStart }: StepReviewProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.review");
-    const locale = useLocale();
-    const fmt = useCallback((n: number) => (locale === "fa" ? toPersianDigits(n) : String(n)), [locale]);
+    const locale = useLocale() as Locale;
+    const { choice, previews } = state;
 
-    const [previewLoading, setPreviewLoading] = useState(false);
     const [startLoading, setStartLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [tab, setTab] = useState<OutcomeTab>(() => {
+        const first = previewFor(previews, choice.mode);
+        return first === undefined ? "create" : initialOutcomeTab(first);
+    });
+
+    const inflight = useRef(new Map<boolean, AbortController>());
 
     /**
-     * Effective counters after applying the operator's local-side filters. `Skip new` zeros the
-     * `create` bucket and folds it into `skip`; `Skip updates` zeros `update`; `Skip warning rows`
-     * folds every row that has at least one warning into `skip`. We can compute this client-side
-     * because the preview already enumerates affected row numbers per warning.
+     * Fetch the preview for one `update_existing` value unless it is cached or already on its way.
+     * Requests are deduped per key and aborted when the step unmounts (e.g. back to mapping, where
+     * the mapping may change and every cached preview becomes stale).
      */
-    const effective = applyControls(state.preview, state.controls);
-
-    /**
-     * Re-run the server preview against the supplied `updateExisting` flag. This is the only
-     * toggle that needs a round-trip — the other three controls (`skipNew`, `skipUpdates`,
-     * `skipWarningRows`) are pure client-side filters that just reroute already-classified rows
-     * into the skip bucket via `applyControls()`. So we wire the auto-refresh to fire ONLY when
-     * `updateExisting` changes, not on every checkbox.
-     */
-    const refreshPreviewForUpdateExisting = useCallback(
-        async (nextUpdateExisting: boolean) => {
-            setError(null);
-            setPreviewLoading(true);
-            try {
-                const response = await previewImport(
-                    {
-                        import_id: state.importRow.id,
-                        mapping: state.mapping,
-                        update_existing: nextUpdateExisting,
-                    },
-                    locale,
-                );
-                onChange({ preview: response.data });
-            } catch (err) {
-                setError(err instanceof Error ? err.message : t("previewFailed"));
-            } finally {
-                setPreviewLoading(false);
-            }
+    const ensurePreview = useCallback(
+        (updateExisting: boolean) => {
+            const cached = updateExisting ? previews.withUpdates : previews.withoutUpdates;
+            if (cached !== undefined || inflight.current.has(updateExisting)) return;
+            const controller = new AbortController();
+            inflight.current.set(updateExisting, controller);
+            previewImport(
+                { import_id: state.importRow.id, mapping: state.mapping, update_existing: updateExisting },
+                locale,
+                controller.signal,
+            )
+                .then((response) => {
+                    if (!controller.signal.aborted) onPreview(updateExisting, response.data);
+                })
+                .catch((err: unknown) => {
+                    if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t("previewFailed"));
+                })
+                .finally(() => {
+                    if (inflight.current.get(updateExisting) === controller) inflight.current.delete(updateExisting);
+                });
         },
-        [locale, onChange, state.importRow.id, state.mapping, t],
+        [locale, onPreview, previews, state.importRow.id, state.mapping, t],
     );
 
-    const handleControlChange = useCallback(
-        (next: Partial<ReviewControls>) => {
-            const merged: ReviewControls = { ...state.controls, ...next };
-            onChange({ controls: merged });
-            if (next.updateExisting !== undefined && next.updateExisting !== state.controls.updateExisting) {
-                void refreshPreviewForUpdateExisting(merged.updateExisting);
-            }
-        },
-        [onChange, refreshPreviewForUpdateExisting, state.controls],
-    );
+    useEffect(() => {
+        const requests = inflight.current;
+        return () => {
+            for (const controller of requests.values()) controller.abort();
+            requests.clear();
+        };
+    }, []);
+
+    /** Current mode's preview first; once it is in, prefetch the other one. */
+    const currentKey = previewKeyFor(choice.mode);
+    const currentPreview = previewFor(previews, choice.mode);
+    useEffect(() => {
+        ensurePreview(currentKey);
+        if (currentPreview !== undefined) ensurePreview(!currentKey);
+    }, [currentKey, currentPreview, ensurePreview]);
+
+    /** What is on screen: the current choice when its preview is in, otherwise the last complete pair. */
+    const [lastShown, setLastShown] = useState<{ preview: PreviewResult; choice: ReviewChoice } | null>(null);
+    if (currentPreview !== undefined && (lastShown?.preview !== currentPreview || lastShown.choice !== choice)) {
+        setLastShown({ preview: currentPreview, choice });
+    }
+    const shown = currentPreview !== undefined ? { preview: currentPreview, choice } : lastShown;
+    const pending = currentPreview === undefined;
+    const outcome = shown === null ? null : effectiveOutcome(shown.preview, shown.choice);
+    const importCount = outcome === null ? 0 : outcome.create + outcome.update;
+
+    const setMode = (mode: ImportMode) => {
+        setError(null);
+        onChoiceChange({ ...choice, mode });
+    };
+    const setWarningPolicy = (warningRows: WarningPolicy) => onChoiceChange({ ...choice, warningRows });
 
     const handleStart = useCallback(async () => {
         setError(null);
         setStartLoading(true);
         try {
             const response = await startImport(
-                {
-                    import_id: state.importRow.id,
-                    mapping: state.mapping,
-                    update_existing: state.controls.updateExisting,
-                    skip_new: state.controls.skipNew,
-                    skip_updates: state.controls.skipUpdates,
-                    skip_warning_rows: state.controls.skipWarningRows,
-                },
+                { import_id: state.importRow.id, mapping: state.mapping, ...choiceToFlags(choice) },
                 locale,
             );
             onStart(response.data);
         } catch (err) {
             setError(err instanceof Error ? err.message : t("startFailed"));
-        } finally {
             setStartLoading(false);
         }
-    }, [locale, onStart, state.controls, state.importRow.id, state.mapping, t]);
+    }, [choice, locale, onStart, state.importRow.id, state.mapping, t]);
+
+    const warningCountForPolicy = outcome?.warningRows ?? 0;
 
     return (
-        <article className="flex flex-col gap-4">
-            <section className="rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
-                <h2 className="font-semibold text-xl tracking-tight">{t("title")}</h2>
-                <p className="mt-1 text-muted-foreground text-sm">{t("subtitle")}</p>
+        <div className="flex flex-col gap-4">
+            <section
+                aria-labelledby="import-mode-title"
+                className="rounded-lg border bg-card p-4 text-card-foreground shadow-xs sm:p-5"
+            >
+                <h2 id="import-mode-title" className="font-semibold text-lg">
+                    {t("mode.title")}
+                </h2>
+                <p className="mt-1 text-muted-foreground text-sm">
+                    {t.rich("mode.subtitle", { bdi: (chunks) => <bdi>{chunks}</bdi> })}
+                </p>
+
+                <RadioGroup
+                    aria-labelledby="import-mode-title"
+                    value={choice.mode}
+                    onValueChange={(value) => setMode(value as ImportMode)}
+                    className="mt-4 grid-cols-1 gap-2 md:grid-cols-3"
+                >
+                    {IMPORT_MODES.map((mode) => (
+                        <RadioCard key={mode} value={mode} className="items-start py-3">
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                                <span className="font-medium text-sm">{t(`mode.${mode}.label`)}</span>
+                                <ModeConsequence mode={mode} state={state} />
+                            </span>
+                        </RadioCard>
+                    ))}
+                </RadioGroup>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t pt-4">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                        <span id="warning-policy-label" className="font-medium text-sm">
+                            {t("warningPolicy.label")}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                            {warningCountForPolicy === 0
+                                ? t("warningPolicy.none")
+                                : t("warningPolicy.help", {
+                                      count: warningCountForPolicy,
+                                      n: formatNumber(warningCountForPolicy, locale),
+                                  })}
+                        </span>
+                    </div>
+                    <SegmentedControl
+                        aria-labelledby="warning-policy-label"
+                        value={choice.warningRows}
+                        onValueChange={setWarningPolicy}
+                        disabled={warningCountForPolicy === 0}
+                        size="md"
+                    >
+                        <SegmentedControlItem value="import">{t("warningPolicy.import")}</SegmentedControlItem>
+                        <SegmentedControlItem value="skip">{t("warningPolicy.skip")}</SegmentedControlItem>
+                    </SegmentedControl>
+                </div>
             </section>
 
-            {error !== null ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive text-sm">
-                    {error}
-                </div>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-                <aside className="flex flex-col gap-4">
-                    <section className="rounded-lg border bg-card p-5 text-card-foreground shadow-xs">
-                        <header className="flex items-center gap-2">
-                            <Sliders className="size-4 text-muted-foreground" aria-hidden />
-                            <h3 className="font-semibold text-base">{t("controlsTitle")}</h3>
-                        </header>
-                        <p className="mt-1 text-muted-foreground text-xs">{t("controlsHelp")}</p>
-
-                        <div className="mt-4 flex flex-col gap-4">
-                            <ControlRow
-                                id="rc-update-existing"
-                                checked={state.controls.updateExisting}
-                                onCheckedChange={(value) => handleControlChange({ updateExisting: value })}
-                                label={t("controls.updateExisting.label")}
-                                help={t("controls.updateExisting.help")}
-                                tone="primary"
-                            />
-                            <ControlRow
-                                id="rc-skip-new"
-                                checked={state.controls.skipNew}
-                                onCheckedChange={(value) => handleControlChange({ skipNew: value })}
-                                label={t("controls.skipNew.label")}
-                                help={t("controls.skipNew.help")}
-                                disabled={state.preview.totals.create === 0}
-                                tone="success"
-                            />
-                            <ControlRow
-                                id="rc-skip-updates"
-                                checked={state.controls.skipUpdates}
-                                onCheckedChange={(value) => handleControlChange({ skipUpdates: value })}
-                                label={t("controls.skipUpdates.label")}
-                                help={t("controls.skipUpdates.help")}
-                                disabled={state.preview.totals.update === 0}
-                                tone="info"
-                            />
-                            <ControlRow
-                                id="rc-skip-warning"
-                                checked={state.controls.skipWarningRows}
-                                onCheckedChange={(value) => handleControlChange({ skipWarningRows: value })}
-                                label={t("controls.skipWarningRows.label")}
-                                help={t("controls.skipWarningRows.help")}
-                                disabled={state.preview.totals.warnings === 0}
-                                tone="warning"
-                            />
-                        </div>
-                    </section>
-
-                    <section className="rounded-lg border bg-muted/30 p-5 text-sm">
-                        <h3 className="font-semibold">{t("effectiveTitle")}</h3>
-                        <dl className="mt-3 space-y-2">
-                            <EffectiveRow label={t("counters.willCreate")} value={fmt(effective.willCreate)} tone="success" />
-                            <EffectiveRow label={t("counters.willUpdate")} value={fmt(effective.willUpdate)} tone="info" />
-                            <EffectiveRow label={t("counters.willSkip")} value={fmt(effective.willSkip)} tone="muted" />
-                            <EffectiveRow label={t("counters.willFail")} value={fmt(effective.willFail)} tone="danger" />
-                        </dl>
-                    </section>
-                </aside>
-
-                <div className="flex flex-col gap-4">
-                    <PreviewPane preview={state.preview} />
-                    <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-xs">
-                        <Button variant="ghost" onClick={onBackToMapping}>
-                            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-                            {t("backToMapping")}
-                        </Button>
-                        <Button onClick={handleStart} disabled={startLoading || previewLoading} size="lg">
-                            {startLoading ? <Spinner /> : <Play className="size-4" aria-hidden />}
-                            {t("start")}
-                        </Button>
-                    </div>
-                </div>
-            </div>
-
-            {/**
-             * Fixed bottom-center pill for the auto-refresh in-flight state. Lives outside the
-             * grid + uses `pointer-events-none` so it never blocks clicks on the controls below
-             * it, and slides in/out without reflowing the page (no layout shift).
-             */}
-            <div
-                aria-hidden={!previewLoading}
-                className="pointer-events-none fixed inset-x-0 bottom-6 z-(--z-sticky) flex justify-center"
+            <section
+                aria-labelledby="import-outcome-title"
+                aria-busy={pending}
+                className="rounded-lg border bg-card text-card-foreground shadow-xs"
             >
-                <div
-                    data-state={previewLoading ? "open" : "closed"}
-                    className={cn(
-                        "flex items-center gap-2 rounded-full border border-border bg-popover/95 px-4 py-2 text-muted-foreground text-xs shadow-xl backdrop-blur-sm",
-                        FLOATING_BAR_MOTION_CLASS,
-                    )}
-                >
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                    <span>{t("autoRefreshing")}</span>
-                </div>
-            </div>
-        </article>
-    );
-}
+                <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5">
+                    <h2 id="import-outcome-title" className="font-semibold text-lg">
+                        {t("outcome.title")}
+                    </h2>
+                    <span
+                        aria-hidden={!pending}
+                        className={cn(
+                            "flex h-5 items-center gap-1.5 text-muted-foreground text-xs transition-opacity duration-(--duration-regular)",
+                            pending ? "opacity-100" : "opacity-0",
+                        )}
+                    >
+                        <Spinner className="size-3.5 animate-spin" aria-hidden />
+                        {t("outcome.updating")}
+                    </span>
+                </header>
+                <p className="px-4 pt-1 text-muted-foreground text-sm sm:px-5">{t("outcome.subtitle")}</p>
+                {shown !== null && outcome !== null ? (
+                    <OutcomeTabs
+                        preview={shown.preview}
+                        choice={shown.choice}
+                        outcome={outcome}
+                        tab={tab}
+                        onTabChange={setTab}
+                        pending={pending}
+                    />
+                ) : null}
+            </section>
 
-interface ControlRowProps {
-    id: string;
-    checked: boolean;
-    onCheckedChange: (value: boolean) => void;
-    label: string;
-    help: string;
-    disabled?: boolean;
-    tone: "primary" | "success" | "info" | "warning";
-}
-
-function ControlRow({ id, checked, onCheckedChange, label, help, disabled, tone }: ControlRowProps): React.JSX.Element {
-    return (
-        <div
-            className={cn(
-                "flex items-start gap-3 rounded-md border p-3 transition-colors",
-                checked && tone === "primary" && "border-primary/40 bg-primary/5",
-                checked && tone === "success" && "border-success/40 bg-success/5",
-                checked && tone === "info" && "border-info/40 bg-info/5",
-                checked && tone === "warning" && "border-warning/40 bg-warning/5",
-                disabled && "opacity-50",
-            )}
-        >
-            <Checkbox
-                id={id}
-                checked={checked}
-                onCheckedChange={(value) => onCheckedChange(value === true)}
-                disabled={disabled}
+            <WizardFooter
+                status={footerStatus({ error, pending, startLoading, t })}
+                tone={error !== null ? "danger" : "default"}
+                back={
+                    <Button variant="ghost" onClick={onBackToMapping} disabled={startLoading}>
+                        <ArrowStart aria-hidden />
+                        {t("backToMapping")}
+                    </Button>
+                }
+                primary={
+                    <Button
+                        onClick={handleStart}
+                        disabled={startLoading || pending || importCount === 0}
+                        className="min-w-40 tabular-nums"
+                    >
+                        {startLoading ? <Spinner className="animate-spin" aria-hidden /> : <Play aria-hidden />}
+                        {importCount === 0
+                            ? t("startNothing")
+                            : t("start", { count: importCount, n: formatNumber(importCount, locale) })}
+                    </Button>
+                }
             />
-            <div className="flex flex-col gap-1">
-                <Label htmlFor={id} className={cn("cursor-pointer font-medium text-sm", disabled && "cursor-not-allowed")}>
-                    {label}
-                </Label>
-                <p className="text-muted-foreground text-xs">{help}</p>
-            </div>
         </div>
     );
 }
 
-interface EffectiveRowProps {
-    label: string;
-    value: string;
-    tone: "success" | "info" | "muted" | "danger";
+function footerStatus(args: {
+    error: string | null;
+    pending: boolean;
+    startLoading: boolean;
+    t: ReturnType<typeof useTranslations<"ProductsImport.review">>;
+}): string {
+    if (args.error !== null) return args.error;
+    if (args.startLoading) return args.t("footer.starting");
+    if (args.pending) return args.t("outcome.updating");
+    return args.t("footer.safe");
 }
 
-function EffectiveRow({ label, value, tone }: EffectiveRowProps): React.JSX.Element {
-    return (
-        <div className="flex items-center justify-between text-sm">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd
-                className={cn(
-                    "font-semibold",
-                    tone === "success" && "text-success",
-                    tone === "info" && "text-info",
-                    tone === "danger" && "text-destructive",
-                )}
-            >
-                {value}
-            </dd>
-        </div>
-    );
-}
-
-interface EffectiveCounters {
-    willCreate: number;
-    willUpdate: number;
-    willSkip: number;
-    willFail: number;
-}
-
-/**
- * Compute the"what will actually happen"counters from the raw preview + control toggles.
- * Mirrors the runner's logic so the operator sees the same numbers the server will commit.
- */
-function applyControls(preview: ReviewState["preview"], controls: ReviewControls): EffectiveCounters {
-    const warningRowSet = new Set<number>();
-    for (const w of preview.warnings) {
-        for (const r of w.rowNumbers) warningRowSet.add(r);
+/** The plain-language consequence under each mode, with its own counts when its preview is in. */
+function ModeConsequence({ mode, state }: { mode: ImportMode; state: ReviewState }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.review.mode");
+    const locale = useLocale() as Locale;
+    const preview = previewFor(state.previews, mode);
+    if (preview === undefined || (mode === "createOnly" && state.previews.withUpdates === undefined)) {
+        return (
+            <span className="flex min-h-8 items-start pt-1">
+                <span className="h-2.5 w-36 animate-pulse rounded-full bg-muted motion-reduce:animate-none" aria-hidden />
+                <span className="sr-only">{t("counting")}</span>
+            </span>
+        );
     }
-
-    let willCreate = preview.totals.create;
-    let willUpdate = preview.totals.update;
-    let willSkip = preview.totals.skip;
-
-    if (controls.skipNew) {
-        willSkip += willCreate;
-        willCreate = 0;
-    }
-    if (controls.skipUpdates) {
-        willSkip += willUpdate;
-        willUpdate = 0;
-    }
-    if (controls.skipWarningRows) {
-        const warningCount = warningRowSet.size;
-        const fromCreate = Math.min(willCreate, warningCount);
-        willCreate -= fromCreate;
-        const remaining = warningCount - fromCreate;
-        const fromUpdate = Math.min(willUpdate, remaining);
-        willUpdate -= fromUpdate;
-        willSkip += warningCount;
-    }
-
-    return {
-        willCreate,
-        willUpdate,
-        willSkip,
-        willFail: preview.totals.fail,
+    const outcome: EffectiveOutcome = effectiveOutcome(preview, { mode, warningRows: state.choice.warningRows });
+    const values = {
+        create: outcome.create,
+        update: outcome.update,
+        createN: formatNumber(outcome.create, locale),
+        updateN: formatNumber(outcome.update, locale),
+        skippedN: formatNumber(
+            mode === "updateOnly" ? outcome.skippedByMode : (state.previews.withUpdates?.totals.update ?? 0),
+            locale,
+        ),
     };
+    return <span className="min-h-8 text-muted-foreground text-xs leading-4">{t(`${mode}.consequence`, values)}</span>;
 }

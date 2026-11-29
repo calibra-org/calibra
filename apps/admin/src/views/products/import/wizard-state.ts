@@ -5,12 +5,11 @@
  * steps:
  *
  *   1. `upload`     — operator drops / pastes / picks the CSV or XLSX file.
- *   2. `mapping`    — operator confirms / tweaks the column ↔ field mapping the auto-mapper
+ *   2. `mapping`    — operator confirms the column ↔ field mapping, which arrives already
  *                     suggested.
- *   3. `review`     — dedicated step (NOT inline like WooCommerce does it) where the operator
- *                     sees what the run *would* do and toggles per-outcome controls — skip-new,
- *                     skip-update, skip-warning-rows, update-existing — before pulling the
- *                     trigger.
+ *   3. `review`     — dedicated step where the operator picks ONE import mode (create + update /
+ *                     only new / only existing) plus a policy for rows with warnings, and sees
+ *                     exactly what the run will do before pulling the trigger.
  *   4. `importing`  — runner streams chunked progress + counters.
  *   5. `done`       — summary, editable error rows + per-row retry, undo banner.
  *
@@ -22,34 +21,12 @@
  * as props — no global store; the wizard is self-contained per route.
  */
 
-import type { PreviewResult, ProductImportRow } from "#/lib/imports/types";
+import type { ProductImportRow } from "#/lib/imports/types";
+
+import type { ColumnMapping, MappingOrigins } from "./column-mapping";
+import type { PreviewCache, ReviewChoice } from "./import-mode";
 
 export type WizardStep = "upload" | "mapping" | "review" | "importing" | "done";
-
-/**
- * Per-outcome filters the review step exposes. Each toggle scopes the actual run; the runner
- * checks them and reroutes matching rows into `skipped_count`. Defaults import everything that
- * would otherwise import.
- */
-export interface ReviewControls {
-    /** When `true`, rows that would have been a CREATE are skipped (not inserted). */
-    skipNew: boolean;
-    /** When `true`, rows that would have been an UPDATE are skipped (existing row left alone). */
-    skipUpdates: boolean;
-    /** When `true`, rows touched by an anomaly warning are skipped — operator wants to play it safe. */
-    skipWarningRows: boolean;
-    /** Drives the SKU-collision branch in the runner. Mirrors the toggle from Step 1; the operator can change their mind here. */
-    updateExisting: boolean;
-}
-
-export function defaultReviewControls(updateExisting: boolean): ReviewControls {
-    return {
-        skipNew: false,
-        skipUpdates: false,
-        skipWarningRows: false,
-        updateExisting,
-    };
-}
 
 export interface UploadState {
     step: "upload";
@@ -61,8 +38,11 @@ export interface MappingState {
     headers: string[];
     samples: Record<string, string[]>;
     presetMatch: { id: number; name: string; last_used_at: string | null } | null;
-    mapping: Record<string, string | null>;
-    updateExisting: boolean;
+    mapping: ColumnMapping;
+    /** Where each column's destination came from (suggested / last import / changed by the operator). */
+    origins: MappingOrigins;
+    /** The review choice, remembered across a trip back to mapping. */
+    choice: ReviewChoice;
 }
 
 export interface ReviewState {
@@ -71,9 +51,11 @@ export interface ReviewState {
     headers: string[];
     samples: Record<string, string[]>;
     presetMatch: { id: number; name: string; last_used_at: string | null } | null;
-    mapping: Record<string, string | null>;
-    preview: PreviewResult;
-    controls: ReviewControls;
+    mapping: ColumnMapping;
+    origins: MappingOrigins;
+    /** Server previews fetched so far, one per `update_existing` value. */
+    previews: PreviewCache;
+    choice: ReviewChoice;
 }
 
 export interface ImportingState {
