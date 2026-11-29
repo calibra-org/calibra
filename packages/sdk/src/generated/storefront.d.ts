@@ -867,6 +867,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cart/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy again — copy a past order's items into the cart
+         * @description Adds every still-purchasable line of one of the signed-in shopper's orders to their cart at today's price, capped by what is in stock. Lines that can't be bought any more are reported in `reorder.skipped` instead of failing the request. 403 for another customer's order.
+         */
+        post: operations["cartReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cart/coupons": {
         parameters: {
             query?: never;
@@ -1040,15 +1060,47 @@ export interface paths {
         };
         /**
          * List the signed-in customer's orders
-         * @description Paginated list of the customer's own orders. Drafts are excluded — only orders that reached `pending` or later appear. The customer scope and the draft/deleted exclusion are server-side invariants the operator cannot bypass via the URL.
-         *
-         *     Filter, sort, and paginate via the unified TableView wire grammar.
-         *
-         *     **TableView filterable fields**: `id`, `order_number`, `status`, `created_at`.
-         *
-         *     **TableView orderable fields**: `id`, `order_number`, `grand_total`, `created_at`, `date_paid_at`, `date_completed_at`.
+         * @description Paginated list of the customer's own orders as account cards (item thumbnails + shipment tracking). Drafts are excluded. `tab` narrows to one account tab — `current` (pending, on hold, processing), `delivered` (completed, no live return), `returned` (refunded, or completed with a live return request) or `cancelled` (cancelled or payment failed); `GET /account/orders/counts` returns every tab's count. The customer scope and the draft/deleted exclusion are server-side invariants. Filter, sort, and paginate via the unified TableView wire grammar. **TableView filterable fields**: `id`, `order_number`, `status`, `created_at`. **TableView orderable fields**: `id`, `order_number`, `grand_total`, `created_at`, `date_paid_at`, `date_completed_at`.
          */
         get: operations["accountOrdersIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the signed-in customer's orders per account tab
+         * @description One count per tab (current / delivered / returned / cancelled), computed in a single query, so the order tabs render their badges without layout shift.
+         */
+        get: operations["accountOrdersCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1084,7 +1136,7 @@ export interface paths {
         };
         /**
          * Fetch one of the signed-in customer's orders
-         * @description Returns the order detail envelope for the customer's own order. 404 if the order belongs to a different customer or doesn't exist.
+         * @description Returns the order detail (line items with thumbnails, addresses, totals, status history, tracking) plus what the shopper can do with it: `can_cancel` (only while unpaid), the `return_eligibility` under the shop's return window, and the order's return requests. 403 when the order belongs to another customer, 404 when it doesn't exist.
          */
         get: operations["accountOrderShow"];
         put?: never;
@@ -1110,6 +1162,84 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel one of the signed-in customer's orders
+         * @description Cancels an order that hasn't been paid or prepared yet (`pending` / `on_hold`); stock is released and the shopper gets the regular cancellation message. Any other status is a 422 `E_ORDER_NOT_CANCELLABLE`. Runs under the per-order lock shared with payment verification.
+         */
+        post: operations["accountOrderCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invoice data for one of the signed-in customer's orders
+         * @description Everything the storefront's printable invoice needs: shop name and logo, order number and dates, buyer (name, phone, national ID, addresses), lines with net subtotal / discount / tax / gross total, shipping and fee lines, and the order totals. An unpaid order returns a proforma (`is_paid: false`); cancelled and failed orders have no invoice (422 `E_INVOICE_UNAVAILABLE`).
+         */
+        get: operations["accountOrderInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a return for a delivered order
+         * @description Creates a return request for units of a delivered order within the shop's return window (`returns.window_days` after delivery). Each item's quantity may not exceed what is still returnable (ordered minus units held by live requests). `photos` are keys from `POST /account/returns/photos`. Refusals are 422 with `E_RETURNS_DISABLED`, `E_RETURN_NOT_DELIVERED`, `E_RETURN_WINDOW_EXPIRED`, `E_RETURN_NOTHING_LEFT`, `E_RETURN_LINE_INVALID`, `E_RETURN_QUANTITY_EXCEEDS` or `E_RETURN_PHOTO_INVALID`. The shop's admins are notified and the shopper gets a confirmation (SMS held during quiet hours).
+         */
+        post: operations["accountOrderReturnsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -1282,6 +1412,308 @@ export interface paths {
          * @description Partial update of a customer-owned address. All body fields are optional; only the provided keys are applied. Setting `is_default: true` transparently clears any sibling default of the same `kind`. Phone is normalised against the (possibly new) `country`. Cross-tenant access returns 404, never 403.
          */
         patch: operations["accountAddressesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/account/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch the signed-in shopper's personal info
+         * @description Name, phone (sign-in identity, read-only), verified email and any pending email change, national ID, birth date, gender and newsletter opt-in.
+         */
+        get: operations["accountProfileShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update the signed-in shopper's personal info
+         * @description Every field is optional — the account page edits one field at a time. `national_id` is checksum- validated (Persian digits accepted), `birth_date` is a past `YYYY-MM-DD` date, `null` clears an optional field. `newsletter` sets the email channel of the marketing preferences (same-value writes are no-ops, so no consent-history row). Validation messages follow `Accept-Language`.
+         */
+        patch: operations["accountProfileUpdate"];
+        trace?: never;
+    };
+    "/api/v1/account/profile/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an email change with a one-time verification link
+         * @description Mails a single-use link (valid 24 hours) to the new address through the messaging engine. The address becomes the account email — marked verified — only when the link is opened; until then it is reported as `pending_email`. 409 `E_EMAIL_TAKEN` when another account in the shop uses it, 422 `E_EMAIL_ALREADY_VERIFIED`, 429 `E_EMAIL_VERIFY_THROTTLED` within a minute of the previous email. Outside production the plaintext token is echoed as `dev_token` for e2e runs.
+         */
+        post: operations["accountProfileEmailRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify an email address with the emailed token
+         * @description Consumes the single-use token from the verification link. Unauthenticated on purpose — the link may be opened on another device; the token alone proves mailbox ownership. Unknown, expired or used tokens are one indistinguishable 422 `E_EMAIL_TOKEN_INVALID`.
+         */
+        post: operations["accountEmailVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the signed-in customer's return requests
+         * @description Paginated, newest first, via the TableView wire grammar. **Filterable**: `id`, `return_number`, `order_id`, `status`, `requested_at`. **Orderable**: `id`, `return_number`, `requested_at`.
+         */
+        get: operations["accountReturnsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/returns/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a photo for a return request
+         * @description One JPEG / PNG / WebP / HEIC photo (≤ 8 MB) in the `photo` field. It is rotated, capped at 2000px, re-encoded to WebP and stripped of metadata, then stored under a random key in the shopper's own prefix. Anything that isn't a decodable raster image is 422 `E_RETURN_PHOTO_INVALID`.
+         */
+        post: operations["accountReturnsPhotoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch one of the signed-in customer's return requests
+         * @description Items with thumbnails, photos, the shop's note and every status timestamp. 404 for another customer's request.
+         */
+        get: operations["accountReturnsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a return request
+         * @description Only while the shop hasn't decided (`requested`); anything else is 422 `E_RETURN_ILLEGAL_TRANSITION`.
+         */
+        post: operations["accountReturnsCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the signed-in shopper's reviews
+         * @description The shopper's own reviews with their product and moderation status. `tab` narrows to `pending`, `approved` or `rejected` (spam + trash). TableView **filterable**: `id`, `product_id`, `rating`, `created_at`; **orderable**: `id`, `rating`, `created_at`.
+         */
+        get: operations["accountReviewsIndex"];
+        put?: never;
+        /**
+         * Review a product as the signed-in shopper
+         * @description Lands as `pending` until the shop moderates it; carries the shopper's customer id and is `verified` when they received the product. One review per product (409 `E_REVIEW_DUPLICATE`); 403 `E_REVIEWS_DISABLED` when the product doesn't accept reviews.
+         */
+        post: operations["accountReviewsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/reviews/awaiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products awaiting the shopper's review
+         * @description Distinct products from the shopper's delivered orders that they haven't reviewed and that still accept reviews, newest delivery first (at most 30, not paginated).
+         */
+        get: operations["accountReviewsAwaiting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete one of the shopper's pending reviews
+         * @description Only while the review awaits moderation; otherwise 422 `E_REVIEW_NOT_EDITABLE`.
+         */
+        delete: operations["accountReviewsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit one of the shopper's pending reviews
+         * @description Only while the review awaits moderation; otherwise 422 `E_REVIEW_NOT_EDITABLE`.
+         */
+        patch: operations["accountReviewsUpdate"];
         trace?: never;
     };
     "/api/v1/account/downloads": {
@@ -2234,6 +2666,20 @@ export interface components {
             updated_at?: string | null;
         };
         /**
+         * ReorderSummary
+         * @description Outcome of "buy again": the order lines copied into the cart, and the ones that couldn't be (`unavailable` — unpublished or deleted, `out_of_stock`, `no_price`).
+         */
+        ReorderSummary: {
+            /** @description Order line ids now in the cart. */
+            added: number[];
+            skipped: {
+                order_line_item_id: number;
+                name: string | null;
+                /** @enum {string} */
+                reason: "unavailable" | "out_of_stock" | "no_price";
+            }[];
+        };
+        /**
          * OrderPaymentStatus
          * @description Where the money for an order stands, computed by the server from the order itself (`date_paid_at`, status, payment method, refunds) — never from the latest payment attempt. Offline gateways (`cod`, `bank_transfer`) mark their attempt `verified` at checkout only in the "accepted" sense; their orders stay `awaiting_collection` / `awaiting_transfer` until the shop confirms receipt (`POST /api/v1/admin/orders/{id}/mark-paid`).
          *
@@ -2442,6 +2888,202 @@ export interface components {
             redirect_url: string | null;
         };
         /**
+         * ShipmentInfo
+         * @description Tracking details the shop recorded when it marked the order shipped.
+         */
+        ShipmentInfo: {
+            tracking_number: string | null;
+            tracking_url: string | null;
+            carrier: string | null;
+            shipped_at: string | null;
+        };
+        /**
+         * AccountOrder
+         * @description A card in the shopper's order list — `Order` plus a preview of up to six items (name, quantity, thumbnail) and the shipment tracking. Matches `OrderTransformer.forAccountList()`.
+         */
+        AccountOrder: components["schemas"]["Order"] & {
+            items_preview: {
+                id: number;
+                name: string | null;
+                quantity: number;
+                image_url: string | null;
+            }[];
+            shipping_info: components["schemas"]["ShipmentInfo"] | null;
+        };
+        /**
+         * OrderTabCounts
+         * @description How many of the shopper's orders sit in each account tab. `current` = pending / on hold / processing; `delivered` = completed with no live return; `returned` = refunded, or completed with a live return request; `cancelled` = cancelled or payment failed.
+         */
+        OrderTabCounts: {
+            current: number;
+            delivered: number;
+            returned: number;
+            cancelled: number;
+        };
+        /**
+         * ReturnEligibility
+         * @description Whether the shopper may request a return for this order right now, per the shop's return policy (`returns.enabled`, `returns.window_days` counted from delivery) and the units not already held by a live return request.
+         */
+        ReturnEligibility: {
+            eligible: boolean;
+            /** @enum {string|null} */
+            reason: "disabled" | "not_delivered" | "window_expired" | "nothing_left" | null;
+            /**
+             * Format: date-time
+             * @description Last moment a return may be requested; null while the order isn't delivered.
+             */
+            deadline: string | null;
+            window_days: number;
+            lines: {
+                order_line_item_id: number;
+                returnable_quantity: number;
+            }[];
+        };
+        /**
+         * ReturnRequestSummary
+         * @description Compact return row shown on the order page — matches `ReturnRequestTransformer.forOrderSummary()`.
+         */
+        ReturnRequestSummary: {
+            id: number;
+            return_number: number;
+            /** @enum {string} */
+            status: "requested" | "approved" | "rejected" | "received" | "refunded" | "cancelled";
+            /** @enum {string} */
+            reason: "damaged" | "wrong_item" | "not_as_described" | "defective" | "changed_mind" | "other";
+            item_count: number;
+            /** @description Amount refunded (minor units) once the return is refunded. */
+            refund_amount: number | null;
+            /** Format: date-time */
+            requested_at: string | null;
+        };
+        /**
+         * AccountOrderDetail
+         * @description `OrderDetail` plus what the shopper can do with the order: cancel it (only while unpaid — `pending` / `on_hold`), request a return (`return_eligibility`), and its return requests.
+         */
+        AccountOrderDetail: components["schemas"]["OrderDetail"] & {
+            can_cancel: boolean;
+            return_eligibility: components["schemas"]["ReturnEligibility"];
+            returns: components["schemas"]["ReturnRequestSummary"][];
+        };
+        /**
+         * InvoiceAddress
+         * @description A billing or shipping address snapshot as printed on the invoice.
+         */
+        InvoiceAddress: {
+            first_name: string | null;
+            last_name: string | null;
+            company: string | null;
+            phone: string | null;
+            email: string | null;
+            country: string | null;
+            region_id: number | null;
+            region_text: string | null;
+            city: string | null;
+            address_line_1: string | null;
+            address_line_2: string | null;
+            postcode: string | null;
+        };
+        /**
+         * OrderInvoice
+         * @description Everything a printable invoice needs — matches `OrderInvoiceTransformer.build()`. Amounts are minor units as the API computed them; each line carries its net `subtotal`, `discount`, `tax` and gross `total`. `is_paid: false` means the document is a proforma (payment not confirmed).
+         */
+        OrderInvoice: {
+            /** Format: date-time */
+            issued_at: string | null;
+            is_paid: boolean;
+            shop: {
+                name: string;
+                logo_url: string | null;
+            };
+            order: {
+                id: number;
+                order_number: number;
+                status: string;
+                payment_status: string;
+                payment_method_title: string | null;
+                transaction_id: string | null;
+                currency: string;
+                prices_include_tax: boolean;
+                /** Format: date-time */
+                created_at: string | null;
+                /** Format: date-time */
+                date_paid_at: string | null;
+                /** Format: date-time */
+                date_completed_at: string | null;
+            };
+            buyer: {
+                name: string | null;
+                phone: string | null;
+                email: string | null;
+                national_id: string | null;
+                billing_address: components["schemas"]["InvoiceAddress"] | null;
+                shipping_address: components["schemas"]["InvoiceAddress"] | null;
+            };
+            lines: {
+                id: number;
+                name: string | null;
+                sku: string | null;
+                attributes: {
+                    [key: string]: unknown;
+                };
+                quantity: number;
+                unit_price: number;
+                subtotal: number;
+                discount: number;
+                tax: number;
+                total: number;
+            }[];
+            shipping_lines: {
+                title: string | null;
+                total: number;
+            }[];
+            fee_lines: {
+                name: string | null;
+                total: number;
+            }[];
+            coupon_codes: string[];
+            totals: {
+                items_total: number;
+                items_tax_total: number;
+                shipping_total: number;
+                shipping_tax_total: number;
+                fees_total: number;
+                fees_tax_total: number;
+                discount_total: number;
+                tax_total: number;
+                grand_total: number;
+                refunded_total: number;
+            };
+        };
+        /**
+         * ReturnRequest
+         * @description A shopper's return request — matches `ReturnRequestTransformer.forShopper()`. Status moves requested → approved | rejected | cancelled, approved → received, received → refunded. `admin_note` is the shop's note on its decision. `refund_estimate` per item is the gross amount (minor units) those units would refund.
+         */
+        ReturnRequest: components["schemas"]["ReturnRequestSummary"] & {
+            order_id: number;
+            order_number: number | null;
+            description: string | null;
+            photos: string[];
+            admin_note: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            received_at: string | null;
+            /** Format: date-time */
+            refunded_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            items: {
+                id: number;
+                order_line_item_id: number;
+                name: string | null;
+                sku: string | null;
+                quantity: number;
+                image_url: string | null;
+                refund_estimate: number;
+            }[];
+        };
+        /**
          * OrderHistoryEntry
          * @description Customer-visible order status-history row — matches `OrderStatusHistoryTransformer.forCustomer()` exactly. The admin variant adds `changed_by_user_id` and the free-text `reason`; this customer variant drops both and adds a stable `label_key` (e.g. `order.status.processing`) the storefront resolves through its own i18n catalog (Pattern 4 — the API never returns translated labels).
          */
@@ -2507,6 +3149,91 @@ export interface components {
                 values_endpoint?: string;
                 optional?: boolean;
             };
+        };
+        /**
+         * ShopperProfile
+         * @description The account-area personal info card — matches `ShopperProfileTransformer`. `phone` is the sign-in identity (changed only through an OTP flow, read-only here). `email` is only ever a verified address; a requested change waits in `pending_email` until the emailed link is opened. `newsletter` is the email channel of the customer's marketing preferences.
+         */
+        ShopperProfile: {
+            first_name: string;
+            last_name: string;
+            phone: string | null;
+            /** Format: email */
+            email: string | null;
+            email_verified: boolean;
+            /** Format: email */
+            pending_email: string | null;
+            /** @description Iranian national ID (کد ملی), 10 digits, checksum-validated on write. */
+            national_id: string | null;
+            /** Format: date */
+            birth_date: string | null;
+            /** @enum {string|null} */
+            gender: "male" | "female" | null;
+            newsletter: boolean;
+            /** Format: date-time */
+            member_since: string | null;
+        };
+        /**
+         * EmailVerificationResult
+         * @description The address that just became the account's verified email.
+         */
+        EmailVerificationResult: {
+            /** Format: email */
+            email: string;
+            /** Format: date-time */
+            email_verified_at: string | null;
+        };
+        /**
+         * ReturnPhoto
+         * @description An uploaded return photo — pass `key` in the return request's `photos`; `url` previews it.
+         */
+        ReturnPhoto: {
+            key: string;
+            url: string;
+        };
+        /**
+         * ProductCard
+         * @description Compact product reference — name and slug in the request locale plus the first gallery thumbnail.
+         */
+        ProductCard: {
+            id: number;
+            name: string;
+            slug: string | null;
+            image_url: string | null;
+        };
+        /**
+         * AccountReview
+         * @description One of the shopper's own reviews — matches `AccountReviewTransformer`. `status` is the moderation outcome as the shopper sees it (spam and trash read as `rejected`); only `pending` reviews are `editable`. `verified` is true when the shopper received the product.
+         */
+        AccountReview: {
+            id: number;
+            product: components["schemas"]["ProductCard"] | null;
+            rating: number;
+            title: string | null;
+            body: string;
+            pros: string[];
+            cons: string[];
+            recommended: boolean | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            editable: boolean;
+            verified: boolean;
+            reply: components["schemas"]["ReviewReply"] | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * AwaitingReview
+         * @description A product from one of the shopper's delivered orders that they haven't reviewed yet.
+         */
+        AwaitingReview: {
+            product: components["schemas"]["ProductCard"];
+            order_id: number;
+            order_number: number;
+            /** Format: date-time */
+            delivered_at: string | null;
         };
         /**
          * CustomerDownload
@@ -3659,6 +4386,42 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    cartReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    order_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated cart plus what was added / skipped. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Cart"];
+                        reorder: components["schemas"]["ReorderSummary"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     cartApplyCoupon: {
         parameters: {
             query?: never;
@@ -3934,6 +4697,7 @@ export interface operations {
                 "filterOr[]"?: components["parameters"]["FilterOr"];
                 /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
                 "sort[]"?: components["parameters"]["Sort"];
+                tab?: "current" | "delivered" | "returned" | "cancelled";
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
@@ -3951,12 +4715,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["Order"][];
+                        data: components["schemas"]["AccountOrder"][];
                         meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountOrdersCounts: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Per-tab counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderTabCounts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     accountOrderShow: {
@@ -3980,12 +4772,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["OrderDetail"];
+                        data: components["schemas"]["AccountOrderDetail"];
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    accountOrderCancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The cancelled order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Order"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountOrderInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invoice payload. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderInvoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountOrderReturnsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        order_line_item_id: number;
+                        quantity: number;
+                    }[];
+                    /** @enum {string} */
+                    reason: "damaged" | "wrong_item" | "not_as_described" | "defective" | "changed_mind" | "other";
+                    description?: string | null;
+                    photos?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The created return request. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
         };
     };
     accountOrdersHistory: {
@@ -4257,6 +5164,457 @@ export interface operations {
                         meta: {
                             field_metadata: components["schemas"]["AddressFieldMetadata"];
                         };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountProfileShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Personal info. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountProfileUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    first_name?: string;
+                    last_name?: string;
+                    national_id?: string | null;
+                    /** Format: date */
+                    birth_date?: string | null;
+                    /** @enum {string|null} */
+                    gender?: "male" | "female" | null;
+                    newsletter?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated personal info. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperProfile"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountProfileEmailRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Verification email queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperProfile"];
+                        dev_token: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    accountEmailVerify: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Email verified. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EmailVerificationResult"];
+                    };
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    accountReturnsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated return requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReturnRequest"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountReturnsPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored photo. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReturnPhoto"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountReturnsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountReturnsCancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The withdrawn request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReturnRequest"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountReviewsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                tab?: "pending" | "approved" | "rejected";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated reviews. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountReview"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountReviewsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    product_id: number;
+                    rating: number;
+                    title?: string | null;
+                    body: string;
+                    pros?: string[];
+                    cons?: string[];
+                    recommended?: boolean | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The created review. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountReview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountReviewsAwaiting: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Products to review. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AwaitingReview"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountReviewsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountReviewsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rating?: number;
+                    title?: string | null;
+                    body?: string;
+                    pros?: string[];
+                    cons?: string[];
+                    recommended?: boolean | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated review. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountReview"];
                     };
                 };
             };
