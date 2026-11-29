@@ -1,4 +1,13 @@
 {
+    "Sortable": {
+        "column": "Order",
+        "handle": "Move {item}",
+        "instructions": "To reorder, focus the grip and press Space or Enter to pick the row up, use the up and down arrow keys to move it, press Space or Enter again to drop it, or Escape to cancel.",
+        "pickedUp": "Picked up {item}. Position {position} of {count}.",
+        "movedTo": "{item} moved to position {position} of {count}.",
+        "dropped": "{item} dropped at position {position} of {count}.",
+        "cancelled": "Move cancelled. {item} returned to position {position}."
+    },
     "Site": {
         "name": "Calibra Console",
         "tagline": "Operators console"
@@ -316,7 +325,8 @@
         "sectionInfra": "Infrastructure",
         "sectionDefault": "Default",
         "description": "Description",
-        "sortOrder": "Sort order",
+        "reorderHint": "Drag plans by their grip to set the order shops and pickers list them in.",
+        "reorderHideArchived": "Hide archived plans to change the order.",
         "yearlyHelper": "Monthly equivalent {monthly} — {discount}% off monthly",
         "twoMonthsFree": "2 months free",
         "priceChangeNote": "Price changes apply to future invoices only; subscriptions with a custom price don't change.",

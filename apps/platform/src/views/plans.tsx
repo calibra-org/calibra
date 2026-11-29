@@ -23,17 +23,28 @@ import {
 import { EmptyState } from "#/components/ui/empty-state";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
 import { Skeleton } from "#/components/ui/skeleton";
+import {
+    SortableHandle,
+    type SortableHandleProps,
+    type SortableItemState,
+    SortableList,
+    useSortableItem,
+} from "#/components/ui/sortable-list";
 import { Switch } from "#/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { Archive, ArchiveRestore, Copy, Layers, MoreHorizontal, Pencil, Plus, Star, Trash2, TriangleAlert } from "#/icons";
 import { formatBytes, formatCompact, formatGrouped } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { usePlanAction, usePlans } from "#/lib/queries";
+import { usePlanAction, usePlans, useReorderPlans } from "#/lib/queries";
+import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import type { Plan } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 const KNOWN = ["max_products", "max_orders_per_month", "max_staff", "max_storage_bytes"];
+
+/** Stable empty list so the order hook's committed ids don't change identity while loading. */
+const NO_PLANS: Plan[] = [];
 
 /** `?sheet=plan:new` · `plan:12` · `plan:dup:12` — the editor is URL-synced so reload / back work. */
 function parseSheet(raw: string | null): { mode: "new" | "edit" | "dup"; id: number | null } | null {
@@ -47,12 +58,25 @@ function parseSheet(raw: string | null): { mode: "new" | "edit" | "dup"; id: num
 export function PlansView() {
     const t = useTranslations("Plans");
     const tc = useTranslations("Common");
+    const tSortable = useTranslations("Sortable");
     const [url, setUrl] = useQueryStates(
         { sheet: parseAsString, archived: parseAsBoolean.withDefault(false) },
         { history: "push" },
     );
     const plans = usePlans(url.archived);
     const action = usePlanAction();
+    const reorderMutation = useReorderPlans();
+    /**
+     * Display order is drag and drop over the active catalogue. With archived plans shown the rows
+     * stay put (the server orders only active plans), and a hint says how to get the grips back.
+     */
+    const canReorder = !url.archived;
+    const order = useSortableOrder({
+        items: canReorder ? (plans.data ?? NO_PLANS) : NO_PLANS,
+        getId: (plan: Plan) => plan.id,
+        persist: reorderMutation.mutateAsync,
+    });
+    const rows = canReorder ? order.ordered : (plans.data ?? NO_PLANS);
     const [pendingDelete, setPendingDelete] = useState<Plan | null>(null);
 
     const sheet = parseSheet(url.sheet);
@@ -104,45 +128,70 @@ export function PlansView() {
                     action={<Button onClick={() => openSheet("plan:new")}>{t("newPlan")}</Button>}
                 />
             ) : (
-                <div className="mission-panel overflow-hidden">
-                    <Table className="console-table">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t("colPlan")}</TableHead>
-                                <TableHead className="text-end">{t("monthly")}</TableHead>
-                                <TableHead className="text-end">{t("yearly")}</TableHead>
-                                <TableHead className="text-end">{t("setupFee")}</TableHead>
-                                <TableHead>{t("dbTier")}</TableHead>
-                                <TableHead>{t("limits")}</TableHead>
-                                <TableHead className="text-end">{t("colShops")}</TableHead>
-                                <TableHead className="console-sticky-end">
-                                    <span className="sr-only">{t("colActions")}</span>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {plans.isPending
-                                ? ["r1", "r2", "r3"].map((k) => (
-                                      <TableRow key={k}>
-                                          {Array.from({ length: 8 }, (_, i) => (
-                                              <TableCell key={i}>
-                                                  <Skeleton className="h-5 w-full" />
-                                              </TableCell>
-                                          ))}
-                                      </TableRow>
-                                  ))
-                                : (plans.data ?? []).map((plan) => (
-                                      <PlanRow
-                                          key={plan.id}
-                                          plan={plan}
-                                          onEdit={() => openSheet(`plan:${plan.id}`)}
-                                          onDuplicate={() => openSheet(`plan:dup:${plan.id}`)}
-                                          onAction={(a) => action.mutate({ id: plan.id, action: a })}
-                                          onDelete={() => setPendingDelete(plan)}
-                                      />
-                                  ))}
-                        </TableBody>
-                    </Table>
+                <div className="flex flex-col gap-2">
+                    <p className="text-muted-foreground text-xs">{canReorder ? t("reorderHint") : t("reorderHideArchived")}</p>
+                    <div className="mission-panel overflow-hidden">
+                        <Table className="console-table">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-10">
+                                        <span className="sr-only">{tSortable("column")}</span>
+                                    </TableHead>
+                                    <TableHead>{t("colPlan")}</TableHead>
+                                    <TableHead className="text-end">{t("monthly")}</TableHead>
+                                    <TableHead className="text-end">{t("yearly")}</TableHead>
+                                    <TableHead className="text-end">{t("setupFee")}</TableHead>
+                                    <TableHead>{t("dbTier")}</TableHead>
+                                    <TableHead>{t("limits")}</TableHead>
+                                    <TableHead className="text-end">{t("colShops")}</TableHead>
+                                    <TableHead className="console-sticky-end">
+                                        <span className="sr-only">{t("colActions")}</span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {plans.isPending
+                                    ? ["r1", "r2", "r3"].map((k) => (
+                                          <TableRow key={k}>
+                                              {Array.from({ length: 9 }, (_, i) => (
+                                                  <TableCell key={i}>
+                                                      <Skeleton className="h-5 w-full" />
+                                                  </TableCell>
+                                              ))}
+                                          </TableRow>
+                                      ))
+                                    : null}
+                                {plans.isPending ? null : (
+                                    <SortableList
+                                        id="platform-plans"
+                                        items={rows}
+                                        getId={(plan) => plan.id}
+                                        getLabel={(plan) => plan.name}
+                                        onReorder={(ids) => order.reorder(ids as number[])}
+                                        disabled={!canReorder || order.isSaving}
+                                        renderOverlay={(plan) => (
+                                            <div className="flex items-center gap-3 rounded-md bg-card px-3 py-3 text-sm">
+                                                <span className="font-medium">{plan.name}</span>
+                                                <Code className="text-[11px]">{plan.key}</Code>
+                                            </div>
+                                        )}
+                                    >
+                                        {rows.map((plan) => (
+                                            <SortablePlanRow
+                                                key={plan.id}
+                                                plan={plan}
+                                                showHandle={canReorder}
+                                                onEdit={() => openSheet(`plan:${plan.id}`)}
+                                                onDuplicate={() => openSheet(`plan:dup:${plan.id}`)}
+                                                onAction={(a) => action.mutate({ id: plan.id, action: a })}
+                                                onDelete={() => setPendingDelete(plan)}
+                                            />
+                                        ))}
+                                    </SortableList>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </div>
             )}
 
@@ -180,19 +229,29 @@ export function PlansView() {
     );
 }
 
+type PlanRowProps = {
+    plan: Plan;
+    onEdit: () => void;
+    onDuplicate: () => void;
+    onAction: (action: "default" | "archive" | "unarchive") => void;
+    onDelete: () => void;
+};
+
+/** A plan row registered with the surrounding `SortableList`; the grip shows only while reordering is possible. */
+function SortablePlanRow({ showHandle, ...props }: PlanRowProps & { showHandle: boolean }) {
+    const sortable = useSortableItem(props.plan.id);
+    return <PlanRow {...props} sortable={sortable} handle={showHandle ? sortable.handle : null} />;
+}
+
 function PlanRow({
     plan,
     onEdit,
     onDuplicate,
     onAction,
     onDelete,
-}: {
-    plan: Plan;
-    onEdit: () => void;
-    onDuplicate: () => void;
-    onAction: (action: "default" | "archive" | "unarchive") => void;
-    onDelete: () => void;
-}) {
+    sortable,
+    handle,
+}: PlanRowProps & { sortable: SortableItemState; handle: SortableHandleProps | null }) {
     const t = useTranslations("Plans");
     const locale = useLocale();
     const archived = Boolean(plan.archived_at);
@@ -200,9 +259,17 @@ function PlanRow({
 
     return (
         <TableRow
-            className={cn("cursor-pointer transition-colors hover:bg-accent/40", archived && "opacity-60")}
+            ref={sortable.setNodeRef}
+            style={sortable.style}
+            {...sortable.dataAttributes}
+            className={cn(
+                "cursor-pointer transition-colors hover:bg-accent/40",
+                archived && "opacity-60",
+                sortable.isDragging && "opacity-35",
+            )}
             onClick={onEdit}
         >
+            <TableCell className="w-10">{handle === null ? null : <SortableHandle {...handle} />}</TableCell>
             <TableCell>
                 <div className="flex flex-col items-start gap-1">
                     <span className="flex items-center gap-1.5 font-medium">
