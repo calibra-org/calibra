@@ -1,6 +1,6 @@
-import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import { DateTime } from "luxon";
 
+import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
 import Coupon from "#models/coupon";
 import CouponCategoryConstraint from "#models/coupon_category_constraint";
 import CouponEmailRestriction from "#models/coupon_email_restriction";
@@ -28,7 +28,7 @@ interface DemoCoupon {
  * seeder is idempotent: every coupon upserts on `code`, and constraint sets are full-replaced so
  * re-running won't accumulate duplicates.
  */
-export default class CouponsDemoSeeder extends BaseSeeder {
+export default class CouponsDemoSeeder extends DevOnlySeeder {
     async run() {
         const apparelCategoryId = await this.findCategoryIdByName("پوشاک");
 

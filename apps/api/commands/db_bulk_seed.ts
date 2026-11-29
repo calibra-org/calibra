@@ -51,8 +51,11 @@ export default class DbBulkSeed extends BaseCommand {
     declare connection?: string;
 
     async run() {
+        /** Refuse before `resolveTenantIds` can provision a throwaway tenant in production. */
+        const { assertDevSeedAllowed } = await import("#database/seed_modules/dev/dev_only_seeder");
+        assertDevSeedAllowed("db:bulk-seed");
         const { default: db } = await import("@adonisjs/lucid/services/db");
-        const { default: BulkDatasetSeeder } = await import("#database/seed_modules/0010_bulk_dataset_seeder");
+        const { default: BulkDatasetSeeder } = await import("#database/seed_modules/dev/bulk_dataset_seeder");
         const { runWithTenant } = await import("#services/tenant_context");
 
         const connectionName = this.connection ?? "postgres_admin";

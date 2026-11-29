@@ -339,7 +339,7 @@ export interface DemoTenant {
 }
 
 /**
- * The demo tenants seeded by `apps/api/database/seeders/main_seeder.ts`. Kept in lockstep with
+ * The demo tenants seeded by `apps/api/database/seed_modules/dev/demo_tenants_seeder.ts`. Kept in lockstep with
  * the seeder — the handoff card, panel, and per-tenant doctor probes enumerate these, so a drift
  * means advertised shop URLs 404. All owners share the password `Passw0rd1!`.
  */

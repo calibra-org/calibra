@@ -10,7 +10,7 @@ import { listCountiesForProvince } from "#services/iran_county_resolver";
  * noisy-neighbour story. These specs assert each tenant's catalog independently (filtered by
  * `tenant_id`; the suite runs as the superuser) and that catalogs never bleed across tenants.
  *
- * Expected per-tenant product counts mirror `TEST_VOLUMES` in `database/seeders/main_seeder.ts` (the
+ * Expected per-tenant product counts mirror `TEST_VOLUMES` in `database/seed_modules/dev/demo_tenants_seeder.ts` (the
  * small, image-free volumes the seeder uses under `NODE_ENV=test`; dev/prod seed far larger catalogs
  * via `volumes`). Keep these in lockstep with `TEST_VOLUMES`.
  */

@@ -2,7 +2,7 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
-import IranCitiesSeeder from "#database/seed_modules/0011_iran_cities_seeder";
+import IranCitiesSeeder from "#database/seed_modules/system/iran_cities_seeder";
 import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
 import Customer from "#models/customer";

@@ -27,8 +27,9 @@ interface IranCitiesBlock {
  * with the same dataset produces the same row set; a city dropped from upstream stays in the
  * database as an orphan rather than getting deleted (deletes are explicit follow-up work).
  *
- * Lives under `database/seed_modules/` (outside Lucid's auto-discovery path) so it runs only
- * when the orchestrating `MainSeeder` imports it explicitly.
+ * SYSTEM reference data, but **opt-in**: it is not in `SYSTEM_SEEDERS` because no runtime code reads
+ * city rows (counties resolve from the bundled JSON via `iran_county_resolver`). Run it explicitly
+ * when a feature starts depending on city regions, then add it to the system set.
  */
 export default class IranCitiesSeeder extends BaseSeeder {
     async run() {
@@ -124,7 +125,7 @@ export default class IranCitiesSeeder extends BaseSeeder {
     }
 
     private loadDataset(): IranCitiesBlock[] {
-        const path = resolve(import.meta.dirname, "../data/iran_cities.json");
+        const path = resolve(import.meta.dirname, "../../data/iran_cities.json");
         const raw = readFileSync(path, "utf8");
         return JSON.parse(raw) as IranCitiesBlock[];
     }

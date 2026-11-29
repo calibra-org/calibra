@@ -22,4 +22,6 @@ pnpm --filter @calibra/api db:seed
 curl http://localhost:3333/api/v1/products | jq
 ```
 
+`db:seed` adds demo tenants and a known-password operator only in development/test. Production runs `node ace db:seed:system` and `node ace platform:operator:create` instead — see "Seeding: system vs dev" in [`AGENTS.md`](./AGENTS.md).
+
 See [`AGENTS.md`](./AGENTS.md) for the full layout, conventions, and the auth migration plan.

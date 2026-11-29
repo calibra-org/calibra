@@ -20,6 +20,8 @@ interface CurrencyRow {
  * extends without a migration. `baseRatio` is the count of stored-base (Rial) minor units per one
  * major unit — only meaningful for the Rial family, so disabled rows carry `0`.
  *
+ * SYSTEM seed — required everywhere: `tenants.currency_code` FKs this table and currency display
+ * resolves through it. Code-owned reference data (no console editor), so a re-seed refreshes rows.
  * Idempotent via `updateOrCreateMany(["code"], …)` so a second run produces the same rows.
  */
 export default class CurrenciesSeeder extends BaseSeeder {

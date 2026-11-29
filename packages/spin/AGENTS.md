@@ -10,7 +10,7 @@ The dev-stack orchestrator (`@calibra/spin`). A tsdown-built TypeScript package:
 ## Rules
 
 - **Append-only ROLES.** The `ROLES` table in `core/ports.ts` is a frozen contract — existing `.claude/spin/<slug>.json` metas resolve by offset. Only ever **append** a role; never reorder/insert. `ports.test.ts` pins it.
-- **Catalog is the source of truth.** `core/catalog.ts` (`SERVICES`, `DEMO_TENANTS`, `DB_ROLES`) drives the Caddyfile, snapshot, probes, and handoff. Add/change a service there, not in scattered renderers. `DEMO_TENANTS` must match `apps/api/database/seeders/main_seeder.ts` or tenant URLs 404.
+- **Catalog is the source of truth.** `core/catalog.ts` (`SERVICES`, `DEMO_TENANTS`, `DB_ROLES`) drives the Caddyfile, snapshot, probes, and handoff. Add/change a service there, not in scattered renderers. `DEMO_TENANTS` must match `apps/api/database/seed_modules/dev/demo_tenants_seeder.ts` or tenant URLs 404.
 - **Render loudly.** Config is rendered with type-safe template literals + `requirePort()` (throws on a missing port) — no string `{{TOKEN}}` engine, no silent empty values. A null port must abort the spin, not emit a broken line.
 - **One snapshot contract.** `core/snapshot-types.ts` is **node-free** (`import type` only) so the browser bundle can consume it. The CLI, TUI, and panel all render `buildSnapshot()` — never fork a second service-shape.
 - **No bare-db / always `postgres_admin`.** Migrations + seed run on `--connection=postgres_admin` (BYPASSRLS). Seeding on the RLS-enforced `calibra_app` role silently writes zero rows. See [[feedback_no_bare_db_tenant_queries]].

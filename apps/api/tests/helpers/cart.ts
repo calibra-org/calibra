@@ -59,7 +59,7 @@ export async function resetWithFoundation(): Promise<void> {
         await db.from("shipping_zone_methods").where("enabled", false).update({ enabled: true });
         return;
     }
-    const FoundationSeeder = (await import("#database/seed_modules/0001_foundation_seeder")).default;
+    const FoundationSeeder = (await import("#database/seed_modules/dev/foundation_seeder")).default;
     const seeder = new FoundationSeeder(db.connection());
     await seeder.run();
 }

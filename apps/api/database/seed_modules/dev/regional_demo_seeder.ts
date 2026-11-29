@@ -1,6 +1,6 @@
-import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import { DateTime } from "luxon";
 
+import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
 import { OrderStatus } from "#enums/order_status";
 
 interface CustomerRow {
@@ -36,13 +36,12 @@ interface CityRow {
  * controller's province + city aggregation has interesting data to show.
  *
  * Idempotent — only inserts when fewer than {@link TARGET_ORDERS} demo orders exist; rerunning
- * the seeder is a no-op. Pass `--reset` to the seed command to wipe + re-seed via
- * `MainSeeder` → bulk seeder.
+ * the seeder is a no-op.
  *
- * Lives under `database/seed_modules/` so Lucid only runs it when `MainSeeder` imports it
- * explicitly.
+ * DEV seed, not wired into `MainSeeder` — run it by hand against a dev tenant when the regional map
+ * needs denser data.
  */
-export default class RegionalDemoSeeder extends BaseSeeder {
+export default class RegionalDemoSeeder extends DevOnlySeeder {
     private readonly TARGET_ORDERS = 300;
     private readonly DEMO_TAG = "regional_demo";
 
