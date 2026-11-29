@@ -5,6 +5,7 @@ import PaymentGateway from "#models/payment_gateway";
 import Region from "#models/region";
 import type { SlotDayView } from "#services/delivery_slots/calendar";
 import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
+import { cityNameCollator } from "#services/iran_city_names";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
 import { enumerateShippingRates } from "#services/shipping_rate_service";
 import { currentTenantId } from "#services/tenant_context";
@@ -58,18 +59,22 @@ export default class CheckoutOptionsController {
 
     /**
      * `GET /api/v1/storefront/regions/:id/cities`. The cities of one province (seeded from the
-     * bundled Iran cities dataset), names in the request's language with Persian as fallback,
-     * sorted alphabetically. The id is what an address's `city_id` expects. An unknown province (or
-     * a city id) answers an empty list.
+     * bundled Iran cities dataset), names in the request's language with Persian as fallback: the
+     * province capital first (seeded with `ordering = 0`), then the rest in Persian collation (most
+     * names are Persian even in English, where no English name is known). The id is what an
+     * address's `city_id` expects. An unknown province (or a city id) answers an empty list.
      */
     async cities(ctx: HttpContext) {
         const provinceId = Number(ctx.params.id);
         const locale = ctx.i18n.locale;
         if (!Number.isSafeInteger(provinceId) || provinceId <= 0) return { data: [] };
         const rows = await Region.query().where("parent_id", provinceId).preload("translations");
-        const data = rows.map((row) => toStorefrontRegion(row, locale));
-        data.sort((a, b) => a.name.localeCompare(b.name, locale));
-        return { data };
+        const entries = rows.map((row) => ({ capital: row.ordering === 0, region: toStorefrontRegion(row, locale) }));
+        entries.sort((a, b) => {
+            if (a.capital !== b.capital) return a.capital ? -1 : 1;
+            return cityNameCollator.compare(a.region.name, b.region.name);
+        });
+        return { data: entries.map((entry) => entry.region) };
     }
 
     /**

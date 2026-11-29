@@ -4,28 +4,67 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import Region from "#models/region";
+import {
+    cityDedupeKey,
+    cityRegionCode,
+    type IranCitiesBlock,
+    type IranCityEntry,
+    isNumberedZoneName,
+} from "#services/iran_city_names";
 import { normalizeIranText } from "#services/iran_text_normalize";
 
-interface IranCitiesBlock {
-    provinceCode: string;
-    cities: Array<{ fa: string; en: string | null }>;
+/** Absolute path of the bundled dataset. */
+export const IRAN_CITIES_DATASET_PATH = resolve(import.meta.dirname, "../../data/iran_cities.json");
+
+/** Reads the bundled Iran cities dataset. */
+export function loadIranCitiesDataset(): IranCitiesBlock[] {
+    return JSON.parse(readFileSync(IRAN_CITIES_DATASET_PATH, "utf8")) as IranCitiesBlock[];
 }
 
 /**
- * Phase 11 seed data — Iranian cities seeded as child `regions` rows under each ISO-3166-2:IR
- * province. Source dataset is bundled at `database/data/iran_cities.json` (built from
- * sajaddp/list-of-cities-in-Iran; see `iran_cities.ATTRIBUTION.md`). Every city carries:
+ * The cities of one block the seeder actually writes: numbered municipal zones (`اهواز3`) and
+ * second spellings of a city already listed are skipped with a warning, so a bad dataset rebuild
+ * can't put zones back in the picker. The dataset's unit test keeps the file itself clean.
+ */
+export function seedableCities(block: IranCitiesBlock, warn: (message: string) => void = console.warn): IranCityEntry[] {
+    const seen = new Set<string>();
+    const cities: IranCityEntry[] = [];
+    for (const city of block.cities) {
+        if (isNumberedZoneName(city.fa)) {
+            warn(`Skipping ${block.provinceCode} "${city.fa}" — a numbered municipal zone, not a city`);
+            continue;
+        }
+        const key = cityDedupeKey(city.fa);
+        if (seen.has(key)) {
+            warn(`Skipping ${block.provinceCode} "${city.fa}" — duplicate of a city already listed`);
+            continue;
+        }
+        seen.add(key);
+        cities.push(city);
+    }
+    return cities;
+}
+
+/**
+ * Iranian cities seeded as child `regions` rows under each province. Source dataset is bundled at
+ * `database/data/iran_cities.json` (built by `scripts/build-iran-cities-data.ts` from
+ * sajaddp/list-of-cities-in-Iran + Wikidata English names; see `iran_cities.ATTRIBUTION.md`).
+ * Every city carries:
  *
  *   - `country_code = 'IR'`
  *   - `parent_id   = <province region.id>`
- *   - `code        = 'IR-<NN>-<seq3>'` where `<seq3>` is the alphabetical position of the
- *                    city's Persian name within its province (zero-padded to 3 chars).
+ *   - `code        = 'IR-<NN>-<seq3>'` where `<seq3>` is the city's stable `seq` from the dataset
+ *                    (zero-padded to 3 chars). Codes never move or get reused, so a dataset rebuild
+ *                    can't silently re-point `customer_addresses.city_id` at a different city.
+ *   - `ordering`   — the province capital first (0), then the Persian-collated position.
  *   - `attributes.normalizedName` — the `normalizeIranText(fa)` key used at query time to
- *                    bucket `order_addresses.city` snapshot text into the matching city Region.
+ *                    bucket `order_addresses.city` snapshot text into the matching city Region;
+ *                    `attributes.capital` is `true` on the province capital.
  *
- * Idempotent: every write is `updateOrCreate` / `onConflict.merge()`. Re-running the seeder
- * with the same dataset produces the same row set; a city dropped from upstream stays in the
- * database as an orphan rather than getting deleted (deletes are explicit follow-up work).
+ * Idempotent: every write is `updateOrCreate` / `onConflict.merge()`. Re-running the seeder with the
+ * same dataset produces the same row set. It never deletes: a city dropped from the dataset is
+ * removed by a migration that first re-points its references (see
+ * `1750012300000_collapse_iran_city_zones.ts`).
  *
  * SYSTEM reference data, part of `SYSTEM_SEEDERS`: the address book's province → city picker
  * (`GET /storefront/regions/:id/cities`, `customer_addresses.city_id`) reads these rows. Counties
@@ -33,7 +72,7 @@ interface IranCitiesBlock {
  */
 export default class IranCitiesSeeder extends BaseSeeder {
     async run() {
-        const blocks = this.loadDataset();
+        const blocks = loadIranCitiesDataset();
 
         const provincesByCode = await this.loadProvinceLookup();
 
@@ -45,7 +84,7 @@ export default class IranCitiesSeeder extends BaseSeeder {
             attributes: Record<string, unknown>;
         }> = [];
 
-        const translationRows: Array<{ provinceCode: string; code: string; fa: string; en: string | null }> = [];
+        const translationRows: Array<{ code: string; fa: string; en: string | null }> = [];
 
         for (const block of blocks) {
             const province = provincesByCode.get(block.provinceCode);
@@ -54,24 +93,20 @@ export default class IranCitiesSeeder extends BaseSeeder {
                 continue;
             }
 
-            block.cities.forEach((city, index) => {
-                const seq = String(index + 1).padStart(3, "0");
-                const code = `${block.provinceCode}-${seq}`;
+            seedableCities(block).forEach((city, index) => {
+                const code = cityRegionCode(block.provinceCode, city.seq);
+                const capital = city.fa === block.capital;
+                const normalizedName = normalizeIranText(city.fa);
 
                 cityRegionRows.push({
                     countryCode: "IR",
                     code,
                     parentId: province.id,
-                    ordering: index + 1,
-                    attributes: { normalizedName: normalizeIranText(city.fa) },
+                    ordering: capital ? 0 : index + 1,
+                    attributes: capital ? { normalizedName, capital: true } : { normalizedName },
                 });
 
-                translationRows.push({
-                    provinceCode: block.provinceCode,
-                    code,
-                    fa: city.fa,
-                    en: city.en,
-                });
+                translationRows.push({ code, fa: city.fa, en: city.en });
             });
         }
 
@@ -122,12 +157,6 @@ export default class IranCitiesSeeder extends BaseSeeder {
 
         const provinceCount = new Set(cityRegionRows.map((r) => r.code.slice(0, 5))).size;
         console.log(`Seeded ${cityRegionRows.length} cities under ${provinceCount} provinces`);
-    }
-
-    private loadDataset(): IranCitiesBlock[] {
-        const path = resolve(import.meta.dirname, "../../data/iran_cities.json");
-        const raw = readFileSync(path, "utf8");
-        return JSON.parse(raw) as IranCitiesBlock[];
     }
 
     private async loadProvinceLookup(): Promise<Map<string, Region>> {
