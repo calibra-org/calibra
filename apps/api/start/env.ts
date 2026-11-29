@@ -58,6 +58,12 @@ export default await Env.create(new URL("../", import.meta.url), {
     ALLOWED_ORIGINS: Env.schema.string.optional(),
 
     /**
+     * Upstream hops trusted to set `X-Forwarded-*` (`#lib/trust_proxy`): `true`, `false`, or a
+     * comma list of IPs / CIDRs / `loopback` / `uniquelocal`. Unset keeps Adonis' `loopback`.
+     */
+    TRUST_PROXY: Env.schema.string.optional(),
+
+    /**
      * Per-tenant admin URL template for impersonation ("log in to the customer panel"). `{slug}`
      * is substituted with the tenant slug. Unset → the production default
      * (`https://{slug}.admin.calibra.app`); the spin writes the local admin host
