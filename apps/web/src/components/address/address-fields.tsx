@@ -2,13 +2,22 @@
 
 import { cn } from "@calibra/shared";
 import { Briefcase, House, MapPin } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { loadCities } from "#/actions/location";
 import { Checkbox, Field, Input, Select, Textarea } from "#/components/ui/field";
-import type { AddressDraft, AddressErrors, AddressField, AddressLabelKind } from "#/lib/address";
+import {
+    type AddressDraft,
+    type AddressErrors,
+    type AddressField,
+    type AddressLabelKind,
+    type AddressOwner,
+    ownerHasName,
+} from "#/lib/address";
 import type { Region } from "#/lib/data";
+import { localDigits } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
 
 /** Cities per province, shared by every form on the page (one request per province per visit). */
 const cityCache = new Map<number, Region[]>();
@@ -49,8 +58,14 @@ const LABEL_ICONS: Record<AddressLabelKind, typeof House> = { home: House, work:
 /**
  * The smart address form's fields, controlled by the parent: label chips (home / work / other),
  * province → city (the city list comes from the API; a province without one falls back to a typed
- * city), street, plaque, unit, postal code, and the recipient. With `owner` set, an "I am the
- * recipient" switch fills the recipient from the account and hides those fields until unticked.
+ * city), street, plaque (optional), unit (optional), postal code, and the recipient.
+ *
+ * Recipient: with a signed-in `owner`, "I'm the recipient" (`value.recipientIsSelf`, ticked by
+ * default) replaces the name + phone fields with a one-line summary of the account's name and phone
+ * and a link to edit them on the profile page. A profile without a name yet (typical after an OTP
+ * sign-up) asks for "your name" once, inline — the API stores it on the profile, so it's never asked
+ * again; the phone always comes from the account (asked only if the account has none). Unticked,
+ * someone else receives it and their first name, last name and mobile are required.
  *
  * Map seam: `locationSlot` renders above the street field — a future map picker (Neshan + reverse
  * geocoding) mounts there, writes `latitude` / `longitude` through `onChange` and can prefill
@@ -76,21 +91,17 @@ export function AddressFields({
     messages?: Partial<Record<AddressField, string>>;
     onBlurField?: (field: AddressField) => void;
     regions: Region[];
-    owner?: { firstName: string; lastName: string; phone: string } | null;
+    owner?: AddressOwner | null;
     showDefault?: boolean;
     locationSlot?: ReactNode;
 }) {
     const t = useTranslations("addresses");
     const tc = useTranslations("common");
+    const locale = useLocale();
     const { cities, loading } = useCities(value.regionId);
-    const ownerIsRecipient =
-        owner !== null &&
-        owner !== undefined &&
-        owner.firstName !== "" &&
-        value.firstName === owner.firstName &&
-        value.lastName === owner.lastName &&
-        value.phone === owner.phone;
-    const [recipientOpen, setRecipientOpen] = useState(!ownerIsRecipient);
+    const self = owner ? value.recipientIsSelf : false;
+    const askName = !self || !ownerHasName(owner);
+    const askPhone = !self || !owner?.phone;
     /** A city list that arrives after the draft was loaded: match the typed city name to its id. */
     const cityMatch =
         value.cityId === null && value.city.trim() !== "" ? cities.find((city) => city.name === value.city.trim()) : undefined;
@@ -232,7 +243,7 @@ export function AddressFields({
                     />
                 </Field>
                 <div className="grid grid-cols-2 gap-4">
-                    <Field label={t("plaque")} htmlFor={id("plaque")} error={error("plaque")}>
+                    <Field label={t("plaque")} htmlFor={id("plaque")} error={error("plaque")} optionalLabel={tc("optional")}>
                         <Input
                             id={id("plaque")}
                             inputMode="numeric"
@@ -276,70 +287,108 @@ export function AddressFields({
                 {owner ? (
                     <Checkbox
                         label={t("iAmRecipient")}
-                        checked={!recipientOpen}
+                        checked={self}
                         onChange={(event) => {
                             if (event.target.checked) {
-                                setRecipientOpen(false);
-                                onChange({ ...value, firstName: owner.firstName, lastName: owner.lastName, phone: owner.phone });
+                                onChange({
+                                    ...value,
+                                    recipientIsSelf: true,
+                                    firstName: ownerHasName(owner) ? owner.firstName : "",
+                                    lastName: ownerHasName(owner) ? owner.lastName : "",
+                                    phone: owner.phone,
+                                });
                             } else {
-                                setRecipientOpen(true);
+                                onChange({ ...value, recipientIsSelf: false, firstName: "", lastName: "", phone: "" });
                             }
                         }}
                     />
                 ) : null}
-                {!owner || recipientOpen || error("firstName") || error("lastName") || error("phone") ? (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label={t("firstName")} htmlFor={id("firstName")} error={error("firstName")}>
-                            <Input
-                                id={id("firstName")}
-                                maxLength={80}
-                                autoComplete="given-name"
-                                value={value.firstName}
-                                onChange={(event) => set("firstName", event.target.value)}
-                                onBlur={() => onBlurField?.("firstName")}
-                                aria-invalid={invalid("firstName")}
-                                aria-describedby={describedBy("firstName")}
-                            />
-                        </Field>
-                        <Field label={t("lastName")} htmlFor={id("lastName")} error={error("lastName")}>
-                            <Input
-                                id={id("lastName")}
-                                maxLength={80}
-                                autoComplete="family-name"
-                                value={value.lastName}
-                                onChange={(event) => set("lastName", event.target.value)}
-                                onBlur={() => onBlurField?.("lastName")}
-                                aria-invalid={invalid("lastName")}
-                                aria-describedby={describedBy("lastName")}
-                            />
-                        </Field>
-                        <Field
-                            label={t("phone")}
-                            htmlFor={id("phone")}
-                            error={error("phone")}
-                            hint={t("phoneHint")}
-                            className="sm:col-span-2"
+                {self && !askName && !askPhone ? (
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                        <span>
+                            {t("recipientSelf")}{" "}
+                            <span className="font-medium text-foreground">
+                                {owner!.firstName} {owner!.lastName}
+                            </span>{" "}
+                            · <bdi dir="ltr">{localDigits(owner!.phone, locale)}</bdi>
+                        </span>
+                        <Link
+                            href="/account/profile"
+                            className="font-medium text-accent-ink underline-offset-4 hover:underline focus-visible:underline"
                         >
-                            <Input
-                                id={id("phone")}
-                                type="tel"
-                                inputMode="tel"
-                                dir="ltr"
-                                autoComplete="tel"
-                                placeholder="09xxxxxxxxx"
-                                className="text-start"
-                                value={value.phone}
-                                onChange={(event) => set("phone", event.target.value)}
-                                onBlur={() => onBlurField?.("phone")}
-                                aria-invalid={invalid("phone")}
-                                aria-describedby={describedBy("phone") ?? `${id("phone")}-hint`}
-                            />
-                        </Field>
-                    </div>
-                ) : (
-                    <p className="text-sm text-muted-foreground">
-                        {owner.firstName} {owner.lastName} · <bdi dir="ltr">{owner.phone}</bdi>
+                            {t("editPersonalInfo")}
+                        </Link>
                     </p>
+                ) : (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {askName ? (
+                            <>
+                                <Field
+                                    label={self ? t("yourFirstName") : t("firstName")}
+                                    htmlFor={id("firstName")}
+                                    error={error("firstName")}
+                                    hint={self ? t("yourNameHint") : undefined}
+                                >
+                                    <Input
+                                        id={id("firstName")}
+                                        maxLength={80}
+                                        autoComplete="given-name"
+                                        value={value.firstName}
+                                        onChange={(event) => set("firstName", event.target.value)}
+                                        onBlur={() => onBlurField?.("firstName")}
+                                        aria-invalid={invalid("firstName")}
+                                        aria-describedby={
+                                            describedBy("firstName") ?? (self ? `${id("firstName")}-hint` : undefined)
+                                        }
+                                    />
+                                </Field>
+                                <Field
+                                    label={self ? t("yourLastName") : t("lastName")}
+                                    htmlFor={id("lastName")}
+                                    error={error("lastName")}
+                                >
+                                    <Input
+                                        id={id("lastName")}
+                                        maxLength={80}
+                                        autoComplete="family-name"
+                                        value={value.lastName}
+                                        onChange={(event) => set("lastName", event.target.value)}
+                                        onBlur={() => onBlurField?.("lastName")}
+                                        aria-invalid={invalid("lastName")}
+                                        aria-describedby={describedBy("lastName")}
+                                    />
+                                </Field>
+                            </>
+                        ) : null}
+                        {askPhone ? (
+                            <Field
+                                label={t("phone")}
+                                htmlFor={id("phone")}
+                                error={error("phone")}
+                                hint={t("phoneHint")}
+                                className="sm:col-span-2"
+                            >
+                                <Input
+                                    id={id("phone")}
+                                    type="tel"
+                                    inputMode="tel"
+                                    dir="ltr"
+                                    autoComplete="tel"
+                                    placeholder="09xxxxxxxxx"
+                                    className="text-start"
+                                    value={value.phone}
+                                    onChange={(event) => set("phone", event.target.value)}
+                                    onBlur={() => onBlurField?.("phone")}
+                                    aria-invalid={invalid("phone")}
+                                    aria-describedby={describedBy("phone") ?? `${id("phone")}-hint`}
+                                />
+                            </Field>
+                        ) : (
+                            <p className="text-sm text-muted-foreground sm:col-span-2">
+                                {t("phone")}: <bdi dir="ltr">{localDigits(owner!.phone, locale)}</bdi>
+                            </p>
+                        )}
+                    </div>
                 )}
             </fieldset>
 

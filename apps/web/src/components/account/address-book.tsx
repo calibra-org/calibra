@@ -96,7 +96,7 @@ export function AddressBook({ addresses, regions, owner }: { addresses: Customer
                                         onSelect: () =>
                                             setEditing({
                                                 id: String(address.id),
-                                                draft: draftFromAddress(address),
+                                                draft: draftFromAddress(address, owner),
                                                 key: Date.now(),
                                             }),
                                     },
