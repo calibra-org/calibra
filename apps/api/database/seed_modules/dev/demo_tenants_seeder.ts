@@ -5,80 +5,63 @@ import { DateTime } from "luxon";
 import AttributesSeeder from "#database/seed_modules/dev/attributes_seeder";
 import BulkDatasetSeeder, { type BulkSeederOptions } from "#database/seed_modules/dev/bulk_dataset_seeder";
 import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
+import { DEMO_SHOPS } from "#services/dev_demo_shop/shops";
 import { type BrandingSettingsInput, brandingSettingRows } from "#services/storefront_branding_service";
 import { runWithTenant } from "#services/tenant_context";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 
 /**
- * Each demo tenant gets a distinct brand palette + tagline so the storefront's runtime branding
- * (RULE B) is visibly different per host — Aurora cool/blue, Mehr warm/amber, Kasra bold/violet.
- * Logos stay unset (the storefront renders a per-tenant monogram from the name + accent), exercising
- * the no-logo fallback path; production sets `logo_media_id` through the admin branding editor.
+ * Each demo tenant is a focused shop whose identity matches what it sells — the name, tagline,
+ * about text and palette come from the `dev:demo-shop` presets (`#services/dev_demo_shop/shops`),
+ * so a fresh `just spin --purge` reproduces them: **aurora** = lighting (warm amber), **mehr** =
+ * beauty & personal care (warm terracotta), **kasra** = fashion (bold violet). A fourth shop,
+ * **electro** (electronics), is provisioned by `node ace dev:demo-shop --slug=electro` itself.
+ * Logos stay unset (the storefront renders a monogram from the name + accent).
+ *
+ * The seeded catalog is the generic bulk dataset; the real, focused catalog is a manual opt-in
+ * (`dev:demo-shop --slug=<slug> --replace-catalog`). Once a tenant holds imported demo-shop
+ * products, re-seeding leaves its dataset alone instead of topping the bulk catalog back up.
  *
  * `volumes` are passed straight to {@link BulkDatasetSeeder}: `products` / `users` (= customers) are
  * explicit, `orders` and `reviews` are explicit so every shop clears the demo targets (≥500 orders,
  * ~200 products) regardless of the customer count. "One big, two small" keeps Aurora the heaviest.
  */
+function demoBranding(slug: "aurora" | "mehr" | "kasra"): BrandingSettingsInput {
+    const preset = DEMO_SHOPS[slug]!;
+    return { name: preset.name.fa, tagline: preset.tagline.fa, palette: preset.palette };
+}
+
 const DEMO_TENANTS: ReadonlyArray<{
     slug: string;
     name: string;
     ownerEmail: string;
     volumes: BulkSeederOptions;
     branding: BrandingSettingsInput;
+    about: { fa: string; en: string };
 }> = [
     {
         slug: "aurora",
         name: "Aurora",
         ownerEmail: "admin@bulk.calibra.dev",
         volumes: { products: 240, users: 400, orders: 650, reviews: 400 },
-        branding: {
-            tagline: "روشنایی برای هر روز",
-            palette: {
-                background: "oklch(99% 0.005 230)",
-                foreground: "oklch(20% 0.03 250)",
-                muted: "oklch(96% 0.01 230)",
-                mutedForeground: "oklch(50% 0.02 250)",
-                border: "oklch(90% 0.012 230)",
-                accent: "oklch(60% 0.16 230)",
-                accentForeground: "oklch(99% 0 0)",
-            },
-        },
+        branding: demoBranding("aurora"),
+        about: DEMO_SHOPS.aurora!.about,
     },
     {
         slug: "mehr",
         name: "Mehr",
         ownerEmail: "admin@mehr.calibra.dev",
         volumes: { products: 200, users: 320, orders: 520, reviews: 320 },
-        branding: {
-            tagline: "گرمی و مهربانی در هر خرید",
-            palette: {
-                background: "oklch(98% 0.012 70)",
-                foreground: "oklch(22% 0.03 50)",
-                muted: "oklch(95% 0.02 70)",
-                mutedForeground: "oklch(48% 0.03 50)",
-                border: "oklch(89% 0.022 60)",
-                accent: "oklch(64% 0.16 45)",
-                accentForeground: "oklch(99% 0 0)",
-            },
-        },
+        branding: demoBranding("mehr"),
+        about: DEMO_SHOPS.mehr!.about,
     },
     {
         slug: "kasra",
         name: "Kasra",
         ownerEmail: "admin@kasra.calibra.dev",
         volumes: { products: 200, users: 320, orders: 520, reviews: 320 },
-        branding: {
-            tagline: "جسارت در سادگی",
-            palette: {
-                background: "oklch(99% 0.006 300)",
-                foreground: "oklch(18% 0.03 300)",
-                muted: "oklch(96% 0.012 300)",
-                mutedForeground: "oklch(50% 0.03 300)",
-                border: "oklch(90% 0.015 300)",
-                accent: "oklch(56% 0.2 300)",
-                accentForeground: "oklch(99% 0 0)",
-            },
-        },
+        branding: demoBranding("kasra"),
+        about: DEMO_SHOPS.kasra!.about,
     },
 ];
 
@@ -142,6 +125,8 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
              * bulk rows for this tenant and inserts only the delta, so re-seeding an existing spin
              * tops it up to target rather than duplicating.
              */
+            await this.ensureAbout(admin, tenantId, tenant.about);
+            if (await this.hasImportedCatalog(admin, tenantId)) continue;
             await this.seedTenantDataset(tenantId, app.inTest ? (TEST_VOLUMES[tenant.slug] ?? tenant.volumes) : tenant.volumes);
             if (tenant.slug === "kasra") await this.ensureOverdueInvoice(tenantId);
         }
@@ -213,6 +198,48 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
                         key: row.key,
                         value: JSON.stringify(row.value),
                         type: row.type,
+                        created_at: now,
+                        updated_at: now,
+                    })
+                    .onConflict(["tenant_id", "group_key", "key"])
+                    .merge(["value", "type", "updated_at"]);
+            }
+        });
+    }
+
+    /** Whether `dev:demo-shop` already gave this tenant its real catalog (`DK-` / `DS-` SKUs). */
+    private async hasImportedCatalog(admin: ReturnType<typeof db.connection>, tenantId: number): Promise<boolean> {
+        const row = await admin
+            .from("products")
+            .where("tenant_id", tenantId)
+            .where((q) => q.whereILike("sku", "DK-%").orWhereILike("sku", "DS-%"))
+            .whereRaw("jsonb_exists(attributes, 'dev_demo_shop')")
+            .select("id")
+            .first();
+        return Boolean(row);
+    }
+
+    /** The shop's about text (`general.about_fa|en`), stored for the coming "about" page. */
+    private async ensureAbout(
+        admin: ReturnType<typeof db.connection>,
+        tenantId: number,
+        about: { fa: string; en: string },
+    ): Promise<void> {
+        const now = DateTime.utc().toSQL()!;
+        await admin.transaction(async (trx) => {
+            await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
+            for (const [key, value] of [
+                ["about_fa", about.fa],
+                ["about_en", about.en],
+            ] as const) {
+                await trx
+                    .table("settings")
+                    .insert({
+                        tenant_id: tenantId,
+                        group_key: "general",
+                        key,
+                        value: JSON.stringify(value),
+                        type: "string",
                         created_at: now,
                         updated_at: now,
                     })
