@@ -55,7 +55,7 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
                     loading="eager"
                     fetchPriority="high"
                     sizes="(min-width: 1024px) 45vw, 100vw"
-                    className="animate-fade-in object-contain p-[6%] mix-blend-multiply dark:mix-blend-normal"
+                    className="animate-fade-in object-contain p-[6%] mix-blend-multiply"
                 />
                 {images.length > 1 ? (
                     <>
@@ -97,7 +97,7 @@ export function Gallery({ images, name, focusMediaId }: { images: GalleryImage[]
                                     alt=""
                                     fill
                                     sizes="72px"
-                                    className="object-contain p-1.5 mix-blend-multiply dark:mix-blend-normal"
+                                    className="object-contain p-1.5 mix-blend-multiply"
                                 />
                             </button>
                         </li>

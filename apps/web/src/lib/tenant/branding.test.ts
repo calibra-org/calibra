@@ -44,46 +44,35 @@ describe("contrast", () => {
 
 describe("accentFamily", () => {
     for (const [name, brand] of Object.entries(BRANDS)) {
-        for (const scheme of ["light", "dark"] as const) {
-            it(`${name} / ${scheme}: on-fill text and accent-as-text both reach AA`, () => {
-                const family = accentFamily(brand, scheme);
-                const ramp = neutrals(brand.h, scheme);
-                assert.ok(contrast(family.accent, family.accentForeground) >= AA);
-                for (const layer of ["background", "surface", "muted"]) {
-                    assert.ok(
-                        contrast(family.accentInk, ramp[layer]!) >= AA,
-                        `${layer}: ${contrast(family.accentInk, ramp[layer]!)}`,
-                    );
-                }
-            });
-        }
-    }
-
-    it("keeps the brand hue", () => {
-        assert.equal(accentFamily(BRANDS.coral!, "light").accent.h, BRANDS.coral!.h);
-    });
-});
-
-describe("neutrals", () => {
-    for (const scheme of ["light", "dark"] as const) {
-        it(`${scheme}: secondary text is AA on every layer`, () => {
-            const ramp = neutrals(230, scheme);
-            for (const layer of ["background", "surface", "muted", "field", "raised"]) {
-                assert.ok(contrast(ramp["muted-foreground"]!, ramp[layer]!) >= AA, layer);
+        it(`${name}: on-fill text and accent-as-text both reach AA`, () => {
+            const family = accentFamily(brand);
+            const ramp = neutrals(brand.h);
+            assert.ok(contrast(family.accent, family.accentForeground) >= AA);
+            for (const layer of ["background", "surface", "muted"]) {
+                assert.ok(
+                    contrast(family.accentInk, ramp[layer]!) >= AA,
+                    `${layer}: ${contrast(family.accentInk, ramp[layer]!)}`,
+                );
             }
         });
     }
 
-    it("dark layers step up in lightness (depth reads as light, not black)", () => {
-        const dark = neutrals(230, "dark");
-        assert.ok(dark.background!.l < dark.surface!.l);
-        assert.ok(dark.surface!.l < dark.muted!.l);
-        assert.ok(dark.background!.l > 0.15);
+    it("keeps the brand hue", () => {
+        assert.equal(accentFamily(BRANDS.coral!).accent.h, BRANDS.coral!.h);
+    });
+});
+
+describe("neutrals", () => {
+    it("secondary text is AA on every layer", () => {
+        const ramp = neutrals(230);
+        for (const layer of ["background", "surface", "muted", "field", "raised"]) {
+            assert.ok(contrast(ramp["muted-foreground"]!, ramp[layer]!) >= AA, layer);
+        }
     });
 });
 
 describe("themeStylesheet", () => {
-    it("emits both schemes and the system media query", () => {
+    it("emits a single light palette — shops have no dark scheme", () => {
         const css = themeStylesheet({
             background: "x",
             foreground: "x",
@@ -94,8 +83,8 @@ describe("themeStylesheet", () => {
             accentForeground: "oklch(99% 0 0)",
         });
         assert.match(css, /^:root\{--color-background:oklch\(98\.2% 0\.004 230\.0\)/);
-        assert.match(css, /:root\[data-theme="dark"\]\{/);
-        assert.match(css, /@media \(prefers-color-scheme:dark\)/);
+        assert.match(css, /color-scheme:light\}$/);
+        assert.doesNotMatch(css, /dark/);
     });
 
     it("falls back to the default accent for unreadable or unsafe values", () => {

@@ -19,7 +19,7 @@ export interface Oklch {
 /**
  * The storefront's default accent (a deep, slightly violet blue) — used when a shop has no branding
  * or its accent is not readable OKLCH. Chosen to sit well on the cool-neutral ramp and to carry
- * white text at AA in both schemes.
+ * white text at AA.
  */
 export const DEFAULT_ACCENT: Oklch = { l: 0.52, c: 0.19, h: 264 };
 
@@ -103,35 +103,22 @@ export function fitLightness(color: Oklch, against: Oklch, direction: "darker" |
 const WHITE: Oklch = { l: 1, c: 0, h: 0 };
 const INK: Oklch = { l: 0.2, c: 0.02, h: 264 };
 
-/** The neutral ramp for one scheme, tinted very lightly with the brand hue. */
-export function neutrals(hue: number, scheme: "light" | "dark"): Record<string, Oklch> {
-    if (scheme === "light") {
-        return {
-            background: { l: 0.982, c: 0.004, h: hue },
-            surface: { l: 1, c: 0, h: hue },
-            muted: { l: 0.962, c: 0.007, h: hue },
-            raised: { l: 1, c: 0, h: hue },
-            field: { l: 1, c: 0, h: hue },
-            border: { l: 0.912, c: 0.008, h: hue },
-            "border-strong": { l: 0.84, c: 0.012, h: hue },
-            foreground: { l: 0.215, c: 0.02, h: hue },
-            "muted-foreground": { l: 0.475, c: 0.018, h: hue },
-        };
-    }
+/** The neutral ramp (light only — shops have no dark scheme), tinted very lightly with the brand hue. */
+export function neutrals(hue: number): Record<string, Oklch> {
     return {
-        background: { l: 0.175, c: 0.012, h: hue },
-        surface: { l: 0.212, c: 0.014, h: hue },
-        muted: { l: 0.252, c: 0.016, h: hue },
-        raised: { l: 0.245, c: 0.016, h: hue },
-        field: { l: 0.245, c: 0.015, h: hue },
-        border: { l: 0.305, c: 0.016, h: hue },
-        "border-strong": { l: 0.38, c: 0.018, h: hue },
-        foreground: { l: 0.955, c: 0.006, h: hue },
-        "muted-foreground": { l: 0.735, c: 0.014, h: hue },
+        background: { l: 0.982, c: 0.004, h: hue },
+        surface: { l: 1, c: 0, h: hue },
+        muted: { l: 0.962, c: 0.007, h: hue },
+        raised: { l: 1, c: 0, h: hue },
+        field: { l: 1, c: 0, h: hue },
+        border: { l: 0.912, c: 0.008, h: hue },
+        "border-strong": { l: 0.84, c: 0.012, h: hue },
+        foreground: { l: 0.215, c: 0.02, h: hue },
+        "muted-foreground": { l: 0.475, c: 0.018, h: hue },
     };
 }
 
-/** The accent family for one scheme, derived from the shop accent with AA guaranteed. */
+/** The accent family, derived from the shop accent with AA guaranteed. */
 export interface AccentFamily {
     accent: Oklch;
     accentHover: Oklch;
@@ -140,17 +127,17 @@ export interface AccentFamily {
 }
 
 /**
- * Derive a scheme's accent family from the brand accent:
+ * Derive the accent family from the brand accent:
  * - `accent` (button/badge fill) keeps the brand hue and chroma; its lightness moves just enough
  *   that white (or ink, for very light brand colours) text on it reaches AA.
  * - `accentForeground` is whichever of white / ink reads better on that fill.
  * - `accentInk` is the accent used as text or icon on the page background (links, prices in
- *   accent, active tabs) — AA against the scheme's surface.
+ *   accent, active tabs) — AA against the page surface.
  * - `accentHover` is one visible step from the fill, in the direction that keeps contrast.
  */
-export function accentFamily(brand: Oklch, scheme: "light" | "dark"): AccentFamily {
-    /** Accent text sits on the scheme's tinted wells too, the lowest-contrast surface it meets. */
-    const well = neutrals(brand.h, scheme).muted!;
+export function accentFamily(brand: Oklch): AccentFamily {
+    /** Accent text sits on the tinted wells too, the lowest-contrast surface it meets. */
+    const well = neutrals(brand.h).muted!;
     /** Very light brand colours (yellows, mints) read better with dark text than darkened to mud. */
     const inkOnBrand = contrast(brand, INK) > contrast(brand, WHITE) && brand.l > 0.72;
     let accent: Oklch;
@@ -160,19 +147,13 @@ export function accentFamily(brand: Oklch, scheme: "light" | "dark"): AccentFami
         accent = fitLightness(brand, accentForeground, "lighter", TARGET);
     } else {
         accentForeground = WHITE;
-        const base = scheme === "dark" ? { ...brand, l: Math.max(brand.l, 0.5) } : brand;
-        accent = fitLightness(base, WHITE, "darker", TARGET);
+        accent = fitLightness(brand, WHITE, "darker", TARGET);
     }
     const step = 0.05;
     const accentHover = inkOnBrand
         ? { ...accent, l: Math.min(1, accent.l + step) }
         : { ...accent, l: Math.max(0, accent.l - step) };
-    const accentInk = fitLightness(
-        { ...brand, l: scheme === "dark" ? Math.max(brand.l, 0.72) : Math.min(brand.l, 0.55) },
-        well,
-        scheme === "dark" ? "lighter" : "darker",
-        TARGET,
-    );
+    const accentInk = fitLightness({ ...brand, l: Math.min(brand.l, 0.55) }, well, "darker", TARGET);
     return { accent, accentHover, accentForeground, accentInk };
 }
 
@@ -183,10 +164,10 @@ function readAccent(palette: BrandPalette | null | undefined): Oklch {
     return parseOklch(raw) ?? DEFAULT_ACCENT;
 }
 
-/** CSS declarations for one scheme. */
-function schemeDeclarations(brand: Oklch, scheme: "light" | "dark"): string {
-    const ramp = neutrals(brand.h, scheme);
-    const family = accentFamily(brand, scheme);
+/** CSS declarations for the shop palette. */
+function paletteDeclarations(brand: Oklch): string {
+    const ramp = neutrals(brand.h);
+    const family = accentFamily(brand);
     const vars: [string, string][] = [
         ...Object.entries(ramp).map(([key, value]) => [`--color-${key}`, toCss(value)] as [string, string]),
         ["--color-accent", toCss(family.accent)],
@@ -201,20 +182,14 @@ function schemeDeclarations(brand: Oklch, scheme: "light" | "dark"): string {
 /**
  * The theme stylesheet injected in `<head>` before first paint. A shop brands its ACCENT; the
  * storefront derives everything else from it so every shop stays coherent and readable: a neutral
- * ramp lightly tinted with the brand hue (light and a layered dark scheme), and an accent family
- * whose text pairings are AA in both schemes. Status colours (success / warning / danger / info /
+ * ramp lightly tinted with the brand hue, and an accent family whose text pairings are AA. Shops
+ * are light-only by design (no dark scheme). Status colours (success / warning / danger / info /
  * sale) live in `globals.css` and are never shop-controlled, so a palette can't make an error look
  * like a success.
  */
 export function themeStylesheet(palette: BrandPalette | null | undefined): string {
     const brand = readAccent(palette);
-    const light = schemeDeclarations(brand, "light");
-    const dark = schemeDeclarations(brand, "dark");
-    return [
-        `:root{${light}}`,
-        `:root[data-theme="dark"]{${dark};color-scheme:dark}`,
-        `@media (prefers-color-scheme:dark){:root[data-theme="system"]{${dark};color-scheme:dark}}`,
-    ].join("\n");
+    return `:root{${paletteDeclarations(brand)};color-scheme:light}`;
 }
 
 /** First grapheme of the brand name, upper-cased — the monogram shown when a shop has no logo. */

@@ -149,7 +149,7 @@ export function SearchBox({ className, autoFocus = false }: { className?: string
                                         <img
                                             src={item.image}
                                             alt=""
-                                            className="size-full object-contain p-1 mix-blend-multiply dark:mix-blend-normal"
+                                            className="size-full object-contain p-1 mix-blend-multiply"
                                         />
                                     ) : null}
                                 </span>

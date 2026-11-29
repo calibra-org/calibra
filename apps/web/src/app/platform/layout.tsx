@@ -16,7 +16,7 @@ export const metadata: Metadata = {
  */
 export default function PlatformLayout({ children }: { children: ReactNode }) {
     return (
-        <html lang="fa" dir="rtl" data-theme="system" className={fontVariables}>
+        <html lang="fa" dir="rtl" className={fontVariables}>
             <body className="grid min-h-dvh place-items-center bg-background p-6 font-sans antialiased">{children}</body>
         </html>
     );

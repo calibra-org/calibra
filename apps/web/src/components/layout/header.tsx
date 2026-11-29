@@ -2,7 +2,7 @@ import { CircleUserRound, ShoppingBag } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { BrandMark } from "#/components/layout/brand";
-import { LocaleSwitch, type ThemeChoice, ThemeToggle } from "#/components/layout/preferences";
+import { LocaleSwitch } from "#/components/layout/preferences";
 import { SearchBox } from "#/components/layout/search-box";
 import { cartItemCount } from "#/lib/cart";
 import { getCart, getCategories, getMe } from "#/lib/data";
@@ -11,12 +11,12 @@ import { Link } from "#/lib/i18n/navigation";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 
 /**
- * Site header. A sticky bar — brand, search with suggestions, language + theme, account, cart with
+ * Site header. A sticky bar — brand, search with suggestions, language, account, cart with
  * its count — and below it a horizontally scrolling row of top-level categories that scrolls away
  * with the page. On phones the search drops to its own full-width row (it is the main way in) and
  * account moves to the bottom tab bar.
  */
-export async function Header({ tenant, theme }: { tenant: StorefrontTenant; theme: ThemeChoice }) {
+export async function Header({ tenant }: { tenant: StorefrontTenant }) {
     const [t, locale, categories, cart, me] = await Promise.all([
         getTranslations("common"),
         getLocale(),
@@ -47,7 +47,6 @@ export async function Header({ tenant, theme }: { tenant: StorefrontTenant; them
                     <SearchBox className="order-last w-full md:order-none md:max-w-2xl md:flex-1" />
                     <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
                         <LocaleSwitch />
-                        <ThemeToggle initial={theme} />
                         <Link
                             href={me ? "/account" : "/login"}
                             className="hidden h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-foreground transition hover:bg-muted md:flex"

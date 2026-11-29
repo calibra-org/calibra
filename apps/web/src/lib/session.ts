@@ -12,7 +12,6 @@ import { cookies, headers } from "next/headers";
  */
 export const SESSION_COOKIE = "calibra_session";
 export const CART_COOKIE = "cart_token";
-export const THEME_COOKIE = "theme";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 

@@ -43,12 +43,7 @@ export function ProductImage({
             sizes={sizes}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
-            className={cn(
-                fit === "contain"
-                    ? "object-contain p-[7%] mix-blend-multiply dark:mix-blend-normal dark:rounded-[inherit]"
-                    : "object-cover",
-                className,
-            )}
+            className={cn(fit === "contain" ? "object-contain p-[7%] mix-blend-multiply" : "object-cover", className)}
         />
     );
 }
