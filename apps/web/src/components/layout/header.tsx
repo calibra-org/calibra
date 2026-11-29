@@ -2,6 +2,7 @@ import { CircleUserRound, ShoppingBag } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { BrandMark } from "#/components/layout/brand";
+import { DeliverTo } from "#/components/layout/deliver-to";
 import { LocaleSwitch } from "#/components/layout/preferences";
 import { SearchBox } from "#/components/layout/search-box";
 import { cartItemCount } from "#/lib/cart";
@@ -70,30 +71,44 @@ export async function Header({ tenant }: { tenant: StorefrontTenant }) {
                     </div>
                 </div>
             </header>
+            <div className="border-b border-border bg-surface md:hidden">
+                <div className="mx-auto flex max-w-7xl px-2 py-1">
+                    <DeliverTo className="max-w-full" />
+                </div>
+            </div>
             {roots.length > 0 ? (
                 <nav aria-label={t("categories")} className="border-b border-border bg-surface">
-                    <ul className="scrollbar-none edge-fade relative mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2">
-                        <li>
-                            <Link
-                                href="/products"
-                                className="block rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-foreground transition hover:bg-muted"
-                            >
-                                {t("allProducts")}
-                            </Link>
-                        </li>
-                        {roots.map((category) => (
-                            <li key={category.id}>
+                    <div className="mx-auto flex max-w-7xl items-center gap-2 pe-2">
+                        <ul className="scrollbar-none edge-fade relative flex min-w-0 flex-1 gap-1 overflow-x-auto px-4 py-2">
+                            <li>
                                 <Link
-                                    href={`/category/${encodeURIComponent(category.slug ?? String(category.id))}`}
-                                    className="block rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                                    href="/products"
+                                    className="block rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-foreground transition hover:bg-muted"
                                 >
-                                    {category.name}
+                                    {t("allProducts")}
                                 </Link>
                             </li>
-                        ))}
-                    </ul>
+                            {roots.map((category) => (
+                                <li key={category.id}>
+                                    <Link
+                                        href={`/category/${encodeURIComponent(category.slug ?? String(category.id))}`}
+                                        className="block rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                                    >
+                                        {category.name}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                        <DeliverTo className="hidden max-w-72 shrink-0 md:inline-flex" />
+                    </div>
                 </nav>
-            ) : null}
+            ) : (
+                <div className="hidden border-b border-border bg-surface md:block">
+                    <div className="mx-auto flex max-w-7xl justify-end px-2 py-1">
+                        <DeliverTo />
+                    </div>
+                </div>
+            )}
         </>
     );
 }

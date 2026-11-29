@@ -1,4 +1,4 @@
-import { CircleDot, ExternalLink, MessageSquare, RotateCcw, Truck } from "lucide-react";
+import { CalendarClock, CircleDot, ExternalLink, MessageSquare, RotateCcw, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -15,6 +15,7 @@ import { getAccountOrder } from "#/lib/account-data";
 import { RETURN_STATUS_TONE, type ReturnStatus } from "#/lib/account-orders";
 import { snapshotLabels } from "#/lib/cart";
 import { getOrderHistory, getOrderNotes, getPaymentMethods, getRegions, type OrderDetail } from "#/lib/data";
+import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 
@@ -29,15 +30,26 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 function AddressBlock({
     address,
     regionName,
+    labels,
 }: {
     address: NonNullable<OrderDetail["shipping_address"]>;
     regionName: string | null;
+    labels: { plaque: string; unit: string };
 }) {
     return (
         <address className="space-y-0.5 text-sm leading-7 not-italic text-muted-foreground">
             <p className="font-semibold text-foreground">{[address.first_name, address.last_name].filter(Boolean).join(" ")}</p>
             <p>{[regionName ?? address.region_text, address.city].filter(Boolean).join("، ")}</p>
-            <p>{[address.address_line_1, address.address_line_2].filter(Boolean).join("، ")}</p>
+            <p>
+                {[
+                    address.address_line_1,
+                    address.address_line_2,
+                    address.plaque ? `${labels.plaque} ${address.plaque}` : null,
+                    address.unit ? `${labels.unit} ${address.unit}` : null,
+                ]
+                    .filter(Boolean)
+                    .join("، ")}
+            </p>
             {address.postcode ? (
                 <p dir="ltr" className="text-start">
                     {address.postcode}
@@ -66,12 +78,14 @@ export default async function OrderPage({ params }: { params: Params }) {
     if (!Number.isInteger(orderId) || orderId <= 0) notFound();
     const order = await getAccountOrder(orderId);
     if (!order) notFound();
-    const [t, ts, tr, ta, tret, activeLocale, history, notes, regions, methods] = await Promise.all([
+    const [t, ts, tr, ta, tret, taddr, td, activeLocale, history, notes, regions, methods] = await Promise.all([
         getTranslations("order"),
         getTranslations("status"),
         getTranslations("result"),
         getTranslations("orderActions"),
         getTranslations("returns"),
+        getTranslations("addresses"),
+        getTranslations("delivery"),
         getLocale(),
         getOrderHistory(orderId),
         getOrderNotes(orderId),
@@ -289,7 +303,27 @@ export default async function OrderPage({ params }: { params: Params }) {
                     {shipping ? (
                         <Card className="p-5 sm:p-6">
                             <h3 className="mb-2 font-bold text-foreground">{t("shippingTo")}</h3>
-                            <AddressBlock address={shipping} regionName={regionName(shipping.region_id)} />
+                            <AddressBlock
+                                address={shipping}
+                                regionName={regionName(shipping.region_id)}
+                                labels={{ plaque: taddr("plaque"), unit: taddr("unit") }}
+                            />
+                            {order.delivery_slot ? (
+                                <p
+                                    className="mt-3 flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-sm font-medium text-foreground"
+                                    data-testid="order-delivery-slot"
+                                >
+                                    <CalendarClock aria-hidden="true" className="size-4 shrink-0 text-accent-ink" />
+                                    {td("orderSlot", {
+                                        day: dayCardLabel(order.delivery_slot.date, activeLocale).full,
+                                        window: windowLabel(
+                                            order.delivery_slot.starts_at,
+                                            order.delivery_slot.ends_at,
+                                            activeLocale,
+                                        ),
+                                    })}
+                                </p>
+                            ) : null}
                             {order.shipping_lines?.[0]?.title ? (
                                 <p className="mt-2 text-xs text-muted-foreground">{order.shipping_lines[0].title}</p>
                             ) : null}

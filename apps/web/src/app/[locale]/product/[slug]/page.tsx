@@ -21,6 +21,7 @@ import { ReviewForm } from "#/components/product/review-form";
 import { ShareButton } from "#/components/product/share-button";
 import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
 import { RecordView } from "#/components/recently-viewed/record-view";
+import { ShippingEstimateLine } from "#/components/product/shipping-estimate";
 import { Breadcrumbs, type Crumb } from "#/components/ui/breadcrumbs";
 import { Badge, Stars } from "#/components/ui/misc";
 import { HeartButton } from "#/components/wishlist/heart-button";
@@ -292,6 +293,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 <span className="font-medium">{product.warranty}</span>
                             </p>
                         ) : null}
+                        {!product.virtual ? <ShippingEstimateLine amount={product.effective_price ?? 0} /> : null}
                     </div>
                 </ProductHero>
             </div>

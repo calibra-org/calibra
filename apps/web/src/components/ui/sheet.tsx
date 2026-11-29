@@ -1,12 +1,15 @@
 "use client";
 
+import { cn } from "@calibra/shared";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef } from "react";
 
 /**
  * A bottom sheet on phones built on the native `<dialog>` (focus trap, Escape, inert background and
- * top-layer stacking come from the browser). Tapping the backdrop closes it.
+ * top-layer stacking come from the browser). Tapping the backdrop closes it. With
+ * `desktop="dialog"` it becomes a centered modal from the `sm` breakpoint up (address forms and
+ * pickers); the default stays a full-width bottom sheet everywhere.
  */
 export function Sheet({
     open,
@@ -14,12 +17,14 @@ export function Sheet({
     title,
     children,
     footer,
+    desktop = "sheet",
 }: {
     open: boolean;
     onClose: () => void;
     title: string;
     children: ReactNode;
     footer?: ReactNode;
+    desktop?: "sheet" | "dialog";
 }) {
     const t = useTranslations("common");
     const ref = useRef<HTMLDialogElement>(null);
@@ -40,7 +45,10 @@ export function Sheet({
                 if (event.target === ref.current) onClose();
             }}
             aria-label={title}
-            className="m-0 mt-auto max-h-[88dvh] w-full max-w-none animate-sheet-in flex-col rounded-t-2xl border-t border-border bg-raised p-0 text-foreground shadow-pop backdrop:animate-fade-in backdrop:bg-overlay open:flex"
+            className={cn(
+                "m-0 mt-auto max-h-[88dvh] w-full max-w-none animate-sheet-in flex-col rounded-t-2xl border-t border-border bg-raised p-0 text-foreground shadow-pop backdrop:animate-fade-in backdrop:bg-overlay open:flex",
+                desktop === "dialog" && "sm:m-auto sm:max-h-[85dvh] sm:max-w-xl sm:animate-fade-in sm:rounded-2xl sm:border",
+            )}
         >
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
                 <h2 className="text-base font-bold">{title}</h2>

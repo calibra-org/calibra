@@ -33,6 +33,8 @@ export type CustomerAddress = Schemas["CustomerAddress"];
 export type CustomerDownload = Schemas["CustomerDownload"];
 export type PaymentMethod = Schemas["PaymentMethod"];
 export type Region = Schemas["Region"];
+export type DeliverySlotCalendar = Schemas["DeliverySlotCalendar"];
+export type ShippingEstimate = Schemas["ShippingEstimate"];
 export type AuthUser = Schemas["AuthUser"];
 export type CustomerProfile = Schemas["CustomerProfile"];
 export type PaginationMeta = Schemas["PaginationMeta"];
@@ -212,6 +214,35 @@ export const getRegions = cache(async (): Promise<Region[]> => {
     }
 });
 
+/** The cities of a province (Persian names; the dataset has no English ones), sorted by name. */
+export const getCities = cache(async (regionId: number): Promise<Region[]> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/regions/{id}/cities", {
+            params: { path: { id: regionId } },
+        });
+        return data?.data ?? [];
+    } catch {
+        return [];
+    }
+});
+
+/**
+ * What shipping to a province costs for an order of `amount` (minor units) and the earliest
+ * delivery slot, or `null` when the API is unreachable (the product page then just omits the line).
+ */
+export const getShippingEstimate = cache(async (regionId: number, amount: number): Promise<ShippingEstimate | null> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/shipping-estimate", {
+            params: { query: { region_id: regionId, amount: Math.max(0, Math.round(amount)) } },
+        });
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
 export const getPaymentMethods = cache(async (): Promise<PaymentMethod[]> => {
     try {
         const api = await apiServer();
@@ -274,11 +305,12 @@ export async function getOrderNotes(id: number): Promise<OrderNoteEntry[]> {
     }
 }
 
-export async function getAddresses(): Promise<CustomerAddress[]> {
+/** The signed-in shopper's address book (default first, then most recently used). */
+export const getAddresses = cache(async (): Promise<CustomerAddress[]> => {
     const api = await apiServer();
     const { data } = await api.storefront.GET("/api/v1/account/addresses", { params: { query: { limit: 50 } } });
     return data?.data ?? [];
-}
+});
 
 export async function getDownloads(): Promise<CustomerDownload[]> {
     const api = await apiServer();

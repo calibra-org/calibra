@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 
+import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo } from "#/lib/deliver-to";
+
 /**
  * Storefront-domain cookies. The browser never talks to the API directly: every call goes through
  * this server (RSC, server actions, route handlers), which forwards the shopper's credentials.
@@ -51,6 +53,24 @@ export async function setSession(token: string, expiresAt: string | null | undef
 export async function clearSession(): Promise<void> {
     const store = await cookies();
     store.delete(SESSION_COOKIE);
+}
+
+/** The shopper's "deliver to" choice (see `lib/deliver-to.ts`). */
+export async function deliverTo(): Promise<DeliverTo> {
+    const store = await cookies();
+    return parseDeliverTo(store.get(DELIVER_TO_COOKIE)?.value);
+}
+
+/** Remember the "deliver to" choice for a year (server actions only). Not httpOnly-sensitive: ids only. */
+export async function setDeliverTo(value: DeliverTo): Promise<void> {
+    const store = await cookies();
+    store.set(DELIVER_TO_COOKIE, serializeDeliverTo(value), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: await secureRequest(),
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+    });
 }
 
 /**

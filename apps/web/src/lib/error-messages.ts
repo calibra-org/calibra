@@ -62,6 +62,12 @@ const CODE_KEYS: Record<string, string> = {
     E_ALERT_SIGN_IN_REQUIRED: "alertSignIn",
     E_ALERT_PHONE_REQUIRED: "alertPhoneRequired",
     E_ALERT_EMAIL_REQUIRED: "alertEmailRequired",
+    E_DELIVERY_SLOT_REQUIRED: "deliverySlotRequired",
+    E_DELIVERY_SLOT_UNAVAILABLE: "deliverySlotUnavailable",
+    E_DELIVERY_SLOTS_DISABLED: "deliverySlotUnavailable",
+    E_SHIPPING_RATE_REQUIRED: "shippingRateRequired",
+    E_ADDRESS_LIMIT_REACHED: "addressLimitReached",
+    E_ADDRESS_NOT_FOUND: "addressNotFound",
 };
 
 /** Every reason `POST /cart/coupons` / `DELETE /cart/coupons/{code}` can answer with. */
