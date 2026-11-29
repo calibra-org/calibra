@@ -1,0 +1,31 @@
+operationId: adminProductsExportStart
+summary: Start a product export
+description: >
+    Persists an export job for the matching products and hands it to the queue worker. Returns
+    202 with the job row; progress is followed through the job's detail/stream endpoints and the
+    finished file is fetched through its signed download URL. `format` picks CSV (default),
+    Excel `.xlsx` or JSON. The `.xlsx` workbook holds exactly the CSV's columns and rows (numeric
+    columns as numeric cells, prices in minor units unless `money_format: major`), with a bold,
+    frozen header row and a right-to-left sheet for Persian exports; the product importer reads
+    it back to exactly the rows it reads from the CSV export.
+tags: [Admin / Catalog / Products]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminProductExportStartRequest.yaml" }
+
+responses:
+    "202":
+        description: Export job created and queued.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminProductExport.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

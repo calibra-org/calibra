@@ -1,4 +1,5 @@
 import { test } from "@japa/runner";
+import { writeFile } from "node:fs/promises";
 
 import Product from "#models/product";
 import ProductImport from "#models/product_import";
@@ -6,6 +7,7 @@ import ProductImportError from "#models/product_import_error";
 import User from "#models/user";
 import { createImportAdmin, truncateImportTables, writeTempCsv } from "#tests/helpers/product_imports";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
+import { tempPath, withXlsxLimits, writeMatrix } from "#tests/helpers/xlsx_fixtures";
 
 const BASE_CSV = `sku,name,regular_price,sale_price,stock_quantity,categories
 test-001,محصول اول,۲۹۹٬۰۰۰ تومان,۲۴۹٬۰۰۰,۱۰,کفش > روزانه
@@ -91,6 +93,109 @@ test.group("/api/v1/admin/products/import — upload", (group) => {
         assert.equal(body.data.mapping["regular_price"], "regular_price");
         assert.deepEqual(body.headers, ["sku", "name", "regular_price", "sale_price", "stock_quantity", "categories"]);
         assert.isTrue(body.samples["sku"]!.length >= 3);
+    });
+});
+
+test.group("/api/v1/admin/products/import — xlsx upload", (group) => {
+    group.each.setup(async () => {
+        await truncateImportTables();
+    });
+
+    test("an .xlsx upload is parsed from its first sheet", async ({ client, assert }) => {
+        const admin = await createImportAdmin();
+        const path = await writeMatrix("products.xlsx", [
+            ["sku", "name", "regular_price"],
+            ["x-001", "محصول اکسل", 2990000],
+            ["x-002", "Second", 1500000],
+        ]);
+        const response = await client
+            .post("/api/v1/admin/products/import/upload")
+            .withGuard("api")
+            .loginAs(admin)
+            .file("file", path);
+        response.assertStatus(201);
+        const body = response.body() as {
+            data: { total_rows: number; mapping: Record<string, string | null> };
+            headers: string[];
+        };
+        assert.equal(body.data.total_rows, 2);
+        assert.deepEqual(body.headers, ["sku", "name", "regular_price"]);
+        assert.equal(body.data.mapping["regular_price"], "regular_price");
+    });
+
+    test("legacy .xls is refused with a translated hint (en)", async ({ client, assert }) => {
+        const admin = await createImportAdmin();
+        const path = await writeTempCsv("legacy.xls", "not really a workbook");
+        const response = await client
+            .post("/api/v1/admin/products/import/upload")
+            .header("Accept-Language", "en")
+            .withGuard("api")
+            .loginAs(admin)
+            .file("file", path);
+        response.assertStatus(422);
+        const error = (response.body() as { errors: Array<{ code: string; field: string; message: string }> }).errors[0]!;
+        assert.equal(error.code, "E_XLS_UNSUPPORTED");
+        assert.equal(error.field, "file");
+        assert.include(error.message, "save it as .xlsx");
+        assert.equal(
+            await ProductImport.query()
+                .count("* as total")
+                .then((r) => Number(r[0]!.$extras.total)),
+            0,
+        );
+    });
+
+    test("legacy .xls is refused with a translated hint (fa)", async ({ client, assert }) => {
+        const admin = await createImportAdmin();
+        const path = await writeTempCsv("legacy.XLS", "not really a workbook");
+        const response = await client
+            .post("/api/v1/admin/products/import/upload")
+            .header("Accept-Language", "fa")
+            .withGuard("api")
+            .loginAs(admin)
+            .file("file", path);
+        response.assertStatus(422);
+        const error = (response.body() as { errors: Array<{ code: string; message: string }> }).errors[0]!;
+        assert.equal(error.code, "E_XLS_UNSUPPORTED");
+        assert.include(error.message, "پشتیبانی نمی‌شوند");
+        assert.include(error.message, ".xlsx");
+    });
+
+    test("an .xls renamed to .xlsx is caught by content sniffing", async ({ client, assert }) => {
+        const admin = await createImportAdmin();
+        const path = await tempPath("renamed.xlsx");
+        await writeFile(path, Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(504)]));
+        const response = await client
+            .post("/api/v1/admin/products/import/upload")
+            .header("Accept-Language", "en")
+            .withGuard("api")
+            .loginAs(admin)
+            .file("file", path);
+        response.assertStatus(422);
+        const error = (response.body() as { errors: Array<{ code: string; message: string }> }).errors[0]!;
+        assert.equal(error.code, "E_XLS_UNSUPPORTED");
+        assert.include(error.message, "save it as .xlsx");
+    });
+
+    test("a sheet over the row cap fails cleanly with the limits in the message", async ({ client, assert }) => {
+        const admin = await createImportAdmin();
+        const rows: unknown[][] = [["sku", "name"]];
+        for (let i = 0; i < 12; i++) rows.push([`cap-${i}`, `n-${i}`]);
+        const path = await writeMatrix("too-many.xlsx", rows);
+        await withXlsxLimits({ maxRows: 10, maxColumns: 50 }, async () => {
+            const response = await client
+                .post("/api/v1/admin/products/import/upload")
+                .header("Accept-Language", "en")
+                .withGuard("api")
+                .loginAs(admin)
+                .file("file", path);
+            response.assertStatus(422);
+            const error = (response.body() as { errors: Array<{ code: string; message: string; maxRows: number }> }).errors[0]!;
+            assert.equal(error.code, "E_SHEET_TOO_LARGE");
+            assert.equal(error.maxRows, 10);
+            assert.include(error.message, "10 rows");
+            assert.include(error.message, "50 columns");
+        });
     });
 });
 

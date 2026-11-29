@@ -66,6 +66,9 @@
             "all_columns_unmapped": "No importable columns are mapped.",
             "not_found": "Import not found.",
             "parse_failed": "File is unreadable — try a different encoding or delimiter.",
+            "xls_unsupported": "Legacy Excel 97–2003 (.xls) files are not supported. Open the file in Excel, save it as .xlsx (Excel Workbook) and upload it again.",
+            "invalid_xlsx": "This file is not a valid .xlsx workbook. Save it again as .xlsx (Excel Workbook) or export it as CSV.",
+            "sheet_too_large": "The sheet is too large to import: at most {maxRows} rows and {maxColumns} columns are supported. Split the file and upload the parts separately.",
             "rollback_already_done": "This import has already been rolled back.",
             "rollback_window_expired": "The 24-hour rollback window for this import has expired.",
             "snapshot_missing": "Pre-import snapshot is missing."

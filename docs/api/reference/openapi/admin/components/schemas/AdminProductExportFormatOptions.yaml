@@ -1,0 +1,54 @@
+title: AdminProductExportFormatOptions
+description: >
+    How the export file is written. Every field is optional; omitted fields take the runner's
+    defaults (`csv`, comma, UTF-8 with BOM, `\n`, ASCII digits, ISO dates, Rial minor units,
+    English headers). `delimiter`, `enclosure`, `encoding` and `line_ending` only affect CSV.
+    The `xlsx` workbook carries the same columns and rows as the CSV: numeric columns (prices in
+    minor units, stock, dimensions) are numeric cells, the header row is bold and frozen, and the
+    sheet is laid out right-to-left for Persian exports.
+type: object
+additionalProperties: true
+properties:
+    format:
+        type: string
+        enum: [csv, xlsx, json]
+        description: File format. Defaults to `csv`.
+    delimiter:
+        type: string
+        enum: [",", ";", "\t"]
+    enclosure:
+        type: string
+        maxLength: 1
+    encoding:
+        type: string
+        enum: [utf-8-bom, utf-8, windows-1256]
+    line_ending:
+        type: string
+        enum: ["\n", "\r\n"]
+    digit_style:
+        type: string
+        enum: [ascii, persian]
+    date_format:
+        type: string
+        enum: [iso, jalali, ddmmyyyy]
+    money_format:
+        type: string
+        enum: [minor, major]
+    compress:
+        type: string
+        enum: [auto, always, never]
+        description: Gzip the finished file. `auto` gzips CSV/JSON over 5 MB and never gzips XLSX (already a zip).
+    header_language:
+        type: string
+        enum: [en, fa]
+    redact_pii: { type: boolean }
+    include_meta: { type: boolean }
+    meta_strategy:
+        type: string
+        enum: [all, min_count, selected]
+    meta_min_count: { type: integer, minimum: 1 }
+    meta_keys:
+        type: array
+        items: { type: string }
+    show_hidden_meta: { type: boolean }
+    include_variations: { type: boolean }

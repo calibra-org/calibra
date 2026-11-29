@@ -7,8 +7,9 @@ import drive from "@adonisjs/drive/services/main";
  * `config/drive.ts`), so the file location is portable to S3/R2 later by swapping the disk's
  * driver — every site in the codebase references files by **key**, never absolute path.
  *
- * The one exception is {@link importsLocalPath}: the CSV/XLSX parser uses synchronous fs APIs
- * (`xlsx`'s `readFile`, `papaparse` over a Buffer) that need a real filesystem path. The helper
+ * The one exception is {@link importsLocalPath}: the CSV/XLSX parser reads from a real filesystem
+ * path (`papaparse` over a Buffer; the XLSX guard's random-access zip scan before ExcelJS streams
+ * the sheet). The helper
  * resolves a key against the locally-configured disk root. If the disk ever moves off `fs`, the
  * parser will need an async-stream refactor at the same time — this helper would go away.
  *
@@ -18,7 +19,10 @@ import drive from "@adonisjs/drive/services/main";
 
 const DISK = "imports" as const;
 
-/** Disk key for the operator's uploaded source file. Extension preserved for parser dispatch. */
+/**
+ * Disk key for the operator's uploaded source file. Extension preserved for parser dispatch —
+ * `.xlsx` or `.csv` (`.txt` is CSV; legacy `.xls` is refused before anything is stored).
+ */
 export function uploadKey(importId: number, originalFilename: string): string {
     const ext = originalFilename.toLowerCase().endsWith(".xlsx") ? ".xlsx" : ".csv";
     return `${importId}-upload${ext}`;

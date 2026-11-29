@@ -623,6 +623,8 @@ interface FormatPanelProps {
 
 function FormatPanel({ format, onChange, open, onToggle }: FormatPanelProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.format");
+    /** Delimiter + encoding only shape CSV bytes; XLSX and JSON ignore them, so they're hidden. */
+    const fileFormat = format.format ?? "csv";
     return (
         <section className="rounded-lg border bg-card text-card-foreground shadow-xs">
             <button
@@ -639,25 +641,39 @@ function FormatPanel({ format, onChange, open, onToggle }: FormatPanelProps): Re
             {open ? (
                 <div className="grid grid-cols-1 gap-3 border-t p-5 sm:grid-cols-2">
                     <SelectRow
-                        label={t("delimiter")}
-                        value={format.delimiter ?? ","}
-                        onChange={(v) => onChange({ delimiter: v as ExportFormatOptions["delimiter"] })}
+                        label={t("fileFormat")}
+                        value={fileFormat}
+                        onChange={(v) => onChange({ format: v as ExportFormatOptions["format"] })}
                         options={[
-                            { value: ",", label: "," },
-                            { value: ";", label: ";" },
-                            { value: "\t", label: t("tab") },
+                            { value: "csv", label: t("fileFormatCsv") },
+                            { value: "xlsx", label: t("fileFormatXlsx") },
+                            { value: "json", label: t("fileFormatJson") },
                         ]}
                     />
-                    <SelectRow
-                        label={t("encoding")}
-                        value={format.encoding ?? "utf-8-bom"}
-                        onChange={(v) => onChange({ encoding: v as ExportFormatOptions["encoding"] })}
-                        options={[
-                            { value: "utf-8-bom", label: "UTF-8 (BOM)" },
-                            { value: "utf-8", label: "UTF-8" },
-                            { value: "windows-1256", label: "Windows-1256" },
-                        ]}
-                    />
+                    {fileFormat === "csv" ? (
+                        <>
+                            <SelectRow
+                                label={t("delimiter")}
+                                value={format.delimiter ?? ","}
+                                onChange={(v) => onChange({ delimiter: v as ExportFormatOptions["delimiter"] })}
+                                options={[
+                                    { value: ",", label: "," },
+                                    { value: ";", label: ";" },
+                                    { value: "\t", label: t("tab") },
+                                ]}
+                            />
+                            <SelectRow
+                                label={t("encoding")}
+                                value={format.encoding ?? "utf-8-bom"}
+                                onChange={(v) => onChange({ encoding: v as ExportFormatOptions["encoding"] })}
+                                options={[
+                                    { value: "utf-8-bom", label: "UTF-8 (BOM)" },
+                                    { value: "utf-8", label: "UTF-8" },
+                                    { value: "windows-1256", label: "Windows-1256" },
+                                ]}
+                            />
+                        </>
+                    ) : null}
                     <SelectRow
                         label={t("digitStyle")}
                         value={format.digit_style ?? "ascii"}

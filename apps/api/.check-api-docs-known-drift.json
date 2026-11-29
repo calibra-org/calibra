@@ -117,10 +117,6 @@
     },
     {
         "severity": "missing-in-spec",
-        "codeKey": "POST /api/v1/admin/products/export/start"
-    },
-    {
-        "severity": "missing-in-spec",
         "codeKey": "POST /api/v1/admin/products/import/{id}/cancel"
     },
     {

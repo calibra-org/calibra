@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
+
+import { readFirstSheetMatrix } from "#services/product_import/xlsx_reader";
 
 /**
  * Result of parsing the uploaded file. Headers are in CSV order, every row in `rows` is a
@@ -33,12 +34,14 @@ const DEFAULT_OPTIONS: ParseOptions = {
 /**
  * Parse a CSV or XLSX file from disk. The dispatcher inspects the file extension and delegates to
  * the matching parser. Both code paths return the same `ParsedFile` so the runner doesn't care
- * which format the operator uploaded.
+ * which format the operator uploaded. Legacy `.xls` is refused at upload and never reaches here.
+ * The XLSX path throws `SpreadsheetRejectedError` (`#services/product_import/xlsx_guard`) for
+ * oversized, corrupt or disguised-`.xls` workbooks.
  */
 export async function parseFile(filePath: string, options: ParseOptions = {}): Promise<ParsedFile> {
     const opts = { ...DEFAULT_OPTIONS, ...options };
     const lower = filePath.toLowerCase();
-    if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
+    if (lower.endsWith(".xlsx")) {
         return parseXlsx(filePath, opts);
     }
     return parseCsv(filePath, opts);
@@ -88,29 +91,15 @@ async function parseCsv(filePath: string, options: ParseOptions): Promise<Parsed
 }
 
 async function parseXlsx(filePath: string, options: ParseOptions): Promise<ParsedFile> {
-    const workbook = XLSX.readFile(filePath, { cellDates: false, cellNF: false, cellText: true });
-    const firstSheetName = workbook.SheetNames[0];
-    if (firstSheetName === undefined) {
-        return { headers: [], rows: [], totalRows: 0, detectedDelimiter: ",", detectedEncoding: "utf-8", samples: {} };
-    }
-    const sheet = workbook.Sheets[firstSheetName]!;
-    const matrix = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: "" });
+    const matrix = await readFirstSheetMatrix(filePath, options.limit);
     if (matrix.length === 0) {
         return { headers: [], rows: [], totalRows: 0, detectedDelimiter: ",", detectedEncoding: "utf-8", samples: {} };
     }
 
-    const headers = normalizeHeaderRow((matrix[0] as string[]) ?? []);
-    const limit = options.limit !== undefined ? Math.min(options.limit + 1, matrix.length) : matrix.length;
+    const headers = normalizeHeaderRow(matrix[0] ?? []);
     const rows: Array<Record<string, string>> = [];
-    for (let i = 1; i < limit; i++) {
-        const row = matrix[i] as string[] | undefined;
-        if (!row || row.every((cell) => cell === undefined || cell === null || String(cell).trim() === "")) continue;
-        rows.push(
-            buildRecord(
-                headers,
-                row.map((c) => (c === undefined || c === null ? "" : String(c))),
-            ),
-        );
+    for (let i = 1; i < matrix.length; i++) {
+        rows.push(buildRecord(headers, matrix[i]!));
     }
 
     return {

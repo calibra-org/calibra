@@ -2885,6 +2885,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/products/export/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a product export
+         * @description Persists an export job for the matching products and hands it to the queue worker. Returns 202 with the job row; progress is followed through the job's detail/stream endpoints and the finished file is fetched through its signed download URL. `format` picks CSV (default), Excel `.xlsx` or JSON. The `.xlsx` workbook holds exactly the CSV's columns and rows (numeric columns as numeric cells, prices in minor units unless `money_format: major`), with a bold, frozen header row and a right-to-left sheet for Persian exports; the product importer reads it back to exactly the rows it reads from the CSV export.
+         */
+        post: operations["adminProductsExportStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products/{id}": {
         parameters: {
             query?: never;
@@ -6483,6 +6503,164 @@ export interface components {
             updated_at?: string | null;
             /** Format: date-time */
             deleted_at?: string | null;
+        };
+        /**
+         * AdminProductExportStartRequest
+         * @description Body of `POST /api/v1/admin/products/export/start`: the product filter envelope (all optional, absent = no constraint), the columns to write, and the file-format options. With `save_as_preset` + `preset_name` the filter/column/format profile is also saved as a preset.
+         */
+        AdminProductExportStartRequest: {
+            /** @enum {string} */
+            scope?: "all" | "filter" | "selected" | "preset";
+            /** @description Import-catalog field keys (`sku`, `name`, `regular_price`, …) or `meta:<key>`, in file order. */
+            columns: string[];
+            status?: ("publish" | "draft" | "pending" | "private")[];
+            type?: ("simple" | "variable" | "grouped" | "external")[];
+            categories?: number[];
+            include_descendant_categories?: boolean;
+            brands?: number[];
+            tags?: number[];
+            /** @enum {string} */
+            tags_match?: "any" | "all";
+            stock_status?: ("instock" | "outofstock" | "onbackorder")[];
+            low_stock?: boolean;
+            low_stock_threshold?: number;
+            price_min?: number;
+            price_max?: number;
+            on_sale?: boolean;
+            featured?: boolean;
+            has_images?: boolean;
+            has_variations?: boolean;
+            include_variations?: boolean;
+            tax_class?: string[];
+            shipping_class?: string[];
+            created_after?: string;
+            created_before?: string;
+            updated_after?: string;
+            updated_before?: string;
+            /** @description Glob — `*` matches any run of characters. */
+            sku_pattern?: string;
+            search?: string;
+            attributes?: {
+                attribute_id: number;
+                term_ids: number[];
+            }[];
+            ids?: number[];
+            with_trashed?: boolean;
+            /**
+             * @description File format. Defaults to `csv`.
+             * @enum {string}
+             */
+            format?: "csv" | "xlsx" | "json";
+            /** @enum {string} */
+            delimiter?: "," | ";" | "\t";
+            enclosure?: string;
+            /** @enum {string} */
+            encoding?: "utf-8-bom" | "utf-8" | "windows-1256";
+            /** @enum {string} */
+            line_ending?: "\n" | "\r\n";
+            /** @enum {string} */
+            digit_style?: "ascii" | "persian";
+            /** @enum {string} */
+            date_format?: "iso" | "jalali" | "ddmmyyyy";
+            /** @enum {string} */
+            money_format?: "minor" | "major";
+            /** @enum {string} */
+            compress?: "auto" | "always" | "never";
+            /** @enum {string} */
+            header_language?: "en" | "fa";
+            include_meta?: boolean;
+            /** @enum {string} */
+            meta_strategy?: "all" | "min_count" | "selected";
+            meta_min_count?: number;
+            meta_keys?: string[];
+            show_hidden_meta?: boolean;
+            redact_pii?: boolean;
+            save_as_preset?: boolean;
+            preset_name?: string;
+            preset_id?: number;
+        };
+        /**
+         * AdminProductExportFormatOptions
+         * @description How the export file is written. Every field is optional; omitted fields take the runner's defaults (`csv`, comma, UTF-8 with BOM, `\n`, ASCII digits, ISO dates, Rial minor units, English headers). `delimiter`, `enclosure`, `encoding` and `line_ending` only affect CSV. The `xlsx` workbook carries the same columns and rows as the CSV: numeric columns (prices in minor units, stock, dimensions) are numeric cells, the header row is bold and frozen, and the sheet is laid out right-to-left for Persian exports.
+         */
+        AdminProductExportFormatOptions: {
+            /**
+             * @description File format. Defaults to `csv`.
+             * @enum {string}
+             */
+            format?: "csv" | "xlsx" | "json";
+            /** @enum {string} */
+            delimiter?: "," | ";" | "\t";
+            enclosure?: string;
+            /** @enum {string} */
+            encoding?: "utf-8-bom" | "utf-8" | "windows-1256";
+            /** @enum {string} */
+            line_ending?: "\n" | "\r\n";
+            /** @enum {string} */
+            digit_style?: "ascii" | "persian";
+            /** @enum {string} */
+            date_format?: "iso" | "jalali" | "ddmmyyyy";
+            /** @enum {string} */
+            money_format?: "minor" | "major";
+            /**
+             * @description Gzip the finished file. `auto` gzips CSV/JSON over 5 MB and never gzips XLSX (already a zip).
+             * @enum {string}
+             */
+            compress?: "auto" | "always" | "never";
+            /** @enum {string} */
+            header_language?: "en" | "fa";
+            redact_pii?: boolean;
+            include_meta?: boolean;
+            /** @enum {string} */
+            meta_strategy?: "all" | "min_count" | "selected";
+            meta_min_count?: number;
+            meta_keys?: string[];
+            show_hidden_meta?: boolean;
+            include_variations?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AdminProductExport
+         * @description One product-export job. The runner streams matching products into a CSV, Excel (`.xlsx`) or JSON file (`format_options.format`); when it completes, `is_downloadable` turns true and the file is fetched through the signed download route. `filters`, `columns` and `format_options` echo what the job was started with.
+         */
+        AdminProductExport: {
+            id: number;
+            user_id: number;
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "completed_with_errors" | "failed" | "cancelled";
+            /** @enum {string} */
+            scope: "all" | "filter" | "selected" | "preset";
+            preset_id?: number | null;
+            /** @description The product filters the job matched against. */
+            filters: {
+                [key: string]: unknown;
+            };
+            /** @description Export columns in file order (import-catalog field keys or `meta:<key>`). */
+            columns: string[];
+            format_options: components["schemas"]["AdminProductExportFormatOptions"];
+            /** @description Download filename, e.g. `products-12-1764400000000.xlsx`. Set once the runner starts. */
+            original_filename?: string | null;
+            file_size_bytes: number;
+            /** @description True when the file was gzipped (served as `application/gzip` with a `.gz` suffix). XLSX is never gzipped automatically. Absent on the freshly-queued row returned by the start endpoint (the column default is applied by the database). */
+            compressed?: boolean;
+            has_file: boolean;
+            /** Format: date-time */
+            download_expires_at?: string | null;
+            is_downloadable: boolean;
+            total_rows: number;
+            processed_rows: number;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: date-time */
+            cancellation_requested_at?: string | null;
+            exception?: string | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         /**
          * ProductFavoriteState
@@ -11348,6 +11526,35 @@ export interface operations {
                         data: {
                             restored: number[];
                         };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminProductsExportStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminProductExportStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Export job created and queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminProductExport"];
                     };
                 };
             };
