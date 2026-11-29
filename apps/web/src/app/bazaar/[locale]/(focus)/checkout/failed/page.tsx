@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { type FailedQuery, loadCheckoutFailed } from "#/lib/page-models/checkout";
+import { CheckoutFailedView } from "#/templates/bazaar/views/checkout-result";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("result");
+    return { title: t("failedTitle"), robots: { index: false } };
+}
 
-/** `/checkout/failed` (bazaar). Placeholder until its page builder lands the view. */
-export default async function CheckoutFailedPage({ params }: { params: Promise<{ locale: string }> }) {
-    const { locale } = await params;
+/** `/checkout/failed` (bazaar): failed or still-confirming payment; the shared failed model into the result view (pay again, re-check). */
+export default async function CheckoutFailedPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<FailedQuery>;
+}) {
+    const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    return <PlaceholderView page="checkoutFailed" />;
+    const model = await loadCheckoutFailed(query);
+    return <CheckoutFailedView model={model} query={query} />;
 }

@@ -57,5 +57,9 @@
         "checkoutSuccess": "Payment result",
         "checkoutFailed": "Payment result",
         "login": "Sign in or sign up"
-    }
+    },
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity",
+    "remove": "Remove",
+    "max": "max"
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
 import { Spinner } from "#/components/ui/button";
-import { useRouter } from "#/lib/i18n/navigation";
+import { useAutoRefresh } from "#/lib/client/use-auto-refresh";
 
 /**
  * Re-renders the page from the server every `seconds`, up to `times` times — the "confirming your
@@ -13,17 +12,8 @@ import { useRouter } from "#/lib/i18n/navigation";
  */
 export function AutoRefresh({ seconds, times }: { seconds: number; times: number }) {
     const t = useTranslations("result");
-    const router = useRouter();
-    const [count, setCount] = useState(0);
-    useEffect(() => {
-        if (count >= times) return;
-        const timer = setTimeout(() => {
-            router.refresh();
-            setCount((c) => c + 1);
-        }, seconds * 1000);
-        return () => clearTimeout(timer);
-    }, [count, router, seconds, times]);
-    if (count >= times) return null;
+    const checking = useAutoRefresh(seconds, times);
+    if (!checking) return null;
     return (
         <output className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
             <Spinner className="size-3.5" />

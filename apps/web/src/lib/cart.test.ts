@@ -6,6 +6,7 @@ import {
     cartItemCount,
     clampQuantity,
     clampToLimit,
+    rankRelated,
     lineIssues,
     lineLimit,
     snapshotLabels,
@@ -132,5 +133,28 @@ describe("lineIssues", () => {
             cartBlockers(lines).map((entry) => entry.issues[0]!.kind),
             ["unavailable"],
         );
+    });
+});
+
+describe("rankRelated", () => {
+    it("ranks ids related to more cart products first and keeps first-seen order on ties", () => {
+        assert.deepEqual(
+            rankRelated(
+                [
+                    [5, 6, 7],
+                    [7, 8],
+                    [8, 7],
+                ],
+                new Set(),
+                10,
+            ),
+            [7, 8, 5, 6],
+        );
+    });
+    it("drops ids already in the cart and honours the limit", () => {
+        assert.deepEqual(rankRelated([[1, 2, 3, 4]], new Set([2]), 2), [1, 3]);
+    });
+    it("returns nothing for no related lists", () => {
+        assert.deepEqual(rankRelated([], new Set(), 5), []);
     });
 });
