@@ -1,0 +1,16 @@
+title: WishlistItem
+description: >
+    A product on one of the shopper's lists. `product` is the live storefront card (current price
+    and stock) on list reads, and `null` on write acknowledgements.
+type: object
+properties:
+    id: { type: integer }
+    wishlist_id: { type: integer }
+    product_id: { type: integer }
+    variation_id: { type: [integer, "null"] }
+    added_at: { type: [string, "null"], format: date-time }
+    product:
+        oneOf:
+            - $ref: "./Product.yaml"
+            - type: "null"
+required: [id, wishlist_id, product_id, variation_id, added_at, product]

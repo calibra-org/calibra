@@ -3317,6 +3317,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/products/{id}/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A product's inventory rows
+         * @description Product-level and per-variation stock rows.
+         */
+        get: operations["adminProductInventoryIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Edit stock
+         * @description Set absolute quantities (tracked rows — written to the inventory ledger as `adjustment` movements under a row lock) or the status of untracked rows; a missing row is created. A variant that comes back from sold out notifies its waiting back-in-stock subscribers after the request commits (through the messaging engine — quiet hours, toggles and rate limits apply). Audited as `product.inventory.update`.
+         */
+        patch: operations["adminProductInventoryUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shopper alerts on a product
+         * @description Back-in-stock / price-drop subscriptions on this product with masked recipients, plus a `summary` of how many are still waiting.
+         *     **TableView filterable fields**: `id`, `variation_id`, `type`, `status`, `created_at`.
+         *     **TableView orderable fields**: `id`, `created_at`. Default sort is `created_at` descending.
+         */
+        get: operations["adminProductAlertsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products/{product_id}/variations": {
         parameters: {
             query?: never;
@@ -6180,6 +6262,14 @@ export interface components {
             return_rejected_sms?: boolean;
             /** @description Send `return_rejected` to the shopper by email. */
             return_rejected_email?: boolean;
+            /** @description Text shoppers who asked to be told when a sold-out product is back. */
+            product_back_in_stock_sms?: boolean;
+            /** @description Email shoppers who asked to be told when a sold-out product is back. */
+            product_back_in_stock_email?: boolean;
+            /** @description Text shoppers who asked to be told when a product gets cheaper. */
+            product_price_drop_sms?: boolean;
+            /** @description Email shoppers who asked to be told when a product gets cheaper. */
+            product_price_drop_email?: boolean;
             /** @description Hold non-urgent SMS (order updates, owner alerts) created inside the quiet-hours window until it ends. OTP, password reset and invites are never held; email is never held. */
             quiet_hours_enabled?: boolean;
             /** @description Window start, `HH:MM` Tehran time (UTC+03:30, no DST). Default `22:00`. */
@@ -6555,7 +6645,7 @@ export interface components {
             /** @enum {string} */
             channel: "sms" | "email";
             /** @enum {string} */
-            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order";
+            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order" | "email_verification" | "return_requested" | "return_approved" | "return_rejected" | "product_back_in_stock" | "product_price_drop";
             /**
              * @description `queued` (waiting or retrying), `sent` (accepted by the provider/SMTP), `delivered` (provider delivery report), `failed` (permanent error or retries exhausted), `suppressed` (deliberately not sent — rate limit, mail disabled).
              * @enum {string}
@@ -7251,6 +7341,50 @@ export interface components {
         ProductFavoriteState: {
             id: number;
             is_favorite: boolean;
+        };
+        /**
+         * AdminInventoryItem
+         * @description One inventory row of a product — product-level (`variation_id` null) or per variation.
+         */
+        AdminInventoryItem: {
+            id: number;
+            variation_id: number | null;
+            stock_quantity: number;
+            manage_stock: boolean;
+            backorders: string;
+            /** @enum {string} */
+            stock_status: "instock" | "outofstock" | "onbackorder";
+            low_stock_threshold: number | null;
+        };
+        /**
+         * AdminProductAlert
+         * @description A shopper's alert subscription on a product, as the operator sees it (recipient masked).
+         */
+        AdminProductAlert: {
+            id: number;
+            /** @enum {string} */
+            type: "back_in_stock" | "price_drop";
+            /** @enum {string} */
+            status: "active" | "fulfilled" | "cancelled";
+            variation_id: number | null;
+            customer_id: number | null;
+            channels: ("sms" | "email")[];
+            /** @description Masked phone (or email for email-only alerts). */
+            recipient: string | null;
+            target_price: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            fulfilled_at: string | null;
+        };
+        /**
+         * AdminProductAlertSummary
+         * @description How many shoppers are waiting on a product, per alert type, and how many were notified.
+         */
+        AdminProductAlertSummary: {
+            back_in_stock_waiting: number;
+            price_drop_waiting: number;
+            notified: number;
         };
         /**
          * AdminProductVariation
@@ -12870,6 +13004,114 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminProductInventoryIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product's inventory rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminInventoryItem"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminProductInventoryUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        variation_id: number | null;
+                        manage_stock?: boolean;
+                        stock_quantity?: number;
+                        /** @enum {string} */
+                        stock_status?: "instock" | "outofstock" | "onbackorder";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The product's inventory rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminInventoryItem"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminProductAlertsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated alerts + waiting counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminProductAlert"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                        summary: components["schemas"]["AdminProductAlertSummary"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminVariationsIndex: {

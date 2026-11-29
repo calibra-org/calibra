@@ -79,6 +79,18 @@ properties:
     return_rejected_email:
         type: boolean
         description: Send `return_rejected` to the shopper by email.
+    product_back_in_stock_sms:
+        type: boolean
+        description: Text shoppers who asked to be told when a sold-out product is back.
+    product_back_in_stock_email:
+        type: boolean
+        description: Email shoppers who asked to be told when a sold-out product is back.
+    product_price_drop_sms:
+        type: boolean
+        description: Text shoppers who asked to be told when a product gets cheaper.
+    product_price_drop_email:
+        type: boolean
+        description: Email shoppers who asked to be told when a product gets cheaper.
     quiet_hours_enabled:
         type: boolean
         description: >

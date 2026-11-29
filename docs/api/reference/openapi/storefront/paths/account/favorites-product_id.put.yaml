@@ -1,0 +1,33 @@
+operationId: accountFavoritesStore
+summary: Heart on — add a product to the default list
+description: Idempotent (settle-then-persist friendly). A missing or unpublished product is 404.
+tags: [Account]
+
+parameters:
+    - { name: product_id, in: path, required: true, schema: { type: integer } }
+
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    variation_id: { type: [integer, "null"], description: "The variant the shopper was looking at, if any." }
+
+responses:
+    "200":
+        description: The list item.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/WishlistItem.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

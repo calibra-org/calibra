@@ -1,0 +1,43 @@
+operationId: cartMoveSavedToCart
+summary: Move a "next purchase" row back to the cart
+description: >
+    "انتقال به سبد" — re-validated like an add-to-cart. Refusals keep the row saved and answer 422
+    with a stable code: `E_PRODUCT_UNAVAILABLE`, `E_VARIATION_MISMATCH`, `E_OUT_OF_STOCK`,
+    `E_PRODUCT_PRICELESS`, or `E_INSUFFICIENT_STOCK` (`available` = how many may still be added on
+    top of units already in the cart). The line joins the cart at today's price.
+tags: [Cart]
+security: []
+
+parameters:
+    - name: saved_id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: false
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    quantity:
+                        type: integer
+                        minimum: 1
+                        description: Units to move; defaults to the saved quantity.
+
+responses:
+    "200":
+        description: Updated cart envelope.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Cart.yaml" }
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

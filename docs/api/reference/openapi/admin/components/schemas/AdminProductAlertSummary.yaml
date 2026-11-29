@@ -1,0 +1,8 @@
+title: AdminProductAlertSummary
+description: How many shoppers are waiting on a product, per alert type, and how many were notified.
+type: object
+properties:
+    back_in_stock_waiting: { type: integer, minimum: 0 }
+    price_drop_waiting: { type: integer, minimum: 0 }
+    notified: { type: integer, minimum: 0 }
+required: [back_in_stock_waiting, price_drop_waiting, notified]

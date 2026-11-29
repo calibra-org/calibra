@@ -1,0 +1,11 @@
+operationId: accountRecentlyViewedClear
+summary: Clear the viewing history
+tags: [Account]
+
+responses:
+    "204":
+        description: Done (idempotent).
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

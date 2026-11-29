@@ -3,6 +3,7 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ProductImage } from "#/components/product/product-image";
 import { ProductRail } from "#/components/product/product-rail";
+import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
 import { buttonClass } from "#/components/ui/button";
 import { getCategories, listProducts, productRail } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
@@ -122,6 +123,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <ProductRail title={t("featured")} href="/products?featured=1" products={featured} />
             <ProductRail title={t("newArrivals")} href="/products?sort=newest" products={newest} />
             <ProductRail title={t("popular")} href="/products?sort=popularity" products={popular} />
+            <RecentlyViewedSection />
         </div>
     );
 }

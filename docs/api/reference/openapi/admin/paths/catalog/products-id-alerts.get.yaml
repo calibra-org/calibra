@@ -1,0 +1,41 @@
+operationId: adminProductAlertsIndex
+summary: Shopper alerts on a product
+description: >
+    Back-in-stock / price-drop subscriptions on this product with masked recipients, plus a
+    `summary` of how many are still waiting.
+
+    **TableView filterable fields**: `id`, `variation_id`, `type`, `status`, `created_at`.
+
+    **TableView orderable fields**: `id`, `created_at`. Default sort is `created_at` descending.
+tags: [Admin / Catalog / Products]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+
+responses:
+    "200":
+        description: Paginated alerts + waiting counts.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta, summary]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminProductAlert.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+                        summary: { $ref: "../../components/schemas/AdminProductAlertSummary.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

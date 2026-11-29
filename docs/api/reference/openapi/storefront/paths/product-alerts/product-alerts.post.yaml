@@ -1,0 +1,67 @@
+operationId: productAlertsStore
+summary: Subscribe to a back-in-stock or price-drop alert
+description: >
+    Open to guests (email only — SMS needs a phone proven through OTP sign-in) and signed-in
+    shoppers (SMS and/or email; the phone is the account's). One active alert per shopper +
+    variant + type: subscribing again refreshes it (200) instead of duplicating (201 on create).
+    Refusals (422, stable codes): `E_VARIATION_REQUIRED`, `E_VARIATION_MISMATCH`,
+    `E_ALERT_IN_STOCK` (back-in-stock on an available variant), `E_PRODUCT_PRICELESS`,
+    `E_ALERT_TARGET_NOT_LOWER` (target ≥ current price; `current_price` in the error),
+    `E_ALERT_SIGN_IN_REQUIRED` (guest asked for SMS), `E_ALERT_PHONE_REQUIRED`,
+    `E_ALERT_EMAIL_REQUIRED`. Rate-limited per IP (20 / 10 min).
+tags: [Catalog]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [product_id, type, channels]
+                properties:
+                    product_id: { type: integer }
+                    variation_id: { type: [integer, "null"], description: "Required for variable products." }
+                    type:
+                        type: string
+                        enum: [back_in_stock, price_drop]
+                    channels:
+                        type: array
+                        minItems: 1
+                        maxItems: 2
+                        items:
+                            type: string
+                            enum: [sms, email]
+                    email: { type: [string, "null"], format: email }
+                    target_price:
+                        type: [integer, "null"]
+                        description: Price-drop threshold in Rial minor units; omit for "any drop".
+
+responses:
+    "201":
+        description: Alert created.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ProductAlert.yaml" }
+    "200":
+        description: Existing active alert refreshed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ProductAlert.yaml" }
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

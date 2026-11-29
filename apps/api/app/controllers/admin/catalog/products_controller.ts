@@ -18,6 +18,7 @@ import {
     upsertTranslations,
     withTransaction,
 } from "#services/catalog_writer";
+import { scheduleProductAlerts } from "#services/product_alerts";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "#services/settings_groups";
 import SettingsService from "#services/settings_service";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -528,6 +529,8 @@ export default class AdminProductsController {
         });
         const reloaded = await this.reload(product.id);
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
+        /** A price or sale-window edit may satisfy waiting price-drop alerts (checked after commit). */
+        await scheduleProductAlerts([product.id]);
         if (attributesTouched) {
             await recordAudit({
                 ctx,
@@ -878,6 +881,7 @@ export default class AdminProductsController {
             ...deletedIds,
             ...forceDeletedIds,
         ]);
+        await scheduleProductAlerts(updatedIds);
         return {
             data: {
                 created: createdIds,

@@ -11,8 +11,9 @@ import { LocaleAlternateProvider } from "#/components/layout/locale-alternate";
 import { MobileNav } from "#/components/layout/mobile-nav";
 import { MoneyProvider } from "#/components/money";
 import { ToastProvider } from "#/components/ui/toast";
+import { FavoritesProvider } from "#/components/wishlist/favorites-provider";
 import { cartItemCount } from "#/lib/cart";
-import { getCart, getMe, getMoneyConfig } from "#/lib/data";
+import { getCart, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
 import { fontVariables } from "#/lib/fonts";
 import { routing } from "#/lib/i18n/routing";
 import { themeStylesheet } from "#/lib/tenant/branding";
@@ -48,11 +49,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     if (!hasLocale(routing.locales, locale)) notFound();
     setRequestLocale(locale);
 
-    const [tenant, money, cart, me, t] = await Promise.all([
+    const [tenant, money, cart, me, favorites, t] = await Promise.all([
         requireTenant(),
         getMoneyConfig(),
         getCart(),
         getMe(),
+        getFavoriteIds(),
         getTranslations("common"),
     ]);
 
@@ -72,20 +74,22 @@ export default async function LocaleLayout({ children, params }: { children: Rea
                 <NextIntlClientProvider>
                     <MoneyProvider config={money}>
                         <ToastProvider>
-                            <LocaleAlternateProvider>
-                                <a
-                                    href="#main"
-                                    className="sr-only z-50 rounded-lg bg-accent px-4 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
-                                >
-                                    {t("skipToContent")}
-                                </a>
-                                <Header tenant={tenant} />
-                                <main id="main" className="mx-auto min-h-[60dvh] max-w-7xl px-4 pt-5 pb-8 sm:pt-8">
-                                    {children}
-                                </main>
-                                <Footer tenant={tenant} />
-                                <MobileNav cartCount={cartItemCount(cart)} signedIn={me !== null} />
-                            </LocaleAlternateProvider>
+                            <FavoritesProvider initial={me ? (favorites ?? []) : null}>
+                                <LocaleAlternateProvider>
+                                    <a
+                                        href="#main"
+                                        className="sr-only z-50 rounded-lg bg-accent px-4 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+                                    >
+                                        {t("skipToContent")}
+                                    </a>
+                                    <Header tenant={tenant} />
+                                    <main id="main" className="mx-auto min-h-[60dvh] max-w-7xl px-4 pt-5 pb-8 sm:pt-8">
+                                        {children}
+                                    </main>
+                                    <Footer tenant={tenant} />
+                                    <MobileNav cartCount={cartItemCount(cart)} signedIn={me !== null} />
+                                </LocaleAlternateProvider>
+                            </FavoritesProvider>
                         </ToastProvider>
                     </MoneyProvider>
                 </NextIntlClientProvider>

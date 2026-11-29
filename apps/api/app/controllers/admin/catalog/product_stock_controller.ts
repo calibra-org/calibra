@@ -1,0 +1,175 @@
+import type { HttpContext } from "@adonisjs/core/http";
+import vine from "@vinejs/vine";
+
+import { ResourceNotFoundException, ShopperRuleException } from "#exceptions/domain_exceptions";
+import InventoryItem from "#models/inventory_item";
+import Product from "#models/product";
+import ProductAlert from "#models/product_alert";
+import ProductVariation from "#models/product_variation";
+import { recordAudit } from "#services/admin_audit_log_service";
+import { CacheInvalidation } from "#services/cache_invalidation";
+import InventoryService from "#services/inventory_service";
+import { scheduleProductAlerts } from "#services/product_alerts";
+import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
+import { adminProductAlertsView } from "#table_views/admin/product_alerts";
+import { AdminProductAlertTransformer } from "#transformers/product_alert_transformer";
+
+const STOCK_STATUSES = ["instock", "outofstock", "onbackorder"] as const;
+
+const inventoryValidator = vine.compile(
+    vine.object({
+        items: vine
+            .array(
+                vine.object({
+                    variation_id: vine.number().positive().nullable(),
+                    manage_stock: vine.boolean().optional(),
+                    stock_quantity: vine.number().min(0).max(10_000_000).withoutDecimals().optional(),
+                    stock_status: vine.enum(STOCK_STATUSES).optional(),
+                }),
+            )
+            .minLength(1)
+            .maxLength(500),
+    }),
+);
+const alertsListValidator = adminProductAlertsView.compileStrict({ defaultLimit: 20 });
+
+function serializeInventory(row: InventoryItem) {
+    return {
+        id: Number(row.id),
+        variation_id: row.variationId === null ? null : Number(row.variationId),
+        stock_quantity: Number(row.stockQuantity ?? 0),
+        manage_stock: Boolean(row.manageStock),
+        backorders: row.backorders ?? "no",
+        stock_status: row.stockStatus ?? "instock",
+        low_stock_threshold: row.lowStockThreshold ?? null,
+    };
+}
+
+/**
+ * Stock editing + "who is waiting" for one product on the admin product page.
+ *
+ * - `GET|PATCH /admin/products/:id/inventory` — every inventory row (product-level and per
+ *   variation). Quantities go through the inventory ledger (`InventoryService.setQuantity`, one
+ *   `adjustment` movement per change, row-locked) so a sale racing the edit can't be lost; a row
+ *   that doesn't track stock takes its status directly. A row is created on first edit. A variant
+ *   that comes back from sold out wakes its back-in-stock alerts after the request commits.
+ * - `GET /admin/products/:id/alerts` — the product's alert subscriptions (TableView, masked
+ *   recipients) plus how many are still waiting per type.
+ */
+export default class ProductStockController {
+    async inventory(ctx: HttpContext) {
+        const product = await this.findProduct(ctx.params.id);
+        const rows = await InventoryItem.query().where("product_id", Number(product.id)).orderBy("id", "asc");
+        return { data: rows.map(serializeInventory) };
+    }
+
+    async updateInventory(ctx: HttpContext) {
+        const product = await this.findProduct(ctx.params.id);
+        const { items } = await ctx.request.validateUsing(inventoryValidator);
+        const service = new InventoryService();
+        let becameAvailable = false;
+
+        await withTenantTransaction(async (trx) => {
+            for (const entry of items) {
+                const variationId = entry.variation_id ?? null;
+                if (variationId !== null) {
+                    const variation = await ProductVariation.query({ client: trx })
+                        .where("id", variationId)
+                        .where("product_id", Number(product.id))
+                        .whereNull("deleted_at")
+                        .first();
+                    if (!variation) {
+                        throw new ShopperRuleException("E_VARIATION_MISMATCH", "Variation does not belong to product", 422, {
+                            variation_id: variationId,
+                        });
+                    }
+                }
+                let row = await InventoryItem.query({ client: trx })
+                    .where("product_id", Number(product.id))
+                    .where((q) => {
+                        if (variationId === null) q.whereNull("variation_id");
+                        else q.where("variation_id", variationId);
+                    })
+                    .forUpdate()
+                    .first();
+                if (!row) {
+                    row = await InventoryItem.create(
+                        {
+                            productId: product.id,
+                            variationId,
+                            stockQuantity: 0,
+                            manageStock: entry.manage_stock ?? true,
+                            backorders: "no",
+                            stockStatus: "outofstock",
+                        },
+                        { client: trx },
+                    );
+                }
+                const wasOut = row.stockStatus === "outofstock";
+                row.useTransaction(trx);
+                if (entry.manage_stock !== undefined && entry.manage_stock !== row.manageStock) {
+                    row.manageStock = entry.manage_stock;
+                    await row.save();
+                }
+                if (row.manageStock && entry.stock_quantity !== undefined) {
+                    await service.setQuantity(
+                        { productId: product.id, variationId },
+                        entry.stock_quantity,
+                        { kind: "manual", id: null },
+                        trx,
+                    );
+                    await row.refresh();
+                } else if (!row.manageStock && entry.stock_status !== undefined) {
+                    row.stockStatus = entry.stock_status;
+                    await row.save();
+                    /** Tracked quantities announce their own comeback from the ledger; a status flip doesn't. */
+                    if (wasOut && row.stockStatus !== "outofstock") becameAvailable = true;
+                }
+            }
+        });
+
+        await CacheInvalidation.productChanged(currentTenantId(), product.id);
+        if (becameAvailable) await scheduleProductAlerts([product.id]);
+        await recordAudit({
+            ctx,
+            action: "product.inventory.update",
+            entityKind: "product",
+            entityId: Number(product.id),
+            payload: { items },
+        });
+        const rows = await InventoryItem.query().where("product_id", Number(product.id)).orderBy("id", "asc");
+        return { data: rows.map(serializeInventory) };
+    }
+
+    async alerts(ctx: HttpContext) {
+        const product = await this.findProduct(ctx.params.id);
+        const parsed = await alertsListValidator.validate(ctx.request.qs());
+        const builder = ProductAlert.query().where("product_id", Number(product.id));
+        const { data: rows, meta } = await adminProductAlertsView.run<ProductAlert>(builder, parsed);
+        const counts = (await ProductAlert.query()
+            .where("product_id", Number(product.id))
+            .groupBy("type", "status")
+            .select("type", "status")
+            .count("* as total")) as Array<ProductAlert & { $extras: { total: string | number } }>;
+        const count = (type: string, status: string) =>
+            counts
+                .filter((row) => row.type === type && row.status === status)
+                .reduce((sum, row) => sum + Number(row.$extras.total), 0);
+        return {
+            data: rows.map((row) => new AdminProductAlertTransformer(row).toObject()),
+            meta,
+            summary: {
+                back_in_stock_waiting: count("back_in_stock", "active"),
+                price_drop_waiting: count("price_drop", "active"),
+                notified: count("back_in_stock", "fulfilled") + count("price_drop", "fulfilled"),
+            },
+        };
+    }
+
+    private async findProduct(idParam: unknown): Promise<Product> {
+        const id = Number(idParam);
+        const product = Number.isInteger(id) ? await Product.query().where("id", id).first() : null;
+        if (!product) throw new ResourceNotFoundException("Product not found");
+        return product;
+    }
+}

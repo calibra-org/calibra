@@ -1,4 +1,16 @@
-import { Download, House, MapPin, MessageSquareText, Package, RotateCcw, UserRound, type LucideIcon } from "lucide-react";
+import {
+    BellRing,
+    Download,
+    Heart,
+    History,
+    House,
+    MapPin,
+    MessageSquareText,
+    Package,
+    RotateCcw,
+    UserRound,
+    type LucideIcon,
+} from "lucide-react";
 
 /**
  * The account area's navigation, as data. The desktop sidebar, the mobile menu list and the mobile
@@ -25,6 +37,9 @@ export const ACCOUNT_NAV: AccountNavItem[] = [
     { key: "addresses", href: "/account/addresses", icon: MapPin },
     { key: "profile", href: "/account/profile", icon: UserRound },
     { key: "downloads", href: "/account/downloads", icon: Download },
+    { key: "lists", href: "/account/lists", icon: Heart },
+    { key: "recentlyViewed", href: "/account/recently-viewed", icon: History },
+    { key: "alerts", href: "/account/alerts", icon: BellRing },
 ];
 
 /** Whether `item` is the section `pathname` (locale prefix already stripped) belongs to. */

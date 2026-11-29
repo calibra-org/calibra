@@ -87,3 +87,17 @@ export const smsTestLimiter = limiter.define("sms_test", (ctx) => {
         .usingKey(`sms_test:tenant:${tenantId}`)
         .limitExceeded(() => recordRateLimitThrottled("sms_test"));
 });
+
+/**
+ * Shopper product-alert subscriptions ("tell me when it's back / cheaper"): 20 per 10 minutes per
+ * IP per shop. The endpoint accepts guests (email only), so it must not become a way to sign an
+ * arbitrary inbox up for a stream of shop mail.
+ */
+export const productAlertLimiter = limiter.define("product_alerts", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    return limiter
+        .allowRequests(20)
+        .every("10 minutes")
+        .usingKey(`product_alerts:tenant:${tenantId}:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("product_alerts"));
+});

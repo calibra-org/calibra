@@ -41,6 +41,16 @@ export async function buildCartView(
             .preload("variation");
     });
     await cart.load("appliedCoupons");
+    await cart.load("savedItems", (q) => {
+        q.orderBy("updated_at", "desc")
+            .orderBy("id", "desc")
+            .preload("product", (productQuery) => {
+                productQuery.preload("translations").preload("images", (img) => {
+                    img.orderBy("position", "asc").preload("media");
+                });
+            })
+            .preload("variation");
+    });
 
     const pricesIncludeTax = await settingsService.get<boolean>("tax", "prices_include_tax", true);
     const currency = await settingsService.get<string>("general", "currency", "IRR");
@@ -115,11 +125,14 @@ export async function buildCartView(
     });
 
     const availability = await availabilityForLines(cart.items);
+    const savedAvailability = await availabilityForLines(cart.savedItems);
 
     return {
         cart,
         items: cart.items,
         availability,
+        savedItems: cart.savedItems,
+        savedAvailability,
         appliedCoupons: cart.appliedCoupons,
         totals,
         shippingOptions,

@@ -1,0 +1,23 @@
+title: AdminProductAlert
+description: A shopper's alert subscription on a product, as the operator sees it (recipient masked).
+type: object
+properties:
+    id: { type: integer }
+    type:
+        type: string
+        enum: [back_in_stock, price_drop]
+    status:
+        type: string
+        enum: [active, fulfilled, cancelled]
+    variation_id: { type: [integer, "null"] }
+    customer_id: { type: [integer, "null"] }
+    channels:
+        type: array
+        items:
+            type: string
+            enum: [sms, email]
+    recipient: { type: [string, "null"], description: "Masked phone (or email for email-only alerts)." }
+    target_price: { type: [integer, "null"] }
+    created_at: { type: [string, "null"], format: date-time }
+    fulfilled_at: { type: [string, "null"], format: date-time }
+required: [id, type, status, variation_id, customer_id, channels, recipient, target_price, created_at, fulfilled_at]

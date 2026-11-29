@@ -8,10 +8,12 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { addToCart } from "#/actions/cart";
 import { QuantityStepper } from "#/components/cart/quantity-stepper";
 import { PriceBlock } from "#/components/money";
+import { type ActiveAlertRef, ProductAlerts } from "#/components/product/product-alerts";
 import { Button, buttonClass } from "#/components/ui/button";
 import { useToast } from "#/components/ui/toast";
 import { clampQuantity } from "#/lib/cart";
 import { Link, useRouter } from "#/lib/i18n/navigation";
+import type { AlertViewer } from "#/lib/product-alerts";
 import { useActionRunner } from "#/lib/use-action";
 import {
     type AttributeLinkLike,
@@ -41,6 +43,9 @@ export interface AxisMeta {
 }
 
 type StockStatus = "in_stock" | "out_of_stock" | "on_backorder" | null | undefined;
+
+const GUEST_VIEWER: AlertViewer = { signedIn: false, email: null };
+const NO_ALERTS: ActiveAlertRef[] = [];
 
 function StockLine({ status }: { status: StockStatus }) {
     const t = useTranslations("product");
@@ -81,6 +86,8 @@ export function PurchasePanel({
     links,
     axesMeta,
     variations,
+    viewer = GUEST_VIEWER,
+    activeAlerts = NO_ALERTS,
     onVariationImage,
 }: {
     product: {
@@ -96,6 +103,10 @@ export function PurchasePanel({
     links: AttributeLinkLike[];
     axesMeta: AxisMeta[];
     variations: PanelVariation[];
+    /** Who is looking, for the back-in-stock / price-drop alert form. */
+    viewer?: AlertViewer;
+    /** The shopper's active alerts on this product (to show "we'll let you know"). */
+    activeAlerts?: ActiveAlertRef[];
     onVariationImage?: (mediaId: number | null) => void;
 }) {
     const t = useTranslations("product");
@@ -268,6 +279,17 @@ export function PurchasePanel({
                     </Link>
                 ) : null}
             </div>
+
+            {!needsChoice ? (
+                <ProductAlerts
+                    productId={product.id}
+                    variationId={variation?.id ?? null}
+                    stock={stock}
+                    price={effective}
+                    viewer={viewer}
+                    active={activeAlerts}
+                />
+            ) : null}
 
             {error ? (
                 <p

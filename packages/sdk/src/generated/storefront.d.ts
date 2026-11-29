@@ -827,6 +827,63 @@ export interface paths {
         patch: operations["cartUpdateLine"];
         trace?: never;
     };
+    "/api/v1/cart/items/{line_id}/save-for-later": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a cart line to the "next purchase" list
+         * @description "بعدا می‌خرم" — removes the line from the cart and keeps its product, variation, quantity and unit price on the cart's `saved_items` list. Saving the same variant again sums the quantities. Guests' lists ride the `cart_token` cookie and merge into the shopper's on sign-in, like the cart. Refuses with `422 E_SAVED_LIMIT` past 100 rows.
+         */
+        post: operations["cartSaveLineForLater"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/saved/{saved_id}/move-to-cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a "next purchase" row back to the cart
+         * @description "انتقال به سبد" — re-validated like an add-to-cart. Refusals keep the row saved and answer 422 with a stable code: `E_PRODUCT_UNAVAILABLE`, `E_VARIATION_MISMATCH`, `E_OUT_OF_STOCK`, `E_PRODUCT_PRICELESS`, or `E_INSUFFICIENT_STOCK` (`available` = how many may still be added on top of units already in the cart). The line joins the cart at today's price.
+         */
+        post: operations["cartMoveSavedToCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/saved/{saved_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a row from the "next purchase" list */
+        delete: operations["cartRemoveSaved"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cart/customer": {
         parameters: {
             query?: never;
@@ -1048,6 +1105,374 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/wishlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shopper's lists
+         * @description Every list with its item count, the default list ("علاقه‌مندی‌ها") first — created on first use.
+         */
+        get: operations["accountWishlistsIndex"];
+        put?: never;
+        /**
+         * Create a named list
+         * @description Names are unique per shopper (case-insensitive) — `422 E_WISHLIST_NAME_TAKEN`; at most 20 lists (`422 E_WISHLIST_LIMIT`).
+         */
+        post: operations["accountWishlistsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/wishlists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a list and its items
+         * @description The default list cannot be deleted (`422 E_WISHLIST_DEFAULT`).
+         */
+        delete: operations["accountWishlistsDestroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a list
+         * @description The default list cannot be renamed (`422 E_WISHLIST_DEFAULT`). Another shopper's list is 404.
+         */
+        patch: operations["accountWishlistsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/account/wishlists/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products on a list
+         * @description The list's products that are still shoppable, each with its live card (current price, stock), on the unified TableView grammar.
+         *     **TableView filterable fields**: `id`, `product_id`, `created_at`.
+         *     **TableView orderable fields**: `id`, `created_at`. Default sort is `created_at` descending.
+         */
+        get: operations["accountWishlistItemsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/wishlists/{id}/items/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a product to a list
+         * @description Idempotent — adding a product already on the list answers 200 with the existing row. A list holds at most 500 products (`422 E_WISHLIST_ITEMS_LIMIT`).
+         */
+        put: operations["accountWishlistItemsStore"];
+        post?: never;
+        /**
+         * Remove a product from a list
+         * @description Idempotent — removing a product that is not on the list is also 204.
+         */
+        delete: operations["accountWishlistItemsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/wishlists/{id}/items/{product_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a product to another list
+         * @description Both lists must belong to the shopper. Moving onto a list that already has the product just removes it from the source.
+         */
+        post: operations["accountWishlistItemsMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The heart — default list product ids */
+        get: operations["accountFavoritesIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/favorites/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Heart on — add a product to the default list
+         * @description Idempotent (settle-then-persist friendly). A missing or unpublished product is 404.
+         */
+        put: operations["accountFavoritesStore"];
+        post?: never;
+        /**
+         * Heart off — remove a product from the default list
+         * @description Idempotent.
+         */
+        delete: operations["accountFavoritesDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/recently-viewed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recently viewed products
+         * @description Newest first, each with its live card; at most the newest 50 are kept.
+         *     **TableView filterable fields**: `product_id`, `viewed_at`.
+         *     **TableView orderable fields**: `id`, `viewed_at`. Default sort is `viewed_at` descending.
+         */
+        get: operations["accountRecentlyViewedIndex"];
+        put?: never;
+        /**
+         * Record views (one, or a guest's batch after sign-in)
+         * @description Upserts one row per product (a later `viewed_at` wins; future times are clamped to now), then keeps only the newest 50. Unknown or unpublished products are skipped silently.
+         */
+        post: operations["accountRecentlyViewedStore"];
+        /** Clear the viewing history */
+        delete: operations["accountRecentlyViewedClear"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/recently-viewed/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget one viewed product */
+        delete: operations["accountRecentlyViewedDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/product-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shopper's product alerts
+         * @description Back-in-stock and price-drop alerts with their product cards.
+         *     **TableView filterable fields**: `id`, `product_id`, `variation_id`, `type`, `status`, `created_at`.
+         *     **TableView orderable fields**: `id`, `created_at`. Default sort is `created_at` descending.
+         */
+        get: operations["accountProductAlertsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/product-alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel one of the shopper's alerts */
+        delete: operations["accountProductAlertsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subscribe to a back-in-stock or price-drop alert
+         * @description Open to guests (email only — SMS needs a phone proven through OTP sign-in) and signed-in shoppers (SMS and/or email; the phone is the account's). One active alert per shopper + variant + type: subscribing again refreshes it (200) instead of duplicating (201 on create). Refusals (422, stable codes): `E_VARIATION_REQUIRED`, `E_VARIATION_MISMATCH`, `E_ALERT_IN_STOCK` (back-in-stock on an available variant), `E_PRODUCT_PRICELESS`, `E_ALERT_TARGET_NOT_LOWER` (target ≥ current price; `current_price` in the error), `E_ALERT_SIGN_IN_REQUIRED` (guest asked for SMS), `E_ALERT_PHONE_REQUIRED`, `E_ALERT_EMAIL_REQUIRED`. Rate-limited per IP (20 / 10 min).
+         */
+        post: operations["productAlertsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-alerts/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an alert by its message-link token
+         * @description Idempotent — an alert already fulfilled or cancelled answers 200 unchanged. Unknown tokens are 404.
+         */
+        post: operations["productAlertsUnsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -2606,6 +3031,36 @@ export interface components {
             purchasable: boolean;
         };
         /**
+         * CartSavedItem
+         * @description One row of the cart's "next purchase" (save for later) list. `price` is the unit price when the row was saved; `current_price` is today's — moving the row back to the cart always adds it at today's price, so a difference is worth telling the shopper first. Live stock fields follow the same rules as cart lines.
+         */
+        CartSavedItem: {
+            /** @description Pass it as `{saved_id}` to move or remove the row. */
+            id: number;
+            product_id: number;
+            variation_id: number | null;
+            /** @description Resolved from the active locale. */
+            name?: string | null;
+            sku?: string | null;
+            image?: string | null;
+            /** @description Unit price (Rial minor units) captured when the row was saved. */
+            price: number | null;
+            quantity: number;
+            attributes_snapshot: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            stock_status: "in_stock" | "out_of_stock" | "on_backorder";
+            /** @description Most units the cart may hold for this variant right now; `null` when uncapped. */
+            max_quantity: number | null;
+            /** @description Today's unit price; `null` when the product lost its price or is gone. */
+            current_price: number | null;
+            /** @description False when unpublished, deleted, out of stock, or priceless — moving it back would be refused. */
+            purchasable: boolean;
+            /** Format: date-time */
+            saved_at: string | null;
+        };
+        /**
          * Cart
          * @description Server-side cart, returned by every `/api/v1/cart/*` endpoint. The shape is identical across GET, POST, PATCH, and DELETE so storefronts only have to know one cart envelope. Money fields are Rial minor units. Persian/English item display copy is resolved server-side from the active locale.
          */
@@ -2621,6 +3076,8 @@ export interface components {
              */
             currency: string;
             items: components["schemas"]["CartLine"][];
+            /** @description The "next purchase" (save for later) list, newest first. */
+            saved_items: components["schemas"]["CartSavedItem"][];
             applied_coupons: {
                 coupon_id: number;
                 /**
@@ -2886,6 +3343,82 @@ export interface components {
             gateway_id: number | null;
             method_code: string | null;
             redirect_url: string | null;
+        };
+        /**
+         * Wishlist
+         * @description One of the shopper's product lists. Every shopper has exactly one default list ("علاقه‌مندی‌ها" / Favorites — what the heart toggles); it cannot be renamed or deleted.
+         */
+        Wishlist: {
+            id: number;
+            name: string;
+            is_default: boolean;
+            item_count: number;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * WishlistItem
+         * @description A product on one of the shopper's lists. `product` is the live storefront card (current price and stock) on list reads, and `null` on write acknowledgements.
+         */
+        WishlistItem: {
+            id: number;
+            wishlist_id: number;
+            product_id: number;
+            variation_id: number | null;
+            /** Format: date-time */
+            added_at: string | null;
+            product: components["schemas"]["Product"] | null;
+        };
+        /**
+         * FavoriteProducts
+         * @description The shopper's default list and the ids of the products on it — what renders the hearts.
+         */
+        FavoriteProducts: {
+            wishlist_id: number;
+            product_ids: number[];
+        };
+        /**
+         * RecentlyViewedProduct
+         * @description A product the shopper viewed, with when they last viewed it and its live storefront card.
+         */
+        RecentlyViewedProduct: {
+            product_id: number;
+            /** Format: date-time */
+            viewed_at: string | null;
+            product: components["schemas"]["Product"];
+        };
+        /**
+         * ProductAlert
+         * @description A "tell me when it's back" (`back_in_stock`) or "tell me when it's cheaper" (`price_drop`) subscription on one product variant. Fires once, then becomes `fulfilled`; `cancelled` after an unsubscribe. Contact details come back masked. Money in Rial minor units.
+         */
+        ProductAlert: {
+            id: number;
+            /** @enum {string} */
+            type: "back_in_stock" | "price_drop";
+            /** @enum {string} */
+            status: "active" | "fulfilled" | "cancelled";
+            product_id: number;
+            variation_id: number | null;
+            channels: ("sms" | "email")[];
+            /** @description Price-drop threshold; `null` means any drop below `baseline_price`. */
+            target_price: number | null;
+            /** @description The variant's price when the shopper subscribed. */
+            baseline_price: number | null;
+            /** @description The price when the alert fired. */
+            notified_price: number | null;
+            /** @description Masked. */
+            email: string | null;
+            /** @description Masked. */
+            phone: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            fulfilled_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            product: components["schemas"]["Product"] | null;
         };
         /**
          * ShipmentInfo
@@ -4314,6 +4847,99 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    cartSaveLineForLater: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated cart envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Cart"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    cartMoveSavedToCart: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                saved_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Units to move; defaults to the saved quantity. */
+                    quantity?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated cart envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Cart"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    cartRemoveSaved: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                saved_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated cart envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Cart"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     cartSetCustomerContext: {
         parameters: {
             query?: never;
@@ -4682,6 +5308,600 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    accountWishlistsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shopper's lists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Wishlist"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountWishlistsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created list. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Wishlist"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountWishlistsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountWishlistsUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Renamed list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Wishlist"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountWishlistItemsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated list items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WishlistItem"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountWishlistItemsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The variant the shopper was looking at, if any. */
+                    variation_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The list item. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WishlistItem"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountWishlistItemsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountWishlistItemsMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    to_wishlist_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The item on the destination list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WishlistItem"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountFavoritesIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default list id and its product ids. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FavoriteProducts"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountFavoritesStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The variant the shopper was looking at, if any. */
+                    variation_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The list item. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WishlistItem"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountFavoritesDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountRecentlyViewedIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated recent views. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecentlyViewedProduct"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountRecentlyViewedStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        product_id: number;
+                        /** Format: date-time */
+                        viewed_at?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountRecentlyViewedClear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountRecentlyViewedDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    accountProductAlertsIndex: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated alerts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductAlert"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    accountProductAlertsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (idempotent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    productAlertsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    product_id: number;
+                    /** @description Required for variable products. */
+                    variation_id?: number | null;
+                    /** @enum {string} */
+                    type: "back_in_stock" | "price_drop";
+                    channels: ("sms" | "email")[];
+                    /** Format: email */
+                    email?: string | null;
+                    /** @description Price-drop threshold in Rial minor units; omit for "any drop". */
+                    target_price?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Existing active alert refreshed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductAlert"];
+                    };
+                };
+            };
+            /** @description Alert created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductAlert"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    productAlertsUnsubscribe: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The alert. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductAlert"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     accountOrdersIndex: {

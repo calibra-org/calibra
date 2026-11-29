@@ -605,6 +605,18 @@ paths:
             $ref: "./admin/paths/catalog/products-id-favorite.put.yaml"
         delete:
             $ref: "./admin/paths/catalog/products-id-favorite.delete.yaml"
+    /api/v1/admin/products/{id}/inventory:
+        get:
+            $ref: "./admin/paths/catalog/products-id-inventory.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/catalog/products-id-inventory.patch.yaml"
+    /api/v1/admin/products/{id}/alerts:
+        get:
+            $ref: "./admin/paths/catalog/products-id-alerts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/products/{product_id}/variations:
         get:
             $ref: "./admin/paths/catalog/variations.get.yaml"

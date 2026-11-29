@@ -1,0 +1,55 @@
+title: ProductAlert
+description: >
+    A "tell me when it's back" (`back_in_stock`) or "tell me when it's cheaper" (`price_drop`)
+    subscription on one product variant. Fires once, then becomes `fulfilled`; `cancelled` after an
+    unsubscribe. Contact details come back masked. Money in Rial minor units.
+type: object
+properties:
+    id: { type: integer }
+    type:
+        type: string
+        enum: [back_in_stock, price_drop]
+    status:
+        type: string
+        enum: [active, fulfilled, cancelled]
+    product_id: { type: integer }
+    variation_id: { type: [integer, "null"] }
+    channels:
+        type: array
+        items:
+            type: string
+            enum: [sms, email]
+    target_price:
+        type: [integer, "null"]
+        description: Price-drop threshold; `null` means any drop below `baseline_price`.
+    baseline_price:
+        type: [integer, "null"]
+        description: The variant's price when the shopper subscribed.
+    notified_price:
+        type: [integer, "null"]
+        description: The price when the alert fired.
+    email: { type: [string, "null"], description: "Masked." }
+    phone: { type: [string, "null"], description: "Masked." }
+    created_at: { type: [string, "null"], format: date-time }
+    fulfilled_at: { type: [string, "null"], format: date-time }
+    cancelled_at: { type: [string, "null"], format: date-time }
+    product:
+        oneOf:
+            - $ref: "./Product.yaml"
+            - type: "null"
+required:
+    - id
+    - type
+    - status
+    - product_id
+    - variation_id
+    - channels
+    - target_price
+    - baseline_price
+    - notified_price
+    - email
+    - phone
+    - created_at
+    - fulfilled_at
+    - cancelled_at
+    - product

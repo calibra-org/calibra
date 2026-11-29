@@ -26,7 +26,9 @@ export type MessageType =
     | "email_verification"
     | "return_requested"
     | "return_approved"
-    | "return_rejected";
+    | "return_rejected"
+    | "product_back_in_stock"
+    | "product_price_drop";
 
 export const MESSAGE_TYPES: readonly MessageType[] = [
     "otp",
@@ -42,6 +44,8 @@ export const MESSAGE_TYPES: readonly MessageType[] = [
     "return_requested",
     "return_approved",
     "return_rejected",
+    "product_back_in_stock",
+    "product_price_drop",
 ];
 
 export function isMessageType(value: unknown): value is MessageType {

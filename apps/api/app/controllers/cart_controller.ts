@@ -5,6 +5,7 @@ import db from "@adonisjs/lucid/services/db";
 import { CartRuleException } from "#exceptions/domain_exceptions";
 import type Cart from "#models/cart";
 import CartItem from "#models/cart_item";
+import CartSavedItem from "#models/cart_saved_item";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { availabilityFor } from "#services/cart_line_availability";
@@ -16,10 +17,14 @@ import { currentTrx, withTenantTransaction } from "#services/tenant_context";
 import CartTransformer from "#transformers/cart_transformer";
 import {
     addItemValidator,
+    moveSavedToCartValidator,
     selectShippingRateValidator,
     updateCustomerValidator,
     updateItemValidator,
 } from "#validators/cart/cart_validator";
+
+/** Most rows one cart's "next purchase" list may hold. */
+export const SAVED_ITEMS_LIMIT = 100;
 
 /**
  * Single resource controller for `/api/v1/cart/*`. Every action returns the same
@@ -122,6 +127,131 @@ export default class CartController {
     async removeItem(ctx: HttpContext) {
         const line = await this.findOwnedLine(ctx.cart, ctx.params.line_id);
         await line.delete();
+        return this.respond(ctx);
+    }
+
+    /**
+     * `POST /api/v1/cart/items/:line_id/save-for-later` — "بعدا می‌خرم": move a line to the cart's
+     * "next purchase" list, keeping its product, variation, quantity and unit price. Saving the same
+     * variant again sums the quantities. The list is capped at {@link SAVED_ITEMS_LIMIT} rows.
+     */
+    async saveForLater(ctx: HttpContext) {
+        const cart = ctx.cart;
+        const line = await this.findOwnedLine(cart, ctx.params.line_id);
+        await withTenantTransaction(async (trx) => {
+            await trx.from("carts").where("id", Number(cart.id)).forUpdate().first();
+            const existing = await CartSavedItem.query({ client: trx })
+                .where("cart_id", Number(cart.id))
+                .where("product_id", Number(line.productId))
+                .where((q) => {
+                    if (line.variationId === null) q.whereNull("variation_id");
+                    else q.where("variation_id", Number(line.variationId));
+                })
+                .forUpdate()
+                .first();
+            if (existing) {
+                existing.useTransaction(trx);
+                existing.quantity = existing.quantity + line.quantity;
+                existing.priceSnapshot = line.priceSnapshot;
+                await existing.save();
+            } else {
+                const countRow = await CartSavedItem.query({ client: trx })
+                    .where("cart_id", Number(cart.id))
+                    .count("* as total")
+                    .first();
+                if (Number(countRow?.$extras.total ?? 0) >= SAVED_ITEMS_LIMIT) {
+                    throw new CartRuleException(
+                        "E_SAVED_LIMIT",
+                        `The next-purchase list holds at most ${SAVED_ITEMS_LIMIT} items`,
+                        422,
+                        {
+                            limit: SAVED_ITEMS_LIMIT,
+                        },
+                    );
+                }
+                await CartSavedItem.create(
+                    {
+                        cartId: cart.id,
+                        productId: line.productId,
+                        variationId: line.variationId,
+                        quantity: line.quantity,
+                        priceSnapshot: line.priceSnapshot,
+                        attributesSnapshot: line.attributesSnapshot ?? {},
+                    },
+                    { client: trx },
+                );
+            }
+            line.useTransaction(trx);
+            await line.delete();
+        });
+        return this.respond(ctx);
+    }
+
+    /**
+     * `POST /api/v1/cart/saved/:saved_id/move-to-cart` — "انتقال به سبد": move a saved row back to
+     * the cart, re-validated like an add-to-cart: an unpublished / deleted product is
+     * `E_PRODUCT_UNAVAILABLE`, a sold-out one `E_OUT_OF_STOCK`, and more units than are left
+     * `E_INSUFFICIENT_STOCK` with `available` (what may still be added on top of any units already in
+     * the cart). The row then joins the cart at **today's** price (an existing line keeps its own
+     * captured price, as with add-to-cart) and leaves the list. A refused move keeps the row saved.
+     */
+    async moveToCart(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(moveSavedToCartValidator);
+        const cart = ctx.cart;
+        const saved = await this.findOwnedSaved(cart, ctx.params.saved_id);
+        const { product, variation } = await this.loadProductAndVariation(
+            Number(saved.productId),
+            saved.variationId === null ? null : Number(saved.variationId),
+        );
+        await this.assertInStock(product, variation);
+        const priceSnapshot = this.resolveCurrentPrice(product, variation);
+        const requested = product.soldIndividually ? 1 : (payload.quantity ?? saved.quantity);
+
+        await withTenantTransaction(async (trx) => {
+            await trx.from("carts").where("id", Number(cart.id)).forUpdate().first();
+            const existing = await CartItem.query({ client: trx })
+                .where("cart_id", Number(cart.id))
+                .where("product_id", Number(product.id))
+                .where((q) => {
+                    if (variation === null) q.whereNull("variation_id");
+                    else q.where("variation_id", Number(variation.id));
+                })
+                .forUpdate()
+                .first();
+            const already = existing?.quantity ?? 0;
+            const next = product.soldIndividually ? Math.min(already + requested, 1) : already + requested;
+            const { maxQuantity } = await availabilityFor(product, variation);
+            if (maxQuantity !== null && next > maxQuantity) {
+                const available = Math.max(0, maxQuantity - already);
+                throw new CartRuleException("E_INSUFFICIENT_STOCK", `Only ${maxQuantity} left in stock`, 422, { available });
+            }
+            if (existing) {
+                existing.useTransaction(trx);
+                existing.quantity = next;
+                await existing.save();
+            } else {
+                await CartItem.create(
+                    {
+                        cartId: cart.id,
+                        productId: product.id,
+                        variationId: variation === null ? null : variation.id,
+                        quantity: next,
+                        priceSnapshot,
+                        attributesSnapshot: saved.attributesSnapshot ?? {},
+                    },
+                    { client: trx },
+                );
+            }
+            saved.useTransaction(trx);
+            await saved.delete();
+        });
+        return this.respond(ctx);
+    }
+
+    /** `DELETE /api/v1/cart/saved/:saved_id` — drop a row from the "next purchase" list. */
+    async removeSaved(ctx: HttpContext) {
+        const saved = await this.findOwnedSaved(ctx.cart, ctx.params.saved_id);
+        await saved.delete();
         return this.respond(ctx);
     }
 
@@ -276,6 +406,15 @@ export default class CartController {
             throw new CartRuleException("E_NOT_FOUND", "Cart line not found", 404);
         }
         return line;
+    }
+
+    private async findOwnedSaved(cart: Cart, idParam: unknown): Promise<CartSavedItem> {
+        const numericId = Number(idParam);
+        const row = Number.isFinite(numericId)
+            ? await CartSavedItem.query().where("id", numericId).where("cart_id", Number(cart.id)).first()
+            : null;
+        if (!row) throw new CartRuleException("E_NOT_FOUND", "Saved item not found", 404);
+        return row;
     }
 
     private addressKey(cart: Cart): string {

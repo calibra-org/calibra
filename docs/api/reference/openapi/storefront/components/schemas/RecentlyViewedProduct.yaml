@@ -1,0 +1,8 @@
+title: RecentlyViewedProduct
+description: A product the shopper viewed, with when they last viewed it and its live storefront card.
+type: object
+properties:
+    product_id: { type: integer }
+    viewed_at: { type: [string, "null"], format: date-time }
+    product: { $ref: "./Product.yaml" }
+required: [product_id, viewed_at, product]

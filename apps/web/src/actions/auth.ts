@@ -3,6 +3,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 
+import { applyPendingFavorite } from "#/actions/lists";
 import { type ActionResult, fail, invalid, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
 import { cartItemCount } from "#/lib/cart";
@@ -54,6 +55,8 @@ export async function verifyOtp(phone: string, rawCode: string): Promise<ActionR
         } catch {
             /** A merge hiccup must not block sign-in; the next cart request retries it. */
         }
+        /** A heart the shopper tapped as a guest (which sent them here) lands on their list now. */
+        await applyPendingFavorite();
         refresh();
         return ok({ guestItems });
     } catch (error) {

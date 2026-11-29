@@ -52,6 +52,16 @@ const CODE_KEYS: Record<string, string> = {
     E_RETURN_QUANTITY_EXCEEDS: "returnQuantityExceeds",
     E_RETURN_ILLEGAL_TRANSITION: "returnIllegalTransition",
     E_RETURN_PHOTO_INVALID: "returnPhotoInvalid",
+    E_SAVED_LIMIT: "savedLimit",
+    E_WISHLIST_LIMIT: "wishlistLimit",
+    E_WISHLIST_ITEMS_LIMIT: "wishlistItemsLimit",
+    E_WISHLIST_NAME_TAKEN: "wishlistNameTaken",
+    E_WISHLIST_DEFAULT: "wishlistDefault",
+    E_ALERT_IN_STOCK: "alertInStock",
+    E_ALERT_TARGET_NOT_LOWER: "alertTargetNotLower",
+    E_ALERT_SIGN_IN_REQUIRED: "alertSignIn",
+    E_ALERT_PHONE_REQUIRED: "alertPhoneRequired",
+    E_ALERT_EMAIL_REQUIRED: "alertEmailRequired",
 };
 
 /** Every reason `POST /cart/coupons` / `DELETE /cart/coupons/{code}` can answer with. */

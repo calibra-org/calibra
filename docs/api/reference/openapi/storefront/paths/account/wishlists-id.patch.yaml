@@ -1,0 +1,34 @@
+operationId: accountWishlistsUpdate
+summary: Rename a list
+description: The default list cannot be renamed (`422 E_WISHLIST_DEFAULT`). Another shopper's list is 404.
+tags: [Account]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [name]
+                properties:
+                    name: { type: string, minLength: 1, maxLength: 80 }
+
+responses:
+    "200":
+        description: Renamed list.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Wishlist.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -234,7 +234,26 @@
         "appliedCodes": "Applied discount codes",
         "couponEmpty": "Enter a discount code first.",
         "couponSaving": "You save {amount}.",
-        "addAnotherCode": "Add another code"
+        "addAnotherCode": "Add another code",
+        "tabCart": "Cart",
+        "tabNext": "Buy later",
+        "saveForLater": "Save for later",
+        "savedForLater": "“{name}” moved to Buy later",
+        "viewNext": "View",
+        "nextEmpty": "Your Buy later list is empty",
+        "nextEmptyBody": "Keep things you're not buying yet here with “Save for later”.",
+        "nextHint": "These items aren't in your cart; their price and stock may change.",
+        "movedToCart": "“{name}” moved to your cart",
+        "movedAtToday": "At today's price: {price}",
+        "savedRemoved": "“{name}” removed from Buy later",
+        "savedQuantity": "{count, plural, one {{formatted} unit} other {{formatted} units}}",
+        "removeSaved": "Remove {name} from Buy later",
+        "moveToCart": "Move to cart",
+        "savedSoldOutBody": "You can move it to your cart once it's back in stock.",
+        "savedUnavailableBody": "This product is no longer sold.",
+        "moveCount": "{count, plural, one {Move {formatted} unit} other {Move {formatted} units}}",
+        "savedCheaper": "Price dropped",
+        "savedPricier": "Price went up"
     },
     "checkout": {
         "title": "Checkout",
@@ -513,7 +532,17 @@
         "returnLineInvalid": "This item doesn't belong to this order.",
         "returnQuantityExceeds": "That's more than can be returned for this item.",
         "returnIllegalTransition": "This return has changed in the meantime. Refresh the page.",
-        "returnPhotoInvalid": "That photo isn't a valid image."
+        "returnPhotoInvalid": "That photo isn't a valid image.",
+        "savedLimit": "Your Buy later list is full — remove a few items first.",
+        "wishlistLimit": "You've reached the maximum number of lists.",
+        "wishlistItemsLimit": "This list is full.",
+        "wishlistNameTaken": "You already have a list with this name.",
+        "wishlistDefault": "Favorites can't be renamed or deleted.",
+        "alertInStock": "This product is in stock — you can buy it now.",
+        "alertTargetNotLower": "The target must be below today's price.",
+        "alertSignIn": "Sign in first to get SMS alerts.",
+        "alertPhoneRequired": "Your account has no mobile number.",
+        "alertEmailRequired": "Enter your email."
     },
     "paymentStatus": {
         "paid": "Paid",
@@ -537,7 +566,10 @@
         "downloads": "Downloads",
         "logout": "Sign out",
         "editProfile": "Edit personal info",
-        "guestName": "Shopper"
+        "guestName": "Shopper",
+        "lists": "My lists",
+        "recentlyViewed": "Recently viewed",
+        "alerts": "Alerts"
     },
     "accountHome": {
         "hello": "Hello{name, select, empty {} other {, {name}}}",
@@ -791,5 +823,103 @@
         "updated": "Review updated",
         "deleted": "Review deleted",
         "deleteConfirm": "Delete this review?"
+    },
+    "wishlist": {
+        "added": "“{name}” added to Favorites",
+        "removed": "“{name}” removed from Favorites",
+        "addTo": "Add {name} to Favorites",
+        "removeFrom": "Remove {name} from Favorites",
+        "inFavorites": "In Favorites",
+        "addToFavorites": "Add to Favorites",
+        "share": "Share",
+        "linkCopied": "Product link copied",
+        "myLists": "My lists",
+        "myListsBody": "Your favorites and the lists you made.",
+        "newList": "New list",
+        "newListPlaceholder": "e.g. Birthday gifts",
+        "nameRequired": "Give the list a name.",
+        "create": "Create list",
+        "listCreated": "List “{name}” created",
+        "listDeleted": "List “{name}” deleted",
+        "rename": "List name",
+        "renameList": "Rename {name}",
+        "deleteList": "Delete list {name}",
+        "save": "Save",
+        "cancel": "Cancel",
+        "itemCount": "{count, plural, =0 {Empty} one {{formatted} item} other {{formatted} items}}",
+        "allLists": "All lists",
+        "emptyList": "This list is empty",
+        "emptyListBody": "Tap the heart on a product to save it here.",
+        "browse": "Browse products",
+        "moveTo": "Move to list…",
+        "moved": "Moved to “{name}”",
+        "removeFromList": "Remove {name} from this list",
+        "notifyFromList": "Sold out — notify me",
+        "pages": "Pages",
+        "prev": "Previous",
+        "next": "Next"
+    },
+    "recent": {
+        "title": "Recently viewed",
+        "subtitle": "Products you looked at lately",
+        "pageBody": "The last products you looked at, newest first.",
+        "clearAll": "Clear all",
+        "cleared": "Viewing history cleared",
+        "empty": "You haven't viewed anything yet",
+        "emptyBody": "Products you look at stay here so you can find them again.",
+        "browse": "Browse products"
+    },
+    "alerts": {
+        "title": "Alerts",
+        "pageBody": "Products you asked us to tell you about when they're back or cheaper.",
+        "notifyStock": "Notify me when it's back",
+        "notifyPrice": "Notify me of a price drop",
+        "subscribedStock": "We'll tell you when it's back.",
+        "subscribedPrice": "We'll tell you when the price drops.",
+        "manage": "Manage",
+        "formStockTitle": "Tell me when it's back in stock",
+        "formPriceTitle": "Tell me when it gets cheaper",
+        "close": "Close",
+        "channels": "How should we tell you?",
+        "sms": "SMS",
+        "email": "Email",
+        "signInForSms": "Sign in for SMS",
+        "emailLabel": "Email",
+        "targetLabel": "Target price ({currency})",
+        "optional": "(optional)",
+        "targetHint": "Today's price is {price} — leave empty to hear about any drop.",
+        "submit": "Notify me",
+        "once": "We'll tell you once, and you can cancel any time.",
+        "problem": {
+            "channels": {
+                "none": "Pick at least one way.",
+                "signIn": "Sign in first to get SMS alerts."
+            },
+            "email": {
+                "required": "Enter your email.",
+                "invalid": "That email doesn't look right."
+            },
+            "target": {
+                "invalid": "Enter the price as a number.",
+                "notLower": "The target must be below today's price."
+            }
+        },
+        "typeStock": "Back in stock",
+        "typePrice": "Price drop",
+        "below": "below",
+        "status": {
+            "active": "Waiting",
+            "fulfilled": "Notified",
+            "cancelled": "Cancelled"
+        },
+        "cancel": "Cancel",
+        "empty": "No alerts yet",
+        "emptyBody": "Tap “Notify me when it's back” on a sold-out product.",
+        "unavailableProduct": "Removed product",
+        "unsubscribeTitle": "Stop this alert",
+        "unsubscribeBody": "We won't message you about this product anymore.",
+        "unsubscribeConfirm": "Stop the alert",
+        "unsubscribed": "Alert stopped",
+        "badLink": "This link isn't valid."
     }
 }

@@ -106,6 +106,20 @@ function orderFacts(ctx: RenderContext, extra: Array<[string, string]> = []): st
     ]);
 }
 
+/** "You asked to be told about this product" footer with the one-click unsubscribe link. */
+function unsubscribeNote(ctx: RenderContext): string {
+    const url = p(ctx, "unsubscribe_url");
+    const text = t(
+        ctx,
+        "این پیام را چون درخواست اطلاع‌رسانی داده بودید دریافت کرده‌اید. این اطلاع‌رسانی یک‌بار فرستاده می‌شود.",
+        "You're receiving this because you asked to be notified. This alert is sent once.",
+    );
+    const link = url
+        ? ` <a href="${escapeHtml(url)}" style="color:#64748b">${escapeHtml(t(ctx, "لغو اطلاع‌رسانی", "Unsubscribe"))}</a>`
+        : "";
+    return `<p style="margin:16px 0 0;font-size:12px;line-height:1.8;color:#94a3b8">${escapeHtml(text)}${link}</p>`;
+}
+
 /**
  * Message catalog: one entry per {@link MessageType}. SMS bodies stay short (one Persian SMS
  * segment is 70 chars) and always name the shop, which operators require for non-template sends.
@@ -476,6 +490,73 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
                         [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
                         [t(ctx, "دلیل", "Reason"), p(ctx, "note")],
                     ]),
+            }),
+    },
+    product_back_in_stock: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        holdInQuietHours: true,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\n«${p(ctx, "product_name")}» موجود شد.\n${p(ctx, "product_url")}\nلغو: ${p(ctx, "unsubscribe_url")}`,
+                `${ctx.shopName}\n"${p(ctx, "product_name")}" is back in stock.\n${p(ctx, "product_url")}\nStop: ${p(ctx, "unsubscribe_url")}`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `«${p(ctx, "product_name")}» موجود شد`, `"${p(ctx, "product_name")}" is back in stock`),
+                category: t(ctx, "اطلاع‌رسانی موجودی", "Back in stock"),
+                accent: ACCENT.success,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            `کالایی که منتظرش بودید در ${escapeHtml(ctx.shopName)} دوباره موجود شد. موجودی محدود است؛ تا تمام نشده سفارش دهید.`,
+                            `The product you were waiting for is back at ${escapeHtml(ctx.shopName)}. Stock is limited — order before it runs out.`,
+                        ),
+                    ) +
+                    facts([
+                        [t(ctx, "کالا", "Product"), p(ctx, "product_name")],
+                        [t(ctx, "قیمت", "Price"), p(ctx, "price")],
+                    ]) +
+                    button(t(ctx, "مشاهده و خرید", "View and buy"), p(ctx, "product_url"), ACCENT.success) +
+                    unsubscribeNote(ctx),
+            }),
+    },
+    product_price_drop: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        holdInQuietHours: true,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nقیمت «${p(ctx, "product_name")}» کاهش یافت: ${p(ctx, "price")}\n${p(ctx, "product_url")}\nلغو: ${p(ctx, "unsubscribe_url")}`,
+                `${ctx.shopName}\n"${p(ctx, "product_name")}" dropped to ${p(ctx, "price")}.\n${p(ctx, "product_url")}\nStop: ${p(ctx, "unsubscribe_url")}`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `قیمت «${p(ctx, "product_name")}» کاهش یافت`, `Price drop on "${p(ctx, "product_name")}"`),
+                category: t(ctx, "کاهش قیمت", "Price drop"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            `قیمت کالایی که دنبالش می‌کردید در ${escapeHtml(ctx.shopName)} پایین آمد.`,
+                            `A product you were watching at ${escapeHtml(ctx.shopName)} just got cheaper.`,
+                        ),
+                    ) +
+                    facts([
+                        [t(ctx, "کالا", "Product"), p(ctx, "product_name")],
+                        [t(ctx, "قیمت قبلی", "Was"), p(ctx, "old_price")],
+                        [t(ctx, "قیمت جدید", "Now"), p(ctx, "price")],
+                    ]) +
+                    button(t(ctx, "مشاهده و خرید", "View and buy"), p(ctx, "product_url")) +
+                    unsubscribeNote(ctx),
             }),
     },
     owner_new_order: {

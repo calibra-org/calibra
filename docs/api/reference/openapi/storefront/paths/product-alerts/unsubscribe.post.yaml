@@ -1,0 +1,35 @@
+operationId: productAlertsUnsubscribe
+summary: Cancel an alert by its message-link token
+description: Idempotent — an alert already fulfilled or cancelled answers 200 unchanged. Unknown tokens are 404.
+tags: [Catalog]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [token]
+                properties:
+                    token: { type: string, minLength: 40, maxLength: 40 }
+
+responses:
+    "200":
+        description: The alert.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ProductAlert.yaml" }
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

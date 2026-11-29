@@ -6,7 +6,9 @@ import { type ReactNode, useCallback, useState } from "react";
 
 import { addToCart } from "#/actions/cart";
 import { CartLine } from "#/components/cart/cart-line";
+import { type CartTab, CartTabs } from "#/components/cart/cart-tabs";
 import { CouponForm } from "#/components/cart/coupon-form";
+import { SavedList } from "#/components/cart/saved-list";
 import { Totals } from "#/components/cart/totals";
 import { Price } from "#/components/money";
 import { buttonClass } from "#/components/ui/button";
@@ -26,12 +28,21 @@ import { useActionRunner } from "#/lib/use-action";
  * a change is still syncing, so the shopper can never check out a cart the API would reject. Every
  * change round-trips to the API and the returned cart replaces local state.
  */
-export function CartView({ initial, emptyExtra }: { initial: Cart | null; emptyExtra?: ReactNode }) {
+export function CartView({
+    initial,
+    emptyExtra,
+    initialTab = "cart",
+}: {
+    initial: Cart | null;
+    emptyExtra?: ReactNode;
+    initialTab?: CartTab;
+}) {
     const t = useTranslations("cart");
     const locale = useLocale();
     const toast = useToast();
     const run = useActionRunner();
     const [cart, setCart] = useState<Cart | null>(initial);
+    const [tab, setTab] = useState<CartTab>(initialTab);
     const [pendingLines, setPendingLines] = useState<Set<number>>(() => new Set());
     const Arrow = locale === "fa" ? ArrowLeft : ArrowRight;
 
@@ -70,9 +81,40 @@ export function CartView({ initial, emptyExtra }: { initial: Cart | null; emptyE
         [run, t, toast],
     );
 
+    const onSaved = useCallback(
+        (line: CartLineData) => {
+            toast({
+                tone: "success",
+                title: t("savedForLater", { name: line.name ?? "" }),
+                action: { label: t("viewNext"), onClick: () => setTab("next") },
+            });
+        },
+        [t, toast],
+    );
+
+    const saved = cart?.saved_items ?? [];
+    const tabs =
+        saved.length > 0 || tab === "next" ? (
+            <CartTabs active={tab} cartCount={cartItemCount(cart)} nextCount={saved.length} onChange={setTab} />
+        ) : null;
+
+    if (tab === "next") {
+        return (
+            <div className="space-y-5">
+                {tabs}
+                <div role="tabpanel" id="cart-panel-next" aria-labelledby="cart-tab-next">
+                    <SectionBoundary>
+                        <SavedList items={saved} onCart={onCart} onMoved={() => undefined} />
+                    </SectionBoundary>
+                </div>
+            </div>
+        );
+    }
+
     if (!cart || cart.items.length === 0) {
         return (
             <div className="space-y-12">
+                {tabs}
                 <EmptyState
                     icon={<ShoppingBag aria-hidden="true" />}
                     title={t("empty")}
@@ -115,6 +157,7 @@ export function CartView({ initial, emptyExtra }: { initial: Cart | null; emptyE
 
     return (
         <div className="space-y-5">
+            {tabs}
             {blockers.length > 0 ? (
                 <Notice
                     tone="warning"
@@ -141,6 +184,7 @@ export function CartView({ initial, emptyExtra }: { initial: Cart | null; emptyE
                                     onCart={onCart}
                                     onPendingChange={onPendingChange}
                                     onRemoved={onRemoved}
+                                    onSaved={onSaved}
                                 />
                             ))}
                         </ul>
