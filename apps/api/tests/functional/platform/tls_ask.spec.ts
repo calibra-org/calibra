@@ -10,6 +10,8 @@ import { operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests
  */
 test.group("Internal TLS ask", (group) => {
     group.each.setup(() => resetPlatformFixtures());
+    /** Provisioned `cp-` shops carry their own default gateways; sweep them so later specs see only the suite tenant's. */
+    group.teardown(() => resetPlatformFixtures());
 
     test("allows the subdomain of an active shop", async ({ client, assert }) => {
         const pat = await operatorToken(client);
