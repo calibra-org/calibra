@@ -1,11 +1,13 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
 import Plan from "#models/plan";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
+import { ReorderMismatchError, reorderSiblings } from "#services/reorder_service";
 import { type PlanCounts, toPlan } from "#transformers/platform/plan_transformer";
 import { CUSTOM_LIMIT_KEY_RE } from "#validators/platform/plan_validator";
 
@@ -112,6 +114,7 @@ export class PlanService {
                 .table("plans")
                 .insert({
                     ...this.columns(fields, now),
+                    sort_order: fields.sort_order ?? (await this.nextSortOrder(trx)),
                     key: fields.key,
                     db_tier: fields.db_tier ?? "shared",
                     is_default: fields.is_default ?? false,
@@ -167,6 +170,43 @@ export class PlanService {
         });
         await invalidateTenantResolution();
         return this.present(id);
+    }
+
+    /**
+     * Drag-and-drop display order of the live (non-archived) catalogue: `ids` is every live plan in
+     * its new order; `sort_order` becomes `0..n-1`. Archived plans keep their value. An unchanged
+     * order writes nothing and records no audit row.
+     */
+    async reorder(ctx: HttpContext, ids: number[]) {
+        await admin().transaction(async (trx) => {
+            let changed: boolean;
+            try {
+                ({ changed } = await reorderSiblings({
+                    model: Plan,
+                    attribute: "sortOrder",
+                    ids,
+                    client: trx,
+                    scope: (query) => query.whereNull("archived_at"),
+                }));
+            } catch (error) {
+                if (!(error instanceof ReorderMismatchError)) throw error;
+                throw new PlatformError(422, "E_PLAN_REORDER_MISMATCH", "Send every active plan exactly once", { field: "ids" });
+            }
+            if (changed)
+                await PlatformAudit.record(
+                    ctx,
+                    { action: "plan.reorder", entityKind: "plan", entityId: null, payload: { ids } },
+                    trx,
+                );
+        });
+        return this.list(false);
+    }
+
+    /** A new plan lands at the end of the catalogue, never ahead of hand-ordered ones. */
+    private async nextSortOrder(trx: TransactionClientContract): Promise<number> {
+        const row = await trx.from("plans").max("sort_order as max").first();
+        const max = (row as { max?: number | string | null } | undefined)?.max;
+        return max === null || max === undefined ? 0 : Number(max) + 1;
     }
 
     async archive(ctx: HttpContext, id: number) {

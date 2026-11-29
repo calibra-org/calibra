@@ -6,13 +6,14 @@ import { useCallback, useMemo, useState } from "react";
 import type { AdminCategory } from "#/lib/types";
 
 import {
-    type CategoryMovePatch,
+    type CategoryReorderRequest,
     collectSubtreeIds,
     computeMovePatches,
     flattenCategoryTree,
     moveCategory,
     projectDrop,
     sortIntoDfsOrder,
+    toReorderRequest,
 } from "./build-tree";
 import { type CategoryTreeRow, type DropProjection, NEST_HORIZONTAL_RATIO } from "./types";
 
@@ -27,10 +28,11 @@ interface UseCategoriesTreeArgs {
      */
     direction: "ltr" | "rtl";
     /**
-     * Persists a drop. Receives the minimal patch set; when the returned promise rejects the tree
-     * rolls back to its pre-drag rows. Omit for a purely local tree.
+     * Persists a drop. Receives the dragged row's new sibling list (one bulk reorder write); when
+     * the returned promise rejects the tree rolls back to its pre-drag rows. Not called for a drop
+     * that changes nothing. Omit for a purely local tree.
      */
-    onMove?: (patches: CategoryMovePatch[]) => Promise<unknown>;
+    onMove?: (request: CategoryReorderRequest) => Promise<unknown>;
 }
 
 interface CategoriesTreeApi {
@@ -188,8 +190,9 @@ export function useCategoriesTree({ initialRows, direction, onMove }: UseCategor
             resetDrag();
             if (!Number.isFinite(draggedId) || proj === null) return;
             /**
-             * Optimistic: rearrange locally right away, then persist the minimal patch set
-             * (`parent_id` + renumbered `menu_order`). A rejected write restores the pre-drag rows.
+             * Optimistic: rearrange locally right away, then persist the new sibling list in one
+             * bulk reorder write (re-parent + renumber server-side). A rejected write restores the
+             * pre-drag rows; a drop that changes nothing writes nothing.
              */
             const previous = rows;
             const { patches, rows: next } = computeMovePatches(
@@ -197,8 +200,9 @@ export function useCategoriesTree({ initialRows, direction, onMove }: UseCategor
                 draggedId,
             );
             setRows(next);
-            if (onMove !== undefined && patches.length > 0) {
-                onMove(patches).catch(() => setRows(previous));
+            const request = patches.length > 0 ? toReorderRequest(next, draggedId) : null;
+            if (onMove !== undefined && request !== null) {
+                onMove(request).catch(() => setRows(previous));
             }
             if (proj.kind === "inside") {
                 setExpanded((current) => {

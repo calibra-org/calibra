@@ -100,8 +100,8 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const tree = useCategoriesTree({
         initialRows,
         direction: directionFor(locale),
-        onMove: (patches) =>
-            persistMove.mutateAsync(patches).catch((error: unknown) => {
+        onMove: (request) =>
+            persistMove.mutateAsync(request).catch((error: unknown) => {
                 toast.add({ title: t("moveFailed"), timeout: 5000, data: { tone: "error" } });
                 throw error;
             }),

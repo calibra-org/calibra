@@ -242,6 +242,25 @@ export interface CategoryMovePatch {
     menu_order: number;
 }
 
+/** Body of `POST /admin/categories/reorder` — the dragged row's new sibling list, in order. */
+export interface CategoryReorderRequest {
+    parent_id: number | null;
+    ids: number[];
+}
+
+/**
+ * The single write a drop needs: every child of the dragged row's (new) parent in array order. The
+ * server re-parents the dragged row and renumbers the siblings in one transaction.
+ */
+export function toReorderRequest(rows: AdminCategory[], draggedId: number): CategoryReorderRequest | null {
+    const dragged = rows.find((r) => r.id === draggedId);
+    if (dragged === undefined) return null;
+    return {
+        parent_id: dragged.parentId,
+        ids: rows.filter((r) => r.parentId === dragged.parentId).map((r) => r.id),
+    };
+}
+
 /**
  * Turns a drag result into the minimal set of writes. Sibling rank lives in array order on the
  * client but in `menu_order` on the server, so every sibling under the dragged row's (new) parent

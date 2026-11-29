@@ -1,0 +1,33 @@
+operationId: adminPaymentGatewaysReorder
+summary: Reorder payment gateways
+description: >
+    Sets the checkout order of the payment methods by drag and drop. `ids` must list every gateway
+    the admin list shows exactly once (422 `reorder.mismatch` otherwise — including any id that is
+    not this shop's). Positions are written as contiguous `0..n-1`. When the submitted order already
+    matches, nothing is written and no audit row is recorded.
+tags: [Admin / Payments]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: Gateways in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminPaymentGateway.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

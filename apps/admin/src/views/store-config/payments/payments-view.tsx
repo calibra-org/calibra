@@ -9,24 +9,35 @@ import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
 import { Info, Pencil } from "#/icons";
-import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { usePaymentGateways } from "#/lib/queries/payments";
+import { usePaymentGateways, useReorderPaymentGateways } from "#/lib/queries/payments";
+import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import type { AdminPaymentGateway } from "#/lib/types";
 
 import { BooleanMark, CodeChip } from "../table-cells";
+
+/** Stable empty list so the order hook's committed ids don't change identity while loading. */
+const EMPTY: AdminPaymentGateway[] = [];
 
 /**
  * Payment-gateways table — the store-config screen listing every PSP the platform recognises for the
  * tenant. Subscribes to the shared `usePaymentGateways` hook (same-origin proxy) and renders a
  * skeleton while loading and a retry-able error state on failure. `"stub"` rows surface a warning
- * badge + tooltip; live rows show enabled/disabled.
+ * badge + tooltip; live rows show enabled/disabled. Rows are in checkout order and reorder by drag
+ * and drop (settle-then-persist: one write after the operator stops dragging).
  */
 export function PaymentsView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Payments");
     const commonT = useTranslations("Common");
+    const sortableT = useTranslations("Sortable");
     const { data, isPending, refetch } = usePaymentGateways();
+    const reorderMutation = useReorderPaymentGateways();
+    const order = useSortableOrder({
+        items: data ?? EMPTY,
+        getId: (row: AdminPaymentGateway) => row.id,
+        persist: reorderMutation.mutateAsync,
+    });
     const cols = t.raw("table") as Record<string, string>;
 
     const stubBadge = t("stub.badge");
@@ -55,6 +66,7 @@ export function PaymentsView() {
 
     return (
         <TooltipProvider>
+            <p className="mb-3 text-muted-foreground text-xs">{sortableT("hint")}</p>
             <DataTable<AdminPaymentGateway>
                 columns={[
                     {
@@ -111,12 +123,6 @@ export function PaymentsView() {
                         cell: (row) => <BooleanMark value={row.supportsRefunds} />,
                     },
                     {
-                        id: "ordering",
-                        header: cols.ordering,
-                        cell: (row) => formatNumber(row.ordering, locale),
-                        className: "text-end",
-                    },
-                    {
                         id: "actions",
                         header: <span className="sr-only">{cols.actions}</span>,
                         cell: (row) => (
@@ -134,8 +140,14 @@ export function PaymentsView() {
                     },
                 ]}
                 stackOnMobile
-                rows={data}
+                rows={order.ordered}
                 getRowKey={(row) => row.id}
+                sortable={{
+                    id: "payment-gateways",
+                    getLabel: (row) => row.title[locale],
+                    onReorder: (ids) => order.reorder(ids as number[]),
+                    disabled: order.isSaving,
+                }}
                 emptyState="—"
             />
         </TooltipProvider>

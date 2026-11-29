@@ -1,0 +1,14 @@
+type: object
+description: >
+    One drop in the category tree — the complete child list of `parent_id` (`null` = the roots) in
+    its new order. It must contain every current child; it may add categories from elsewhere in the
+    tree, which are moved under `parent_id`.
+required: [parent_id, ids]
+properties:
+    parent_id: { type: [integer, "null"], minimum: 1 }
+    ids:
+        type: array
+        minItems: 1
+        maxItems: 500
+        uniqueItems: true
+        items: { type: integer, minimum: 1 }

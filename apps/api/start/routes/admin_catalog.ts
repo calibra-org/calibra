@@ -47,6 +47,9 @@ router
 
         router.get("/attributes/:attribute_id/terms", [AdminAttributeTermsController, "index"]).as("admin.terms.index");
         router.post("/attributes/:attribute_id/terms", [AdminAttributeTermsController, "store"]).as("admin.terms.store");
+        router
+            .post("/attributes/:attribute_id/terms/reorder", [AdminAttributeTermsController, "reorder"])
+            .as("admin.terms.reorder");
         router.put("/attributes/:attribute_id/terms/:id", [AdminAttributeTermsController, "update"]).as("admin.terms.update");
         router.patch("/attributes/:attribute_id/terms/:id", [AdminAttributeTermsController, "update"]).as("admin.terms.patch");
         router
@@ -55,6 +58,7 @@ router
 
         router.get("/categories", [AdminCategoriesController, "index"]).as("admin.categories.index");
         router.post("/categories", [AdminCategoriesController, "store"]).as("admin.categories.store");
+        router.post("/categories/reorder", [AdminCategoriesController, "reorder"]).as("admin.categories.reorder");
         router.get("/categories/:id", [AdminCategoriesController, "show"]).as("admin.categories.show");
         router.put("/categories/:id", [AdminCategoriesController, "update"]).as("admin.categories.update");
         router.patch("/categories/:id", [AdminCategoriesController, "update"]).as("admin.categories.patch");

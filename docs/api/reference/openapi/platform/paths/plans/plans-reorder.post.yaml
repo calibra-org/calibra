@@ -1,0 +1,31 @@
+operationId: platformPlansReorder
+summary: Reorder the plan catalogue
+description: >
+    Sets the display order of the active plans by drag and drop. `ids` must list every active
+    (non-archived) plan exactly once — 422 `E_PLAN_REORDER_MISMATCH` otherwise. `sort_order` becomes
+    `0..n-1`; archived plans keep theirs. When the submitted order already matches, nothing is written
+    and no `platform_audit_log` row is recorded; otherwise one `plan.reorder` row is.
+tags: [Platform Plans]
+security:
+    - PlatformAuth: []
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/PlatformPlanReorderRequest.yaml" }
+responses:
+    "200":
+        description: The active plans in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/PlatformPlan.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -1,0 +1,12 @@
+type: object
+description: >
+    Drag-and-drop ordering of a flat list — every id of the list, in its new display order. The
+    server writes contiguous `0..n-1` positions; an unchanged order writes nothing.
+required: [ids]
+properties:
+    ids:
+        type: array
+        minItems: 1
+        maxItems: 500
+        uniqueItems: true
+        items: { type: integer, minimum: 1 }

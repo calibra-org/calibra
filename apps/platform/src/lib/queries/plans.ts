@@ -26,7 +26,6 @@ export interface PlanInput {
     trial_days?: number;
     db_tier?: "shared" | "dedicated";
     is_default?: boolean;
-    sort_order?: number;
     limits?: Record<string, number>;
     confirm_db_tier_change?: boolean;
 }
@@ -53,6 +52,38 @@ export function useSavePlan() {
                 ? platformSend<Envelope<Plan>>("PATCH", `plans/${id}`, input).then((r) => r.data)
                 : platformSend<Envelope<Plan>>("POST", "plans", input).then((r) => r.data),
         onSuccess: invalidate,
+    });
+}
+
+/**
+ * Persists the drag-and-drop catalogue order (`POST /plans/reorder`, every active plan id in its
+ * new order). The cached active list is reordered on mutate and restored on failure; failures toast
+ * through the global mutation handler. Pair it with `useSortableOrder` so a burst of drops sends one
+ * request.
+ */
+export function useReorderPlans() {
+    const qc = useQueryClient();
+    const key = ["plans", { includeArchived: false }] as const;
+    return useMutation({
+        mutationFn: (ids: number[]) => platformSend<Envelope<Plan[]>>("POST", "plans/reorder", { ids }).then((r) => r.data),
+        onMutate: async (ids) => {
+            await qc.cancelQueries({ queryKey: key });
+            const previous = qc.getQueryData<Plan[]>(key);
+            if (previous) {
+                const rank = new Map(ids.map((id, index) => [id, index]));
+                qc.setQueryData<Plan[]>(
+                    key,
+                    [...previous]
+                        .sort((a, b) => (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER))
+                        .map((plan) => ({ ...plan, sort_order: rank.get(plan.id) ?? plan.sort_order })),
+                );
+            }
+            return { previous };
+        },
+        onError: (_error, _ids, context) => {
+            if (context?.previous) qc.setQueryData(key, context.previous);
+        },
+        onSettled: () => qc.invalidateQueries({ queryKey: ["plans"] }),
     });
 }
 

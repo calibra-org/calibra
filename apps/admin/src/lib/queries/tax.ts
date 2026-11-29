@@ -96,6 +96,42 @@ export function useTaxRates(taxClassId: number | null) {
     });
 }
 
+/**
+ * Persists the drag-and-drop order of one class's rates (`POST /admin/tax-rates/reorder`). The cached
+ * list for that class is reordered on mutate and restored on failure. `taxClassId` must be set — the
+ * "all classes" view does not reorder.
+ */
+export function useReorderTaxRates(taxClassId: number | null) {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    const invalidate = useInvalidateTax();
+    const key = RATES_KEY(locale, taxClassId);
+    return useMutation({
+        mutationFn: (ids: number[]) =>
+            apiMutate<ListEnvelope<AdminTaxRate>>("POST", "tax-rates/reorder", {
+                locale,
+                body: { tax_class_id: taxClassId, ids },
+            }),
+        onMutate: async (ids) => {
+            await qc.cancelQueries({ queryKey: key });
+            const previous = qc.getQueryData<ListEnvelope<AdminTaxRate>>(key);
+            if (previous) {
+                const byId = new Map(previous.data.map((row) => [row.id, row]));
+                const reordered = ids.flatMap((id, index) => {
+                    const row = byId.get(id);
+                    return row ? [{ ...row, ordering: index }] : [];
+                });
+                qc.setQueryData<ListEnvelope<AdminTaxRate>>(key, { ...previous, data: reordered });
+            }
+            return { previous };
+        },
+        onError: (_error, _ids, context) => {
+            if (context?.previous) qc.setQueryData(key, context.previous);
+        },
+        onSettled: invalidate,
+    });
+}
+
 export function useCreateTaxRate() {
     const locale = useLocale();
     const invalidate = useInvalidateTax();

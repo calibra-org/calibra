@@ -1,4 +1,15 @@
 {
+    "Sortable": {
+        "column": "Order",
+        "handle": "Move {item}",
+        "instructions": "To reorder, focus the grip and press Space or Enter to pick the row up, use the up and down arrow keys to move it, press Space or Enter again to drop it, or Escape to cancel.",
+        "pickedUp": "Picked up {item}. Position {position} of {count}.",
+        "movedTo": "{item} moved to position {position} of {count}.",
+        "dropped": "{item} dropped at position {position} of {count}.",
+        "cancelled": "Move cancelled. {item} returned to position {position}.",
+        "saveError": "Couldn't save the new order — the previous order is back.",
+        "hint": "Drag the rows by their grip to change the order."
+    },
     "DataGrid": {
         "reset": "Reset to defaults",
         "resetTitle": "Reset table view?",
@@ -3949,13 +3960,14 @@
             "editTitle": "Edit tax rate",
             "class": "Tax class",
             "cities": "Cities",
-            "ordering": "Order within priority",
+            "reorderHint": "Drag the rates by their grip to set the order the calculator checks them in. Order only matters among rates with the same priority.",
+            "reorderPickClass": "To change the order, pick one tax class from the filter.",
             "empty": "No tax rates match this filter.",
             "noClasses": "Create a tax class first.",
             "labelRequired": "Name is required.",
             "rateRange": "Rate must be between 0 and 100.",
             "priorityHelp": "Only one non-compound rate applies per priority.",
-            "orderingHelp": "Among rates with the same priority, lower numbers are checked first.",
+            "samePriorityOnly": "A rate can only move among rates with the same priority.",
             "listHelp": "One per line or comma-separated. Empty means any.",
             "compoundHelp": "Calculated on the amount plus earlier taxes.",
             "shippingHelp": "Also apply this rate to the shipping cost.",
@@ -4048,8 +4060,6 @@
             "addPlaceholder": "Choose a shipping method",
             "allAdded": "Every method is already added",
             "add": "Add",
-            "moveUp": "Move up",
-            "moveDown": "Move down",
             "untaxed": "Untaxed",
             "noCost": "Free",
             "freeOver": "Free for orders over {amount}",
@@ -4074,7 +4084,6 @@
             "code": "Code",
             "status": "Status",
             "supportsRefunds": "Refunds",
-            "ordering": "Order",
             "actions": "Actions"
         },
         "stub": {
@@ -4088,8 +4097,6 @@
             "save": "Save settings",
             "configurationHelp": "Settings this gateway uses when a customer pays.",
             "customerInstructionsHelp": "Shown to the customer after they place the order.",
-            "ordering": "Display order",
-            "orderingHelp": "Gateways are listed at checkout in ascending order.",
             "refunds": "Refunds",
             "secretUnchanged": "Saved — type a new value to replace it",
             "noSettings": "This gateway has no extra settings.",

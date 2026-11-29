@@ -80,6 +80,10 @@ A dialog, sheet, alert or confirm that opens for *something* (a row being edited
 
 It renders nothing before the first open, keeps the overlay mounted with the last target while it animates out, remounts once per opening so forms re-seed, and (with `identity`) remounts when another target is swapped in while open. It owns the React key and derives it only from the frozen target, so a param or state that clears on close can never remount the root mid-exit. Plain boolean overlays (`open={helpOpen}`) stay as they are. The URL-synced `?sheets=` stack has its own frozen layer and does not need it.
 
+## Ordering is drag and drop
+
+Any setting that controls display order is set by dragging rows via `<SortableList>` (`#/components/ui/sortable-list`) — or `DataTable`'s `sortable` prop, which wraps it — **never** a numeric "order" / «ترتیب» field, column or input. Persist with `useSortableOrder` (`#/lib/queries/use-sortable-order`: optimistic, settle-then-persist, rollback + toast) feeding a reorder mutation that posts every id in its new order to the resource's `POST …/reorder` endpoint (`#services/reorder_service` on the API: contiguous positions, tenant-checked, no-op when unchanged). Keep the DB column; drop the field from forms.
+
 ## Deployment
 
 ```sh

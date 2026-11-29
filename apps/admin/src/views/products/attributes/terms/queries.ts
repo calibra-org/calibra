@@ -68,6 +68,41 @@ export function useAttributeTermsList(params: TermsListParams): UseQueryResult<A
     });
 }
 
+/**
+ * Persists the manual (`order_by = menu_order`) order of an attribute's terms in one
+ * `POST /admin/attributes/:id/terms/reorder`. Every cached list page of the attribute is reordered
+ * on mutate and restored on failure; pair it with `useSortableOrder`.
+ */
+export function useReorderAttributeTerms(attributeId: number) {
+    const queryClient = useQueryClient();
+    const locale = useLocale() as Locale;
+    const key = listKey(attributeId);
+    return useMutation({
+        mutationFn: (ids: number[]) =>
+            apiMutate<TermListEnvelope>("POST", `attributes/${attributeId}/terms/reorder`, { locale, body: { ids } }),
+        onMutate: async (ids) => {
+            await queryClient.cancelQueries({ queryKey: key });
+            const previous = queryClient.getQueriesData<TermListEnvelope>({ queryKey: key });
+            const rank = new Map(ids.map((id, index) => [id, index]));
+            queryClient.setQueriesData<TermListEnvelope>({ queryKey: key }, (current) =>
+                current === undefined
+                    ? current
+                    : {
+                          ...current,
+                          data: [...current.data].sort(
+                              (a, b) => (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+                          ),
+                      },
+            );
+            return { previous };
+        },
+        onError: (_error, _ids, context) => {
+            for (const [queryKey, data] of context?.previous ?? []) queryClient.setQueryData(queryKey, data);
+        },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    });
+}
+
 export interface CreateTermInput {
     attributeId: number;
     name: string;

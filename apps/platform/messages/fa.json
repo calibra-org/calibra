@@ -1,4 +1,13 @@
 {
+    "Sortable": {
+        "column": "ترتیب",
+        "handle": "جابه‌جایی {item}",
+        "instructions": "برای جابه‌جایی، روی دستگیره بروید و با Space یا Enter ردیف را بردارید، با کلیدهای جهت بالا و پایین جابه‌جا کنید، دوباره Space یا Enter را برای رها کردن یا Escape را برای لغو بزنید.",
+        "pickedUp": "{item} برداشته شد. جایگاه {position} از {count}.",
+        "movedTo": "{item} به جایگاه {position} از {count} رفت.",
+        "dropped": "{item} در جایگاه {position} از {count} رها شد.",
+        "cancelled": "جابه‌جایی لغو شد. {item} به جایگاه {position} برگشت."
+    },
     "Site": {
         "name": "کنسول کالیبرا",
         "tagline": "مدیریت فروشگاه‌ها"
@@ -316,7 +325,8 @@
         "sectionInfra": "زیرساخت",
         "sectionDefault": "پیش‌فرض",
         "description": "توضیح",
-        "sortOrder": "ترتیب نمایش",
+        "reorderHint": "برای تعیین ترتیب نمایش پلن‌ها در فهرست‌ها و انتخابگرها، ردیف‌ها را از دستگیره بکشید.",
+        "reorderHideArchived": "برای تغییر ترتیب، پلن‌های بایگانی‌شده را پنهان کنید.",
         "yearlyHelper": "معادل ماهانه {monthly} — ٪{discount} تخفیف نسبت به ماهانه",
         "twoMonthsFree": "۲ ماه رایگان",
         "priceChangeNote": "تغییر قیمت فقط روی صورتحساب‌های بعدی اعمال می‌شود؛ اشتراک‌هایی با قیمت سفارشی تغییر نمی‌کنند.",

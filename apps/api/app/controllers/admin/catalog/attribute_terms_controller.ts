@@ -3,12 +3,15 @@ import vine from "@vinejs/vine";
 
 import ProductAttribute from "#models/product_attribute";
 import ProductAttributeTerm from "#models/product_attribute_term";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
+import { reorderSiblings, withReorderErrors } from "#services/reorder_service";
 import { currentTenantId } from "#services/tenant_context";
 import { adminAttributeTermsView } from "#table_views/admin/attribute_terms";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductAttributeTermTransformer from "#transformers/product_attribute_term_transformer";
+import { adminReorderValidator } from "#validators/admin/reorder_validator";
 import { createAttributeTermValidator, updateAttributeTermValidator } from "#validators/catalog/attribute_validator";
 
 const TERM_FIELDS = ["name", "slug", "description"] as const;
@@ -71,6 +74,39 @@ export default class AdminAttributeTermsController {
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         ctx.response.status(201);
         return resource(ProductAttributeTermTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
+    }
+
+    /**
+     * `POST /attributes/:attribute_id/terms/reorder` — the manual (`order_by = menu_order`) order of
+     * an attribute's terms, set by dragging rows. `ids` must be every term of the attribute. An
+     * unchanged order writes nothing and records no audit row.
+     */
+    async reorder(ctx: HttpContext) {
+        const attribute = await ProductAttribute.find(ctx.params.attribute_id);
+        if (!attribute) return ctx.response.status(404).json({ error: "attribute_not_found" });
+        const { ids } = await ctx.request.validateUsing(adminReorderValidator);
+        const { changed, rows } = await withReorderErrors(ctx, () =>
+            reorderSiblings({
+                model: ProductAttributeTerm,
+                attribute: "menuOrder",
+                ids,
+                scope: (query) => query.where("attribute_id", String(attribute.id)).preload("translations"),
+            }),
+        );
+        if (changed) {
+            await recordAudit({
+                ctx,
+                action: "attribute_terms.reorder",
+                entityKind: "product_attribute",
+                entityId: attribute.id,
+                payload: { ids },
+            });
+            await CacheInvalidation.taxonomyChanged(currentTenantId());
+        }
+        const { data } = await collection<unknown>(
+            ProductAttributeTermTransformer.transform(rows, ctx.i18n.locale).useVariant("forAdmin"),
+        );
+        return { data };
     }
 
     async update(ctx: HttpContext) {

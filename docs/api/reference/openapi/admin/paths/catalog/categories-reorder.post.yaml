@@ -1,0 +1,36 @@
+operationId: adminCategoriesReorder
+summary: Reorder (and re-parent) categories
+description: >
+    Persists one drop in the category tree in a single transaction. `ids` is the complete child list
+    of `parent_id` (`null` = the roots) in its new order; it must contain every current child and
+    may add categories from elsewhere in the tree, which are moved under `parent_id`. Moving a
+    category under itself or a descendant is 422 `reorder.cycle`; a missing parent is
+    `reorder.parent_not_found`; an incomplete or foreign id list is `reorder.mismatch`. The children
+    get contiguous `menu_order` values. A submission that changes nothing writes nothing and records
+    no audit row.
+tags: [Admin / Catalog / Categories]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminCategoryReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: The children of `parent_id` in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminTaxonomy.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -2,6 +2,11 @@
     "errors": {
         "not_found": "{resource} not found.",
         "internal": "Something went wrong on our side. Please try again.",
+        "reorder": {
+            "mismatch": "Send every item of this list exactly once, and nothing else.",
+            "cycle": "A category cannot be moved under itself or one of its descendants.",
+            "parent_not_found": "Parent category not found."
+        },
         "auth": {
             "unauthenticated": "Authentication is required.",
             "invalid_credentials": "Invalid credentials.",
@@ -124,6 +129,7 @@
             "E_INVALID_TIMEZONE": "Unknown timezone.",
             "E_PLAN_ARCHIVED": "This plan is archived.",
             "E_PLAN_NOT_FOUND": "Plan not found.",
+            "E_PLAN_REORDER_MISMATCH": "Send every active plan exactly once, and nothing else.",
             "E_ALREADY_CANCELED": "This subscription is already canceled.",
             "E_NOT_CANCELED": "Only a canceled subscription can be reactivated.",
             "E_NOT_TRIALING": "Only a subscription in trial can be extended.",

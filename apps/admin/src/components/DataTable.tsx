@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
 
+import {
+    type DataTableSortable,
+    SortableHeaderCell,
+    SortableStackedRows,
+    SortableTableBody,
+} from "#/components/ui/sortable-table";
 import { cn } from "#/lib/utils";
 
 interface Column<T> {
@@ -35,6 +41,12 @@ interface DataTableProps<T> {
     emptyState: ReactNode;
     /** Below `sm`, render each row as a stacked card (label / value pairs + action row) instead of a scrolling table. */
     stackOnMobile?: boolean;
+    /**
+     * Makes the rows drag-and-drop orderable (grip column, keyboard moves, whole-row preview) via
+     * `<SortableList>`. Requires `getRowKey`. This is the only way an admin table sets an order —
+     * never a numeric order column.
+     */
+    sortable?: DataTableSortable<T>;
 }
 
 /**
@@ -54,7 +66,7 @@ const PINNED_CELL =
  * concerns — pass a controlled `rows` array shaped for the current page. Add a thin wrapper for
  * row hover / click handling rather than baking it in here.
  */
-export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobile = false }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobile = false, sortable }: DataTableProps<T>) {
     if (rows.length === 0) {
         return (
             <div className="rounded-lg border border-border border-dashed bg-card p-12 text-center text-muted-foreground text-sm">
@@ -63,9 +75,32 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobi
         );
     }
 
+    const rowKey = (row: T, index: number) => getRowKey?.(row, index) ?? index;
+    const renderCells = (row: T, index: number) =>
+        columns.map((column) => (
+            <td key={column.id} className={cn("px-4 py-3", column.pinned === "end" && PINNED_CELL, column.className)}>
+                {column.cell(row, index)}
+            </td>
+        ));
+    const rowClassName = "group border-border border-b transition last:border-b-0 hover:bg-muted/40";
+
+    let stacked: ReactNode = null;
+    if (stackOnMobile && sortable !== undefined) {
+        stacked = (
+            <SortableStackedRows
+                rows={rows}
+                getRowKey={rowKey}
+                sortable={sortable}
+                renderCard={(row, index) => <CardBody columns={columns} row={row} index={index} />}
+            />
+        );
+    } else if (stackOnMobile) {
+        stacked = <StackedRows columns={columns} rows={rows} getRowKey={getRowKey} />;
+    }
+
     return (
         <>
-            {stackOnMobile ? <StackedRows columns={columns} rows={rows} getRowKey={getRowKey} /> : null}
+            {stacked}
             <div
                 className={cn(
                     "relative overflow-x-auto rounded-lg border border-border bg-card",
@@ -75,6 +110,7 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobi
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-border border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
+                            {sortable === undefined ? null : <SortableHeaderCell />}
                             {columns.map((column) => (
                                 <th
                                     key={column.id}
@@ -89,23 +125,23 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobi
                             ))}
                         </tr>
                     </thead>
-                    <tbody>
-                        {rows.map((row, index) => (
-                            <tr
-                                key={getRowKey?.(row, index) ?? index}
-                                className="group border-border border-b transition last:border-b-0 hover:bg-muted/40"
-                            >
-                                {columns.map((column) => (
-                                    <td
-                                        key={column.id}
-                                        className={cn("px-4 py-3", column.pinned === "end" && PINNED_CELL, column.className)}
-                                    >
-                                        {column.cell(row, index)}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
-                    </tbody>
+                    {sortable === undefined ? (
+                        <tbody>
+                            {rows.map((row, index) => (
+                                <tr key={rowKey(row, index)} className={rowClassName}>
+                                    {renderCells(row, index)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    ) : (
+                        <SortableTableBody
+                            rows={rows}
+                            getRowKey={rowKey}
+                            sortable={sortable}
+                            renderCells={renderCells}
+                            rowClassName={rowClassName}
+                        />
+                    )}
                 </table>
             </div>
         </>
@@ -114,10 +150,6 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobi
 
 /** Phone layout for `stackOnMobile`: one card per row with the title, label / value pairs, then the actions. */
 function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey">) {
-    const titles = columns.filter((column) => column.card === "title");
-    const fields = columns.filter((column) => column.card === undefined);
-    const actions = columns.filter((column) => column.card === "actions");
-
     return (
         <ul className="flex flex-col gap-3 sm:hidden">
             {rows.map((row, index) => (
@@ -125,28 +157,40 @@ function StackedRows<T>({ columns, rows, getRowKey }: Pick<DataTableProps<T>, "c
                     key={getRowKey?.(row, index) ?? index}
                     className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-sm"
                 >
-                    {titles.map((column) => (
-                        <div key={column.id} className="min-w-0">
-                            {column.cell(row, index)}
-                        </div>
-                    ))}
-                    {fields.length > 0 ? (
-                        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2">
-                            {fields.map((column) => (
-                                <div key={column.id} className="contents">
-                                    <dt className="text-muted-foreground text-xs">{column.header}</dt>
-                                    <dd className="min-w-0 text-end">{column.cell(row, index)}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    ) : null}
-                    {actions.map((column) => (
-                        <div key={column.id} className="flex justify-end border-border border-t pt-2">
-                            {column.cell(row, index)}
-                        </div>
-                    ))}
+                    <CardBody columns={columns} row={row} index={index} />
                 </li>
             ))}
         </ul>
+    );
+}
+
+/** One row as card content: title, label / value pairs, then the actions. */
+function CardBody<T>({ columns, row, index }: { columns: Column<T>[]; row: T; index: number }) {
+    const titles = columns.filter((column) => column.card === "title");
+    const fields = columns.filter((column) => column.card === undefined);
+    const actions = columns.filter((column) => column.card === "actions");
+    return (
+        <>
+            {titles.map((column) => (
+                <div key={column.id} className="min-w-0">
+                    {column.cell(row, index)}
+                </div>
+            ))}
+            {fields.length > 0 ? (
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2">
+                    {fields.map((column) => (
+                        <div key={column.id} className="contents">
+                            <dt className="text-muted-foreground text-xs">{column.header}</dt>
+                            <dd className="min-w-0 text-end">{column.cell(row, index)}</dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : null}
+            {actions.map((column) => (
+                <div key={column.id} className="flex justify-end border-border border-t pt-2">
+                    {column.cell(row, index)}
+                </div>
+            ))}
+        </>
     );
 }

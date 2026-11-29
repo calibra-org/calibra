@@ -5,13 +5,12 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { runBatched } from "#/lib/bulk/run-batched";
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
 import type { AdminCategory, LocalizedString, Paginated } from "#/lib/types";
 
 import { deleteEach } from "../_shared/taxonomy-mutations";
 
-import type { CategoryMovePatch } from "./build-tree";
+import type { CategoryReorderRequest } from "./build-tree";
 
 type Schemas = AdminSchemas["schemas"];
 type SdkAdminTaxonomy = Schemas["AdminTaxonomy"];
@@ -182,19 +181,17 @@ export function useDeleteCategory() {
 }
 
 /**
- * Persists a drag-and-drop move: one `PATCH /admin/categories/{id}` per changed row (`parent_id`
- * on the dragged row, `menu_order` on every renumbered sibling). Rejects when any write fails so
- * the tree can roll back to its pre-drag state; the list refetches either way.
+ * Persists a drag-and-drop move in one transactional `POST /admin/categories/reorder`: the dragged
+ * row's new parent plus that parent's full child list in order (the server re-parents and
+ * renumbers `menu_order`). Rejects on failure so the tree can roll back to its pre-drag state; the
+ * list refetches either way.
  */
 export function usePersistCategoryMove() {
     const queryClient = useQueryClient();
     const locale = useLocale() as Locale;
-    return useMutation<void, Error, CategoryMovePatch[]>({
-        mutationFn: async (patches) => {
-            const result = await runBatched(patches, ({ id, ...body }) =>
-                apiMutate<CategoryResourceEnvelope>("PATCH", `categories/${id}`, { locale, body }),
-            );
-            if (result.failed.length > 0) throw new Error("category_move_failed");
+    return useMutation<void, Error, CategoryReorderRequest>({
+        mutationFn: async (body) => {
+            await apiMutate<unknown>("POST", "categories/reorder", { locale, body });
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: LIST_KEY });

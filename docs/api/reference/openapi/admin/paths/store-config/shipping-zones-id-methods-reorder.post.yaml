@@ -2,7 +2,8 @@ operationId: adminShippingZoneMethodReorder
 summary: Reorder a zone's shipping methods
 description: >
     Sets each instance's `ordering` to its position in `ids`, which must list every instance of the
-    zone exactly once (422 otherwise). Unchanged positions are not written.
+    zone exactly once (422 otherwise). When the submitted order already matches, nothing is written,
+    no audit row is recorded and the rates cache is kept.
 tags: [Admin / Store Config / Shipping]
 
 parameters:

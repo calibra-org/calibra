@@ -30,7 +30,6 @@ interface Draft {
     key: string;
     name: string;
     description: string;
-    sortOrder: number;
     monthly: number;
     yearly: number;
     setupFee: number;
@@ -55,7 +54,6 @@ function draftFrom(plan: Plan | null, duplicate: boolean): Draft {
         key: plan && !duplicate ? plan.key : plan ? `${plan.key}-copy` : "",
         name: plan ? plan.name : "",
         description: plan?.description ?? "",
-        sortOrder: plan?.sort_order ?? 0,
         monthly: plan?.monthly_price ?? 0,
         yearly: plan?.yearly_price ?? 0,
         setupFee: plan?.setup_fee ?? 0,
@@ -96,7 +94,6 @@ function toInput(draft: Draft, creating: boolean): PlanInput {
         ...(creating ? { key: draft.key.trim() } : {}),
         name: draft.name.trim(),
         description: draft.description.trim() || null,
-        sort_order: draft.sortOrder,
         monthly_price: draft.monthly,
         yearly_price: draft.yearly,
         setup_fee: draft.setupFee,
@@ -246,14 +243,6 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                                 maxLength={300}
                                 value={draft.description}
                                 onChange={(e) => set("description", e.target.value)}
-                            />
-                        </Field>
-                        <Field id="plan-sort" label={t("sortOrder")}>
-                            <NumberField
-                                id="plan-sort"
-                                value={draft.sortOrder}
-                                step={10}
-                                onValueChange={(v) => set("sortOrder", Number(v ?? 0))}
                             />
                         </Field>
                     </Section>

@@ -118,7 +118,11 @@ export function useSettleMutation<TValue, TResult>({
             if (timerRef.current !== null) window.clearTimeout(timerRef.current);
             timerRef.current = window.setTimeout(() => {
                 timerRef.current = null;
-                flush();
+                /**
+                 * A failed write is the caller's `mutate` to surface (toast, rollback via the
+                 * committed value); swallowing here only stops an unhandled rejection.
+                 */
+                flush().catch(() => undefined);
             }, delayMs);
         },
         [delayMs, flush],

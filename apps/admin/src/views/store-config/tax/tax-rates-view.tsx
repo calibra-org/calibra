@@ -33,15 +33,20 @@ import {
     type AdminTaxRateInput,
     useCreateTaxRate,
     useDeleteTaxRate,
+    useReorderTaxRates,
     useTaxClasses,
     useTaxRates,
     useUpdateTaxRate,
 } from "#/lib/queries/tax";
+import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import { cn } from "#/lib/utils";
 
 import { BooleanMark } from "../table-cells";
 
 import { TAX_TABS } from "./tax-tabs";
+
+/** Stable empty list so the order hook's committed ids don't change identity while loading. */
+const NO_RATES: AdminTaxRate[] = [];
 
 /** Select sentinel for "no restriction" — Select values must be non-empty strings. */
 const ANY = "__any__";
@@ -57,7 +62,8 @@ function parseList(raw: string): string[] {
 /**
  * Tax-rates screen — the live rate stack from `GET /admin/tax-rates`, filterable by tax class (the
  * classes tab links here with `?class=<id>`), with create / edit / delete. Rows read top to bottom in
- * the order the checkout calculator evaluates them.
+ * the order the checkout calculator evaluates them. With one class selected the rows reorder by drag
+ * and drop, within their priority group (the stored `ordering` only breaks ties inside a priority).
  */
 export function TaxRatesView() {
     const locale = useLocale() as Locale;
@@ -74,6 +80,13 @@ export function TaxRatesView() {
     const rates = useTaxRates(classId);
     const settings = useGeneralSettings();
     const remove = useDeleteTaxRate();
+    const reorderMutation = useReorderTaxRates(classId);
+    const order = useSortableOrder({
+        items: rates.data ?? NO_RATES,
+        getId: (row: AdminTaxRate) => row.id,
+        persist: reorderMutation.mutateAsync,
+    });
+    const priorityOf = new Map(order.ordered.map((row) => [row.id, row.priority]));
     const [editing, setEditing] = useState<AdminTaxRate | "new" | null>(null);
     const [deleting, setDeleting] = useState<AdminTaxRate | null>(null);
 
@@ -132,6 +145,10 @@ export function TaxRatesView() {
                     </Button>
                 </div>
             </div>
+
+            {rates.data !== undefined && rates.data.length > 1 ? (
+                <p className="text-muted-foreground text-xs">{classId === null ? t("reorderPickClass") : t("reorderHint")}</p>
+            ) : null}
 
             {rates.isPending || classes.isPending ? (
                 <div className="flex flex-col gap-3">
@@ -223,8 +240,21 @@ export function TaxRatesView() {
                         },
                     ]}
                     stackOnMobile
-                    rows={rates.data}
+                    rows={order.ordered}
                     getRowKey={(row) => row.id}
+                    sortable={
+                        classId === null
+                            ? undefined
+                            : {
+                                  id: `tax-rates-${classId}`,
+                                  getLabel: (row) => row.label,
+                                  onReorder: (ids) => order.reorder(ids as number[]),
+                                  canMove: (move) =>
+                                      priorityOf.get(Number(move.id)) === priorityOf.get(order.ordered[move.to]?.id ?? -1) ||
+                                      t("samePriorityOnly"),
+                                  disabled: order.isSaving,
+                              }
+                    }
                     emptyState={(classes.data ?? []).length === 0 ? t("noClasses") : t("empty")}
                 />
             )}
@@ -316,7 +346,6 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
         postcodes: z.string(),
         cities: z.string(),
         priority: z.number().int().min(1).max(32767),
-        ordering: z.number().int().min(0),
         compound: z.boolean(),
         appliesToShipping: z.boolean(),
     });
@@ -333,7 +362,6 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
             postcodes: (rate?.postcodes ?? []).join("\n"),
             cities: (rate?.cities ?? []).join("\n"),
             priority: rate?.priority ?? 1,
-            ordering: rate?.ordering ?? 0,
             compound: rate?.compound ?? false,
             appliesToShipping: rate?.applies_to_shipping ?? false,
         },
@@ -352,7 +380,6 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
             postcodes: parseList(values.postcodes),
             cities: parseList(values.cities),
             priority: values.priority,
-            ordering: values.ordering,
             compound: values.compound,
             applies_to_shipping: values.appliesToShipping,
         };
@@ -508,20 +535,6 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                                     value={field.value}
                                     onValueChange={(next) => field.onChange(next ?? 1)}
                                     min={1}
-                                />
-                            )}
-                        />
-                    </Field>
-                    <Field label={t("ordering")} htmlFor="tax-rate-ordering" help={t("orderingHelp")}>
-                        <Controller
-                            control={control}
-                            name="ordering"
-                            render={({ field }) => (
-                                <NumberField
-                                    id="tax-rate-ordering"
-                                    value={field.value}
-                                    onValueChange={(next) => field.onChange(next ?? 0)}
-                                    min={0}
                                 />
                             )}
                         />
