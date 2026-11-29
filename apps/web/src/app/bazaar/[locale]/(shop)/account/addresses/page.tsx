@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { localMobile } from "#/lib/address";
+import { getAddresses, getMe, getRegions } from "#/lib/data";
+import { AccountAddressesView } from "#/templates/bazaar/views/account-simple";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("account");
+    return { title: t("addresses"), robots: { index: false } };
+}
 
-/** `/account/addresses` (bazaar). Placeholder until its page builder lands the view. */
+/** `/account/addresses` (bazaar): the address book. */
 export default async function AddressesPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <PlaceholderView page="addresses" />;
+    const [addresses, regions, me] = await Promise.all([getAddresses(), getRegions(), getMe()]);
+    const phone = me?.customer?.phone ?? "";
+    const owner = me
+        ? {
+              firstName: me.customer?.first_name ?? "",
+              lastName: me.customer?.last_name ?? "",
+              phone: phone ? localMobile(phone) : "",
+          }
+        : null;
+    return <AccountAddressesView addresses={addresses} regions={regions} owner={owner} />;
 }

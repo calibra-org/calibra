@@ -1,13 +1,32 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { getInvoice, type OrderInvoice } from "#/lib/account-data";
+import { getRegions } from "#/lib/data";
+import { apiError } from "#/lib/errors";
+import { AccountInvoiceView } from "#/templates/bazaar/views/account-invoice";
 
-export const metadata: Metadata = { robots: { index: false } };
+type Params = Promise<{ locale: string; id: string }>;
 
-/** `/account/orders/[id]/invoice` (bazaar). Placeholder until its page builder lands the view. */
-export default async function InvoicePage({ params }: { params: Promise<{ locale: string; id: string }> }) {
-    const { locale } = await params;
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+    const [{ id }, t] = await Promise.all([params, getTranslations("invoice")]);
+    return { title: t("documentTitle", { id }), robots: { index: false } };
+}
+
+/** `/account/orders/[id]/invoice` (bazaar): the printable invoice (or why there is none). */
+export default async function InvoicePage({ params }: { params: Params }) {
+    const { locale, id } = await params;
     setRequestLocale(locale);
-    return <PlaceholderView page="invoice" />;
+    const orderId = Number(id);
+    if (!Number.isInteger(orderId) || orderId <= 0) notFound();
+    const regions = await getRegions();
+    let invoice: OrderInvoice | null = null;
+    try {
+        invoice = await getInvoice(orderId);
+        if (!invoice) notFound();
+    } catch (error) {
+        if (apiError(error).code !== "E_INVOICE_UNAVAILABLE") throw error;
+    }
+    return <AccountInvoiceView orderId={orderId} invoice={invoice} regions={regions} />;
 }

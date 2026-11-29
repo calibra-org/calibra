@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { PlaceholderView } from "#/templates/bazaar/views/system";
+import { getDownloads } from "#/lib/data";
+import { AccountDownloadsView } from "#/templates/bazaar/views/account-simple";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("account");
+    return { title: t("downloads"), robots: { index: false } };
+}
 
-/** `/account/downloads` (bazaar). Placeholder until its page builder lands the view. */
+/** `/account/downloads` (bazaar): download grants from digital purchases. */
 export default async function DownloadsPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    return <PlaceholderView page="downloads" />;
+    const downloads = await getDownloads();
+    return <AccountDownloadsView downloads={downloads} />;
 }
