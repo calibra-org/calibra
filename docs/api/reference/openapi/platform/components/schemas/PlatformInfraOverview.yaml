@@ -1,0 +1,36 @@
+title: PlatformInfraOverview
+description: One snapshot feeding the Infrastructure header pills and every Overview tile (memoised 5s).
+type: object
+properties:
+    generated_at:
+        type: string
+        format: date-time
+    status:
+        $ref: ./PlatformInfraStatus.yaml
+    host:
+        $ref: ./PlatformInfraHost.yaml
+    containers:
+        $ref: ./PlatformInfraContainersSummary.yaml
+    postgres:
+        $ref: ./PlatformInfraPostgres.yaml
+    redis:
+        $ref: ./PlatformInfraRedis.yaml
+    queues:
+        $ref: ./PlatformInfraQueues.yaml
+    storage:
+        $ref: ./PlatformInfraStorageSummary.yaml
+    backups:
+        $ref: ./PlatformInfraBackups.yaml
+    app:
+        $ref: ./PlatformInfraApp.yaml
+required:
+    - generated_at
+    - status
+    - host
+    - containers
+    - postgres
+    - redis
+    - queues
+    - storage
+    - backups
+    - app

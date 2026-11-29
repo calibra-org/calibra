@@ -49,6 +49,9 @@ tags:
       description: Billing settings, subscriptions, invoices and manual payments.
     - name: Platform Health
       description: Per-shop health score (domains & SSL, activity, errors & jobs, plan limits).
+    - name: Platform Infrastructure
+      description: Read-only view of the box — host, containers (read-only Docker proxy), Postgres, Redis,
+          queues, media storage, backups and the running build, plus 7 days of sampled time series.
 
 components:
     securitySchemes:
@@ -217,6 +220,36 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         patch:
             $ref: "./platform/paths/billing/billing-settings.patch.yaml"
+    /api/v1/platform/infrastructure/overview:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-overview.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/containers:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-containers.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/database:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-database.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/queues:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-queues.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/storage:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-storage.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/platform/infrastructure/timeseries:
+        get:
+            $ref: "./platform/paths/infrastructure/infrastructure-timeseries.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/platform/plans:
         get:
             $ref: "./platform/paths/plans/plans.get.yaml"

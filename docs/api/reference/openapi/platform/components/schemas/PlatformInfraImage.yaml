@@ -1,0 +1,24 @@
+title: PlatformInfraImage
+description: Running image of one app service (from container labels).
+type: object
+properties:
+    service:
+        type: string
+    image:
+        type: string
+    tag:
+        type:
+            - string
+            - 'null'
+    revision:
+        type:
+            - string
+            - 'null'
+    state:
+        type: string
+required:
+    - service
+    - image
+    - tag
+    - revision
+    - state

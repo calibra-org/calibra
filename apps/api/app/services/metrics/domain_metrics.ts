@@ -12,6 +12,7 @@
 import type { OrderStatus } from "#enums/order_status";
 import type { PaymentAttemptStatus } from "#enums/payment_attempt_status";
 import type { InventoryMovementKind } from "#services/inventory_service";
+import { recordRequestWindow } from "#services/infrastructure/request_window";
 import { metricsRegistry } from "#services/metrics/registry";
 
 /** Discriminator for cache events; mirrors what we emit per outcome. */
@@ -59,6 +60,7 @@ export function recordHttpRequest(method: string, route: string, status: number,
     const labels = { method, route, status: String(status) };
     httpRequestsTotal.inc(labels);
     httpRequestDurationSeconds.observe(labels, durationSeconds);
+    recordRequestWindow(status, durationSeconds);
 }
 
 /* -------------------------------------------------------------------------- */

@@ -1,0 +1,18 @@
+title: PlatformInfraStorage
+description: Storage & Backups tab payload.
+type: object
+properties:
+    generated_at:
+        type: string
+        format: date-time
+    bucket:
+        $ref: ./PlatformInfraBucket.yaml
+    media:
+        $ref: ./PlatformInfraMedia.yaml
+    backups:
+        $ref: ./PlatformInfraBackups.yaml
+required:
+    - generated_at
+    - bucket
+    - media
+    - backups

@@ -1,0 +1,17 @@
+title: PlatformInfraContainers
+description: Containers tab payload. `project` is the compose project filter (`INFRA_COMPOSE_PROJECT`).
+type: object
+properties:
+    generated_at:
+        type: string
+        format: date-time
+    project:
+        type:
+            - string
+            - 'null'
+    containers:
+        $ref: ./PlatformInfraContainerList.yaml
+required:
+    - generated_at
+    - project
+    - containers

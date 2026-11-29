@@ -1,0 +1,20 @@
+title: PlatformInfraStatement
+description: A `pg_stat_statements` row (literals redacted).
+type: object
+properties:
+    calls:
+        type: integer
+    total_ms:
+        type: number
+    mean_ms:
+        type: number
+    rows:
+        type: integer
+    query:
+        type: string
+required:
+    - calls
+    - total_ms
+    - mean_ms
+    - rows
+    - query

@@ -12,6 +12,7 @@ import logger from "@adonisjs/core/services/logger";
  *   domains-recheck  0 3 * * *   DomainsRecheckJob
  *   health-compute   15 * * * *  HealthComputeJob
  *   messages-sweep   every 10 min  MessagesSweepJob (re-dispatch overdue queued messages)
+ *   infra-samples-purge  7 * * * *  InfraSamplesPurgeJob (drop Infrastructure samples > 7 days)
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -29,8 +30,31 @@ if (isWorker && !app.inTest) {
         await HealthComputeJob.schedule({}).id("health-compute").cron("15 * * * *").timezone("Asia/Tehran").run();
         const { default: MessagesSweepJob } = await import("#jobs/messages_sweep_job");
         await MessagesSweepJob.schedule({}).id("messages-sweep").cron("*/10 * * * *").timezone("Asia/Tehran").run();
+        const { default: InfraSamplesPurgeJob } = await import("#jobs/infra_samples_purge_job");
+        await InfraSamplesPurgeJob.schedule({}).id("infra-samples-purge").cron("7 * * * *").timezone("Asia/Tehran").run();
     };
+
+    /**
+     * Worker heartbeat for the console's Infrastructure section: one `worker.heartbeat` sample per
+     * minute per worker container (label = hostname, i.e. the container id), so "last seen" is a
+     * single indexed lookup and a silent worker shows up as a stale timestamp. Best effort.
+     */
+    const queuesArg = process.argv.find((arg) => arg.startsWith("--queue="))?.slice("--queue=".length) ?? "default";
+    const beat = async () => {
+        try {
+            const { writeSamples } = await import("#services/infrastructure/samples");
+            const { hostname } = await import("node:os");
+            await writeSamples([{ key: "worker.heartbeat", value: process.pid, labels: { worker: hostname(), queues: queuesArg } }]);
+        } catch (err) {
+            logger.debug({ err }, "schedules: worker heartbeat failed");
+        }
+    };
+    const heartbeat = setInterval(() => void beat(), 60_000);
+    heartbeat.unref();
+    app.terminating(() => clearInterval(heartbeat));
+
     app.ready(() => {
         register().catch((err) => logger.error({ err }, "schedules: registration failed"));
+        void beat();
     });
 }

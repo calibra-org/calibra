@@ -1,0 +1,23 @@
+title: PlatformInfraDisk
+description: '`statfs` of one configured path (`INFRA_DISK_PATHS`); paths on the same device are collapsed.'
+type: object
+properties:
+    label:
+        type: string
+    path:
+        type: string
+    total_bytes:
+        type: integer
+    used_bytes:
+        type: integer
+    free_bytes:
+        type: integer
+    used_ratio:
+        type: number
+required:
+    - label
+    - path
+    - total_bytes
+    - used_bytes
+    - free_bytes
+    - used_ratio

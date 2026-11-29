@@ -1,0 +1,27 @@
+title: PlatformInfraTenantStorage
+description: One tenant's media footprint.
+type: object
+properties:
+    tenant_id:
+        type: integer
+    slug:
+        type:
+            - string
+            - 'null'
+    name:
+        type:
+            - string
+            - 'null'
+    objects:
+        type: integer
+    variants:
+        type: integer
+    bytes:
+        type: integer
+required:
+    - tenant_id
+    - slug
+    - name
+    - objects
+    - variants
+    - bytes

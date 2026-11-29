@@ -42,7 +42,23 @@ export default class PaymentsReconcile extends BaseCommand {
     @flags.boolean({ description: "List stranded orders without calling the PSP, updating metrics, or capturing to Sentry." })
     declare dryRun: boolean;
 
+    /**
+     * Wraps the reconcile so a real (non dry-run) pass is recorded for the console's
+     * Infrastructure → scheduler panel (`cron.run` sample: duration + success).
+     */
     async run() {
+        const startedAt = Date.now();
+        const { recordCronRun } = await import("#services/infrastructure/samples");
+        try {
+            await this.reconcile();
+            if (!this.dryRun) await recordCronRun("payments-reconcile", startedAt, true);
+        } catch (error) {
+            if (!this.dryRun) await recordCronRun("payments-reconcile", startedAt, false);
+            throw error;
+        }
+    }
+
+    private async reconcile() {
         const windowMinutes = Number.isFinite(this.window) && this.window >= 0 ? this.window : 15;
         const expiryMinutes = Number.isFinite(this.expiry) && this.expiry >= 0 ? this.expiry : 15;
 

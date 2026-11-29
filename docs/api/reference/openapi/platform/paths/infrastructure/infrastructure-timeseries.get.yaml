@@ -1,0 +1,45 @@
+operationId: platformInfrastructureTimeseries
+summary: Infrastructure time series
+description: Bucketed samples for one tab (`group`) over `range` (default 1h). One request per tab.
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+parameters:
+    -   name: group
+        in: query
+        required: true
+        schema:
+            type: string
+            enum:
+                - overview
+                - containers
+                - database
+                - queues
+                - storage
+    -   name: range
+        in: query
+        required: false
+        schema:
+            type: string
+            enum:
+                - 1h
+                - 24h
+                - 7d
+            default: 1h
+responses:
+    '200':
+        description: Infrastructure time series
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraTimeseries.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml
+    '422':
+        $ref: ../../../common/components/responses/ValidationError.yaml

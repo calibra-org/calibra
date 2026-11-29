@@ -1,0 +1,34 @@
+title: PlatformInfraStorageSummary
+description: 'Media totals from the `media` table (originals'' bytes + variant count; no bucket listing).
+
+
+    When `available` is false only `available` + `reason` are present (the panel renders "not available in this
+    environment").'
+type: object
+properties:
+    available:
+        type: boolean
+    reason:
+        description: Null when available; otherwise why not (see PlatformInfraUnavailableReason).
+        type:
+            - string
+            - 'null'
+        enum:
+            - not_configured
+            - unreachable
+            - timeout
+            - denied
+            - unsupported
+            - error
+            - null
+    objects:
+        type: integer
+    variants:
+        type: integer
+    bytes:
+        type: integer
+    bucket:
+        $ref: ./PlatformInfraBucket.yaml
+required:
+    - available
+    - reason

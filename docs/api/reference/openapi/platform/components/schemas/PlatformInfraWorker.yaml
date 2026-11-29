@@ -1,0 +1,17 @@
+title: PlatformInfraWorker
+description: A queue worker seen in the last 24h (heartbeat every 60s).
+type: object
+properties:
+    worker:
+        type: string
+    last_seen_at:
+        type: string
+        format: date-time
+    queues:
+        type:
+            - string
+            - 'null'
+required:
+    - worker
+    - last_seen_at
+    - queues

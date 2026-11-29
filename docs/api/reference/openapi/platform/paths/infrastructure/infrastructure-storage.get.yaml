@@ -1,0 +1,21 @@
+operationId: platformInfrastructureStorage
+summary: Media storage & backups
+description: Media footprint per tenant (from the `media` table) and the last successful backup.
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: Media storage & backups
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraStorage.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

@@ -1,0 +1,33 @@
+title: PlatformInfraFailedJob
+description: A failed queue job (retained 7 days) — job class, attempts and the truncated error; the payload is
+    never exposed.
+type: object
+properties:
+    id:
+        type: string
+    queue:
+        type: string
+    job:
+        type:
+            - string
+            - 'null'
+    attempts:
+        type:
+            - integer
+            - 'null'
+    failed_at:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    error:
+        type:
+            - string
+            - 'null'
+required:
+    - id
+    - queue
+    - job
+    - attempts
+    - failed_at
+    - error

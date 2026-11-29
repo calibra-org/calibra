@@ -24,6 +24,17 @@ export default defineConfig({
         database: drivers.database({ connectionName: "postgres" }),
         sync: drivers.sync(),
     },
+    /**
+     * History retention. By default the queue deletes a job the moment it finishes, which leaves the
+     * console's Infrastructure section blind: no failed-job list, no throughput. Completed rows are
+     * kept for one hour (capped per queue) so "jobs done in the last hour" is a single indexed
+     * count; failed rows for seven days so their error stays inspectable. Pruning runs on the
+     * queue's own finalization path (`(queue, status, finished_at)` index), so this adds no job.
+     */
+    defaultJobOptions: {
+        removeOnComplete: { age: "1h", count: 5000 },
+        removeOnFail: { age: "7d", count: 1000 },
+    },
     worker: {
         concurrency: 2,
         idleDelay: "2s",

@@ -1,0 +1,34 @@
+title: PlatformInfraContainersSummary
+description: 'Container counts for the overview; `problems` lists unhealthy / restarting services.
+
+
+    When `available` is false only `available` + `reason` are present (the panel renders "not available in this
+    environment").'
+type: object
+properties:
+    available:
+        type: boolean
+    reason:
+        description: Null when available; otherwise why not (see PlatformInfraUnavailableReason).
+        type:
+            - string
+            - 'null'
+        enum:
+            - not_configured
+            - unreachable
+            - timeout
+            - denied
+            - unsupported
+            - error
+            - null
+    total:
+        type: integer
+    running:
+        type: integer
+    problems:
+        type: array
+        items:
+            type: string
+required:
+    - available
+    - reason

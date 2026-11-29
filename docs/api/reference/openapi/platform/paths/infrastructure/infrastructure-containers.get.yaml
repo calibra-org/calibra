@@ -1,0 +1,21 @@
+operationId: platformInfrastructureContainers
+summary: Stack containers
+description: Every container of the compose project through the read-only Docker socket proxy.
+tags:
+    - Platform Infrastructure
+security:
+    -   PlatformAuth: []
+responses:
+    '200':
+        description: Stack containers
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required:
+                        - data
+                    properties:
+                        data:
+                            $ref: ../../components/schemas/PlatformInfraContainers.yaml
+    '401':
+        $ref: ../../../common/components/responses/Unauthorized.yaml

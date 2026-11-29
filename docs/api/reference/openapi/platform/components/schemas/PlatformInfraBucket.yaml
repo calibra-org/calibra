@@ -1,0 +1,28 @@
+title: PlatformInfraBucket
+description: Where media objects live — host names and bucket only, never credentials.
+type: object
+properties:
+    provider:
+        type: string
+        enum:
+            - arvan
+            - minio
+            - s3
+            - unknown
+    endpoint_host:
+        type:
+            - string
+            - 'null'
+    bucket:
+        type:
+            - string
+            - 'null'
+    public_host:
+        type:
+            - string
+            - 'null'
+required:
+    - provider
+    - endpoint_host
+    - bucket
+    - public_host

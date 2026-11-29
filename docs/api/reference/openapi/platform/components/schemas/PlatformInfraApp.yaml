@@ -1,0 +1,38 @@
+title: PlatformInfraApp
+description: The running api build and process; `images` is null without the Docker proxy.
+type: object
+properties:
+    version:
+        type:
+            - string
+            - 'null'
+    node_version:
+        type: string
+    uptime_seconds:
+        type: integer
+    pid:
+        type: integer
+    rss_bytes:
+        type: integer
+    heap_used_bytes:
+        type: integer
+    environment:
+        type: string
+    requests:
+        $ref: ./PlatformInfraRequestStats.yaml
+    images:
+        type:
+            - array
+            - 'null'
+        items:
+            $ref: ./PlatformInfraImage.yaml
+required:
+    - version
+    - node_version
+    - uptime_seconds
+    - pid
+    - rss_bytes
+    - heap_used_bytes
+    - environment
+    - requests
+    - images

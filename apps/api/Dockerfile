@@ -58,7 +58,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 FROM ${NODE_IMAGE} AS api
 WORKDIR /app
-ENV NODE_ENV=production \
+# Git sha of the build (images workflow passes it); shown in the console's Infrastructure → App panel.
+ARG CALIBRA_VERSION=dev
+ENV CALIBRA_VERSION=${CALIBRA_VERSION} \
+    NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3333 \
     TZ=UTC

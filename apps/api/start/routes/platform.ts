@@ -23,6 +23,7 @@ const SubscriptionsController = () => import("#controllers/platform/subscription
 const InvoicesController = () => import("#controllers/platform/invoices_controller");
 const PaymentsController = () => import("#controllers/platform/payments_controller");
 const HealthController = () => import("#controllers/platform/health_controller");
+const InfrastructureController = () => import("#controllers/platform/infrastructure_controller");
 
 router
     .group(() => {
@@ -108,6 +109,21 @@ router
 
                 router.get("/billing/settings", [BillingSettingsController, "show"]).as("platform.billing.settings.show");
                 router.patch("/billing/settings", [BillingSettingsController, "update"]).as("platform.billing.settings.update");
+
+                router
+                    .group(() => {
+                        router.get("/overview", [InfrastructureController, "overview"]).as("platform.infrastructure.overview");
+                        router
+                            .get("/containers", [InfrastructureController, "containers"])
+                            .as("platform.infrastructure.containers");
+                        router.get("/database", [InfrastructureController, "database"]).as("platform.infrastructure.database");
+                        router.get("/queues", [InfrastructureController, "queues"]).as("platform.infrastructure.queues");
+                        router.get("/storage", [InfrastructureController, "storage"]).as("platform.infrastructure.storage");
+                        router
+                            .get("/timeseries", [InfrastructureController, "timeseries"])
+                            .as("platform.infrastructure.timeseries");
+                    })
+                    .prefix("/infrastructure");
 
                 router.get("/plans", [PlansController, "index"]).as("platform.plans.index");
                 router.post("/plans", [PlansController, "store"]).as("platform.plans.store");

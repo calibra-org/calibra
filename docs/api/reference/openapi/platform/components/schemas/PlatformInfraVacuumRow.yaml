@@ -1,0 +1,29 @@
+title: PlatformInfraVacuumRow
+description: Dead tuples and last autovacuum / autoanalyze of a table.
+type: object
+properties:
+    name:
+        type: string
+    live_tuples:
+        type: integer
+    dead_tuples:
+        type: integer
+    dead_ratio:
+        type: number
+    last_autovacuum:
+        type:
+            - string
+            - 'null'
+        format: date-time
+    last_autoanalyze:
+        type:
+            - string
+            - 'null'
+        format: date-time
+required:
+    - name
+    - live_tuples
+    - dead_tuples
+    - dead_ratio
+    - last_autovacuum
+    - last_autoanalyze

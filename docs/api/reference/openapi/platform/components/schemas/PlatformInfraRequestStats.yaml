@@ -1,0 +1,24 @@
+title: PlatformInfraRequestStats
+description: Request rate / p95 / 5xx share over the last few minutes, from the api's in-process window.
+type: object
+properties:
+    window_minutes:
+        type: integer
+    requests:
+        type: integer
+    rate_per_sec:
+        type: number
+    p95_ms:
+        type:
+            - number
+            - 'null'
+    error_rate:
+        type:
+            - number
+            - 'null'
+required:
+    - window_minutes
+    - requests
+    - rate_per_sec
+    - p95_ms
+    - error_rate
