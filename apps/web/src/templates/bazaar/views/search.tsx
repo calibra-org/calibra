@@ -1,0 +1,117 @@
+import { Flame, LayoutGrid, Search, Tags, TrendingUp } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import type { CatalogParams } from "#/lib/catalog-query";
+import type { CardProduct } from "#/lib/client/card-product";
+import type { ListingModel } from "#/lib/page-models/catalog";
+
+import { ListingView } from "../catalog/listing-view";
+import { RecentSearches } from "../catalog/recent-searches";
+import { type CategoryNode, matchCategories } from "../lib/category-tree";
+import { matchBrands } from "../lib/filter-model";
+import { ProductCard } from "../product/product-card";
+import { ChipLink } from "../ui/chip";
+import { EmptyState } from "../ui/feedback";
+import { Container, SectionHeader } from "../ui/layout";
+
+/** How many related categories / brands a search suggests above its results. */
+const RELATED_LIMIT = 6;
+
+/**
+ * `/search?q=…`: the listing filtered by the query, with the categories and brands whose names
+ * match it as shortcut chips above the results ("did you mean the category?"). No results →
+ * tips, category chips and best sellers.
+ */
+export function SearchResultsView({ params, model, tree }: { params: CatalogParams; model: ListingModel; tree: CategoryNode[] }) {
+    const t = useTranslations("bazaar.catalog");
+    const q = params.q ?? "";
+    const categories = matchCategories(tree, q, RELATED_LIMIT);
+    const brands = matchBrands(model.brands, q, RELATED_LIMIT);
+    const related =
+        categories.length > 0 || brands.length > 0 ? (
+            <nav
+                aria-label={t("relatedCategories")}
+                className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0"
+            >
+                {categories.map((node) => (
+                    <ChipLink
+                        key={`c-${node.id}`}
+                        href={node.href}
+                        iconStart={<LayoutGrid aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+                    >
+                        {node.name}
+                    </ChipLink>
+                ))}
+                {brands.map((brand) => (
+                    <ChipLink
+                        key={`b-${brand.value}`}
+                        href={`/products?brand=${encodeURIComponent(brand.value)}`}
+                        iconStart={<Tags aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+                    >
+                        <bdi>{brand.label}</bdi>
+                    </ChipLink>
+                ))}
+            </nav>
+        ) : null;
+    return (
+        <ListingView
+            kind="search"
+            pathname="/search"
+            params={params}
+            model={model}
+            title={t("searchTitle", { q })}
+            above={related}
+            noResultsCategories={tree}
+        />
+    );
+}
+
+/**
+ * `/search` with no query (the bottom nav's search, a cleared box): recent searches, the shop's
+ * top categories and a best-sellers grid, so the page is a starting point rather than a blank.
+ */
+export function SearchLandingView({ tree, popular, now }: { tree: CategoryNode[]; popular: CardProduct[]; now: number }) {
+    const t = useTranslations("bazaar.catalog");
+    const ts = useTranslations("bazaar.shell");
+    return (
+        <Container className="flex flex-col gap-6 py-4 lg:gap-8 lg:py-6">
+            <EmptyState icon={Search} title={t("searchLandingTitle")} body={t("searchLandingBody")} compact />
+            <RecentSearches />
+            {tree.length > 0 ? (
+                <section aria-labelledby="popular-categories" className="flex flex-col gap-2">
+                    <h2 id="popular-categories" className="flex items-center gap-2 text-body font-bold text-foreground">
+                        <TrendingUp aria-hidden="true" className="size-4 text-muted-foreground" />
+                        {ts("popularCategories")}
+                    </h2>
+                    <div className="flex flex-wrap gap-2">
+                        {tree.slice(0, 12).map((node) => (
+                            <ChipLink key={node.id} href={node.href}>
+                                {node.name}
+                            </ChipLink>
+                        ))}
+                    </div>
+                </section>
+            ) : null}
+            {popular.length > 0 ? (
+                <section aria-label={t("popularNow")} className="flex flex-col gap-3">
+                    <SectionHeader title={t("popularNow")} icon={Flame} href="/products?sort=popularity" />
+                    <div className="overflow-hidden rounded-banner border border-divider">
+                        <ul className="-me-px -mb-px grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 [&>*]:border-e [&>*]:border-b [&>*]:border-divider">
+                            {popular.map((product, index) => (
+                                <li key={product.id}>
+                                    <ProductCard
+                                        product={product}
+                                        variant="grid"
+                                        now={now}
+                                        priority={index < 2}
+                                        className="h-full"
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </section>
+            ) : null}
+        </Container>
+    );
+}

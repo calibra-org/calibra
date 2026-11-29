@@ -12,6 +12,7 @@
     "suggestions": "پیشنهادهای جستجو",
     "inCategory": "<b>{q}</b> در {category}",
     "allResultsFor": "همه نتایج برای «{q}»",
+    "brandLabel": "برند",
     "categories": "دسته‌بندی کالاها",
     "allOf": "همه کالاهای {name}",
     "browseCategory": "دیدن کالاهای {name}",

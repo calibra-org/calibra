@@ -15,7 +15,13 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     const [shell, me] = await Promise.all([getBazaarShell(), getMe()]);
     return (
         <>
-            <Header brand={shell.brand} tree={shell.tree} deliverTo={shell.deliverTo} signedIn={me !== null} />
+            <Header
+                brand={shell.brand}
+                tree={shell.tree}
+                brands={shell.brands}
+                deliverTo={shell.deliverTo}
+                signedIn={me !== null}
+            />
             <main id="main" className="min-h-[60dvh] pb-bottom-nav lg:pb-0">
                 {children}
             </main>

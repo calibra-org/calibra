@@ -1,0 +1,153 @@
+import "server-only";
+import { type CatalogParams, toProductQuery } from "#/lib/catalog-query";
+import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
+import type { ProductPage } from "#/lib/client/use-infinite-products";
+import { getAttributesWithTerms, getBrands, getMoneyConfig, listProducts, type ProductListQuery } from "#/lib/data";
+import type { MoneyFormatConfig } from "#/lib/format";
+
+/** A brand facet option (URL value + label). */
+export interface CatalogBrandOption {
+    value: string;
+    label: string;
+}
+
+/** An attribute facet with its terms (`color` is the term's `color_hex`, or `null`). */
+export interface CatalogAttributeOption {
+    code: string;
+    name: string;
+    terms: { slug: string; label: string; color: string | null }[];
+}
+
+/** Everything a listing page renders from (template-agnostic; the bazaar listing is its first user). */
+export interface ListingModel {
+    /** The first page as cards (the infinite list continues it through `/api/products`). */
+    page: ProductPage;
+    brands: CatalogBrandOption[];
+    attributes: CatalogAttributeOption[];
+    /** The listing's price span (current filters except price) in display major units, or `null`. */
+    price: { min: number; max: number } | null;
+    money: MoneyFormatConfig;
+    /** Best sellers to suggest when the listing is empty (never a dead end); `[]` otherwise. */
+    fallback: CardProduct[];
+    /** The server's clock reading for this render (countdowns render real time without a placeholder). */
+    now: number;
+}
+
+/** How many attribute facets a listing offers (the API filters one attribute at a time). */
+const MAX_ATTRIBUTE_FACETS = 6;
+
+/** A minor amount (base currency) → display major units, matching the price filter's own conversion. */
+function toMajor(minor: number | null | undefined, money: MoneyFormatConfig): number | null {
+    if (minor === null || minor === undefined || !Number.isFinite(minor)) return null;
+    const ratio = money.baseRatio > 0 ? money.baseRatio : 1;
+    return minor / ratio;
+}
+
+/** The price of the cheapest / dearest product the query matches (one `limit=1` probe each). */
+export async function priceSpan(query: ProductListQuery, money: MoneyFormatConfig): Promise<{ min: number; max: number } | null> {
+    const rest: ProductListQuery = { ...query };
+    delete rest.min_price;
+    delete rest.max_price;
+    const probe = (sort: "price_asc" | "price_desc") =>
+        listProducts({ ...rest, sort, page: 1, limit: 1 })
+            .then((res) => res.data[0]?.effective_price ?? null)
+            .catch(() => null);
+    const [low, high] = await Promise.all([probe("price_asc"), probe("price_desc")]);
+    const min = toMajor(low, money);
+    const max = toMajor(high, money);
+    if (min === null || max === null || !(max > min)) return null;
+    return { min: Math.floor(min), max: Math.ceil(max) };
+}
+
+/**
+ * Load a catalog listing: the first page for the URL's params (with the page's fixed params on top,
+ * e.g. a category page's category), the brand and attribute facets, and the price span the price
+ * filter slides over. One parallel round; the facets are request-cached loaders. A failed listing
+ * call throws (the route's `error.tsx` offers a retry) rather than pretending nothing matches.
+ */
+export async function loadListing(params: CatalogParams, fixed: Partial<CatalogParams> = {}): Promise<ListingModel> {
+    const money = await getMoneyConfig();
+    const query = toProductQuery({ ...params, ...fixed }, money);
+    const [result, brands, attributes, price] = await Promise.all([
+        listProducts(query),
+        getBrands(),
+        getAttributesWithTerms(),
+        priceSpan(query, money),
+    ]);
+    const fallback = result.meta.total === 0 ? await cardRail({ sort: "popularity", limit: 12 }) : [];
+    return {
+        page: { data: result.data.map(toCardProduct), meta: result.meta },
+        brands: brands
+            .filter((b) => (b.name ?? "").trim() !== "")
+            .map((b) => ({ value: b.slug ?? String(b.id), label: b.name!.trim() })),
+        attributes: attributes
+            .filter(({ terms }) => terms.some((term) => term.slug))
+            .slice(0, MAX_ATTRIBUTE_FACETS)
+            .map(({ attribute, terms }) => ({
+                code: attribute.code,
+                name: attribute.name ?? attribute.code,
+                terms: terms
+                    .filter((term) => term.slug)
+                    .map((term) => ({
+                        slug: term.slug!,
+                        label: term.name ?? term.slug!,
+                        color: typeof term.color_hex === "string" && term.color_hex !== "" ? term.color_hex : null,
+                    })),
+            })),
+        price,
+        money,
+        fallback,
+        now: Date.now(),
+    };
+}
+
+/** A small product list as cards (rails on landing pages); failures render as an empty rail. */
+export async function cardRail(query: ProductListQuery): Promise<CardProduct[]> {
+    try {
+        return (await listProducts(query)).data.map(toCardProduct);
+    } catch {
+        return [];
+    }
+}
+
+/** What a category landing page renders beyond the category itself. */
+export interface CategoryLandingModel {
+    /** Products in the category (direct links, as the API filters). */
+    total: number;
+    deals: CardProduct[];
+    popular: CardProduct[];
+    newest: CardProduct[];
+    featured: CardProduct[];
+    /** The category's price span in display major units (price shortcut tiles), or `null`. */
+    price: { min: number; max: number } | null;
+    /** The display currency label (price shortcut tiles). */
+    currency: string;
+    now: number;
+}
+
+/**
+ * Load a category landing's rails in one parallel round: live deals, best sellers, newest and
+ * featured products of the category, its product count and price span. Rails that fail or come back
+ * empty are simply empty (the view hides them).
+ */
+export async function loadCategoryLanding(categoryId: number): Promise<CategoryLandingModel> {
+    const category = String(categoryId);
+    const money = await getMoneyConfig();
+    const [deals, popular, newest, featured, price] = await Promise.all([
+        cardRail({ category, on_sale: true, limit: 16 }),
+        listProducts({ category, sort: "popularity", limit: 12 }).catch(() => null),
+        cardRail({ category, sort: "newest", limit: 12 }),
+        cardRail({ category, featured: true, limit: 12 }),
+        priceSpan({ category }, money),
+    ]);
+    return {
+        total: popular?.meta.total ?? 0,
+        deals: deals.filter((product) => product.on_sale),
+        popular: (popular?.data ?? []).map(toCardProduct),
+        newest,
+        featured,
+        price,
+        currency: money.symbol,
+        now: Date.now(),
+    };
+}
