@@ -1,0 +1,187 @@
+# Calibra production edge — one Caddy in front of every app on the VPS.
+#
+#   api.{$CALIBRA_DOMAIN}            → api:3333       (AdonisJS; /metrics, /health/ready, /internal/* refused)
+#   console.{$CALIBRA_DOMAIN}        → platform:3002  (control plane)
+#   *.admin.{$CALIBRA_DOMAIN}        → admin:3001     (per-shop admin panel)
+#   *.shops.{$CALIBRA_DOMAIN}        → web:3000       (per-shop storefront)
+#   any other host (custom domains)  → web:3000       (on-demand TLS, gated by the api's tenant_domains)
+#
+# Every `{$VAR}` is read from the container env when Caddy parses this file (see compose.yaml).
+#
+# TLS mode — CADDY_TLS_MODE picks one of the `tls-*` snippets below:
+#   dns       ACME DNS-01 through a caddy-dns provider module (wildcards; no inbound port 80 needed).
+#             Needs the image built with that module — see caddy/Dockerfile and RUNBOOK.md §TLS.
+#   files     Certificates you upload (e.g. issued by ArvanCloud CDN or a commercial CA) mounted at
+#             /etc/caddy/certs/{fullchain,privkey}.pem. One cert must cover every host above (SANs:
+#             apex, *.domain, *.admin.domain, *.shops.domain).
+#   internal  Caddy's own CA — staging / smoke tests only; browsers will not trust it.
+
+{
+	email {$ACME_EMAIL}
+	# ACME directory. Default Let's Encrypt; point at ZeroSSL or a self-hosted step-ca when LE is
+	# unreachable from the VPS.
+	acme_ca {$CADDY_ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+
+	# Custom shop domains: issue a cert for an unknown SNI only when the api says a live, active
+	# tenant owns it. The api only answers this from the private network.
+	on_demand_tls {
+		ask http://api:3333/internal/tls/ask
+	}
+
+	servers {
+		# Trust X-Forwarded-* only from an upstream CDN/LB in front of Caddy (e.g. ArvanCloud CDN
+		# edge ranges). Default `private_ranges` is a no-op when clients connect directly.
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:private_ranges}
+		client_ip_headers X-Forwarded-For X-Real-IP
+		timeouts {
+			read_header 15s
+			idle 5m
+		}
+	}
+}
+
+# ---------------------------------------------------------------------------- TLS modes
+
+(tls-dns) {
+	tls {
+		# Most caddy-dns modules accept a single API-token argument; providers that need a block
+		# (several credentials) — edit this line per RUNBOOK.md §TLS.
+		dns {$CADDY_DNS_PROVIDER} {$CADDY_DNS_API_TOKEN}
+		resolvers {$CADDY_DNS_RESOLVERS:1.1.1.1 8.8.8.8}
+	}
+}
+
+(tls-files) {
+	tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem
+}
+
+(tls-internal) {
+	tls internal
+}
+
+# ---------------------------------------------------------------------------- shared snippets
+
+(baseline) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+		-X-Powered-By
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Operator panels must never be framed by another origin (clickjacking).
+(no-framing) {
+	header {
+		Content-Security-Policy "frame-ancestors 'self'"
+		X-Frame-Options "SAMEORIGIN"
+	}
+}
+
+# Never expose the infra-only surfaces publicly. Prometheus and readiness are scraped on the
+# private network (api:3333) — see RUNBOOK.md §Observability.
+(block-internal) {
+	@internal path /metrics /metrics/* /health/ready /health/ready/* /internal /internal/*
+	respond @internal 404
+}
+
+# Server-Sent Events (Transmit): no response buffering, and keep the stream alive across reloads.
+(sse-proxy) {
+	flush_interval -1
+	stream_close_delay 5m
+	transport http {
+		keepalive 2m
+	}
+}
+
+(storefront) {
+	import baseline
+	import block-internal
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy web:3000
+}
+
+# ---------------------------------------------------------------------------- sites
+
+api.{$CALIBRA_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	import block-internal
+
+	# Imports (CSV) and media uploads; the api's own bodyparser cap is 20mb, media per-tenant.
+	request_body {
+		max_size 25MB
+	}
+
+	@sse path /__transmit/*
+	reverse_proxy @sse api:3333 {
+		import sse-proxy
+	}
+
+	reverse_proxy api:3333 {
+		health_uri /health/live
+		health_interval 15s
+	}
+}
+
+console.{$CALIBRA_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	import no-framing
+	import block-internal
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy platform:3002
+}
+
+*.admin.{$CALIBRA_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	import no-framing
+	import block-internal
+	request_body {
+		max_size 25MB
+	}
+
+	@sse path /__transmit/* /api/transmit/*
+	reverse_proxy @sse admin:3001 {
+		import sse-proxy
+	}
+
+	reverse_proxy admin:3001
+}
+
+*.shops.{$CALIBRA_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import storefront
+}
+
+# The apex and www have no product yet — send them to the console login until a marketing site exists.
+{$CALIBRA_DOMAIN}, www.{$CALIBRA_DOMAIN} {
+	import tls-{$CADDY_TLS_MODE:dns}
+	import baseline
+	redir https://console.{$CALIBRA_DOMAIN}{uri} 302
+}
+
+# Opt-in extra sites (observability UIs, a marketing site, …): drop `*.caddy` files into caddy/sites/.
+import /etc/caddy/sites/*.caddy
+
+# Custom shop domains (CNAME → <slug>.shops.{$CALIBRA_DOMAIN}). Certificates are issued on the first
+# handshake, only after /internal/tls/ask approves the host. Needs inbound :80 (HTTP-01) or :443
+# (TLS-ALPN-01) reachable from the CA — see RUNBOOK.md §Custom domains.
+https:// {
+	tls {
+		on_demand
+	}
+	import storefront
+}

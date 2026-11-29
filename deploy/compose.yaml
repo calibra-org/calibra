@@ -1,0 +1,370 @@
+# Calibra production stack for ONE VPS. Run from this directory with the env file next to it:
+#
+#   cp .env.production.example .env        # fill every value; never commit .env
+#   docker compose pull && docker compose up -d
+#
+# Optional profiles:
+#   search         Meilisearch (set MEILISEARCH_HOST=http://meilisearch:7700 + key in .env)
+#   observability  GlitchTip (errors) + Uptime Kuma (probes) — see RUNBOOK.md §Observability
+#   ops            one-off `ace` runner with the superuser creds (db:bootstrap-roles, migrations)
+#
+# Networks: `edge` carries HTTP between Caddy and the apps and has egress (PSP, SMS, SMTP calls);
+# `data` is internal-only (no egress) and holds Postgres / Redis / Meilisearch.
+
+name: calibra
+
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: "20m"
+        max-file: "5"
+
+x-app-image: &api-image
+    image: ${CALIBRA_REGISTRY}/calibra-api:${CALIBRA_TAG}
+
+# Runtime env for every process booted from the api image (api, worker, scheduler, ops).
+x-api-env: &api-env
+    NODE_ENV: production
+    TZ: UTC
+    HOST: 0.0.0.0
+    PORT: "3333"
+    APP_NAME: ${APP_NAME:-calibra}
+    APP_KEY: ${APP_KEY:?APP_KEY is required}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${POSTGRES_DB:-calibra}
+    DB_USER: ${DB_APP_USER:-calibra_app}
+    DB_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}
+    DB_ADMIN_USER: ${DB_ADMIN_USER:-calibra_admin}
+    DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD is required}
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    QUEUE_DRIVER: database
+    TRANSMIT_TRANSPORT: redis
+    LIMITER_STORE: redis
+    CACHE_DRIVER: redis
+    ALLOWED_ORIGINS: https://console.${CALIBRA_DOMAIN},https://*.admin.${CALIBRA_DOMAIN},https://*.shops.${CALIBRA_DOMAIN}${EXTRA_ALLOWED_ORIGINS:-}
+    TRUST_PROXY: ${CADDY_IP:-10.203.0.2}
+    SHOP_DOMAIN_SUFFIX: shops.${CALIBRA_DOMAIN:?CALIBRA_DOMAIN is required}
+    ADMIN_DOMAIN_SUFFIX: admin.${CALIBRA_DOMAIN}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?MAIL_FROM_ADDRESS is required}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Calibra}
+    MAIL_NOTIFICATIONS_ENABLED: ${MAIL_NOTIFICATIONS_ENABLED:-true}
+    SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is required}
+    SMTP_PORT: ${SMTP_PORT:-25}
+    SMTP_USERNAME: ${SMTP_USERNAME:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    SMS_DRIVER: ${SMS_DRIVER:-log}
+    SMS_FROM: ${SMS_FROM:-}
+    MEILISEARCH_HOST: ${MEILISEARCH_HOST:-}
+    MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-}
+    GLITCHTIP_DSN: ${GLITCHTIP_DSN:-}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    PAYMENT_WEBHOOK_SECRET_ZARINPAL: ${PAYMENT_WEBHOOK_SECRET_ZARINPAL:-}
+    PAYMENT_WEBHOOK_SECRET_IDPAY: ${PAYMENT_WEBHOOK_SECRET_IDPAY:-}
+    PAYMENT_WEBHOOK_SECRET_NEXTPAY: ${PAYMENT_WEBHOOK_SECRET_NEXTPAY:-}
+    PAYMENT_WEBHOOK_SECRET_PAYIR: ${PAYMENT_WEBHOOK_SECRET_PAYIR:-}
+    PAYMENT_WEBHOOK_SECRET_ZIBAL: ${PAYMENT_WEBHOOK_SECRET_ZIBAL:-}
+
+x-api-base: &api-base
+    <<: *api-image
+    restart: unless-stopped
+    logging: *logging
+    environment: *api-env
+    volumes:
+        - api_storage:/app/storage
+    networks: [edge, data]
+    depends_on:
+        postgres:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+
+services:
+    # ------------------------------------------------------------------------ edge
+
+    caddy:
+        image: ${CADDY_IMAGE:-caddy:2.10-alpine}
+        restart: unless-stopped
+        logging: *logging
+        ports:
+            - "${HTTP_PORT:-80}:80"
+            - "${HTTPS_PORT:-443}:443"
+            - "${HTTPS_PORT:-443}:443/udp"
+        environment:
+            CALIBRA_DOMAIN: ${CALIBRA_DOMAIN}
+            ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required}
+            CADDY_TLS_MODE: ${CADDY_TLS_MODE:-dns}
+            CADDY_DNS_PROVIDER: ${CADDY_DNS_PROVIDER:-}
+            CADDY_DNS_API_TOKEN: ${CADDY_DNS_API_TOKEN:-}
+            CADDY_DNS_RESOLVERS: ${CADDY_DNS_RESOLVERS:-1.1.1.1 8.8.8.8}
+            CADDY_ACME_CA: ${CADDY_ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+            CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-private_ranges}
+        volumes:
+            - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+            - ./caddy/certs:/etc/caddy/certs:ro
+            - ./caddy/sites:/etc/caddy/sites:ro
+            - caddy_data:/data
+            - caddy_config:/config
+        networks:
+            edge:
+                ipv4_address: ${CADDY_IP:-10.203.0.2}
+                # Server-side calls from the Next BFFs to https://api.<domain> stay on the box and
+                # reach Caddy directly (valid cert, X-Forwarded-* set) instead of hairpinning.
+                aliases:
+                    - api.${CALIBRA_DOMAIN}
+                    - console.${CALIBRA_DOMAIN}
+        healthcheck:
+            test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+        depends_on:
+            api:
+                condition: service_healthy
+
+    # ------------------------------------------------------------------------ apps
+
+    api:
+        <<: *api-base
+        command: ["node", "bin/server.js"]
+        healthcheck:
+            test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+            interval: 15s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+
+    # Consumes every queue the api dispatches to, and registers the cron schedules (billing, usage,
+    # domains, health) from start/schedules.ts. One replica by default; more are safe (schedules are
+    # upserted by id and claimed with FOR UPDATE SKIP LOCKED) — see RUNBOOK.md §Scaling.
+    worker:
+        <<: *api-base
+        command: ["node", "ace", "queue:work", "--queue=default,imports,exports"]
+        stop_grace_period: 2m
+        healthcheck:
+            disable: true
+
+    # Busybox crond for the ace commands that are not queue schedules. Runs as root only to let crond
+    # switch to the unprivileged `adonis` user for each job (see cron/crontab).
+    scheduler:
+        <<: *api-base
+        user: "0:0"
+        entrypoint: ["crond", "-f", "-l", "6", "-c", "/etc/crontabs"]
+        command: []
+        volumes:
+            - ./cron/crontab:/etc/crontabs/root:ro
+        healthcheck:
+            disable: true
+        depends_on:
+            api:
+                condition: service_healthy
+
+    platform:
+        image: ${CALIBRA_REGISTRY}/calibra-platform:${CALIBRA_TAG}
+        restart: unless-stopped
+        logging: *logging
+        networks: [edge]
+        depends_on:
+            api:
+                condition: service_healthy
+
+    admin:
+        image: ${CALIBRA_REGISTRY}/calibra-admin:${CALIBRA_TAG}
+        restart: unless-stopped
+        logging: *logging
+        networks: [edge]
+        depends_on:
+            api:
+                condition: service_healthy
+
+    web:
+        image: ${CALIBRA_REGISTRY}/calibra-web:${CALIBRA_TAG}
+        restart: unless-stopped
+        logging: *logging
+        networks: [edge]
+        depends_on:
+            api:
+                condition: service_healthy
+
+    # One-off runner for privileged maintenance (`docker compose run --rm ops node ace …`). Carries
+    # the Postgres superuser creds that the long-running api never sees.
+    ops:
+        <<: *api-image
+        profiles: ["ops"]
+        environment:
+            <<: *api-env
+            DB_SUPERUSER_USER: ${POSTGRES_USER:-calibra}
+            DB_SUPERUSER_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+        volumes:
+            - api_storage:/app/storage
+        networks: [edge, data]
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
+    # ------------------------------------------------------------------------ data
+
+    postgres:
+        image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+        restart: unless-stopped
+        logging: *logging
+        shm_size: 256m
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER:-calibra}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+            POSTGRES_DB: ${POSTGRES_DB:-calibra}
+            POSTGRES_INITDB_ARGS: "--data-checksums"
+            GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-}
+        # Sized for a 4 vCPU / 8 GB VPS shared with the apps; scale with RAM (RUNBOOK.md §Scaling).
+        command:
+            - postgres
+            - -c
+            - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+            - -c
+            - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-3GB}
+            - -c
+            - work_mem=${PG_WORK_MEM:-16MB}
+            - -c
+            - maintenance_work_mem=256MB
+            - -c
+            - max_connections=${PG_MAX_CONNECTIONS:-150}
+            - -c
+            - wal_compression=on
+            - -c
+            - max_wal_size=2GB
+            - -c
+            - checkpoint_completion_target=0.9
+            - -c
+            - random_page_cost=1.1
+            - -c
+            - log_min_duration_statement=500ms
+            - -c
+            - log_lock_waits=on
+            - -c
+            - idle_in_transaction_session_timeout=5min
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./postgres/init:/docker-entrypoint-initdb.d:ro
+        networks: [data]
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 20s
+
+    redis:
+        image: ${REDIS_IMAGE:-redis:7-alpine}
+        restart: unless-stopped
+        logging: *logging
+        environment:
+            REDISCLI_AUTH: ${REDIS_PASSWORD}
+        command:
+            - redis-server
+            - --requirepass
+            - ${REDIS_PASSWORD}
+            - --appendonly
+            - "yes"
+            - --appendfsync
+            - everysec
+            - --maxmemory
+            - ${REDIS_MAXMEMORY:-512mb}
+            - --maxmemory-policy
+            - volatile-lru
+        volumes:
+            - redis_data:/data
+        networks: [data]
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    meilisearch:
+        image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch:v1.11}
+        profiles: ["search"]
+        restart: unless-stopped
+        logging: *logging
+        environment:
+            MEILI_ENV: production
+            MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-}
+            MEILI_NO_ANALYTICS: "true"
+        volumes:
+            - meili_data:/meili_data
+        networks: [data]
+        healthcheck:
+            test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:7700/health"]
+            interval: 15s
+            timeout: 5s
+            retries: 10
+
+    # ------------------------------------------------------------------------ observability (opt-in)
+
+    glitchtip:
+        image: ${GLITCHTIP_IMAGE:-glitchtip/glitchtip:v4.1}
+        profiles: ["observability"]
+        restart: unless-stopped
+        logging: *logging
+        environment: &glitchtip-env
+            SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
+            DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@postgres:5432/glitchtip
+            REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+            GLITCHTIP_DOMAIN: https://errors.${CALIBRA_DOMAIN}
+            DEFAULT_FROM_EMAIL: ${MAIL_FROM_ADDRESS}
+            EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-smtp://${SMTP_HOST}:${SMTP_PORT:-25}}
+            ENABLE_USER_REGISTRATION: "false"
+            ENABLE_OPEN_USER_REGISTRATION: "false"
+            CELERY_WORKER_AUTOSCALE: "1,2"
+            PORT: "8000"
+        networks: [edge, data]
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
+    glitchtip-worker:
+        image: ${GLITCHTIP_IMAGE:-glitchtip/glitchtip:v4.1}
+        profiles: ["observability"]
+        restart: unless-stopped
+        logging: *logging
+        command: ./bin/run-celery-with-beat.sh
+        environment: *glitchtip-env
+        networks: [edge, data]
+        depends_on:
+            glitchtip:
+                condition: service_started
+
+    uptime-kuma:
+        image: ${UPTIME_KUMA_IMAGE:-louislam/uptime-kuma:1}
+        profiles: ["observability"]
+        restart: unless-stopped
+        logging: *logging
+        volumes:
+            - uptime_kuma_data:/app/data
+        networks: [edge, data]
+
+networks:
+    edge:
+        ipam:
+            config:
+                - subnet: ${EDGE_SUBNET:-10.203.0.0/24}
+                  # Dynamic addresses come from the upper half only, so Caddy's fixed CADDY_IP
+                  # (lower half) is never handed to a container that started first.
+                  ip_range: ${EDGE_IP_RANGE:-10.203.0.128/25}
+    data:
+        internal: true
+
+volumes:
+    postgres_data:
+    redis_data:
+    api_storage:
+    caddy_data:
+    caddy_config:
+    meili_data:
+    uptime_kuma_data:

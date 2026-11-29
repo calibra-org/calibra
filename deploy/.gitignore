@@ -1,0 +1,5 @@
+# Per-server state written by deploy.sh and the operator — never committed.
+.env
+.release
+.release.previous
+caddy/sites/*.caddy

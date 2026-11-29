@@ -1,0 +1,17 @@
+# Busybox crontab for the `scheduler` service (compose.yaml). Times are UTC (container TZ).
+# Each job drops to the unprivileged `adonis` user and runs from the app root.
+#
+# The control-plane schedules (billing renew/dunning, usage rollup, domains recheck, health compute)
+# are NOT here — the queue worker registers those itself (apps/api/start/schedules.ts).
+#
+# Host-crontab alternative (no sidecar), from the deploy/ directory:
+#   30 23 * * *  cd /srv/calibra/deploy && docker compose exec -T worker node ace cart:purge
+#   */5 * * * *  cd /srv/calibra/deploy && docker compose exec -T worker node ace payments:reconcile
+#
+# min  hour  dom  mon  dow  command
+
+# Anonymous-cart cleanup, nightly 03:00 Asia/Tehran (23:30 UTC).
+30 23 * * * cd /app && su -s /bin/sh adonis -c "node ace cart:purge" >/proc/1/fd/1 2>/proc/1/fd/2
+
+# Stranded-payment detection past the PSP callback window, every 5 minutes.
+*/5 * * * * cd /app && su -s /bin/sh adonis -c "node ace payments:reconcile" >/proc/1/fd/1 2>/proc/1/fd/2

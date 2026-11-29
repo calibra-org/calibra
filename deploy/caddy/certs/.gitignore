@@ -1,0 +1,4 @@
+# Mount point for CADDY_TLS_MODE=files: fullchain.pem + privkey.pem (never commit them).
+*
+!.gitignore
+!.gitkeep
