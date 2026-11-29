@@ -43,6 +43,10 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
     ],
     /** Rendered by the channel-tabbed dedicated view (`#/views/settings/notifications`), not here. */
     notifications: [],
+    returns: [
+        { key: "enabled", kind: "switch" },
+        { key: "window_days", kind: "number" },
+    ],
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;

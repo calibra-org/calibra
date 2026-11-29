@@ -18,7 +18,7 @@ interface PageProps {
  * Groups reachable under `/settings/*`. `products` / `advanced` render the registry-driven
  * {@link GenericSettingsView}; the tax group's options live in the Tax section (`/tax/options`).
  */
-const GROUPS = ["general", "datetime", "media", "products", "advanced", "notifications"] as const;
+const GROUPS = ["general", "datetime", "media", "products", "advanced", "notifications", "returns"] as const;
 type PageGroup = (typeof GROUPS)[number];
 
 function isPageGroup(value: string): value is PageGroup {

@@ -7,7 +7,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Button, IconButton } from "#/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { ScrollArea } from "#/components/ui/scroll-area";
-import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, Upload } from "#/icons";
+import { AlertTriangle, Bell, CheckCheck, Download, MessageSquare, Package, ReceiptText, RotateCcw, Upload } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { downloadOrderExport } from "#/lib/order-exports/api";
@@ -27,6 +27,7 @@ const ICONS: Record<string, ReactNode> = {
     "import.finished": <Upload />,
     "export.finished": <Download />,
     "review.pending": <MessageSquare />,
+    "return.requested": <RotateCcw />,
 };
 
 /** Splits notifications into "Today" and "Earlier" by local calendar day. */
@@ -87,6 +88,9 @@ export function NotificationBell() {
                 return;
             case "review":
                 router.push("/products/reviews" as never);
+                return;
+            case "return":
+                router.push((id !== null ? `/returns/${id}` : "/returns") as never);
                 return;
             case "product_import":
                 router.push("/products/import/history" as never);
