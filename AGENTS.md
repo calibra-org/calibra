@@ -6,10 +6,10 @@ This is **Calibra's commerce baseline** — the agency clones this repo as the s
 
 ## Monorepo map
 
-- `apps/web/` — Next.js 16 storefront (App Router, Tailwind v4, next-intl with Persian default + English RTL toggle).
+- `apps/web/` — **intentionally empty** Next.js 16 placeholder (one "coming soon" page). The storefront was dropped and will be rebuilt later as its own project; the API's storefront endpoints stay for it.
 - `apps/admin/` — Next.js 16 admin panel (App Router, Tailwind v4, next-intl with Persian default + English). Port 3001. Intentionally different design language from `web`.
 - `apps/api/` — AdonisJS 7 backend (Lucid ORM on Postgres, VineJS validators, Japa tests, `@adonisjs/i18n`). Source of truth for products / orders / customers / auth. Run via Docker.
-- `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by both `web` and `admin`.
+- `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by `admin` and `platform` (and the future storefront).
 - `packages/shared/` — shared **utilities and types only** (cn helper, locale registry). **Not** UI components — the storefront and admin use different design languages by design.
 - `packages/panel-kit/` — shared **token-driven base primitives** for the two shadcn operator panels (`apps/admin` + `apps/platform`) only. Source-only, headless: the look comes from each app's `globals.css` tokens. `apps/web` never imports it. See the carve-out under "Share duplicated patterns".
 - `toolings/typescript/` — shared `tsconfig` presets.
@@ -17,7 +17,7 @@ This is **Calibra's commerce baseline** — the agency clones this repo as the s
 
 Scope-specific contracts (read these before authoring inside the scope):
 
-- [`apps/web/AGENTS.md`](apps/web/AGENTS.md) — Next.js App Router, `src/` layering, `#/*` alias, Tailwind-only styling, i18n + RTL, locale-forwarding API client.
+- [`apps/web/AGENTS.md`](apps/web/AGENTS.md) — placeholder stub; read before adding anything to the empty storefront.
 - [`apps/admin/AGENTS.md`](apps/admin/AGENTS.md) — Next.js admin panel, dense design language, KPI tiles + data tables, locale switcher, locale-forwarding API client.
 - [`apps/api/AGENTS.md`](apps/api/AGENTS.md) — AdonisJS layout, `#namespace/*` subpath imports, versioned routes, money in minor units, Accept-Language → i18n flow.
 - [`packages/sdk/AGENTS.md`](packages/sdk/AGENTS.md) — framework-agnostic HTTP client, `BackendError` fallback chain, header sanitization, response envelopes (`Resource<T>` / `Paginated<T>`), locale forwarding.
@@ -131,7 +131,7 @@ This repo is **pnpm-only**. Never run `npm install` / `npm i` / `npm add` — th
 
 - **Storefront + admin frontends** default to Persian (`fa`), with English as a secondary toggle. Locale list is shared via `@calibra/shared/i18n`; each app sets its own `defaultLocale` in its `routing.ts`. RTL flips automatically through `<html dir>` + Tailwind v4 logical utilities (`ms-*` / `me-*` / `text-start`).
 - **API backend** (AdonisJS) reads the active locale from the `Accept-Language` request header (set by the SDK from `useLocale()`). Translation catalogs live in `apps/api/resources/lang/{en,fa}/messages.json`. Code, logs, and schema stay in English; only user-facing strings are translated.
-- **The SDK** (`@calibra/sdk`) forwards the locale automatically when the consuming app passes `locale: useLocale()` to `createApiClient`. Server-side wrappers (`apps/web/src/lib/api.ts`, `apps/admin/src/lib/api.ts`) do this already — use them instead of constructing the client manually.
+- **The SDK** (`@calibra/sdk`) forwards the locale automatically when the consuming app passes `locale: useLocale()` to `createApiClient`. Server-side wrappers (e.g. `apps/admin/src/lib/api.ts`) do this already — use them instead of constructing the client manually.
 
 ## Settle-then-persist mutations
 

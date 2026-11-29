@@ -58,7 +58,6 @@ import {
     type StickyPlan,
 } from "./sticky-columns";
 import { fitPinning, pinColumn, type PinSide, pinSideOf, resolveColumnOrder } from "./table-layout";
-import type { Cell, ColumnDef, Header, Row, Table as TableInstance } from "./types";
 import {
     type BulkActionsRenderer,
     type CardRenderer,
@@ -68,6 +67,7 @@ import {
     type SortState,
     type SubRowRenderer,
 } from "./types";
+import type { Cell, ColumnDef, Header, Row, Table as TableInstance } from "./types";
 import { useColumnReorder } from "./use-column-reorder";
 
 /** Column drags travel along the row only. Module-level so the DndContext props keep their identity. */

@@ -1,6 +1,6 @@
 # @calibra/sdk
 
-Framework-agnostic TypeScript client for the [`@calibra/api`](../../apps/api) AdonisJS backend. Used by `apps/web` and `apps/admin` to talk to the API.
+Framework-agnostic TypeScript client for the [`@calibra/api`](../../apps/api) AdonisJS backend. Used by the operator panels (`apps/admin`, `apps/platform`) to talk to the API; the storefront endpoints stay for the future storefront rebuild.
 
 ## Usage
 

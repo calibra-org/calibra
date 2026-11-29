@@ -2,8 +2,8 @@ import { belongsTo, column, hasMany, hasOne, scope } from "@adonisjs/lucid/orm";
 import type { BelongsTo, HasMany, HasOne } from "@adonisjs/lucid/types/relations";
 
 import { OrderSchema } from "#database/schema";
-import type { OrderStatus } from "#enums/order_status";
 import { OrderStatus as OrderStatusEnum } from "#enums/order_status";
+import type { OrderStatus } from "#enums/order_status";
 import Customer from "#models/customer";
 import OrderAddress from "#models/order_address";
 import OrderCouponLine from "#models/order_coupon_line";

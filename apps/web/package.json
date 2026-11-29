@@ -7,32 +7,20 @@
         "build": "next build",
         "dev": "next dev",
         "start": "next start",
-        "test:e2e": "playwright test",
-        "test:e2e:headed": "playwright test --headed",
-        "test:e2e:ui": "playwright test --ui",
-        "test:e2e:codegen": "playwright codegen http://localhost:3000",
-        "test:e2e:report": "playwright show-report",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@calibra/sdk": "workspace:*",
-        "@calibra/shared": "workspace:*",
-        "lucide-react": "catalog:",
         "next": "catalog:",
-        "next-intl": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:"
     },
     "devDependencies": {
         "@calibra/typescript-config": "workspace:*",
-        "@playwright/test": "catalog:",
         "@tailwindcss/postcss": "catalog:",
         "@types/node": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
-        "start-server-and-test": "catalog:",
         "tailwindcss": "catalog:",
-        "typescript": "catalog:",
-        "vitest": "catalog:"
+        "typescript": "catalog:"
     }
 }

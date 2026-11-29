@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 
-import type { ExportableProduct, ExportFormatOptions } from "#services/product_export/export_field_resolver";
 import { resolveRow } from "#services/product_export/export_field_resolver";
+import type { ExportableProduct, ExportFormatOptions } from "#services/product_export/export_field_resolver";
 import { IMPORT_FIELD_BY_KEY } from "#services/product_import/import_field_catalog";
 
 /**

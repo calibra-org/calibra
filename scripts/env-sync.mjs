@@ -29,7 +29,6 @@ const REPO_ROOT = resolve(SCRIPT_DIR, "..");
 
 const TARGETS = [
     { runtime: "apps/api/.env", example: "apps/api/.env.example" },
-    { runtime: "apps/web/.env.local", example: "apps/web/.env.example" },
     { runtime: "apps/admin/.env.local", example: "apps/admin/.env.example" },
 ];
 

@@ -9,8 +9,8 @@ import { Checkbox } from "#/components/ui/checkbox";
 import { formatNumber } from "#/lib/format";
 import { inlineArrow } from "#/lib/rtl-keys";
 import { cn } from "#/lib/utils";
-import type { CategoryTreeRow } from "#/views/products/categories/types";
 import { TREE_INDENT_PX } from "#/views/products/categories/types";
+import type { CategoryTreeRow } from "#/views/products/categories/types";
 
 interface TreePickerRowProps {
     row: CategoryTreeRow;
