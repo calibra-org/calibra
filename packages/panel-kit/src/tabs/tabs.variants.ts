@@ -15,7 +15,7 @@ export type TabsVariant = "default" | "line" | "ghost";
  */
 export const tabs = tv({
     slots: {
-        list: "relative inline-flex orientation-vertical:h-fit orientation-horizontal:min-h-9 w-fit orientation-vertical:flex-col items-center justify-center text-muted-foreground",
+        list: "relative inline-flex orientation-vertical:h-fit orientation-horizontal:min-h-9 w-fit orientation-vertical:flex-col items-center justify-start text-muted-foreground",
         trigger: [
             "relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 font-medium text-sm outline-none",
             "transition-colors duration-(--duration-fast) ease-out motion-reduce:transition-none",
