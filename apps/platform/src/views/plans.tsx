@@ -6,6 +6,7 @@ import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";
 
 import { Code } from "#/components/Code";
+import { ListFrame } from "#/components/ListFrame";
 import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
 import { Page } from "#/components/Panel";
@@ -110,90 +111,94 @@ export function PlansView() {
                 }
             />
 
-            {plans.isError ? (
-                <EmptyState
-                    icon={TriangleAlert}
-                    title={tc("errorTitle")}
-                    description={tc("error")}
-                    action={
-                        <Button variant="outline" onClick={() => plans.refetch()}>
-                            {tc("retry")}
-                        </Button>
-                    }
-                />
-            ) : !plans.isPending && (plans.data ?? []).length === 0 ? (
-                <EmptyState
-                    icon={Layers}
-                    title={t("empty")}
-                    action={<Button onClick={() => openSheet("plan:new")}>{t("newPlan")}</Button>}
-                />
-            ) : (
-                <div className="flex flex-col gap-2">
-                    <p className="text-muted-foreground text-xs">{canReorder ? t("reorderHint") : t("reorderHideArchived")}</p>
-                    <div className="mission-panel overflow-hidden">
-                        <Table className="console-table">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-10">
-                                        <span className="sr-only">{tSortable("column")}</span>
-                                    </TableHead>
-                                    <TableHead>{t("colPlan")}</TableHead>
-                                    <TableHead className="text-end">{t("monthly")}</TableHead>
-                                    <TableHead className="text-end">{t("yearly")}</TableHead>
-                                    <TableHead className="text-end">{t("setupFee")}</TableHead>
-                                    <TableHead>{t("dbTier")}</TableHead>
-                                    <TableHead>{t("limits")}</TableHead>
-                                    <TableHead className="text-end">{t("colShops")}</TableHead>
-                                    <TableHead className="console-sticky-end">
-                                        <span className="sr-only">{t("colActions")}</span>
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {plans.isPending
-                                    ? ["r1", "r2", "r3"].map((k) => (
-                                          <TableRow key={k}>
-                                              {Array.from({ length: 9 }, (_, i) => (
-                                                  <TableCell key={i}>
-                                                      <Skeleton className="h-5 w-full" />
-                                                  </TableCell>
-                                              ))}
-                                          </TableRow>
-                                      ))
-                                    : null}
-                                {plans.isPending ? null : (
-                                    <SortableList
-                                        id="platform-plans"
-                                        items={rows}
-                                        getId={(plan) => plan.id}
-                                        getLabel={(plan) => plan.name}
-                                        onReorder={(ids) => order.reorder(ids as number[])}
-                                        disabled={!canReorder || order.isSaving}
-                                        renderOverlay={(plan) => (
-                                            <div className="flex items-center gap-3 rounded-md bg-card px-3 py-3 text-sm">
-                                                <span className="font-medium">{plan.name}</span>
-                                                <Code className="text-[11px]">{plan.key}</Code>
-                                            </div>
-                                        )}
-                                    >
-                                        {rows.map((plan) => (
-                                            <SortablePlanRow
-                                                key={plan.id}
-                                                plan={plan}
-                                                showHandle={canReorder}
-                                                onEdit={() => openSheet(`plan:${plan.id}`)}
-                                                onDuplicate={() => openSheet(`plan:dup:${plan.id}`)}
-                                                onAction={(a) => action.mutate({ id: plan.id, action: a })}
-                                                onDelete={() => setPendingDelete(plan)}
-                                            />
-                                        ))}
-                                    </SortableList>
-                                )}
-                            </TableBody>
-                        </Table>
+            <ListFrame busy={plans.isPlaceholderData} rows={rows.length} pending={plans.isPending}>
+                {plans.isError ? (
+                    <EmptyState
+                        icon={TriangleAlert}
+                        title={tc("errorTitle")}
+                        description={tc("error")}
+                        action={
+                            <Button variant="outline" onClick={() => plans.refetch()}>
+                                {tc("retry")}
+                            </Button>
+                        }
+                    />
+                ) : !plans.isPending && (plans.data ?? []).length === 0 ? (
+                    <EmptyState
+                        icon={Layers}
+                        title={t("empty")}
+                        action={<Button onClick={() => openSheet("plan:new")}>{t("newPlan")}</Button>}
+                    />
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <p className="text-muted-foreground text-xs">
+                            {canReorder ? t("reorderHint") : t("reorderHideArchived")}
+                        </p>
+                        <div className="mission-panel overflow-hidden">
+                            <Table className="console-table">
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="w-10">
+                                            <span className="sr-only">{tSortable("column")}</span>
+                                        </TableHead>
+                                        <TableHead>{t("colPlan")}</TableHead>
+                                        <TableHead className="text-end">{t("monthly")}</TableHead>
+                                        <TableHead className="text-end">{t("yearly")}</TableHead>
+                                        <TableHead className="text-end">{t("setupFee")}</TableHead>
+                                        <TableHead>{t("dbTier")}</TableHead>
+                                        <TableHead>{t("limits")}</TableHead>
+                                        <TableHead className="text-end">{t("colShops")}</TableHead>
+                                        <TableHead className="console-sticky-end">
+                                            <span className="sr-only">{t("colActions")}</span>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {plans.isPending
+                                        ? ["r1", "r2", "r3"].map((k) => (
+                                              <TableRow key={k}>
+                                                  {Array.from({ length: 9 }, (_, i) => (
+                                                      <TableCell key={i}>
+                                                          <Skeleton className="h-5 w-full" />
+                                                      </TableCell>
+                                                  ))}
+                                              </TableRow>
+                                          ))
+                                        : null}
+                                    {plans.isPending ? null : (
+                                        <SortableList
+                                            id="platform-plans"
+                                            items={rows}
+                                            getId={(plan) => plan.id}
+                                            getLabel={(plan) => plan.name}
+                                            onReorder={(ids) => order.reorder(ids as number[])}
+                                            disabled={!canReorder || order.isSaving}
+                                            renderOverlay={(plan) => (
+                                                <div className="flex items-center gap-3 rounded-md bg-card px-3 py-3 text-sm">
+                                                    <span className="font-medium">{plan.name}</span>
+                                                    <Code className="text-[11px]">{plan.key}</Code>
+                                                </div>
+                                            )}
+                                        >
+                                            {rows.map((plan) => (
+                                                <SortablePlanRow
+                                                    key={plan.id}
+                                                    plan={plan}
+                                                    showHandle={canReorder}
+                                                    onEdit={() => openSheet(`plan:${plan.id}`)}
+                                                    onDuplicate={() => openSheet(`plan:dup:${plan.id}`)}
+                                                    onAction={(a) => action.mutate({ id: plan.id, action: a })}
+                                                    onDelete={() => setPendingDelete(plan)}
+                                                />
+                                            ))}
+                                        </SortableList>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
+            </ListFrame>
 
             {/** `identity` re-seeds the form when the target swaps while open (plan:1 to plan:2). */}
             <OverlayTarget target={editorTarget} identity={(target) => target.sheetParam}>

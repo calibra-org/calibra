@@ -67,7 +67,13 @@ export function MessagesLog() {
         return out;
     }, [status, channel]);
 
-    const { data, isPending, isError, refetch, isFetching } = useMessagesList({ page, limit, filter, filterOr: [], sort: [] });
+    const { data, isPending, isPlaceholderData, isError, refetch, isFetching } = useMessagesList({
+        page,
+        limit,
+        filter,
+        filterOr: [],
+        sort: [],
+    });
 
     const columns = useMemo<ColumnDef<AdminMessageDelivery>[]>(
         () => [
@@ -187,6 +193,7 @@ export function MessagesLog() {
                 onColumnVisibilityChange={setVisibility}
                 density="compact"
                 isLoading={isPending}
+                isRefetching={isPlaceholderData}
                 isError={isError}
                 onRetry={() => void refetch()}
                 toolbar={

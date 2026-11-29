@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrozenWhileClosing } from "@calibra/panel-kit";
+import { pageHeightEstimate, useFrozenWhileClosing, useStableHeight } from "@calibra/panel-kit";
 import { DndContext, useDraggable } from "@dnd-kit/core";
 import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import {
@@ -721,6 +721,27 @@ export function DataTable<TData extends RowData>({
     const showRefetch = isRefetching && !isLoading && visibleRows.length > 0;
 
     /**
+     * The rows area never shifts the pager on a view switch: frozen while the next view loads,
+     * eased to the new height when it lands, a full page reserved while the total exceeds one page
+     * (estimated from the density and capped like the scroll viewport until a full page has been
+     * measured), and an empty result keeps the height it replaced. The body is keyed by the settle
+     * generation so rows shared by both views mount fresh instead of moving.
+     */
+    const { ref: frameRef, generation: settleGeneration } = useStableHeight<HTMLDivElement>({
+        busy: isRefetching && !isLoading,
+        page: hidePagination || isLoading ? undefined : { rows: visibleRows.length, limit: meta.limit, total: meta.total },
+        minHeight: hidePagination
+            ? undefined
+            : pageHeightEstimate({
+                  limit: meta.limit,
+                  rowHeight: DENSITY_ROW_HEIGHT[density],
+                  chrome: headerHeight,
+                  cap: SCROLL_VIEWPORT_MAX_HEIGHT,
+              }),
+        hold: !isLoading && visibleRows.length === 0,
+    });
+
+    /**
      * Empty state, prioritised: under filters the way out ("Clear filters") leads and the chips
      * name what narrowed the list; with no filters the page's own call to action (create) leads.
      */
@@ -836,220 +857,225 @@ export function DataTable<TData extends RowData>({
                 className="overflow-hidden rounded-lg border border-border bg-card"
                 onKeyDown={onTableKeyDown}
             >
-                {/** Desktop / tablet: real <table>. */}
-                <div className={renderCard !== undefined ? "hidden md:block" : "block"}>
-                    {/**
-                     * Table uses native overflow scrolling so the sticky `<th>` cells anchor to a
-                     * real CSS scroll context (Base UI's `ScrollArea` `Viewport` clips children
-                     * in a way that confuses `position: sticky` on `<th>`). `overflow-auto` lets
-                     * the table scroll horizontally *within its card* when columns don't fit the
-                     * viewport — the global `body { overflow-x: hidden }` still prevents
-                     * page-level horizontal scrolling. The `custom-scrollbar` utility in
-                     * `globals.css` repaints both bars to the slim aesthetic of `<ScrollArea>`.
-                     */}
-                    <style ref={motionStyleRef} />
-                    <div
-                        ref={scrollRef}
-                        data-grid={gridId}
-                        onPointerOver={revealOverflow}
-                        className="custom-scrollbar max-h-[calc(100dvh-22rem)] overflow-auto [&_[data-slot=table-container]]:overflow-visible"
-                    >
-                        {showRefetch && (
-                            /**
-                             * Zero-height sticky rail riding the header's lower edge: takes no room,
-                             * stays put while the body scrolls, and appears only once the load takes
-                             * a moment (the table's `aria-busy` tells screen readers).
-                             */
-                            <div
-                                aria-hidden="true"
-                                className="pointer-events-none sticky start-0 top-0 z-[18] h-0"
-                                style={VIEWPORT_CELL_CONTENT_STYLE}
-                            >
-                                <div
-                                    className="grid-refetch-rail absolute inset-x-0 h-0.5 overflow-hidden"
-                                    style={{ top: Math.max(0, headerHeight - 2) }}
-                                >
-                                    <div className="grid-refetch-bar h-full w-1/3 rounded-full bg-primary" />
-                                </div>
-                            </div>
-                        )}
-                        <DndContext
-                            /**
-                             * Stable id prevents the hydration mismatch coming from dnd-kit's
-                             * auto-incrementing accessibility ids (`DndDescribedBy-N`) — those
-                             * use a module-level counter, so SSR and CSR render different values
-                             * when multiple DndContexts mount in any order. A fixed id scopes
-                             * the counter to this table.
-                             */
-                            id="data-table-columns"
-                            modifiers={COLUMN_DRAG_MODIFIERS}
-                            {...columnDndProps}
+                <div ref={frameRef} data-slot="data-grid-frame">
+                    {/** Desktop / tablet: real <table>. */}
+                    <div className={renderCard !== undefined ? "hidden md:block" : "block"}>
+                        {/**
+                         * Table uses native overflow scrolling so the sticky `<th>` cells anchor to a
+                         * real CSS scroll context (Base UI's `ScrollArea` `Viewport` clips children
+                         * in a way that confuses `position: sticky` on `<th>`). `overflow-auto` lets
+                         * the table scroll horizontally *within its card* when columns don't fit the
+                         * viewport — the global `body { overflow-x: hidden }` still prevents
+                         * page-level horizontal scrolling. The `custom-scrollbar` utility in
+                         * `globals.css` repaints both bars to the slim aesthetic of `<ScrollArea>`.
+                         */}
+                        <style ref={motionStyleRef} />
+                        <div
+                            ref={scrollRef}
+                            data-grid={gridId}
+                            onPointerOver={revealOverflow}
+                            className="custom-scrollbar max-h-(--data-grid-viewport-max-h) overflow-auto [&_[data-slot=table-container]]:overflow-visible"
+                            style={SCROLL_VIEWPORT_STYLE}
                         >
-                            {/**
-                             * Positioning context sized to the table itself (not the scroll viewport), so
-                             * the column motion measures cells relative to an element that scrolls with
-                             * them, and the drop line spans the full table height.
-                             */}
-                            <div ref={motionWrapperRef} className="relative w-max min-w-full">
-                                {/**
-                                 * `table-fixed` + an explicit total width make per-column widths
-                                 * authoritative (content can't stretch a column) so resize handles
-                                 * and overflow-clip behave predictably. `min-w-full` keeps the table
-                                 * filling the viewport when the columns sum to less than it.
-                                 */}
-                                <Table
-                                    className="min-w-full table-fixed border-collapse"
-                                    style={{ ...columnSizeVars, width: table.getTotalSize() }}
-                                    aria-busy={isLoading || showRefetch || undefined}
-                                    aria-rowcount={virtualize ? visibleRows.length + 1 : undefined}
-                                >
-                                    {caption !== undefined && <caption className="sr-only">{caption}</caption>}
-                                    <TableHeader ref={headerRef}>
-                                        {table.getHeaderGroups().map((headerGroup) => (
-                                            <TableRow key={headerGroup.id} className="border-border border-b">
-                                                {headerGroup.headers.map((header) => (
-                                                    <DraggableHeader
-                                                        key={header.id}
-                                                        header={header}
-                                                        cellClass={cellClass}
-                                                        stickyPlan={stickyPlan}
-                                                        isMovable={canReorder && movableIds.includes(header.column.id)}
-                                                        sort={sort}
-                                                        onKeyDown={onHeaderKeyDown}
-                                                        actions={gridActions}
-                                                        pinSide={pinSideOf(resolvedStickyConfig, header.column.id)}
-                                                        resizeDirection={resizeDirection}
-                                                    />
-                                                ))}
-                                            </TableRow>
-                                        ))}
-                                    </TableHeader>
-                                    <TableBody
-                                        className={cn(
-                                            "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
-                                            showRefetch && "opacity-60 delay-150",
-                                        )}
-                                    >
-                                        {isError && (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={table.getVisibleLeafColumns().length}
-                                                    className="bg-destructive/5 p-0 [&]:px-0 [&]:py-0"
-                                                >
-                                                    <div
-                                                        className={cn(
-                                                            VIEWPORT_CELL_CONTENT_CLASS,
-                                                            "flex items-center gap-3 px-4 py-3 text-destructive",
-                                                        )}
-                                                        style={VIEWPORT_CELL_CONTENT_STYLE}
-                                                    >
-                                                        <AlertTriangle className="size-4" aria-hidden="true" />
-                                                        <span className="text-sm">{labels.errorTitle}</span>
-                                                        {onRetry !== undefined && (
-                                                            <Button size="sm" variant="ghost" onClick={onRetry}>
-                                                                {labels.errorRetry}
-                                                            </Button>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-
-                                        {isLoading ? (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={table.getVisibleLeafColumns().length}
-                                                    className="p-0 [&]:px-0 [&]:py-0"
-                                                >
-                                                    <div
-                                                        className={VIEWPORT_CELL_CONTENT_CLASS}
-                                                        style={VIEWPORT_CELL_CONTENT_STYLE}
-                                                    >
-                                                        <DataTableSkeleton
-                                                            columnWidths={
-                                                                skeletonColumnWidths ?? table.getVisibleLeafColumns().map(() => 1)
-                                                            }
-                                                            rowHeightClass={rowHeightClass}
-                                                        />
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : visibleRows.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={table.getVisibleLeafColumns().length}
-                                                    className="p-0 [&]:px-0 [&]:py-0"
-                                                >
-                                                    <div
-                                                        className={VIEWPORT_CELL_CONTENT_CLASS}
-                                                        style={VIEWPORT_CELL_CONTENT_STYLE}
-                                                    >
-                                                        <DataTableEmpty {...emptyProps} />
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : virtualize ? (
-                                            <VirtualRowList
-                                                rows={visibleRows}
-                                                cellClass={cellClass}
-                                                rowHeightClass={rowHeightClass}
-                                                renderSubComponent={renderSubComponent}
-                                                renderRowOverride={renderRowOverride}
-                                                onRowOpen={rowOpen}
-                                                stickyPlan={stickyPlan}
-                                                selectedIds={selectedIds}
-                                                expandedIds={expandedIds}
-                                                scrollRef={scrollRef}
-                                                estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
-                                                scrollMargin={headerHeight}
-                                                keepIndex={lastFocusedIndex}
-                                                expandedIndex={expandedIndex}
-                                                onVirtualizer={onVirtualizer}
-                                            />
-                                        ) : (
-                                            <DataTableRowList
-                                                rows={visibleRows}
-                                                cellClass={cellClass}
-                                                rowHeightClass={rowHeightClass}
-                                                renderSubComponent={renderSubComponent}
-                                                renderRowOverride={renderRowOverride}
-                                                onRowOpen={rowOpen}
-                                                stickyPlan={stickyPlan}
-                                                selectedIds={selectedIds}
-                                                expandedIds={expandedIds}
-                                            />
-                                        )}
-                                    </TableBody>
-                                </Table>
+                            {showRefetch && (
+                                /**
+                                 * Zero-height sticky rail riding the header's lower edge: takes no room,
+                                 * stays put while the body scrolls, and appears only once the load takes
+                                 * a moment (the table's `aria-busy` tells screen readers).
+                                 */
                                 <div
-                                    ref={dropIndicatorRef}
-                                    hidden
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute top-0 z-[17] w-0.5 rounded-full bg-primary"
-                                    style={DROP_INDICATOR_STYLE}
-                                />
-                            </div>
-                        </DndContext>
-                    </div>
-                </div>
-
-                {/**
-                 * Mobile: stacked cards. Only mounted when the caller provides a card renderer and
-                 * the viewport is below `md` — `md:hidden` stays as the first-paint guard.
-                 */}
-                {renderCard !== undefined && isMobile && (
-                    <div className="flex flex-col divide-y divide-border md:hidden">
-                        {visibleRows.length === 0 && !isLoading ? (
-                            <DataTableEmpty {...emptyProps} />
-                        ) : (
-                            visibleRows.map((row) => (
-                                <div key={row.id} className="px-4 py-3">
-                                    {renderCard(row)}
+                                    className="pointer-events-none sticky start-0 top-0 z-[18] h-0"
+                                    style={VIEWPORT_CELL_CONTENT_STYLE}
+                                >
+                                    <div
+                                        className="grid-refetch-rail absolute inset-x-0 h-0.5 overflow-hidden"
+                                        style={{ top: Math.max(0, headerHeight - 2) }}
+                                    >
+                                        <div className="grid-refetch-bar h-full w-1/3 rounded-full bg-primary" />
+                                    </div>
                                 </div>
-                            ))
-                        )}
+                            )}
+                            <DndContext
+                                /**
+                                 * Stable id prevents the hydration mismatch coming from dnd-kit's
+                                 * auto-incrementing accessibility ids (`DndDescribedBy-N`) — those
+                                 * use a module-level counter, so SSR and CSR render different values
+                                 * when multiple DndContexts mount in any order. A fixed id scopes
+                                 * the counter to this table.
+                                 */
+                                id="data-table-columns"
+                                modifiers={COLUMN_DRAG_MODIFIERS}
+                                {...columnDndProps}
+                            >
+                                {/**
+                                 * Positioning context sized to the table itself (not the scroll viewport), so
+                                 * the column motion measures cells relative to an element that scrolls with
+                                 * them, and the drop line spans the full table height.
+                                 */}
+                                <div ref={motionWrapperRef} className="relative w-max min-w-full">
+                                    {/**
+                                     * `table-fixed` + an explicit total width make per-column widths
+                                     * authoritative (content can't stretch a column) so resize handles
+                                     * and overflow-clip behave predictably. `min-w-full` keeps the table
+                                     * filling the viewport when the columns sum to less than it.
+                                     */}
+                                    <Table
+                                        className="min-w-full table-fixed border-collapse"
+                                        style={{ ...columnSizeVars, width: table.getTotalSize() }}
+                                        aria-busy={isLoading || showRefetch || undefined}
+                                        aria-rowcount={virtualize ? visibleRows.length + 1 : undefined}
+                                    >
+                                        {caption !== undefined && <caption className="sr-only">{caption}</caption>}
+                                        <TableHeader ref={headerRef}>
+                                            {table.getHeaderGroups().map((headerGroup) => (
+                                                <TableRow key={headerGroup.id} className="border-border border-b">
+                                                    {headerGroup.headers.map((header) => (
+                                                        <DraggableHeader
+                                                            key={header.id}
+                                                            header={header}
+                                                            cellClass={cellClass}
+                                                            stickyPlan={stickyPlan}
+                                                            isMovable={canReorder && movableIds.includes(header.column.id)}
+                                                            sort={sort}
+                                                            onKeyDown={onHeaderKeyDown}
+                                                            actions={gridActions}
+                                                            pinSide={pinSideOf(resolvedStickyConfig, header.column.id)}
+                                                            resizeDirection={resizeDirection}
+                                                        />
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableHeader>
+                                        <TableBody
+                                            key={settleGeneration}
+                                            className={cn(
+                                                "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                                                showRefetch && "opacity-60 delay-150",
+                                            )}
+                                        >
+                                            {isError && (
+                                                <TableRow>
+                                                    <TableCell
+                                                        colSpan={table.getVisibleLeafColumns().length}
+                                                        className="bg-destructive/5 p-0 [&]:px-0 [&]:py-0"
+                                                    >
+                                                        <div
+                                                            className={cn(
+                                                                VIEWPORT_CELL_CONTENT_CLASS,
+                                                                "flex items-center gap-3 px-4 py-3 text-destructive",
+                                                            )}
+                                                            style={VIEWPORT_CELL_CONTENT_STYLE}
+                                                        >
+                                                            <AlertTriangle className="size-4" aria-hidden="true" />
+                                                            <span className="text-sm">{labels.errorTitle}</span>
+                                                            {onRetry !== undefined && (
+                                                                <Button size="sm" variant="ghost" onClick={onRetry}>
+                                                                    {labels.errorRetry}
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+
+                                            {isLoading ? (
+                                                <TableRow>
+                                                    <TableCell
+                                                        colSpan={table.getVisibleLeafColumns().length}
+                                                        className="p-0 [&]:px-0 [&]:py-0"
+                                                    >
+                                                        <div
+                                                            className={VIEWPORT_CELL_CONTENT_CLASS}
+                                                            style={VIEWPORT_CELL_CONTENT_STYLE}
+                                                        >
+                                                            <DataTableSkeleton
+                                                                columnWidths={
+                                                                    skeletonColumnWidths ??
+                                                                    table.getVisibleLeafColumns().map(() => 1)
+                                                                }
+                                                                rowHeightClass={rowHeightClass}
+                                                            />
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : visibleRows.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell
+                                                        colSpan={table.getVisibleLeafColumns().length}
+                                                        className="p-0 [&]:px-0 [&]:py-0"
+                                                    >
+                                                        <div
+                                                            className={VIEWPORT_CELL_CONTENT_CLASS}
+                                                            style={VIEWPORT_CELL_CONTENT_STYLE}
+                                                        >
+                                                            <DataTableEmpty {...emptyProps} />
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : virtualize ? (
+                                                <VirtualRowList
+                                                    rows={visibleRows}
+                                                    cellClass={cellClass}
+                                                    rowHeightClass={rowHeightClass}
+                                                    renderSubComponent={renderSubComponent}
+                                                    renderRowOverride={renderRowOverride}
+                                                    onRowOpen={rowOpen}
+                                                    stickyPlan={stickyPlan}
+                                                    selectedIds={selectedIds}
+                                                    expandedIds={expandedIds}
+                                                    scrollRef={scrollRef}
+                                                    estimateRowHeight={DENSITY_ROW_HEIGHT[density]}
+                                                    scrollMargin={headerHeight}
+                                                    keepIndex={lastFocusedIndex}
+                                                    expandedIndex={expandedIndex}
+                                                    onVirtualizer={onVirtualizer}
+                                                />
+                                            ) : (
+                                                <DataTableRowList
+                                                    rows={visibleRows}
+                                                    cellClass={cellClass}
+                                                    rowHeightClass={rowHeightClass}
+                                                    renderSubComponent={renderSubComponent}
+                                                    renderRowOverride={renderRowOverride}
+                                                    onRowOpen={rowOpen}
+                                                    stickyPlan={stickyPlan}
+                                                    selectedIds={selectedIds}
+                                                    expandedIds={expandedIds}
+                                                />
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                    <div
+                                        ref={dropIndicatorRef}
+                                        hidden
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-0 z-[17] w-0.5 rounded-full bg-primary"
+                                        style={DROP_INDICATOR_STYLE}
+                                    />
+                                </div>
+                            </DndContext>
+                        </div>
                     </div>
-                )}
+
+                    {/**
+                     * Mobile: stacked cards. Only mounted when the caller provides a card renderer and
+                     * the viewport is below `md` — `md:hidden` stays as the first-paint guard.
+                     */}
+                    {renderCard !== undefined && isMobile && (
+                        <div className="flex flex-col divide-y divide-border md:hidden">
+                            {visibleRows.length === 0 && !isLoading ? (
+                                <DataTableEmpty {...emptyProps} />
+                            ) : (
+                                visibleRows.map((row) => (
+                                    <div key={row.id} className="px-4 py-3">
+                                        {renderCard(row)}
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    )}
+                </div>
 
                 {hidePagination ? null : (
                     <DataTablePagination
@@ -1139,6 +1165,10 @@ interface ResizeDrag {
 }
 
 const DEFAULT_MIN_WIDTH = 80;
+
+/** The scroll viewport's height cap; the page floor the frame reserves is capped by the same value. */
+const SCROLL_VIEWPORT_MAX_HEIGHT = "calc(100dvh - 22rem)";
+const SCROLL_VIEWPORT_STYLE = { "--data-grid-viewport-max-h": SCROLL_VIEWPORT_MAX_HEIGHT } as CSSProperties;
 
 /** Pages longer than this render windowed (the 100-row page size; 50 and below render in full). */
 const VIRTUALIZE_MIN_ROWS = 60;

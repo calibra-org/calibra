@@ -8,6 +8,7 @@ import { BillingDialogs, type BillingDialogState } from "#/components/billing/Bi
 import { DebouncedSearch, Pager } from "#/components/billing/ListParts";
 import { PaymentsTable } from "#/components/billing/PaymentsTable";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
+import { ListFrame } from "#/components/ListFrame";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { TriangleAlert, Wallet } from "#/icons";
@@ -48,34 +49,36 @@ export function PaymentsTab() {
                     />
                 </div>
             </div>
-            {list.isError ? (
-                <EmptyState
-                    icon={TriangleAlert}
-                    title={tc("errorTitle")}
-                    description={tc("error")}
-                    action={
-                        <Button variant="outline" onClick={() => list.refetch()}>
-                            {tc("retry")}
-                        </Button>
-                    }
-                />
-            ) : !list.isPending && rows.length === 0 ? (
-                pq || pmethod ? (
+            <ListFrame busy={list.isPlaceholderData} rows={rows.length} meta={meta} pending={list.isPending}>
+                {list.isError ? (
                     <EmptyState
-                        icon={Wallet}
-                        title={t("empty")}
+                        icon={TriangleAlert}
+                        title={tc("errorTitle")}
+                        description={tc("error")}
                         action={
-                            <Button variant="outline" onClick={() => void setUrl({ pq: null, pmethod: null, ppage: null })}>
-                                {t("clearFilters")}
+                            <Button variant="outline" onClick={() => list.refetch()}>
+                                {tc("retry")}
                             </Button>
                         }
                     />
+                ) : !list.isPending && rows.length === 0 ? (
+                    pq || pmethod ? (
+                        <EmptyState
+                            icon={Wallet}
+                            title={t("empty")}
+                            action={
+                                <Button variant="outline" onClick={() => void setUrl({ pq: null, pmethod: null, ppage: null })}>
+                                    {t("clearFilters")}
+                                </Button>
+                            }
+                        />
+                    ) : (
+                        <EmptyState icon={Wallet} title={t("emptyAll")} />
+                    )
                 ) : (
-                    <EmptyState icon={Wallet} title={t("emptyAll")} />
-                )
-            ) : (
-                <PaymentsTable rows={rows} loading={list.isPending} showShop onDialog={setDialog} />
-            )}
+                    <PaymentsTable rows={rows} loading={list.isPending} showShop onDialog={setDialog} />
+                )}
+            </ListFrame>
             {meta ? (
                 <Pager
                     page={meta.page}

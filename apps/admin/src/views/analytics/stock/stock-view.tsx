@@ -98,6 +98,7 @@ export function StockView() {
                 meta={report.data?.meta}
                 getRowKey={(r) => r.inventory_id}
                 isLoading={report.isPending}
+                isRefetching={report.isPlaceholderData}
                 {...reportQueryError(report)}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("stock", { status, q: q || undefined })}

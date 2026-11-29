@@ -104,6 +104,7 @@ export function TaxesView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.code}
                 isLoading={table.isPending}
+                isRefetching={table.isPlaceholderData}
                 {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("taxes", { date_from: window.from, date_to: window.to })}

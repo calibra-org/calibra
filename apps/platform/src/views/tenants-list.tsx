@@ -1,11 +1,13 @@
 "use client";
 
+import { SettledTableBody } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryStates } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
 import { Pager } from "#/components/billing/ListParts";
 import { Code } from "#/components/Code";
+import { ListFrame } from "#/components/ListFrame";
 import { Money } from "#/components/Money";
 import { PageHeader } from "#/components/PageHeader";
 import { FilterBar, Page } from "#/components/Panel";
@@ -28,7 +30,7 @@ import { Input } from "#/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import {
     ChevronDown,
     ChevronsUpDown,
@@ -316,84 +318,80 @@ export function TenantsListView() {
                 </label>
             </FilterBar>
 
-            {tenants.isError ? (
-                <EmptyState
-                    icon={TriangleAlert}
-                    title={tc("errorTitle")}
-                    description={t("errorBody")}
-                    action={
-                        <Button variant="outline" onClick={() => tenants.refetch()}>
-                            {tc("retry")}
-                        </Button>
-                    }
-                />
-            ) : !tenants.isPending && rows.length === 0 ? (
-                <EmptyState
-                    icon={Store}
-                    title={t("empty")}
-                    action={<Button onClick={() => router.push("/tenants/new")}>{t("newShop")}</Button>}
-                />
-            ) : (
-                <div
-                    aria-busy={tenants.isPlaceholderData || undefined}
-                    className={cn(
-                        "mission-panel overflow-hidden transition-opacity duration-(--duration-fast)",
-                        tenants.isPlaceholderData && "opacity-60 delay-150",
-                    )}
-                >
-                    <Table className="console-table">
-                        <TableHeader>
-                            <TableRow>
-                                <SortHeader field="name" label={t("colName")} sort={sort} onSort={onSort} />
-                                <SortHeader field="status" label={t("colStatus")} sort={sort} onSort={onSort} />
-                                <TableHead>{t("colPlan")}</TableHead>
-                                <SortHeader field="health_score" label={t("colHealth")} sort={sort} onSort={onSort} />
-                                <SortHeader
-                                    field="billing_balance_due"
-                                    label={t("colBalance")}
-                                    sort={sort}
-                                    onSort={onSort}
-                                    className="text-end"
-                                />
-                                {columns.domain ? <TableHead>{t("colDomain")}</TableHead> : null}
-                                <TableHead className="text-end">{t("colOrders")}</TableHead>
-                                <TableHead className="text-end">{t("colRevenue")}</TableHead>
-                                {columns.storage ? <TableHead className="text-end">{t("colStorage")}</TableHead> : null}
-                                <TableHead className="hidden text-end xl:table-cell">{t("colTrend")}</TableHead>
-                                <TableHead className="console-sticky-end">
-                                    <span className="sr-only">{t("colActions")}</span>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        {/**
-                         * Skeleton rows only on the very first load. A tab / filter / sort / page switch keeps
-                         * the previous rows on screen (dimmed above) until the next page lands.
-                         */}
-                        <TableBody ref={bodyRef}>
-                            {tenants.isPending
-                                ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
-                                      <TableRow key={k}>
-                                          <TableCell colSpan={colCount}>
-                                              <Skeleton className="h-5 w-full" />
-                                          </TableCell>
-                                      </TableRow>
-                                  ))
-                                : rows.map((shop, index) => (
-                                      <ShopRow
-                                          key={shop.id}
-                                          onAction={setAction}
-                                          shop={shop}
-                                          index={index}
-                                          selected={index === selected}
-                                          locale={locale}
-                                          t={t}
-                                          columns={columns}
-                                      />
-                                  ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
+            <ListFrame busy={tenants.isPlaceholderData} rows={rows.length} meta={tenants.data?.meta} pending={tenants.isPending}>
+                {tenants.isError ? (
+                    <EmptyState
+                        icon={TriangleAlert}
+                        title={tc("errorTitle")}
+                        description={t("errorBody")}
+                        action={
+                            <Button variant="outline" onClick={() => tenants.refetch()}>
+                                {tc("retry")}
+                            </Button>
+                        }
+                    />
+                ) : !tenants.isPending && rows.length === 0 ? (
+                    <EmptyState
+                        icon={Store}
+                        title={t("empty")}
+                        action={<Button onClick={() => router.push("/tenants/new")}>{t("newShop")}</Button>}
+                    />
+                ) : (
+                    <div className="mission-panel overflow-hidden">
+                        <Table className="console-table">
+                            <TableHeader>
+                                <TableRow>
+                                    <SortHeader field="name" label={t("colName")} sort={sort} onSort={onSort} />
+                                    <SortHeader field="status" label={t("colStatus")} sort={sort} onSort={onSort} />
+                                    <TableHead>{t("colPlan")}</TableHead>
+                                    <SortHeader field="health_score" label={t("colHealth")} sort={sort} onSort={onSort} />
+                                    <SortHeader
+                                        field="billing_balance_due"
+                                        label={t("colBalance")}
+                                        sort={sort}
+                                        onSort={onSort}
+                                        className="text-end"
+                                    />
+                                    {columns.domain ? <TableHead>{t("colDomain")}</TableHead> : null}
+                                    <TableHead className="text-end">{t("colOrders")}</TableHead>
+                                    <TableHead className="text-end">{t("colRevenue")}</TableHead>
+                                    {columns.storage ? <TableHead className="text-end">{t("colStorage")}</TableHead> : null}
+                                    <TableHead className="hidden text-end xl:table-cell">{t("colTrend")}</TableHead>
+                                    <TableHead className="console-sticky-end">
+                                        <span className="sr-only">{t("colActions")}</span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            {/**
+                             * Skeleton rows only on the very first load. A tab / filter / sort / page switch keeps
+                             * the previous rows on screen (dimmed by the frame) until the next page lands.
+                             */}
+                            <SettledTableBody ref={bodyRef}>
+                                {tenants.isPending
+                                    ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (
+                                          <TableRow key={k}>
+                                              <TableCell colSpan={colCount}>
+                                                  <Skeleton className="h-5 w-full" />
+                                              </TableCell>
+                                          </TableRow>
+                                      ))
+                                    : rows.map((shop, index) => (
+                                          <ShopRow
+                                              key={shop.id}
+                                              onAction={setAction}
+                                              shop={shop}
+                                              index={index}
+                                              selected={index === selected}
+                                              locale={locale}
+                                              t={t}
+                                              columns={columns}
+                                          />
+                                      ))}
+                            </SettledTableBody>
+                        </Table>
+                    </div>
+                )}
+            </ListFrame>
 
             {tenants.data ? (
                 <Pager

@@ -127,6 +127,7 @@ export function RevenueView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.date}
                 isLoading={table.isPending}
+                isRefetching={table.isPlaceholderData}
                 {...tableError}
                 onPageChange={setPage}
                 onExport={() =>

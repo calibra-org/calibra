@@ -1,5 +1,6 @@
 "use client";
 
+import { SettledTableBody } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
@@ -9,7 +10,7 @@ import { StatusPill } from "#/components/StatusPill";
 import { IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { MoreHorizontal, Undo2 } from "#/icons";
 import { formatCalendarDate, formatMoneyExact } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -47,7 +48,7 @@ export function PaymentsTable({
                         </TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <SettledTableBody>
                     {loading
                         ? ["a", "b", "c"].map((k) => (
                               <TableRow key={k}>
@@ -124,7 +125,7 @@ export function PaymentsTable({
                                   </TableCell>
                               </TableRow>
                           ))}
-                </TableBody>
+                </SettledTableBody>
             </Table>
         </div>
     );

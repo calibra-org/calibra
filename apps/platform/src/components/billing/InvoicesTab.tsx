@@ -9,6 +9,7 @@ import { InvoicesTable } from "#/components/billing/InvoicesTable";
 import { DebouncedSearch, Pager, SubTabs } from "#/components/billing/ListParts";
 import { ConsoleSelect } from "#/components/ConsoleSelect";
 import { DateInput } from "#/components/DateInput";
+import { ListFrame } from "#/components/ListFrame";
 import { Money } from "#/components/Money";
 import { Field } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
@@ -124,26 +125,28 @@ export function InvoicesTab() {
                 </div>
             </div>
 
-            {list.isError ? (
-                <EmptyState
-                    icon={TriangleAlert}
-                    title={tc("errorTitle")}
-                    description={tc("error")}
-                    action={
-                        <Button variant="outline" onClick={() => list.refetch()}>
-                            {tc("retry")}
-                        </Button>
-                    }
-                />
-            ) : !list.isPending && rows.length === 0 ? (
-                <EmptyState
-                    icon={Receipt}
-                    title={t("empty")}
-                    action={<Button onClick={() => setDialog({ kind: "new" })}>{t("new")}</Button>}
-                />
-            ) : (
-                <InvoicesTable rows={rows} loading={list.isPending} showShop onDialog={setDialog} />
-            )}
+            <ListFrame busy={list.isPlaceholderData} rows={rows.length} meta={meta} pending={list.isPending}>
+                {list.isError ? (
+                    <EmptyState
+                        icon={TriangleAlert}
+                        title={tc("errorTitle")}
+                        description={tc("error")}
+                        action={
+                            <Button variant="outline" onClick={() => list.refetch()}>
+                                {tc("retry")}
+                            </Button>
+                        }
+                    />
+                ) : !list.isPending && rows.length === 0 ? (
+                    <EmptyState
+                        icon={Receipt}
+                        title={t("empty")}
+                        action={<Button onClick={() => setDialog({ kind: "new" })}>{t("new")}</Button>}
+                    />
+                ) : (
+                    <InvoicesTable rows={rows} loading={list.isPending} showShop onDialog={setDialog} />
+                )}
+            </ListFrame>
             {meta ? (
                 <Pager
                     page={meta.page}

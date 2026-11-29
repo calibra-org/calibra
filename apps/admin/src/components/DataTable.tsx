@@ -1,3 +1,4 @@
+import { pageHeightEstimate, useStableHeight } from "@calibra/panel-kit";
 import type { ReactNode } from "react";
 
 import {
@@ -47,7 +48,21 @@ interface DataTableProps<T> {
      * never a numeric order column.
      */
     sortable?: DataTableSortable<T>;
+    /**
+     * The rows on screen belong to the previous view while the next one loads (`isPlaceholderData`).
+     * Dims them and freezes the table's height until the new rows land, then eases to the new height.
+     */
+    isRefetching?: boolean;
+    /**
+     * The paginated envelope behind `rows`. While its total exceeds one page, the table reserves a
+     * full page's height so the pager below stays put across pages; short lists stay compact.
+     */
+    page?: { total: number; limit: number } | undefined;
 }
+
+/** Approximate height of one body row (`py-3` + `text-sm`) and of the header band: the page floor's estimate until a full page is measured. */
+const ROW_HEIGHT = 45;
+const HEADER_HEIGHT = 41;
 
 /**
  * Opaque header tint for a pinned header cell — the row's translucent `bg-muted/40` laid over the card surface.
@@ -66,15 +81,60 @@ const PINNED_CELL =
  * concerns — pass a controlled `rows` array shaped for the current page. Add a thin wrapper for
  * row hover / click handling rather than baking it in here.
  */
-export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobile = false, sortable }: DataTableProps<T>) {
-    if (rows.length === 0) {
-        return (
-            <div className="rounded-lg border border-border border-dashed bg-card p-12 text-center text-muted-foreground text-sm">
-                {emptyState}
-            </div>
-        );
-    }
+export function DataTable<T>({
+    columns,
+    rows,
+    getRowKey,
+    emptyState,
+    stackOnMobile = false,
+    sortable,
+    isRefetching = false,
+    page,
+}: DataTableProps<T>) {
+    /**
+     * Height-stable frame around the table and its empty state (see `useStableHeight`): a view
+     * switch never moves what sits below, and an empty result keeps the height it replaced.
+     */
+    const { ref, generation } = useStableHeight<HTMLDivElement>({
+        busy: isRefetching,
+        page: page === undefined ? undefined : { rows: rows.length, limit: page.limit, total: page.total },
+        minHeight:
+            page === undefined
+                ? undefined
+                : pageHeightEstimate({ limit: page.limit, rowHeight: ROW_HEIGHT, chrome: HEADER_HEIGHT }),
+        hold: rows.length === 0,
+    });
 
+    return (
+        <div ref={ref} data-slot="data-table-frame" className="flex flex-col">
+            {rows.length === 0 ? (
+                <div className="flex flex-1 items-center justify-center rounded-lg border border-border border-dashed bg-card p-12 text-center text-muted-foreground text-sm">
+                    {emptyState}
+                </div>
+            ) : (
+                <DataTableRows
+                    key={generation}
+                    columns={columns}
+                    rows={rows}
+                    getRowKey={getRowKey}
+                    stackOnMobile={stackOnMobile}
+                    sortable={sortable}
+                    isRefetching={isRefetching}
+                />
+            )}
+        </div>
+    );
+}
+
+/** The table (and its stacked phone layout) for a non-empty page; remounted per settled view. */
+function DataTableRows<T>({
+    columns,
+    rows,
+    getRowKey,
+    stackOnMobile,
+    sortable,
+    isRefetching,
+}: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable"> & { stackOnMobile: boolean; isRefetching: boolean }) {
     const rowKey = (row: T, index: number) => getRowKey?.(row, index) ?? index;
     const renderCells = (row: T, index: number) =>
         columns.map((column) => (
@@ -102,9 +162,11 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState, stackOnMobi
         <>
             {stacked}
             <div
+                aria-busy={isRefetching || undefined}
                 className={cn(
-                    "relative overflow-x-auto rounded-lg border border-border bg-card",
+                    "relative overflow-x-auto rounded-lg border border-border bg-card transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
                     stackOnMobile && "hidden sm:block",
+                    isRefetching && "opacity-60 delay-150",
                 )}
             >
                 <table className="w-full text-sm">

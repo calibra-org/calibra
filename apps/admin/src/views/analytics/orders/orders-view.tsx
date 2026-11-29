@@ -166,6 +166,7 @@ export function OrdersView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.order_id}
                 isLoading={table.isPending}
+                isRefetching={table.isPlaceholderData}
                 {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("orders", { date_from: window.from, date_to: window.to })}

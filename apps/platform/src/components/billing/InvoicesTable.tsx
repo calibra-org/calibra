@@ -1,5 +1,6 @@
 "use client";
 
+import { SettledTableBody } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { BillingDialogState } from "#/components/billing/BillingDialogs";
@@ -14,7 +15,7 @@ import {
     DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { toast } from "#/components/ui/toast";
 import { CircleSlash, Eye, Mail, MoreHorizontal, Printer, Wallet } from "#/icons";
 import { formatCalendarDate, formatDate, formatNumber } from "#/lib/format";
@@ -62,7 +63,7 @@ export function InvoicesTable({
                         </TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <SettledTableBody>
                     {loading
                         ? ["a", "b", "c", "d"].map((k) => (
                               <TableRow key={k}>
@@ -193,7 +194,7 @@ export function InvoicesTable({
                                   </TableCell>
                               </TableRow>
                           ))}
-                </TableBody>
+                </SettledTableBody>
             </Table>
         </div>
     );

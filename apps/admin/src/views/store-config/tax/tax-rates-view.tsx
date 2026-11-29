@@ -165,6 +165,7 @@ export function TaxRatesView() {
                 </div>
             ) : (
                 <DataTable<AdminTaxRate>
+                    isRefetching={rates.isPlaceholderData}
                     columns={[
                         {
                             id: "label",

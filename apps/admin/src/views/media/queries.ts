@@ -5,6 +5,7 @@ import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tan
 import { useLocale } from "next-intl";
 
 import { apiGet, apiMutate } from "#/lib/queries/api-client";
+import { useListQuery } from "#/lib/queries/list-query";
 import type { AdminMedia, AdminMediaKind, AdminMediaVariants, Paginated } from "#/lib/types";
 
 import type { MediaTypeFilter } from "./types";
@@ -88,7 +89,7 @@ export function useMediaList(params: MediaListParams = {}): UseQueryResult<Pagin
     const q = params.q;
     const type = params.type ?? "all";
     const month = params.month;
-    return useQuery<MediaListEnvelope, Error, Paginated<AdminMedia>>({
+    return useListQuery<MediaListEnvelope, Error, Paginated<AdminMedia>>({
         queryKey: ["admin", "media", "list", { locale, page, limit, q, type, month }],
         queryFn: () =>
             apiGet<MediaListEnvelope>("media", {
