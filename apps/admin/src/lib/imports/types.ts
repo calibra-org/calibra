@@ -137,6 +137,11 @@ export interface PreviewResult {
     warnings: AnomalyFinding[];
     failures: PreviewFailure[];
     skips: PreviewSkip[];
+    /**
+     * Distinct warning-flagged rows that would otherwise create / update — drives exact "skip rows
+     * with warnings" counts. Optional so an admin deployed ahead of the API still renders.
+     */
+    warningRowOutcomes?: { create: number; update: number };
 }
 
 export interface ProductImportErrorRow {
