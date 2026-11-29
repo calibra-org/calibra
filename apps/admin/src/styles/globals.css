@@ -200,6 +200,21 @@
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
 
+    /**
+     * Order-status hues for the orders-by-status donut — the dataviz reference palette, chosen by
+     * meaning (done = green, in progress = blue, awaiting payment = amber, refunded = violet,
+     * paused = aqua, failed = red, cancelled / draft = neutrals) and validated for CVD and
+     * normal-vision separation against the chart's fixed slice order, per mode.
+     */
+    --chart-status-completed: #008a17;
+    --chart-status-processing: #257de0;
+    --chart-status-pending: #f2a600;
+    --chart-status-refunded: #6a4ce2;
+    --chart-status-on-hold: #00b894;
+    --chart-status-failed: #ec4647;
+    --chart-status-cancelled: #8b919a;
+    --chart-status-draft: #c4c8cf;
+
     --sidebar: var(--background-base);
     --sidebar-foreground: var(--color-gray-700);
     --sidebar-primary: var(--color-brand-600);
@@ -265,6 +280,15 @@
         --chart-3: var(--warning-h);
         --chart-4: 280 65% 65%;
         --chart-5: 340 75% 60%;
+
+        --chart-status-completed: #0aac23;
+        --chart-status-processing: #338ced;
+        --chart-status-pending: #d28e05;
+        --chart-status-refunded: #9887ef;
+        --chart-status-on-hold: #00a888;
+        --chart-status-failed: #eb6263;
+        --chart-status-cancelled: #7a808a;
+        --chart-status-draft: #4b5059;
 
         --sidebar: var(--background-base);
         --sidebar-foreground: var(--color-gray-600);
