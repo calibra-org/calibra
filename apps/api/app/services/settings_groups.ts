@@ -2,6 +2,7 @@ import vine from "@vinejs/vine";
 import type { SchemaTypes } from "@vinejs/vine/types";
 
 import type { SettingValueType } from "#models/setting";
+import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
 import { DEFAULT_CALLBACK_BASE, DEFAULT_RETURN_FAILED, DEFAULT_RETURN_SUCCESS } from "#services/payment_service";
 
 /** Fallback for `inventory.low_stock_threshold_default` — shared with the products controller. */
@@ -52,6 +53,8 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   (`cart_view_builder`, `order_factory`).
  * - `advanced.*` → payment callback + return URLs (`payment_service`) and the per-shop SMS sender
  *   (`resolveSmsFrom`).
+ * - `notifications.*` → per (message type × channel) toggles read by the messaging engine
+ *   (`isNotificationEnabled`) plus the shop's pre-approved OTP SMS template name.
  */
 export const SETTINGS_GROUPS = {
     products: defineGroup({
@@ -98,6 +101,29 @@ export const SETTINGS_GROUPS = {
                 .trim()
                 .maxLength(32)
                 .regex(/^(\+?[0-9]{3,31})?$/),
+        },
+    }),
+    notifications: defineGroup({
+        ...Object.fromEntries(
+            NOTIFICATION_TOGGLES.map((toggle): [string, SettingField] => [
+                toggleKey(toggle.type, toggle.channel),
+                {
+                    storage: { group: NOTIFICATIONS_SETTINGS_GROUP, key: toggleKey(toggle.type, toggle.channel) },
+                    type: "boolean",
+                    fallback: toggle.fallback,
+                    schema: vine.boolean(),
+                },
+            ]),
+        ),
+        sms_template_otp: {
+            storage: { group: "sms", key: "template_otp" },
+            type: "string",
+            fallback: "",
+            schema: vine
+                .string()
+                .trim()
+                .maxLength(120)
+                .regex(/^[A-Za-z0-9_.-]*$/),
         },
     }),
 } satisfies Record<string, SettingsGroupDefinition>;

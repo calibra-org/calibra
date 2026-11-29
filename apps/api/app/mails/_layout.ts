@@ -16,6 +16,8 @@ export interface LayoutOptions {
     footerId: string;
     /** Label before the footer reference. Defaults to the job-id label used by the import/export mails. */
     footerLabel?: string;
+    /** `en` renders an LTR shell with English chrome; anything else (default) is Persian RTL. */
+    locale?: string;
 }
 
 /**
@@ -25,14 +27,17 @@ export interface LayoutOptions {
  * lacks Vazirmatn / Iran Sans.
  */
 export function layout(opts: LayoutOptions): string {
+    const en = opts.locale === "en";
+    const dir = en ? "ltr" : "rtl";
+    const autoNote = en ? "This message was sent automatically." : "این پیام به‌صورت خودکار از سامانه ارسال شده است.";
     return `<!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="${en ? "en" : "fa"}" dir="${dir}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>${escapeHtml(opts.subject)}</title>
 </head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:Tahoma,Vazirmatn,'Iran Sans','Segoe UI',Arial,sans-serif;color:#0f172a;direction:rtl">
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Tahoma,Vazirmatn,'Iran Sans','Segoe UI',Arial,sans-serif;color:#0f172a;direction:${dir}">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f4f5f7;padding:32px 16px">
         <tr><td align="center">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px;background:#ffffff;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,0.08);overflow:hidden">
@@ -49,7 +54,7 @@ export function layout(opts: LayoutOptions): string {
                     </p>
                 </td></tr>
             </table>
-            <p style="margin:16px 0 0;font-size:11px;color:#cbd5e1;text-align:center">این پیام به‌صورت خودکار از سامانه ارسال شده است.</p>
+            <p style="margin:16px 0 0;font-size:11px;color:#cbd5e1;text-align:center">${autoNote}</p>
         </td></tr>
     </table>
 </body>

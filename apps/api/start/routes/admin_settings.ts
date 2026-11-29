@@ -22,11 +22,11 @@ router
         /** Registry-driven groups (`#services/settings_groups`); the matcher keeps them off the bespoke routes above. */
         router
             .get("/:group", [AdminSettingsGroupsController, "show"])
-            .where("group", /^(products|tax|advanced)$/)
+            .where("group", /^(products|tax|advanced|notifications)$/)
             .as("admin.settings.groups.show");
         router
             .patch("/:group", [AdminSettingsGroupsController, "update"])
-            .where("group", /^(products|tax|advanced)$/)
+            .where("group", /^(products|tax|advanced|notifications)$/)
             .as("admin.settings.groups.update");
     })
     .prefix("/api/v1/admin/settings")
