@@ -95,8 +95,9 @@ export function getImport(id: number, locale: string, signal?: AbortSignal): Pro
 export function previewImport(
     body: { import_id: number; mapping: Record<string, string | null>; update_existing: boolean },
     locale: string,
+    signal?: AbortSignal,
 ): Promise<{ data: PreviewResult }> {
-    return apiMutate("POST", "products/import/preview", { locale, body });
+    return apiMutate("POST", "products/import/preview", { locale, body, signal });
 }
 
 export function startImport(

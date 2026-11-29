@@ -1,29 +1,24 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { ArrowStart } from "#/icons";
 import { useRouter } from "#/lib/i18n/navigation";
 import { getImport, uploadImportFile } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
 
+import { resolveInitialMapping } from "./column-mapping";
+import { DEFAULT_REVIEW_CHOICE, previewKeyFor, withPreview } from "./import-mode";
 import { StepDone } from "./step-done";
 import { StepImporting } from "./step-importing";
 import { StepMapping } from "./step-mapping";
 import { StepReview } from "./step-review";
 import { StepUpload } from "./step-upload";
 import { Stepper } from "./stepper";
-import {
-    defaultReviewControls,
-    INITIAL_STATE,
-    type MappingState,
-    type ReviewControls,
-    type ReviewState,
-    stepFromStatus,
-    type WizardState,
-} from "./wizard-state";
+import { WizardFooterHost } from "./wizard-footer";
+import { INITIAL_STATE, type MappingState, type ReviewState, stepFromStatus, type WizardState } from "./wizard-state";
 
 const STEP_ORDER: WizardState["step"][] = ["upload", "mapping", "review", "importing", "done"];
 
@@ -49,14 +44,16 @@ export function ImportWizard(): React.JSX.Element {
     const jumpToStatusStep = useCallback((row: ProductImportRow) => {
         const next = stepFromStatus(row);
         if (next === "mapping") {
+            const headers = Object.keys(row.mapping ?? {});
+            const initial = resolveInitialMapping({ headers, serverMapping: row.mapping ?? {}, hasPreset: true });
             setState({
                 step: "mapping",
                 importRow: row,
-                headers: Object.keys(row.mapping ?? {}),
+                headers,
                 samples: {},
                 presetMatch: null,
-                mapping: row.mapping,
-                updateExisting: row.update_existing,
+                ...initial,
+                choice: DEFAULT_REVIEW_CHOICE,
             });
         } else if (next === "importing") {
             setState({ step: "importing", importRow: row });
@@ -111,7 +108,7 @@ export function ImportWizard(): React.JSX.Element {
     }, []);
 
     const handleUpload = useCallback(
-        async (file: File, options: { delimiter: string; encoding: string; updateExisting: boolean }) => {
+        async (file: File, options: { delimiter: string; encoding: string }) => {
             setUploadError(null);
             setIsUploading(true);
             setUploadPercent(0);
@@ -125,14 +122,19 @@ export function ImportWizard(): React.JSX.Element {
                 });
                 setIsUploading(false);
                 writeQueryId(response.data.id);
+                const initial = resolveInitialMapping({
+                    headers: response.headers,
+                    serverMapping: response.data.mapping,
+                    hasPreset: response.preset_match !== null,
+                });
                 setState({
                     step: "mapping",
-                    importRow: { ...response.data, update_existing: options.updateExisting },
+                    importRow: response.data,
                     headers: response.headers,
                     samples: response.samples,
                     presetMatch: response.preset_match,
-                    mapping: response.data.mapping,
-                    updateExisting: options.updateExisting,
+                    ...initial,
+                    choice: DEFAULT_REVIEW_CHOICE,
                 });
             } catch (err) {
                 setIsUploading(false);
@@ -160,29 +162,28 @@ export function ImportWizard(): React.JSX.Element {
                 return;
             }
             if (target === "mapping" && (state.step === "review" || state.step === "mapping")) {
-                if (state.step === "review") {
-                    setState({
-                        step: "mapping",
-                        importRow: state.importRow,
-                        headers: state.headers,
-                        samples: state.samples,
-                        presetMatch: state.presetMatch,
-                        mapping: state.mapping,
-                        updateExisting: state.controls.updateExisting,
-                    });
-                }
+                if (state.step === "review") setState(reviewToMapping(state));
             }
         },
         [state, writeQueryId],
     );
+
+    const resetToUpload = useCallback(() => {
+        setState(INITIAL_STATE);
+        setFarthest("upload");
+        writeQueryId(null);
+    }, [writeQueryId]);
 
     const mappingNode = useMemo(() => {
         if (state.step !== "mapping") return null;
         return (
             <StepMapping
                 state={state}
-                onChange={(next: Partial<MappingState>) => setState({ ...state, ...next })}
-                onReview={({ preview, controls }: { preview: ReviewState["preview"]; controls: ReviewControls }) => {
+                onChange={(next: Partial<MappingState>) =>
+                    setState((prev) => (prev.step === "mapping" ? { ...prev, ...next } : prev))
+                }
+                onBack={resetToUpload}
+                onReview={(preview) => {
                     setState({
                         step: "review",
                         importRow: state.importRow,
@@ -190,31 +191,29 @@ export function ImportWizard(): React.JSX.Element {
                         samples: state.samples,
                         presetMatch: state.presetMatch,
                         mapping: state.mapping,
-                        preview,
-                        controls: { ...defaultReviewControls(state.updateExisting), ...controls },
+                        origins: state.origins,
+                        choice: state.choice,
+                        previews: withPreview({}, previewKeyFor(state.choice.mode), preview),
                     });
                 }}
             />
         );
-    }, [state]);
+    }, [resetToUpload, state]);
 
     const reviewNode = useMemo(() => {
         if (state.step !== "review") return null;
         return (
             <StepReview
                 state={state}
-                onChange={(next: Partial<ReviewState>) => setState({ ...state, ...next })}
-                onBackToMapping={() => {
-                    setState({
-                        step: "mapping",
-                        importRow: state.importRow,
-                        headers: state.headers,
-                        samples: state.samples,
-                        presetMatch: state.presetMatch,
-                        mapping: state.mapping,
-                        updateExisting: state.controls.updateExisting,
-                    });
-                }}
+                onChoiceChange={(choice) => setState((prev) => (prev.step === "review" ? { ...prev, choice } : prev))}
+                onPreview={(updateExisting, preview) =>
+                    setState((prev) =>
+                        prev.step === "review"
+                            ? { ...prev, previews: withPreview(prev.previews, updateExisting, preview) }
+                            : prev,
+                    )
+                }
+                onBackToMapping={() => setState(reviewToMapping(state))}
                 onStart={(row) => {
                     writeQueryId(row.id);
                     setState({ step: "importing", importRow: row });
@@ -236,24 +235,14 @@ export function ImportWizard(): React.JSX.Element {
 
     const doneNode = useMemo(() => {
         if (state.step !== "done") return null;
-        return (
-            <StepDone
-                importRow={state.importRow}
-                onAnother={() => {
-                    setState(INITIAL_STATE);
-                    setFarthest("upload");
-                    writeQueryId(null);
-                }}
-                onBackToList={handleBackToList}
-            />
-        );
-    }, [handleBackToList, state, writeQueryId]);
+        return <StepDone importRow={state.importRow} onAnother={resetToUpload} onBackToList={handleBackToList} />;
+    }, [handleBackToList, resetToUpload, state]);
 
     return (
         <section className="flex flex-col gap-6">
             <header className="flex flex-col gap-3">
                 <Button variant="ghost" size="sm" className="w-fit text-muted-foreground" onClick={handleBackToList}>
-                    <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+                    <ArrowStart className="size-4" aria-hidden />
                     {t("backToProducts")}
                 </Button>
                 <div className="flex flex-col gap-1">
@@ -263,18 +252,34 @@ export function ImportWizard(): React.JSX.Element {
                 <Stepper current={state.step} farthest={farthest} onStepClick={handleStepClick} />
             </header>
 
-            {state.step === "upload" ? (
-                <StepUpload
-                    onFileSelected={handleUpload}
-                    isUploading={isUploading}
-                    uploadPercent={uploadPercent}
-                    error={uploadError}
-                />
-            ) : null}
-            {mappingNode}
-            {reviewNode}
-            {importingNode}
-            {doneNode}
+            <WizardFooterHost open={state.step === "mapping" || state.step === "review"} ariaLabel={t("footerAria")}>
+                {state.step === "upload" ? (
+                    <StepUpload
+                        onFileSelected={handleUpload}
+                        isUploading={isUploading}
+                        uploadPercent={uploadPercent}
+                        error={uploadError}
+                    />
+                ) : null}
+                {mappingNode}
+                {reviewNode}
+                {importingNode}
+                {doneNode}
+            </WizardFooterHost>
         </section>
     );
+}
+
+/** Leave review for mapping, keeping the operator's choice so a round trip doesn't reset it. */
+function reviewToMapping(state: ReviewState): MappingState {
+    return {
+        step: "mapping",
+        importRow: state.importRow,
+        headers: state.headers,
+        samples: state.samples,
+        presetMatch: state.presetMatch,
+        mapping: state.mapping,
+        origins: state.origins,
+        choice: state.choice,
+    };
 }

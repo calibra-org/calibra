@@ -1,14 +1,23 @@
 "use client";
 
+import { useDialogTarget } from "@calibra/panel-kit";
 import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
-import { ArrowLeft, Download, Eye, History as HistoryIcon, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
+import {
+    AlertDialog,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
+import { ArrowStart, Download, Eye, History as HistoryIcon, RotateCcw, Spinner } from "#/icons";
 import { formatDateTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { importErrorReportUrl, listImportHistory, rollbackImport } from "#/lib/imports/api";
@@ -29,6 +38,9 @@ export function ImportHistory(): React.JSX.Element {
     const [rows, setRows] = useState<ProductImportRow[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [rollbackingId, setRollbackingId] = useState<number | null>(null);
+    const [confirming, setConfirming] = useState<ProductImportRow | null>(null);
+    const confirmDialog = useDialogTarget(confirming);
+    const tRollback = useTranslations("ProductsImport.done.rollback");
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -49,6 +61,7 @@ export function ImportHistory(): React.JSX.Element {
             setRollbackingId(row.id);
             try {
                 await rollbackImport(row.id, locale);
+                setConfirming(null);
                 await load();
             } finally {
                 setRollbackingId(null);
@@ -66,7 +79,7 @@ export function ImportHistory(): React.JSX.Element {
                     className="w-fit text-muted-foreground"
                     onClick={() => router.push("/products" as never)}
                 >
-                    <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+                    <ArrowStart className="size-4" aria-hidden />
                     {t("backToProducts")}
                 </Button>
                 <div className="flex items-center gap-2">
@@ -104,7 +117,7 @@ export function ImportHistory(): React.JSX.Element {
                                             {row.created_at !== null ? formatDateTime(row.created_at, locale) : "—"}
                                         </span>
                                     </div>
-                                    <RowActions row={row} onRollback={handleRollback} rollingBack={rollbackingId === row.id} />
+                                    <RowActions row={row} onRollback={setConfirming} />
                                 </div>
                                 <ImportStatus row={row} />
                                 <dl className="grid grid-cols-4 gap-2 text-xs">
@@ -155,7 +168,7 @@ export function ImportHistory(): React.JSX.Element {
                                     <tr key={row.id} className="border-t hover:bg-muted/30">
                                         <td className="px-3 py-2 font-medium">
                                             <Link href={`/products/import?id=${row.id}` as never} className="hover:underline">
-                                                {row.original_filename}
+                                                <bdi>{row.original_filename}</bdi>
                                             </Link>
                                         </td>
                                         <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
@@ -164,18 +177,14 @@ export function ImportHistory(): React.JSX.Element {
                                         <td className="px-3 py-2">
                                             <ImportStatus row={row} />
                                         </td>
-                                        <td className="px-3 py-2">{fmt(row.created_count)}</td>
-                                        <td className="px-3 py-2">{fmt(row.updated_count)}</td>
-                                        <td className="px-3 py-2">{fmt(row.skipped_count)}</td>
-                                        <td className={cn("px-3 py-2", row.failed_count > 0 && "text-destructive")}>
+                                        <td className="px-3 py-2 tabular-nums">{fmt(row.created_count)}</td>
+                                        <td className="px-3 py-2 tabular-nums">{fmt(row.updated_count)}</td>
+                                        <td className="px-3 py-2 tabular-nums">{fmt(row.skipped_count)}</td>
+                                        <td className={cn("px-3 py-2 tabular-nums", row.failed_count > 0 && "text-destructive")}>
                                             {fmt(row.failed_count)}
                                         </td>
                                         <td className="px-3 py-2">
-                                            <RowActions
-                                                row={row}
-                                                onRollback={handleRollback}
-                                                rollingBack={rollbackingId === row.id}
-                                            />
+                                            <RowActions row={row} onRollback={setConfirming} />
                                         </td>
                                     </tr>
                                 ))}
@@ -184,6 +193,38 @@ export function ImportHistory(): React.JSX.Element {
                     </div>
                 </>
             )}
+
+            <AlertDialog open={confirmDialog.open} onOpenChange={(open) => !open && setConfirming(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{tRollback("confirmTitle")}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {tRollback("confirmDescription", {
+                                created: fmt(confirmDialog.value?.created_count ?? 0),
+                                updated: fmt(confirmDialog.value?.updated_count ?? 0),
+                            })}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <Button variant="ghost" onClick={() => setConfirming(null)}>
+                            {tRollback("keep")}
+                        </Button>
+                        <Button
+                            variant="default"
+                            tone="danger"
+                            disabled={confirmDialog.value === null || rollbackingId !== null}
+                            onClick={() => confirmDialog.value !== null && handleRollback(confirmDialog.value)}
+                        >
+                            {rollbackingId !== null ? (
+                                <Spinner className="animate-spin" aria-hidden />
+                            ) : (
+                                <RotateCcw aria-hidden />
+                            )}
+                            {tRollback("cta")}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </section>
     );
 }
@@ -211,11 +252,11 @@ function ImportStatus({ row }: { row: ProductImportRow }) {
 
 interface RowActionsProps {
     row: ProductImportRow;
+    /** Asks for confirmation; the page's always-mounted dialog performs the rollback. */
     onRollback: (row: ProductImportRow) => void;
-    rollingBack: boolean;
 }
 
-function RowActions({ row, onRollback, rollingBack }: RowActionsProps) {
+function RowActions({ row, onRollback }: RowActionsProps) {
     const t = useTranslations("ProductsImport.history");
     return (
         <div className="flex shrink-0 items-center justify-end gap-1">
@@ -232,7 +273,7 @@ function RowActions({ row, onRollback, rollingBack }: RowActionsProps) {
                 </IconButton>
             ) : null}
             {row.is_rollback_eligible ? (
-                <IconButton variant="ghost" aria-label={t("col.rollback")} onClick={() => onRollback(row)} disabled={rollingBack}>
+                <IconButton variant="ghost" aria-label={t("col.rollback")} onClick={() => onRollback(row)}>
                     <RotateCcw className="size-4" aria-hidden />
                 </IconButton>
             ) : null}

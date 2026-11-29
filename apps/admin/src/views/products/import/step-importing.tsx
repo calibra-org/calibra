@@ -2,11 +2,19 @@
 
 import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
-import { Bell, ChevronRight, Loader2, Minimize2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+    AlertDialog,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import { ArrowEnd, Bell, Check, Loader2, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cancelImport, getImport, streamImport } from "#/lib/imports/api";
 import type { ProductImportRow, ProductImportStreamEvent } from "#/lib/imports/types";
@@ -39,19 +47,18 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     const [slow, setSlow] = useState(false);
     const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
     const [cancelling, setCancelling] = useState(false);
+    const [confirmCancel, setConfirmCancel] = useState(false);
 
     const finishedRef = useRef(false);
 
-    /** Ask for notification permission on Step 3 entry — only once, only if not yet granted. */
+    /** Read the current notification permission; asking is left to the operator's explicit click. */
     useEffect(() => {
-        if (typeof Notification === "undefined") {
-            setNotificationPermission("unsupported");
-            return;
-        }
-        setNotificationPermission(Notification.permission);
-        if (Notification.permission === "default") {
-            void Notification.requestPermission().then((perm) => setNotificationPermission(perm));
-        }
+        setNotificationPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+    }, []);
+
+    const askForNotification = useCallback(() => {
+        if (typeof Notification === "undefined") return;
+        void Notification.requestPermission().then((perm) => setNotificationPermission(perm));
     }, []);
 
     /** Open SSE stream. */
@@ -203,6 +210,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
         setCancelling(true);
         try {
             await cancelImport(importRow.id, locale);
+            setConfirmCancel(false);
         } finally {
             setCancelling(false);
         }
@@ -211,70 +219,110 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
 
     return (
-        <article className="rounded-lg border bg-card p-6 text-card-foreground shadow-xs">
-            <header className="flex items-start justify-between gap-3">
-                <div>
-                    <h2 className="font-semibold text-xl">{t("title")}</h2>
-                    <p className="mt-1 text-muted-foreground text-sm">{t("subtitle")}</p>
+        <article className="rounded-lg border bg-card text-card-foreground shadow-xs">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
+                <div className="flex flex-col gap-1">
+                    <h2 className="font-semibold text-lg">{t("title")}</h2>
+                    <p className="text-muted-foreground text-sm">
+                        <bdi>{row.original_filename}</bdi>
+                    </p>
                 </div>
-                <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                    {streamOpen ? (
-                        <ConnectionPill state="sse" />
-                    ) : pollingActive ? (
-                        <ConnectionPill state="polling" />
-                    ) : (
-                        <ConnectionPill state="connecting" />
-                    )}
-                </div>
+                <ConnectionPill state={streamOpen ? "sse" : pollingActive ? "polling" : "connecting"} />
             </header>
 
-            <section className="mt-6">
+            <section className="p-4 sm:p-5" aria-labelledby="import-progress-label">
                 <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-muted-foreground text-sm">
+                    <span id="import-progress-label" className="text-muted-foreground text-sm">
                         {t("processedOfTotal", { processed: fmt(row.processed_rows), total: fmt(row.total_rows) })}
                     </span>
-                    <span className="font-semibold text-2xl">{fmt(percent)}%</span>
+                    <span className="font-semibold text-2xl tabular-nums">{fmt(percent)}٪</span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                     <div
                         className="h-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
                         style={{ width: `${percent}%` }}
                     />
                 </div>
-                {slow ? (
-                    <p className="mt-2 flex items-center gap-2 text-warning text-xs">
-                        <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                        {t("slowChunk", { row: fmt(row.processed_rows + 1) })}
-                    </p>
-                ) : null}
+                <p
+                    aria-live="polite"
+                    className={cn("mt-2 flex min-h-4 items-center gap-2 text-muted-foreground text-xs", !slow && "invisible")}
+                >
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    {t("slowChunk", { row: fmt(row.processed_rows + 1) })}
+                </p>
+
+                <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+                    <Counter label={t("created")} value={fmt(row.created_count)} tone="success" />
+                    <Counter label={t("updated")} value={fmt(row.updated_count)} tone="info" />
+                    <Counter label={t("skipped")} value={fmt(row.skipped_count)} tone="muted" />
+                    <Counter label={t("failed")} value={fmt(row.failed_count)} tone="danger" />
+                </dl>
             </section>
 
-            <dl className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                <Counter label={t("created")} value={fmt(row.created_count)} tone="success" />
-                <Counter label={t("updated")} value={fmt(row.updated_count)} tone="info" />
-                <Counter label={t("skipped")} value={fmt(row.skipped_count)} tone="muted" />
-                <Counter label={t("failed")} value={fmt(row.failed_count)} tone="danger" />
-            </dl>
-
-            {notificationPermission === "default" || notificationPermission === "denied" ? (
-                <p className="mt-4 flex items-center gap-2 rounded-md border bg-muted/30 p-3 text-muted-foreground text-xs">
-                    <Bell className="size-4" aria-hidden />
-                    {notificationPermission === "denied" ? t("notificationDenied") : t("notificationAsk")}
-                </p>
-            ) : null}
-
-            <footer className="mt-6 flex flex-wrap items-center justify-end gap-2">
-                <Button variant="outline" size="sm" onClick={handleCancel} disabled={cancelling}>
-                    <X className="size-4" aria-hidden />
-                    {t("cancel")}
-                </Button>
-                <Button variant="outline" size="sm" onClick={onBackToList}>
-                    <Minimize2 className="size-4" aria-hidden />
-                    {t("background")}
-                    <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                </Button>
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t p-4 sm:px-5">
+                <NotifySlot permission={notificationPermission} onAsk={askForNotification} />
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="ghost" tone="danger" onClick={() => setConfirmCancel(true)}>
+                        <X aria-hidden />
+                        {t("cancel")}
+                    </Button>
+                    <Button variant="outline" onClick={onBackToList}>
+                        {t("background")}
+                        <ArrowEnd aria-hidden />
+                    </Button>
+                </div>
             </footer>
+
+            <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t("cancelConfirm.title")}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t("cancelConfirm.description", { done: fmt(row.created_count + row.updated_count) })}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
+                            {t("cancelConfirm.keep")}
+                        </Button>
+                        <Button variant="default" tone="danger" onClick={handleCancel} disabled={cancelling}>
+                            {cancelling ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                            {t("cancelConfirm.confirm")}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </article>
+    );
+}
+
+/** One fixed slot for the desktop-notification opt-in: a button until asked, then a one-line status. */
+function NotifySlot({
+    permission,
+    onAsk,
+}: {
+    permission: NotificationPermission | "unsupported";
+    onAsk: () => void;
+}): React.JSX.Element {
+    const t = useTranslations("ProductsImport.importing.notify");
+    if (permission === "unsupported") return <span />;
+    if (permission === "default") {
+        return (
+            <Button variant="ghost" size="sm" onClick={onAsk}>
+                <Bell aria-hidden />
+                {t("ask")}
+            </Button>
+        );
+    }
+    return (
+        <span className="flex h-8 items-center gap-1.5 text-muted-foreground text-xs">
+            {permission === "granted" ? (
+                <Check className="size-3.5 text-success" aria-hidden />
+            ) : (
+                <Bell className="size-3.5" aria-hidden />
+            )}
+            {permission === "granted" ? t("granted") : t("denied")}
+        </span>
     );
 }
 
@@ -308,17 +356,21 @@ function Counter({
     tone: "success" | "info" | "muted" | "danger";
 }): React.JSX.Element {
     return (
-        <div
-            className={cn(
-                "rounded-md border p-3",
-                tone === "success" && "border-success/30 bg-success/5",
-                tone === "info" && "border-info/30 bg-info/5",
-                tone === "muted" && "bg-muted/30",
-                tone === "danger" && "border-destructive/30 bg-destructive/5",
-            )}
-        >
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-1 font-semibold text-xl">{value}</dd>
+        <div className="flex flex-col gap-1">
+            <dt className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                <span
+                    aria-hidden
+                    className={cn(
+                        "size-1.5 rounded-full",
+                        tone === "success" && "bg-success",
+                        tone === "info" && "bg-info",
+                        tone === "muted" && "bg-muted-foreground/50",
+                        tone === "danger" && "bg-destructive",
+                    )}
+                />
+                {label}
+            </dt>
+            <dd className="font-semibold text-xl tabular-nums">{value}</dd>
         </div>
     );
 }
@@ -328,7 +380,7 @@ function ConnectionPill({ state }: { state: "sse" | "polling" | "connecting" }):
     const label = t(state);
     const color = state === "sse" ? "bg-success" : state === "polling" ? "bg-warning" : "bg-muted-foreground";
     return (
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
             <span className={cn("size-1.5 rounded-full", color)} aria-hidden />
             {label}
         </span>

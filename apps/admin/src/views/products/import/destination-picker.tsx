@@ -1,13 +1,13 @@
 "use client";
 
 import { IMPORT_FIELDS, type ImportField } from "@calibra/shared/import-fields";
-import { Check, ChevronsUpDown, Search, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Input } from "#/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
+import { Check, ChevronsUpDown, Search, XCircle } from "#/icons";
 import { cn } from "#/lib/utils";
 
 export interface DestinationPickerProps {
@@ -16,6 +16,8 @@ export interface DestinationPickerProps {
     /** Searched-and-focused on `/` keypress when this row is the active row. */
     autoFocus?: boolean;
     disabled?: boolean;
+    /** Accessible name for the trigger, e.g. "Product field for column sku". */
+    label?: string;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface DestinationPickerProps {
  * option is always "Don't import" (= `null`), and the type chip next to each option helps the
  * operator pick the right field without needing to remember slugs.
  */
-export function DestinationPicker({ value, onChange, autoFocus, disabled }: DestinationPickerProps): React.JSX.Element {
+export function DestinationPicker({ value, onChange, autoFocus, disabled, label }: DestinationPickerProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.mapping");
     const tField = useTranslations("ProductsImport.fields");
     const tGroup = useTranslations("ProductsImport.groups");
@@ -76,6 +78,11 @@ export function DestinationPicker({ value, onChange, autoFocus, disabled }: Dest
                     disabled && "cursor-not-allowed opacity-50",
                 )}
                 disabled={disabled}
+                aria-label={
+                    label === undefined
+                        ? undefined
+                        : `${label}: ${selected !== null ? safeTranslateField(tField, `${selected.key}.label`, selected.key) : t("dontImport")}`
+                }
             >
                 {selected !== null ? (
                     <span className="flex items-center gap-2 truncate">

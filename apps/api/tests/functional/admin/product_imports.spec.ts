@@ -132,6 +132,46 @@ test.group("/api/v1/admin/products/import — preview", (group) => {
         assert.isAtLeast(body.data.failures.length, 1);
         assert.equal(body.data.failures[0]!.code, "invalid_price");
     });
+
+    test("preview counts warning rows by the outcome they would otherwise have", async ({ client, assert }) => {
+        const admin = await createImportAdmin();
+        const seeded = await uploadFile(client, admin, BASE_CSV);
+        const seededId = (seeded.body() as { data: { id: number } }).data.id;
+        await client
+            .post("/api/v1/admin/products/import/start")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({
+                import_id: seededId,
+                mapping: { sku: "sku", name: "name", regular_price: "regular_price" },
+                update_existing: false,
+            });
+        await waitForCompletion(seededId);
+
+        const csv = `sku,name,regular_price
+test-001,محصول اول,2990000
+new-001,,1000
+new-002,محصول تازه,1000
+`;
+        const uploaded = await uploadFile(client, admin, csv, "warnings.csv");
+        const importId = (uploaded.body() as { data: { id: number } }).data.id;
+        const runPreview = async (updateExisting: boolean) => {
+            const response = await client
+                .post("/api/v1/admin/products/import/preview")
+                .withGuard("api")
+                .loginAs(admin)
+                .json({
+                    import_id: importId,
+                    mapping: { sku: "sku", name: "name", regular_price: "regular_price" },
+                    update_existing: updateExisting,
+                });
+            response.assertStatus(200);
+            return (response.body() as { data: { warningRowOutcomes: { create: number; update: number } } }).data;
+        };
+
+        assert.deepEqual((await runPreview(true)).warningRowOutcomes, { create: 1, update: 1 });
+        assert.deepEqual((await runPreview(false)).warningRowOutcomes, { create: 1, update: 0 });
+    });
 });
 
 test.group("/api/v1/admin/products/import — start + run", (group) => {

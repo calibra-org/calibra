@@ -1,279 +1,362 @@
 "use client";
 
-import { toPersianDigits } from "@calibra/shared/digits";
-import { AlertTriangle, MinusCircle, Plus, RefreshCw } from "lucide-react";
+import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
-import type { PreviewResult } from "#/lib/imports/types";
+import { ArrowEnd, CircleSlash, Info, MinusCircle, Plus, RefreshCw, TriangleAlert, XCircle } from "#/icons";
+import { formatMoney, formatNumber } from "#/lib/format";
+import type { AnomalyFinding, PreviewFailure, PreviewResult, PreviewUpdate } from "#/lib/imports/types";
 import { cn } from "#/lib/utils";
 
-export interface PreviewPaneProps {
+import type { EffectiveOutcome, ReviewChoice } from "./import-mode";
+
+const PANEL_CLASS = "col-start-1 row-start-1 p-4 sm:p-5 [&[hidden]]:invisible [&[hidden]]:block";
+
+export type OutcomeTab = "create" | "update" | "skip" | "fail" | "warnings";
+
+export interface OutcomeTabsProps {
     preview: PreviewResult;
+    choice: ReviewChoice;
+    outcome: EffectiveOutcome;
+    tab: OutcomeTab;
+    onTabChange: (tab: OutcomeTab) => void;
+    /** A newer preview is on its way: the numbers stay readable but recede. */
+    pending: boolean;
 }
 
-type TabKey = "create" | "update" | "skip" | "fail" | "warnings";
-
 /**
- * Step 2.5 — dry-run results shown inline below the mapping table. Renders the counter card up
- * top, then a 5-tab panel with the inline diff list, anomaly warnings, and the first-10 failure
- * rows. Display digits are Persianised when the locale is `fa`, matching the rest of the admin.
+ * The review step's single summary: five outcome tabs whose labels ARE the counts (after the
+ * chosen mode and warning policy), above one fixed-height detail panel. Switching tabs swaps only
+ * the panel's contents — the panel scrolls internally, so the page never grows or shrinks.
  */
-export function PreviewPane({ preview }: PreviewPaneProps): React.JSX.Element {
+export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pending }: OutcomeTabsProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.preview");
-    const locale = useLocale();
-    const fmt = useMemo(() => (locale === "fa" ? (n: number) => toPersianDigits(n) : (n: number) => String(n)), [locale]);
+    const locale = useLocale() as Locale;
+    const fmt = (n: number) => formatNumber(n, locale);
+    const flaggedRows = new Set(preview.warnings.flatMap((finding) => finding.rowNumbers)).size;
 
-    const [tab, setTab] = useState<TabKey>(() => initialTab(preview));
+    const tabs: Array<{ key: OutcomeTab; count: number; icon: ReactNode; tone: string }> = [
+        { key: "create", count: outcome.create, icon: <Plus aria-hidden />, tone: "text-success" },
+        { key: "update", count: outcome.update, icon: <RefreshCw aria-hidden />, tone: "text-info" },
+        { key: "skip", count: outcome.skip, icon: <MinusCircle aria-hidden />, tone: "text-muted-foreground" },
+        { key: "fail", count: outcome.fail, icon: <XCircle aria-hidden />, tone: "text-destructive" },
+        { key: "warnings", count: flaggedRows, icon: <TriangleAlert aria-hidden />, tone: "text-warning" },
+    ];
 
     return (
-        <article className="rounded-lg border bg-card p-6 text-card-foreground shadow-xs">
-            <header className="flex items-start justify-between gap-3">
-                <div>
-                    <h3 className="font-semibold text-lg">{t("title")}</h3>
-                    <p className="mt-1 text-muted-foreground text-sm">{t("subtitle")}</p>
-                </div>
-            </header>
+        <Tabs variant="line" value={tab} onValueChange={(value) => onTabChange(value as OutcomeTab)} className="gap-0">
+            <TabsList scrollable className="w-full px-2 sm:px-3">
+                {tabs.map((item) => (
+                    <TabsTrigger key={item.key} value={item.key} className="h-auto flex-col items-start gap-0.5 px-3 pt-3 pb-2.5">
+                        <span
+                            className={cn(
+                                "font-semibold text-2xl text-foreground tabular-nums leading-none transition-opacity duration-(--duration-regular)",
+                                pending && "opacity-40",
+                            )}
+                        >
+                            {fmt(item.count)}
+                        </span>
+                        <span className="flex items-center gap-1 text-xs">
+                            <span className={cn("[&_svg]:size-3.5", item.count > 0 ? item.tone : "text-muted-foreground")}>
+                                {item.icon}
+                            </span>
+                            {t(`tab.${item.key}`)}
+                        </span>
+                    </TabsTrigger>
+                ))}
+            </TabsList>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-                <CounterCard
-                    tone="success"
-                    label={t("create")}
-                    value={fmt(preview.totals.create)}
-                    icon={<Plus className="size-4" aria-hidden />}
-                />
-                <CounterCard
-                    tone="info"
-                    label={t("update")}
-                    value={fmt(preview.totals.update)}
-                    icon={<RefreshCw className="size-4" aria-hidden />}
-                />
-                <CounterCard
-                    tone="muted"
-                    label={t("skip")}
-                    value={fmt(preview.totals.skip)}
-                    icon={<MinusCircle className="size-4" aria-hidden />}
-                />
-                <CounterCard
-                    tone="danger"
-                    label={t("fail")}
-                    value={fmt(preview.totals.fail)}
-                    icon={<AlertTriangle className="size-4" aria-hidden />}
-                />
-                <CounterCard
-                    tone="warning"
-                    label={t("warnings")}
-                    value={fmt(preview.totals.warnings)}
-                    icon={<AlertTriangle className="size-4" aria-hidden />}
-                />
+            {/** All five panels share one grid cell; the inactive ones stay laid out but invisible, so switching tabs moves nothing. */}
+            <div
+                className={cn(
+                    "grid h-80 overflow-y-auto overscroll-contain transition-opacity duration-(--duration-regular)",
+                    pending && "opacity-60",
+                )}
+            >
+                <TabsContent keepMounted value="create" className={PANEL_CLASS}>
+                    <CreatePanel outcome={outcome} choice={choice} />
+                </TabsContent>
+                <TabsContent keepMounted value="update" className={PANEL_CLASS}>
+                    <UpdatePanel preview={preview} outcome={outcome} choice={choice} />
+                </TabsContent>
+                <TabsContent keepMounted value="skip" className={PANEL_CLASS}>
+                    <SkipPanel preview={preview} outcome={outcome} />
+                </TabsContent>
+                <TabsContent keepMounted value="fail" className={PANEL_CLASS}>
+                    <FailPanel failures={preview.failures} total={outcome.fail} />
+                </TabsContent>
+                <TabsContent keepMounted value="warnings" className={PANEL_CLASS}>
+                    <WarningsPanel warnings={preview.warnings} choice={choice} />
+                </TabsContent>
             </div>
-
-            <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)} className="mt-6">
-                <TabsList>
-                    <TabsTrigger value="create">
-                        {t("create")} ({fmt(preview.totals.create)})
-                    </TabsTrigger>
-                    <TabsTrigger value="update">
-                        {t("update")} ({fmt(preview.totals.update)})
-                    </TabsTrigger>
-                    <TabsTrigger value="skip">
-                        {t("skip")} ({fmt(preview.totals.skip)})
-                    </TabsTrigger>
-                    <TabsTrigger value="fail">
-                        {t("fail")} ({fmt(preview.totals.fail)})
-                    </TabsTrigger>
-                    <TabsTrigger value="warnings">
-                        {t("warnings")} ({fmt(preview.totals.warnings)})
-                    </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="create">
-                    <EmptyOrMessage shown={preview.totals.create === 0} message={t("noCreate")}>
-                        <p className="rounded-md border border-dashed p-4 text-muted-foreground text-sm">
-                            {t("createSummary", { count: fmt(preview.totals.create) })}
-                        </p>
-                    </EmptyOrMessage>
-                </TabsContent>
-
-                <TabsContent value="update">
-                    <EmptyOrMessage shown={preview.updatesPreview.length === 0} message={t("noUpdates")}>
-                        <ul className="space-y-3">
-                            {preview.updatesPreview.map((row) => (
-                                <li key={`${row.sku}-${row.rowNumber}`} className="rounded-md border p-3">
-                                    <header className="flex items-baseline justify-between gap-2">
-                                        <span className="font-mono text-sm">{row.sku}</span>
-                                        <span className="text-muted-foreground text-xs">
-                                            {t("rowLabel", { n: fmt(row.rowNumber) })}
-                                        </span>
-                                    </header>
-                                    <ul className="mt-2 space-y-1 text-sm">
-                                        {row.diffs.map((diff) => (
-                                            <li key={diff.field} className="flex items-center gap-2">
-                                                <span className="font-medium">{diff.field}:</span>
-                                                <span className="text-muted-foreground">{diff.oldValue ?? "—"}</span>
-                                                <span aria-hidden>→</span>
-                                                <span>{diff.newValue ?? "—"}</span>
-                                                {diff.percentChange !== null ? (
-                                                    <Badge
-                                                        variant={diff.percentChange > 0 ? "default" : "secondary"}
-                                                        className="font-normal text-[10px]"
-                                                    >
-                                                        {diff.percentChange > 0 ? "+" : ""}
-                                                        {fmt(Math.round(diff.percentChange * 10) / 10)}%
-                                                    </Badge>
-                                                ) : null}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </li>
-                            ))}
-                        </ul>
-                    </EmptyOrMessage>
-                </TabsContent>
-
-                <TabsContent value="skip">
-                    <EmptyOrMessage shown={preview.totals.skip === 0} message={t("noSkip")}>
-                        <div className="flex flex-col gap-3">
-                            <p className="text-muted-foreground text-sm">
-                                {t("skipSummary", { count: fmt(preview.totals.skip) })}
-                            </p>
-                            {preview.skips.length > 0 ? (
-                                <ul className="space-y-2">
-                                    {preview.skips.map((skip) => (
-                                        <li
-                                            key={`${skip.rowNumber}-${skip.code}`}
-                                            className="rounded-md border bg-muted/30 p-3 text-sm"
-                                        >
-                                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                                <div className="flex items-center gap-2">
-                                                    <Badge variant="outline" className="text-xs">
-                                                        {t(`skipReason.${skip.code}`)}
-                                                    </Badge>
-                                                    <span className="font-mono text-sm">{skip.sku ?? "—"}</span>
-                                                </div>
-                                                <span className="text-muted-foreground text-xs">
-                                                    {t("rowLabel", { n: fmt(skip.rowNumber) })}
-                                                </span>
-                                            </div>
-                                            <p className="mt-1 text-muted-foreground text-xs">
-                                                {t(`skipReasonHelp.${skip.code}`)}
-                                            </p>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : null}
-                            {preview.totals.skip > preview.skips.length ? (
-                                <p className="text-muted-foreground text-xs">
-                                    {t("skipMore", { count: fmt(preview.totals.skip - preview.skips.length) })}
-                                </p>
-                            ) : null}
-                        </div>
-                    </EmptyOrMessage>
-                </TabsContent>
-
-                <TabsContent value="fail">
-                    <EmptyOrMessage shown={preview.failures.length === 0} message={t("noFail")}>
-                        <ul className="space-y-2">
-                            {preview.failures.map((failure) => (
-                                <li
-                                    key={`${failure.rowNumber}-${failure.columnName ?? "row"}-${failure.code}`}
-                                    className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm"
-                                >
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                        <span className="font-mono">{failure.sku ?? "—"}</span>
-                                        <span className="text-muted-foreground text-xs">
-                                            {t("rowLabel", { n: fmt(failure.rowNumber) })}
-                                        </span>
-                                    </div>
-                                    <p className="mt-1 text-destructive">
-                                        {failure.columnName !== null ? (
-                                            <span className="font-semibold">{failure.columnName}: </span>
-                                        ) : null}
-                                        {failure.message}
-                                        {failure.originalValue !== null ? (
-                                            <span className="ms-1 text-muted-foreground">«{failure.originalValue}»</span>
-                                        ) : null}
-                                    </p>
-                                </li>
-                            ))}
-                        </ul>
-                    </EmptyOrMessage>
-                </TabsContent>
-
-                <TabsContent value="warnings">
-                    <EmptyOrMessage shown={preview.warnings.length === 0} message={t("noWarnings")}>
-                        <ul className="space-y-2">
-                            {preview.warnings.map((finding) => (
-                                <li
-                                    key={`${finding.code}-${finding.field ?? "row"}-${finding.rowNumbers.join("_")}`}
-                                    className="rounded-md border border-warning/30 bg-warning/5 p-3 text-sm"
-                                >
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                        <Badge variant="outline" className="text-warning">
-                                            {t(`anomaly.${finding.code}`)}
-                                        </Badge>
-                                        <span className="text-muted-foreground text-xs">
-                                            {t("rowsLabel", { n: fmt(finding.rowNumbers.length) })}
-                                        </span>
-                                    </div>
-                                    <p className="mt-1">{finding.message}</p>
-                                </li>
-                            ))}
-                        </ul>
-                    </EmptyOrMessage>
-                </TabsContent>
-            </Tabs>
-        </article>
+        </Tabs>
     );
 }
 
-function initialTab(preview: PreviewResult): TabKey {
+/** Pick the tab that most deserves a first look: problems first, then changes to existing data. */
+export function initialOutcomeTab(preview: PreviewResult): OutcomeTab {
+    if (preview.totals.fail > 0) return "fail";
     if (preview.totals.warnings > 0) return "warnings";
-    if (preview.failures.length > 0) return "fail";
-    if (preview.updatesPreview.length > 0) return "update";
+    if (preview.totals.update > 0) return "update";
     return "create";
 }
 
-interface CounterCardProps {
-    tone: "success" | "info" | "muted" | "warning" | "danger";
-    label: string;
-    value: string;
-    icon: React.ReactNode;
-}
-
-function CounterCard({ tone, label, value, icon }: CounterCardProps): React.JSX.Element {
+function PanelNote({ icon, children }: { icon: ReactNode; children: ReactNode }): React.JSX.Element {
     return (
-        <div
-            className={cn(
-                "flex flex-col gap-1 rounded-md border bg-muted/30 p-3",
-                tone === "success" && "border-success/30 bg-success/5",
-                tone === "info" && "border-info/30 bg-info/5",
-                tone === "warning" && "border-warning/30 bg-warning/5",
-                tone === "danger" && "border-destructive/30 bg-destructive/5",
-            )}
-        >
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                {icon}
-                <span>{label}</span>
-            </div>
-            <div className="font-semibold text-2xl">{value}</div>
+        <div className="flex h-full min-h-60 flex-col items-center justify-center gap-2 text-center text-muted-foreground text-sm">
+            <span className="text-muted-foreground/70 [&_svg]:size-6">{icon}</span>
+            <div className="max-w-sm">{children}</div>
         </div>
     );
 }
 
-function EmptyOrMessage({
-    shown,
-    message,
-    children,
-}: {
-    shown: boolean;
-    message: string;
-    children: React.ReactNode;
-}): React.JSX.Element {
-    if (shown) {
-        return <div className="rounded-md border border-dashed p-6 text-center text-muted-foreground text-sm">{message}</div>;
+function CreatePanel({ outcome, choice }: { outcome: EffectiveOutcome; choice: ReviewChoice }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.preview");
+    const locale = useLocale() as Locale;
+    if (choice.mode === "updateOnly") {
+        return (
+            <PanelNote icon={<CircleSlash aria-hidden />}>
+                {t("createSkippedByMode", { count: outcome.skippedByMode, n: formatNumber(outcome.skippedByMode, locale) })}
+            </PanelNote>
+        );
     }
-    return <div className="mt-3">{children}</div>;
+    if (outcome.create === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noCreate")}</PanelNote>;
+    return (
+        <PanelNote icon={<Plus aria-hidden />}>
+            <p className="text-foreground">
+                {t("createSummary", { count: outcome.create, n: formatNumber(outcome.create, locale) })}
+            </p>
+            <p className="mt-1 text-xs">{t("createHint")}</p>
+        </PanelNote>
+    );
+}
+
+function UpdatePanel({
+    preview,
+    outcome,
+    choice,
+}: {
+    preview: PreviewResult;
+    outcome: EffectiveOutcome;
+    choice: ReviewChoice;
+}): React.JSX.Element {
+    const t = useTranslations("ProductsImport.preview");
+    const locale = useLocale() as Locale;
+    if (choice.mode === "createOnly") {
+        return <PanelNote icon={<CircleSlash aria-hidden />}>{t("updateOffInMode")}</PanelNote>;
+    }
+    if (outcome.update === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noUpdates")}</PanelNote>;
+    const listed = preview.updatesPreview;
+    const unlisted = Math.max(0, preview.totals.update - listed.length);
+    return (
+        <div className="flex flex-col gap-2">
+            <ul className="flex flex-col divide-y rounded-md border">
+                {listed.map((row) => (
+                    <UpdateRow key={`${row.sku}-${row.rowNumber}`} row={row} />
+                ))}
+            </ul>
+            {unlisted > 0 ? (
+                <p className="text-muted-foreground text-xs">
+                    {listed.length === 0
+                        ? t("updateUnchanged", { count: unlisted, n: formatNumber(unlisted, locale) })
+                        : t("updateMore", { count: unlisted, n: formatNumber(unlisted, locale) })}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function UpdateRow({ row }: { row: PreviewUpdate }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.preview");
+    const tField = useTranslations("ProductsImport.fields");
+    const locale = useLocale() as Locale;
+    const isMoney = (field: string) => field === "regular_price" || field === "sale_price";
+    const show = (field: string, value: string | null) => {
+        if (value === null || value === "") return "—";
+        if (isMoney(field) && !Number.isNaN(Number(value))) return formatMoney(Number(value), locale);
+        return value;
+    };
+    return (
+        <li className="flex flex-col gap-1.5 px-3 py-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+                <bdi className="font-medium font-mono text-sm">{row.sku}</bdi>
+                <span className="text-muted-foreground text-xs">{t("rowLabel", { n: formatNumber(row.rowNumber, locale) })}</span>
+            </div>
+            <dl className="flex flex-col gap-1 text-sm">
+                {row.diffs.map((diff) => (
+                    <div key={diff.field} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <dt className="text-muted-foreground">
+                            {tField.has(`${diff.field}.label`) ? tField(`${diff.field}.label`) : diff.field}
+                        </dt>
+                        <dd className="flex flex-wrap items-center gap-1.5">
+                            <bdi className="text-muted-foreground line-through decoration-muted-foreground/50">
+                                {show(diff.field, diff.oldValue)}
+                            </bdi>
+                            <ArrowEnd className="size-3.5 text-muted-foreground" aria-label={t("changesTo")} />
+                            <bdi className="font-medium">{show(diff.field, diff.newValue)}</bdi>
+                            {diff.percentChange !== null ? (
+                                <Badge
+                                    variant="secondary"
+                                    tone={diff.percentChange > 0 ? "warning" : "info"}
+                                    className="font-normal text-[11px] tabular-nums"
+                                >
+                                    {diff.percentChange > 0 ? "+" : ""}
+                                    {formatNumber(Math.round(diff.percentChange * 10) / 10, locale)}٪
+                                </Badge>
+                            ) : null}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        </li>
+    );
+}
+
+function SkipPanel({ preview, outcome }: { preview: PreviewResult; outcome: EffectiveOutcome }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.preview");
+    const locale = useLocale() as Locale;
+    if (outcome.skip === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noSkip")}</PanelNote>;
+    const fileSkipsUnlisted = Math.max(0, outcome.skippedByFile - preview.skips.length);
+    return (
+        <div className="flex flex-col gap-3">
+            <ul className="flex flex-col divide-y rounded-md border text-sm">
+                {outcome.skippedByMode > 0 ? (
+                    <SkipGroup count={outcome.skippedByMode} label={t("skipGroup.mode")} help={t("skipGroupHelp.mode")} />
+                ) : null}
+                {outcome.skippedByWarnings > 0 ? (
+                    <SkipGroup
+                        count={outcome.skippedByWarnings}
+                        label={t("skipGroup.warnings")}
+                        help={t("skipGroupHelp.warnings")}
+                    />
+                ) : null}
+                {preview.skips.map((skip) => (
+                    <li key={`${skip.rowNumber}-${skip.code}`} className="flex flex-col gap-0.5 px-3 py-2.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="flex items-center gap-2">
+                                <Badge variant="outline" className="font-normal text-xs">
+                                    {t(`skipReason.${skip.code}`)}
+                                </Badge>
+                                <bdi className="font-mono text-sm">{skip.sku ?? "—"}</bdi>
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                                {t("rowLabel", { n: formatNumber(skip.rowNumber, locale) })}
+                            </span>
+                        </div>
+                        <p className="text-muted-foreground text-xs">{t(`skipReasonHelp.${skip.code}`)}</p>
+                    </li>
+                ))}
+            </ul>
+            {fileSkipsUnlisted > 0 ? (
+                <p className="text-muted-foreground text-xs">
+                    {t("skipMore", { count: fileSkipsUnlisted, n: formatNumber(fileSkipsUnlisted, locale) })}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function SkipGroup({ count, label, help }: { count: number; label: string; help: string }): React.JSX.Element {
+    const locale = useLocale() as Locale;
+    return (
+        <li className="flex items-start justify-between gap-3 px-3 py-2.5">
+            <div className="flex flex-col gap-0.5">
+                <span className="font-medium">{label}</span>
+                <span className="text-muted-foreground text-xs">{help}</span>
+            </div>
+            <span className="font-semibold tabular-nums">{formatNumber(count, locale)}</span>
+        </li>
+    );
+}
+
+function FailPanel({ failures, total }: { failures: PreviewFailure[]; total: number }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.preview");
+    const locale = useLocale() as Locale;
+    if (total === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noFail")}</PanelNote>;
+    return (
+        <div className="flex flex-col gap-3">
+            <p className="text-muted-foreground text-xs">{t("failHint")}</p>
+            <ul className="flex flex-col divide-y rounded-md border text-sm">
+                {failures.map((failure) => (
+                    <li
+                        key={`${failure.rowNumber}-${failure.columnName ?? "row"}-${failure.code}`}
+                        className="flex flex-col gap-0.5 px-3 py-2.5"
+                    >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="flex items-center gap-2">
+                                <XCircle className="size-4 text-destructive" aria-hidden />
+                                <span className="font-medium">
+                                    {t.has(`failureCode.${failure.code}`) ? t(`failureCode.${failure.code}`) : failure.message}
+                                </span>
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                                {t("rowLabel", { n: formatNumber(failure.rowNumber, locale) })}
+                            </span>
+                        </div>
+                        <p className="flex flex-wrap gap-x-2 text-muted-foreground text-xs">
+                            {failure.sku !== null ? <bdi className="font-mono">{failure.sku}</bdi> : null}
+                            {failure.columnName !== null ? (
+                                <span>
+                                    {t("failColumn")} <bdi>{failure.columnName}</bdi>
+                                </span>
+                            ) : null}
+                            {failure.originalValue !== null ? (
+                                <span>
+                                    {t("failValue")} «<bdi>{failure.originalValue}</bdi>»
+                                </span>
+                            ) : null}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function WarningsPanel({ warnings, choice }: { warnings: AnomalyFinding[]; choice: ReviewChoice }): React.JSX.Element {
+    const t = useTranslations("ProductsImport.preview");
+    const tField = useTranslations("ProductsImport.fields");
+    const locale = useLocale() as Locale;
+    if (warnings.length === 0) return <PanelNote icon={<Info aria-hidden />}>{t("noWarnings")}</PanelNote>;
+    return (
+        <div className="flex flex-col gap-3">
+            <p className="text-muted-foreground text-xs">
+                {choice.warningRows === "skip" ? t("warningsSkipped") : t("warningsImported")}
+            </p>
+            <ul className="flex flex-col divide-y rounded-md border text-sm">
+                {warnings.map((finding) => (
+                    <li
+                        key={`${finding.code}-${finding.field ?? "row"}-${finding.rowNumbers.join("_")}`}
+                        className="flex flex-col gap-0.5 px-3 py-2.5"
+                    >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="flex items-center gap-2">
+                                <TriangleAlert className="size-4 text-warning" aria-hidden />
+                                <span className="font-medium">{t(`anomaly.${finding.code}`)}</span>
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                                {t("rowsList", {
+                                    count: finding.rowNumbers.length,
+                                    rows: finding.rowNumbers
+                                        .slice(0, 5)
+                                        .map((n) => formatNumber(n, locale))
+                                        .join("، "),
+                                })}
+                            </span>
+                        </div>
+                        <p className="flex flex-wrap gap-x-2 text-muted-foreground text-xs">
+                            <span>{t(`anomalyHelp.${finding.code}`)}</span>
+                            {finding.sku !== undefined ? <bdi className="font-mono">{finding.sku}</bdi> : null}
+                            {finding.field !== undefined && tField.has(`${finding.field}.label`) ? (
+                                <span>· {tField(`${finding.field}.label`)}</span>
+                            ) : null}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
 }
