@@ -461,8 +461,8 @@ html[lang="fa"] {
     body {
         @apply bg-background text-foreground antialiased;
         font-family: var(--font-sans);
-        /** No horizontal page scroll — console chrome is column-bounded; runaway X scroll is always a bug. */
-        overflow-x: hidden;
+        /** No horizontal page scroll — console chrome is column-bounded; runaway X scroll is always a bug. `clip`, not `hidden`: `hidden` turns <body> into a scroll container that never scrolls (the viewport does), which silently breaks every `position: sticky` descendant such as the console sidebar. */
+        overflow-x: clip;
     }
     /**
      * Keyboard focus fallback for interactive elements that don't style their own: a brand ring on
