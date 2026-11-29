@@ -81,7 +81,7 @@ test.group("Rich catalog fields", (group) => {
         const p = await createProduct({ fa: { name: "اصلی", slug: "main-fa" }, en: { name: "Main", slug: "main-en" } });
         const related = await createProduct({ fa: { name: "مرتبط", slug: "rel-fa" }, en: { name: "Related", slug: "rel-en" } });
         const draft = await createProduct({ fa: { name: "پیش‌نویس", slug: "draft-fa" }, en: { name: "Draft", slug: "draft-en" } });
-        await db.from("products").where("id", draft.id).update({ status: "draft" });
+        await db.from("products").where("id", Number(draft.id)).update({ status: "draft" });
         await db
             .from("product_translations")
             .where({ product_id: p.id, locale: "fa" })
