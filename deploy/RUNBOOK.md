@@ -18,6 +18,7 @@ All commands run on the VPS from `/srv/calibra/deploy` (a checkout of this direc
 8. [Migrations](#migrations)
 9. [Rollback](#rollback)
 10. [Backups and restore](#backups-and-restore)
+    - [Media object storage](#media-object-storage)
 11. [Secrets rotation](#secrets-rotation)
 12. [Observability and alerting](#observability-and-alerting)
 13. [Custom shop domains](#custom-shop-domains)
@@ -167,8 +168,10 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
 - `TRUST_PROXY` is pinned to Caddy's fixed IP (`CADDY_IP`). That makes `request.protocol()` / `host()`
   / `ip()` reflect the real client, so media URLs come out as `https://` and rate limits key on the
   client instead of on Caddy.
-- `SMS_DRIVER=log` writes OTP codes to the log. Fine for an operator-only pilot, **not** for real
-  shoppers.
+- `SMS_DRIVER=log` writes the SMS (OTP codes included) to the log. Fine for an operator-only pilot,
+  **not** for real shoppers: set `SMS_DRIVER=kavenegar` + `SMS_API_KEY` + `SMS_TEMPLATE_OTP`.
+- Mail requires STARTTLS in production (`SMTP_PORT=587`); `SMTP_SECURE=true` for implicit TLS on 465.
+- `MEDIA_S3_*` + `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
 
 Secrets never go into git or into images. Keep an offline copy of `.env` in your password manager.
 The backup scripts do not copy it.
@@ -308,6 +311,25 @@ BACKUP_AGE_IDENTITY=/root/calibra-backup.agekey \
 On 2026-11-29 the round trip was tested against a seeded database: 120 tables, 33,721 rows, parity
 OK, both plain and age-encrypted, plus the storage archive.
 
+## Media object storage
+
+Product images never live on the server: uploads are compressed to WebP and written to an
+S3-compatible bucket (ArvanCloud Object Storage). One bucket serves every shop; keys are
+`tenants/<tenantId>/media/…`.
+
+1. Create the bucket in the Arvan panel, in the same region as the server.
+2. Allow anonymous **`s3:GetObject` on `arn:aws:s3:::<bucket>/*` only** — no `s3:ListBucket`, so
+   nobody can enumerate files. (Or set `MEDIA_S3_SUPPORTS_ACL=true` and keep the bucket private.)
+3. Create an access key limited to Put/Get/Delete/Head on that bucket and fill `MEDIA_S3_*`.
+4. Optional: put Arvan CDN in front and set `MEDIA_PUBLIC_URL` to the CDN domain. Objects already carry
+   `Cache-Control: public, max-age=31536000, immutable`.
+5. CORS is not needed for `<img>` tags.
+
+Media is **not** in the nightly `storage.tar.gz` — protect it with the bucket's own versioning /
+replication, or mirror it with `rclone sync` to a second bucket. Moving an existing install off local
+disk: `node ace media:migrate-to-object-storage --dry-run`, then without `--dry-run`, then
+`--delete-local` once the new URLs are confirmed.
+
 ## Secrets rotation
 
 | Secret | Steps |
@@ -419,11 +441,10 @@ cached for 60 s, so a just-attached domain may need a minute.
 
 ## Known gaps
 
-- **SMTP has no TLS.** `apps/api/config/mail.ts` hardcodes `secure: false, ignoreTLS: true`. Use a
-  relay on a trusted network, or make TLS env-configurable before using a public relay.
-- **SMS** is `log` only until an Iranian provider adapter is wired.
+- **SMS providers.** Kavenegar is implemented; SMS.ir and Ghasedak are skeletons (`TODO(verify)`)
+  that must be checked against their docs before use. One API key for the whole platform, not per shop.
 - **Rate limiting** sees the Next BFF container as the client for admin/console traffic proxied
   server-side. Per-user limits only work for direct API calls.
 - **GlitchTip** only receives exceptions from the HTTP process, not the worker.
-- **Uploads are on local disk.** They are fine on one VPS, but horizontal scaling across hosts needs
-  shared storage.
+- **CSV import/export files are on local disk** (`api_storage`). Product media is in object storage;
+  the import/export disks still need moving before scaling across hosts.
