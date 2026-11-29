@@ -493,5 +493,15 @@
         "coupon_usage_limit_global_reached": "ظرفیت استفاده از این کد تمام شده است.",
         "coupon_usage_limit_per_user_reached": "شما قبلاً از این کد به حداکثر دفعات مجاز استفاده کرده‌اید.",
         "coupon_limit_exhausted": "ظرفیت این کد همین حالا تمام شد. برای ادامه آن را حذف کنید."
+    },
+    "paymentStatus": {
+        "paid": "پرداخت‌شده",
+        "awaiting_payment": "در انتظار پرداخت",
+        "awaiting_collection": "پرداخت در محل — هنگام تحویل",
+        "awaiting_transfer": "در انتظار تأیید واریز",
+        "failed": "پرداخت ناموفق",
+        "cancelled": "بدون پرداخت",
+        "refunded": "وجه بازگردانده شد",
+        "partially_refunded": "بخشی از وجه بازگردانده شد"
     }
 }

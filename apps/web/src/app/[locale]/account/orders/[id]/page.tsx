@@ -4,6 +4,7 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { OrderStatus } from "#/components/account/order-status";
+import { PaymentStatus } from "#/components/account/payment-status";
 import { Totals } from "#/components/cart/totals";
 import { RetryPayment } from "#/components/checkout/retry-payment";
 import { Price } from "#/components/money";
@@ -237,9 +238,14 @@ export default async function OrderPage({ params }: { params: Params }) {
                                 order.payment?.method_code ??
                                 "—"}
                         </p>
-                        {order.date_paid_at ? (
-                            <p className="mt-1 text-xs text-success-ink">{formatDate(order.date_paid_at, activeLocale, true)}</p>
-                        ) : null}
+                        <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="payment-status">
+                            <PaymentStatus status={order.payment_status} />
+                            {order.payment_status === "paid" && order.date_paid_at ? (
+                                <span className="text-xs text-success-ink">
+                                    {formatDate(order.date_paid_at, activeLocale, true)}
+                                </span>
+                            ) : null}
+                        </div>
                         <span className="sr-only">{tr("orderNumber")}</span>
                     </Card>
                 </div>
