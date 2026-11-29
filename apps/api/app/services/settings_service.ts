@@ -60,7 +60,14 @@ export default class SettingsService {
             ttl: "24h",
             tags: [CacheTags.settingsGroup(group, tenantId)],
             factory: async () => {
-                const rows = await Setting.query(ctx ? { client: ctx.trx } : {}).where("group_key", group);
+                /**
+                 * Filter by tenant explicitly, not just via RLS: a BYPASSRLS connection (the admin
+                 * connection, jobs, the superuser test suite) would otherwise return every tenant's
+                 * rows for the group and the last one would win — another shop's name or settings.
+                 */
+                const query = Setting.query(ctx ? { client: ctx.trx } : {}).where("group_key", group);
+                if (tenantId !== null) query.where("tenant_id", tenantId.toString());
+                const rows = await query;
                 const map: Record<string, unknown> = {};
                 for (const row of rows) {
                     map[row.key] = row.value;
