@@ -1,12 +1,13 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { ArrowDownRight, ArrowUpRight, Eye, Receipt } from "lucide-react";
+import { Eye, Receipt } from "lucide-react";
 import type { useTranslations } from "next-intl";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -226,7 +227,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     labels={ctx.sortLabels}
                 />
             ),
-            size: 140,
+            size: 168,
             cell: ({ row }) => {
                 const order = row.original;
                 const snapshot = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa;
@@ -238,18 +239,14 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                             {title === "—" ? null : <ProviderLogo code={code} size="xs" name={title} />}
                             {title}
                         </span>
-                        {order.paidAt !== null && (
-                            <span className="text-muted-foreground" title={formatDate(order.paidAt, ctx.locale)}>
-                                <ArrowUpRight className="me-1 inline size-3" aria-hidden="true" />
-                                {formatRelativeTime(order.paidAt, ctx.locale)}
-                            </span>
-                        )}
-                        {order.status === "refunded" && (
-                            <span className="text-danger">
-                                <ArrowDownRight className="me-1 inline size-3" aria-hidden="true" />
-                                {ctx.t("refundedShort")}
-                            </span>
-                        )}
+                        <span className="mt-1 inline-flex flex-wrap items-center gap-1.5" data-testid="payment-status">
+                            <PaymentStatusBadge status={order.paymentStatus} variant="short" />
+                            {order.paymentStatus === "paid" && order.paidAt !== null && (
+                                <span className="text-muted-foreground" title={formatDate(order.paidAt, ctx.locale)}>
+                                    {formatRelativeTime(order.paidAt, ctx.locale)}
+                                </span>
+                            )}
+                        </span>
                     </div>
                 );
             },

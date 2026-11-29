@@ -2836,7 +2836,6 @@
             "guest": "Guest",
             "openCustomer": "View customer",
             "itemsCount": "{count} items",
-            "refundedShort": "Refunded",
             "quickPreview": "Quick preview",
             "quickComplete": "Mark complete",
             "filters": {
@@ -2983,13 +2982,12 @@
                     "tax": "Tax",
                     "total": "Total",
                     "paid": "Paid",
-                    "due": "Due"
+                    "due": "Due",
+                    "refunded": "Refunded"
                 },
                 "payment": {
                     "method": "Method",
                     "status": "Payment status",
-                    "paid": "Paid",
-                    "unpaid": "Unpaid",
                     "attempts": "Attempts",
                     "attemptCount": "{count, plural, one {{label} attempt} other {{label} attempts}}",
                     "noAttempts": "No attempts yet",
@@ -3348,6 +3346,16 @@
             "thankYou": "Thank you for your order.",
             "print": "Print",
             "backToOrder": "Back to order"
+        },
+        "markPaid": {
+            "action": "Mark payment received",
+            "title": "Mark payment received for order {number}",
+            "descriptionCod": "Confirm the courier collected {amount} from the customer on delivery? The order moves to Processing, your name and the time are recorded, and the customer is notified.",
+            "descriptionTransfer": "Confirm the {amount} transfer has landed in the shop's account? The order moves to Processing, your name and the time are recorded, and the customer is notified.",
+            "confirm": "Yes, payment received",
+            "cancel": "Cancel",
+            "success": "Payment marked as received",
+            "failed": "Couldn't mark the payment as received"
         }
     },
     "OrderStatus": {
@@ -4987,5 +4995,27 @@
         "invalidEmail": "Enter a valid email address.",
         "failed": "Couldn't send the request. Please try again.",
         "backToLogin": "Back to sign in"
+    },
+    "PaymentStatus": {
+        "label": {
+            "paid": "Paid",
+            "awaiting_payment": "Awaiting payment",
+            "awaiting_collection": "Awaiting collection (cash on delivery)",
+            "awaiting_transfer": "Awaiting transfer confirmation (bank transfer)",
+            "failed": "Payment failed",
+            "cancelled": "Cancelled, unpaid",
+            "refunded": "Refunded",
+            "partially_refunded": "Partially refunded"
+        },
+        "short": {
+            "paid": "Paid",
+            "awaiting_payment": "Awaiting payment",
+            "awaiting_collection": "Awaiting collection",
+            "awaiting_transfer": "Awaiting transfer",
+            "failed": "Failed",
+            "cancelled": "Unpaid",
+            "refunded": "Refunded",
+            "partially_refunded": "Partly refunded"
+        }
     }
 }

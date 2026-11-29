@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PageHeader } from "#/components/PageHeader";
+import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { DraggableSectionGrid, resetSectionGridStorage, type SectionSpec } from "#/components/sections/draggable-section-grid";
 import { Button } from "#/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { formatDateTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDeleteOrder, useMarkShipped, useOrder, useResendConfirmation } from "#/lib/queries/orders";
 
+import { MarkPaidButton } from "../shared/mark-paid-button";
 import { StatusFlyout } from "../shared/status-flyout";
 
 import { ActionsCard } from "./actions-card";
@@ -199,11 +201,15 @@ export function OrdersDetail({ id }: OrdersDetailProps) {
                     <span className="flex items-center gap-3">
                         {t("titleEditable", { number: formatOrderNumber(order.orderNumber, locale) })}
                         <OrderStatusBadge status={order.status} />
+                        <span data-testid="payment-status">
+                            <PaymentStatusBadge status={order.paymentStatus} />
+                        </span>
                     </span>
                 }
                 subtitle={t("subtitle", { date: formatDateTime(order.createdAt, locale) })}
                 actions={
                     <div className="flex items-center gap-2">
+                        <MarkPaidButton order={order} />
                         <StatusFlyout
                             orderId={order.id}
                             current={order.status}

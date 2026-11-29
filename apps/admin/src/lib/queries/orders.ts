@@ -257,6 +257,26 @@ export function useMarkShipped() {
     });
 }
 
+/**
+ * Confirms the money for a cash-on-delivery / bank-transfer order was received (`POST /mark-paid`):
+ * the order leaves `on_hold` for `processing` and its `payment_status` becomes `paid`. A discrete
+ * commit, so it writes immediately; the API answers a repeat with the unchanged order.
+ */
+export function useMarkPaid() {
+    const locale = useLocale() as Locale;
+    const queryClient = useQueryClient();
+    return useMutation<OrderEnvelope, Error, { id: number }>({
+        mutationFn: ({ id }) => apiMutate<OrderEnvelope>("POST", `orders/${id}/mark-paid`, { locale }),
+        onSettled: (_data, _err, { id }) => {
+            queryClient.invalidateQueries({ queryKey: ["admin", "orders", "detail", id] });
+            queryClient.invalidateQueries({ queryKey: ["admin", "orders", "list"] });
+            queryClient.invalidateQueries({ queryKey: ["admin", "orders", "counts"] });
+            queryClient.invalidateQueries({ queryKey: ["admin", "orders", "timeline", id] });
+            queryClient.invalidateQueries({ queryKey: ["dashboard", "orders"] });
+        },
+    });
+}
+
 /** Async re-send. Returns 202 with `{ order_id, queued }` — toast on success, no cache flip. */
 export function useResendConfirmation() {
     const locale = useLocale() as Locale;

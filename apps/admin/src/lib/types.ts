@@ -11,6 +11,8 @@
 
 import type { Locale } from "@calibra/shared/i18n";
 
+import type { OrderPaymentStatus } from "#/lib/payment-status";
+
 /** Money amount in minor units (Rial). 1 Toman = 10 Rial. */
 export type MoneyMinor = number;
 
@@ -265,6 +267,10 @@ export interface AdminOrder {
     createdAt: string;
     updatedAt: string | null;
     paidAt: string | null;
+    /** Server-computed money state; the only source for "paid" (never the payment attempts). */
+    paymentStatus: OrderPaymentStatus;
+    /** Sum of the order's refunds. */
+    refundedTotal: MoneyMinor;
     completedAt: string | null;
     createdVia: OrderCreatedVia;
     source: AdminOrderSource;
