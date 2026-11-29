@@ -155,7 +155,10 @@
         "regularPrice": "Regular price",
         "unavailableShort": "Currently unavailable",
         "remove": "Remove",
-        "goToCart": "Go to cart"
+        "goToCart": "Go to cart",
+        "keyFeatures": "Key features",
+        "warranty": "Warranty",
+        "otherSpecs": "Other specifications"
     },
     "reviews": {
         "title": "Customer reviews",
@@ -174,7 +177,12 @@
         "submit": "Submit review",
         "submitting": "Submitting…",
         "thanks": "Thanks! Your review will appear once the shop approves it.",
-        "disabled": "Reviews are closed for this product."
+        "disabled": "Reviews are closed for this product.",
+        "pros": "Pros",
+        "cons": "Cons",
+        "recommended": "I recommend it",
+        "notRecommended": "I don't recommend it",
+        "helpful": "{count, plural, =0 {} one {# person found this helpful} other {# people found this helpful}}"
     },
     "cart": {
         "title": "Your cart",

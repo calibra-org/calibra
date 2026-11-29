@@ -40,6 +40,10 @@ parameters:
       in: query
       description: Limit to products the shop marked as featured.
       schema: { type: boolean }
+    - name: include
+      in: query
+      description: Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`.
+      schema: { type: string, example: "12,40,41" }
     - name: on_sale
       in: query
       description: Limit to products currently on sale.

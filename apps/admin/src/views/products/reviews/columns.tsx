@@ -178,12 +178,31 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 const isApproved = r.status === "approved";
                 return (
                     <div className="flex min-w-0 flex-col gap-2">
+                        {r.title ? (
+                            <p dir="auto" className="text-start font-semibold text-foreground text-sm">
+                                {r.title}
+                            </p>
+                        ) : null}
                         <p
                             dir="auto"
                             className="line-clamp-3 whitespace-pre-line text-start text-foreground text-sm leading-relaxed"
                         >
                             {r.body}
                         </p>
+                        {r.pros.length > 0 || r.cons.length > 0 ? (
+                            <ul className="flex flex-col gap-0.5 text-start text-xs" aria-label={ctx.t("columns.prosCons")}>
+                                {r.pros.map((pro) => (
+                                    <li key={`p-${pro}`} dir="auto" className="text-success">
+                                        + {pro}
+                                    </li>
+                                ))}
+                                {r.cons.map((con) => (
+                                    <li key={`c-${con}`} dir="auto" className="text-danger">
+                                        − {con}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
                         {r.reply !== null && r.reply.length > 0 && (
                             <div className="flex items-start gap-2 rounded-md border-primary/40 border-s-2 bg-muted/40 px-3 py-1.5">
                                 <CornerDownRight className="mt-0.5 size-3 shrink-0 text-muted-foreground" aria-hidden="true" />

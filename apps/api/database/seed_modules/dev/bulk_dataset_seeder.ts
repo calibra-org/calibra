@@ -56,6 +56,20 @@ export interface BulkSeederOptions {
      * used by the test-env demo seed where the sharp pass would dominate runtime.
      */
     images?: boolean;
+    /**
+     * Seed the bulk catalog scaffolding (BULK brands / tags / category tree) and products. Defaults
+     * to `true`. `false` seeds only customers + orders (+ reviews) against an existing catalog —
+     * `dev:demo-shop` uses it to give an imported shop realistic orders.
+     */
+    catalog?: boolean;
+    /** SKU prefix of the products orders are placed against. Defaults to `BULK-`. */
+    orderSkuPrefix?: string;
+    /** Orders are spread over the last N days. Defaults to 18 months. */
+    orderWindowDays?: number;
+    /** Most line items per order (default 8). */
+    orderMaxLines?: number;
+    /** Most units per line item (default 4). */
+    orderMaxQuantity?: number;
 }
 
 /**
@@ -220,14 +234,15 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
 
         await this.loadIranProvincePool();
 
-        const brandIds = await this.ensureBulkBrands(now);
-        const tagIds = await this.ensureBulkTags(now);
-        const leafCategories = await this.ensureBulkCategoryTree(now);
-        if (leafCategories.length === 0) {
+        const withCatalog = this.options.catalog !== false;
+        const brandIds = withCatalog ? await this.ensureBulkBrands(now) : [];
+        const tagIds = withCatalog ? await this.ensureBulkTags(now) : [];
+        const leafCategories = withCatalog ? await this.ensureBulkCategoryTree(now) : [];
+        if (withCatalog && leafCategories.length === 0) {
             console.warn("No bulk category leaves resolved — BULK_CATEGORY_TREE may be empty.");
             return;
         }
-        console.log(`Resolved ${leafCategories.length} leaf categories from BULK_CATEGORY_TREE.`);
+        if (withCatalog) console.log(`Resolved ${leafCategories.length} leaf categories from BULK_CATEGORY_TREE.`);
 
         /**
          * Idempotency check. Each section inserts only the delta between its current bulk count
@@ -239,7 +254,7 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
         );
 
         const usersNeeded = Math.max(0, totals.users - existing.users);
-        const productsNeeded = Math.max(0, totals.products - existing.products);
+        const productsNeeded = withCatalog ? Math.max(0, totals.products - existing.products) : 0;
         const ordersNeeded = Math.max(0, totals.orders - existing.orders);
         const earlyReviewsNeeded = Math.max(0, totals.reviews - existing.reviews);
 
@@ -1334,8 +1349,10 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
         const productPoolQuery = this.client
             .from("products")
             .select(["id", "sku", "regular_price"])
-            .where("sku", "like", `${BULK_SKU_PREFIX}%`)
+            .where("sku", "like", `${this.options.orderSkuPrefix ?? BULK_SKU_PREFIX}%`)
             .where("status", "publish")
+            .whereNotNull("regular_price")
+            .whereNull("deleted_at")
             .limit(2_000);
         if (this.tenantId !== null) productPoolQuery.where("tenant_id", this.tenantId);
         const productPool = await productPoolQuery;
@@ -1363,7 +1380,10 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
             for (const r of rows) nameTranslations.set(Number(r.product_id), String(r.name));
         }
 
-        const startWindow = DateTime.utc().minus({ months: 18 });
+        const startWindow =
+            this.options.orderWindowDays === undefined
+                ? DateTime.utc().minus({ months: 18 })
+                : DateTime.utc().minus({ days: this.options.orderWindowDays });
         const endWindow = DateTime.utc();
 
         const orderRows: Array<Record<string, unknown>> = [];
@@ -1399,12 +1419,12 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
             const isCompleted = status === "completed" || status === "refunded";
             const isPaid = isCompleted || status === "processing";
 
-            const lineCount = faker.number.int({ min: 1, max: 8 });
+            const lineCount = faker.number.int({ min: 1, max: this.options.orderMaxLines ?? 8 });
             let itemsTotal = 0;
             const lineSpecs: typeof orderLineSpecs = [];
             for (let li = 0; li < lineCount; li += 1) {
                 const product = faker.helpers.arrayElement(productPool) as { id: number; sku: string; regular_price: number };
-                const qty = faker.number.int({ min: 1, max: 4 });
+                const qty = faker.number.int({ min: 1, max: this.options.orderMaxQuantity ?? 4 });
                 const price = Number(product.regular_price);
                 const subtotal = price * qty;
                 itemsTotal += subtotal;

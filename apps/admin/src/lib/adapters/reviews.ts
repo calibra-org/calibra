@@ -45,5 +45,10 @@ export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): Admi
         createdAt: r.created_at ?? new Date().toISOString(),
         reply: r.reply?.body ?? null,
         repliedAt: r.reply?.replied_at ?? null,
+        title: r.title ?? null,
+        pros: r.pros ?? [],
+        cons: r.cons ?? [],
+        recommended: r.recommended ?? null,
+        likesCount: r.likes_count ?? 0,
     };
 }

@@ -95,6 +95,11 @@ allOf:
                       short_description: { type: [string, "null"] }
                       purchase_note: { type: [string, "null"] }
                       external_button_text: { type: [string, "null"] }
+                      key_features:
+                          type: array
+                          description: Short "key features" bullets for this locale.
+                          items: { type: string }
+                      warranty: { type: [string, "null"], description: "Warranty line for this locale." }
           default_variation_id:
               type: [integer, "null"]
               description: >

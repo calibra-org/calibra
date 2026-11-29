@@ -8,6 +8,8 @@ const TRANSLATION_SCHEMA = vine.object({
     short_description: vine.string().trim().maxLength(2000).nullable().optional(),
     purchase_note: vine.string().trim().maxLength(2000).nullable().optional(),
     external_button_text: vine.string().trim().maxLength(120).nullable().optional(),
+    key_features: vine.array(vine.string().trim().minLength(1).maxLength(300)).maxLength(20).nullable().optional(),
+    warranty: vine.string().trim().maxLength(500).nullable().optional(),
 });
 
 const ATTRIBUTE_LINK_SCHEMA = vine.object({
@@ -31,9 +33,10 @@ const DOWNLOAD_SCHEMA = vine.object({
 const CUSTOM_ATTRIBUTE_SCHEMA = vine.object({
     id: vine.number().optional(),
     name: vine.string().trim().minLength(1).maxLength(200),
-    values: vine.array(vine.string().trim().minLength(1).maxLength(200)).maxLength(200),
+    values: vine.array(vine.string().trim().minLength(1).maxLength(1000)).maxLength(200),
     position: vine.number().min(0).optional(),
     visible: vine.boolean().optional(),
+    group_name: vine.string().trim().maxLength(200).nullable().optional(),
 });
 
 export const createProductValidator = vine.compile(

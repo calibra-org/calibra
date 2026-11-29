@@ -49,6 +49,9 @@ export const productDetailSchema = z
         shortDescription: z.string().max(500).nullable(),
         purchaseNote: z.string().max(2000).nullable(),
         externalButtonText: z.string().max(120).nullable(),
+        /** One feature per line; blank lines are dropped on save. */
+        keyFeaturesText: z.string().max(6000),
+        warranty: z.string().max(500).nullable(),
         categoryIds: z.array(z.number()),
         tagIds: z.array(z.number()),
         brandId: z.number().nullable(),
@@ -80,9 +83,10 @@ export const productDetailSchema = z
             z.object({
                 id: z.number().optional(),
                 name: z.string().min(1).max(200),
-                values: z.array(z.string().min(1).max(200)).max(200),
+                values: z.array(z.string().min(1).max(1000)).max(200),
                 position: z.number().int().min(0),
                 visible: z.boolean(),
+                groupName: z.string().max(200).nullable(),
             }),
         ),
         defaultVariationId: z.number().nullable(),
@@ -129,6 +133,8 @@ export function emptyProductDetailValues(): ProductDetailFormValues {
         shortDescription: null,
         purchaseNote: null,
         externalButtonText: null,
+        keyFeaturesText: "",
+        warranty: null,
         categoryIds: [],
         tagIds: [],
         brandId: null,
@@ -227,6 +233,8 @@ export function productToFormValues(p: AdminProductDetailView): ProductDetailFor
         shortDescription: t?.shortDescription ?? null,
         purchaseNote: t?.purchaseNote ?? null,
         externalButtonText: t?.externalButtonText ?? null,
+        keyFeaturesText: (t?.keyFeatures ?? []).join("\n"),
+        warranty: t?.warranty ?? null,
         categoryIds: sanitizeIds(p.categoryIds),
         tagIds: sanitizeIds(p.tagIds),
         brandId: p.brandId !== null && Number.isFinite(p.brandId) ? p.brandId : null,
@@ -249,6 +257,7 @@ export function productToFormValues(p: AdminProductDetailView): ProductDetailFor
             values: row.values,
             position: row.position,
             visible: row.visible,
+            groupName: row.groupName ?? null,
         })),
         defaultVariationId: p.defaultVariationId,
     };
@@ -296,6 +305,11 @@ export function formValuesToPayload(values: ProductDetailFormValues): Record<str
                 short_description: values.shortDescription,
                 purchase_note: values.purchaseNote,
                 external_button_text: values.externalButtonText,
+                key_features: values.keyFeaturesText
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .filter((line) => line.length > 0),
+                warranty: values.warranty === null || values.warranty.trim().length === 0 ? null : values.warranty.trim(),
             },
         ],
         category_ids: values.categoryIds,
@@ -340,6 +354,7 @@ export function formValuesToPayload(values: ProductDetailFormValues): Record<str
             values: row.values,
             position: i,
             visible: row.visible,
+            group_name: row.groupName === null || row.groupName.trim().length === 0 ? null : row.groupName.trim(),
         })),
         default_variation_id: values.defaultVariationId,
     };

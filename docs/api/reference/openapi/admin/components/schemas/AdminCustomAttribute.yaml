@@ -17,9 +17,13 @@ properties:
         maxLength: 200
     values:
         type: array
-        items: { type: string, maxLength: 200 }
+        items: { type: string, maxLength: 1000 }
         maxItems: 200
         description: Chip-style values entered by the operator. Order is preserved.
     visible:
         type: boolean
         description: Surface on the storefront product page (specs table).
+    group_name:
+        type: [string, "null"]
+        maxLength: 200
+        description: Specification group ("Display", "Battery", …) the storefront renders the row under; `null` = ungrouped.

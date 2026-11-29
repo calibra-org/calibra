@@ -73,9 +73,10 @@ requestBody:
                                 name: { type: string, maxLength: 200 }
                                 position: { type: integer, minimum: 0 }
                                 visible: { type: boolean, default: true }
+                                group_name: { type: [string, "null"], maxLength: 200 }
                                 values:
                                     type: array
-                                    items: { type: string, maxLength: 200 }
+                                    items: { type: string, maxLength: 1000 }
                                     maxItems: 200
                     translations:
                         type: array

@@ -24,6 +24,11 @@ export interface ProductTransformerOptions {
     favoriteProductIds?: ReadonlySet<number>;
 }
 
+/** A jsonb string list (key features); anything else reads as empty. */
+function stringList(value: unknown): string[] {
+    return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
 export default class ProductTransformer extends BaseTransformer<Product> {
     constructor(
         resource: Product,
@@ -150,6 +155,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                         name: string;
                         values: unknown;
                         visible: boolean;
+                        groupName?: string | null;
                     }[];
                 }
             ).customAttributes ?? []
@@ -162,6 +168,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 name: row.name,
                 values: Array.isArray(row.values) ? (row.values as string[]) : [],
                 visible: Boolean(row.visible),
+                group_name: row.groupName ?? null,
             }));
 
         const categories = (p.categories ?? []).map((c) => ({
@@ -180,10 +187,22 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             slug: pickTranslation(b.translations, this.locale)?.slug ?? null,
         }));
 
+        const relatedIds = [
+            ...((p as unknown as { crossSells?: Product[] }).crossSells ?? []),
+            ...((p as unknown as { upsells?: Product[] }).upsells ?? []),
+        ]
+            .slice()
+            .sort((a, b) => Number(a.$extras.pivot_position ?? 0) - Number(b.$extras.pivot_position ?? 0))
+            .map((row) => Number(row.id))
+            .filter((id, index, all) => all.indexOf(id) === index);
+
         return {
             ...base,
             description: translation?.description ?? null,
             purchase_note: translation?.purchaseNote ?? null,
+            key_features: stringList(translation?.keyFeatures),
+            warranty: translation?.warranty ?? null,
+            related_product_ids: relatedIds,
             images,
             variations,
             attribute_links: attributeLinks,
@@ -244,6 +263,8 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 short_description: t.shortDescription,
                 purchase_note: t.purchaseNote,
                 external_button_text: t.externalButtonText,
+                key_features: stringList(t.keyFeatures),
+                warranty: t.warranty ?? null,
             })),
             created_at: p.createdAt?.toISO(),
             updated_at: p.updatedAt?.toISO(),
