@@ -8,6 +8,8 @@ export const keys = {
     cart: () => ["cart"] as const,
     favorites: () => ["favorites"] as const,
     session: () => ["session"] as const,
+    /** A guest's recently viewed cards (browser list), without the product being viewed. */
+    recentlyViewed: (excludeId: number | null, locale: string) => ["recently-viewed", locale, excludeId] as const,
     suggest: (q: string, locale: string) => ["suggest", locale, q.trim().toLowerCase()] as const,
     products: {
         all: ["products"] as const,
