@@ -334,7 +334,13 @@ export function TenantsListView() {
                     action={<Button onClick={() => router.push("/tenants/new")}>{t("newShop")}</Button>}
                 />
             ) : (
-                <div className="mission-panel overflow-hidden">
+                <div
+                    aria-busy={tenants.isPlaceholderData || undefined}
+                    className={cn(
+                        "mission-panel overflow-hidden transition-opacity duration-(--duration-fast)",
+                        tenants.isPlaceholderData && "opacity-60 delay-150",
+                    )}
+                >
                     <Table className="console-table">
                         <TableHeader>
                             <TableRow>
@@ -359,6 +365,10 @@ export function TenantsListView() {
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
+                        {/**
+                         * Skeleton rows only on the very first load. A tab / filter / sort / page switch keeps
+                         * the previous rows on screen (dimmed above) until the next page lands.
+                         */}
                         <TableBody ref={bodyRef}>
                             {tenants.isPending
                                 ? ["r1", "r2", "r3", "r4", "r5", "r6"].map((k) => (

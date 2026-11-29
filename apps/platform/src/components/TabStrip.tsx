@@ -3,13 +3,17 @@
 import { useLocale } from "next-intl";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
+import { TabCount, useStableCounts } from "#/components/ui/tab-count";
 import { formatChipCount, formatNumber } from "#/lib/format";
 import { cn } from "#/lib/utils";
 
 export interface TabStripItem<T extends string> {
     key: T;
     label: string;
-    /** Count badge (list size behind the tab). */
+    /**
+     * Count badge (list size behind the tab). `undefined` means "not known yet": the badge slot still
+     * renders (a muted placeholder), and a count once known is remembered across refetches.
+     */
     count?: number;
 }
 
@@ -23,7 +27,9 @@ export interface TabStripItem<T extends string> {
  * it fades (`.console-tabs-scroller`) and the active tab is scrolled into view.
  *
  * Every underline tab carries the same weight (the active one differs by colour and underline only),
- * so switching tabs never re-measures the strip and nudges its siblings.
+ * so switching tabs never re-measures the strip and nudges its siblings. For the same reason the
+ * count badge is always rendered ({@link TabCount}) and remembers its last known value
+ * ({@link useStableCounts}) — a tab switch that briefly has no counts never drops the badges.
  *
  * `variant="pills"` is the secondary level (state filters inside a hub tab — all / open / overdue…):
  * compact rounded chips with counts, so two strips never stack as competing underlines.
@@ -47,6 +53,10 @@ export function TabStrip<T extends string>({
 }) {
     const locale = useLocale();
     const listRef = useRef<HTMLDivElement>(null);
+    const counts = useStableCounts<T>(
+        Object.fromEntries(items.map((item) => [item.key, item.count])) as Partial<Record<T, number>>,
+    );
+    const showCounts = items.some((item) => "count" in item);
 
     /** Keep the active tab in view when the strip scrolls (deep link to a late tab on a phone). */
     useEffect(() => {
@@ -114,16 +124,16 @@ export function TabStrip<T extends string>({
                             )}
                         >
                             {item.label}
-                            {item.count !== undefined ? (
-                                <span
+                            {showCounts ? (
+                                <TabCount
+                                    count={counts[item.key]}
+                                    format={(count) => formatChipCount(count, locale)}
                                     className={cn(
-                                        "min-w-5 rounded px-1 text-center font-normal text-[11px] tabular-nums leading-4",
+                                        "rounded px-1 font-normal text-[11px] leading-4",
                                         active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
-                                        item.count === 0 && "opacity-60",
+                                        counts[item.key] === 0 && "opacity-60",
                                     )}
-                                >
-                                    {formatChipCount(item.count, locale)}
-                                </span>
+                                />
                             ) : null}
                             {hints && index < 9 ? (
                                 <kbd

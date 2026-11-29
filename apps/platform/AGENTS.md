@@ -23,3 +23,8 @@ It renders nothing before the first open, keeps the overlay mounted with the las
 ## Ordering is drag and drop
 
 Any setting that controls display order is set by dragging rows via `<SortableList>` (`#/components/ui/sortable-list`, a console-local mirror of the admin primitive — never import admin components), persisted with `useSortableOrder` (`#/lib/queries/use-sortable-order`: optimistic, settle-then-persist, rollback) feeding a `POST …/reorder` mutation. **Never** a numeric "order" / «ترتیب» field. Keep the DB column; drop the field from forms.
+
+## Lists and count tabs never shift
+
+- **List queries use `useListQuery`** (`#/lib/queries/list-query`) instead of `useQuery` — every list, table or chart whose key changes with tab / filter / sort / page / search / range. It bakes in keep-previous-data, so a switch keeps the old rows (and `meta.tab_counts`) on screen while the next page loads; dim them with `isPlaceholderData`. Skeleton rows only on the very first load (`isPending`). Lists that belong to one shop pass `scope: id` so another shop's rows are never borrowed. Never use it for single-record / detail queries or settings.
+- **Count tabs go through `TabStrip`**, whose badges are panel-kit's `TabCount` + `useStableCounts`: the slot is always rendered (muted placeholder until known), counts are remembered across refetches, and every tab keeps one weight and padding. **Never conditionally render a count badge** (`count !== undefined && …`) — use `TabCount` for any other count chip. `TabStrip.test.tsx` guards this.

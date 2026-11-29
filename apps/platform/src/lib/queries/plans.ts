@@ -1,16 +1,17 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { platformGet, platformSend } from "#/lib/api-client";
 import type { Plan } from "#/lib/types";
 
+import { useListQuery } from "./list-query";
 import type { Envelope } from "./tenants";
 
 /** Plans in `sort_order`. Archived plans only when `includeArchived` (pickers never pass it). */
 export function usePlans(includeArchived = false) {
-    return useQuery({
+    return useListQuery({
         queryKey: ["plans", { includeArchived }],
         queryFn: () => platformGet<Envelope<Plan[]>>(`plans${includeArchived ? "?include_archived=1" : ""}`).then((r) => r.data),
     });
