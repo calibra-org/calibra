@@ -225,7 +225,12 @@ function buildChecks(input: {
             label: null,
         });
         const failed = queues.queues.reduce((sum, q) => sum + q.failed_last_hour, 0);
-        checks.push({ key: "failed_jobs", level: levelFor(failed, INFRA_THRESHOLDS.failedJobsLastHour), value: failed, label: null });
+        checks.push({
+            key: "failed_jobs",
+            level: levelFor(failed, INFRA_THRESHOLDS.failedJobsLastHour),
+            value: failed,
+            label: null,
+        });
         if (queues.driver === "database") {
             const newest = queues.workers[0]?.last_seen_at;
             const silence = newest ? (Date.now() - Date.parse(newest)) / 1000 : null;
@@ -245,7 +250,12 @@ function buildChecks(input: {
             label: null,
         });
     }
-    checks.push({ key: "error_rate", level: levelFor(input.errorRate, INFRA_THRESHOLDS.errorRate), value: input.errorRate, label: null });
+    checks.push({
+        key: "error_rate",
+        level: levelFor(input.errorRate, INFRA_THRESHOLDS.errorRate),
+        value: input.errorRate,
+        label: null,
+    });
     return checks;
 }
 
@@ -324,7 +334,10 @@ export async function databaseDetail() {
         tables,
         vacuum,
         long_queries: longQueries,
-        statements: statements.status === "ok" ? { status: "ok" as const, items: statements.rows } : { status: statements.status, items: [] },
+        statements:
+            statements.status === "ok"
+                ? { status: "ok" as const, items: statements.rows }
+                : { status: statements.status, items: [] },
     };
 }
 
@@ -376,4 +389,3 @@ export function timeseries(group: SeriesGroup, range: InfraRange) {
         return { group, range, generated_at: new Date().toISOString(), series };
     });
 }
-

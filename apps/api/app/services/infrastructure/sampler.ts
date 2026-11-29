@@ -10,17 +10,19 @@ import { type SampleRow, writeSamples } from "#services/infrastructure/samples";
 /**
  * The 60-second time-series sampler. One tick = a handful of cheap reads → one batched INSERT.
  *
- * **Single sampler, whatever the replica count.** A tick runs inside a `postgres_admin` transaction
- * that first takes `pg_try_advisory_xact_lock(INFRA_SAMPLER_LOCK)`; a replica that loses the race
- * skips. The winner then checks the newest `sampler.tick_ms` row and skips when one landed in the
- * last 50s, so two replicas whose intervals drift apart still produce one tick per minute. The
- * lock is released by the commit — no session lock pinned to a pooled connection.
+ * **Single sampler, whatever the replica count.** A tick first claims its minute in a short
+ * `postgres_admin` transaction that takes `pg_try_advisory_xact_lock(INFRA_SAMPLER_LOCK)` (a replica
+ * that loses the race skips), skips when a `sampler.claim` row landed in the last 50s (so replicas
+ * whose intervals drift apart still produce one tick per minute), and writes the claim row. The
+ * lock is released by that commit — no session lock pinned to a pooled connection, and nothing is
+ * held while the probes run.
  *
  * **Cost tiers.** Every tick: `/proc` reads + statfs, Postgres catalog vitals, one Redis `INFO`, one
  * grouped count over `queue_jobs`, the in-memory request window, and (when configured) the Docker
  * proxy for the stack's containers. Every 5th tick: `pg_database_size`. Every 60th tick: the media
  * aggregate. Per-table sizes are never sampled — the Database tab reads them on a 15-minute memo.
- * The tick's own wall time is stored as `sampler.tick_ms`, so the cost is observable in the console.
+ * The tick's own wall time and CPU time are stored as `sampler.tick_ms` / `sampler.cpu_ms`, so the
+ * cost stays observable.
  */
 
 /** Arbitrary, stable advisory-lock id for the sampler ("INFRA" on a phone keypad + 1). */
@@ -88,7 +90,8 @@ export async function collectSamples(index: number): Promise<SampleRow[]> {
         for (const c of containers) {
             const label = { container: c.service ?? c.name };
             if (c.cpu_ratio !== null) rows.push({ key: "container.cpu_ratio", value: c.cpu_ratio, labels: label });
-            if (c.memory_used_bytes !== null) rows.push({ key: "container.mem_bytes", value: c.memory_used_bytes, labels: label });
+            if (c.memory_used_bytes !== null)
+                rows.push({ key: "container.mem_bytes", value: c.memory_used_bytes, labels: label });
         }
     }
     if (media) rows.push({ key: "storage.media_bytes", value: media.bytes });
@@ -98,24 +101,36 @@ export async function collectSamples(index: number): Promise<SampleRow[]> {
 /** Run one tick under the advisory lock (see module doc). */
 export async function runSamplerTick(): Promise<TickResult> {
     const started = performance.now();
-    return db.connection("postgres_admin").transaction(async (trx) => {
+    const cpuStart = process.cpuUsage();
+    /**
+     * Claim the minute in a millisecond-long transaction (advisory lock + "claimed in the last 50s?"
+     * + a `sampler.claim` row), then collect with no connection held — the Docker / Redis round trips
+     * never pin a pooled Postgres connection.
+     */
+    const claimedAt = await db.connection("postgres_admin").transaction(async (trx) => {
         const lock = (await trx.rawQuery(`SELECT pg_try_advisory_xact_lock(?) AS ok`, [INFRA_SAMPLER_LOCK])).rows[0];
-        if (!lock?.ok) return { sampled: false, rows: 0, ms: 0 };
+        if (!lock?.ok) return null;
         const recent = (
             await trx.rawQuery(
-                `SELECT 1 FROM infra_samples WHERE key = 'sampler.tick_ms' AND ts > now() - interval '50 seconds' LIMIT 1`,
+                `SELECT 1 FROM infra_samples WHERE key = 'sampler.claim' AND ts > now() - interval '50 seconds' LIMIT 1`,
             )
         ).rows;
-        if (recent.length > 0) return { sampled: false, rows: 0, ms: 0 };
-
-        const index = tickIndex;
-        tickIndex += 1;
-        const rows = await collectSamples(index);
-        const ms = performance.now() - started;
-        rows.push({ key: "sampler.tick_ms", value: Math.round(ms * 10) / 10 });
-        const written = await writeSamples(rows, new Date(), trx);
-        return { sampled: true, rows: written, ms };
+        if (recent.length > 0) return null;
+        const at = new Date();
+        await writeSamples([{ key: "sampler.claim", value: process.pid }], at, trx);
+        return at;
     });
+    if (!claimedAt) return { sampled: false, rows: 0, ms: 0 };
+
+    const index = tickIndex;
+    tickIndex += 1;
+    const rows = await collectSamples(index);
+    const ms = performance.now() - started;
+    const cpu = process.cpuUsage(cpuStart);
+    rows.push({ key: "sampler.tick_ms", value: Math.round(ms * 10) / 10 });
+    rows.push({ key: "sampler.cpu_ms", value: Math.round((cpu.user + cpu.system) / 100) / 10 });
+    const written = await writeSamples(rows, claimedAt);
+    return { sampled: true, rows: written + 1, ms };
 }
 
 /** Test seam: restart the slow-cadence counters. */

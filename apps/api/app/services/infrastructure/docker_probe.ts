@@ -5,7 +5,7 @@
  *
  *   GET /containers/json?all=1&filters={"label":["com.docker.compose.project=<p>"]}
  *   GET /containers/{id}/json          (restart count, started-at, health — Env is never read)
- *   GET /containers/{id}/stats?stream=false   (only for running containers)
+ *   GET /containers/{id}/stats?stream=false&one-shot=true   (only for running containers)
  *
  * Per-container calls run in parallel, each with its own short timeout, so one wedged container
  * delays nothing but its own row (its stats come back null). The inspect payload carries the
@@ -57,6 +57,8 @@ interface StatsPick {
     memLimit: number | null;
     rx: number | null;
     tx: number | null;
+    cpuTotal: number;
+    sysTotal: number;
 }
 
 /** Raised for a non-2xx proxy answer (403 = the proxy denies that section). */
@@ -90,12 +92,23 @@ export function splitImage(ref: string): { image: string; tag: string | null } {
 }
 
 /** Docker's stats → CPU share of the WHOLE host (0–1), memory net of page cache, summed net I/O. */
-export function pickStats(raw: Record<string, any>): StatsPick {
+export function pickStats(raw: Record<string, any>, previous?: { cpu: number; sys: number }): StatsPick {
     const cpu = raw.cpu_stats ?? {};
     const pre = raw.precpu_stats ?? {};
-    const cpuDelta = Number(cpu.cpu_usage?.total_usage ?? 0) - Number(pre.cpu_usage?.total_usage ?? 0);
-    const sysDelta = Number(cpu.system_cpu_usage ?? 0) - Number(pre.system_cpu_usage ?? 0);
-    const cpuRatio = sysDelta > 0 && cpuDelta >= 0 ? Math.min(1, cpuDelta / sysDelta) : null;
+    const cpuTotal = Number(cpu.cpu_usage?.total_usage ?? 0);
+    const sysTotal = Number(cpu.system_cpu_usage ?? 0);
+    /**
+     * `one-shot=true` leaves `precpu_stats` empty, so the previous reading of the same container
+     * (kept by {@link readContainers}) is the baseline; a payload that does carry `precpu_stats`
+     * (older engines, or a test fixture) uses it directly.
+     */
+    const base =
+        Number(pre.system_cpu_usage ?? 0) > 0
+            ? { cpu: Number(pre.cpu_usage?.total_usage ?? 0), sys: Number(pre.system_cpu_usage) }
+            : previous;
+    const cpuDelta = base ? cpuTotal - base.cpu : 0;
+    const sysDelta = base ? sysTotal - base.sys : 0;
+    const cpuRatio = base && sysDelta > 0 && cpuDelta >= 0 ? Math.min(1, cpuDelta / sysDelta) : null;
     const mem = raw.memory_stats ?? {};
     const cache = Number(mem.stats?.inactive_file ?? mem.stats?.total_inactive_file ?? mem.stats?.cache ?? 0);
     const memUsed = typeof mem.usage === "number" ? Math.max(0, mem.usage - cache) : null;
@@ -110,8 +123,12 @@ export function pickStats(raw: Record<string, any>): StatsPick {
             tx += Number(net.tx_bytes ?? 0);
         }
     }
-    return { cpuRatio, memUsed, memLimit, rx, tx };
+    return { cpuRatio, memUsed, memLimit, rx, tx, cpuTotal, sysTotal };
 }
+
+/** Last cumulative CPU counters per container id — the baseline for the next one-shot reading. */
+const lastCpu = new Map<string, { cpu: number; sys: number; at: number }>();
+const CPU_BASELINE_MAX_AGE_MS = 10 * 60_000;
 
 /** Only these inspect fields are read; the rest of the payload (incl. `Config.Env`) is discarded. */
 export function pickInspect(raw: Record<string, any>): InspectPick {
@@ -126,8 +143,13 @@ export function pickInspect(raw: Record<string, any>): InspectPick {
 
 /** List + inspect + stats for the stack's containers (see module doc). */
 export async function readContainers(baseUrl: string, project: string | undefined): Promise<ContainerRow[]> {
-    const filters = project ? `&filters=${encodeURIComponent(JSON.stringify({ label: [`com.docker.compose.project=${project}`] }))}` : "";
+    const filters = project
+        ? `&filters=${encodeURIComponent(JSON.stringify({ label: [`com.docker.compose.project=${project}`] }))}`
+        : "";
     const list = await getJson<ListItem[]>(baseUrl, `containers/json?all=1${filters}`, LIST_TIMEOUT_MS);
+    for (const [id, reading] of lastCpu) {
+        if (Date.now() - reading.at > CPU_BASELINE_MAX_AGE_MS) lastCpu.delete(id);
+    }
 
     return Promise.all(
         list.map(async (item): Promise<ContainerRow> => {
@@ -137,8 +159,19 @@ export async function readContainers(baseUrl: string, project: string | undefine
                     .then(pickInspect)
                     .catch(() => null),
                 running
-                    ? getJson<Record<string, any>>(baseUrl, `containers/${item.Id}/stats?stream=false`, DETAIL_TIMEOUT_MS)
-                          .then(pickStats)
+                    ? getJson<Record<string, any>>(
+                          baseUrl,
+                          `containers/${item.Id}/stats?stream=false&one-shot=true`,
+                          DETAIL_TIMEOUT_MS,
+                      )
+                          .then((raw) => {
+                              const prev = lastCpu.get(item.Id);
+                              const fresh = prev && Date.now() - prev.at <= CPU_BASELINE_MAX_AGE_MS ? prev : undefined;
+                              const picked = pickStats(raw, fresh);
+                              if (picked.sysTotal > 0)
+                                  lastCpu.set(item.Id, { cpu: picked.cpuTotal, sys: picked.sysTotal, at: Date.now() });
+                              return picked;
+                          })
                           .catch(() => null)
                     : Promise.resolve(null),
             ]);

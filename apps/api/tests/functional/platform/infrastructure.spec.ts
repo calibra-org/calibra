@@ -4,11 +4,11 @@ import { test } from "@japa/runner";
 import type { ContainerRow } from "#services/infrastructure/docker_probe";
 import { clearMemo } from "#services/infrastructure/memo";
 import { parseRedisInfo } from "#services/infrastructure/redis_probe";
-import { purgeSamples, writeSamples } from "#services/infrastructure/samples";
 import { runSamplerTick, resetSamplerState } from "#services/infrastructure/sampler";
+import { purgeSamples, writeSamples } from "#services/infrastructure/samples";
 import { overrideInfraSources, restoreInfraSources, Unavailable } from "#services/infrastructure/sources";
-import { operatorToken, resetPlatformFixtures } from "#tests/helpers/platform";
 import env from "#start/env";
+import { operatorToken, resetPlatformFixtures } from "#tests/helpers/platform";
 
 const BASE = "/api/v1/platform/infrastructure";
 
@@ -48,8 +48,12 @@ const HOST = {
 function healthySources() {
     overrideInfraSources({
         host: async () => HOST,
-        containers: async () => [CONTAINER, { ...CONTAINER, id: "fff", name: "calibra-worker-1", service: "worker", health: "unhealthy" }],
-        redis: async () => parseRedisInfo("redis_version:7.4.0\r\nused_memory:1000\r\nmaxmemory:2000\r\nmaxmemory_policy:volatile-lru"),
+        containers: async () => [
+            CONTAINER,
+            { ...CONTAINER, id: "fff", name: "calibra-worker-1", service: "worker", health: "unhealthy" },
+        ],
+        redis: async () =>
+            parseRedisInfo("redis_version:7.4.0\r\nused_memory:1000\r\nmaxmemory:2000\r\nmaxmemory_policy:volatile-lru"),
         backup: async () => ({
             finished_at: new Date(Date.now() - 30 * 3_600_000).toISOString(),
             stamp: "20261128T224500Z",
@@ -174,7 +178,9 @@ test.group("Platform infrastructure", (group) => {
 
     test("long-running statements are listed with literals redacted", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const slow = Promise.resolve(db.connection("postgres_admin").rawQuery(`SELECT pg_sleep(6.5), 'card-4111111111111111' AS secret`));
+        const slow = Promise.resolve(
+            db.connection("postgres_admin").rawQuery(`SELECT pg_sleep(6.5), 'card-4111111111111111' AS secret`),
+        );
         await new Promise((resolve) => setTimeout(resolve, 5500));
         const res = await client.get(`${BASE}/database`).header("Authorization", `Bearer ${pat}`);
         await slow;
@@ -220,7 +226,9 @@ test.group("Platform infrastructure", (group) => {
         assert.lengthOf(cpu.points, 3);
         assert.equal(res.body().data.range, "1h");
 
-        const containers = await client.get(`${BASE}/timeseries?group=containers&range=24h`).header("Authorization", `Bearer ${pat}`);
+        const containers = await client
+            .get(`${BASE}/timeseries?group=containers&range=24h`)
+            .header("Authorization", `Bearer ${pat}`);
         containers.assertStatus(200);
         containers.assertAgainstApiSpec();
         const labels = containers.body().data.series.map((s: { labels: { container: string } }) => s.labels.container);
@@ -255,7 +263,9 @@ test.group("Platform infrastructure", (group) => {
             assert.include(keys, key);
         }
         const depth = (
-            await db.connection("postgres_admin").rawQuery(`SELECT count(*)::int AS n FROM infra_samples WHERE key = 'queue.depth'`)
+            await db
+                .connection("postgres_admin")
+                .rawQuery(`SELECT count(*)::int AS n FROM infra_samples WHERE key = 'queue.depth'`)
         ).rows[0].n;
         assert.equal(depth, 4);
     });

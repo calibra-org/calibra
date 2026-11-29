@@ -1,8 +1,8 @@
 import db from "@adonisjs/lucid/services/db";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
-import { INFRA_THRESHOLDS } from "#services/infrastructure/thresholds";
 import { redactSql } from "#services/infrastructure/redact_sql";
+import { INFRA_THRESHOLDS } from "#services/infrastructure/thresholds";
 
 /**
  * Postgres introspection on the `postgres_admin` connection. Every read runs inside a short

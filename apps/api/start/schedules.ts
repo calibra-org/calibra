@@ -44,7 +44,9 @@ if (isWorker && !app.inTest) {
         try {
             const { writeSamples } = await import("#services/infrastructure/samples");
             const { hostname } = await import("node:os");
-            await writeSamples([{ key: "worker.heartbeat", value: process.pid, labels: { worker: hostname(), queues: queuesArg } }]);
+            await writeSamples([
+                { key: "worker.heartbeat", value: process.pid, labels: { worker: hostname(), queues: queuesArg } },
+            ]);
         } catch (err) {
             logger.debug({ err }, "schedules: worker heartbeat failed");
         }

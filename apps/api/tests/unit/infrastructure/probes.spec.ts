@@ -14,12 +14,24 @@ import { levelFor, worstLevel } from "#services/infrastructure/thresholds";
 test.group("Infrastructure / SQL redaction", () => {
     test("redacts {name}")
         .with([
-            { name: "string literal", sql: "SELECT * FROM users WHERE email = 'a@b.c'", out: "SELECT * FROM users WHERE email = ?" },
-            { name: "doubled quotes", sql: "UPDATE t SET note = 'it''s secret' WHERE id = 7", out: "UPDATE t SET note = ? WHERE id = ?" },
+            {
+                name: "string literal",
+                sql: "SELECT * FROM users WHERE email = 'a@b.c'",
+                out: "SELECT * FROM users WHERE email = ?",
+            },
+            {
+                name: "doubled quotes",
+                sql: "UPDATE t SET note = 'it''s secret' WHERE id = 7",
+                out: "UPDATE t SET note = ? WHERE id = ?",
+            },
             { name: "E-escape", sql: "SELECT E'line\\nbreak'", out: "SELECT ?" },
             { name: "dollar quoting", sql: "DO $body$ BEGIN RAISE 'x'; END $body$", out: "DO ?" },
             { name: "numbers", sql: "SELECT 1, 2.5, -3e4 FROM t LIMIT 10", out: "SELECT ?, ?, -? FROM t LIMIT ?" },
-            { name: "bind params survive", sql: "SELECT * FROM t WHERE id = $1 AND x = $2", out: "SELECT * FROM t WHERE id = $1 AND x = $2" },
+            {
+                name: "bind params survive",
+                sql: "SELECT * FROM t WHERE id = $1 AND x = $2",
+                out: "SELECT * FROM t WHERE id = $1 AND x = $2",
+            },
             { name: "identifiers keep digits", sql: 'SELECT t1.c2 FROM "Tab3" t1', out: 'SELECT t1.c2 FROM "Tab3" t1' },
             { name: "comments dropped", sql: "SELECT 1 -- token 'abc'\n/* pw=hunter2 */ FROM t", out: "SELECT ? FROM t" },
         ])
@@ -66,7 +78,10 @@ test.group("Infrastructure / host parsing", () => {
 
 test.group("Infrastructure / Docker parsing", () => {
     test("image refs split into image + tag", ({ assert }) => {
-        assert.deepEqual(splitImage("registry.local:5000/calibra-api:abc123"), { image: "registry.local:5000/calibra-api", tag: "abc123" });
+        assert.deepEqual(splitImage("registry.local:5000/calibra-api:abc123"), {
+            image: "registry.local:5000/calibra-api",
+            tag: "abc123",
+        });
         assert.deepEqual(splitImage("postgres@sha256:dead"), { image: "postgres", tag: null });
         assert.deepEqual(splitImage("redis:7-alpine@sha256:beef"), { image: "redis", tag: "7-alpine" });
     });
@@ -111,13 +126,25 @@ test.group("Infrastructure / Docker parsing", () => {
                             Status: "Up 1 hour (healthy)",
                             Labels: { "com.docker.compose.service": "api", "org.opencontainers.image.revision": "sha1" },
                         },
-                        { Id: "b".repeat(64), Names: ["/calibra-ops-1"], Image: "reg/calibra-api:sha1", State: "exited", Labels: {} },
+                        {
+                            Id: "b".repeat(64),
+                            Names: ["/calibra-ops-1"],
+                            Image: "reg/calibra-api:sha1",
+                            State: "exited",
+                            Labels: {},
+                        },
                     ]),
                 );
                 return;
             }
             if (req.url?.endsWith("/json")) {
-                res.end(JSON.stringify({ RestartCount: 1, State: { StartedAt: new Date().toISOString() }, Config: { Env: ["DB_PASSWORD=leak-me"] } }));
+                res.end(
+                    JSON.stringify({
+                        RestartCount: 1,
+                        State: { StartedAt: new Date().toISOString() },
+                        Config: { Env: ["DB_PASSWORD=leak-me"] },
+                    }),
+                );
                 return;
             }
             res.end(

@@ -433,11 +433,14 @@ response, a log or the database; a compromised api process could still read them
 holds the same secrets. Set `INFRA_DOCKER_URL=` (empty) and drop the service to opt out.
 
 **Cost.** The sampler runs in the api every 60s, one replica at a time (Postgres advisory lock + a
-"tick in the last 50s" check): `/proc` reads, catalog-view queries, one Redis `INFO`, one grouped
-count over `queue_jobs`, the Docker proxy for the stack's containers, then one batched INSERT into
-`infra_samples` (indexes: `(key, ts)` b-tree + BRIN on `ts`). `pg_database_size` runs every 5th tick,
-the media aggregate every 60th; per-table sizes only when someone opens the Database tab (15-minute
-memo). Each tick stores its own duration as `sampler.tick_ms`. `InfraSamplesPurgeJob` deletes rows
+"claimed in the last 50s" check, both in a millisecond-long transaction; no connection is held while
+probing): `/proc` reads, catalog-view queries, one Redis `INFO`, one grouped count over `queue_jobs`,
+the Docker proxy for the stack's containers (`stats?stream=false&one-shot=true`, in parallel, 2.5s
+timeout each), then one batched INSERT of ~35 rows into `infra_samples` (indexes: `(key, ts)` b-tree +
+BRIN on `ts`). `pg_database_size` runs every 5th tick, the media aggregate every 60th; per-table sizes
+only when someone opens the Database tab (15-minute memo). Each tick stores its own wall and CPU time
+as `sampler.tick_ms` / `sampler.cpu_ms`. Expect ~50k rows/day and ~10 MB/day (≈70 MB at the 7-day
+steady state) with a dozen containers. `InfraSamplesPurgeJob` deletes rows
 older than 7 days every hour. Console responses are memoised for 5–10s and shared by every viewer;
 the console stops polling while its tab is hidden. `INFRA_SAMPLER=false` turns the sampler off.
 
