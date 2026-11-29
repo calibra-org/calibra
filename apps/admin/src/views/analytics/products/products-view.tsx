@@ -125,6 +125,7 @@ export function ProductsView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.product_id}
                 isLoading={table.isPending}
+                isRefetching={table.isPlaceholderData}
                 {...tableError}
                 onPageChange={setPage}
                 actions={

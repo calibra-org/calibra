@@ -37,6 +37,8 @@ interface ReportTableCardProps<T> extends ReportErrorProps {
     meta?: PaginationMeta;
     getRowKey?: (row: T, index: number) => string | number;
     isLoading?: boolean;
+    /** The rows belong to the previous page / range while the next one loads (`isPlaceholderData`). */
+    isRefetching?: boolean;
     onPageChange?: (page: number) => void;
     onExport?: () => void;
     /** Footer row rendered under the table (e.g. window totals). */
@@ -57,6 +59,7 @@ export function ReportTableCard<T>({
     meta,
     getRowKey,
     isLoading = false,
+    isRefetching = false,
     onPageChange,
     onExport,
     footer,
@@ -91,7 +94,14 @@ export function ReportTableCard<T>({
                     <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} className="h-64" />
                 ) : (
                     <>
-                        <DataTable<T> columns={columns} rows={rows} getRowKey={getRowKey} emptyState={t("empty")} />
+                        <DataTable<T>
+                            columns={columns}
+                            rows={rows}
+                            getRowKey={getRowKey}
+                            emptyState={t("empty")}
+                            isRefetching={isRefetching}
+                            page={meta}
+                        />
                         {footer}
                         {meta !== undefined && meta.total > 0 && (
                             <div className="flex items-center justify-between text-muted-foreground text-xs">

@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { OverlayTarget, StableHeight } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -22,6 +22,7 @@ import { Download, Trash2, Upload } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import type { AdminMedia } from "#/lib/types";
+import { cn } from "#/lib/utils";
 
 import { MediaDetailsModal } from "./media-details-modal";
 import { MediaGrid } from "./media-grid";
@@ -367,13 +368,28 @@ export function MediaView({ openId }: MediaViewProps) {
                     locale={locale}
                 />
 
-                {query.isError ? (
-                    <MediaErrorState onRetry={() => void query.refetch()} />
-                ) : query.isPending && rows.length === 0 ? (
-                    <MediaGridSkeleton view={view} />
-                ) : (
-                    gridOrList
-                )}
+                {/**
+                 * A filter / search switch keeps the previous rows (dimmed) at a frozen height until
+                 * the next page lands, then eases to the new height; "Load more" grows the same way
+                 * without dimming the rows already on screen.
+                 */}
+                <StableHeight
+                    busy={query.isPlaceholderData}
+                    hold={!query.isPending && rows.length === 0}
+                    aria-busy={query.isPlaceholderData || undefined}
+                    className={cn(
+                        "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                        query.isPlaceholderData && !isLoadingMore && "opacity-60 delay-150",
+                    )}
+                >
+                    {query.isError ? (
+                        <MediaErrorState onRetry={() => void query.refetch()} />
+                    ) : query.isPending && rows.length === 0 ? (
+                        <MediaGridSkeleton view={view} />
+                    ) : (
+                        gridOrList
+                    )}
+                </StableHeight>
 
                 <FooterCount visible={rows.length} total={total} locale={locale} />
             </div>

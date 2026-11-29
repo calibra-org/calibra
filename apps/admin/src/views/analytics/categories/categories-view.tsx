@@ -96,6 +96,7 @@ export function CategoriesView() {
                 meta={table.data?.meta}
                 getRowKey={(r) => r.category_id}
                 isLoading={table.isPending}
+                isRefetching={table.isPlaceholderData}
                 {...tableError}
                 onPageChange={setPage}
                 onExport={() => downloadReportCsv("categories", { date_from: window.from, date_to: window.to })}
