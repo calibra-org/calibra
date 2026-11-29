@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo } from "react";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { IconButton } from "#/components/ui/button";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Separator } from "#/components/ui/separator";
 import { SheetClose, SheetTitle } from "#/components/ui/sheet";
@@ -203,7 +204,23 @@ export function QuickPreviewDrawer() {
                             </TabsContent>
 
                             <TabsContent value="payment" className="flex flex-col gap-2">
-                                <KeyRow label={t("paymentMethod")} value={view.paymentMethodTitle[locale] || "—"} />
+                                <KeyRow
+                                    label={t("paymentMethod")}
+                                    value={
+                                        view.paymentMethodTitle[locale] ? (
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <ProviderLogo
+                                                    code={view.paymentMethodCode}
+                                                    size="xs"
+                                                    name={view.paymentMethodTitle[locale]}
+                                                />
+                                                {view.paymentMethodTitle[locale]}
+                                            </span>
+                                        ) : (
+                                            "—"
+                                        )
+                                    }
+                                />
                                 <KeyRow
                                     label={t("paidAt")}
                                     value={view.paidAt !== null ? formatDateTime(view.paidAt, locale) : "—"}

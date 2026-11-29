@@ -46,6 +46,7 @@ export interface SdkAdminOrderListRow {
     date_paid_at?: string | null;
     date_completed_at?: string | null;
     payment_method_title?: string | null;
+    payment_method_code?: string | null;
     item_count?: number;
     coupon_codes?: string[];
     risk_flags?: string[];
@@ -123,6 +124,7 @@ export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
         discountTotal: Number(o.discount_total ?? 0) as MoneyMinor,
         taxTotal: Number(o.tax_total ?? 0) as MoneyMinor,
         paymentMethodTitle: dup(o.payment_method_title ?? ""),
+        paymentMethodCode: o.payment_method_code ?? null,
         createdAt: o.created_at ?? new Date().toISOString(),
         updatedAt: o.updated_at ?? null,
         paidAt: o.date_paid_at ?? null,
@@ -264,6 +266,7 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         discountTotal: Number(totals.discount_total) as MoneyMinor,
         taxTotal: Number(totals.tax_total) as MoneyMinor,
         paymentMethodTitle: dup(payment.method_title ?? ""),
+        paymentMethodCode: payment.method_code ?? null,
         createdAt: o.created_at ?? new Date().toISOString(),
         updatedAt: o.updated_at ?? null,
         paidAt: (o as { date_paid_at?: string | null }).date_paid_at ?? null,

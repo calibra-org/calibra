@@ -12,6 +12,7 @@ import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/ui/hover-card";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { formatDate, formatMoney, formatNumber, formatRelativeTime, formatOrderNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
@@ -44,8 +45,11 @@ const PAYMENT_TITLE_KEYS: Record<string, string> = {
     "انتقال بانکی": "bank_transfer",
     زرین‌پال: "zarinpal",
     آی‌دی‌پی: "idpay",
+    آیدی‌پی: "idpay",
     نکست‌پی: "nextpay",
     زیبال: "zibal",
+    پی‌دات‌آی‌آر: "payir",
+    "درگاه آزمایشی": "mock",
 };
 
 function paymentTitle(title: string, ctx: Pick<ColumnContext, "locale" | "t">): string {
@@ -280,10 +284,15 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             size: 140,
             cell: ({ row }) => {
                 const order = row.original;
-                const title = paymentTitle(order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa, ctx);
+                const snapshot = order.paymentMethodTitle[ctx.locale] || order.paymentMethodTitle.fa;
+                const title = paymentTitle(snapshot, ctx);
+                const code = order.paymentMethodCode ?? PAYMENT_TITLE_KEYS[order.paymentMethodTitle.fa];
                 return (
                     <div className="flex flex-col text-xs">
-                        <span>{title}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                            {title === "—" ? null : <ProviderLogo code={code} size="xs" name={title} />}
+                            {title}
+                        </span>
                         {order.paidAt !== null && (
                             <span className="text-muted-foreground" title={formatDate(order.paidAt, ctx.locale)}>
                                 <ArrowUpRight className="me-1 inline size-3" aria-hidden="true" />

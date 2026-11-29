@@ -8,6 +8,7 @@ import { PageHeader } from "#/components/PageHeader";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { type ColumnDef, DataTable, DEFAULT_LIMIT_OPTIONS } from "#/components/ui/data-grid";
+import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Mail, MessageSquare, RefreshCw } from "#/icons";
 import { formatDateTime, formatNumber } from "#/lib/format";
@@ -92,6 +93,20 @@ export function MessagesLog() {
                         {t(`channel.${row.original.channel}`)}
                     </span>
                 ),
+            },
+            {
+                id: "provider",
+                header: t("col.provider"),
+                cell: ({ row }) => {
+                    const code = row.original.provider;
+                    if (!code) return <span className="text-muted-foreground">—</span>;
+                    return (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <ProviderLogo code={code} size="sm" name={code} />
+                            {providerName(code, locale) ?? code}
+                        </span>
+                    );
+                },
             },
             { id: "type", header: t("col.type"), cell: ({ row }) => t(`type.${row.original.type}`) },
             {

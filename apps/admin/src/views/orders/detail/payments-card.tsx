@@ -4,6 +4,7 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useTranslations } from "next-intl";
 
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
+import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { formatDateTime, formatMoney } from "#/lib/format";
 import { type OrderPaymentAttempt, useOrderPaymentAttempts } from "#/lib/queries/payments";
 import type { AdminOrder } from "#/lib/types";
@@ -62,7 +63,14 @@ function AttemptRow({ attempt, locale }: { attempt: OrderPaymentAttempt; locale:
     return (
         <li className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm" data-testid="payment-attempt">
             <div className="flex items-center justify-between gap-2">
-                <span className="font-medium font-mono text-xs">{attempt.gateway_code ?? "—"}</span>
+                {attempt.gateway_code ? (
+                    <span className="inline-flex min-w-0 items-center gap-2 font-medium text-sm">
+                        <ProviderLogo code={attempt.gateway_code} size="md" name={attempt.gateway_code} />
+                        <span className="truncate">{providerName(attempt.gateway_code, locale) ?? attempt.gateway_code}</span>
+                    </span>
+                ) : (
+                    <span className="font-medium font-mono text-xs">—</span>
+                )}
                 <StatusBadge tone={STATUS_TONE[attempt.status] ?? "neutral"}>{statusLabel}</StatusBadge>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

@@ -244,6 +244,8 @@ export interface AdminOrder {
     taxTotal: MoneyMinor;
     feesTotal: MoneyMinor;
     paymentMethodTitle: LocalizedString;
+    /** Gateway code snapshotted at checkout (`zarinpal`, `cod`, …); keys `<ProviderLogo>`. */
+    paymentMethodCode: string | null;
     createdAt: string;
     updatedAt: string | null;
     paidAt: string | null;

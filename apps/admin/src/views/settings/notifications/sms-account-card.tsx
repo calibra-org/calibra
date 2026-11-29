@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { type ReactNode, useState } from "react";
 
 import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Badge } from "#/components/ui/badge";
@@ -9,6 +9,7 @@ import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { ProviderLogo, providerName } from "#/components/ui/provider-logo";
 import { SegmentedControl, SegmentedControlItem } from "#/components/ui/segmented-control";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Spinner } from "#/components/ui/spinner";
@@ -96,9 +97,13 @@ function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
                 <div className="flex flex-col gap-1.5">
                     <Label className="text-sm">{t("provider")}</Label>
                     <SegmentedControl aria-label={t("provider")} value={choice} onValueChange={setChoice} className="self-start">
-                        <SegmentedControlItem value="platform">{t("platformOption")}</SegmentedControlItem>
+                        <SegmentedControlItem value="platform">
+                            <ProviderLogo code="platform" size="xs" />
+                            {t("platformOption")}
+                        </SegmentedControlItem>
                         {data.providers.map((provider) => (
                             <SegmentedControlItem key={provider.id} value={provider.id}>
+                                <ProviderLogo code={provider.id} size="xs" name={provider.name} />
                                 {provider.name}
                             </SegmentedControlItem>
                         ))}
@@ -268,9 +273,18 @@ function TestSms({ disabled }: { disabled: boolean }) {
 
 function TestResult({ result }: { result: AdminSmsTestResult }) {
     const t = useTranslations("Settings.notificationsPage.account.test");
-    const rows: Array<[string, string | null]> = [
+    const locale = useLocale();
+    const rows: Array<[string, ReactNode]> = [
         [t("rows.account"), result.account === "shop" ? t("accountShop") : t("accountPlatform")],
-        [t("rows.provider"), result.provider],
+        [
+            t("rows.provider"),
+            result.provider ? (
+                <span className="inline-flex items-center gap-1.5 font-sans">
+                    <ProviderLogo code={result.provider} size="xs" name={result.provider} />
+                    {providerName(result.provider, locale) ?? result.provider}
+                </span>
+            ) : null,
+        ],
         [t("rows.to"), result.to_masked],
         [t("rows.messageId"), result.message_id],
         [t("rows.providerStatus"), result.provider_status],
@@ -295,7 +309,7 @@ function TestResult({ result }: { result: AdminSmsTestResult }) {
             </span>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
                 {rows
-                    .filter(([, value]) => value !== null && value !== "")
+                    .filter(([, value]) => value !== null && value !== undefined && value !== "")
                     .map(([label, value]) => (
                         <div key={label} className="contents">
                             <dt className="text-muted-foreground">{label}</dt>

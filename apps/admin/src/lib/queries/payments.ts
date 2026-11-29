@@ -23,9 +23,9 @@ export interface PaymentGatewayUpdate {
  */
 const KNOWN_GATEWAY_TITLES: Record<string, LocalizedString> = {
     zarinpal: { fa: "زرین‌پال", en: "Zarinpal" },
-    idpay: { fa: "آی‌دی پی", en: "IDPay" },
+    idpay: { fa: "آیدی‌پی", en: "IDPay" },
     nextpay: { fa: "نکست‌پی", en: "NextPay" },
-    payir: { fa: "پی پینگ", en: "Pay.ir" },
+    payir: { fa: "پی‌دات‌آی‌آر", en: "Pay.ir" },
     zibal: { fa: "زیبال", en: "Zibal" },
     mock: { fa: "درگاه آزمایشی", en: "Mock PSP (test)" },
     cod: { fa: "پرداخت در محل", en: "Cash on Delivery" },

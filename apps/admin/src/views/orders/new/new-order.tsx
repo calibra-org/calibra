@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
@@ -292,15 +293,25 @@ function NewOrderForm({ paymentMethods }: NewOrderFormProps) {
                             >
                                 <SelectTrigger>
                                     <SelectValue placeholder={t("payment")}>
-                                        {(value) =>
-                                            paymentMethods.find((method) => String(method.id) === value)?.title ?? t("payment")
-                                        }
+                                        {(value) => {
+                                            const method = paymentMethods.find((m) => String(m.id) === value);
+                                            if (method === undefined) return t("payment");
+                                            return (
+                                                <span className="inline-flex items-center gap-2">
+                                                    <ProviderLogo code={method.code} size="xs" name={method.title} />
+                                                    {method.title}
+                                                </span>
+                                            );
+                                        }}
                                     </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {paymentMethods.map((method) => (
                                         <SelectItem key={method.id} value={String(method.id)}>
-                                            {method.title}
+                                            <span className="inline-flex items-center gap-2">
+                                                <ProviderLogo code={method.code} size="xs" name={method.title} />
+                                                {method.title}
+                                            </span>
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
