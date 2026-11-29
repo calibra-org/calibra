@@ -1,11 +1,12 @@
 "use client";
 
-import { Loader2, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Spinner } from "#/components/ui/spinner";
 import { toast } from "#/components/ui/toast";
 
 interface InlineTaxonomyCreateFormProps {
@@ -98,11 +99,7 @@ export function InlineTaxonomyCreateForm({
                     {tCommon("cancel")}
                 </Button>
                 <Button type="submit" size="sm" className="h-7 gap-1" disabled={pending || name.trim().length === 0}>
-                    {pending ? (
-                        <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                    ) : (
-                        <Plus className="size-3" aria-hidden="true" />
-                    )}
+                    {pending ? <Spinner size="xs" /> : <Plus className="size-3" aria-hidden="true" />}
                     {tCommon("add")}
                 </Button>
             </div>

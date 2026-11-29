@@ -2,7 +2,7 @@
 
 import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
-import { ArrowRight, ChevronDown, FileDown, Filter, GripVertical, Loader2, Sliders, X } from "lucide-react";
+import { ArrowRight, ChevronDown, FileDown, Filter, GripVertical, Sliders, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -223,7 +223,7 @@ function MatchCount({ count, loading, fmt }: MatchCountProps): React.JSX.Element
     return (
         <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
             {loading ? (
-                <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
+                <Spinner className="text-muted-foreground" />
             ) : (
                 <Filter className="size-4 text-muted-foreground" aria-hidden />
             )}

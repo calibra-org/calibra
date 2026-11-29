@@ -3,7 +3,7 @@
 import { cn } from "@calibra/shared";
 import type { Locale } from "@calibra/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Boxes, ExternalLink, Eye, Loader2, Save, Sparkles } from "lucide-react";
+import { Boxes, ExternalLink, Eye, Save, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useFormState, useWatch } from "react-hook-form";
@@ -19,6 +19,7 @@ import { JalaliDateRangeInput } from "#/components/ui/jalali-date-range-input";
 import { MoneyInput } from "#/components/ui/money-input";
 import { RichTextEditor } from "#/components/ui/rich-text-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
+import { Spinner } from "#/components/ui/spinner";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { type AdminProductDetailView, toAdminProductDetail } from "#/lib/adapters/product-detail";
@@ -389,11 +390,7 @@ function SaveButton({ isNew, isMutating, onSave }: { isNew: boolean; isMutating:
 
     return (
         <Button type="button" onClick={onSave} disabled={(!isDirty && !isNew) || isSubmitting} className="min-w-28">
-            {isSubmitting ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-                <Save className="size-3.5" aria-hidden="true" />
-            )}
+            {isSubmitting ? <Spinner size="sm" /> : <Save className="size-3.5" aria-hidden="true" />}
             {isNew ? t("actions.create") : t("actions.save")}
         </Button>
     );

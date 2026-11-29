@@ -14,7 +14,8 @@ import {
     AlertDialogTitle,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
-import { ArrowEnd, Bell, Check, Loader2, X } from "#/icons";
+import { Spinner } from "#/components/ui/spinner";
+import { ArrowEnd, Bell, Check, X } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { cancelImport, getImport, streamImport } from "#/lib/imports/api";
 import type { ProductImportRow, ProductImportStreamEvent } from "#/lib/imports/types";
@@ -247,7 +248,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
                     aria-live="polite"
                     className={cn("mt-2 flex min-h-4 items-center gap-2 text-muted-foreground text-xs", !slow && "invisible")}
                 >
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    <Spinner size="sm" />
                     {t("slowChunk", { row: fmt(row.processed_rows + 1) })}
                 </p>
 
@@ -286,7 +287,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
                             {t("cancelConfirm.keep")}
                         </Button>
                         <Button variant="default" tone="danger" onClick={handleCancel} disabled={cancelling}>
-                            {cancelling ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                            {cancelling ? <Spinner /> : null}
                             {t("cancelConfirm.confirm")}
                         </Button>
                     </AlertDialogFooter>

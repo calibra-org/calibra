@@ -51,7 +51,7 @@ export function OrderExportPill({ row, canDownload, locale, onDownload, onDismis
                 </>
             ) : (
                 <>
-                    <Spinner className="size-4 text-muted-foreground" />
+                    <Spinner className="text-muted-foreground" />
                     <span className="tabular-nums">
                         {percent === null ? t("exportQueued") : t("exportProgress", { percent: formatNumber(percent, locale) })}
                     </span>

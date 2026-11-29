@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import { Spinner } from "#/components/ui/spinner";
 import {
     ArrowEnd,
     ArrowStart,
@@ -14,7 +15,6 @@ import {
     History,
     Pencil,
     Sparkles,
-    Spinner,
     TriangleAlert,
     Wand2,
 } from "#/icons";
@@ -204,7 +204,7 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
                 primary={
                     <Button onClick={handleContinue} disabled={previewLoading || !checklist.canContinue}>
                         {t("continueToReview")}
-                        {previewLoading ? <Spinner className="animate-spin" aria-hidden /> : <ArrowEnd aria-hidden />}
+                        {previewLoading ? <Spinner /> : <ArrowEnd aria-hidden />}
                     </Button>
                 }
             />

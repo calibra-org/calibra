@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 
 import { Button } from "#/components/ui/button";
-import { AlertTriangle, Spinner } from "#/icons";
+import { Spinner } from "#/components/ui/spinner";
+import { AlertTriangle } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import type { ReportErrorProps } from "../lib/report-query-error";
@@ -33,7 +34,7 @@ export function ReportErrorState({
             </div>
             {onRetry !== undefined && (
                 <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={isRetrying}>
-                    {isRetrying && <Spinner className="size-3.5 animate-spin" aria-hidden="true" />}
+                    {isRetrying && <Spinner size="sm" />}
                     {t("retry")}
                 </Button>
             )}

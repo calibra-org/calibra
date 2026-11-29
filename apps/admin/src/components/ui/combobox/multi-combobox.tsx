@@ -1,15 +1,17 @@
 "use client";
 
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { ScrollArea } from "#/components/ui/scroll-area";
-import { Check, ChevronsUpDown, Search, Spinner, X } from "#/icons";
+import { Spinner } from "#/components/ui/spinner";
+import { Check, ChevronsUpDown, Search, X } from "#/icons";
 import { cn } from "#/lib/utils";
 
 import type { ComboboxLabels, ComboboxOption } from "./combobox.types";
+import { useOptionSearch } from "./use-option-search";
 
 /**
  * Module-scoped stable references passed to `BaseCombobox.Root`. Selection state is owned
@@ -73,10 +75,14 @@ export function MultiCombobox({
 }: MultiComboboxProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
-    const [options, setOptions] = useState<ComboboxOption[]>([]);
-    const [isSearching, setIsSearching] = useState(false);
     const [resolved, setResolved] = useState<Map<number | string, ComboboxOption>>(new Map());
-    const lastRequest = useRef(0);
+    const cacheResolved = useCallback((next: ComboboxOption[]) => {
+        setResolved((prev) => {
+            const map = new Map(prev);
+            for (const opt of next) map.set(opt.id, opt);
+            return map;
+        });
+    }, []);
     const id = useId();
 
     /**
@@ -111,27 +117,12 @@ export function MultiCombobox({
         };
     }, [onResolve, selectedIds, resolved]);
 
-    /** Debounced search; `requestId` guards against stale responses from earlier keystrokes. */
-    useEffect(() => {
-        if (!open && !preload) return;
-        const handle = setTimeout(async () => {
-            const requestId = ++lastRequest.current;
-            setIsSearching(true);
-            try {
-                const next = await onSearch(query);
-                if (requestId !== lastRequest.current) return;
-                setOptions(next);
-                setResolved((prev) => {
-                    const map = new Map(prev);
-                    for (const opt of next) map.set(opt.id, opt);
-                    return map;
-                });
-            } finally {
-                if (requestId === lastRequest.current) setIsSearching(false);
-            }
-        }, 250);
-        return () => clearTimeout(handle);
-    }, [open, query, onSearch, preload]);
+    const { options, isPending } = useOptionSearch({
+        enabled: open || preload,
+        query,
+        onSearch,
+        onResults: cacheResolved,
+    });
 
     const toggle = (entityId: number | string) => {
         if (selectedIds.includes(entityId)) {
@@ -231,11 +222,13 @@ export function MultiCombobox({
                                             className="h-7 flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                                             autoFocus
                                         />
-                                        {isSearching && <Spinner size="sm" className="text-muted-foreground" />}
+                                        <span className="grid size-3.5 shrink-0 place-items-center" aria-hidden="true">
+                                            {isPending && <Spinner size="sm" className="text-muted-foreground" />}
+                                        </span>
                                     </div>
                                     <ScrollArea className="max-h-[min(15rem,60vh)]">
                                         <BaseCombobox.List className="flex flex-col py-1">
-                                            {options.length === 0 && !isSearching ? (
+                                            {options.length === 0 && !isPending ? (
                                                 <BaseCombobox.Empty className="px-3 py-4 text-center text-muted-foreground text-sm">
                                                     {labels.empty}
                                                 </BaseCombobox.Empty>

@@ -1,14 +1,15 @@
 "use client";
 
-import { Check, ChevronsUpDown, Loader2, Plus, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { type ComboboxOption, MultiCombobox } from "#/components/ui/combobox";
+import { type ComboboxOption, MultiCombobox, useOptionSearch } from "#/components/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
 import { ScrollArea } from "#/components/ui/scroll-area";
+import { Spinner } from "#/components/ui/spinner";
+import { Check, ChevronsUpDown, Plus, Search, X } from "#/icons";
 import { cn } from "#/lib/utils";
 
 export interface ResourcePickerSingleProps {
@@ -138,10 +139,7 @@ function SingleResourcePicker({
     const t = useTranslations("Common");
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
-    const [options, setOptions] = useState<ComboboxOption[]>([]);
-    const [isSearching, setIsSearching] = useState(false);
     const [resolved, setResolved] = useState<Map<number | string, ComboboxOption>>(new Map());
-    const lastRequest = useRef(0);
     const id = useId();
 
     useEffect(() => {
@@ -160,26 +158,20 @@ function SingleResourcePicker({
         };
     }, [onResolve, value, resolved]);
 
-    useEffect(() => {
-        if (!open) return;
-        const handle = setTimeout(async () => {
-            const requestId = ++lastRequest.current;
-            setIsSearching(true);
-            try {
-                const next = await search(query);
-                if (requestId !== lastRequest.current) return;
-                setOptions(next);
-                setResolved((prev) => {
-                    const map = new Map(prev);
-                    for (const opt of next) map.set(opt.id, opt);
-                    return map;
-                });
-            } finally {
-                if (requestId === lastRequest.current) setIsSearching(false);
-            }
-        }, 200);
-        return () => clearTimeout(handle);
-    }, [open, query, search]);
+    const cacheResolved = useCallback((next: ComboboxOption[]) => {
+        setResolved((prev) => {
+            const map = new Map(prev);
+            for (const opt of next) map.set(opt.id, opt);
+            return map;
+        });
+    }, []);
+    const { options, isPending } = useOptionSearch({
+        enabled: open,
+        query,
+        onSearch: search,
+        onResults: cacheResolved,
+        debounceMs: 200,
+    });
 
     const select = async (option: ComboboxOption) => {
         onChange(typeof option.id === "number" ? option.id : Number(option.id));
@@ -250,13 +242,13 @@ function SingleResourcePicker({
                                 /* oxlint-disable-next-line jsx-a11y/no-autofocus -- popover field. */
                                 autoFocus
                             />
-                            {isSearching && (
-                                <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
-                            )}
+                            <span className="grid size-3.5 shrink-0 place-items-center" aria-hidden="true">
+                                {isPending && <Spinner size="sm" className="text-muted-foreground" />}
+                            </span>
                         </div>
                         <ScrollArea className="max-h-[min(15rem,60vh)]">
                             <ul id={`${id}-list`} className="flex flex-col py-1">
-                                {options.length === 0 && !isSearching && !canCreate && (
+                                {options.length === 0 && !isPending && !canCreate && (
                                     <li className="px-3 py-4 text-center text-muted-foreground text-sm">
                                         {emptyHint ?? t("noResults")}
                                     </li>
