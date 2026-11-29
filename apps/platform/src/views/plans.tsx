@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";
@@ -59,12 +59,9 @@ export function PlansView() {
     const sheetPlan = sheet?.id ? (plans.data?.find((p) => p.id === sheet.id) ?? null) : null;
     /** Wait for the list before mounting an edit/dup sheet so its draft seeds from real data. */
     const sheetReady = sheet !== null && (sheet.mode === "new" || sheetPlan !== null);
-    /** Keeps the editor mounted (with its last plan) while it slides out; re-keyed on every opening. */
-    const editor = useDialogTarget(
-        sheetReady
-            ? { plan: sheet?.mode === "new" ? null : sheetPlan, duplicate: sheet?.mode === "dup", sheetParam: url.sheet ?? "" }
-            : null,
-    );
+    const editorTarget = sheetReady
+        ? { plan: sheet?.mode === "new" ? null : sheetPlan, duplicate: sheet?.mode === "dup", sheetParam: url.sheet ?? "" }
+        : null;
 
     function openSheet(value: string | null) {
         void setUrl({ sheet: value });
@@ -149,35 +146,36 @@ export function PlansView() {
                 </div>
             )}
 
-            {editor.value !== null ? (
-                <PlanEditorSheet
-                    /**
-                     * Re-key per opening and per target (plan:1 → plan:2 while open re-seeds the form), but
-                     * from the FROZEN target — keying on the live `url.sheet` remounted the sheet the moment
-                     * the param cleared, so it vanished without its exit animation.
-                     */
-                    key={`${editor.key}:${editor.value.sheetParam}`}
-                    open={editor.open}
-                    onOpenChange={(next) => {
-                        if (!next) openSheet(null);
-                    }}
-                    plan={editor.value.plan}
-                    duplicate={editor.value.duplicate}
-                />
-            ) : null}
+            {/** `identity` re-seeds the form when the target swaps while open (plan:1 to plan:2). */}
+            <OverlayTarget target={editorTarget} identity={(target) => target.sheetParam}>
+                {(target, { open }) => (
+                    <PlanEditorSheet
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) openSheet(null);
+                        }}
+                        plan={target.plan}
+                        duplicate={target.duplicate}
+                    />
+                )}
+            </OverlayTarget>
 
-            <ConfirmDialog
-                open={pendingDelete !== null}
-                onOpenChange={(next) => {
-                    if (!next) setPendingDelete(null);
-                }}
-                title={t("deleteTitle", { name: pendingDelete?.name ?? "" })}
-                description={t("deleteBody")}
-                confirmLabel={t("delete")}
-                cancelLabel={tc("cancel")}
-                tone="danger"
-                onConfirm={() => (pendingDelete ? action.mutateAsync({ id: pendingDelete.id, action: "delete" }) : undefined)}
-            />
+            <OverlayTarget target={pendingDelete}>
+                {(plan, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setPendingDelete(null);
+                        }}
+                        title={t("deleteTitle", { name: plan.name })}
+                        description={t("deleteBody")}
+                        confirmLabel={t("delete")}
+                        cancelLabel={tc("cancel")}
+                        tone="danger"
+                        onConfirm={() => action.mutateAsync({ id: plan.id, action: "delete" })}
+                    />
+                )}
+            </OverlayTarget>
         </Page>
     );
 }

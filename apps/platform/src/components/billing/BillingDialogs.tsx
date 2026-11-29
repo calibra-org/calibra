@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem, useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -47,48 +47,55 @@ export type BillingDialogState =
     | null;
 
 /**
- * One always-mounted host for the billing sheets and dialogs, driven by `state` (the panel-kit
- * pattern: roots stay mounted, `open` toggles). Each dialog reads its target through
- * `useDialogTarget`, so a closing dialog keeps showing the record it was opened for (no "Loading…"
- * or blank title flash during the exit animation) and each new opening re-keys its form so it starts
- * fresh. A payment that clears a non-payment suspension offers a prefilled restore.
+ * One host for the billing sheets and dialogs, driven by `state`. Each one mounts through
+ * `OverlayTarget`, so a closing dialog keeps showing the record it was opened for (no "Loading…" or
+ * blank title flash during the exit animation) and each new opening, or a new record swapped in while
+ * open, re-seeds its form. A payment that clears a non-payment suspension offers a prefilled restore.
  */
 export function BillingDialogs({ state, onClose }: { state: BillingDialogState; onClose: () => void }) {
     const [restore, setRestore] = useState<ShopActionRequest | null>(null);
-    const pay = useDialogTarget(state?.kind === "pay" ? state : null);
-    const draft = useDialogTarget(state?.kind === "new" || state?.kind === "edit" ? state : null);
-    const preset = draft.value?.kind === "new" ? draft.value : null;
-    const reason = useDialogTarget(state?.kind === "void" || state?.kind === "uncollectible" ? state : null);
-    const reversal = useDialogTarget(state?.kind === "reverse" ? state : null);
     const close = (open: boolean) => {
         if (!open) onClose();
     };
     return (
         <>
-            <RecordPaymentSheet
-                key={`pay-${pay.key}`}
-                invoiceId={pay.value?.invoiceId ?? null}
-                open={pay.open}
-                onOpenChange={close}
-                onRestore={(request) => {
-                    onClose();
-                    setRestore(request);
-                }}
-            />
-            <NewInvoiceSheet
-                key={`new-${draft.key}`}
-                presetTenant={preset?.tenantId ? { id: preset.tenantId, name: preset.tenantName ?? "" } : null}
-                editing={draft.value?.kind === "edit" ? draft.value.invoice : null}
-                open={draft.open}
-                onOpenChange={close}
-            />
-            <InvoiceReasonDialog key={`reason-${reason.key}`} state={reason.value} open={reason.open} onOpenChange={close} />
-            <ReversePaymentDialog
-                key={`reverse-${reversal.key}`}
-                state={reversal.value}
-                open={reversal.open}
-                onOpenChange={close}
-            />
+            <OverlayTarget target={state?.kind === "pay" ? state : null} identity={(pay) => pay.invoiceId}>
+                {(pay, { open }) => (
+                    <RecordPaymentSheet
+                        invoiceId={pay.invoiceId}
+                        open={open}
+                        onOpenChange={close}
+                        onRestore={(request) => {
+                            onClose();
+                            setRestore(request);
+                        }}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget
+                target={state?.kind === "new" || state?.kind === "edit" ? state : null}
+                identity={(draft) => (draft.kind === "edit" ? `edit:${draft.invoice.id}` : `new:${draft.tenantId ?? ""}`)}
+            >
+                {(draft, { open }) => (
+                    <NewInvoiceSheet
+                        presetTenant={
+                            draft.kind === "new" && draft.tenantId ? { id: draft.tenantId, name: draft.tenantName ?? "" } : null
+                        }
+                        editing={draft.kind === "edit" ? draft.invoice : null}
+                        open={open}
+                        onOpenChange={close}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget
+                target={state?.kind === "void" || state?.kind === "uncollectible" ? state : null}
+                identity={(reason) => `${reason.kind}:${reason.invoiceId}`}
+            >
+                {(reason, { open }) => <InvoiceReasonDialog state={reason} open={open} onOpenChange={close} />}
+            </OverlayTarget>
+            <OverlayTarget target={state?.kind === "reverse" ? state : null} identity={(reversal) => reversal.paymentId}>
+                {(reversal, { open }) => <ReversePaymentDialog state={reversal} open={open} onOpenChange={close} />}
+            </OverlayTarget>
             <ShopActionDialogs request={restore} onClose={() => setRestore(null)} />
         </>
     );

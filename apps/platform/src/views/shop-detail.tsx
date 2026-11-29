@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
+import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
@@ -267,8 +267,6 @@ function Header({
     const invite = useSendOwnerInvite(id);
     const [editOpen, setEditOpen] = useState(false);
     const [resetOpen, setResetOpen] = useState(false);
-    /** Bumped on every open so the sheet / dialog remount with fresh state (no seeding effects). */
-    const [openCount, setOpenCount] = useState(0);
 
     const primaryDomain = (shop.domains.find((d) => d.is_primary) ?? shop.domains[0])?.domain ?? null;
     const shopUrl = primaryDomain ? `https://${primaryDomain}` : null;
@@ -332,12 +330,7 @@ function Header({
                                 }
                             />
                             <DropdownMenuContent>
-                                <DropdownMenuItem
-                                    onClick={() => {
-                                        setOpenCount((n) => n + 1);
-                                        setEditOpen(true);
-                                    }}
-                                >
+                                <DropdownMenuItem onClick={() => setEditOpen(true)}>
                                     <Pencil className="size-4" aria-hidden="true" />
                                     {t("editShop")}
                                 </DropdownMenuItem>
@@ -347,12 +340,7 @@ function Header({
                                     <Mail className="size-4" aria-hidden="true" />
                                     {t("sendInvite")}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    onClick={() => {
-                                        setOpenCount((n) => n + 1);
-                                        setResetOpen(true);
-                                    }}
-                                >
+                                <DropdownMenuItem onClick={() => setResetOpen(true)}>
                                     <KeyRound className="size-4" aria-hidden="true" />
                                     {t("resetCredentials")}
                                 </DropdownMenuItem>
@@ -398,8 +386,13 @@ function Header({
                     </>
                 }
             />
-            <EditShopSheet key={`edit-${openCount}`} shop={shop} open={editOpen} onOpenChange={setEditOpen} />
-            <ResetCredentialsDialog key={`reset-${openCount}`} shop={shop} open={resetOpen} onOpenChange={setResetOpen} />
+            {/** Each opening remounts with fresh state seeded from the shop (no seeding effects). */}
+            <OverlayTarget target={editOpen ? shop : null}>
+                {(shown, { open }) => <EditShopSheet shop={shown} open={open} onOpenChange={setEditOpen} />}
+            </OverlayTarget>
+            <OverlayTarget target={resetOpen ? shop : null}>
+                {(shown, { open }) => <ResetCredentialsDialog shop={shown} open={open} onOpenChange={setResetOpen} />}
+            </OverlayTarget>
         </>
     );
 

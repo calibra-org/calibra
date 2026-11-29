@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
+import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -49,11 +49,7 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
     const locale = useLocale();
     const subscription = useSubscription(tenantId);
     const [dialog, setDialog] = useState<Dialogs>(null);
-    const [openCount, setOpenCount] = useState(0);
-    const open = (next: Dialogs) => {
-        setOpenCount((n) => n + 1);
-        setDialog(next);
-    };
+    const open = (next: Dialogs) => setDialog(next);
 
     if (subscription.isPending) return <Skeleton className="h-48 w-full rounded-lg" />;
     if (subscription.isError || !subscription.data) {
@@ -163,33 +159,46 @@ export function SubscriptionCard({ tenantId, shopArchived }: { tenantId: number;
                 ) : null}
             </Card>
 
-            <EditSubscriptionSheet
-                key={`edit-${openCount}`}
-                tenantId={tenantId}
-                sub={sub}
-                open={dialog === "edit"}
-                onOpenChange={(o) => setDialog(o ? "edit" : null)}
-            />
-            <CancelDialog
-                key={`cancel-${openCount}`}
-                tenantId={tenantId}
-                sub={sub}
-                open={dialog === "cancel"}
-                onOpenChange={(o) => setDialog(o ? "cancel" : null)}
-            />
-            <ExtendTrialDialog
-                key={`trial-${openCount}`}
-                tenantId={tenantId}
-                sub={sub}
-                open={dialog === "trial"}
-                onOpenChange={(o) => setDialog(o ? "trial" : null)}
-            />
-            <ReactivateDialog
-                tenantId={tenantId}
-                sub={sub}
-                open={dialog === "reactivate"}
-                onOpenChange={(o) => setDialog(o ? "reactivate" : null)}
-            />
+            <OverlayTarget target={dialog === "edit" ? sub : null}>
+                {(shown, { open: isOpen }) => (
+                    <EditSubscriptionSheet
+                        tenantId={tenantId}
+                        sub={shown}
+                        open={isOpen}
+                        onOpenChange={(o) => setDialog(o ? "edit" : null)}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={dialog === "cancel" ? sub : null}>
+                {(shown, { open: isOpen }) => (
+                    <CancelDialog
+                        tenantId={tenantId}
+                        sub={shown}
+                        open={isOpen}
+                        onOpenChange={(o) => setDialog(o ? "cancel" : null)}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={dialog === "trial" ? sub : null}>
+                {(shown, { open: isOpen }) => (
+                    <ExtendTrialDialog
+                        tenantId={tenantId}
+                        sub={shown}
+                        open={isOpen}
+                        onOpenChange={(o) => setDialog(o ? "trial" : null)}
+                    />
+                )}
+            </OverlayTarget>
+            <OverlayTarget target={dialog === "reactivate" ? sub : null}>
+                {(shown, { open: isOpen }) => (
+                    <ReactivateDialog
+                        tenantId={tenantId}
+                        sub={shown}
+                        open={isOpen}
+                        onOpenChange={(o) => setDialog(o ? "reactivate" : null)}
+                    />
+                )}
+            </OverlayTarget>
         </>
     );
 }

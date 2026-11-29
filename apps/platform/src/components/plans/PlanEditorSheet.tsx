@@ -1,5 +1,6 @@
 "use client";
 
+import { OverlayTarget } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 
@@ -435,18 +436,22 @@ export function PlanEditorSheet({ open, onOpenChange, plan, duplicate = false }:
                 </form>
             </Sheet>
 
-            <ConfirmDialog
-                open={tierConfirm !== null}
-                onOpenChange={(next) => {
-                    if (!next) setTierConfirm(null);
-                }}
-                title={t("tierConfirmTitle")}
-                description={t("tierConfirmBody", { name: draft.name || plan?.name || "", count: tierConfirm ?? 0 })}
-                confirmLabel={t("tierConfirm")}
-                cancelLabel={tc("cancel")}
-                tone="warning"
-                onConfirm={() => submit(true)}
-            />
+            <OverlayTarget target={tierConfirm}>
+                {(count, { open: confirmOpen }) => (
+                    <ConfirmDialog
+                        open={confirmOpen}
+                        onOpenChange={(next) => {
+                            if (!next) setTierConfirm(null);
+                        }}
+                        title={t("tierConfirmTitle")}
+                        description={t("tierConfirmBody", { name: draft.name || plan?.name || "", count })}
+                        confirmLabel={t("tierConfirm")}
+                        cancelLabel={tc("cancel")}
+                        tone="warning"
+                        onConfirm={() => submit(true)}
+                    />
+                )}
+            </OverlayTarget>
             <ConfirmDialog
                 open={discardOpen}
                 onOpenChange={setDiscardOpen}

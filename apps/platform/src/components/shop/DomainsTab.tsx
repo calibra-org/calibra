@@ -1,5 +1,6 @@
 "use client";
 
+import { OverlayTarget } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
@@ -79,7 +80,6 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
     const detach = useDetachDomain(id);
     const recheck = useRecheckDomain(id);
     const [domain, setDomain] = useState("");
-    const [detachOpen, setDetachOpen] = useState(false);
     const [detachTarget, setDetachTarget] = useState<TenantDomain | null>(null);
     const cname = cnameTargetOf(shop);
     const copyCname = () => copyText(cname, th("copied"), th("copyFailed"));
@@ -240,7 +240,6 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                                         disabled={d.is_primary}
                                                         onClick={() => {
                                                             setDetachTarget(d);
-                                                            setDetachOpen(true);
                                                         }}
                                                     >
                                                         <Trash2 className="size-4" aria-hidden="true" />
@@ -257,16 +256,22 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                 </div>
             )}
 
-            <ConfirmDialog
-                open={detachOpen}
-                onOpenChange={setDetachOpen}
-                tone="danger"
-                title={t("detachTitle")}
-                description={t("detachBody", { domain: detachTarget?.domain ?? "" })}
-                confirmLabel={t("detach")}
-                cancelLabel={tc("cancel")}
-                onConfirm={() => (detachTarget ? detach.mutateAsync(detachTarget.id).then(() => undefined) : undefined)}
-            />
+            <OverlayTarget target={detachTarget}>
+                {(domain, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            if (!next) setDetachTarget(null);
+                        }}
+                        tone="danger"
+                        title={t("detachTitle")}
+                        description={t("detachBody", { domain: domain.domain })}
+                        confirmLabel={t("detach")}
+                        cancelLabel={tc("cancel")}
+                        onConfirm={() => detach.mutateAsync(domain.id).then(() => undefined)}
+                    />
+                )}
+            </OverlayTarget>
         </div>
     );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialogTarget } from "@calibra/panel-kit";
+import { OverlayTarget } from "@calibra/panel-kit";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 
@@ -62,26 +62,27 @@ export function lifecycleActionFor(status: string): "suspend" | "restore" | "una
 /**
  * One mount point for every reason-gated shop action: suspend / restore / archive / unarchive,
  * maintenance, and impersonation. Callers hold a {@link ShopActionRequest} in state and clear it on
- * close. The dialog root stays mounted after the first opening and is driven by `open`
- * (`useDialogTarget`), so it plays its exit animation with the closing request's content still on
- * screen; every new opening re-keys it so the form starts blank.
+ * close. The dialog mounts through `OverlayTarget`, so it plays its exit animation with the closing
+ * request's content still on screen; every new opening (or another shop/action swapped in while open)
+ * remounts it so the form starts blank.
  */
 export function ShopActionDialogs({ request, onClose }: { request: ShopActionRequest | null; onClose: () => void }) {
-    const target = useDialogTarget(request);
-    const shown = target.value;
-    if (shown === null) return null;
-    const key = `${target.key}:${shown.action}:${shown.shop.id}`;
-    if (shown.action === "impersonate")
-        return <ImpersonateDialog key={key} open={target.open} shop={shown.shop} onClose={onClose} />;
-    if (shown.action === "maintenance")
-        return <MaintenanceDialog key={key} open={target.open} shop={shown.shop} onClose={onClose} />;
+    return (
+        <OverlayTarget target={request} identity={(shown) => `${shown.action}:${shown.shop.id}`}>
+            {(shown, { open }) => <ShopActionDialog request={shown} open={open} onClose={onClose} />}
+        </OverlayTarget>
+    );
+}
+
+function ShopActionDialog({ request, open, onClose }: { request: ShopActionRequest; open: boolean; onClose: () => void }) {
+    if (request.action === "impersonate") return <ImpersonateDialog open={open} shop={request.shop} onClose={onClose} />;
+    if (request.action === "maintenance") return <MaintenanceDialog open={open} shop={request.shop} onClose={onClose} />;
     return (
         <LifecycleDialog
-            key={key}
-            open={target.open}
-            action={shown.action}
-            shop={shown.shop}
-            defaultReason={shown.defaultReason}
+            open={open}
+            action={request.action}
+            shop={request.shop}
+            defaultReason={request.defaultReason}
             onClose={onClose}
         />
     );

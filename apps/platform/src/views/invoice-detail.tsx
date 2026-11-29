@@ -1,5 +1,6 @@
 "use client";
 
+import { OverlayTarget } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -326,20 +327,24 @@ export function InvoiceDetailView({ id }: { id: string }) {
                 </div>
             </div>
 
-            <ConfirmDialog
-                open={confirm !== null}
-                onOpenChange={(open) => !open && setConfirm(null)}
-                title={confirm ? t(`confirm_${confirm}_title`) : ""}
-                description={confirm ? t(`confirm_${confirm}_body`) : undefined}
-                confirmLabel={confirm ? t(confirm === "issue" ? "issue" : confirm === "delete" ? "delete" : "reopen") : ""}
-                cancelLabel={tc("cancel")}
-                tone={confirm === "delete" ? "danger" : "default"}
-                onConfirm={() => {
-                    if (confirm === "issue") return run({ action: "issue" }, t("issuedToast"));
-                    if (confirm === "delete") return run({ action: "delete" }, t("deleted"));
-                    return run({ action: "reopen" }, t("reopened"));
-                }}
-            />
+            <OverlayTarget target={confirm}>
+                {(action, { open }) => (
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={(next) => !next && setConfirm(null)}
+                        title={t(`confirm_${action}_title`)}
+                        description={t(`confirm_${action}_body`)}
+                        confirmLabel={t(action)}
+                        cancelLabel={tc("cancel")}
+                        tone={action === "delete" ? "danger" : "default"}
+                        onConfirm={() => {
+                            if (action === "issue") return run({ action: "issue" }, t("issuedToast"));
+                            if (action === "delete") return run({ action: "delete" }, t("deleted"));
+                            return run({ action: "reopen" }, t("reopened"));
+                        }}
+                    />
+                )}
+            </OverlayTarget>
             <BillingDialogs state={dialog} onClose={() => setDialog(null)} />
         </Reveal>
     );
