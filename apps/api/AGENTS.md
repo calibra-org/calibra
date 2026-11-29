@@ -186,7 +186,7 @@ node ace platform:operator:create --email=ops@… --name="…"   # prompts twice
 
 - **Local development only.** The command refuses to run when `app.inProduction` or `NODE_ENV=production`. Never wire it into `MainSeeder`, the system or dev seed sets, CI, Docker images, spin bring-up, or any deploy. It is always a manual, opt-in step.
 - **Nothing it fetches is ever committed.** Downloaded images and Digikala API JSON live in a cache outside the repo, by default `~/calibra-org/research/digikala-storefront/demo-cache/` (`--cache-dir` overrides it; a path inside the checkout is refused). The repo holds only the command and the category → search-term mapping (`app/services/dev_demo_catalog/category_terms.ts`). Tests use hand-written fixtures and sharp-generated images.
-- **Polite and read-only.** Requests go one at a time, at least 1s apart (default 1.5s). It sends anonymous GETs only (no login, cart or forms), skips a product when a request fails, and caches every response, so a re-run makes no network calls.
+- **Polite and read-only.** Requests go one at a time, at least 1s apart (default 1.5s), through the shared adaptive fetcher (`app/services/dev_demo_catalog/fetcher.ts`, see "Dev demo shops" below). It sends anonymous GETs only (no login, cart or forms), skips a product when a request fails, and caches every response, so a re-run makes no network calls.
 
 How it works: it reads the public search API the site itself uses (`api.digikala.com/discovery/api/v2/search?q=…`) with the product's leaf terms plus the brand. It keeps only hits whose title starts with the product type (`matcher.ts`) and prefers the same brand and model. Then it reads the product page (`api.digikala.com/product/v1/products/<id>/`) for the gallery, brand and price. The main image plus up to 3 gallery images go through the real media pipeline (`ingestFile` → WebP + variants under `tenants/<id>/media/…`) and replace the product's image links. Shared placeholder media is left in place. Demo media rows carry `attributes.dev_demo`, so a product that already has demo photos is skipped unless you pass `--refresh`. Digikala prices are already in Rial, so they are stored as-is (the list price becomes `regular_price`, and the selling price becomes `sale_price` when it is ≥3% lower). Variation prices scale by the same factor.
 
@@ -198,6 +198,39 @@ just ace 'dev:demo-catalog-images --category=bk-headphones --limit=5 --refresh'
 ```
 
 Products with no hit that passes the gates keep their placeholder; the run lists them as `unmatched`.
+
+### Dev demo shops (local only)
+
+`node ace dev:demo-shop --slug=<shop>` builds a **focused, realistic shop** from one department of a public Digikala-family site, so a real customer shop can be looked at end to end (storefront + admin): ~500 popular in-stock products with their real category tree, brands (logo + description), full galleries, descriptions + expert-review sections, grouped specifications, key features, warranty, colour / size variations with their own price, stock and photo, tags, and anonymized reviews with pros / cons, plus ~200 demo orders over the last 90 days. Same boundaries as the demo images above: **local only** (refuses `app.inProduction` / `NODE_ENV=production`, never wired into seeders, CI, Docker, spin or deploys), **nothing fetched is committed** (cache outside the checkout), **anonymous read-only GETs**, and **no WAF bypass**.
+
+| Shop | Identity | Source department | Command |
+| --- | --- | --- | --- |
+| `electro` | ولتا / Volta — electronics, teal | digikala `electronic-devices` + phones | `dev:demo-shop --slug=electro` (provisions the tenant, owner `admin@electro.calibra.dev`) |
+| `aurora` | آرورا — lighting, warm amber | digikala `light-brightness` | `dev:demo-shop --slug=aurora --replace-catalog` |
+| `kasra` | کسری — fashion (men / women / kids), violet | digistyle.com `apparel` | `dev:demo-shop --slug=kasra --replace-catalog` |
+| `mehr` | مهر — beauty & personal care, terracotta | digikala `personal-appliance` | `dev:demo-shop --slug=mehr --replace-catalog` |
+
+Identities live in `app/services/dev_demo_shop/shops.ts`; the dev seeder (`demo_tenants_seeder.ts`) reads the same presets, so `just spin --purge` reproduces names, taglines, palettes and about texts (the catalog import stays a manual step). Once a tenant holds imported products (`DK-` / `DS-` SKUs), re-seeding no longer tops its bulk catalog back up. `--replace-catalog` first removes the tenant's `BULK-*` products with their orders, reviews, unused taxonomy and orphaned demo media (customers and admin logins stay). Another department works the same way without a preset: `dev:demo-shop --slug=homeware --category=home-and-kitchen --name="خانه نو"` (roots = the department's child categories).
+
+**Two phases.** *Fetch* (`crawler.ts`) prefetches the roots' best-selling in-stock listing pages, picks each root's share of `--count` by review count (a root that runs out hands its share to the others), then pipelines several products at once: product JSON → reviews + Q&A + brand + every image in parallel. *Import* (`importer.ts`) writes the taxonomy in one transaction, then **one transaction per product** (a crash or a failed product leaves whole products only; a re-run skips existing SKUs — `--reimport` redoes them from the cache), then related links and orders.
+
+**Fetcher** (`dev_demo_catalog/fetcher.ts`, shared with `dev:demo-catalog-images`): an API pool (`--concurrency` 4, token bucket `--rps` 3) and a CDN pool (`--image-concurrency` 8, no delay). A 429, 403, WAF HTML page, 503 or timeout halves that pool's concurrency and rate, honours `Retry-After`, backs off exponentially with jitter, and recovers after a streak of successes; 8 blocks in a row **halt** the run cleanly (exit 2, everything cached, re-run later). Measured 2026-11-29: 500 products in ~9 min at ~10–14 req/s, 0 blocks.
+
+**Endpoints** (observed in headless Playwright as a guest): Digikala — `discovery/api/v1/category-container/<dept>`, `discovery/api/v2/categories/<code>/products?page=N&sort=7&has_selling_stock=1`, `product/v1/products/<id>/`, `v1/rate-review/products/<id>/?page=N&sort=newest` (20/page; `media_comments` carry title + pros/cons), `v1/product/<id>/questions/?page=N`, `v1/brands/<code>/`; images on `dkstatics-public.digikala.com`. Digistyle — `api.digistyle.com/discovery/api/digistyle/v1/categories/<code>/products`, `v1/products/<id>/`, `v1/products/<id>/rate-reviews/`, `v3/products/<id>/recommendations/` (used for related products). Digikala's recommendation endpoints answer 403/404 to guests, so related / upsell links there are derived from the same category.
+
+**Archive.** Every raw body is kept in the cache (`api/{category,product,comments,questions,brand}/…`, digistyle under `digistyle/api/…`, images under `images/`), plus `shops/<slug>/manifest.json` listing per product what was fetched and the fetch statistics — data Calibra cannot hold yet is not lost.
+
+**Reviewers are anonymized.** Author names are replaced by generated Persian names (deterministic per review id), emails by `reviewer-…@demo.calibra.invalid`; user ids, handles, avatars and seller names are never read; phone numbers, emails, URLs and long digit runs are cut out of the text and a review that was mostly personal data is dropped (`anonymize.ts`). Q&A is archived only (no Calibra model yet).
+
+**What maps where.** Imported: fa/en title, slugs, brand (+logo/description), category path (linked at every level), gallery (12 by default, `--gallery`), description built from the intro + expert-review sections (text escaped, their images re-hosted, nothing external), key features → `product_translations.key_features`, warranty → `.warranty`, every spec row → `product_custom_attributes` with `group_name`, colour / size / other axes → global attributes + variations (colour terms carry `attributes.color_hex`, links use `color_swatch`), listing facets that the specs carry → filterable attributes, prices (Rial as-is; sale when ≥3% below list; timed special offers → `sale_ends_at`), demo stock (~8% out of stock), weight / dimensions from specs, tags, reviews (rating, title, body, pros, cons, likes / dislikes, verified buyer, date, approved), related → cross-sells / upsells. Kept in `products.attributes.dev_demo_shop` only: rating average + distribution, badges, video URLs, SEO title / description, last-month minimum price, comment / question totals, size-guide flag. Archived only: Q&A, review photos, review intent stats, seller offers, insurance, shipping hints, price chart.
+
+```sh
+just ace 'dev:demo-shop --slug=electro --dry-run'          # category split + source counts, writes nothing
+just ace 'dev:demo-shop --slug=electro'                    # fetch (or reuse the cache) + import + orders
+just ace 'dev:demo-shop --slug=aurora --replace-catalog'   # swap the bulk catalog for the lighting shop
+just ace 'dev:demo-shop --slug=kasra --fetch-only --rps=2' # archive only, gentler
+just ace 'dev:demo-shop --slug=electro --reimport --skip-orders'
+```
 
 ## Payments: provider contract, engine, mock PSP
 
