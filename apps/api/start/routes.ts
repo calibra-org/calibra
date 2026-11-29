@@ -6,9 +6,11 @@
  * is fully populated before AdonisJS boots the HTTP server.
  */
 
+import app from "@adonisjs/core/services/app";
 import router from "@adonisjs/core/services/router";
 
 import { renderPrometheusText } from "#middleware/metrics_middleware";
+import { shouldRegisterMockSmsRoutes } from "#services/mock_sms/mock_sms_gateway";
 import { healthChecks } from "#start/health";
 
 /**
@@ -73,3 +75,9 @@ await import("./routes/admin_review_replies.js");
 await import("./routes/admin_notifications.js");
 await import("./routes/uploads.js");
 await import("./routes/payment.js");
+await import("./routes/messaging.js");
+
+/** Dev/test-only mock SMS gateway + dev inbox — never registered in production. */
+if (shouldRegisterMockSmsRoutes(app.inProduction)) {
+    await import("./routes/mock_sms.js");
+}

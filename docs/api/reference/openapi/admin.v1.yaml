@@ -46,6 +46,8 @@ tags:
       description: Customer listing and detail.
     - name: Admin / Payments
       description: Read-only payment-gateway registry and payment-attempt audit log.
+    - name: Admin / Messages
+      description: Outbound SMS + email delivery log (masked recipients, delivery status).
     - name: Admin / Catalog / Products
       description: Product CRUD + duplication + batch operations.
     - name: Admin / Catalog / Variations
@@ -444,6 +446,11 @@ paths:
     /api/v1/admin/payment-attempts/{id}:
         get:
             $ref: "./admin/paths/payments/payment-attempts-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/messages:
+        get:
+            $ref: "./admin/paths/messages/messages.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 

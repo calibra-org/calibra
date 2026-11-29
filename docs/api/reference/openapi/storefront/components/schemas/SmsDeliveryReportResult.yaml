@@ -1,0 +1,7 @@
+title: SmsDeliveryReportResult
+description: Acknowledgement for an SMS gateway delivery-report callback.
+type: object
+properties:
+    received: { type: integer, description: Reports parsed from the callback. }
+    matched: { type: integer, description: Reports that matched a known outbound message. }
+required: [received, matched]

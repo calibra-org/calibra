@@ -4,7 +4,8 @@ additionalProperties: false
 description: >
     Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`:
     `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`,
-    `payment_callback_base_url`, `sms_from_number`.
+    `payment_callback_base_url`, `sms_from_number`; `notifications`: one boolean per
+    `<message type>_<channel>` toggle plus `sms_template_otp`.
 properties:
     low_stock_threshold_default:
         type: integer
@@ -31,3 +32,41 @@ properties:
         maxLength: 32
         pattern: "^(\\+?[0-9]{3,31})?$"
         description: SMS sender line for OTP messages; empty falls back to the platform default.
+    order_placed_sms:
+        type: boolean
+        description: Send `order_placed` to the shopper by SMS.
+    order_placed_email:
+        type: boolean
+        description: Send `order_placed` to the shopper by email.
+    order_paid_sms:
+        type: boolean
+        description: Send `order_paid` to the shopper by SMS.
+    order_paid_email:
+        type: boolean
+        description: Send `order_paid` to the shopper by email.
+    order_shipped_sms:
+        type: boolean
+        description: Send `order_shipped` to the shopper by SMS.
+    order_shipped_email:
+        type: boolean
+        description: Send `order_shipped` to the shopper by email.
+    order_cancelled_sms:
+        type: boolean
+        description: Send `order_cancelled` to the shopper by SMS.
+    order_cancelled_email:
+        type: boolean
+        description: Send `order_cancelled` to the shopper by email.
+    order_refunded_sms:
+        type: boolean
+        description: Send `order_refunded` to the shopper by SMS.
+    order_refunded_email:
+        type: boolean
+        description: Send `order_refunded` to the shopper by email.
+    owner_new_order_email:
+        type: boolean
+        description: Send `owner_new_order` to the shop owner by email.
+    sms_template_otp:
+        type: string
+        maxLength: 120
+        pattern: "^[A-Za-z0-9_.-]*$"
+        description: Pre-approved provider template for OTP SMS (Kavenegar lookup / SMS.ir verify); empty sends free text.

@@ -54,7 +54,13 @@ export function unavailableReason(
 export default class TenantContextMiddleware {
     async handle(ctx: HttpContext, next: NextFn) {
         const path = ctx.request.url();
-        if (path.startsWith("/api/v1/platform") || path.startsWith("/health") || path === "/metrics") {
+        if (
+            path.startsWith("/api/v1/platform") ||
+            path.startsWith("/health") ||
+            path === "/metrics" ||
+            path.startsWith("/api/v1/webhooks/sms/") ||
+            path.startsWith("/__mock/")
+        ) {
             return next();
         }
 
