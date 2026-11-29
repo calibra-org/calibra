@@ -1,0 +1,6 @@
+import { ListingSkeleton } from "#/templates/bazaar/catalog/listing-skeleton";
+
+/** `/deals` loading state: the listing's own skeleton (no layout shift when it streams in). */
+export default function Loading() {
+    return <ListingSkeleton />;
+}

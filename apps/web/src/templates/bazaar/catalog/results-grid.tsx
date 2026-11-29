@@ -1,0 +1,131 @@
+"use client";
+
+import { RotateCw } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef } from "react";
+
+import { catalogHref } from "#/lib/catalog-query";
+import { type ProductPage, useInfiniteProducts } from "#/lib/client/use-infinite-products";
+import { formatNumber } from "#/lib/format";
+import { Link } from "#/lib/i18n/navigation";
+import { cn } from "#/templates/bazaar/lib/cn";
+
+import { listingQuery } from "../lib/filter-model";
+import { ProductCard } from "../product/product-card";
+import { Button } from "../ui/button";
+import { Spinner } from "../ui/spinner";
+
+import { GRID_CLASSES, GridCardSkeleton } from "./grid";
+import { RESULTS_ANCHOR, useListing } from "./listing-context";
+
+/** How early the next page starts loading: this far before the sentinel scrolls into view. */
+const PREFETCH_MARGIN = "600px";
+
+/** Cards that load eagerly (the first visible row on any width). */
+const EAGER = 4;
+
+/**
+ * The listing results: the server-rendered first page continued by infinite scroll
+ * (`useInfiniteProducts` → `/api/products`, prefetching ~600px before the end) with skeleton cells
+ * while a page loads, a retry on failure and an "all N seen" end line. Crawlers and no-JS visitors
+ * get plain `rel="prev"` / `rel="next"` page links. Dims while a filter change streams in.
+ */
+export function ResultsGrid({ initial, now }: { initial: ProductPage; now: number }) {
+    const t = useTranslations("bazaar.catalog");
+    const tc = useTranslations("bazaar.common");
+    const locale = useLocale();
+    const { pathname, params, fixed, pending } = useListing();
+    const query = useMemo(() => listingQuery(params, fixed), [params, fixed]);
+    const { products, total, hasNextPage, fetchNextPage, isFetchingNextPage, isError } = useInfiniteProducts(query, initial);
+    const sentinel = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const node = sentinel.current;
+        if (!node || !hasNextPage || isError) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
+            },
+            { rootMargin: `0px 0px ${PREFETCH_MARGIN} 0px` },
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [fetchNextPage, hasNextPage, isError, isFetchingNextPage, products.length]);
+
+    const firstPage = initial.meta.page;
+    const lastLoaded = firstPage + Math.max(0, Math.ceil(products.length / Math.max(1, initial.meta.limit)) - 1);
+
+    return (
+        <section
+            id={RESULTS_ANCHOR}
+            aria-label={t("resultsRegion")}
+            aria-busy={pending || isFetchingNextPage || undefined}
+            className="relative scroll-mt-[calc(var(--sticky-top)+3.5rem)] lg:scroll-mt-(--sticky-top)"
+        >
+            {firstPage > 1 ? (
+                <div className="flex justify-center py-3">
+                    <Link
+                        href={catalogHref(pathname, params, { page: firstPage === 2 ? null : String(firstPage - 1) })}
+                        rel="prev"
+                        className="text-body-sm font-bold text-accent-ink hover:underline"
+                    >
+                        {t("earlierResults")}
+                    </Link>
+                </div>
+            ) : null}
+            <div className="overflow-hidden">
+                <ul className={cn(GRID_CLASSES, "transition-opacity duration-200", pending && "pointer-events-none opacity-50")}>
+                    {products.map((product, index) => (
+                        <li key={product.id} className="bg-surface">
+                            <ProductCard product={product} variant="grid" now={now} priority={index < EAGER} className="h-full" />
+                        </li>
+                    ))}
+                    {isFetchingNextPage
+                        ? Array.from({ length: 4 }, (_, i) => (
+                              <li key={`skeleton-${i}`}>
+                                  <GridCardSkeleton />
+                              </li>
+                          ))
+                        : null}
+                </ul>
+            </div>
+            {pending ? (
+                <div className="pointer-events-none absolute inset-x-0 top-24 flex justify-center">
+                    <output className="inline-flex items-center gap-2 rounded-pill bg-toast px-4 py-2 text-body-sm font-medium text-toast-foreground shadow-float">
+                        <Spinner className="size-4" />
+                        {t("updating")}
+                    </output>
+                </div>
+            ) : null}
+            <div ref={sentinel} aria-hidden="true" />
+            <div className="flex min-h-16 items-center justify-center py-4 text-body-sm text-muted-foreground" aria-live="polite">
+                {isError ? (
+                    <span className="flex flex-col items-center gap-2">
+                        {t("loadError")}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void fetchNextPage()}
+                            iconStart={<RotateCw aria-hidden="true" className="size-4" />}
+                        >
+                            {tc("retry")}
+                        </Button>
+                    </span>
+                ) : isFetchingNextPage ? (
+                    <span className="sr-only">{t("loadingMore")}</span>
+                ) : !hasNextPage && products.length > 0 ? (
+                    <span>{t("endOfResults", { formatted: formatNumber(total, locale) })}</span>
+                ) : null}
+            </div>
+            {hasNextPage ? (
+                <Link
+                    href={catalogHref(pathname, params, { page: String(lastLoaded + 1) })}
+                    rel="next"
+                    className="sr-only focus:not-sr-only focus:mx-auto focus:block focus:w-fit focus:rounded-control focus:px-3 focus:py-2"
+                >
+                    {t("nextPage")}
+                </Link>
+            ) : null}
+        </section>
+    );
+}
