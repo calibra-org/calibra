@@ -156,7 +156,7 @@ export function DataTableToolbar({
                         type="button"
                         onClick={() => onToggleChange?.(toggle.paramKey, !active)}
                         className={cn(
-                            "inline-flex h-8 items-center gap-2 rounded-md border border-input border-dashed bg-background px-2.5 text-sm outline-none transition-colors",
+                            "inline-flex h-8 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-sm outline-none transition-colors",
                             "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
                             active && "border-warning/50 border-solid bg-warning/15 text-warning hover:bg-warning/20",
                         )}

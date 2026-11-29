@@ -45,7 +45,7 @@ export function CustomChipInput({ values, onChange, placeholder, label, help, re
     return (
         <div className="flex flex-col gap-1">
             <span className="text-muted-foreground text-xs">{label}</span>
-            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-background p-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-input bg-field p-1.5">
                 {values.map((value, valueIndex) => (
                     <span
                         key={value}

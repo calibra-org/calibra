@@ -76,7 +76,7 @@ export function CommandMenuTrigger({ className }: { className?: string }) {
             aria-label={t("open")}
             aria-keyshortcuts={mod === "⌘" ? "Meta+K" : "Control+K"}
             className={cn(
-                "flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-muted-foreground text-sm shadow-xs outline-none transition-colors",
+                "flex h-9 items-center gap-2 rounded-md border border-input bg-field px-3 text-muted-foreground text-sm shadow-xs outline-none transition-colors",
                 "hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 className,
             )}

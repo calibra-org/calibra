@@ -66,7 +66,7 @@ export function ParentPicker({ rows, excludeId, excludeDescendants, value, onCha
             <DropdownMenuTrigger
                 disabled={disabled}
                 className={cn(
-                    "inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
+                    "inline-flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow,border-color]",
                     "hover:border-ring/40",
                     "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                     "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",

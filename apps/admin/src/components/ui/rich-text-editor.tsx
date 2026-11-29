@@ -159,7 +159,7 @@ export function RichTextEditor({ value, onChange, placeholder, dir = "rtl", minH
     }, [value, editor]);
 
     return (
-        <div className="rounded-md border border-border bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
+        <div className="rounded-md border border-border bg-card focus-within:border-ring dark:border-input dark:bg-field focus-within:ring-2 focus-within:ring-ring/40">
             <EditorToolbar editor={editor} active={active} />
             {editor ? <EditorContent editor={editor} /> : <div className={cn("px-3 py-2", minHeightClass)} aria-hidden="true" />}
         </div>

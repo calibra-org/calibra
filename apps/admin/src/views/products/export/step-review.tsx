@@ -315,7 +315,7 @@ function SelectField({
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     className={cn(
-                        "h-9 w-full appearance-none rounded-md border bg-background ps-3 pe-9 text-sm shadow-xs outline-none",
+                        "h-9 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-9 text-sm shadow-xs outline-none",
                         "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
                     )}
                 >

@@ -69,7 +69,7 @@ export function ToggleRow({ id, title, icon, checked, onChange, compact, span }:
         <label
             htmlFor={id}
             className={cn(
-                "flex h-9 cursor-pointer items-center gap-2 self-end rounded-md border border-border bg-background px-2.5 transition-colors hover:border-ring/40",
+                "flex h-9 cursor-pointer items-center gap-2 self-end rounded-md border border-input bg-field px-2.5 transition-colors hover:border-ring/40",
                 compact ? "py-1" : "py-1.5",
                 span,
                 checked && "border-primary/40 bg-primary/5",

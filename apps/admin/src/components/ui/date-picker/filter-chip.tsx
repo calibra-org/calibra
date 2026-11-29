@@ -52,7 +52,7 @@ export function DateFilterChip({
                     type="button"
                     onClick={() => setOpen(true)}
                     className={cn(
-                        "inline-flex h-8 items-center gap-2 rounded-md border border-input border-dashed bg-background px-2.5 text-sm outline-none transition-colors",
+                        "inline-flex h-8 items-center gap-2 rounded-md border border-input border-dashed bg-field px-2.5 text-sm outline-none transition-colors",
                         "hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
                     )}
                 >
@@ -78,7 +78,7 @@ export function DateFilterChip({
         <>
             <div
                 className={cn(
-                    "inline-flex h-8 items-center divide-x divide-border rounded-md border border-input bg-background text-sm",
+                    "inline-flex h-8 items-center divide-x divide-border rounded-md border border-input bg-field text-sm",
                     "rtl:divide-x-reverse",
                 )}
             >
