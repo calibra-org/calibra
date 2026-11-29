@@ -8,6 +8,7 @@ import { InvoicesTable } from "#/components/billing/InvoicesTable";
 import { PaymentsTable } from "#/components/billing/PaymentsTable";
 import { SubscriptionCard } from "#/components/billing/SubscriptionCard";
 import { Kbd } from "#/components/Kbd";
+import { ListFrame } from "#/components/ListFrame";
 import { Money } from "#/components/Money";
 import { Field, InlineEmpty, SectionHeader } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
@@ -92,16 +93,23 @@ export function ShopBillingTab({
 
             <section className="flex flex-col gap-3">
                 <SectionHeader title={t("invoices")} />
-                {!invoices.isPending && (invoices.data?.data.length ?? 0) === 0 ? (
-                    <InlineEmpty icon={Receipt}>{t("noInvoices")}</InlineEmpty>
-                ) : (
-                    <InvoicesTable
-                        rows={invoices.data?.data ?? []}
-                        loading={invoices.isPending}
-                        showShop={false}
-                        onDialog={onDialog}
-                    />
-                )}
+                <ListFrame
+                    busy={invoices.isPlaceholderData}
+                    rows={invoices.data?.data.length ?? 0}
+                    meta={invoices.data?.meta}
+                    pending={invoices.isPending}
+                >
+                    {!invoices.isPending && (invoices.data?.data.length ?? 0) === 0 ? (
+                        <InlineEmpty icon={Receipt}>{t("noInvoices")}</InlineEmpty>
+                    ) : (
+                        <InvoicesTable
+                            rows={invoices.data?.data ?? []}
+                            loading={invoices.isPending}
+                            showShop={false}
+                            onDialog={onDialog}
+                        />
+                    )}
+                </ListFrame>
                 {invoices.data && invoices.data.meta.lastPage > 1 ? (
                     <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>

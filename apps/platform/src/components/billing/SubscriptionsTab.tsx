@@ -1,11 +1,13 @@
 "use client";
 
+import { SettledTableBody } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";
 
 import { DebouncedSearch, Pager, SubTabs } from "#/components/billing/ListParts";
 import { subscriptionStatusTone } from "#/components/billing/SubscriptionCard";
+import { ListFrame } from "#/components/ListFrame";
 import { Money } from "#/components/Money";
 import { ShopNameCell } from "#/components/shop/ShopCells";
 import { StatusPill } from "#/components/StatusPill";
@@ -13,7 +15,7 @@ import { Button, IconButton } from "#/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ExternalLink, Info, MoreHorizontal, Pencil, Receipt, TriangleAlert, X } from "#/icons";
 import { formatCalendarDate } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
@@ -97,108 +99,116 @@ export function SubscriptionsTab() {
                 ) : null}
             </div>
 
-            {list.isError ? (
-                <EmptyState
-                    icon={TriangleAlert}
-                    title={tc("errorTitle")}
-                    description={tc("error")}
-                    action={
-                        <Button variant="outline" onClick={() => list.refetch()}>
-                            {tc("retry")}
-                        </Button>
-                    }
-                />
-            ) : !list.isPending && rows.length === 0 ? (
-                <EmptyState icon={Receipt} title={t("empty")} />
-            ) : (
-                <div className="mission-panel overflow-hidden">
-                    <Table className="console-table">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>{t("colShop")}</TableHead>
-                                <TableHead>{t("plan")}</TableHead>
-                                <TableHead>{t("cycle")}</TableHead>
-                                <TableHead className="text-end">{t("price")}</TableHead>
-                                <TableHead className="text-end">{t("colMrr")}</TableHead>
-                                <TableHead>{t("colStatus")}</TableHead>
-                                <TableHead>{t("colPeriodEnd")}</TableHead>
-                                <TableHead>{t("autoInvoice")}</TableHead>
-                                <TableHead className="console-sticky-end">
-                                    <span className="sr-only">{t("colActions")}</span>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {list.isPending
-                                ? ["a", "b", "c", "d", "e"].map((k) => (
-                                      <TableRow key={k}>
-                                          <TableCell colSpan={9}>
-                                              <Skeleton className="h-5 w-full" />
-                                          </TableCell>
-                                      </TableRow>
-                                  ))
-                                : rows.map((row) => (
-                                      <TableRow key={row.id} className="transition-colors hover:bg-accent/40">
-                                          <TableCell>
-                                              <ShopNameCell id={row.tenant.id} name={row.tenant.name} slug={row.tenant.slug} />
-                                          </TableCell>
-                                          <TableCell>{row.plan.name}</TableCell>
-                                          <TableCell>{t(`cycle_${row.billing_cycle}`)}</TableCell>
-                                          <TableCell className="text-end">
-                                              <Money value={row.effective_price} />
-                                          </TableCell>
-                                          <TableCell className="text-end">
-                                              <Money value={row.mrr_contribution} />
-                                          </TableCell>
-                                          <TableCell>
-                                              <StatusPill tone={subscriptionStatusTone(row.status)}>
-                                                  {t(`status_${row.status}`)}
-                                              </StatusPill>
-                                          </TableCell>
-                                          <TableCell className="text-xs">
-                                              <div>{formatCalendarDate(row.current_period_end, locale)}</div>
-                                              {row.next_invoice_on ? (
-                                                  <div className="text-muted-foreground">
-                                                      {t("nextInvoiceShort", {
-                                                          date: formatCalendarDate(row.next_invoice_on, locale),
-                                                      })}
-                                                  </div>
-                                              ) : null}
-                                          </TableCell>
-                                          <TableCell>
-                                              <StatusPill tone={row.auto_invoice ? "success" : "neutral"}>
-                                                  {row.auto_invoice ? t("on") : t("off")}
-                                              </StatusPill>
-                                          </TableCell>
-                                          <TableCell className="console-sticky-end text-end">
-                                              <DropdownMenu>
-                                                  <DropdownMenuTrigger
-                                                      render={
-                                                          <IconButton variant="ghost" aria-label={t("colActions")}>
-                                                              <MoreHorizontal className="size-4" aria-hidden="true" />
-                                                          </IconButton>
-                                                      }
+            <ListFrame busy={list.isPlaceholderData} rows={rows.length} meta={meta} pending={list.isPending}>
+                {list.isError ? (
+                    <EmptyState
+                        icon={TriangleAlert}
+                        title={tc("errorTitle")}
+                        description={tc("error")}
+                        action={
+                            <Button variant="outline" onClick={() => list.refetch()}>
+                                {tc("retry")}
+                            </Button>
+                        }
+                    />
+                ) : !list.isPending && rows.length === 0 ? (
+                    <EmptyState icon={Receipt} title={t("empty")} />
+                ) : (
+                    <div className="mission-panel overflow-hidden">
+                        <Table className="console-table">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t("colShop")}</TableHead>
+                                    <TableHead>{t("plan")}</TableHead>
+                                    <TableHead>{t("cycle")}</TableHead>
+                                    <TableHead className="text-end">{t("price")}</TableHead>
+                                    <TableHead className="text-end">{t("colMrr")}</TableHead>
+                                    <TableHead>{t("colStatus")}</TableHead>
+                                    <TableHead>{t("colPeriodEnd")}</TableHead>
+                                    <TableHead>{t("autoInvoice")}</TableHead>
+                                    <TableHead className="console-sticky-end">
+                                        <span className="sr-only">{t("colActions")}</span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <SettledTableBody>
+                                {list.isPending
+                                    ? ["a", "b", "c", "d", "e"].map((k) => (
+                                          <TableRow key={k}>
+                                              <TableCell colSpan={9}>
+                                                  <Skeleton className="h-5 w-full" />
+                                              </TableCell>
+                                          </TableRow>
+                                      ))
+                                    : rows.map((row) => (
+                                          <TableRow key={row.id} className="transition-colors hover:bg-accent/40">
+                                              <TableCell>
+                                                  <ShopNameCell
+                                                      id={row.tenant.id}
+                                                      name={row.tenant.name}
+                                                      slug={row.tenant.slug}
                                                   />
-                                                  <DropdownMenuContent>
-                                                      <DropdownMenuItem
-                                                          onClick={() => router.push(`/tenants/${row.tenant.id}?tab=billing`)}
-                                                      >
-                                                          <Pencil className="size-4" aria-hidden="true" />
-                                                          {t("edit")}
-                                                      </DropdownMenuItem>
-                                                      <DropdownMenuItem onClick={() => router.push(`/tenants/${row.tenant.id}`)}>
-                                                          <ExternalLink className="size-4" aria-hidden="true" />
-                                                          {t("openShop")}
-                                                      </DropdownMenuItem>
-                                                  </DropdownMenuContent>
-                                              </DropdownMenu>
-                                          </TableCell>
-                                      </TableRow>
-                                  ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
+                                              </TableCell>
+                                              <TableCell>{row.plan.name}</TableCell>
+                                              <TableCell>{t(`cycle_${row.billing_cycle}`)}</TableCell>
+                                              <TableCell className="text-end">
+                                                  <Money value={row.effective_price} />
+                                              </TableCell>
+                                              <TableCell className="text-end">
+                                                  <Money value={row.mrr_contribution} />
+                                              </TableCell>
+                                              <TableCell>
+                                                  <StatusPill tone={subscriptionStatusTone(row.status)}>
+                                                      {t(`status_${row.status}`)}
+                                                  </StatusPill>
+                                              </TableCell>
+                                              <TableCell className="text-xs">
+                                                  <div>{formatCalendarDate(row.current_period_end, locale)}</div>
+                                                  {row.next_invoice_on ? (
+                                                      <div className="text-muted-foreground">
+                                                          {t("nextInvoiceShort", {
+                                                              date: formatCalendarDate(row.next_invoice_on, locale),
+                                                          })}
+                                                      </div>
+                                                  ) : null}
+                                              </TableCell>
+                                              <TableCell>
+                                                  <StatusPill tone={row.auto_invoice ? "success" : "neutral"}>
+                                                      {row.auto_invoice ? t("on") : t("off")}
+                                                  </StatusPill>
+                                              </TableCell>
+                                              <TableCell className="console-sticky-end text-end">
+                                                  <DropdownMenu>
+                                                      <DropdownMenuTrigger
+                                                          render={
+                                                              <IconButton variant="ghost" aria-label={t("colActions")}>
+                                                                  <MoreHorizontal className="size-4" aria-hidden="true" />
+                                                              </IconButton>
+                                                          }
+                                                      />
+                                                      <DropdownMenuContent>
+                                                          <DropdownMenuItem
+                                                              onClick={() => router.push(`/tenants/${row.tenant.id}?tab=billing`)}
+                                                          >
+                                                              <Pencil className="size-4" aria-hidden="true" />
+                                                              {t("edit")}
+                                                          </DropdownMenuItem>
+                                                          <DropdownMenuItem
+                                                              onClick={() => router.push(`/tenants/${row.tenant.id}`)}
+                                                          >
+                                                              <ExternalLink className="size-4" aria-hidden="true" />
+                                                              {t("openShop")}
+                                                          </DropdownMenuItem>
+                                                      </DropdownMenuContent>
+                                                  </DropdownMenu>
+                                              </TableCell>
+                                          </TableRow>
+                                      ))}
+                            </SettledTableBody>
+                        </Table>
+                    </div>
+                )}
+            </ListFrame>
             {meta ? (
                 <Pager
                     page={meta.page}
