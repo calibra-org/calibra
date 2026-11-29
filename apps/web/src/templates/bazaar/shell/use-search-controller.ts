@@ -7,13 +7,25 @@ import { useRecentSearches } from "#/lib/client/use-recent-searches";
 import { type Suggestion, useSuggest } from "#/lib/client/use-suggest";
 import { useRouter } from "#/lib/i18n/navigation";
 
-import { type CategoryNode, matchCategories } from "../lib/category-tree";
+import { type CategoryNode, foldText, matchCategories } from "../lib/category-tree";
 
 /** One keyboard-navigable row of the search results. */
 export type SearchRow =
     | { kind: "category"; node: CategoryNode; href: string }
+    | { kind: "brand"; brand: SearchBrand; href: string }
     | { kind: "product"; item: Suggestion; href: string }
     | { kind: "all"; href: string };
+
+/** A brand the search can suggest (`value` is the `brand=` URL value: slug, else id). */
+export interface SearchBrand {
+    value: string;
+    label: string;
+}
+
+/** The listing URL for a brand. */
+export function brandHref(brand: Pick<SearchBrand, "value">): string {
+    return `/products?brand=${encodeURIComponent(brand.value)}`;
+}
 
 /** The search URL for a query. */
 export function searchHref(query: string): string {
@@ -27,10 +39,13 @@ export function searchHref(query: string): string {
  */
 export function useSearchController({
     tree,
+    brands = [],
     initialQuery = "",
     onDone,
 }: {
     tree: readonly CategoryNode[];
+    /** Brands to match by name ("‹brand›" rows between categories and products). */
+    brands?: readonly SearchBrand[];
     initialQuery?: string;
     onDone?: () => void;
 }) {
@@ -43,14 +58,20 @@ export function useSearchController({
     const trimmed = query.trim();
 
     const categories = useMemo(() => matchCategories(tree, trimmed, 3), [tree, trimmed]);
+    const brandMatches = useMemo(() => {
+        const needle = foldText(trimmed);
+        if (needle.length < 2) return [];
+        return brands.filter((brand) => foldText(brand.label).includes(needle)).slice(0, 2);
+    }, [brands, trimmed]);
     const rows = useMemo<SearchRow[]>(() => {
         if (trimmed.length < 2) return [];
         return [
             ...categories.map((node) => ({ kind: "category" as const, node, href: node.href })),
+            ...brandMatches.map((brand) => ({ kind: "brand" as const, brand, href: brandHref(brand) })),
             ...suggestions.map((item) => ({ kind: "product" as const, item, href: `/product/${encodeURIComponent(item.slug)}` })),
             { kind: "all" as const, href: searchHref(trimmed) },
         ];
-    }, [categories, suggestions, trimmed]);
+    }, [brandMatches, categories, suggestions, trimmed]);
 
     const setQuery = useCallback((next: string) => {
         setQueryState(next);

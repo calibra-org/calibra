@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowRight, Clock, LayoutGrid, Search, TrendingUp, X } from "lucide-react";
+import { ArrowRight, Clock, LayoutGrid, Search, Tags, TrendingUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -19,13 +19,15 @@ import { ChevronForward } from "../ui/layout";
 import { Spinner } from "../ui/spinner";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 
-import { type SearchController, useSearchController } from "./use-search-controller";
+import { type SearchBrand, type SearchController, useSearchController } from "./use-search-controller";
 
 const BEST_SELLERS = { sort: "popularity" } as const;
 
 /** What the empty search shows and searches over: the shop's category tree (roots are the "popular" chips). */
 export interface SearchData {
     tree: CategoryNode[];
+    /** Brands matched by name while typing (optional; no brand rows without it). */
+    brands?: SearchBrand[];
 }
 
 /** The results list (shared by panel and overlay): idle suggestions, or live rows while typing. */
@@ -147,6 +149,21 @@ function SearchResults({
                         </>,
                     );
                 }
+                if (row.kind === "brand") {
+                    return option(
+                        index,
+                        undefined,
+                        row.href,
+                        <>
+                            <Tags aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 flex-1 truncate">
+                                <bdi className="font-bold">{row.brand.label}</bdi>
+                                <span className="ms-2 text-body-sm text-muted-foreground">{t("brandLabel")}</span>
+                            </span>
+                            <ChevronForward className="text-muted-foreground" />
+                        </>,
+                    );
+                }
                 if (row.kind === "product") {
                     return option(
                         index,
@@ -257,7 +274,7 @@ function useCurrentQuery(): string {
  * recent + popular chips and best sellers while empty, category and product suggestions while
  * typing. `/` or Ctrl/⌘+K focuses it from anywhere; Esc clears, then closes.
  */
-export function SearchPanel({ tree, className }: SearchData & { className?: string }) {
+export function SearchPanel({ tree, brands, className }: SearchData & { className?: string }) {
     const listId = useId();
     const [open, setOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -265,6 +282,7 @@ export function SearchPanel({ tree, className }: SearchData & { className?: stri
     const current = useCurrentQuery();
     const controller = useSearchController({
         tree,
+        brands,
         onDone: () => {
             setOpen(false);
             inputRef.current?.blur();
@@ -329,6 +347,7 @@ export function SearchPanel({ tree, className }: SearchData & { className?: stri
  */
 export function SearchOverlay({
     tree,
+    brands,
     variant = "home",
     brandSlot,
     className,
@@ -337,7 +356,7 @@ export function SearchOverlay({
     const listId = useId();
     const [open, setOpen] = useState(false);
     const current = useCurrentQuery();
-    const controller = useSearchController({ tree, initialQuery: current, onDone: () => setOpen(false) });
+    const controller = useSearchController({ tree, brands, initialQuery: current, onDone: () => setOpen(false) });
     const { setQuery } = controller;
 
     useEffect(() => {

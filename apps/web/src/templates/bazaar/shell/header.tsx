@@ -14,6 +14,7 @@ import { DeliverTo, type DeliverToData } from "./deliver-to";
 import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch } from "./header-parts";
 import { MegaMenu } from "./mega-menu";
 import { SearchOverlay, SearchPanel } from "./search";
+import type { SearchBrand } from "./use-search-controller";
 
 /** How many root categories the desktop nav row lists as quick links after the mega menu trigger. */
 const NAV_LINKS = 5;
@@ -36,11 +37,14 @@ const navLink = cn(
 export function Header({
     brand,
     tree,
+    brands,
     deliverTo,
     signedIn,
 }: {
     brand: ShopBrand;
     tree: CategoryNode[];
+    /** The shop's brands, for the search's brand suggestions. */
+    brands?: SearchBrand[];
     deliverTo: DeliverToData;
     signedIn: boolean;
 }) {
@@ -54,6 +58,7 @@ export function Header({
                             <div className="flex items-center gap-2">
                                 <SearchOverlay
                                     tree={tree}
+                                    brands={brands}
                                     variant="home"
                                     brandSlot={<BrandMark brand={brand} size="sm" className="max-w-32" />}
                                 />
@@ -71,7 +76,7 @@ export function Header({
                     inner={
                         <div className="flex items-center gap-1 px-2 py-2">
                             <BackButton />
-                            <SearchOverlay tree={tree} variant="compact" />
+                            <SearchOverlay tree={tree} brands={brands} variant="compact" />
                             <CartLink />
                         </div>
                     }
@@ -80,7 +85,7 @@ export function Header({
 
             <Container className="hidden h-16 items-center gap-6 lg:flex">
                 <BrandLink brand={brand} />
-                <SearchPanel tree={tree} className="flex-1" />
+                <SearchPanel tree={tree} brands={brands} className="flex-1" />
                 <div className="ms-auto flex items-center gap-2">
                     <AccountMenu />
                     <span aria-hidden="true" className="h-6 w-px bg-divider" />

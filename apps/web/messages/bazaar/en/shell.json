@@ -12,6 +12,7 @@
     "suggestions": "Search suggestions",
     "inCategory": "<b>{q}</b> in {category}",
     "allResultsFor": "All results for “{q}”",
+    "brandLabel": "Brand",
     "categories": "Categories",
     "allOf": "All of {name}",
     "browseCategory": "Browse {name}",
