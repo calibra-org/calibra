@@ -1,5 +1,6 @@
 import PaymentGateway from "#models/payment_gateway";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
+import { maybeTenantId } from "#services/tenant_context";
 
 /**
  * Makes sure the current tenant has a `payment_gateways` row for every registered adapter, so a
@@ -9,7 +10,11 @@ import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
  * and the `payments:simulate` command.
  */
 export async function ensureRegisteredGatewayRows(): Promise<number> {
-    const existing = await PaymentGateway.query().select("code", "ordering");
+    const tenantId = maybeTenantId();
+    /** Scope explicitly when a tenant context exists (BYPASSRLS connections would otherwise see every shop's rows). */
+    const existingQuery = PaymentGateway.query().select("code", "ordering");
+    if (tenantId !== null) existingQuery.where("tenant_id", String(tenantId));
+    const existing = await existingQuery;
     const known = new Set(existing.map((row) => row.code));
     let ordering = existing.reduce((max, row) => Math.max(max, Number(row.ordering ?? 0)), 0);
     let created = 0;

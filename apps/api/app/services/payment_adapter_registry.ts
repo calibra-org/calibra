@@ -13,6 +13,7 @@ import { zarinpalProvider } from "#services/payments/providers/zarinpal_provider
 import { zibalProvider } from "#services/payments/providers/zibal_provider";
 import type { PspProvider } from "#services/payments/psp_provider";
 import { RedirectPspAdapter } from "#services/payments/redirect_psp_adapter";
+import { maybeTenantId } from "#services/tenant_context";
 
 /**
  * Registry of every payment adapter, keyed by gateway code. Adapters are stateless (settings
@@ -83,7 +84,11 @@ export class PaymentAdapterRegistry {
     /** DB-backed resolver by gateway code (callback / webhook paths). */
     async resolveForCode(code: string): Promise<{ adapter: PaymentAdapter; gateway: PaymentGateway }> {
         const adapter = this.get(code);
-        const gateway = await PaymentGateway.query().where("code", code).first();
+        const tenantId = maybeTenantId();
+        /** Scope explicitly when a tenant context exists, so a BYPASSRLS connection can't pick another shop's row. */
+        const gatewayQuery = PaymentGateway.query().where("code", code);
+        if (tenantId !== null) gatewayQuery.where("tenant_id", String(tenantId));
+        const gateway = await gatewayQuery.first();
         if (!gateway) {
             throw new GatewayNotConfiguredException(code, `Payment gateway row for code "${code}" not found`);
         }

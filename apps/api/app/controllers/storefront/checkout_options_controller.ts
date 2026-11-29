@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import PaymentGateway from "#models/payment_gateway";
 import Region from "#models/region";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
+import { currentTenantId } from "#services/tenant_context";
 import { toStorefrontPaymentMethod, toStorefrontRegion } from "#transformers/storefront_checkout_transformer";
 
 /**
@@ -38,7 +39,12 @@ export default class CheckoutOptionsController {
      */
     async paymentMethods(ctx: HttpContext) {
         const locale = ctx.i18n.locale;
-        const gateways = await PaymentGateway.query().where("enabled", true).orderBy("ordering", "asc").orderBy("id", "asc");
+        /** Scope explicitly (not only via RLS): a BYPASSRLS connection would otherwise list every shop's gateways. */
+        const gateways = await PaymentGateway.query()
+            .where("tenant_id", String(currentTenantId()))
+            .where("enabled", true)
+            .orderBy("ordering", "asc")
+            .orderBy("id", "asc");
         const data = gateways
             .filter((gateway) => paymentAdapterRegistry.has(gateway.code))
             .filter((gateway) => paymentAdapterRegistry.implementationStatus(gateway.code) === "live")
