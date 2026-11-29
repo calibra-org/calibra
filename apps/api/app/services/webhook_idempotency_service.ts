@@ -28,7 +28,7 @@ export type RecordOutcome = WebhookEventInserted | WebhookEventReplay;
 
 /**
  * Idempotency ledger for inbound PSP callbacks. The webhook handler calls `record()` inside
- * the same transaction as the work it's about to do — a duplicate `(provider, event_id)`
+ * the same transaction as the work it's about to do — a duplicate `(tenant_id, provider, event_id)`
  * raises a unique-violation in Postgres, which we translate into `{ replayed: true }` so the
  * caller can short-circuit and serve the prior outcome.
  *
@@ -44,7 +44,7 @@ export class WebhookIdempotencyService {
 
         /**
          * `INSERT ... ON CONFLICT DO NOTHING RETURNING id`. When a row with the same
-         * (provider, event_id) already exists, Postgres skips the insert and returns zero
+         * (tenant_id, provider, event_id) already exists, Postgres skips the insert and returns zero
          * rows — which is the signal that this is a replay. We can't use a try/catch on the
          * model's save() inside a transaction because a unique-constraint violation aborts
          * the entire transaction (subsequent queries fail with "current transaction is
@@ -59,7 +59,7 @@ export class WebhookIdempotencyService {
             INSERT INTO processed_webhook_events
                 (provider, event_id, event_kind, payment_attempt_id, order_id, payload_hash, outcome, received_at, created_at, updated_at)
             VALUES (:provider, :event_id, :event_kind, :payment_attempt_id, :order_id, :payload_hash, 'pending', now(), now(), now())
-            ON CONFLICT (provider, event_id) DO NOTHING
+            ON CONFLICT (tenant_id, provider, event_id) DO NOTHING
             RETURNING id
             `,
             {
