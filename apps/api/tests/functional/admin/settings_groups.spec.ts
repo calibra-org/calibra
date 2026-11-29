@@ -81,6 +81,26 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         assert.equal(await settings.get("inventory", "low_stock_threshold_default", 0), 12);
     });
 
+    test("PATCH with an emptied URL clears it back to the automatic default", async ({ client, assert }) => {
+        const admin = await createUser("admin");
+        const settings = new SettingsService();
+        await client
+            .patch("/api/v1/admin/settings/advanced")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { checkout_return_url_success: "https://shop.example.com/thanks" } });
+
+        const cleared = await client
+            .patch("/api/v1/admin/settings/advanced")
+            .withGuard("api")
+            .loginAs(admin)
+            .json({ values: { checkout_return_url_success: "" } });
+        cleared.assertStatus(200);
+        cleared.assertAgainstApiSpec();
+        assert.equal(cleared.body().data.values.checkout_return_url_success, "");
+        assert.equal(await settings.get("general", "checkout_return_url_success", "x"), "");
+    });
+
     test("PATCH validates values against the group schema", async ({ client }) => {
         const admin = await createUser("admin");
         const badUrl = await client
