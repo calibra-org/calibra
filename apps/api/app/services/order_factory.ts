@@ -13,11 +13,11 @@ import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { type CartTotalsItem, computeCartTotals } from "#services/cart_totals_service";
 import { getDiscounter } from "#services/discounter";
-import { orderNumberService } from "#services/order_number_service";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
 import { enumerateShippingRates } from "#services/shipping_rate_service";
 import { withTenantTransaction } from "#services/tenant_context";
+import { nextNumber } from "#services/tenant_numbering_service";
 
 const settings = new SettingsService();
 
@@ -311,13 +311,13 @@ export class OrderFactory {
     }
 
     /**
-     * Every order — draft or otherwise — gets its number from `order_number_seq`. The sequence is
-     * gap-free at the engine level, so concurrent allocations cannot collide. Abandoned drafts
-     * burn a sequence value; that's a deliberate tradeoff for "the number is stable from the
-     * moment the customer first sees it on the draft."
+     * Every order — draft or otherwise — gets its number from the tenant's `order` counter
+     * ({@link nextNumber}), the allocator every order path shares, so concurrent drafts serialize on
+     * the counter row and never collide. Abandoned drafts keep their number; that's a deliberate
+     * tradeoff for "the number is stable from the moment the customer first sees it on the draft."
      */
     private async placeholderOrderNumber(trx: TransactionClientContract): Promise<number> {
-        return orderNumberService.allocate(trx);
+        return nextNumber("order", { client: trx });
     }
 
     private resolveLivePrice(product: Product, variation: ProductVariation | null): number {

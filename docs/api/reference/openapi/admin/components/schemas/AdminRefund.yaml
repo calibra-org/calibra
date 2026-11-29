@@ -6,7 +6,7 @@ properties:
     order_id: { type: integer }
     refund_number:
         type: integer
-        description: Human-facing reference allocated from `refund_number_seq`.
+        description: Human-facing reference allocated from the shop's own refund counter (numbering restarts at 1000 per shop).
     amount_minor: { $ref: "../../../common/components/schemas/Money.yaml" }
     tax_amount_minor: { $ref: "../../../common/components/schemas/Money.yaml" }
     reason: { type: [string, "null"] }

@@ -17,6 +17,7 @@ import InventoryService from "#services/inventory_service";
 import { orderStateMachine } from "#services/order_state_machine";
 import { paymentService } from "#services/payment_service";
 import { withTenantTransaction } from "#services/tenant_context";
+import { nextNumber } from "#services/tenant_numbering_service";
 
 export interface RefundLineItemInput {
     orderLineItemId: number | bigint;
@@ -44,7 +45,7 @@ export interface RefundCreateOptions {
  *  2. Idempotency-Key short-circuit — if a refund row with `(order_id, idempotency_key)` already
  *     exists, return it without re-issuing.
  *  3. Validate the request body: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding.
- *  4. Allocate the refund_number from `refund_number_seq`.
+ *  4. Allocate the per-tenant refund_number from the `refund` counter (`nextNumber`).
  *  5. Insert `order_refunds` + (optionally) `order_refund_line_items` rows.
  *  6. If `restock_requested` → call {@link InventoryService.increment} per refunded line.
  *  7. PSP refund hook — `paymentService.refund()` dispatches to the gateway adapter; failures are
@@ -169,7 +170,7 @@ export class RefundService {
                 }
             }
 
-            const refundNumber = await this.allocateRefundNumber(trx);
+            const refundNumber = await nextNumber("refund", { client: trx });
             const refund = new OrderRefund();
             refund.useTransaction(trx);
             refund.orderId = order.id;
@@ -408,13 +409,6 @@ export class RefundService {
         note.authorUserId = refund.refundedByUserId ?? null;
         note.attributes = { source: "refund_service", refund_id: Number(refund.id) };
         await note.save();
-    }
-
-    private async allocateRefundNumber(trx: TransactionClientContract): Promise<number> {
-        const result = (await trx.rawQuery("SELECT nextval('refund_number_seq') as next")) as {
-            rows?: Array<{ next: unknown }>;
-        };
-        return Number(result.rows?.[0]?.next ?? 0);
     }
 
     private assertOrderRefundable(order: Order): void {

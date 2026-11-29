@@ -12,7 +12,7 @@ import { resetPhase05 } from "#tests/helpers/orders";
 export async function truncatePhase07Tables(): Promise<void> {
     const tables = ["order_refund_line_items", "order_refunds", "order_notes"];
     await db.rawQuery(`TRUNCATE TABLE ${tables.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`);
-    await db.rawQuery("ALTER SEQUENCE refund_number_seq RESTART WITH 1000");
+    await db.from("tenant_number_counters").where("kind", "refund").delete();
 }
 
 export async function resetWithPhase07(): Promise<void> {

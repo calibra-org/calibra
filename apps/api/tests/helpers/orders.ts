@@ -9,6 +9,7 @@ import OrderLineItem from "#models/order_line_item";
 import PaymentGateway from "#models/payment_gateway";
 import type Product from "#models/product";
 import Region from "#models/region";
+import { type CounterKind, nextNumber } from "#services/tenant_numbering_service";
 import { resetWithFoundation } from "#tests/helpers/cart";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -41,7 +42,7 @@ export async function truncatePhase05Tables(): Promise<void> {
         "orders",
     ];
     await db.rawQuery(`TRUNCATE TABLE ${tables.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`);
-    await db.rawQuery("ALTER SEQUENCE order_number_seq RESTART WITH 1000");
+    await db.from("tenant_number_counters").where("kind", "order").delete();
 }
 
 export async function resetPhase05(): Promise<void> {
@@ -99,11 +100,16 @@ export async function makeDraftOrder(args: {
     return order;
 }
 
+/**
+ * Allocate the next per-tenant number for fixture rows built outside a request, through the same
+ * allocator production uses, so fixtures never collide with numbers the code under test hands out.
+ */
+export async function nextTestNumber(kind: CounterKind, tenantId: number = TEST_TENANT_ID): Promise<number> {
+    return nextNumber(kind, { client: db.connection(), tenantId });
+}
+
 async function nextOrderNumber(): Promise<number> {
-    const result = (await db.rawQuery("SELECT nextval('order_number_seq') as next")) as {
-        rows?: Array<{ next: unknown }>;
-    };
-    return Number(result.rows?.[0]?.next ?? 0);
+    return nextTestNumber("order");
 }
 
 async function defaultGatewayId(): Promise<number> {

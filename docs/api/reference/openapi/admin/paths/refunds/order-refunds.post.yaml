@@ -5,7 +5,7 @@ description: >
     1. `SELECT … FOR UPDATE` on the order so parallel refunds serialize.
     2. Idempotency-key short-circuit — replays return the original row.
     3. Validate the request: `amount_minor` XOR `line_items[]`, both > 0, both ≤ outstanding.
-    4. Allocate `refund_number` from `refund_number_seq`.
+    4. Allocate `refund_number` from the shop's own refund counter.
     5. Write `order_refunds` + optional `order_refund_line_items`.
     6. Restock requested lines via {@link InventoryService.increment}.
     7. Dispatch to the gateway adapter's `refund()` — failures are recorded on

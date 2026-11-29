@@ -3,9 +3,8 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import OrderRefund from "#models/order_refund";
+import { nextNumber } from "#services/tenant_numbering_service";
 import { testTenantId } from "#tests/helpers/tenant";
-
-let counter = 0;
 
 /**
  * Bare {@link OrderRefund} factory. Tests that exercise the controller/service flow should call
@@ -15,14 +14,11 @@ let counter = 0;
  */
 export const OrderRefundFactory = factory
     .define(OrderRefund, async () => {
-        counter += 1;
-        const next = (await db.rawQuery("SELECT nextval('refund_number_seq') as next")) as {
-            rows?: Array<{ next: unknown }>;
-        };
+        const tenantId = await testTenantId();
         return {
-            tenantId: await testTenantId(),
+            tenantId,
             orderId: 0 as unknown as bigint,
-            refundNumber: Number(next.rows?.[0]?.next ?? counter),
+            refundNumber: await nextNumber("refund", { client: db.connection(), tenantId }),
             amountMinor: 1_000_000,
             taxAmountMinor: 0,
             reason: null,

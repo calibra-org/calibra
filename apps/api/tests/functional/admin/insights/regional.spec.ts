@@ -12,7 +12,7 @@ import OrderLineItem from "#models/order_line_item";
 import PaymentGateway from "#models/payment_gateway";
 import Region from "#models/region";
 import { createTaxableProduct } from "#tests/helpers/cart";
-import { resetPhase05 } from "#tests/helpers/orders";
+import { nextTestNumber, resetPhase05 } from "#tests/helpers/orders";
 
 interface OrderSeed {
     regionCode: string;
@@ -113,12 +113,7 @@ async function seedOrder(args: OrderSeed): Promise<Order> {
     return order;
 }
 
-async function nextOrderNumber(): Promise<number> {
-    const result = (await db.rawQuery("SELECT nextval('order_number_seq') as next")) as {
-        rows?: Array<{ next: unknown }>;
-    };
-    return Number(result.rows?.[0]?.next ?? 0);
-}
+const nextOrderNumber = () => nextTestNumber("order");
 
 test.group("GET /api/v1/admin/insights/regional/provinces", (group) => {
     group.each.setup(async () => {
