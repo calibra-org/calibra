@@ -3,8 +3,9 @@ import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
 import Media from "#models/media";
-import { deleteFile, save } from "#services/media_storage";
+import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
+import { InvalidSvgError } from "#services/svg_sanitizer";
 import { currentTrx } from "#services/tenant_context";
 import { adminMediaView } from "#table_views/admin/media";
 import { collection, resource } from "#transformers/api_envelope";
@@ -73,9 +74,10 @@ type FilterType = keyof typeof MIME_GROUPS | "unattached" | "mine" | "all";
  * filters the WordPress media library does (type, month, search, attached, "mine") so the
  * frontend workbench can hand the URL string straight through without client-side post-filtering.
  *
- * Uploads land on the local disk via {@link save} from {@link "#services/media_storage"}; the row
- * stores the absolute URL so `<img src>` consumers (admin grid, downstream brand/category
- * inspectors) don't have to know about the backend's storage layout.
+ * Uploads are compressed and written to the S3-compatible media bucket via {@link save} from
+ * {@link "#services/media_storage"} — never to the server disk. The row stores the absolute public
+ * bucket/CDN URL so `<img src>` consumers (admin grid, storefront, brand/category inspectors) fetch
+ * straight from object storage without knowing the backend's storage layout.
  */
 export default class AdminMediaController {
     /** `GET /api/v1/admin/media` — paginated listing with filters. */
@@ -158,9 +160,11 @@ export default class AdminMediaController {
     }
 
     /**
-     * `POST /api/v1/admin/media` — multipart upload. The single field name is `file`. Image uploads
-     * are resized into the configured thumbnail/medium/large variants (and the original's real
-     * dimensions are recorded); the size cap and folder layout come from the Media settings.
+     * `POST /api/v1/admin/media` — multipart upload. The single field name is `file`. Raster image
+     * uploads are re-encoded to WebP (capped at 2000px, metadata stripped) and resized into the
+     * configured thumbnail/medium/large variants, all stored in the media bucket; the size cap and
+     * key layout come from the Media settings. SVG (by MIME, extension or content sniffing) is
+     * sanitized before storage; a file that claims SVG but isn't one is rejected with a 422.
      */
     async store(ctx: HttpContext) {
         const { request, response, auth } = ctx;
@@ -181,12 +185,24 @@ export default class AdminMediaController {
             });
         }
 
-        const host = request.host() ?? "localhost";
-        const saved = await save(file, {
-            host,
-            protocol: request.protocol(),
-            images: { organizeByDate: mediaCfg.organizeByDate, variants: mediaCfg.variants },
-        });
+        let saved: SavedMediaFile;
+        try {
+            saved = await save(file, {
+                images: { organizeByDate: mediaCfg.organizeByDate, variants: mediaCfg.variants },
+            });
+        } catch (error) {
+            if (!(error instanceof InvalidSvgError)) throw error;
+            /** Claims (or sniffs as) SVG but is not a valid SVG document — nothing was stored. */
+            return response.status(422).json({
+                errors: [
+                    {
+                        message: ctx.i18n.t("messages.errors.media.invalid_svg", {}, "The file is not a valid SVG image."),
+                        rule: "svg",
+                        field: "file",
+                    },
+                ],
+            });
+        }
 
         const row = new Media();
         row.kind = saved.kind;
@@ -224,13 +240,13 @@ export default class AdminMediaController {
         return resource(MediaTransformer.transform(row));
     }
 
-    /** `DELETE /api/v1/admin/media/{id}` — drop the row + best-effort delete the file on disk. */
+    /** `DELETE /api/v1/admin/media/{id}` — drop the row + best-effort delete its bucket objects (original + variants). */
     async destroy(ctx: HttpContext) {
         const row = await Media.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ errors: [{ message: "Media not found", code: "E_NOT_FOUND" }] });
-        const url = row.url;
+        const backing = { url: row.url, attributes: row.attributes };
         await row.delete();
-        await deleteFile(url);
+        await deleteMediaObjects(backing);
         return ctx.response.status(204);
     }
 }

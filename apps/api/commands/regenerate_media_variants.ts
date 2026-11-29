@@ -4,9 +4,11 @@ import type { CommandOptions } from "@adonisjs/core/types/ace";
 /**
  * Backfill resized variants for image media uploaded before the resize pipeline existed (or whose
  * variants were lost). Walks every `image/*` row that has no variants yet, regenerates the
- * thumbnail/medium/large renditions from the on-disk original using the current Media settings, and
- * records the new variants + real dimensions on the row. Idempotent: rows that already carry
- * variants, externally-hosted rows, and rows whose original file is missing are skipped.
+ * thumbnail/medium/large renditions (WebP) from the original stored in the media bucket using the
+ * current Media settings, and records the new variants + real dimensions on the row. Idempotent:
+ * rows that already carry variants, externally-hosted rows, legacy `/uploads/` rows (move those
+ * with `media:migrate-to-object-storage`, which also generates variants) and rows whose original
+ * object is missing are skipped.
  *
  * **Runs per-tenant.** Media is tenant-scoped (RLS + per-tenant `media` settings), and the command
  * has no request context. Tenant ids are discovered on `postgres_admin` (BYPASSRLS), then each
@@ -81,7 +83,7 @@ export default class RegenerateMediaVariants extends BaseCommand {
                 continue;
             }
 
-            const result = await regenerateVariants(row.url, variants);
+            const result = await regenerateVariants(row.url, row.mime, variants);
             if (result === null) {
                 skipped += 1;
                 continue;

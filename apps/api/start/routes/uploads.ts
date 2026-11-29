@@ -1,25 +1,22 @@
 import router from "@adonisjs/core/services/router";
 import { promises as fs } from "node:fs";
 
-import { resolveServePath } from "#services/media_storage";
+import { legacyObjectKey, publicUrlForKey, resolveServePath } from "#services/media_storage";
 
 /**
- * Public read-only route that streams files persisted by the media library back to the browser.
- * Sits outside `/api/v1/admin` deliberately — `<img src>` consumers (the storefront, the admin
- * grid, downstream brand/category inspectors) shouldn't have to send bearer tokens just to
- * render a thumbnail.
+ * Backward-compat route for media URLs written before media moved to object storage
+ * (`…/uploads/t{tenantId}/…`). New uploads never produce these URLs — they point straight at the
+ * bucket/CDN (`MEDIA_PUBLIC_URL`) — but old DB rows, cached storefront HTML and external links may
+ * still reference them:
  *
- * **Tenant isolation is physical, not per-request.** Storefront `<img>` requests carry no tenant
- * header, so this route stays unauthenticated and does NOT resolve a tenant or hit the DB on the
- * hot path. Instead every file lives under a per-tenant `t{tenantId}/` segment (see
- * `media_storage.save` / `ingestFile`) and the stored `url` embeds it, so the tenant segment in the
- * URL IS the namespace — combined with the unguessable random `stableId` filename, one tenant's URL
- * can never resolve into another tenant's directory. Stricter serving (signed URLs, tenant-host
- * validation) is a heavier design deferred to a later phase.
+ *  1. **Not yet migrated** — the file is still on the local disk: stream it, as before.
+ *  2. **Migrated** (`node ace media:migrate-to-object-storage`, optionally with `--delete-local`):
+ *     `301` to the object's bucket URL. The migration writes deterministic keys (see
+ *     `legacyObjectKey`), so the redirect target is computed from the path alone — no tenant
+ *     resolution and no DB hit on this unauthenticated hot path.
  *
- * Path traversal is rejected by {@link resolveServePath}, so callers can't escape the storage
- * root regardless of how they encode `..` (the tenant segment is just another validated path
- * component). Missing files return 404 cleanly rather than 500.
+ * Path traversal is rejected by {@link resolveServePath}; a path without the `t{id}/` tenant
+ * segment that is not on disk 404s.
  */
 router.get("/uploads/*", async ({ params, response }) => {
     const segments = Array.isArray(params["*"]) ? (params["*"] as string[]) : [];
@@ -27,8 +24,12 @@ router.get("/uploads/*", async ({ params, response }) => {
     if (absolute === null) return response.status(400).json({ error: "bad_path" });
     try {
         await fs.access(absolute);
+        response.header("Cache-Control", "public, max-age=86400");
+        return response.download(absolute);
     } catch {
-        return response.status(404).json({ error: "not_found" });
+        const key = legacyObjectKey(segments.join("/"));
+        if (key === null) return response.status(404).json({ error: "not_found" });
+        response.header("Cache-Control", "public, max-age=86400");
+        return response.redirect().status(301).toPath(publicUrlForKey(key));
     }
-    return response.download(absolute);
 });

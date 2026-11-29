@@ -39,6 +39,7 @@ describe("ports layout", () => {
             "uptimeKuma",
             "spinAgent",
             "platform",
+            "minio",
         ]);
         expect(ROLES).toHaveLength(PORTS_PER_SLOT);
     });
@@ -51,6 +52,7 @@ describe("ports layout", () => {
         });
         expect(layout.db).toBe(base);
         expect(layout.platform).toBe(base + 21);
+        expect(layout.minio).toBe(base + 22);
     });
 });
 

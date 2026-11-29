@@ -47,12 +47,12 @@ request, so a bring-up is fast and a spin sitting idle in the background costs l
 
 | | lite (default) | full (`--full` / `spin upgrade`) |
 | --- | --- | --- |
-| Datastores | Postgres, Redis, Meilisearch | same |
+| Datastores | Postgres, Redis, Meilisearch, MinIO (media bucket) | same |
 | Mail + edge | Mailpit, Caddy | same |
 | Browsers | pgAdmin, Adminer, RedisInsight | same |
 | Observability | — | Prometheus, Grafana, Loki, Promtail, Tempo, Alertmanager, Uptime Kuma |
 | Error tracking | — | GlitchTip (+ worker) |
-| Containers | 9 | 18 |
+| Containers | 10 (+ a one-shot bucket init) | 19 |
 
 Full roughly doubles the container count, and GlitchTip's health gate alone can hold a cold
 bring-up for three minutes — which is the whole reason lite is the default. Reach for full when you
@@ -64,7 +64,7 @@ pipeline: the extra compose files come into scope, only the missing containers g
 api restarts with its OTLP exporter switched on.
 
 ```sh
-just spin              # lite, ~9 containers
+just spin              # lite, ~10 containers
 just spin-upgrade      # → full, same data, same ports
 just spin-downgrade    # → lite again, observability containers + volumes removed
 ```
@@ -76,6 +76,20 @@ health gates, and the status/doctor output all read from the same table.
 Metas written before profiles existed migrate to **full**, not lite: they were already running the
 whole estate, and silently demoting them would strand those containers outside the compose file set
 where nothing could clean them up. Run `spin downgrade` to move one to lite deliberately.
+
+## Media object storage (MinIO)
+
+Product images and uploads never touch the server disk — the api writes them to an S3-compatible
+bucket (ArvanCloud Object Storage in production). Every spin runs its own MinIO so dev exercises the
+exact same S3 code path: the S3 API is published on the spin's `minio` port, the console is at
+`https://storage.<slug>.calibra.localhost` (login `calibra` / `calibra-minio-secret`), and the
+one-shot `minio-init` container creates the `calibra-media` bucket with an anonymous GetObject-only
+policy (objects are readable by URL, the bucket is not listable). The `MEDIA_*` vars in
+`apps/api/.env` are rendered by spin; `--purge` drops the bucket volume with the rest.
+
+The port role was appended at offset 22 (`PORTS_PER_SLOT` 22 → 23). Older metas backfill it as
+`base + 22`; if that collides with a neighbouring spin, `pnpm spin stop <slug> --purge --remove` and
+re-spin to get a fresh block.
 
 ## Trusting the local CA
 
@@ -115,7 +129,7 @@ The bare `admin.<slug>` / `web.<slug>` apex is the platform "unknown shop" page 
 
 ## Isolation
 
-Each spin gets a deterministic 22-role port block in 13xxx (`sha256(slug)` → slot), its own `calibra-spin-<slug>` compose project, its own `.env` files, and per-spin secrets. State lives **in-repo** at `.claude/spin/<slug>.json` (survives `--remove`; readable from any worktree). The role/offset table is **append-only** — never reorder it (see `ports.test.ts`).
+Each spin gets a deterministic 23-role port block in 13xxx (`sha256(slug)` → slot), its own `calibra-spin-<slug>` compose project, its own `.env` files, and per-spin secrets. State lives **in-repo** at `.claude/spin/<slug>.json` (survives `--remove`; readable from any worktree). The role/offset table is **append-only** — never reorder it (see `ports.test.ts`).
 
 ## Develop
 

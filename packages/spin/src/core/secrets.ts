@@ -31,6 +31,19 @@ export const DB_ROLES = {
     database: "calibra",
 } as const;
 
+/**
+ * Fixed local MinIO credentials + bucket for the per-spin media object store. Like
+ * {@link DB_ROLES} these are part of the local dev contract, not secrets: the container only
+ * publishes on loopback and is torn down with the spin. The bucket is created (and granted
+ * anonymous object *read*, no listing) by the one-shot `minio-init` compose service.
+ */
+export const MINIO = {
+    user: "calibra",
+    password: "calibra-minio-secret",
+    bucket: "calibra-media",
+    region: "us-east-1",
+} as const;
+
 /** Generate a fresh set of per-spin secrets. */
 export function generateSecrets(): SpinSecrets {
     return {

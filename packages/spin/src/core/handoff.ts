@@ -1,6 +1,6 @@
 import { c } from "../colors";
 
-import { DEMO_TENANT_PASSWORD, DEMO_TENANTS } from "./catalog";
+import { DEMO_TENANT_PASSWORD, DEMO_TENANTS, MINIO } from "./catalog";
 import type { SpinMeta } from "./meta";
 import { requirePort } from "./ports";
 
@@ -51,6 +51,10 @@ export function printHandoffCard(meta: SpinMeta, opts: { withWeb: boolean }): vo
     }
     print(`  ${c.bold("search")}`);
     print(`    meili   ${c.cyan(base("search"))} ${c.dim(`(key in ${slug}.json)`)}`);
+    print(`  ${c.bold("media")}`);
+    print(
+        `    s3      ${c.cyan(`http://localhost:${requirePort(meta, "minio")}/${MINIO.bucket}`)} ${c.dim(`(console ${base("storage")} · ${MINIO.user} / ${MINIO.password})`)}`,
+    );
     print(`  ${c.bold("data + dev")}`);
     print(`    mail    ${c.cyan(base("mail"))} ${c.dim(`(smtp localhost:${requirePort(meta, "mailpitSmtp")})`)}`);
     print(`    redis   ${c.cyan(base("redis"))} ${c.dim(`(redis-cli on :${requirePort(meta, "redis")})`)}`);

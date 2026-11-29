@@ -1,5 +1,5 @@
 import type { PortRole } from "./ports";
-import { DB_ROLES } from "./secrets";
+import { DB_ROLES, MINIO } from "./secrets";
 
 /**
  * The services catalog — the single source of truth for what a spin runs. Encoded as a typed
@@ -12,7 +12,7 @@ import { DB_ROLES } from "./secrets";
  * `<sub>.<slug>.calibra.localhost`; host apps are reached via `host.docker.internal:<port>`.
  */
 
-export { DB_ROLES };
+export { DB_ROLES, MINIO };
 
 export type ServiceCategory = "app" | "datastore" | "observability" | "edge" | "tooling";
 
@@ -20,7 +20,8 @@ export type ServiceCategory = "app" | "datastore" | "observability" | "edge" | "
  * How much of the stack a spin runs.
  *
  * `lite` (the default) brings up only what the product itself needs to serve a request — Postgres,
- * Redis, Meilisearch, Mailpit, the Caddy edge — plus the datastore browsers. `full` adds the
+ * Redis, Meilisearch, MinIO (media object storage), Mailpit, the Caddy edge — plus the datastore
+ * browsers. `full` adds the
  * observability estate (Prometheus, Grafana, Loki, Promtail, Tempo, Alertmanager, Uptime Kuma) and
  * GlitchTip. That second set roughly doubles the container count and adds minutes of health-gate
  * waiting to every bring-up, so it is opt-in: start with `--full`, or promote a running lite spin
@@ -170,6 +171,23 @@ export const SERVICES: ServiceDef[] = [
         published: true,
         caddy: { subdomain: "search", upstream: { service: "meilisearch", port: 7700 } },
         health: { kind: "http", path: "/health", viaCaddy: false },
+    },
+    {
+        /**
+         * S3-compatible media object storage — the dev twin of production's ArvanCloud bucket, so
+         * uploads run the same S3 code path locally. The S3 API is published on the `minio` port
+         * (the api writes to it and browsers read public objects from it); the web console is
+         * Caddy-only at `storage.<slug>.calibra.localhost`.
+         */
+        id: "minio",
+        label: "MinIO (media)",
+        category: "datastore",
+        kind: "container",
+        composeService: "minio",
+        portRole: "minio",
+        published: true,
+        caddy: { subdomain: "storage", upstream: { service: "minio", port: 9001 } },
+        health: { kind: "http", path: "/minio/health/live", viaCaddy: false },
     },
     {
         id: "prometheus",

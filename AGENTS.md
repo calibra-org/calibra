@@ -43,7 +43,7 @@ just spin-status           # per-service health pills
 
 **Spin never opens a PR.** It creates the worktree and the branch and stops there — pushing and opening the PR is a deliberate, separate step once the work is ready.
 
-**Spins are lite by default.** A lite spin runs only what the product needs to serve a request — Postgres, Redis, Meilisearch, Mailpit, the Caddy edge, and the datastore browsers (9 containers). The observability estate (Prometheus, Grafana, Loki, Promtail, Tempo, Alertmanager, Uptime Kuma) and GlitchTip are opt-in, because they double the container count and add minutes of health-gate waiting to every bring-up:
+**Spins are lite by default.** A lite spin runs only what the product needs to serve a request — Postgres, Redis, Meilisearch, MinIO (the media bucket), Mailpit, the Caddy edge, and the datastore browsers (10 containers, plus a one-shot bucket init). The observability estate (Prometheus, Grafana, Loki, Promtail, Tempo, Alertmanager, Uptime Kuma) and GlitchTip are opt-in, because they double the container count and add minutes of health-gate waiting to every bring-up:
 
 ```sh
 just spin                  # lite

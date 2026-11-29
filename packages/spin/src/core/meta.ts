@@ -43,6 +43,7 @@ const PortsSchema = z
         uptimeKuma: z.number().optional(),
         spinAgent: z.number().optional(),
         platform: z.number().optional(),
+        minio: z.number().optional(),
     })
     .passthrough();
 
