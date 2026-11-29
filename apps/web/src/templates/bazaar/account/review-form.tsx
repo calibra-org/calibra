@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Pencil, Plus, Star, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { Minus, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useState, useTransition } from "react";
 
@@ -9,47 +9,13 @@ import { useRouter } from "#/lib/i18n/navigation";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { StarPicker } from "../product/stars";
 import { Button } from "../ui/button";
 import { Field, Input, Textarea } from "../ui/field";
 import { Notice } from "../ui/notice";
 import { Sheet } from "../ui/sheet";
 import { iconButtonClasses } from "../ui/styles";
 import { useToast } from "../ui/toast";
-
-/** Five tappable stars (radio semantics, 44px targets) with the chosen score's label beside them. */
-function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-    const t = useTranslations("reviews");
-    const tb = useTranslations("bazaar.account");
-    const name = useId();
-    return (
-        <fieldset>
-            <legend className="mb-1 text-body-sm font-bold text-foreground">{t("rating")}</legend>
-            <div className="flex items-center gap-1">
-                {[1, 2, 3, 4, 5].map((n) => (
-                    <label
-                        key={n}
-                        className="grid size-11 cursor-pointer place-items-center rounded-control has-focus-visible:ring-2 has-focus-visible:ring-ring"
-                    >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={n}
-                            checked={value === n}
-                            onChange={() => onChange(n)}
-                            className="sr-only"
-                        />
-                        <span className="sr-only">{t("ratingStar", { count: n })}</span>
-                        <Star
-                            aria-hidden="true"
-                            className={cn("size-8 transition-colors", n <= value ? "fill-star text-star" : "text-border-strong")}
-                        />
-                    </label>
-                ))}
-                <span className="ms-2 text-body font-bold text-foreground">{tb(`ratingWords.${value}`)}</span>
-            </div>
-        </fieldset>
-    );
-}
 
 /** An editable list of short points (strengths or weaknesses), up to ten. */
 function PointList({

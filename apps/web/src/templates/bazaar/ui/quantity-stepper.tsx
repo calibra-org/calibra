@@ -10,79 +10,100 @@ import { Spinner } from "./spinner";
 import { FOCUS_RING } from "./styles";
 
 const SIZE = {
-    md: { box: "h-11", button: "w-10", icon: "size-4.5", value: "min-w-8 text-body" },
-    lg: { box: "h-12", button: "w-11", icon: "size-5", value: "min-w-10 text-title-sm" },
+    sm: { button: "size-8", glyph: "size-4", value: "w-8 text-body" },
+    md: { button: "size-10", glyph: "size-4.5", value: "w-10 text-body" },
+    lg: { button: "size-11", glyph: "size-5", value: "w-11 text-title-sm" },
 } as const;
 
 /**
- * `− 2 +` in an accent outline (the cart line and the product page after "add"). At 1 the minus
- * becomes a trash button when `onRemove` is given; `+` stops at `max`. Presentational: pair it with
+ * The quantity stepper (cart lines, the product page once the item is in the cart, return request
+ * lines): `+ value −` in a bordered box with accent glyphs (mirrored in LTR). At `min` the minus
+ * becomes a trash button when `onRemove` is given, so the control is never dead. At `max` the plus
+ * disables and a "max" caption shows under the number. Presentational: pair it with
  * `useLineQuantity(line)` for the optimistic, debounced cart write. `busy` swaps the number for a
- * spinner while a change is in flight.
+ * spinner while a change syncs. The value is announced politely.
  */
 export function QuantityStepper({
     value,
+    min = 1,
     max = 99,
     onChange,
     onRemove,
+    disabled = false,
     busy = false,
     size = "md",
     label,
     className,
 }: {
     value: number;
+    min?: number;
     max?: number;
     onChange: (next: number) => void;
     onRemove?: () => void;
+    disabled?: boolean;
     busy?: boolean;
-    size?: "md" | "lg";
-    /** Accessible name of the group (e.g. the product name). */
-    label?: string;
+    size?: keyof typeof SIZE;
+    /** Accessible group name, e.g. "Quantity of {product}". */
+    label: string;
     className?: string;
 }) {
-    const t = useTranslations("product");
+    const t = useTranslations("bazaar.common");
     const locale = useLocale();
     const s = SIZE[size];
+    const atMin = value <= min;
+    const atMax = value >= max;
     const button = cn(
-        "grid h-full place-items-center rounded-control text-accent-ink transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40",
+        "grid place-items-center rounded-pill text-accent-ink transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:text-border-strong disabled:hover:bg-transparent",
         FOCUS_RING,
         s.button,
     );
-    const atMin = value <= 1;
     return (
         <fieldset
-            aria-label={label ?? t("quantity")}
             className={cn(
-                "inline-flex shrink-0 items-center rounded-control border border-border-strong bg-surface shadow-xs",
-                s.box,
+                "inline-flex shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface p-0.5 shadow-xs ltr:flex-row-reverse",
+                disabled && "opacity-60",
                 className,
             )}
         >
+            <legend className="sr-only">{label}</legend>
             <button
                 type="button"
-                className={button}
-                aria-label={t("increase")}
-                disabled={value >= max}
                 onClick={() => onChange(Math.min(max, value + 1))}
+                disabled={disabled || atMax}
+                aria-label={t("increase")}
+                className={button}
             >
-                <Plus aria-hidden="true" className={s.icon} />
+                <Plus aria-hidden="true" className={s.glyph} />
             </button>
-            <span aria-live="polite" className={cn("grid place-items-center font-bold text-accent-ink tabular-nums", s.value)}>
-                {busy ? <Spinner className="size-4" /> : formatNumber(value, locale)}
+            <span className={cn("flex flex-col items-center justify-center", s.value)}>
+                {busy ? (
+                    <Spinner className="size-4 text-accent-ink" />
+                ) : (
+                    <output aria-live="polite" className="font-bold leading-5 text-accent-ink tabular-nums">
+                        {formatNumber(value, locale)}
+                    </output>
+                )}
+                {atMax && max > 1 ? <span className="text-[0.625rem] leading-3 text-muted-foreground">{t("max")}</span> : null}
             </span>
             {atMin && onRemove ? (
-                <button type="button" className={button} aria-label={t("remove")} onClick={onRemove}>
-                    <Trash2 aria-hidden="true" className={s.icon} />
+                <button
+                    type="button"
+                    onClick={onRemove}
+                    disabled={disabled}
+                    aria-label={t("remove")}
+                    className={cn(button, "text-danger-ink hover:bg-danger-soft")}
+                >
+                    <Trash2 aria-hidden="true" className={s.glyph} />
                 </button>
             ) : (
                 <button
                     type="button"
-                    className={button}
+                    onClick={() => onChange(Math.max(min, value - 1))}
+                    disabled={disabled || atMin}
                     aria-label={t("decrease")}
-                    disabled={atMin}
-                    onClick={() => onChange(Math.max(1, value - 1))}
+                    className={button}
                 >
-                    <Minus aria-hidden="true" className={s.icon} />
+                    <Minus aria-hidden="true" className={s.glyph} />
                 </button>
             )}
         </fieldset>

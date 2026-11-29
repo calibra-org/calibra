@@ -11,6 +11,7 @@ import { type ReviewSort, type ReviewStats, sortReviews } from "#/lib/product-de
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { sharePercent } from "../lib/pdp";
+import { Stars } from "../product/stars";
 import { Button } from "../ui/button";
 import { Chip } from "../ui/chip";
 import { Dialog } from "../ui/dialog";
@@ -22,7 +23,6 @@ import { buttonClasses, FOCUS_RING } from "../ui/styles";
 
 import { ReviewCard } from "./review-card";
 import { ReviewForm } from "./review-form";
-import { Stars } from "./stars";
 
 const PAGE = 10;
 const SORTS: ReviewSort[] = ["newest", "helpful", "highest", "lowest"];

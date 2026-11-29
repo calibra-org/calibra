@@ -1,14 +1,14 @@
-import { BadgeCheck, MessageSquareText, Star, Store } from "lucide-react";
+import { BadgeCheck, MessageSquareText, Store } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { AccountReview, AwaitingReview } from "#/lib/account-data";
 import type { PaginationMeta } from "#/lib/data";
 import { formatDate, localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { cn } from "#/templates/bazaar/lib/cn";
 
 import { AccountPage, ItemThumb } from "../account/parts";
 import { PendingReviewControls, WriteReviewButton } from "../account/review-form";
+import { Stars } from "../product/stars";
 import { Badge } from "../ui/badge";
 import { EmptyState } from "../ui/feedback";
 import { LinkTabs } from "../ui/link-tabs";
@@ -19,23 +19,6 @@ export const REVIEW_TABS = ["awaiting", "pending", "approved", "rejected"] as co
 export type ReviewTab = (typeof REVIEW_TABS)[number];
 
 const STATUS_TONE: Record<AccountReview["status"], BadgeTone> = { pending: "warning", approved: "success", rejected: "danger" };
-
-/** A read-only five-star row with the score for screen readers. */
-function Stars({ rating }: { rating: number }) {
-    const t = useTranslations("reviews");
-    return (
-        <span className="inline-flex items-center gap-0.5">
-            <span className="sr-only">{t("ratingStar", { count: rating })}</span>
-            {[1, 2, 3, 4, 5].map((n) => (
-                <Star
-                    key={n}
-                    aria-hidden="true"
-                    className={cn("size-3.5", n <= rating ? "fill-star text-star" : "text-border-strong")}
-                />
-            ))}
-        </span>
-    );
-}
 
 /**
  * "My reviews": products from delivered orders still waiting for a review (write in a sheet), and
@@ -54,6 +37,7 @@ export function AccountReviewsView({
     reviews: { data: AccountReview[]; meta: PaginationMeta } | null;
 }) {
     const t = useTranslations("myReviews");
+    const tr = useTranslations("reviews");
     const locale = useLocale();
     return (
         <AccountPage title={t("title")}>
@@ -122,7 +106,7 @@ export function AccountReviewsView({
                                         </Link>
                                     ) : null}
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <Stars rating={review.rating} />
+                                        <Stars rating={review.rating} label={tr("ratingStar", { count: review.rating })} />
                                         <Badge tone={STATUS_TONE[review.status]}>{t(`status.${review.status}`)}</Badge>
                                         {review.verified ? (
                                             <Badge tone="success" icon={<BadgeCheck aria-hidden="true" className="size-3" />}>

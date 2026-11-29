@@ -1,18 +1,16 @@
 "use client";
 
-import { CircleCheck, Star } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState, useTransition } from "react";
 
 import { submitReview } from "#/actions/account";
 import { useActionRunner } from "#/lib/use-action";
-import { cn } from "#/templates/bazaar/lib/cn";
 
+import { StarPicker } from "../product/stars";
 import { Button, ButtonLink } from "../ui/button";
 import { Field, Input, Textarea } from "../ui/field";
-
-/** Labels under the star picker, 1…5. */
-const STAR_WORDS = ["veryBad", "bad", "ok", "good", "excellent"] as const;
+import { Notice } from "../ui/notice";
 
 /**
  * The review form: a 1–5 star picker (radio group with a word for the chosen score), name, a
@@ -86,41 +84,9 @@ export function ReviewForm({
         });
     };
 
-    const shown = rating;
     return (
         <form onSubmit={onSubmit} className="flex flex-col gap-4" data-testid="review-form">
-            <fieldset className="flex flex-col items-center gap-1 rounded-tile bg-muted px-3 py-4">
-                <legend className="sr-only">{t("rating")}</legend>
-                <p aria-hidden="true" className="text-body-sm font-bold text-foreground">
-                    {tp("rateIt")}
-                </p>
-                <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                        <label key={n} className="cursor-pointer p-0.5">
-                            <input
-                                type="radio"
-                                name="rating"
-                                value={n}
-                                checked={rating === n}
-                                onChange={() => setRating(n)}
-                                className="peer sr-only"
-                            />
-                            <span className="sr-only">{t("ratingStar", { count: n })}</span>
-                            <Star
-                                aria-hidden="true"
-                                strokeWidth={1.5}
-                                className={cn(
-                                    "size-9 rounded transition-transform peer-focus-visible:outline-2 peer-focus-visible:outline-accent motion-safe:hover:scale-110",
-                                    n <= shown ? "fill-star text-star" : "fill-surface text-border-strong",
-                                )}
-                            />
-                        </label>
-                    ))}
-                </div>
-                <p className="h-6 text-body-sm font-medium text-muted-foreground" aria-live="polite">
-                    {shown > 0 ? tp(`stars.${STAR_WORDS[shown - 1]}`) : ""}
-                </p>
-            </fieldset>
+            <StarPicker value={rating} onChange={setRating} prompt={tp("rateIt")} />
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t("name")} htmlFor="bz-review-name">
                     <Input
@@ -157,11 +123,7 @@ export function ReviewForm({
                     aria-describedby="bz-review-body-message"
                 />
             </Field>
-            {error ? (
-                <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-body-sm text-danger-ink">
-                    {error}
-                </p>
-            ) : null}
+            {error ? <Notice tone="danger">{error}</Notice> : null}
             <Button type="submit" size="lg" block loading={pending}>
                 {pending ? t("submitting") : t("submit")}
             </Button>

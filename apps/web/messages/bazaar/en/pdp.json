@@ -21,13 +21,6 @@
     "close": "Close",
     "pickRating": "Choose a score from 1 to 5 stars.",
     "rateIt": "How would you rate it?",
-    "stars": {
-        "veryBad": "Very poor",
-        "bad": "Poor",
-        "ok": "Okay",
-        "good": "Good",
-        "excellent": "Excellent"
-    },
     "bodyHint": "What did you like, and what could be better? Reviews appear after the shop approves them.",
     "buyer": "Buyer",
     "votes": "{likes} found it helpful, {dislikes} didn't",

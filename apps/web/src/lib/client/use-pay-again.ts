@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { payOrder } from "#/actions/checkout";
 import { isSafeRedirect } from "#/lib/checkout-validation";
@@ -24,13 +24,13 @@ export function usePayAgain(orderKey: string, methods: PaymentMethod[]) {
     );
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
-    const key = useRef(`retry-${orderKey.slice(0, 16)}-${Date.now()}`);
+    const [idempotencyKey] = useState(() => `retry-${orderKey.slice(0, 16)}-${Date.now()}`);
 
     const pay = () =>
         startTransition(async () => {
             if (!methodId) return;
             setError(null);
-            const result = await run(() => payOrder({ orderKey, paymentGatewayId: methodId, idempotencyKey: key.current }));
+            const result = await run(() => payOrder({ orderKey, paymentGatewayId: methodId, idempotencyKey }));
             if (!result.ok) return setError(result.error);
             if (result.data.redirectUrl) {
                 if (!isSafeRedirect(result.data.redirectUrl)) return setError(te("redirectFailed"));

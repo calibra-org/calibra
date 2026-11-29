@@ -13,12 +13,5 @@
     "awaitingPaymentTitle": "This order hasn't been paid yet",
     "photos": "Attached photos",
     "listDeleteConfirm": "Yes, delete it",
-    "listDeleteBody": "The list and what's saved in it will be removed. The products themselves stay in the shop.",
-    "ratingWords": {
-        "1": "Very poor",
-        "2": "Poor",
-        "3": "Okay",
-        "4": "Good",
-        "5": "Excellent"
-    }
+    "listDeleteBody": "The list and what's saved in it will be removed. The products themselves stay in the shop."
 }

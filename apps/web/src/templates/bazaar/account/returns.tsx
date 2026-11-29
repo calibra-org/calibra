@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, Minus, Plus, X } from "lucide-react";
+import { Camera, Check, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useState, useTransition } from "react";
 
@@ -21,9 +21,9 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { Button } from "../ui/button";
 import { Field, Textarea } from "../ui/field";
 import { Notice } from "../ui/notice";
+import { QuantityStepper } from "../ui/quantity-stepper";
 import { Select } from "../ui/select";
 import { Sheet } from "../ui/sheet";
-import { iconButtonClasses } from "../ui/styles";
 import { useToast } from "../ui/toast";
 
 /** requested → approved → received → refunded as a step bar; a rejected / withdrawn request stops after step one. */
@@ -228,30 +228,15 @@ export function ReturnForm({ orderId, lines }: { orderId: number; lines: Returna
                                             : t("returnable", { count: formatNumber(line.returnable, locale) })}
                                     </p>
                                 </div>
-                                <fieldset className="flex h-10 items-center rounded-control border border-border-strong">
-                                    <legend className="sr-only">{t("quantityFor", { name: line.name })}</legend>
-                                    <button
-                                        type="button"
-                                        aria-label={t("more")}
-                                        disabled={disabled || qty >= line.returnable}
-                                        onClick={() => setQty(line.id, qty + 1, line.returnable)}
-                                        className={iconButtonClasses({ size: "sm", className: "text-accent-ink" })}
-                                    >
-                                        <Plus aria-hidden="true" className="size-4" />
-                                    </button>
-                                    <span className="w-7 text-center text-body font-bold tabular-nums" aria-live="polite">
-                                        {formatNumber(qty, locale)}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        aria-label={t("less")}
-                                        disabled={disabled || qty === 0}
-                                        onClick={() => setQty(line.id, qty - 1, line.returnable)}
-                                        className={iconButtonClasses({ size: "sm", className: "text-accent-ink" })}
-                                    >
-                                        <Minus aria-hidden="true" className="size-4" />
-                                    </button>
-                                </fieldset>
+                                <QuantityStepper
+                                    value={qty}
+                                    min={0}
+                                    max={Math.max(1, line.returnable)}
+                                    onChange={(next) => setQty(line.id, next, line.returnable)}
+                                    disabled={disabled}
+                                    size="sm"
+                                    label={t("quantityFor", { name: line.name })}
+                                />
                             </li>
                         );
                     })}

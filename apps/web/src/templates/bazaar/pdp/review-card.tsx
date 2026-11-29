@@ -5,7 +5,7 @@ import type { Review } from "#/lib/data";
 import { formatDate, formatNumber } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { Stars } from "./stars";
+import { Stars } from "../product/stars";
 
 /**
  * One review: stars, title, body, pros (+) / cons (−), recommendation, read-only like/dislike

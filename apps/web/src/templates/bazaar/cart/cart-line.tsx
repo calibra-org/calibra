@@ -16,8 +16,8 @@ import { ProductImage } from "../product/product-image";
 import { Amount } from "../ui/amount";
 import { Button } from "../ui/button";
 import { Notice } from "../ui/notice";
+import { QuantityStepper } from "../ui/quantity-stepper";
 import { Spinner } from "../ui/spinner";
-import { QuantityStepper } from "../ui/stepper";
 import { FOCUS_RING } from "../ui/styles";
 import { useToast } from "../ui/toast";
 

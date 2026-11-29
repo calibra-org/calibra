@@ -5,7 +5,15 @@ import { useLocale } from "next-intl";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { loadProductsByIds, recordView } from "#/actions/recently-viewed";
-import { RECENT_STORAGE_KEY, orderByIds, parseRecent, pushRecent, readRecent, recentIds, writeRecent } from "#/lib/recently-viewed";
+import {
+    RECENT_STORAGE_KEY,
+    orderByIds,
+    parseRecent,
+    pushRecent,
+    readRecent,
+    recentIds,
+    writeRecent,
+} from "#/lib/recently-viewed";
 
 import { type CardProduct, toCardProduct } from "./card-product";
 import { keys } from "./keys";

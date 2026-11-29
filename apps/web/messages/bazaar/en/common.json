@@ -63,5 +63,12 @@
     "increase": "Increase quantity",
     "decrease": "Decrease quantity",
     "remove": "Remove",
-    "max": "max"
+    "max": "max",
+    "ratingWords": {
+        "1": "Very poor",
+        "2": "Poor",
+        "3": "Okay",
+        "4": "Good",
+        "5": "Excellent"
+    }
 }
