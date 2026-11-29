@@ -95,42 +95,56 @@
 :root {
     @variant theme-dark {
         /**
-         * Dark ramp — Linear-style deep cool-neutral. Surfaces stair-step *lighter* as elevation
-         * increases, but only by 1.5–2% at a time so the UI reads as a single calm slab instead of
-         * stacked cards. Text foreground is pushed brighter (95% lightness) so dense tables stay
-         * readable without raising contrast on every secondary element.
+         * Dark ramp — a Linear-style near-black that is never pure black, with a faint cool cast
+         * (hue ≈ 225°). Every surface step is a small, even lift so elevation reads as layers:
+         *
+         *   50  #0e0f11  sidebar / app frame        200  #26272c  hover / selected tint
+         *   75  #121316  canvas (page)               300  #34363c  strong strokes, off switches
+         *   100 #17181b  card                        400  #62666d  tertiary / disabled text
+         *   150 #1c1d21  popover, menu, muted fill   500  #8f939c  secondary text (≥ 4.8:1 on 200)
+         *
+         * Text tops out at a soft off-white (800 #e6e7e9 body, 900 #f6f7f8 headings) instead of
+         * #fff, so dense tables stay readable without glare. Shared verbatim with `apps/platform`.
          */
-        --color-gray-50: 240 12% 4.5%;
-        --color-gray-75: 240 10% 6%;
-        --color-gray-100: 240 9% 7.5%;
-        --color-gray-150: 240 8% 10%;
-        --color-gray-200: 240 7% 13%;
-        --color-gray-300: 240 6% 20%;
-        --color-gray-400: 240 5% 38%;
-        --color-gray-500: 240 5% 62%;
-        --color-gray-600: 240 5% 74%;
-        --color-gray-700: 240 6% 84%;
-        --color-gray-800: 240 8% 92%;
-        --color-gray-900: 240 14% 96%;
+        --color-gray-50: 220 10% 6.1%;
+        --color-gray-75: 225 10% 7.8%;
+        --color-gray-100: 225 8% 9.8%;
+        --color-gray-150: 228 8% 12%;
+        --color-gray-200: 230 7% 16.1%;
+        --color-gray-300: 225 7% 22%;
+        --color-gray-400: 218 5% 40.6%;
+        --color-gray-500: 222 6% 58.6%;
+        --color-gray-600: 222 7% 72.5%;
+        --color-gray-700: 223 8% 82.5%;
+        --color-gray-800: 220 6% 90.8%;
+        --color-gray-900: 210 12% 96.9%;
 
-        --color-brand-100: 232 60% 18%;
-        --color-brand-200: 232 60% 30%;
-        --color-brand-400: 232 60% 55%;
-        --color-brand-500: 232 60% 65%;
-        --color-brand-600: 232 65% 70%;
-        --color-brand-700: 232 70% 80%;
+        /**
+         * Brand in dark is a calm, slightly desaturated indigo light enough to work as text
+         * (`text-primary` ≥ 5.3:1 on every surface up to the hover tint) and as a button fill with
+         * near-black text (6.9:1).
+         */
+        --color-brand-100: 234 30% 20%;
+        --color-brand-200: 234 36% 32%;
+        --color-brand-400: 234 55% 62%;
+        --color-brand-500: 234 62% 72%;
+        --color-brand-600: 234 66% 76%;
+        --color-brand-700: 234 72% 84%;
 
-        --success-h: 152 60% 50%;
-        --warning-h: 35 92% 60%;
-        --danger-h: 0 72% 55%;
-        --info-h: 210 95% 65%;
+        /**
+         * Status tones — desaturated, light steps that read as text on every dark surface
+         * (≥ 5.1:1 even on their own 14% tint) and pair with translucent tinted backgrounds for
+         * Linear-style chips. Solid fills take near-black text, danger included.
+         */
+        --success-h: 151 50% 53%;
+        --warning-h: 39 77% 60%;
+        --danger-h: 0 76% 69%;
+        --info-h: 209 88% 66%;
 
-        /** Dark-mode tone foregrounds — success / warning / info are lighter against the lighter dark
-         * surfaces so flip foregrounds to dark text; danger stays bright enough for white. */
-        --success-foreground-h: 240 12% 4.5%;
-        --warning-foreground-h: 240 12% 4.5%;
-        --danger-foreground-h: 0 0% 100%;
-        --info-foreground-h: 240 12% 4.5%;
+        --success-foreground-h: 220 10% 6.1%;
+        --warning-foreground-h: 220 10% 6.1%;
+        --danger-foreground-h: 220 10% 6.1%;
+        --info-foreground-h: 220 10% 6.1%;
     }
 }
 
@@ -162,6 +176,11 @@
     --card-foreground: var(--foreground-base);
     --popover: var(--background-layer-2);
     --popover-foreground: var(--foreground-base);
+    /** Modal surfaces (dialogs, sheets, the command palette) — the top of the elevation ladder. */
+    --dialog: var(--background-layer-1);
+    --dialog-foreground: var(--foreground-base);
+    /** Form-field fill (inputs, textareas, select triggers). Light keeps the page tone; dark lifts a step. */
+    --field: var(--background-base);
 
     --primary: var(--color-brand-600);
     --primary-foreground: 0 0% 100%;
@@ -227,23 +246,37 @@
 
 :root {
     @variant theme-dark {
-        --background-base: var(--color-gray-50);
-        --background-layer-1: var(--color-gray-75);
-        --background-layer-2: var(--color-gray-100);
-        --background-subdued: var(--color-gray-150);
+        /**
+         * Dark elevation ladder — each step a small, even lightness lift with a matching hairline:
+         *
+         *   sidebar  #0e0f11  →  canvas  #121316  →  card  #17181b  →  popover / menu  #1c1d21
+         *   →  dialog / sheet / palette  #212226
+         *
+         * Hover and selected rows tint toward `--accent` (#26272c) through the existing `/40`–`/60`
+         * opacity modifiers, so a hover is a faint lighter wash on whatever surface it sits on.
+         * Form fields paint a translucent white `--field` so they lift a step off any surface
+         * instead of punching a near-black hole into cards and dialogs.
+         */
+        --background-base: var(--color-gray-75);
+        --background-layer-1: var(--color-gray-100);
+        --background-layer-2: var(--color-gray-150);
+        --background-subdued: 228 7% 13.5%;
         --background-elevated: var(--color-gray-200);
 
-        --foreground-base: var(--color-gray-900);
+        --foreground-base: var(--color-gray-800);
         --foreground-subdued: var(--color-gray-500);
         --foreground-disabled: var(--color-gray-400);
         --foreground-heading: var(--color-gray-900);
 
         --background: var(--background-base);
         --foreground: var(--foreground-base);
-        --card: var(--background-layer-2);
+        --card: var(--background-layer-1);
         --card-foreground: var(--foreground-base);
         --popover: var(--background-layer-2);
         --popover-foreground: var(--foreground-base);
+        --dialog: 228 7% 14%;
+        --dialog-foreground: var(--foreground-base);
+        --field: 0 0% 100% / 0.035;
 
         --primary: var(--color-brand-500);
         --primary-foreground: var(--color-gray-50);
@@ -258,45 +291,50 @@
         --accent-foreground: var(--foreground-base);
 
         --destructive: var(--danger-h);
-        --destructive-foreground: 0 0% 100%;
+        --destructive-foreground: var(--color-gray-50);
 
-        /** Dark-mode tone foregrounds: success / warning / info are lighter in dark mode, so flip
-         * their foregrounds to dark text. Danger stays saturated enough to need white text. */
+        /** Every tone is a light step in dark mode, so every solid tone fill takes near-black text. */
         --success: var(--success-h);
-        --success-foreground: 240 12% 4.5%;
+        --success-foreground: var(--color-gray-50);
         --warning: var(--warning-h);
-        --warning-foreground: 240 12% 4.5%;
+        --warning-foreground: var(--color-gray-50);
         --danger: var(--danger-h);
-        --danger-foreground: 0 0% 100%;
+        --danger-foreground: var(--color-gray-50);
         --info: var(--info-h);
-        --info-foreground: 240 12% 4.5%;
+        --info-foreground: var(--color-gray-50);
 
-        --border: var(--color-gray-200);
-        --input: var(--color-gray-200);
+        /** Hairlines: quiet (≈ 1.3:1 on card) but present; field strokes one step firmer. */
+        --border: 228 7% 17.5%;
+        --input: 228 7% 21%;
         --ring: var(--color-brand-500);
 
-        --chart-1: var(--color-brand-500);
-        --chart-2: var(--success-h);
-        --chart-3: var(--warning-h);
-        --chart-4: 280 65% 65%;
-        --chart-5: 340 75% 60%;
+        /**
+         * Chart series steps for the dark card, decoupled from the text-tuned status tones (those
+         * sit above the chart lightness band). Validated as a categorical set in this order.
+         */
+        --chart-1: 234 63% 67%;
+        --chart-2: 129 91% 27%;
+        --chart-3: 40 95% 42%;
+        --chart-4: 269 64% 67%;
+        --chart-5: 335 72% 59%;
 
         --chart-status-completed: #0aac23;
         --chart-status-processing: #338ced;
         --chart-status-pending: #d28e05;
         --chart-status-refunded: #9887ef;
-        --chart-status-on-hold: #00a888;
+        --chart-status-on-hold: #00a690;
         --chart-status-failed: #eb6263;
-        --chart-status-cancelled: #7a808a;
-        --chart-status-draft: #4b5059;
+        --chart-status-cancelled: #989da6;
+        --chart-status-draft: #646973;
 
-        --sidebar: var(--background-base);
+        /** The sidebar is the darkest plane (the app frame); its active item lifts one step. */
+        --sidebar: var(--color-gray-50);
         --sidebar-foreground: var(--color-gray-600);
         --sidebar-primary: var(--color-brand-500);
         --sidebar-primary-foreground: var(--color-gray-50);
-        --sidebar-accent: var(--background-elevated);
-        --sidebar-accent-foreground: var(--foreground-base);
-        --sidebar-border: var(--color-gray-200);
+        --sidebar-accent: 228 8% 13%;
+        --sidebar-accent-foreground: var(--foreground-heading);
+        --sidebar-border: 228 7% 15%;
         --sidebar-ring: var(--color-brand-500);
     }
 }
@@ -316,6 +354,9 @@
     --color-card-foreground: hsl(var(--card-foreground));
     --color-popover: hsl(var(--popover));
     --color-popover-foreground: hsl(var(--popover-foreground));
+    --color-dialog: hsl(var(--dialog));
+    --color-dialog-foreground: hsl(var(--dialog-foreground));
+    --color-field: hsl(var(--field));
     --color-primary: hsl(var(--primary));
     --color-primary-foreground: hsl(var(--primary-foreground));
     --color-secondary: hsl(var(--secondary));
@@ -396,10 +437,14 @@
 
 :root {
     @variant theme-dark {
-        --overlay: 240 16% 6% / 0.5;
+        /**
+         * Dark scrim and shadows. Shadows barely read on near-black, so floating surfaces lean on
+         * their lighter fill + hairline for separation; the shadow only adds depth at the edges.
+         */
+        --overlay: 225 14% 3% / 0.62;
 
-        --shadow-popover-value: 0 1px 2px hsl(240 16% 6% / 0.3), 0 6px 16px -4px hsl(240 16% 6% / 0.4);
-        --shadow-modal-value: 0 2px 6px hsl(240 16% 6% / 0.3), 0 16px 40px -8px hsl(240 16% 6% / 0.5);
+        --shadow-popover-value: 0 1px 2px hsl(225 14% 2% / 0.4), 0 8px 24px -6px hsl(225 14% 2% / 0.55);
+        --shadow-modal-value: 0 2px 8px hsl(225 14% 2% / 0.45), 0 24px 56px -12px hsl(225 14% 2% / 0.7);
     }
 }
 
@@ -564,8 +609,9 @@ html:not([lang="fa"]) {
 }
 :root {
     @variant theme-dark {
-        --skeleton-base: hsl(var(--color-gray-150));
-        --skeleton-highlight: hsl(var(--color-gray-300));
+        /** One step above the card (and the shimmer one more), so placeholders read on cards and canvas alike. */
+        --skeleton-base: hsl(228 7% 14.5%);
+        --skeleton-highlight: hsl(228 7% 19%);
     }
 }
 

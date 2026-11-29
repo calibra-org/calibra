@@ -172,26 +172,31 @@ Money → `formatMoney`; dates → `formatDate`/`formatDateTime`; numbers → `f
 
 | Utility | Light value | Dark value |
 |--- |--- |--- |
-| `bg-success` / `text-success` | hsl(152 64% 38%) — emerald | hsl(152 60% 50%) — emerald, brightened |
+| `bg-success` / `text-success` | hsl(152 64% 38%) — emerald | hsl(151 50% 53%) — desaturated, light |
 | `text-success-foreground` | white | near-black |
-| `bg-warning` / `text-warning` | hsl(35 92% 50%) — amber | hsl(35 92% 60%) — amber, brightened |
+| `bg-warning` / `text-warning` | hsl(35 92% 50%) — amber | hsl(39 77% 60%) — desaturated, light |
 | `text-warning-foreground` | near-black | near-black |
-| `bg-danger` / `text-danger` | hsl(0 84% 60%) — rose | hsl(0 72% 55%) — rose, dimmed for dark |
-| `text-danger-foreground` | white | white |
-| `bg-info` / `text-info` | hsl(210 95% 55%) — sky | hsl(210 95% 65%) — sky, brightened |
+| `bg-danger` / `text-danger` | hsl(0 84% 60%) — rose | hsl(0 76% 69%) — desaturated, light |
+| `text-danger-foreground` | white | near-black |
+| `bg-info` / `text-info` | hsl(210 95% 55%) — sky | hsl(209 88% 66%) — desaturated, light |
 | `text-info-foreground` | white | near-black |
 | `bg-destructive` | (alias of danger) | (alias of danger) |
-| `text-destructive-foreground` | white | white |
+| `text-destructive-foreground` | white | near-black |
 
 ### Surface tokens
 
+Dark mode is a Linear-style ladder with even, small lightness steps: sidebar `#0e0f11` → canvas `#121316` → card `#17181b` → popover `#1c1d21` → dialog `#212226`, with `#26272c` as the hover / selected tint, quiet `#2a2b30` hairlines and `#323339` field strokes. Status tones in dark are light, desaturated text colours that sit on their own translucent tint (`bg-success/12 text-success`); solid tone fills take near-black text.
+
+
 | Utility | Resolves to |
 |--- |--- |
-| `bg-background` | page background (off-white light / deep-cool dark) |
-| `text-foreground` | body text (near-black light / near-white dark) |
+| `bg-background` | page canvas (off-white light / `#121316` dark) |
+| `text-foreground` | body text (near-black light / soft off-white `#e6e7e9` dark) |
 | `bg-card` | card surface (slightly elevated) |
 | `text-card-foreground` | body text on a card |
-| `bg-popover` | floating popover surface (a step above card) |
+| `bg-popover` | floating popover / menu surface (a step above card) |
+| `bg-dialog` | dialogs, sheets, the command palette (top of the ladder; white in light) |
+| `bg-field` | form-field fill — the page tone in light, a translucent lift in dark |
 | `text-popover-foreground` | body text on a popover |
 | `bg-muted` | inactive / secondary surface |
 | `text-muted-foreground` | secondary text |
