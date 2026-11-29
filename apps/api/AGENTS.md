@@ -146,6 +146,45 @@ One shared Postgres holds every tenant. Each per-tenant row carries `tenant_id B
 
 > Caveat: minting an access token for a user **created in the same request transaction** fails the token table's FK (the provider runs on its own connection and can't see the uncommitted user). Create such users on the admin connection (committed) before minting — see `otp_controller`.
 
+## Payments: provider contract, engine, mock PSP
+
+Redirect PSPs (the Iranian norm: create → hosted page → browser callback → verify) are split in two:
+
+- **Provider** (`app/services/payments/providers/<code>_provider.ts`) — ONLY the PSP's wire protocol, implementing `PspProvider` from [`app/services/payments/psp_provider.ts`](app/services/payments/psp_provider.ts): `createPayment`, `parseCallback`, `verifyPayment`, optional `refund` / `inquire` / `parseWebhook`, plus `metadata` (code, fa/en name, `status: "stub" | "live"`, `devOnly`, amount unit, capabilities, admin settings schema, optional webhook signature header + secret env key).
+- **Engine** — everything else. `RedirectPspAdapter` (`app/services/payments/redirect_psp_adapter.ts`) converts the locked Rial amount to the provider unit (exact or refused), maps transport errors (`PspTransportError` from `createPspHttpClient`: timeouts/DNS/5xx, retried for verify/inquiry) and verify statuses onto stable error codes, and redacts secrets from stored payloads. `PaymentService` owns attempt rows, the callback idempotency ledger, `FOR UPDATE` locking, order transitions (stock reserve/release via the state machine), HMAC webhooks, metrics and reconcile. `PaymentUrls` builds per-tenant callback/webhook/return URLs (`?tenant=<slug>` is appended so a shared host still resolves the tenant). Reason codes are translated in `resources/lang/{fa,en}/payments.json`.
+
+Key engine rules: a verify that times out or answers "pending" **never fails** a payment — the attempt stays `awaiting_callback` and `payments:reconcile` finishes it; `already_verified` from the PSP counts as paid; an amount echoed back different from the locked attempt amount is `amount_mismatch` (order failed, Sentry error); a NOK callback is never verified.
+
+### Adding a payment provider
+
+1. **Implement the contract.** Copy [`providers/zarinpal_provider.ts`](app/services/payments/providers/zarinpal_provider.ts) (the reference implementation) or replace the TODO methods of the existing stub (`idpay`, `nextpay`, `payir`, `zibal` — their JSDoc lists the public endpoints). Do every HTTP call through `ctx.http.postJson(url, body, { idempotent })` — never raw `fetch` — and read settings with `readSetting()`. Return business outcomes; don't throw for "declined".
+2. **Map statuses.** `verifyPayment` → `paid | already_verified | pending | amount_mismatch | failed | not_found | error` with `referenceId` (required for paid) and `cardPanMasked`. `inquire` (if the PSP has one) → `paid | verified | pending | failed | reversed | not_found` — reconcile uses it to avoid verifying a payment the shopper is still completing. `parseCallback` reads the token + OK flag from the return hop and never throws.
+3. **Declare metadata.** `amountUnit` (`rial` / `toman`; override per merchant via an `amountUnit(settings)` method), `capabilities`, and the `settings` schema — the admin form renders it automatically (`secret` fields are masked on read).
+4. **Register it** — one line in `createPaymentAdapterRegistry()` (`app/services/payment_adapter_registry.ts`): `registry.registerPspProvider(myProvider)`. No seeder or migration: the admin gateway list creates the tenant's row (disabled) on first load.
+5. **Test it.** Copy the wire-mapping specs in `tests/unit/payments/psp_providers.spec.ts` (fake `PspHttpClient`, one row per PSP code). If the PSP's dialect can be served by the mock, add it there and reuse `tests/functional/payments/mock_psp_flow.spec.ts`.
+6. **Go live.** Round-trip the PSP sandbox, then flip `metadata.status` to `"live"` in the same PR. Until then the admin can store credentials but cannot enable it.
+
+### The mock PSP (dev/test only)
+
+`/__mock/psp/*` is a fake PSP hosted by the API itself, speaking the ZarinPal v4 dialect (`pg/v4/payment/{request,verify,inquiry}.json`, `pg/StartPay/:authority`) plus a `refund.json` extension. It keeps payments in memory and is reached by the `mock` provider (which **extends** `ZarinpalProvider`) over real HTTP via a configurable base URL — exactly like a real PSP. Neither the routes (`shouldMountMockPsp`) nor the provider (`devOnly`) exist when `app.inProduction`.
+
+- **Hosted page** (Persian RTL, "درگاه آزمایشی"): merchant name, amount in rial + toman, order number, expiry countdown, and outcomes — success, user cancelled, insufficient funds, card blocked, wrong PIN/OTP (all `Status=NOK`), bank timeout (captured, **no callback** → reconcile must find it), duplicate callback (delivered server-side once, then by the browser), delayed settlement (verify answers "still settling" `-60` for N seconds).
+- **Verify semantics**: first → `100` + `ref_id` + masked PAN; again → `101`; wrong amount → `-50`; unpaid/failed/expired → `-51`; unknown authority → `-54`.
+- **Gateway settings** (admin → Payments → درگاه آزمایشی): `api_base_url` (empty = this API), `amount_unit`, `failure_mode` (`request_5xx`, `request_timeout`, `verify_5xx`, `verify_timeout`, `inquiry_5xx`, `refund_5xx`), `latency_ms`, `timeout_ms`, `expiry_minutes`, `webhook_enabled` (signed `X-Mock-PSP-Signature` POST to `/api/v1/payment/webhook/mock`; secret `PAYMENT_WEBHOOK_SECRET_MOCK`, dev fallback built in).
+- **Dev return pages**: with empty `checkout_return_url_*` settings, non-production shoppers land on `/__mock/shop/checkout/{success,failed}` (Persian, order number + translated reason).
+- **Debug**: `GET /__mock/psp/_debug/payments[/:authority]`.
+
+Drive the whole flow against a running API:
+
+```sh
+node ace payments:simulate --tenant=aurora                        # prints the mock page URL; click an outcome in the browser
+node ace payments:simulate --tenant=aurora --outcome=success      # headless: page → callback → report order/attempts/stock
+node ace payments:simulate --tenant=aurora --outcome=bank_timeout # then reconciles and shows the auto-verify
+node ace payments:reconcile --window=0                            # verify/fail every stranded attempt now (--dry-run lists only)
+```
+
+`payments:simulate` enables the tenant's `mock` gateway if needed and uses `--api-url` (default `http://<HOST>:<PORT>`).
+
 ## Common commands
 
 ```sh
