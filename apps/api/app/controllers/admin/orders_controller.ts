@@ -1,6 +1,6 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
-import logger from "@adonisjs/core/services/logger";
+import emitter from "@adonisjs/core/services/emitter";
 import { DateTime } from "luxon";
 
 import { isOrderStatus, ORDER_STATUS_VALUES, OrderStatus } from "#enums/order_status";
@@ -11,6 +11,7 @@ import PaymentGateway from "#models/payment_gateway";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { orderNotifications } from "#services/messaging/order_notifications";
 import { orderNumberService } from "#services/order_number_service";
 import { orderStateMachine } from "#services/order_state_machine";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
@@ -215,8 +216,8 @@ export default class AdminOrdersController {
 
     /**
      * Marks a processing order as shipped — stamps `date_completed_at`, persists tracking metadata
-     * on `attributes.shipping`, transitions the order to `completed`, and queues a customer email
-     * (currently a structured log line until the mailer ships). Re-runs are idempotent: a tracking
+     * on `attributes.shipping`, transitions the order to `completed`, and emits `order:shipped` so the
+     * shopper gets the tracking SMS/email (unless `notify_customer: false`). Re-runs are idempotent: a tracking
      * update on an already-shipped order overwrites the metadata without re-triggering the
      * transition or the email.
      */
@@ -243,14 +244,14 @@ export default class AdminOrdersController {
                 reason: payload.tracking_number ? `Shipped — ${payload.tracking_number}` : "Marked shipped",
             });
             if (payload.notify_customer !== false) {
-                logger.info(
-                    {
-                        order_id: Number(order.id),
-                        to: order.billingEmail,
-                        tracking_number: payload.tracking_number ?? null,
+                await emitter.emit("order:shipped", {
+                    order,
+                    shipment: {
+                        trackingNumber: payload.tracking_number ?? null,
+                        trackingUrl: payload.tracking_url ?? null,
+                        carrier: payload.carrier ?? null,
                     },
-                    "order.shipping.email_queued (stub)",
-                );
+                });
             }
         }
 
@@ -260,20 +261,13 @@ export default class AdminOrdersController {
     }
 
     /**
-     * Re-sends the order confirmation email. No mailer is bound yet, so we just log a structured
-     * stub the way `order_notes_controller.store` does — the contract is established so the
-     * dispatcher can swap in once templates land. Returns 202 to advertise the async semantics.
+     * Re-sends the order confirmation (SMS + email, per the shop's notification toggles) through the
+     * messaging engine with a fresh idempotency suffix, so it goes out even though the original
+     * confirmation already did. Returns 202 to advertise the async semantics.
      */
     async resendConfirmation(ctx: HttpContext) {
         const order = await this.findOrFail(ctx.params.id);
-        logger.info(
-            {
-                order_id: Number(order.id),
-                to: order.billingEmail,
-                kind: "order_confirmation",
-            },
-            "order.confirmation.email_queued (stub)",
-        );
+        await orderNotifications.placed(order, { resendKey: String(Date.now()) });
         ctx.response.status(202);
         return { data: { order_id: Number(order.id), queued: true } };
     }

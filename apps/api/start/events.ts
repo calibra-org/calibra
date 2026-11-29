@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import AdminActionPerformed from "#events/admin_action_performed";
 import AdminAuditLog from "#models/admin_audit_log";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { orderNotifications } from "#services/messaging/order_notifications";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
 
 /**
@@ -62,4 +63,23 @@ emitter.on("order:completed", async ({ order }) => {
 });
 emitter.on("order:refunded", async ({ tenantId, customerId }) => {
     await CacheInvalidation.customerChanged(tenantId, customerId);
+});
+
+/**
+ * Shopper + merchant notifications (SMS / email through the messaging engine). Each handler is
+ * guarded — a failed notification never breaks the order flow — and idempotent per order, so a
+ * replayed event never messages the shopper twice. Payment code is untouched: "payment received"
+ * rides the `pending|on_hold → processing` transition the payment service already drives.
+ */
+emitter.on("order:placed", async ({ order }) => {
+    await orderNotifications.placed(order);
+});
+emitter.on("order:status_changed", async ({ order, from, to }) => {
+    await orderNotifications.statusChanged(order, from, to);
+});
+emitter.on("order:shipped", async ({ order, shipment }) => {
+    await orderNotifications.shipped(order, shipment);
+});
+emitter.on("order:refunded", async ({ orderId, refundId, amountMinor }) => {
+    await orderNotifications.refunded(orderId, refundId, amountMinor);
 });
