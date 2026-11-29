@@ -49,9 +49,13 @@ export class RedirectPspAdapter implements PaymentAdapter {
     constructor(private readonly psp: PspProvider) {
         this.code = psp.metadata.code;
         this.provider = psp.metadata;
+        /**
+         * Advertised capabilities come from metadata (what the PSP supports), so a stub still shows
+         * accurate admin badges; `refund()` itself returns `refunds_unsupported` until implemented.
+         */
         this.capabilities = {
             redirect: true,
-            refunds: psp.metadata.capabilities.refunds && typeof psp.refund === "function",
+            refunds: psp.metadata.capabilities.refunds,
             partial_refunds: psp.metadata.capabilities.partialRefunds,
         };
         if (typeof psp.inquire !== "function") delete (this as Partial<RedirectPspAdapter>).inquire;
