@@ -49,6 +49,7 @@ export * from "./slider";
 export * from "./spinner";
 export * from "./sticky-action-bar";
 export * from "./switch";
+export * from "./tab-count";
 export * from "./table";
 export * from "./tabs";
 export * from "./textarea";
