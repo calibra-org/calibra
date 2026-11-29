@@ -6,6 +6,8 @@
     "breadcrumb": "Breadcrumb",
     "previous": "Previous",
     "next": "Next",
+    "pagination": "Pagination",
+    "pageOf": "Page {page} of {total}",
     "search": "Search",
     "loading": "Loading…",
     "retry": "Try again",

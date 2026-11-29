@@ -6,6 +6,8 @@
     "breadcrumb": "مسیر صفحه",
     "previous": "قبلی",
     "next": "بعدی",
+    "pagination": "صفحه‌بندی",
+    "pageOf": "صفحه {page} از {total}",
     "search": "جستجو",
     "loading": "در حال بارگذاری…",
     "retry": "تلاش دوباره",
