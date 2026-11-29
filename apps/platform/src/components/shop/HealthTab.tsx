@@ -7,6 +7,7 @@ import { bandLabel, healthBandTone, StatusPill } from "#/components/StatusPill";
 import { Button } from "#/components/ui/button";
 import { EmptyState } from "#/components/ui/empty-state";
 import { Skeleton } from "#/components/ui/skeleton";
+import { Spinner } from "#/components/ui/spinner";
 import { RefreshCw, TriangleAlert } from "#/icons";
 import { formatBytes, formatCount, formatNumber, formatRelativeTime } from "#/lib/format";
 import { useRecomputeHealth, useTenantHealth } from "#/lib/queries";
@@ -214,7 +215,7 @@ export function HealthTab({ id }: { id: string }) {
                     disabled={recompute.isPending}
                     onClick={() => recompute.mutate()}
                 >
-                    <RefreshCw className={cn("size-4", recompute.isPending && "animate-spin")} aria-hidden="true" />
+                    {recompute.isPending ? <Spinner /> : <RefreshCw className="size-4" aria-hidden="true" />}
                     {t("recompute")}
                 </Button>
             </div>
