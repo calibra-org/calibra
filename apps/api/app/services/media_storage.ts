@@ -6,6 +6,7 @@ import { promises as fs } from "node:fs";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import sharp, { type ResizeOptions } from "sharp";
 
+import { InvalidSvgError, isSvgPayload, sanitizeSvg, SVG_MIME } from "#services/svg_sanitizer";
 import { currentTenantId } from "#services/tenant_context";
 import env from "#start/env";
 import type { VariantSpec } from "#transformers/media_settings_transformer";
@@ -30,8 +31,21 @@ import type { VariantSpec } from "#transformers/media_settings_transformer";
  * **Compression** — raster images are auto-oriented from EXIF (`rotate()`), capped at
  * {@link MAX_ORIGINAL_EDGE}px on the longest edge, re-encoded to WebP at {@link WEBP_QUALITY} and
  * stripped of all metadata (EXIF/GPS/XMP — sharp drops it unless asked to keep it). The configured
- * variants are generated from the same decoded source, also as WebP. SVG, GIF, animated rasters and
+ * variants are generated from the same decoded source, also as WebP. GIF, animated rasters and
  * non-images are stored byte-for-byte with their own MIME type and no variants.
+ *
+ * **SVG** is never stored as uploaded. Anything that claims SVG — or sniffs as SVG/XML behind an
+ * image claim (see `isSvgPayload`) — is sanitized by `#services/svg_sanitizer` (DOMPurify SVG
+ * profile + a strict reference policy) and the sanitized document is stored as `image/svg+xml`
+ * under a `.svg` key; bytes that do not parse as SVG throw {@link InvalidSvgError} (422 on upload).
+ *
+ * **Content-Disposition** — the bucket cannot attach a `Content-Security-Policy` header per object
+ * (S3 object metadata has no such field), so a file opened directly from `MEDIA_PUBLIC_URL` renders
+ * with the bucket origin's defaults. `image/*` objects are therefore the only ones written
+ * `inline`: rasters are re-encoded or inert, and an `image/svg+xml` object can only exist after
+ * sanitizing. Every other type (HTML, XML, PDF, text, archives, …) is written `attachment`, so a
+ * browser downloads it instead of rendering an active document on the media origin. See
+ * {@link contentDispositionFor}.
  *
  * **Tenant isolation** is enforced twice: the `media.tenant_id` RLS row guard decides which rows a
  * tenant can see, and the key prefix keeps each tenant's objects in its own namespace. Keys embed
@@ -114,6 +128,14 @@ export interface ImageProcessOptions {
     variants: VariantSpec[];
 }
 
+/**
+ * `Content-Disposition` for a stored object: `inline` only for images (which, for SVG, means the
+ * sanitized output — unsanitized SVG never reaches the bucket), `attachment` for everything else.
+ */
+export function contentDispositionFor(mime: string | null): "inline" | "attachment" {
+    return mime?.toLowerCase().startsWith("image/") ? "inline" : "attachment";
+}
+
 /** One encoded object ready to be written. */
 interface EncodedObject {
     bytes: Buffer;
@@ -129,6 +151,8 @@ interface EncodedObject {
 export interface ProcessedMedia {
     original: EncodedObject;
     transcoded: boolean;
+    /** Key suffix overriding the caller's pass-through extension (`.svg` for sanitized SVG). */
+    extension?: string;
     variants: Array<EncodedObject & { name: string; width: number; height: number }>;
 }
 
@@ -188,11 +212,28 @@ function passThrough(bytes: Buffer, mime: string | null): ProcessedMedia {
  * by uploads, seed ingestion, the variant backfill and the object-storage migration (whose
  * `--dry-run` measures savings with exactly the encoder settings production uses).
  *
- * Best-effort: a decode failure (corrupt upload, exotic codec) degrades to a pass-through of the
- * original bytes rather than throwing, so the upload still succeeds and the original still lands
- * in the bucket — only the dimensions and variants are missing.
+ * SVG (claimed, or sniffed from the bytes — `options.ext` is the source's extension, part of the
+ * claim) is sanitized and returned as `image/svg+xml` with a `.svg` extension; bytes that claim or
+ * sniff as SVG but are not a valid SVG document throw {@link InvalidSvgError}.
+ *
+ * Otherwise best-effort: a raster decode failure (corrupt upload, exotic codec) degrades to a
+ * pass-through of the original bytes rather than throwing, so the upload still succeeds and the
+ * original still lands in the bucket — only the dimensions and variants are missing.
  */
-export async function processMedia(bytes: Buffer, mime: string | null, variants: VariantSpec[]): Promise<ProcessedMedia> {
+export async function processMedia(
+    bytes: Buffer,
+    mime: string | null,
+    variants: VariantSpec[],
+    options: { ext?: string | null } = {},
+): Promise<ProcessedMedia> {
+    if (isSvgPayload(bytes, mime, options.ext ?? null)) {
+        return {
+            original: { bytes: sanitizeSvg(bytes), mime: SVG_MIME, width: null, height: null },
+            transcoded: false,
+            extension: ".svg",
+            variants: [],
+        };
+    }
     if (!isProcessableRaster(mime)) return passThrough(bytes, mime);
     try {
         const meta = await sharp(bytes).metadata();
@@ -239,6 +280,7 @@ export async function processMedia(bytes: Buffer, mime: string | null, variants:
 async function putObject(key: string, object: EncodedObject): Promise<void> {
     await drive.use(MEDIA_DISK).put(key, object.bytes, {
         contentType: object.mime ?? "application/octet-stream",
+        contentDisposition: contentDispositionFor(object.mime),
         cacheControl: IMMUTABLE_CACHE_CONTROL,
         visibility: "public",
     });
@@ -254,7 +296,7 @@ export async function storeProcessed(
     processed: ProcessedMedia,
     passThroughExt: string,
 ): Promise<{ key: string; url: string; variants: Record<string, SavedVariant> }> {
-    const key = `${keyBase}${processed.transcoded ? ".webp" : passThroughExt}`;
+    const key = `${keyBase}${processed.transcoded ? ".webp" : (processed.extension ?? passThroughExt)}`;
     await putObject(key, processed.original);
     const variants: Record<string, SavedVariant> = {};
     await Promise.all(
@@ -286,7 +328,7 @@ async function ingestBytes(input: {
     filename: string;
     images?: ImageProcessOptions;
 }): Promise<SavedMediaFile> {
-    const processed = await processMedia(input.bytes, input.mime, input.images?.variants ?? []);
+    const processed = await processMedia(input.bytes, input.mime, input.images?.variants ?? [], { ext: input.ext });
     const stored = await storeProcessed(newKeyBase(input.images?.organizeByDate ?? true), processed, input.ext);
     return {
         url: stored.url,
@@ -294,7 +336,7 @@ async function ingestBytes(input: {
         filename: input.filename,
         mime: processed.original.mime,
         sizeBytes: processed.original.bytes.byteLength,
-        kind: input.mime?.startsWith("image/") ? "image" : "file",
+        kind: processed.original.mime?.startsWith("image/") ? "image" : "file",
         width: processed.original.width,
         height: processed.original.height,
         variants: stored.variants,
@@ -355,7 +397,14 @@ export async function regenerateVariants(
     const disk = drive.use(MEDIA_DISK);
     if (!(await disk.exists(key))) return null;
     const bytes = Buffer.from(await disk.getBytes(key));
-    const processed = await processMedia(bytes, mime, variants);
+    let processed: ProcessedMedia;
+    try {
+        processed = await processMedia(bytes, mime, variants, { ext: extname(key) });
+    } catch (error) {
+        /** A stored object that is really (invalid) SVG has no raster to resize. */
+        if (error instanceof InvalidSvgError) return null;
+        throw error;
+    }
     if (!processed.transcoded) return null;
     const keyBase = key.slice(0, key.length - extname(key).length);
     const out: Record<string, SavedVariant> = {};

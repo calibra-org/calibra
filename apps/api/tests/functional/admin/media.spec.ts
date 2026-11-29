@@ -31,6 +31,16 @@ function keyOf(url: string): string {
     return url.slice(MEDIA_BASE.length + 1);
 }
 
+/** Number of objects under the test tenant's media prefix on the (fake) media disk. */
+async function countMediaObjects(): Promise<number> {
+    try {
+        const listing = await drive.use("media").listAll(`tenants/${TEST_TENANT_ID}/media`, { recursive: true });
+        return Array.from(listing.objects).length;
+    } catch {
+        return 0;
+    }
+}
+
 async function truncateMedia() {
     await db.rawQuery(`TRUNCATE TABLE "media" RESTART IDENTITY CASCADE`);
     await db.rawQuery(`TRUNCATE TABLE "users" RESTART IDENTITY CASCADE`);
@@ -302,10 +312,109 @@ test.group("/api/v1/admin/media", (group) => {
         const body = response.body() as { data: { url: string; mime: string; variants: unknown; width: number | null } };
         assert.isNull(body.data.variants);
         assert.isNull(body.data.width);
-        /** SVG is passed through byte-for-byte with its own type — never rasterised or re-encoded. */
+        /** SVG keeps its own type — sanitized, never rasterised or re-encoded. */
         assert.match(body.data.url, /\.svg$/);
         assert.equal(body.data.mime, "image/svg+xml");
-        assert.include(await drive.use("media").get(keyOf(body.data.url)), "<svg");
+        assert.include(await drive.use("media").get(keyOf(body.data.url)), '<rect width="10" height="10"/>');
+
+        await fs.rm(tmpDir, { recursive: true, force: true });
+    });
+
+    test("malicious svg upload is stored sanitized and size_bytes reflects the sanitized bytes", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const tmpDir = await fs.mkdtemp("/tmp/media-svg-xss-");
+        const tmpFile = `${tmpDir}/evil.svg`;
+        await fs.writeFile(
+            tmpFile,
+            `<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>` +
+                `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)">` +
+                `<script>alert(document.cookie)</script>` +
+                `<foreignObject><body xmlns="http://www.w3.org/1999/xhtml"><iframe src="javascript:alert(2)"></iframe></body></foreignObject>` +
+                `<a xlink:href="javascript:alert(3)"><circle r="4"/></a>` +
+                `<use href="https://evil.test/sprite.svg#x"/><image href="https://evil.test/pixel.png"/>` +
+                `<text>&xxe;</text></svg>`,
+            "utf8",
+        );
+
+        const response = await client.post("/api/v1/admin/media").withGuard("api").loginAs(admin).file("file", tmpFile);
+        response.assertStatus(201);
+        response.assertAgainstApiSpec();
+        const body = response.body() as { data: { url: string; mime: string; size_bytes: number; kind: string } };
+        assert.equal(body.data.mime, "image/svg+xml");
+        assert.equal(body.data.kind, "image");
+
+        const stored = Buffer.from(await drive.use("media").getBytes(keyOf(body.data.url)));
+        assert.equal(body.data.size_bytes, stored.byteLength);
+        const text = stored.toString("utf8");
+        assert.notMatch(text, /script|onload|javascript|foreignObject|iframe|evil\.test|ENTITY|DOCTYPE|passwd/i);
+        assert.include(text, '<circle r="4"/>');
+
+        await fs.rm(tmpDir, { recursive: true, force: true });
+    });
+
+    test("svg disguised as a .png is sniffed, sanitized and stored as svg", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const tmpDir = await fs.mkdtemp("/tmp/media-svg-png-");
+        const tmpFile = `${tmpDir}/innocent.png`;
+        await fs.writeFile(
+            tmpFile,
+            '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="2" height="2"/></svg>',
+            "utf8",
+        );
+
+        const response = await client
+            .post("/api/v1/admin/media")
+            .withGuard("api")
+            .loginAs(admin)
+            .file("file", tmpFile, { contentType: "image/png" });
+        response.assertStatus(201);
+        response.assertAgainstApiSpec();
+        const body = response.body() as { data: { url: string; mime: string; variants: unknown; filename: string } };
+        assert.equal(body.data.mime, "image/svg+xml");
+        assert.match(body.data.url, /\.svg$/);
+        assert.isNull(body.data.variants);
+        assert.equal(body.data.filename, "innocent.png");
+        const text = await drive.use("media").get(keyOf(body.data.url));
+        assert.notInclude(text, "script");
+        assert.include(text, '<rect width="2" height="2"/>');
+
+        await fs.rm(tmpDir, { recursive: true, force: true });
+    });
+
+    test("a file that claims svg but is not svg is rejected with a translated 422 and stores nothing", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await createAdmin();
+        const tmpDir = await fs.mkdtemp("/tmp/media-svg-bad-");
+        const fakeSvg = `${tmpDir}/page.svg`;
+        await fs.writeFile(fakeSvg, "<html><body><script>alert(1)</script></body></html>", "utf8");
+        const xmlPng = `${tmpDir}/photo.png`;
+        await fs.writeFile(xmlPng, '<?xml version="1.0"?><note><script>alert(1)</script></note>', "utf8");
+        const objectsBefore = await countMediaObjects();
+
+        const en = await client
+            .post("/api/v1/admin/media")
+            .withGuard("api")
+            .loginAs(admin)
+            .header("Accept-Language", "en")
+            .file("file", fakeSvg);
+        en.assertStatus(422);
+        en.assertBody({ errors: [{ message: "The file is not a valid SVG image.", rule: "svg", field: "file" }] });
+
+        const fa = await client
+            .post("/api/v1/admin/media")
+            .withGuard("api")
+            .loginAs(admin)
+            .header("Accept-Language", "fa")
+            .file("file", xmlPng, { contentType: "image/png" });
+        fa.assertStatus(422);
+        const faBody = fa.body() as { errors: Array<{ message: string; rule: string; field: string }> };
+        assert.equal(faBody.errors[0]?.message, "این فایل یک تصویر SVG معتبر نیست.");
+        assert.equal(faBody.errors[0]?.field, "file");
+
+        assert.lengthOf(await Media.all(), 0);
+        assert.equal(await countMediaObjects(), objectsBefore);
 
         await fs.rm(tmpDir, { recursive: true, force: true });
     });

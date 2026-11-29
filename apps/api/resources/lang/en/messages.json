@@ -105,6 +105,9 @@
         "notifications": {
             "not_found": "Notification not found."
         },
+        "media": {
+            "invalid_svg": "The file is not a valid SVG image."
+        },
         "platform": {
             "E_SEQ_DECREASE": "The next invoice number can only increase.",
             "E_THRESHOLD_BELOW_GRACE": "The suspension threshold can't be shorter than the grace period.",

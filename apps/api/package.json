@@ -68,6 +68,7 @@
         "@mohammadxali/jalaali-js": "2.0.0-preview.0",
         "@sentry/node": "^11.20.0",
         "@vinejs/vine": "^4.4.0",
+        "isomorphic-dompurify": "catalog:",
         "luxon": "^3.7.2",
         "meilisearch": "^0.63.0",
         "papaparse": "^5.7.1",

@@ -3,8 +3,9 @@ import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
 
 import Media from "#models/media";
-import { deleteMediaObjects, save } from "#services/media_storage";
+import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
+import { InvalidSvgError } from "#services/svg_sanitizer";
 import { currentTrx } from "#services/tenant_context";
 import { adminMediaView } from "#table_views/admin/media";
 import { collection, resource } from "#transformers/api_envelope";
@@ -162,7 +163,8 @@ export default class AdminMediaController {
      * `POST /api/v1/admin/media` — multipart upload. The single field name is `file`. Raster image
      * uploads are re-encoded to WebP (capped at 2000px, metadata stripped) and resized into the
      * configured thumbnail/medium/large variants, all stored in the media bucket; the size cap and
-     * key layout come from the Media settings.
+     * key layout come from the Media settings. SVG (by MIME, extension or content sniffing) is
+     * sanitized before storage; a file that claims SVG but isn't one is rejected with a 422.
      */
     async store(ctx: HttpContext) {
         const { request, response, auth } = ctx;
@@ -183,9 +185,24 @@ export default class AdminMediaController {
             });
         }
 
-        const saved = await save(file, {
-            images: { organizeByDate: mediaCfg.organizeByDate, variants: mediaCfg.variants },
-        });
+        let saved: SavedMediaFile;
+        try {
+            saved = await save(file, {
+                images: { organizeByDate: mediaCfg.organizeByDate, variants: mediaCfg.variants },
+            });
+        } catch (error) {
+            if (!(error instanceof InvalidSvgError)) throw error;
+            /** Claims (or sniffs as) SVG but is not a valid SVG document — nothing was stored. */
+            return response.status(422).json({
+                errors: [
+                    {
+                        message: ctx.i18n.t("messages.errors.media.invalid_svg", {}, "The file is not a valid SVG image."),
+                        rule: "svg",
+                        field: "file",
+                    },
+                ],
+            });
+        }
 
         const row = new Media();
         row.kind = saved.kind;

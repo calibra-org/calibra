@@ -5,8 +5,11 @@ description: >
     S3-compatible media bucket under `tenants/{tenantId}/media/{yyyy}/{mm}/` and returns the row
     with its public bucket/CDN URL. Raster images are auto-rotated, capped at 2000px on the longest
     edge, re-encoded to WebP and stripped of metadata, and the configured variants are generated
-    as WebP; SVG, GIF and non-image files are stored unchanged. Files larger than the configured
-    limit (20 MB by default) return 422.
+    as WebP; GIF and non-image files are stored unchanged. SVG — detected by type, extension or
+    content (an SVG renamed to `.png` included) — is sanitized before storage (scripts, event
+    handlers, embedded HTML and external references removed) and stored as `image/svg+xml`; a file
+    that claims to be SVG but is not a valid SVG document returns 422 with `rule: "svg"`. Files
+    larger than the configured limit (20 MB by default) return 422.
 tags: [Admin / Media]
 
 requestBody:

@@ -105,6 +105,9 @@
         "notifications": {
             "not_found": "اعلان پیدا نشد."
         },
+        "media": {
+            "invalid_svg": "این فایل یک تصویر SVG معتبر نیست."
+        },
         "platform": {
             "E_SEQ_DECREASE": "شمارهٔ صورتحساب بعدی فقط می‌تواند افزایش یابد.",
             "E_THRESHOLD_BELOW_GRACE": "آستانهٔ تعلیق نمی‌تواند کوتاه‌تر از مهلت باشد.",

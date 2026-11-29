@@ -16,10 +16,15 @@ interface MigrationTotals {
  *
  * For each legacy row: read the local original, run it through the same pipeline as a fresh upload
  * (EXIF auto-rotate, 2000px cap, WebP q80, metadata stripped, thumbnail/medium/large WebP variants
- * from the tenant's Media settings; SVG/GIF/non-images pass through untouched), upload original +
+ * from the tenant's Media settings; GIF/non-images pass through untouched), upload original +
  * variants, then rewrite the row's `url`, `mime`, `size_bytes`, `width`, `height` and
  * `attributes.variants`. Keys are deterministic (`legacyObjectKey`), which is what lets the
  * `/uploads/*` route 301 old URLs to the bucket.
+ *
+ * **SVG is sanitized on the way**, exactly like a fresh upload: legacy SVGs (and XML/SVG hiding
+ * behind a raster extension) are stored as their sanitized `.svg` document, never byte-for-byte. A
+ * legacy file that claims SVG but is not valid SVG is counted as failed and left on disk with its
+ * row untouched — it is never copied into the bucket.
  *
  * **Idempotent + resumable.** Only rows still pointing at `/uploads/` are picked up, and each row is
  * migrated independently (a failure is logged and counted, the rest continue). Re-running after an
@@ -129,7 +134,7 @@ export default class MigrateMediaToObjectStorage extends BaseCommand {
                 for (const path of localFiles) before += (await fs.stat(path)).size;
 
                 const mime = row.mime ?? storage.mimeFromExtension(originalPath);
-                const processed = await storage.processMedia(bytes, mime, variants);
+                const processed = await storage.processMedia(bytes, mime, variants, { ext: extname(originalPath) });
                 const after =
                     processed.original.bytes.byteLength + processed.variants.reduce((sum, v) => sum + v.bytes.byteLength, 0);
 
@@ -146,6 +151,7 @@ export default class MigrateMediaToObjectStorage extends BaseCommand {
 
                 row.url = stored.url;
                 row.mime = processed.original.mime ?? row.mime;
+                if (processed.extension === ".svg") row.kind = "image";
                 row.sizeBytes = processed.original.bytes.byteLength;
                 if (processed.transcoded) {
                     row.width = processed.original.width;
