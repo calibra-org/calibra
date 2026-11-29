@@ -1,0 +1,24 @@
+operationId: cartRemoveSaved
+summary: Remove a row from the "next purchase" list
+tags: [Cart]
+security: []
+
+parameters:
+    - name: saved_id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Updated cart envelope.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Cart.yaml" }
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

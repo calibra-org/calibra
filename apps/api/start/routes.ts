@@ -47,6 +47,7 @@ await import("./routes/catalog.js");
 await import("./routes/auth.js");
 await import("./routes/platform.js");
 await import("./routes/account.js");
+await import("./routes/shopper_lists.js");
 await import("./routes/cart.js");
 await import("./routes/checkout.js");
 await import("./routes/account_orders.js");

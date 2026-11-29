@@ -179,6 +179,31 @@ export class CartItemSchema extends BaseModel {
   declare variationId: bigint | number | null
 }
 
+export class CartSavedItemSchema extends BaseModel {
+  static $columns = ['attributesSnapshot', 'cartId', 'createdAt', 'id', 'priceSnapshot', 'productId', 'quantity', 'tenantId', 'updatedAt', 'variationId'] as const
+  $columns = CartSavedItemSchema.$columns
+  @column()
+  declare attributesSnapshot: any
+  @column()
+  declare cartId: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare priceSnapshot: bigint | number | null
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare quantity: number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare variationId: bigint | number | null
+}
+
 export class CartSchema extends BaseModel {
   static $columns = ['abandonedAt', 'attributes', 'country', 'createdAt', 'currency', 'customerId', 'id', 'ipAddress', 'lastActivityAt', 'postcode', 'regionId', 'shippingZoneMethodId', 'tenantId', 'token', 'updatedAt', 'userAgent'] as const
   $columns = CartSchema.$columns
@@ -1873,6 +1898,49 @@ export class ProcessedWebhookEventSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ProductAlertSchema extends BaseModel {
+  static $columns = ['baselinePrice', 'cancelledAt', 'channels', 'createdAt', 'customerId', 'email', 'fulfilledAt', 'id', 'locale', 'notifiedPrice', 'phone', 'productId', 'status', 'targetPrice', 'tenantId', 'token', 'type', 'updatedAt', 'variationId'] as const
+  $columns = ProductAlertSchema.$columns
+  @column()
+  declare baselinePrice: bigint | number | null
+  @column.dateTime()
+  declare cancelledAt: DateTime | null
+  @column()
+  declare channels: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number | null
+  @column()
+  declare email: string | null
+  @column.dateTime()
+  declare fulfilledAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare notifiedPrice: bigint | number | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare status: string
+  @column()
+  declare targetPrice: bigint | number | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare token: string
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare variationId: bigint | number | null
+}
+
 export class ProductAttributeLinkTermSchema extends BaseModel {
   static $columns = ['createdAt', 'linkId', 'position', 'tenantId', 'termId', 'updatedAt'] as const
   $columns = ProductAttributeLinkTermSchema.$columns
@@ -2865,6 +2933,21 @@ export class QueueScheduleSchema extends BaseModel {
   declare toDate: bigint | number | null
 }
 
+export class RecentlyViewedProductSchema extends BaseModel {
+  static $columns = ['customerId', 'id', 'productId', 'tenantId', 'viewedAt'] as const
+  $columns = RecentlyViewedProductSchema.$columns
+  @column()
+  declare customerId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime()
+  declare viewedAt: DateTime
+}
+
 export class RegionTranslationSchema extends BaseModel {
   static $columns = ['createdAt', 'locale', 'name', 'regionId', 'updatedAt'] as const
   $columns = RegionTranslationSchema.$columns
@@ -3443,6 +3526,42 @@ export class UserSchema extends BaseModel {
   declare phone: string | null
   @column()
   declare role: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class WishlistItemSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'productId', 'tenantId', 'variationId', 'wishlistId'] as const
+  $columns = WishlistItemSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare productId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare variationId: bigint | number | null
+  @column()
+  declare wishlistId: bigint | number
+}
+
+export class WishlistSchema extends BaseModel {
+  static $columns = ['createdAt', 'customerId', 'id', 'isDefault', 'name', 'tenantId', 'updatedAt'] as const
+  $columns = WishlistSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare name: string
   @column()
   declare tenantId: bigint | number
   @column.dateTime({ autoCreate: true, autoUpdate: true })

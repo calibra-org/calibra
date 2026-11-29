@@ -7,6 +7,7 @@ import ProductAttributeLink from "#models/product_attribute_link";
 import ProductVariation from "#models/product_variation";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
+import { scheduleProductAlerts } from "#services/product_alerts";
 import { currentTenantId } from "#services/tenant_context";
 import { adminVariationsView } from "#table_views/admin/variations";
 import { collection, resource } from "#transformers/api_envelope";
@@ -120,6 +121,7 @@ export default class AdminVariationsController {
         await row.load("translations");
         await row.load("attributePins");
         await CacheInvalidation.productChanged(currentTenantId(), row.productId);
+        await scheduleProductAlerts([row.productId]);
         return resource(ProductVariationTransformer.transform(row, ctx.i18n.locale));
     }
 
@@ -223,6 +225,7 @@ export default class AdminVariationsController {
         });
 
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
+        await scheduleProductAlerts([product.id]);
         return { data: { created, updated, deleted } };
     }
 }

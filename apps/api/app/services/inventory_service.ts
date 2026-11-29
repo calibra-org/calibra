@@ -6,6 +6,7 @@ import ProductTranslation from "#models/product_translation";
 import ProductVariation from "#models/product_variation";
 import { recordInventoryMovement, recordInventoryOversellAttempt } from "#services/metrics/domain_metrics";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
+import { scheduleProductAlerts } from "#services/product_alerts";
 import { withTenantTransaction } from "#services/tenant_context";
 
 /** Source-system that triggered an inventory movement; recorded on the ledger row. */
@@ -70,6 +71,20 @@ export default class InventoryService {
         await this.mutate(target, "restock", Math.abs(quantity), ref, trx);
     }
 
+    /**
+     * Set the tracked quantity to an absolute value (the admin stock editor): locks the row, records
+     * the difference as one `adjustment` movement, and recomputes the stock status. A no-op when the
+     * quantity is unchanged or the row does not track stock.
+     */
+    async setQuantity(
+        target: InventoryTarget,
+        quantity: number,
+        ref: InventoryRef,
+        trx?: TransactionClientContract,
+    ): Promise<void> {
+        await this.mutate(target, "adjustment", (current) => Math.max(0, Math.trunc(quantity)) - current, ref, trx);
+    }
+
     async snapshot(target: InventoryTarget): Promise<InventorySnapshot> {
         const item = await this.resolveItem(target);
         if (!item) {
@@ -102,7 +117,7 @@ export default class InventoryService {
     private async mutate(
         target: InventoryTarget,
         kind: InventoryMovementKind,
-        delta: number,
+        deltaOrFn: number | ((currentStock: number) => number),
         ref: InventoryRef,
         externalTrx?: TransactionClientContract,
     ) {
@@ -112,7 +127,10 @@ export default class InventoryService {
          * no caller trx the service opens its own — the original single-op contract.
          */
         let crossedLowStock: { productId: bigint | number; stock: number; threshold: number } | null = null;
+        let backInStock: bigint | number | null = null;
+        let usedTrx: TransactionClientContract | undefined;
         const run = async (trx: TransactionClientContract): Promise<void> => {
+            usedTrx = trx;
             const item = await this.resolveItemForUpdate(target, trx);
             if (!item) {
                 throw new InventoryItemMissingError(target);
@@ -123,6 +141,9 @@ export default class InventoryService {
             }
 
             const previousStock = item.stockQuantity;
+            const previousStatus = item.stockStatus;
+            const delta = typeof deltaOrFn === "function" ? deltaOrFn(item.stockQuantity) : deltaOrFn;
+            if (typeof deltaOrFn === "function" && delta === 0) return;
             const nextStock = item.stockQuantity + delta;
             if (nextStock < 0 && item.backorders === "no" && delta < 0) {
                 recordInventoryOversellAttempt();
@@ -151,6 +172,9 @@ export default class InventoryService {
             await movement.save();
             recordInventoryMovement(kind);
 
+            /** A variant coming back from sold out wakes the shoppers waiting on it (back-in-stock alerts). */
+            if (previousStatus === "outofstock" && item.stockStatus !== "outofstock") backInStock = item.productId;
+
             /** Only the downward crossing notifies — a sale that keeps an already-low item low doesn't. */
             const threshold = item.lowStockThreshold;
             if (delta < 0 && threshold !== null && previousStock > threshold && nextStock <= threshold) {
@@ -165,6 +189,7 @@ export default class InventoryService {
         }
 
         if (crossedLowStock !== null) await this.notifyLowStock(crossedLowStock);
+        if (backInStock !== null) await scheduleProductAlerts([backInStock], usedTrx);
     }
 
     /**

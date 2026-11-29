@@ -1,6 +1,7 @@
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
+import { scheduleProductAlerts } from "#services/product_alerts";
 import type { ProductImportDTO } from "#services/product_import/row_projector";
 import {
     type NewRowCounters,
@@ -125,6 +126,8 @@ export async function applyUpdate(
         await upsertInventory(trx, Number(existing.id), dto);
         changes.push({ field: "inventory", oldValue: null, newValue: stockSummary(dto) });
     }
+    /** A restock or price change by import may satisfy waiting shopper alerts (checked after commit). */
+    await scheduleProductAlerts([Number(existing.id)], trx);
 
     const queuedImageCount = dto.images?.length ?? 0;
 

@@ -1,0 +1,24 @@
+operationId: accountWishlistsIndex
+summary: List the shopper's lists
+description: Every list with its item count, the default list ("علاقه‌مندی‌ها") first — created on first use.
+tags: [Account]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The shopper's lists.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/Wishlist.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

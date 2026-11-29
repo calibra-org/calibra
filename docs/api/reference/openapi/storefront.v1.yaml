@@ -191,6 +191,15 @@ paths:
             $ref: "./storefront/paths/cart/items-line_id.patch.yaml"
         delete:
             $ref: "./storefront/paths/cart/items-line_id.delete.yaml"
+    /api/v1/cart/items/{line_id}/save-for-later:
+        post:
+            $ref: "./storefront/paths/cart/items-line_id-save-for-later.post.yaml"
+    /api/v1/cart/saved/{saved_id}/move-to-cart:
+        post:
+            $ref: "./storefront/paths/cart/saved-saved_id-move-to-cart.post.yaml"
+    /api/v1/cart/saved/{saved_id}:
+        delete:
+            $ref: "./storefront/paths/cart/saved-saved_id.delete.yaml"
     /api/v1/cart/customer:
         post:
             $ref: "./storefront/paths/cart/customer.post.yaml"
@@ -228,6 +237,67 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         put:
             $ref: "./storefront/paths/account/me.put.yaml"
+    /api/v1/account/wishlists:
+        get:
+            $ref: "./storefront/paths/account/wishlists.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./storefront/paths/account/wishlists.post.yaml"
+    /api/v1/account/wishlists/{id}:
+        patch:
+            $ref: "./storefront/paths/account/wishlists-id.patch.yaml"
+        delete:
+            $ref: "./storefront/paths/account/wishlists-id.delete.yaml"
+    /api/v1/account/wishlists/{id}/items:
+        get:
+            $ref: "./storefront/paths/account/wishlists-id-items.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/wishlists/{id}/items/{product_id}:
+        put:
+            $ref: "./storefront/paths/account/wishlists-id-items-product_id.put.yaml"
+        delete:
+            $ref: "./storefront/paths/account/wishlists-id-items-product_id.delete.yaml"
+    /api/v1/account/wishlists/{id}/items/{product_id}/move:
+        post:
+            $ref: "./storefront/paths/account/wishlists-id-items-product_id-move.post.yaml"
+    /api/v1/account/favorites:
+        get:
+            $ref: "./storefront/paths/account/favorites.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/favorites/{product_id}:
+        put:
+            $ref: "./storefront/paths/account/favorites-product_id.put.yaml"
+        delete:
+            $ref: "./storefront/paths/account/favorites-product_id.delete.yaml"
+    /api/v1/account/recently-viewed:
+        get:
+            $ref: "./storefront/paths/account/recently-viewed.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./storefront/paths/account/recently-viewed.post.yaml"
+        delete:
+            $ref: "./storefront/paths/account/recently-viewed.delete.yaml"
+    /api/v1/account/recently-viewed/{product_id}:
+        delete:
+            $ref: "./storefront/paths/account/recently-viewed-product_id.delete.yaml"
+    /api/v1/account/product-alerts:
+        get:
+            $ref: "./storefront/paths/account/product-alerts.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/account/product-alerts/{id}:
+        delete:
+            $ref: "./storefront/paths/account/product-alerts-id.delete.yaml"
+    /api/v1/product-alerts:
+        post:
+            $ref: "./storefront/paths/product-alerts/product-alerts.post.yaml"
+    /api/v1/product-alerts/unsubscribe:
+        post:
+            $ref: "./storefront/paths/product-alerts/unsubscribe.post.yaml"
     /api/v1/account/orders:
         get:
             $ref: "./storefront/paths/account/orders.get.yaml"

@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { CartSchema } from "#database/schema";
 import CartAppliedCoupon from "#models/cart_applied_coupon";
 import CartItem from "#models/cart_item";
+import CartSavedItem from "#models/cart_saved_item";
 import Customer from "#models/customer";
 import Region from "#models/region";
 import ShippingZoneMethod from "#models/shipping_zone_method";
@@ -23,6 +24,10 @@ export default class Cart extends CartSchema {
 
     @hasMany(() => CartItem, { foreignKey: "cartId" })
     declare items: HasMany<typeof CartItem>;
+
+    /** The cart's "next purchase" (save for later) list. */
+    @hasMany(() => CartSavedItem, { foreignKey: "cartId" })
+    declare savedItems: HasMany<typeof CartSavedItem>;
 
     @hasMany(() => CartAppliedCoupon, { foreignKey: "cartId" })
     declare appliedCoupons: HasMany<typeof CartAppliedCoupon>;
@@ -78,6 +83,7 @@ export default class Cart extends CartSchema {
 
             existing.useTransaction(trx);
             await Cart.mergeItemsInto(trx, existing, this);
+            await Cart.mergeSavedInto(trx, existing, this);
             await this.delete();
             existing.lastActivityAt = DateTime.utc();
             await existing.save();
@@ -125,6 +131,36 @@ export default class Cart extends CartSchema {
                     { client: trx },
                 );
             }
+        }
+    }
+
+    /**
+     * Fold the guest cart's "next purchase" list into the shopper's (summed quantities per
+     * product + variation, the shopper's own saved price wins). Runs before the guest cart row is
+     * deleted, whose cascade would otherwise drop the list.
+     */
+    private static async mergeSavedInto(trx: TransactionClientContract, destination: Cart, source: Cart): Promise<void> {
+        const rows = await CartSavedItem.query({ client: trx }).where("cart_id", Number(source.id));
+        for (const row of rows) {
+            const existing = await CartSavedItem.query({ client: trx })
+                .where("cart_id", Number(destination.id))
+                .where("product_id", Number(row.productId))
+                .where((q) => {
+                    if (row.variationId === null) q.whereNull("variation_id");
+                    else q.where("variation_id", Number(row.variationId));
+                })
+                .forUpdate()
+                .first();
+            row.useTransaction(trx);
+            if (existing) {
+                existing.useTransaction(trx);
+                existing.quantity = existing.quantity + row.quantity;
+                await existing.save();
+                await row.delete();
+                continue;
+            }
+            row.cartId = destination.id;
+            await row.save();
         }
     }
 }

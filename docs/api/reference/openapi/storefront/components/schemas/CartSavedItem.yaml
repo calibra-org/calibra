@@ -1,0 +1,49 @@
+title: CartSavedItem
+description: >
+    One row of the cart's "next purchase" (save for later) list. `price` is the unit price when the
+    row was saved; `current_price` is today's — moving the row back to the cart always adds it at
+    today's price, so a difference is worth telling the shopper first. Live stock fields follow the
+    same rules as cart lines.
+type: object
+properties:
+    id:
+        type: integer
+        description: Pass it as `{saved_id}` to move or remove the row.
+    product_id: { type: integer }
+    variation_id: { type: [integer, "null"] }
+    name: { type: [string, "null"], description: "Resolved from the active locale." }
+    sku: { type: [string, "null"] }
+    image: { type: [string, "null"] }
+    price:
+        type: [integer, "null"]
+        description: Unit price (Rial minor units) captured when the row was saved.
+    quantity: { type: integer, minimum: 1 }
+    attributes_snapshot:
+        type: object
+        additionalProperties: true
+    stock_status:
+        type: string
+        enum: [in_stock, out_of_stock, on_backorder]
+    max_quantity:
+        type: [integer, "null"]
+        minimum: 0
+        description: Most units the cart may hold for this variant right now; `null` when uncapped.
+    current_price:
+        type: [integer, "null"]
+        description: Today's unit price; `null` when the product lost its price or is gone.
+    purchasable:
+        type: boolean
+        description: False when unpublished, deleted, out of stock, or priceless — moving it back would be refused.
+    saved_at: { type: [string, "null"], format: date-time }
+required:
+    - id
+    - product_id
+    - variation_id
+    - price
+    - quantity
+    - attributes_snapshot
+    - stock_status
+    - max_quantity
+    - current_price
+    - purchasable
+    - saved_at

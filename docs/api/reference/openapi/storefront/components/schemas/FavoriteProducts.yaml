@@ -1,0 +1,9 @@
+title: FavoriteProducts
+description: The shopper's default list and the ids of the products on it — what renders the hearts.
+type: object
+properties:
+    wishlist_id: { type: integer }
+    product_ids:
+        type: array
+        items: { type: integer }
+required: [wishlist_id, product_ids]

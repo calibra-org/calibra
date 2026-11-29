@@ -1,0 +1,31 @@
+operationId: cartSaveLineForLater
+summary: Move a cart line to the "next purchase" list
+description: >
+    "بعدا می‌خرم" — removes the line from the cart and keeps its product, variation, quantity and
+    unit price on the cart's `saved_items` list. Saving the same variant again sums the quantities.
+    Guests' lists ride the `cart_token` cookie and merge into the shopper's on sign-in, like the
+    cart. Refuses with `422 E_SAVED_LIMIT` past 100 rows.
+tags: [Cart]
+security: []
+
+parameters:
+    - name: line_id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Updated cart envelope.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Cart.yaml" }
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

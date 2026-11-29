@@ -1,0 +1,14 @@
+title: AdminInventoryItem
+description: One inventory row of a product — product-level (`variation_id` null) or per variation.
+type: object
+properties:
+    id: { type: integer }
+    variation_id: { type: [integer, "null"] }
+    stock_quantity: { type: integer }
+    manage_stock: { type: boolean }
+    backorders: { type: string }
+    stock_status:
+        type: string
+        enum: [instock, outofstock, onbackorder]
+    low_stock_threshold: { type: [integer, "null"] }
+required: [id, variation_id, stock_quantity, manage_stock, backorders, stock_status, low_stock_threshold]

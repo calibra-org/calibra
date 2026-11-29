@@ -1,4 +1,3 @@
-import type CartItem from "#models/cart_item";
 import type Product from "#models/product";
 import type ProductVariation from "#models/product_variation";
 import { resolvePrice } from "#services/price_resolver";
@@ -111,11 +110,21 @@ function describe(
     };
 }
 
+/** The slice of a cart line (or a saved-for-later row) the availability rules read. */
+export interface AvailabilityLine {
+    id: bigint | number;
+    productId: bigint | number;
+    variationId: bigint | number | null;
+    product?: Product | null;
+    variation?: ProductVariation | null;
+}
+
 /**
  * Live availability of every line in a cart (lines must have `product` / `variation` preloaded),
- * keyed by line id. One inventory query for the whole cart.
+ * keyed by line id. One inventory query for the whole cart. Saved-for-later rows have the same
+ * shape and go through the same rules.
  */
-export async function availabilityForLines(items: CartItem[]): Promise<Map<number, LineAvailability>> {
+export async function availabilityForLines(items: AvailabilityLine[]): Promise<Map<number, LineAvailability>> {
     const rows = await inventoryRows(
         items.map((item) => ({
             productId: Number(item.productId),

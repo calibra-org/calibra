@@ -3,6 +3,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 import type Cart from "#models/cart";
 import type CartAppliedCoupon from "#models/cart_applied_coupon";
 import type CartItem from "#models/cart_item";
+import type CartSavedItem from "#models/cart_saved_item";
 import type { LineAvailability } from "#services/cart_line_availability";
 import type { CartTotalsResult } from "#services/cart_totals_service";
 import type { ShippingRateOption } from "#services/shipping_rate_service";
@@ -18,6 +19,10 @@ export interface CartView {
     items: CartItem[];
     /** Live stock / price / publish state per line id (absent for lines it could not resolve). */
     availability?: Map<number, LineAvailability>;
+    /** The "next purchase" (save for later) list, newest first. */
+    savedItems?: CartSavedItem[];
+    /** Live stock / price / publish state per saved row id. */
+    savedAvailability?: Map<number, LineAvailability>;
     appliedCoupons: CartAppliedCoupon[];
     totals: CartTotalsResult;
     shippingOptions: ShippingRateOption[];
@@ -46,6 +51,7 @@ export default class CartTransformer extends BaseTransformer<CartView> {
             customer_id: cart.customerId === null ? null : Number(cart.customerId),
             currency: cart.currency,
             items: this.serializeItems(items, totals, locale, this.resource.availability),
+            saved_items: this.serializeSavedItems(this.resource.savedItems ?? [], locale, this.resource.savedAvailability),
             applied_coupons: this.serializeAppliedCoupons(appliedCoupons),
             shipping_rates: this.serializeShippingRates(
                 shippingOptions,
@@ -109,6 +115,35 @@ export default class CartTransformer extends BaseTransformer<CartView> {
         });
     }
 
+    /**
+     * The "next purchase" list. `price` is the unit price when the row was saved (null when it had
+     * none); `current_price` is today's, so the storefront can say the price changed before moving
+     * the row back to the cart (which always adds it at today's price).
+     */
+    private serializeSavedItems(rows: CartSavedItem[], locale: string, availability?: Map<number, LineAvailability>) {
+        return rows.map((row) => {
+            const id = Number(row.id);
+            const display = resolveItemDisplay(row, locale);
+            const live = availability?.get(id);
+            return {
+                id,
+                product_id: Number(row.productId),
+                variation_id: row.variationId === null ? null : Number(row.variationId),
+                name: display.name,
+                sku: display.sku,
+                image: display.imageUrl,
+                price: row.priceSnapshot === null ? null : Number(row.priceSnapshot),
+                quantity: row.quantity,
+                attributes_snapshot: row.attributesSnapshot ?? {},
+                stock_status: live?.stockStatus ?? "in_stock",
+                max_quantity: live ? live.maxQuantity : null,
+                current_price: live ? live.currentPrice : null,
+                purchasable: live?.purchasable ?? false,
+                saved_at: row.updatedAt?.toISO() ?? null,
+            };
+        });
+    }
+
     private serializeAppliedCoupons(rows: CartAppliedCoupon[]) {
         return rows.map((row) => ({
             coupon_id: Number(row.couponId),
@@ -134,15 +169,15 @@ export default class CartTransformer extends BaseTransformer<CartView> {
  * variation when available, then to the parent product. Everything else is `null` rather than a
  * placeholder so the storefront knows to omit the missing field.
  */
-function resolveItemDisplay(item: CartItem, locale: string): ItemDisplay {
-    const product = (item as CartItem & { product?: unknown }).product as
+function resolveItemDisplay(item: CartItem | CartSavedItem, locale: string): ItemDisplay {
+    const product = (item as { product?: unknown }).product as
         | undefined
         | {
               sku: string | null;
               translations?: Array<{ locale: string; name: string }>;
               images?: Array<{ position: number; media?: { url: string | null } | null }>;
           };
-    const variation = (item as CartItem & { variation?: unknown }).variation as
+    const variation = (item as { variation?: unknown }).variation as
         | undefined
         | {
               sku: string | null;

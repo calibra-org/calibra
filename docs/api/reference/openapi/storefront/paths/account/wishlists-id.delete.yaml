@@ -1,0 +1,17 @@
+operationId: accountWishlistsDestroy
+summary: Delete a list and its items
+description: The default list cannot be deleted (`422 E_WISHLIST_DEFAULT`).
+tags: [Account]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+
+responses:
+    "204":
+        description: Done (idempotent).
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -1,0 +1,13 @@
+title: Wishlist
+description: >
+    One of the shopper's product lists. Every shopper has exactly one default list
+    ("علاقه‌مندی‌ها" / Favorites — what the heart toggles); it cannot be renamed or deleted.
+type: object
+properties:
+    id: { type: integer }
+    name: { type: string }
+    is_default: { type: boolean }
+    item_count: { type: integer, minimum: 0 }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+required: [id, name, is_default, item_count, created_at, updated_at]

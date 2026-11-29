@@ -1,0 +1,35 @@
+operationId: accountWishlistItemsMove
+summary: Move a product to another list
+description: Both lists must belong to the shopper. Moving onto a list that already has the product just removes it from the source.
+tags: [Account]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - { name: product_id, in: path, required: true, schema: { type: integer } }
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [to_wishlist_id]
+                properties:
+                    to_wishlist_id: { type: integer }
+
+responses:
+    "200":
+        description: The item on the destination list.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/WishlistItem.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

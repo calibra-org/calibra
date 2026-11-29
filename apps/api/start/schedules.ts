@@ -13,6 +13,7 @@ import logger from "@adonisjs/core/services/logger";
  *   health-compute   15 * * * *  HealthComputeJob
  *   messages-sweep   every 10 min  MessagesSweepJob (re-dispatch overdue queued messages)
  *   infra-samples-purge  7 * * * *  InfraSamplesPurgeJob (drop Infrastructure samples > 7 days)
+ *   product-alerts-sweep 23 * * * * ProductAlertsSweepJob (re-check active back-in-stock / price-drop alerts)
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -32,6 +33,8 @@ if (isWorker && !app.inTest) {
         await MessagesSweepJob.schedule({}).id("messages-sweep").cron("*/10 * * * *").timezone("Asia/Tehran").run();
         const { default: InfraSamplesPurgeJob } = await import("#jobs/infra_samples_purge_job");
         await InfraSamplesPurgeJob.schedule({}).id("infra-samples-purge").cron("7 * * * *").timezone("Asia/Tehran").run();
+        const { default: ProductAlertsSweepJob } = await import("#jobs/product_alerts_sweep_job");
+        await ProductAlertsSweepJob.schedule({}).id("product-alerts-sweep").cron("23 * * * *").timezone("Asia/Tehran").run();
     };
 
     /**

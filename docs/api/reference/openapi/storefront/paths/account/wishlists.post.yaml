@@ -1,0 +1,33 @@
+operationId: accountWishlistsStore
+summary: Create a named list
+description: >
+    Names are unique per shopper (case-insensitive) — `422 E_WISHLIST_NAME_TAKEN`; at most 20 lists
+    (`422 E_WISHLIST_LIMIT`).
+tags: [Account]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [name]
+                properties:
+                    name: { type: string, minLength: 1, maxLength: 80 }
+
+responses:
+    "201":
+        description: Created list.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Wishlist.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

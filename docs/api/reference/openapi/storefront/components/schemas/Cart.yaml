@@ -22,6 +22,11 @@ properties:
         type: array
         items:
             $ref: "./CartLine.yaml"
+    saved_items:
+        type: array
+        description: The "next purchase" (save for later) list, newest first.
+        items:
+            $ref: "./CartSavedItem.yaml"
     applied_coupons:
         type: array
         items:
@@ -90,6 +95,7 @@ required:
     - customer_id
     - currency
     - items
+    - saved_items
     - applied_coupons
     - shipping_rates
     - address

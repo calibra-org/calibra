@@ -1,0 +1,16 @@
+operationId: accountWishlistItemsDestroy
+summary: Remove a product from a list
+description: Idempotent — removing a product that is not on the list is also 204.
+tags: [Account]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - { name: product_id, in: path, required: true, schema: { type: integer } }
+
+responses:
+    "204":
+        description: Done (idempotent).
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

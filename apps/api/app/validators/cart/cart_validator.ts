@@ -25,6 +25,16 @@ export const updateItemValidator = vine.compile(
 );
 
 /**
+ * `POST /api/v1/cart/saved/:saved_id/move-to-cart` — move a "next purchase" row back to the cart.
+ * `quantity` overrides the saved quantity (e.g. "move the 2 that are left"); omitted → the saved one.
+ */
+export const moveSavedToCartValidator = vine.compile(
+    vine.object({
+        quantity: vine.number().min(1).max(9999).optional(),
+    }),
+);
+
+/**
  * `POST /api/v1/cart/customer` — set the derived address fields the cart uses for tax + shipping
  * calc. `region_id` is the country-agnostic FK to `regions` per Pattern 1; `region_text` is the
  * free-form fallback for countries we don't seed regions for. The country-specific postcode

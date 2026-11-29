@@ -12,6 +12,9 @@ router
         router.patch("/items/:line_id", [CartController, "updateItem"]).as("cart.items.update");
         router.delete("/items/:line_id", [CartController, "removeItem"]).as("cart.items.destroy");
         router.delete("/items", [CartController, "clear"]).as("cart.items.clear");
+        router.post("/items/:line_id/save-for-later", [CartController, "saveForLater"]).as("cart.items.save_for_later");
+        router.post("/saved/:saved_id/move-to-cart", [CartController, "moveToCart"]).as("cart.saved.move_to_cart");
+        router.delete("/saved/:saved_id", [CartController, "removeSaved"]).as("cart.saved.destroy");
         router.post("/customer", [CartController, "updateCustomer"]).as("cart.customer.update");
         router.post("/shipping-rate", [CartController, "selectShippingRate"]).as("cart.shipping_rate.select");
         /** Phase 06 — cart coupon apply/remove. */

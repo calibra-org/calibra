@@ -76,6 +76,12 @@ export class AccountRuleException extends DomainException {
     }
 }
 
+/**
+ * A shopper-feature rule (lists, recently viewed, product alerts) refused with a stable,
+ * feature-specific `E_*` code the storefront translates — same envelope as {@link CartRuleException}.
+ */
+export class ShopperRuleException extends CartRuleException {}
+
 /** 422 — request was well-formed but violates a business rule (state machine, totals, …). */
 export class BusinessRuleException extends DomainException {
     static status = 422;

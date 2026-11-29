@@ -1,0 +1,35 @@
+operationId: accountRecentlyViewedStore
+summary: Record views (one, or a guest's batch after sign-in)
+description: >
+    Upserts one row per product (a later `viewed_at` wins; future times are clamped to now), then
+    keeps only the newest 50. Unknown or unpublished products are skipped silently.
+tags: [Account]
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [items]
+                properties:
+                    items:
+                        type: array
+                        minItems: 1
+                        maxItems: 50
+                        items:
+                            type: object
+                            required: [product_id]
+                            properties:
+                                product_id: { type: integer }
+                                viewed_at: { type: string, format: date-time }
+
+responses:
+    "204":
+        description: Done (idempotent).
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

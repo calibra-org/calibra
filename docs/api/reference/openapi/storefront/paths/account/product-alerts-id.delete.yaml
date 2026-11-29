@@ -1,0 +1,14 @@
+operationId: accountProductAlertsDestroy
+summary: Cancel one of the shopper's alerts
+tags: [Account]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+
+responses:
+    "204":
+        description: Done (idempotent).
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
