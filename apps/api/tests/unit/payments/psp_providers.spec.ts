@@ -3,8 +3,8 @@ import { test } from "@japa/runner";
 import { createPaymentAdapterRegistry } from "#services/payment_adapter_registry";
 import { ZarinpalProvider } from "#services/payments/providers/zarinpal_provider";
 import { AmountNotRepresentableError, providerAmountToRial, rialToProviderAmount } from "#services/payments/psp_amount";
-import type { PspHttpClient } from "#services/payments/psp_http";
 import { redactSecrets } from "#services/payments/psp_http";
+import type { PspHttpClient } from "#services/payments/psp_http";
 import type { PspCallContext } from "#services/payments/psp_provider";
 import { shouldMountMockPsp } from "#start/routes/mock_psp";
 

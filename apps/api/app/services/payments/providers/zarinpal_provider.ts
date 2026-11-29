@@ -1,3 +1,4 @@
+import { readBooleanSetting, readSetting } from "#services/payments/psp_provider";
 import type {
     PspAmountUnit,
     PspCallbackInput,
@@ -13,7 +14,6 @@ import type {
     PspVerifyResult,
     PspVerifyStatus,
 } from "#services/payments/psp_provider";
-import { readBooleanSetting, readSetting } from "#services/payments/psp_provider";
 
 /**
  * ZarinPal Payment Gateway v4 (REST/JSON) — the reference implementation of {@link PspProvider}.

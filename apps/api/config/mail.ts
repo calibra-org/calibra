@@ -1,5 +1,6 @@
 import app from "@adonisjs/core/services/app";
 import { defineConfig, transports } from "@adonisjs/mail";
+import type { SMTPConfig } from "@adonisjs/mail/types";
 
 import env from "#start/env";
 
@@ -47,6 +48,25 @@ const security = resolveSmtpSecurity(
 );
 
 /**
+ * nodemailer honours `authMethod` (the preferred SASL mechanism). Adonis' `SMTPConfig` type omits it,
+ * but the SMTP transport hands this object straight to `nodemailer.createTransport`, so it applies.
+ */
+const smtpConfig: SMTPConfig & { authMethod: "PLAIN" | "LOGIN" } = {
+    host: env.get("SMTP_HOST"),
+    port: env.get("SMTP_PORT"),
+    ...security,
+    authMethod: env.get("SMTP_AUTH_METHOD") === "plain" ? "PLAIN" : "LOGIN",
+    auth:
+        env.get("SMTP_USERNAME") !== undefined
+            ? {
+                  type: "login",
+                  user: env.get("SMTP_USERNAME") as string,
+                  pass: env.get("SMTP_PASSWORD") ?? "",
+              }
+            : undefined,
+};
+
+/**
  * SMTP mail config. Dev/CI target is Mailpit (the spin writes `SMTP_HOST`/`SMTP_PORT`); production
  * points `SMTP_*` at the real relay and inherits the TLS-required defaults from
  * {@link resolveSmtpSecurity}.
@@ -61,19 +81,6 @@ export default defineConfig({
         name: env.get("MAIL_FROM_NAME"),
     },
     mailers: {
-        smtp: transports.smtp({
-            host: env.get("SMTP_HOST"),
-            port: env.get("SMTP_PORT"),
-            ...security,
-            authMethod: env.get("SMTP_AUTH_METHOD") === "plain" ? "PLAIN" : "LOGIN",
-            auth:
-                env.get("SMTP_USERNAME") !== undefined
-                    ? {
-                          type: "login",
-                          user: env.get("SMTP_USERNAME") as string,
-                          pass: env.get("SMTP_PASSWORD") ?? "",
-                      }
-                    : undefined,
-        }),
+        smtp: transports.smtp(smtpConfig),
     },
 });

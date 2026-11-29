@@ -1,4 +1,5 @@
 import { ZarinpalProvider } from "#services/payments/providers/zarinpal_provider";
+import { readBooleanSetting, readSetting } from "#services/payments/psp_provider";
 import type {
     PspCallContext,
     PspCreatePaymentRequest,
@@ -9,7 +10,6 @@ import type {
     PspSettings,
     PspVerifyStatus,
 } from "#services/payments/psp_provider";
-import { readBooleanSetting, readSetting } from "#services/payments/psp_provider";
 
 /** Header + dev secret the mock PSP signs its server-to-server notifications with. */
 export const MOCK_PSP_SIGNATURE_HEADER = "X-Mock-PSP-Signature";

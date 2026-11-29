@@ -2,8 +2,8 @@ import app from "@adonisjs/core/services/app";
 
 import type { SmsProvider } from "#services/messaging/contracts";
 import { GhasedakSmsProvider } from "#services/messaging/providers/ghasedak_provider";
-import type { HttpProviderConfig } from "#services/messaging/providers/kavenegar_provider";
 import { KavenegarSmsProvider } from "#services/messaging/providers/kavenegar_provider";
+import type { HttpProviderConfig } from "#services/messaging/providers/kavenegar_provider";
 import { LogSmsProvider } from "#services/messaging/providers/log_provider";
 import { MockSmsProvider } from "#services/messaging/providers/mock_provider";
 import { SmsIrSmsProvider } from "#services/messaging/providers/smsir_provider";
