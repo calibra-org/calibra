@@ -19,6 +19,18 @@ import { isPortListening } from "./probes";
 /** Every host service this spin can run, in teardown order. */
 export const HOST_SERVICE_IDS = ["api", "admin", "queue", "web", "agent", "platform"] as const;
 
+/**
+ * Every queue the API dispatches onto. `default` carries the control-plane schedules (billing
+ * renew/dunning, usage rollup, domains recheck, health compute) and `mail.sendLater`; `imports` /
+ * `exports` carry the product + order I/O runners. A queue missing here is never consumed.
+ */
+export const QUEUE_WORKER_QUEUES = ["default", "imports", "exports", "messages"] as const;
+
+/** Argv for the spin's queue worker — `node ace queue:work` over {@link QUEUE_WORKER_QUEUES}. */
+export function queueWorkerArgs(): string[] {
+    return ["--filter", "@calibra/api", "exec", "node", "ace", "queue:work", `--queue=${QUEUE_WORKER_QUEUES.join(",")}`];
+}
+
 async function spawn(
     meta: SpinMeta,
     service: string,
@@ -50,14 +62,7 @@ export async function startHostServers(meta: SpinMeta, opts: { withWeb: boolean 
         /** Matches `SPIN_API_LOG_PATH` in `renderApiEnv` — pino appends there, so spin resets it. */
         [apiNdjsonLogFile(wt)],
     );
-    await spawn(
-        meta,
-        "queue",
-        "pnpm",
-        ["--filter", "@calibra/api", "exec", "node", "ace", "queue:work", "--queue=imports,exports,messages"],
-        wt,
-        {},
-    );
+    await spawn(meta, "queue", "pnpm", queueWorkerArgs(), wt, {});
     /**
      * Next 16's `next dev` binds `::` when no hostname is given, and Docker Desktop's
      * `host.docker.internal` forwarding on WSL only reaches IPv4 listeners — so Caddy got

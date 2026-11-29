@@ -11,6 +11,12 @@ import env from "#start/env";
  * making functional tests deterministic without spawning a worker. Dev + prod default to
  * `database`, which requires `node ace queue:work` to run alongside the API; the spin's start
  * script spawns one tracked worker per spin.
+ *
+ * Jobs land on three queues — `default` (control-plane schedules + `mail.sendLater`), `imports`,
+ * `exports` — so every worker must run `node ace queue:work --queue=default,imports,exports,messages`. A
+ * worker that omits `default` silently starves billing renew/dunning and queued mail. Every worker
+ * also registers the cron schedules (`start/schedules.ts`); extra workers are safe because schedules
+ * upsert by id and each due run is claimed with `FOR UPDATE SKIP LOCKED`.
  */
 export default defineConfig({
     default: env.get("QUEUE_DRIVER"),

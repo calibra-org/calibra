@@ -14,7 +14,7 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  *
  * Resolution order: the `X-Calibra-Tenant` header (id or slug, set by the web/admin BFFs) first, then
  * the request Host → `tenant_domains`. Platform (`/api/v1/platform/*`) and infra (`/health*`,
- * `/metrics`) routes are global and skip resolution entirely.
+ * `/metrics`, `/internal/*`) routes are global and skip resolution entirely.
  *
  * When a tenant resolves, the middleware opens a transaction on the tenant's connection, sets the
  * `app.current_tenant` GUC transaction-locally (`set_config(..., true)` ≡ `SET LOCAL`, safe under
@@ -73,7 +73,8 @@ export default class TenantContextMiddleware {
             path.startsWith("/health") ||
             path === "/metrics" ||
             path.startsWith("/api/v1/webhooks/sms/") ||
-            path.startsWith("/__mock/")
+            path.startsWith("/__mock/") ||
+            path.startsWith("/internal/")
         ) {
             return next();
         }

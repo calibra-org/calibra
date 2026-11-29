@@ -83,11 +83,15 @@ It renders nothing before the first open, keeps the overlay mounted with the las
 ## Deployment
 
 ```sh
-docker build -f apps/admin/Dockerfile -t calibra-admin .
-docker run -p 3001:3001 \
-    -e NEXT_PUBLIC_API_BASE_URL=https://api.example.com \
-    calibra-admin
+docker build -f apps/admin/Dockerfile \
+    --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com \
+    --build-arg NEXT_PUBLIC_ADMIN_ROOT=admin.example.com \
+    --build-arg NEXT_PUBLIC_CONSOLE_URL=https://console.example.com \
+    -t calibra-admin .
+docker run -p 3001:3001 calibra-admin
 ```
+
+`NEXT_PUBLIC_*` values are inlined at build time — passing them to `docker run` does nothing. The production stack lives in [`deploy/`](../../deploy).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

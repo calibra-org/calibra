@@ -1,0 +1,429 @@
+# Calibra production runbook
+
+One VPS, one Docker Compose stack, everything self-hosted. Written for an Iranian host
+(ArvanCloud, Pars Pack, Asiatech): assume Docker Hub, npm, GitHub, Let's Encrypt and foreign SaaS can
+be slow, filtered or cut during disruptions, and plan so the running system needs none of them.
+
+All commands run on the VPS from `/srv/calibra/deploy` (a checkout of this directory) unless noted.
+
+## Contents
+
+1. [Architecture](#architecture)
+2. [First-time server setup](#first-time-server-setup)
+3. [DNS](#dns)
+4. [TLS](#tls)
+5. [Environment file](#environment-file)
+6. [Bootstrap sequence](#bootstrap-sequence)
+7. [Routine deploy](#routine-deploy)
+8. [Migrations](#migrations)
+9. [Rollback](#rollback)
+10. [Backups and restore](#backups-and-restore)
+11. [Secrets rotation](#secrets-rotation)
+12. [Observability and alerting](#observability-and-alerting)
+13. [Custom shop domains](#custom-shop-domains)
+14. [Scaling notes](#scaling-notes)
+15. [Incident checklist](#incident-checklist)
+16. [Known gaps](#known-gaps)
+
+## Architecture
+
+| Host | Service | Notes |
+|---|---|---|
+| `api.<domain>` | `api` (AdonisJS, :3333) | `/metrics`, `/health/ready`, `/internal/*` refused at the edge |
+| `console.<domain>` | `platform` (Next, :3002) | Agency control plane |
+| `<slug>.admin.<domain>` | `admin` (Next, :3001) | Shop admin, one wildcard |
+| `<slug>.shops.<domain>` | `web` (Next, :3000) | Storefront, one wildcard |
+| any other host | `web` | Custom shop domains, on-demand TLS |
+
+Background processes (same image as `api`):
+
+- `worker` runs `node ace queue:work --queue=default,imports,exports,messages`, one replica by default. It
+  registers the cron schedules (billing renew 01:00, dunning 09:00, usage rollup 00:30, domain
+  recheck 03:00, health compute hourly, all Asia/Tehran) and consumes `mail.sendLater`.
+- `scheduler` runs busybox crond for `cart:purge` (nightly) and `payments:reconcile` (every 5 min).
+  See `cron/crontab`.
+
+Data: `postgres` (17, volume `postgres_data`), `redis` (password, AOF, volume `redis_data`),
+`api_storage` volume mounted at `/app/storage` in api + worker (uploads, import/export files).
+Postgres and Redis sit on the internal `data` network, which has no egress and no published ports.
+
+The Next apps call the API **server-side** at `https://api.<domain>`. Caddy carries a network alias
+for that name, so those calls never leave the box.
+
+## First-time server setup
+
+Target: Ubuntu 24.04 LTS, 4 vCPU / 8 GB RAM / 80 GB SSD or more, a public IPv4 address.
+
+1. **OS basics**: `apt update && apt -y upgrade`, set the timezone to UTC (`timedatectl set-timezone UTC`),
+   create a sudo user, turn off SSH password login, set up unattended-upgrades.
+2. **Docker Engine + compose plugin**. If `download.docker.com` is unreachable, use an in-country
+   mirror of the Docker apt repo (ArvanCloud and other providers publish one) or your host's image
+   with Docker preinstalled.
+3. **`/etc/docker/daemon.json`**, then `systemctl restart docker`:
+
+   ```json
+   {
+     "registry-mirrors": ["https://<in-country Docker Hub mirror>"],
+     "log-driver": "json-file",
+     "log-opts": { "max-size": "20m", "max-file": "5" },
+     "live-restore": true,
+     "userland-proxy": false
+   }
+   ```
+
+   The mirror only covers public base images (postgres, redis, caddy). Calibra's own images come
+   from `CALIBRA_REGISTRY`. `userland-proxy: false` keeps real client IPs on published ports.
+4. **Firewall** (ufw): allow `22/tcp`, `80/tcp`, `443/tcp` and `443/udp`, deny everything else.
+   Only Caddy publishes ports. Never publish Postgres, Redis or the app ports.
+5. **Checkout**: `git clone` (or `rsync`) this repo's `deploy/` directory to `/srv/calibra/deploy`.
+   Nothing else from the repo is needed on the box.
+6. **Registry login**: `docker login <registry>` with a **read-only** pull token.
+7. **Backup tooling**: `apt install -y age rclone rsync`. See [Backups and restore](#backups-and-restore).
+
+## DNS
+
+Point all of these at the VPS IP (A records, plus AAAA if you have IPv6):
+
+```
+<domain>             A  <vps-ip>
+www.<domain>         A  <vps-ip>
+api.<domain>         A  <vps-ip>
+console.<domain>     A  <vps-ip>
+*.admin.<domain>     A  <vps-ip>
+*.shops.<domain>     A  <vps-ip>
+```
+
+Optional: a `CAA` record that allows only the CA(s) you use.
+
+Leave CDN proxying (ArvanCloud "cloud" mode) **off** for `api.` at first. SSE streams and large
+uploads behave best when they hit the origin directly. If you put the CDN in front later, set
+`CADDY_TRUSTED_PROXIES` to the CDN's edge ranges and use `CADDY_TLS_MODE=files` with an origin
+certificate.
+
+## TLS
+
+`CADDY_TLS_MODE` in `.env` picks the mode. The wildcards (`*.admin`, `*.shops`) need **DNS-01** or
+an uploaded certificate. HTTP-01 cannot issue wildcards.
+
+### A. `dns`: ACME DNS-01 (recommended)
+
+Caddy proves domain control by writing a TXT record through your DNS provider's API. It needs no
+inbound traffic from the CA, which is what you want when international inbound traffic is filtered.
+
+1. Find a caddy-dns module for wherever the zone is hosted (<https://github.com/caddy-dns>). If
+   the zone sits with a provider that has no module (check ArvanCloud's current status before you
+   choose), use **acme-dns** instead:
+   - Run acme-dns (<https://github.com/joohoi/acme-dns>) on a small second host, or use any
+     acme-dns endpoint you trust.
+   - Add one-time CNAMEs: `_acme-challenge.<domain>`, `_acme-challenge.admin.<domain>` and
+     `_acme-challenge.shops.<domain>` → `<id>.<acme-dns-host>`.
+   - Module: `github.com/caddy-dns/acmedns`. Its Caddyfile config is a block, so edit the
+     `(tls-dns)` snippet in `caddy/Caddyfile` to match the module's README.
+2. Build the Caddy image with that module: set the repo variable `CADDY_DNS_MODULE`, and the
+   Images workflow pushes `calibra-caddy:<sha>`. Or build it by hand with `caddy/Dockerfile` on a
+   machine that can reach the Go proxy. Set `CADDY_IMAGE` to that image.
+3. Set `CADDY_DNS_PROVIDER` and `CADDY_DNS_API_TOKEN`. Point `CADDY_DNS_RESOLVERS` at resolvers the
+   VPS can reach; Caddy uses them to wait for the TXT records to propagate.
+4. If Let's Encrypt itself is unreachable, set `CADDY_ACME_CA` to another ACME CA (ZeroSSL, or
+   your own step-ca for an internal-only staging box).
+
+### B. `files`: an uploaded certificate
+
+Use this when DNS-01 is impossible or you put ArvanCloud CDN in front (the CDN serves its own edge
+certificate, and you install the origin certificate here). Get one certificate whose SANs cover
+`<domain>`, `*.<domain>`, `*.admin.<domain>` and `*.shops.<domain>`. Then:
+
+```sh
+install -m 600 fullchain.pem privkey.pem caddy/certs/
+docker compose restart caddy
+```
+
+Renewal is manual: put a reminder 30 days before expiry, plus an Uptime Kuma certificate-expiry
+monitor.
+
+### C. `internal`: Caddy's own CA
+
+For staging or smoke tests only. Browsers will show warnings.
+
+Certificates and ACME accounts live in the `caddy_data` volume, so back it up with the rest of
+`/var/lib/docker/volumes` snapshots or just let it re-issue. Certificates renew about 30 days
+before expiry, which means a short outage of the CA does not take the site down.
+
+## Environment file
+
+```sh
+cp .env.production.example .env && chmod 600 .env
+```
+
+Fill every value marked REQUIRED. compose refuses to start while one is empty. The file lists
+**every** variable the stack reads, with comments. How the pieces fit:
+
+- `CALIBRA_DOMAIN` derives all hostnames, the API's `SHOP_DOMAIN_SUFFIX` / `ADMIN_DOMAIN_SUFFIX`
+  and `ALLOWED_ORIGINS`. The admin/web images must be **built** for the same domain: CI variable
+  `CALIBRA_DOMAIN` feeds `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_ADMIN_ROOT`,
+  `NEXT_PUBLIC_SHOPS_ROOT` and `NEXT_PUBLIC_CONSOLE_URL`. If the two disagree, tenant hosts
+  resolve to "unknown shop".
+- The API refuses to boot in production without `ALLOWED_ORIGINS`. compose sets it for you.
+- `TRUST_PROXY` is pinned to Caddy's fixed IP (`CADDY_IP`). That makes `request.protocol()` / `host()`
+  / `ip()` reflect the real client, so media URLs come out as `https://` and rate limits key on the
+  client instead of on Caddy.
+- `SMS_DRIVER=log` writes OTP codes to the log. Fine for an operator-only pilot, **not** for real
+  shoppers.
+
+Secrets never go into git or into images. Keep an offline copy of `.env` in your password manager.
+The backup scripts do not copy it.
+
+## Bootstrap sequence
+
+First deploy on an empty server, after DNS, TLS and `.env` are in place. `<sha>` is the commit the
+Images workflow pushed.
+
+```sh
+sed -i "s/^CALIBRA_TAG=.*/CALIBRA_TAG=<sha>/" .env
+docker compose pull
+
+# 1. Datastores
+docker compose up -d postgres redis
+
+# 2. Database roles: calibra_app (NOBYPASSRLS, runtime) + calibra_admin (BYPASSRLS, migrations/worker).
+#    Needs the Postgres superuser, so it goes through the `ops` service. Idempotent.
+docker compose run --rm ops node ace db:bootstrap-roles
+
+# 3. Schema, on the admin connection. --force is required in production.
+docker compose run --rm api node ace migration:run --connection=postgres_admin --force
+
+# 4. SYSTEM reference data only: currencies, plans, regions. Never `db:seed` in production
+#    (that adds demo tenants/users).
+docker compose run --rm api node ace db:seed:system
+
+# 5. First console operator. Prints a generated password once; store it in the password manager.
+docker compose run --rm api node ace platform:operator:create --email=ops@<domain> --name="Ops" --generate
+
+# 6. Everything up (records the release for rollbacks)
+./deploy.sh <sha>
+```
+
+> `db:seed:system` and `platform:operator:create` arrive with the branch
+> `refactor/seeders-system-vs-dev`. Until it is merged, an image built from `main` does not have
+> them. Deploy an image that includes that branch.
+
+7. **Provision the customer's shop**: log in at `https://console.<domain>` → Shops → New shop
+   (slug, plan, owner email/phone). The console shows the owner's temporary password and the
+   admin URL `https://<slug>.admin.<domain>`.
+8. **Smoke test**:
+   - `curl -fsS https://api.<domain>/health/live` returns `{"status":"ok"}`.
+   - `curl -s -o /dev/null -w '%{http_code}' https://api.<domain>/metrics` returns `404`, because the edge blocks it.
+   - `docker compose exec api node -e "fetch('http://127.0.0.1:3333/health/ready').then(r=>r.json()).then(console.log)"` is all `ok`.
+   - The console login works and the shop is listed.
+   - `https://<slug>.admin.<domain>`: log in as the owner, upload a product image, and check that the
+     image URL starts with `https://api.<domain>/uploads/t…`.
+   - `https://<slug>.shops.<domain>` renders the storefront.
+   - Start a product import on a small CSV and watch it complete. That shows the worker consumes the
+     `imports` queue and SSE progress streams through Caddy.
+   - `docker compose logs worker | grep "Starting worker for queues: default, imports, exports, messages"`
+   - `docker compose exec postgres psql -U calibra -d calibra -c "select id, cron from queue_schedules"`
+     lists the five schedules.
+
+## Routine deploy
+
+1. Merge to `main`. The **Images** workflow pushes `calibra-{api,admin,platform,web}:<sha>` and `:main`.
+2. Deploy that sha:
+
+   ```sh
+   ssh deploy@<vps> 'cd /srv/calibra/deploy && git pull --ff-only && ./deploy.sh <sha>'
+   ```
+
+`deploy.sh` does the following:
+
+1. Pins `CALIBRA_TAG` and pulls the images.
+2. Runs migrations on `postgres_admin`. If they fail, it stops before anything restarts.
+3. Runs `db:seed:system`, which is idempotent.
+4. Restarts api, worker, scheduler, apps and edge.
+5. Health-gates: API readiness (DB + Redis) and edge liveness for api + console.
+6. Records `.release` / `.release.previous`.
+7. If the health gate fails, it rolls back to the previous tag automatically.
+
+Deploy outside the shops' busy hours. The worker drains in-flight jobs on SIGTERM (2 min grace).
+
+## Migrations
+
+- Migrations always run as `calibra_admin`: `--connection=postgres_admin --force`.
+- **Forward-only and backward-compatible.** A rollback restarts old images on the *new* schema.
+  Use expand → deploy → contract: add the column or table in release N, start using it in N, and
+  drop the old one in N+1.
+- Long migrations on big tables: run them by hand in a quiet window with
+  `docker compose run --rm api node ace migration:run --connection=postgres_admin --force`
+  before `./deploy.sh`. Take a fresh backup first (`backup/backup.sh`).
+- Never `migration:rollback` in production. Write a new migration instead.
+
+## Rollback
+
+```sh
+./deploy.sh --rollback          # previous recorded tag
+./deploy.sh <older-sha>         # or any earlier tag still in the registry
+```
+
+Data rollback means a point-in-time restore from backup (below). It is a last resort, because it
+loses every order since that backup.
+
+## Backups and restore
+
+`backup/backup.sh` (host cron, nightly) writes `BACKUP_DIR/daily/<stamp>/`:
+
+- `db.dump`: `pg_dump --format=custom --compress=6` of the whole database, checked with `pg_restore --list`.
+- `storage.tar.gz`: the `api_storage` volume (uploads, imports, exports), checked with `tar -t`.
+- `SHA256SUMS`.
+- Optional encryption: `BACKUP_AGE_RECIPIENT` (age, preferred) or `BACKUP_GPG_RECIPIENT`.
+- Retention: 7 daily, 4 weekly (Sundays), 6 monthly (the 1st), all configurable.
+- Off-box copy: `BACKUP_RCLONE_REMOTE` for S3-compatible storage (ArvanCloud Object Storage, MinIO,
+  any S3 API) and/or `BACKUP_RSYNC_TARGET` for a second host over ssh. **Configure at least one.**
+  A backup that only lives on the VPS is not a backup.
+
+Setup:
+
+```sh
+age-keygen -o /root/calibra-backup.agekey   # keep the PRIVATE key OFF the VPS (password manager); put
+                                            # only the public "age1…" line in BACKUP_AGE_RECIPIENT
+rclone config                               # remote "arvan": type s3, provider Other/Arvan, endpoint
+                                            # s3.ir-thr-at1.arvanstorage.ir (or your region), keys
+echo '45 22 * * * root /srv/calibra/deploy/backup/backup.sh >>/var/log/calibra-backup.log 2>&1' \
+  > /etc/cron.d/calibra-backup
+```
+
+Restore:
+
+```sh
+# Drill (monthly): restore into a scratch DB next to live and compare row counts
+backup/restore.sh --from /var/backups/calibra/daily/<stamp> --db calibra_drill --verify-against calibra
+docker compose exec postgres dropdb -U calibra calibra_drill
+
+# Disaster recovery on the same or a new server (after bootstrap steps 1–2 so the roles exist)
+docker compose stop api worker scheduler platform admin web
+BACKUP_AGE_IDENTITY=/root/calibra-backup.agekey \
+  backup/restore.sh --from <dir> --db calibra --replace --storage
+./deploy.sh <sha>
+```
+
+`--verify-against` compares exact row counts of every table and fails on any difference.
+On 2026-11-29 the round trip was tested against a seeded database: 120 tables, 33,721 rows, parity
+OK, both plain and age-encrypted, plus the storage archive.
+
+## Secrets rotation
+
+| Secret | Steps |
+|---|---|
+| `DB_APP_PASSWORD` / `DB_ADMIN_PASSWORD` | Edit `.env`, run `docker compose run --rm ops node ace db:bootstrap-roles` (it sets passwords on existing roles), then `docker compose up -d api worker scheduler` |
+| `POSTGRES_PASSWORD` | `docker compose exec postgres psql -U calibra -c "ALTER ROLE calibra PASSWORD '<new>'"`, then edit `.env` |
+| `REDIS_PASSWORD` | Edit `.env`, then `docker compose up -d redis api worker scheduler` (brief SSE and cache blip) |
+| `APP_KEY` | Invalidates signed cookies, export download links and anything else encrypted with it. Rotate only on suspected leak; plan for everyone to log in again |
+| Operator password | `docker compose run --rm api node ace platform:operator:create --email=<e> --reset` (revokes their console tokens) |
+| `CADDY_DNS_API_TOKEN` | Issue a new token scoped to the zone, edit `.env`, `docker compose up -d caddy`, revoke the old token |
+| Registry pull token | `docker login` again on the VPS; revoke the old token |
+| GlitchTip DSN | Create a new DSN in GlitchTip, edit `.env`, `docker compose up -d api` |
+
+After any leak, also check `platform_audit_log` and recent `auth_access_tokens`.
+
+## Observability and alerting
+
+The baseline is always on: `docker compose logs -f api worker` (JSON lines, rotated by Docker) and
+the healthchecks (`docker compose ps`).
+
+The opt-in profile adds error tracking and probes:
+
+```sh
+# one-time: GlitchTip database (if the postgres volume already existed before GLITCHTIP_DB_PASSWORD was set)
+docker compose exec postgres psql -U calibra -v pw="$GLITCHTIP_DB_PASSWORD" \
+  -c "CREATE ROLE glitchtip LOGIN PASSWORD :'pw'" -c "CREATE DATABASE glitchtip OWNER glitchtip"
+cp caddy/sites/observability.caddy.example caddy/sites/observability.caddy
+docker compose --profile observability up -d && docker compose restart caddy
+docker compose exec glitchtip ./manage.py createsuperuser
+```
+
+Add DNS records for `errors.<domain>` and `status.<domain>`. In GlitchTip, create an org and
+project, put its DSN in `GLITCHTIP_DSN`, then run `docker compose up -d api`. Today only the HTTP
+api process reports exceptions; the worker logs them.
+
+Uptime Kuma monitors to create (`status.<domain>`):
+
+- HTTP `https://api.<domain>/health/live`, `https://console.<domain>/api/health`, `https://<slug>.shops.<domain>/`
+- HTTP `http://api:3333/health/ready` (Kuma is on the internal network): DB + Redis readiness
+- Certificate expiry on each hostname (needed in `files` mode)
+- Docker container checks for `worker` and `scheduler` (mount the docker socket read-only if you want these)
+
+**Alert channels.** Telegram is filtered, so don't rely on it. Use:
+
+- **Email** through the same SMTP relay (Uptime Kuma SMTP notification and GlitchTip's email).
+- **SMS** through an Iranian gateway's HTTP API (Kavenegar, SMS.ir, Ghasedak), set up as an Uptime
+  Kuma **Webhook** notification with a POST to the provider's send endpoint and your API key.
+- **Bale** (or Eitaa/Soroush): Bale exposes a Telegram-style Bot API. Point an Uptime Kuma webhook at
+  its `sendMessage` endpoint with the bot token and chat id.
+- Send at least two independent channels to the on-call phone.
+
+Prometheus metrics (`/metrics`) are reachable only on the private network (`http://api:3333/metrics`).
+To graph them, add a Prometheus container to the `edge` network. The dashboards in
+`docker/observability/grafana/` work unchanged.
+
+## Custom shop domains
+
+1. The shop owner adds a `CNAME` from `shop.example.com` to `<slug>.shops.<domain>`.
+2. An operator attaches the domain in the console (Shop → Domains), which writes a `tenant_domains`
+   row. The nightly recheck job probes DNS and the certificate.
+3. On the first HTTPS request, Caddy asks `http://api:3333/internal/tls/ask?domain=…`. The API
+   answers 200 only for a domain mapped to a live, **active** shop, and only to direct callers on
+   the private network. The edge refuses `/internal/*` publicly. Caddy then obtains the
+   certificate over HTTP-01/TLS-ALPN-01.
+
+The CA must reach the VPS on :80 or :443 for these. During an international disruption, new custom
+domains will not get certificates. Existing ones keep working until close to expiry. Resolution is
+cached for 60 s, so a just-attached domain may need a minute.
+
+## Scaling notes
+
+- **Vertical first.** Raise `PG_SHARED_BUFFERS` (about 25 % of RAM), `PG_EFFECTIVE_CACHE_SIZE` (50–75 %)
+  and `REDIS_MAXMEMORY` with the VPS size.
+- **API horizontally on one box**: `docker compose up -d --scale api=2`. Caddy round-robins the
+  replicas automatically. The api is stateless (sessions are bearer tokens; cache, limiter and SSE
+  bus are in Redis; uploads are on the shared volume).
+- **Worker**: one container by default. For more throughput raise `worker.concurrency` in
+  `apps/api/config/queue.ts` first. Running more workers (`--scale worker=2`) is safe for schedules:
+  registration upserts by stable id, and `@boringnode/queue` claims each due schedule with
+  `SELECT … FOR UPDATE SKIP LOCKED`, so a run fires exactly once.
+- **Postgres connections**: each api replica pools up to the Lucid default per connection
+  (app + admin). Stay well under `PG_MAX_CONNECTIONS`. Add PgBouncer (transaction mode is safe;
+  tenant context uses `SET LOCAL`) before you raise it past about 300.
+- **Second server**: move Postgres to a managed or dedicated host first (point `DB_HOST` at it),
+  then the apps. Uploads need shared storage before the API runs on two hosts. The media service
+  writes to local disk today.
+
+## Incident checklist
+
+1. **Scope**: is it one shop, every shop, the console only, or the edge? Check
+   `docker compose ps` and `curl -I https://api.<domain>/health/live`.
+2. **Recent change?** Check `cat .release .release.previous`. If the incident started with a
+   deploy, run `./deploy.sh --rollback`.
+3. **Logs**: `docker compose logs --since 30m api worker caddy | less`. Look for exceptions in
+   GlitchTip, if enabled.
+4. **Dependencies**: run the readiness check
+   (`docker compose exec api node -e "fetch('http://127.0.0.1:3333/health/ready').then(r=>r.text()).then(console.log)"`).
+   Check disk (`df -h`, `docker system df`) and memory (`free -m`, `docker stats --no-stream`).
+5. **Postgres**: `docker compose exec postgres psql -U calibra -c "select pid, state, wait_event, now()-query_start, left(query,80) from pg_stat_activity where state <> 'idle' order by 4 desc"`.
+6. **Queue stuck?** `select queue, status, count(*) from queue_jobs group by 1,2` and restart the
+   worker with `docker compose restart worker`.
+7. **Payments**: check `docker compose logs scheduler | grep -i stranded`. Stranded orders need a
+   manual verify in the PSP panel.
+8. **TLS**: `docker compose logs caddy | grep -i -E "obtain|renew|error"`. Fall back to
+   `CADDY_TLS_MODE=files` with a manually issued certificate if the CA is unreachable.
+9. **Communicate**: put affected shops into maintenance from the console if needed, and tell the
+   customer.
+10. **Afterwards**: write a short postmortem and add the missing alert or runbook line.
+
+## Known gaps
+
+- **SMTP has no TLS.** `apps/api/config/mail.ts` hardcodes `secure: false, ignoreTLS: true`. Use a
+  relay on a trusted network, or make TLS env-configurable before using a public relay.
+- **SMS** is `log` only until an Iranian provider adapter is wired.
+- **Rate limiting** sees the Next BFF container as the client for admin/console traffic proxied
+  server-side. Per-user limits only work for direct API calls.
+- **GlitchTip** only receives exceptions from the HTTP process, not the worker.
+- **Uploads are on local disk.** They are fine on one VPS, but horizontal scaling across hosts needs
+  shared storage.

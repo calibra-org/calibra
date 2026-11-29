@@ -6,6 +6,7 @@ import { PlatformError } from "#exceptions/platform_error";
 import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
 import { DomainProbeService, probeLimits, ProbeTimeoutError, withTimeout } from "#services/platform/domain_probe_service";
+import { shopHostFor } from "#services/platform/domain_suffixes";
 import { HealthScoreService } from "#services/platform/health_score_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { invalidateTenantResolution } from "#services/platform/tenant_cache";
@@ -23,7 +24,7 @@ async function loadTenant(id: string | number): Promise<Tenant | null> {
 /** The CNAME target a custom domain should point at — the tenant's primary subdomain. */
 function cnameTargetOf(tenant: Tenant): string | null {
     const primary = tenant.domains.find((d) => d.isPrimary && d.kind === "subdomain") ?? tenant.domains.find((d) => d.isPrimary);
-    return primary ? String(primary.domain) : `${String(tenant.slug)}.shops.calibra.app`;
+    return primary ? String(primary.domain) : shopHostFor(String(tenant.slug));
 }
 
 /**

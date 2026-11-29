@@ -3,6 +3,8 @@ import { DateTime } from "luxon";
 import { Resolver } from "node:dns/promises";
 import tls from "node:tls";
 
+import { shopHostFor } from "#services/platform/domain_suffixes";
+
 export type DnsStatus = "unknown" | "ok" | "mismatch" | "nxdomain" | "error";
 export type TlsStatus = "pending" | "active" | "failed";
 
@@ -293,7 +295,7 @@ export class DomainProbeService {
 
 /**
  * The CNAME target a tenant's custom domains must point at: its primary subdomain (falling back to
- * any primary row, then the conventional `<slug>.shops.calibra.app`).
+ * any primary row, then the conventional `<slug>.<SHOP_DOMAIN_SUFFIX>`).
  */
 export async function cnameTargetFor(tenantId: number): Promise<string> {
     const admin = db.connection("postgres_admin");
@@ -305,5 +307,5 @@ export async function cnameTargetFor(tenantId: number): Promise<string> {
         .first();
     if (primary) return String(primary.domain);
     const tenant = await admin.from("tenants").where("id", tenantId).select("slug").first();
-    return `${String(tenant?.slug ?? "unknown")}.shops.calibra.app`;
+    return shopHostFor(String(tenant?.slug ?? "unknown"));
 }

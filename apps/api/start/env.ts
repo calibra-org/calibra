@@ -83,12 +83,27 @@ export default await Env.create(new URL("../", import.meta.url), {
     ALLOWED_ORIGINS: Env.schema.string.optional(),
 
     /**
+     * Upstream hops trusted to set `X-Forwarded-*` (`#lib/trust_proxy`): `true`, `false`, or a
+     * comma list of IPs / CIDRs / `loopback` / `uniquelocal`. Unset keeps Adonis' `loopback`.
+     */
+    TRUST_PROXY: Env.schema.string.optional(),
+
+    /**
      * Per-tenant admin URL template for impersonation ("log in to the customer panel"). `{slug}`
      * is substituted with the tenant slug. Unset → the production default
      * (`https://{slug}.admin.calibra.app`); the spin writes the local admin host
      * (`http://{slug}.admin.localhost:<port>`).
      */
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
+
+    /**
+     * Tenant hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin
+     * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `shops.calibra.app` / `admin.calibra.app`. Must match
+     * the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).
+     * `ADMIN_URL_TEMPLATE`, when set, still wins for the impersonation URL.
+     */
+    SHOP_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),
+    ADMIN_DOMAIN_SUFFIX: Env.schema.string.optional({ format: "host" }),
 
     /**
      * Mail / SMTP. The spin script writes `localhost:11025` (Mailpit) by default;

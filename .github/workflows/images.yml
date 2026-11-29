@@ -1,0 +1,139 @@
+name: Images
+
+# Builds the production images and pushes them to the registry named by repository variables.
+# Deploying is deliberately NOT automated here: run deploy/deploy.sh on the VPS with the sha this
+# workflow pushed (see deploy/RUNBOOK.md §Routine deploy).
+#
+# Repository / environment configuration (Settings → Secrets and variables → Actions):
+#   vars.IMAGE_REGISTRY         registry + namespace, e.g. registry.example.ir/calibra or ghcr.io/<org>
+#                               (unset → ghcr.io/<owner>, authenticated with GITHUB_TOKEN)
+#   vars.CALIBRA_DOMAIN         apex domain baked into the Next images (api./console./admin./shops.)
+#   vars.NODE_IMAGE             optional base-image override (an in-country mirror of node:24.14.0-alpine)
+#   vars.NPM_REGISTRY           optional npm mirror used during image builds
+#   vars.CADDY_DNS_MODULE       optional caddy-dns module; set to also build calibra-caddy
+#   secrets.REGISTRY_USERNAME   registry login (not needed for GHCR)
+#   secrets.REGISTRY_PASSWORD   registry password / token (not needed for GHCR)
+#
+# Tags: the full git sha (immutable — deploy this) and the branch name (`main`, moving).
+# NEXT_PUBLIC_* values are compiled into admin/platform/web, so one image set = one domain. For a
+# staging domain, run this workflow manually against a `staging` GitHub environment whose
+# variables point at the staging domain and registry.
+
+on:
+    push:
+        branches: ["main"]
+    workflow_dispatch:
+        inputs:
+            environment:
+                description: GitHub environment whose variables/secrets to build with
+                required: false
+                default: production
+
+concurrency:
+    group: images-${{ github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+    packages: write
+
+jobs:
+    build:
+        name: ${{ matrix.image }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment: ${{ inputs.environment || 'production' }}
+        strategy:
+            fail-fast: false
+            matrix:
+                image: [api, admin, platform, web, caddy]
+        env:
+            REGISTRY: ${{ vars.IMAGE_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
+            DOMAIN: ${{ vars.CALIBRA_DOMAIN }}
+        steps:
+            - name: Skip caddy without a DNS module
+              id: gate
+              run: |
+                  if [ "${{ matrix.image }}" = "caddy" ] && [ -z "${{ vars.CADDY_DNS_MODULE }}" ]; then
+                      echo "skip=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "skip=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Require the domain for the Next images
+              if: steps.gate.outputs.skip != 'true' && matrix.image != 'api' && matrix.image != 'caddy'
+              run: |
+                  if [ -z "$DOMAIN" ]; then
+                      echo "::error::vars.CALIBRA_DOMAIN is not set — NEXT_PUBLIC_* would be baked empty"
+                      exit 1
+                  fi
+
+            - uses: actions/checkout@v4
+              if: steps.gate.outputs.skip != 'true'
+
+            - uses: docker/setup-buildx-action@v3
+              if: steps.gate.outputs.skip != 'true'
+
+            - name: Resolve build inputs
+              if: steps.gate.outputs.skip != 'true'
+              id: inputs
+              run: |
+                  REGISTRY="${REGISTRY,,}"
+                  echo "host=${REGISTRY%%/*}" >> "$GITHUB_OUTPUT"
+                  ref="${GITHUB_REF_NAME//\//-}"
+                  echo "tags=$REGISTRY/calibra-${{ matrix.image }}:${GITHUB_SHA},$REGISTRY/calibra-${{ matrix.image }}:${ref}" >> "$GITHUB_OUTPUT"
+                  case "${{ matrix.image }}" in
+                      caddy) echo "context=deploy/caddy" >> "$GITHUB_OUTPUT"; echo "file=deploy/caddy/Dockerfile" >> "$GITHUB_OUTPUT" ;;
+                      *) echo "context=." >> "$GITHUB_OUTPUT"; echo "file=apps/${{ matrix.image }}/Dockerfile" >> "$GITHUB_OUTPUT" ;;
+                  esac
+                  {
+                      echo "args<<EOF"
+                      [ -n "${{ vars.NODE_IMAGE }}" ] && echo "NODE_IMAGE=${{ vars.NODE_IMAGE }}"
+                      [ -n "${{ vars.NPM_REGISTRY }}" ] && echo "NPM_REGISTRY=${{ vars.NPM_REGISTRY }}"
+                      case "${{ matrix.image }}" in
+                          admin)
+                              echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
+                              echo "NEXT_PUBLIC_ADMIN_ROOT=admin.$DOMAIN"
+                              echo "NEXT_PUBLIC_CONSOLE_URL=https://console.$DOMAIN"
+                              ;;
+                          platform)
+                              echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
+                              ;;
+                          web)
+                              echo "NEXT_PUBLIC_API_BASE_URL=https://api.$DOMAIN"
+                              echo "NEXT_PUBLIC_SHOPS_ROOT=shops.$DOMAIN"
+                              echo "NEXT_PUBLIC_SITE_URL=https://shops.$DOMAIN"
+                              ;;
+                          caddy)
+                              echo "CADDY_DNS_MODULE=${{ vars.CADDY_DNS_MODULE }}"
+                              ;;
+                      esac
+                      echo "EOF"
+                  } >> "$GITHUB_OUTPUT"
+
+            - name: Log in to the registry
+              if: steps.gate.outputs.skip != 'true'
+              uses: docker/login-action@v3
+              with:
+                  registry: ${{ steps.inputs.outputs.host }}
+                  username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
+                  password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+
+            - name: Build and push
+              if: steps.gate.outputs.skip != 'true'
+              uses: docker/build-push-action@v6
+              with:
+                  context: ${{ steps.inputs.outputs.context }}
+                  file: ${{ steps.inputs.outputs.file }}
+                  push: true
+                  tags: ${{ steps.inputs.outputs.tags }}
+                  build-args: ${{ steps.inputs.outputs.args }}
+                  labels: |
+                      org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+                      org.opencontainers.image.revision=${{ github.sha }}
+                  cache-from: type=gha,scope=${{ matrix.image }}
+                  cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+            - name: Summary
+              if: steps.gate.outputs.skip != 'true'
+              run: echo "Pushed \`${{ steps.inputs.outputs.tags }}\`" >> "$GITHUB_STEP_SUMMARY"
