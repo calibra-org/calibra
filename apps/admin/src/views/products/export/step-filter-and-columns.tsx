@@ -695,7 +695,7 @@ function FormatPanel({ format, onChange, open, onToggle }: FormatPanelProps): Re
                     />
                     <SelectRow
                         label={t("moneyFormat")}
-                        value={format.money_format ?? "minor"}
+                        value={format.money_format ?? "major"}
                         onChange={(v) => onChange({ money_format: v as ExportFormatOptions["money_format"] })}
                         options={[
                             { value: "minor", label: t("moneyMinor") },

@@ -353,6 +353,51 @@ test.group("/api/v1/admin/products/export — xlsx", (group) => {
             ],
         );
     });
+
+    /**
+     * Guards the default path merchants actually use: export with NO money options (CSV), edit
+     * nothing, re-import → identical prices. Includes a price that isn't a whole display unit
+     * (1,000,005 Rial = 100,000.5 Toman) so the display-unit output must be exact, not rounded.
+     */
+    test("default csv export re-imports with identical prices, including non-whole display units", async ({ client, assert }) => {
+        const admin = await createExportAdmin();
+        await Product.query().where("sku", "test-export-a").update({ regularPrice: 1_000_005 });
+        const columns = ["sku", "name", "regular_price", "sale_price", "status"];
+        const exportId = await startExport(client, admin, { columns, format: "csv", status: ["publish", "draft"] }, "en");
+        const exported = await ProductExport.findOrFail(exportId);
+        const path = await tempPath("round-trip-default.csv");
+        await writeFile(path, await drive.use("exports").getBytes(exported.filePath!));
+
+        await truncateImportTables();
+        const importer = await createImportAdmin();
+        const upload = await client.post("/api/v1/admin/products/import/upload").withGuard("api").loginAs(importer).file("file", path);
+        upload.assertStatus(201);
+        const importId = (upload.body() as { data: { id: number } }).data.id;
+        const start = await client
+            .post("/api/v1/admin/products/import/start")
+            .withGuard("api")
+            .loginAs(importer)
+            .json({
+                import_id: importId,
+                mapping: { sku: "sku", name: "name", regular_price: "regular_price", sale_price: "sale_price", status: "status" },
+                update_existing: false,
+            });
+        start.assertStatus(202);
+        await waitForImport(importId);
+
+        const finished = await ProductImport.findOrFail(importId);
+        assert.equal(finished.status, "completed");
+        assert.equal(finished.failedCount, 0);
+        const products = await Product.query().orderBy("sku", "asc");
+        assert.deepEqual(
+            products.map((p) => [p.sku, Number(p.regularPrice), p.salePrice === null ? null : Number(p.salePrice)]),
+            [
+                ["test-export-a", 1_000_005, null],
+                ["test-export-b", 500_000, 400_000],
+                ["test-export-c", 2_000_000, null],
+            ],
+        );
+    });
 });
 
 /** Start an export with `body`, wait for the runner, return the export id. */

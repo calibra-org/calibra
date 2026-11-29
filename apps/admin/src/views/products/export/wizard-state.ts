@@ -70,7 +70,7 @@ export function initialFilterState(scope: ProductExportScope = "filter", selecte
             line_ending: "\n",
             digit_style: "ascii",
             date_format: "iso",
-            money_format: "minor",
+            money_format: "major",
             compress: "auto",
             header_language: "en",
         },

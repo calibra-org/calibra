@@ -247,7 +247,7 @@ function normalizeEmitterOptions(opts: Partial<EmitterOptions> & Record<string, 
         header_language: (opts.header_language as "en" | "fa" | undefined) ?? "en",
         digit_style: (opts.digit_style as "ascii" | "persian" | undefined) ?? "ascii",
         date_format: (opts.date_format as "iso" | "jalali" | "ddmmyyyy" | undefined) ?? "iso",
-        money_format: (opts.money_format as "minor" | "major" | undefined) ?? "minor",
+        money_format: (opts.money_format as "minor" | "major" | undefined) ?? "major",
     };
 }
 
