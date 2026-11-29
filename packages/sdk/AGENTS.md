@@ -1,6 +1,6 @@
 # packages/sdk
 
-Framework-agnostic TypeScript client for the [`@calibra/api`](../../apps/api) AdonisJS backend. Used by the admin panel ([`apps/admin`](../../apps/admin)) and the platform console; the storefront (`apps/web`) is an empty placeholder until it is rebuilt. Runs in Node, the edge runtime, the browser, and React server components without a runtime check.
+Framework-agnostic TypeScript client for the [`@calibra/api`](../../apps/api) AdonisJS backend. Used by the storefront ([`apps/web`](../../apps/web)), the admin panel ([`apps/admin`](../../apps/admin)), and the platform console. Runs in Node, the edge runtime, the browser, and React server components without a runtime check.
 
 ## Public surface
 
