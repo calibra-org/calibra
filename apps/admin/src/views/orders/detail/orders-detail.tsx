@@ -22,7 +22,7 @@ import { formatDateTime, formatOrderNumber } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { useDeleteOrder, useMarkShipped, useOrder, useResendConfirmation } from "#/lib/queries/orders";
 
-import { StatusFlyout } from "../list/quick-preview-drawer";
+import { StatusFlyout } from "../shared/status-flyout";
 
 import { ActionsCard } from "./actions-card";
 import { AddressesCard } from "./addresses-card";
