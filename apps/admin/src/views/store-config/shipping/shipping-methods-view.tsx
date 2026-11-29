@@ -19,7 +19,7 @@ import { Label } from "#/components/ui/label";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { Pencil, Plus, Trash2 } from "#/icons";
+import { Pencil, Plus, Timer, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
 import {
@@ -32,6 +32,8 @@ import {
 } from "#/lib/queries/shipping";
 
 import { CodeChip } from "../table-cells";
+
+import { DeliverySlotsDialog } from "./delivery-slots-dialog";
 
 const CODE_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
@@ -50,6 +52,7 @@ export function ShippingMethodsView() {
     const remove = useDeleteShippingMethod();
     const [editing, setEditing] = useState<AdminShippingMethod | "new" | null>(null);
     const [deleting, setDeleting] = useState<AdminShippingMethod | null>(null);
+    const [scheduling, setScheduling] = useState<AdminShippingMethod | null>(null);
 
     const confirmDelete = () => {
         if (deleting === null) return;
@@ -132,6 +135,15 @@ export function ShippingMethodsView() {
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
+                                        aria-label={t("deliveryTimes", { name: row.title_default })}
+                                        title={t("deliveryTimes", { name: row.title_default })}
+                                        onClick={() => setScheduling(row)}
+                                    >
+                                        <Timer aria-hidden="true" />
+                                    </IconButton>
+                                    <IconButton
+                                        variant="ghost"
+                                        size="sm"
                                         aria-label={commonT("edit")}
                                         onClick={() => setEditing(row)}
                                     >
@@ -160,7 +172,7 @@ export function ShippingMethodsView() {
                                     )}
                                 </div>
                             ),
-                            className: "w-24 text-end",
+                            className: "w-32 text-end",
                             pinned: "end",
                             card: "actions",
                         },
@@ -180,6 +192,10 @@ export function ShippingMethodsView() {
                         onClose={() => setEditing(null)}
                     />
                 )}
+            </OverlayTarget>
+
+            <OverlayTarget target={scheduling} identity={(row) => row.id}>
+                {(row, { open }) => <DeliverySlotsDialog open={open} method={row} onClose={() => setScheduling(null)} />}
             </OverlayTarget>
 
             <OverlayTarget target={deleting}>

@@ -1,0 +1,39 @@
+title: DeliverySlotDay
+description: >
+    One day of a shipping method's delivery calendar with its time windows. Dates are Tehran
+    calendar days (`YYYY-MM-DD`); weekdays use ISO numbering (1 = Monday … 7 = Sunday); times are
+    Tehran wall clock. `reason` explains an unavailable day or window — `closed` (holiday / closed
+    date), `no_delivery` (the method does not deliver that weekday), `cutoff` (today's same-day
+    cutoff has passed, or nothing is left that day), `too_soon` (inside the lead time), `full`
+    (capacity reached). Surcharges are Rial minor units.
+type: object
+properties:
+    date: { type: string, format: date }
+    weekday: { type: integer, minimum: 1, maximum: 7 }
+    available: { type: boolean }
+    reason:
+        type: [string, "null"]
+        enum: [closed, no_delivery, cutoff, too_soon, full, null]
+    surcharge:
+        type: integer
+        description: The weekday surcharge for this date.
+    windows:
+        type: array
+        items:
+            type: object
+            required: [id, starts_at, ends_at, available, reason, capacity, remaining, surcharge, total_surcharge]
+            properties:
+                id: { type: integer }
+                starts_at: { type: string, examples: ["09:00"] }
+                ends_at: { type: string, examples: ["13:00"] }
+                available: { type: boolean }
+                reason:
+                    type: [string, "null"]
+                    enum: [closed, no_delivery, cutoff, too_soon, full, null]
+                capacity: { type: [integer, "null"] }
+                remaining:
+                    type: [integer, "null"]
+                    description: Bookings left that day; null when the window is uncapped.
+                surcharge: { type: integer, description: "The window's own surcharge." }
+                total_surcharge: { type: integer, description: "Day + window surcharge — what this slot adds to shipping." }
+required: [date, weekday, available, reason, surcharge, windows]

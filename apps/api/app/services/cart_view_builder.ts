@@ -5,6 +5,7 @@ import type Cart from "#models/cart";
 import Customer from "#models/customer";
 import { availabilityForLines } from "#services/cart_line_availability";
 import { type CartTotalsItem, type CartTotalsResult, computeCartTotals } from "#services/cart_totals_service";
+import { resolveCartSlot } from "#services/delivery_slots/cart_slot";
 import { getDiscounter } from "#services/discounter";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
@@ -113,13 +114,16 @@ export async function buildCartView(
         code: row.codeSnapshot,
     }));
 
+    /** The delivery-slot surcharge rides on the selected rate's cost, so it lands in `shipping_total`. */
+    const deliverySlot = await resolveCartSlot(cart, shippingOptions, selectedRateId);
+
     const totals: CartTotalsResult = await computeCartTotals({
         items,
         address,
         selectedRateId,
         discounter: getDiscounter(),
         pricesIncludeTax,
-        shippingOptions,
+        shippingOptions: deliverySlot.pricedOptions,
         appliedCoupons,
         customer,
     });
@@ -136,6 +140,7 @@ export async function buildCartView(
         appliedCoupons: cart.appliedCoupons,
         totals,
         shippingOptions,
+        deliverySlot,
         locale,
     };
 }

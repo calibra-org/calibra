@@ -4,6 +4,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { randomBytes } from "node:crypto";
 
 import { OrderStatus } from "#enums/order_status";
+import { CartRuleException } from "#exceptions/domain_exceptions";
 import type Cart from "#models/cart";
 import CartItem from "#models/cart_item";
 import CouponRedemption from "#models/coupon_redemption";
@@ -14,8 +15,11 @@ import OrderAddress from "#models/order_address";
 import OrderAddressIranExtension from "#models/order_address_iran_extension";
 import OrderCouponLine from "#models/order_coupon_line";
 import OrderLineItem from "#models/order_line_item";
+import OrderShippingLine from "#models/order_shipping_line";
 import type User from "#models/user";
 import { backfillCustomerProfile } from "#services/customer_profile_backfill";
+import { slotDateOf } from "#services/delivery_slots/cart_slot";
+import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
 import { checkEligibility, countRedemptions, loadSnapshotForUpdate } from "#services/discounter_service";
 import { recordOrderFinalized } from "#services/metrics/domain_metrics";
 import { OrderFactory } from "#services/order_factory";
@@ -111,6 +115,8 @@ export class OrderFinalizer {
                 });
             }
 
+            await this.assertDeliverySlot(draft, trx);
+
             draft.idempotencyKey = opts.idempotencyKey ?? draft.idempotencyKey ?? null;
             draft.orderKey = draft.orderKey ?? this.generateOrderKey();
             if (opts.ipAddress) draft.ipAddress = opts.ipAddress;
@@ -152,6 +158,8 @@ export class OrderFinalizer {
         /** Source cart is now consumed — drop the row so the customer's next visit starts fresh. */
         await CartItem.query().where("cart_id", Number(cart.id)).delete();
         cart.shippingZoneMethodId = null;
+        cart.deliverySlotDate = null;
+        cart.deliverySlotWindowId = null;
         await cart.save();
 
         await draft.refresh();
@@ -205,6 +213,8 @@ export class OrderFinalizer {
         row.regionId = source.regionId;
         row.regionText = source.regionText;
         row.postcode = source.postcode;
+        row.plaque = source.plaque;
+        row.unit = source.unit;
         row.country = source.country;
         row.phone = source.phone;
         await row.save();
@@ -228,6 +238,32 @@ export class OrderFinalizer {
             }
         }
         return row;
+    }
+
+    /**
+     * When the order's shipping method offers delivery time slots, the order must carry one and it
+     * must still be bookable: the window row is locked `FOR UPDATE` so two submits racing for the
+     * last seat serialize, then capacity, cutoff, lead time and closed dates are re-checked against
+     * the live calendar (Tehran time). The surcharge itself was priced into the draft's shipping
+     * total when the draft was synced from the cart.
+     */
+    private async assertDeliverySlot(draft: Order, trx: TransactionClientContract): Promise<void> {
+        const shippingLine = await OrderShippingLine.query({ client: trx }).where("order_id", Number(draft.id)).first();
+        const methodId = shippingLine?.methodIdSnapshot ?? null;
+        if (methodId === null || methodId === undefined) return;
+        const slots = await deliverySlotService.loadMethodSlots(Number(methodId));
+        if (!slots) return;
+        const date = slotDateOf(draft.deliverySlotDate);
+        const windowId = draft.deliverySlotWindowId === null ? null : Number(draft.deliverySlotWindowId);
+        if (date === null || windowId === null) {
+            throw new CartRuleException("E_DELIVERY_SLOT_REQUIRED", "Choose a delivery time before placing the order", 422);
+        }
+        const check = await deliverySlotService.check(slots, date, windowId, { lock: true });
+        if (!check.ok) {
+            throw new CartRuleException("E_DELIVERY_SLOT_UNAVAILABLE", "The chosen delivery time is no longer available", 409, {
+                reason: check.reason,
+            });
+        }
     }
 
     /**

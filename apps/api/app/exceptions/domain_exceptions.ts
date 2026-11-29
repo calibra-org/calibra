@@ -77,6 +77,18 @@ export class AccountRuleException extends DomainException {
 }
 
 /**
+ * An address-book rule the request breaks (`E_ADDRESS_LIMIT_REACHED`, `E_ADDRESS_NOT_FOUND`). Same
+ * envelope as {@link CartRuleException}: a stable `E_*` code the storefront maps to its own copy,
+ * plus the already-localized message.
+ */
+export class AddressRuleException extends DomainException {
+    constructor(code: string, message: string, status = 422, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}
+
+/**
  * A shopper-feature rule (lists, recently viewed, product alerts) refused with a stable,
  * feature-specific `E_*` code the storefront translates — same envelope as {@link CartRuleException}.
  */

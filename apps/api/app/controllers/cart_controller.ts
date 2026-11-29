@@ -1,6 +1,7 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
+import { DateTime } from "luxon";
 
 import { CartRuleException } from "#exceptions/domain_exceptions";
 import type Cart from "#models/cart";
@@ -11,13 +12,17 @@ import ProductVariation from "#models/product_variation";
 import { availabilityFor } from "#services/cart_line_availability";
 import { buildCartView, resolveCustomerContext } from "#services/cart_view_builder";
 import { defaultValidationContext, rulesFor } from "#services/country_address_rules/index";
+import { slotDateOf } from "#services/delivery_slots/cart_slot";
+import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
 import { resolvePrice } from "#services/price_resolver";
 import { findEligibleRate } from "#services/shipping_rate_service";
 import { currentTrx, withTenantTransaction } from "#services/tenant_context";
 import CartTransformer from "#transformers/cart_transformer";
+import DeliverySlotCalendarTransformer from "#transformers/delivery_slot_calendar_transformer";
 import {
     addItemValidator,
     moveSavedToCartValidator,
+    selectDeliverySlotValidator,
     selectShippingRateValidator,
     updateCustomerValidator,
     updateItemValidator,
@@ -258,6 +263,8 @@ export default class CartController {
     async clear(ctx: HttpContext) {
         await CartItem.query().where("cart_id", Number(ctx.cart.id)).delete();
         ctx.cart.shippingZoneMethodId = null;
+        ctx.cart.deliverySlotDate = null;
+        ctx.cart.deliverySlotWindowId = null;
         await ctx.cart.save();
         return this.respond(ctx);
     }
@@ -295,6 +302,8 @@ export default class CartController {
         /** Switching address invalidates the previously-selected shipping rate (it may not be in the new zone). */
         if (previousAddressKey !== this.addressKey(cart)) {
             cart.shippingZoneMethodId = null;
+            cart.deliverySlotDate = null;
+            cart.deliverySlotWindowId = null;
         }
         await cart.save();
 
@@ -326,7 +335,64 @@ export default class CartController {
             );
         }
 
+        /** A different rate may be a different method with a different calendar: the old pick goes. */
+        if (cart.shippingZoneMethodId === null || Number(cart.shippingZoneMethodId) !== eligible.id) {
+            cart.deliverySlotDate = null;
+            cart.deliverySlotWindowId = null;
+        }
         cart.shippingZoneMethodId = eligible.id;
+        await cart.save();
+        return this.respond(ctx);
+    }
+
+    /**
+     * `GET /api/v1/cart/delivery-slots`. The bookable calendar of the cart's selected shipping
+     * method — every day in the merchant's booking horizon with its windows, each marked available
+     * or not with the reason (closed date, no delivery that weekday, cutoff passed, too soon, full).
+     * `enabled: false` with no days when no rate is selected or the method has no time slots.
+     */
+    async deliverySlots(ctx: HttpContext) {
+        const cart = ctx.cart;
+        const rateId = cart.shippingZoneMethodId === null ? null : Number(cart.shippingZoneMethodId);
+        const methodId = rateId === null ? null : await deliverySlotService.methodIdForRate(rateId);
+        const slots = methodId === null ? null : await deliverySlotService.loadMethodSlots(methodId);
+        const days = slots ? await deliverySlotService.calendar(slots) : [];
+        return {
+            data: new DeliverySlotCalendarTransformer({
+                shippingZoneMethodId: rateId,
+                enabled: slots !== null,
+                days,
+                selectedDate: slotDateOf(cart.deliverySlotDate),
+                selectedWindowId: cart.deliverySlotWindowId === null ? null : Number(cart.deliverySlotWindowId),
+            }).toObject(),
+        };
+    }
+
+    /**
+     * `POST /api/v1/cart/delivery-slot`. Store the shopper's pick after checking it is bookable right
+     * now. Its surcharge is added to the cart's shipping total. Refusals carry a stable code:
+     * `E_SHIPPING_RATE_REQUIRED`, `E_DELIVERY_SLOTS_DISABLED`, or `E_DELIVERY_SLOT_UNAVAILABLE` with
+     * the `reason`.
+     */
+    async selectDeliverySlot(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(selectDeliverySlotValidator);
+        const cart = ctx.cart;
+        if (cart.shippingZoneMethodId === null) {
+            throw new CartRuleException("E_SHIPPING_RATE_REQUIRED", "Pick a shipping method first", 422);
+        }
+        const methodId = await deliverySlotService.methodIdForRate(Number(cart.shippingZoneMethodId));
+        const slots = methodId === null ? null : await deliverySlotService.loadMethodSlots(methodId);
+        if (!slots) {
+            throw new CartRuleException("E_DELIVERY_SLOTS_DISABLED", "This shipping method has no delivery times", 422);
+        }
+        const check = await deliverySlotService.check(slots, payload.date, payload.window_id);
+        if (!check.ok) {
+            throw new CartRuleException("E_DELIVERY_SLOT_UNAVAILABLE", "This delivery time is not available", 422, {
+                reason: check.reason,
+            });
+        }
+        cart.deliverySlotDate = DateTime.fromISO(payload.date);
+        cart.deliverySlotWindowId = payload.window_id;
         await cart.save();
         return this.respond(ctx);
     }

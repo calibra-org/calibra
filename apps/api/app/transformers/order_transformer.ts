@@ -74,6 +74,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             item_count: itemCount,
             coupon_codes: couponLines.map((row) => row.codeSnapshot ?? "").filter((code) => code.length > 0),
             risk_flags: this.computeRiskFlags(order),
+            delivery_slot: serializeOrderDeliverySlot(order),
         };
     }
 
@@ -339,6 +340,8 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             region_id: address.regionId === null ? null : Number(address.regionId),
             region_text: address.regionText,
             postcode: address.postcode,
+            plaque: address.plaque ?? null,
+            unit: address.unit ?? null,
             country: address.country,
             phone: address.phone,
             email: address.email,
@@ -408,4 +411,20 @@ export function lineImageUrl(line: OrderLineItem): string | null {
     if (fromVariation !== null) return fromVariation;
     const images = (preloaded.product?.images ?? []).slice().sort((a, b) => a.position - b.position);
     return pickVariantUrl(images[0]?.media, "thumbnail");
+}
+
+/**
+ * The delivery time slot the shopper booked (Tehran calendar date + wall-clock window, snapshotted
+ * at checkout with its surcharge), or `null` when the order's shipping method had no time slots.
+ */
+function serializeOrderDeliverySlot(order: Order) {
+    const date = order.deliverySlotDate?.toISODate() ?? null;
+    if (date === null || !order.deliverySlotStartsAt || !order.deliverySlotEndsAt) return null;
+    return {
+        date,
+        window_id: order.deliverySlotWindowId === null ? null : Number(order.deliverySlotWindowId),
+        starts_at: order.deliverySlotStartsAt,
+        ends_at: order.deliverySlotEndsAt,
+        surcharge: Number(order.deliverySlotSurcharge ?? 0),
+    };
 }

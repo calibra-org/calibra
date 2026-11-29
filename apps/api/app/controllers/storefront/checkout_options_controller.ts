@@ -1,10 +1,35 @@
 import type { HttpContext } from "@adonisjs/core/http";
+import vine from "@vinejs/vine";
 
 import PaymentGateway from "#models/payment_gateway";
 import Region from "#models/region";
+import type { SlotDayView } from "#services/delivery_slots/calendar";
+import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
+import { enumerateShippingRates } from "#services/shipping_rate_service";
 import { currentTenantId } from "#services/tenant_context";
-import { toStorefrontPaymentMethod, toStorefrontRegion } from "#transformers/storefront_checkout_transformer";
+import {
+    toShippingEstimateRate,
+    toStorefrontPaymentMethod,
+    toStorefrontRegion,
+} from "#transformers/storefront_checkout_transformer";
+
+const shippingEstimateValidator = vine.compile(
+    vine.object({
+        region_id: vine.number().positive(),
+        postcode: vine.string().trim().maxLength(20).optional(),
+        amount: vine.number().withoutDecimals().min(0).optional(),
+    }),
+);
+
+/** The first bookable (day, window) of a calendar, or `null`. */
+function earliestSlot(days: SlotDayView[]) {
+    for (const day of days) {
+        const window = day.windows.find((entry) => entry.available);
+        if (window) return { date: day.date, startsAt: window.startsAt, endsAt: window.endsAt };
+    }
+    return null;
+}
 
 /**
  * Public lookups a storefront checkout needs before it can place an order: the regions (provinces)
@@ -29,6 +54,54 @@ export default class CheckoutOptionsController {
         const data = rows.map((row) => toStorefrontRegion(row, locale));
         data.sort((a, b) => a.name.localeCompare(b.name, locale));
         return { data };
+    }
+
+    /**
+     * `GET /api/v1/storefront/regions/:id/cities`. The cities of one province (seeded from the
+     * bundled Iran cities dataset), names in the request's language with Persian as fallback,
+     * sorted alphabetically. The id is what an address's `city_id` expects. An unknown province (or
+     * a city id) answers an empty list.
+     */
+    async cities(ctx: HttpContext) {
+        const provinceId = Number(ctx.params.id);
+        const locale = ctx.i18n.locale;
+        if (!Number.isSafeInteger(provinceId) || provinceId <= 0) return { data: [] };
+        const rows = await Region.query().where("parent_id", provinceId).preload("translations");
+        const data = rows.map((row) => toStorefrontRegion(row, locale));
+        data.sort((a, b) => a.name.localeCompare(b.name, locale));
+        return { data };
+    }
+
+    /**
+     * `GET /api/v1/storefront/shipping-estimate?region_id=&postcode=&amount=`. What delivery to a
+     * province costs, for the header's deliver-to picker and the product page ("ارسال به … از …"):
+     * the shipping zone's methods with their price for an order of `amount` (minor units, default 0
+     * — so a free-shipping threshold only shows once the amount reaches it) and, for methods with
+     * delivery time slots, the earliest bookable slot. `available: false` when no zone serves the
+     * province. Rates come from the cached rate enumerator; slot availability is live.
+     */
+    async shippingEstimate(ctx: HttpContext) {
+        const query = await ctx.request.validateUsing(shippingEstimateValidator, { data: ctx.request.qs() });
+        const postcode = query.postcode ? query.postcode.replace(/\D+/g, "") : null;
+        const rates = await enumerateShippingRates(
+            { country: "IR", regionId: query.region_id, postcode: postcode || null },
+            query.amount ?? 0,
+        );
+        const estimates = [];
+        for (const rate of rates) {
+            const slots = await deliverySlotService.loadMethodSlots(rate.methodId);
+            const days = slots ? await deliverySlotService.calendar(slots) : [];
+            estimates.push(toShippingEstimateRate(rate, slots !== null, earliestSlot(days)));
+        }
+        const costs = rates.map((rate) => rate.cost);
+        return {
+            data: {
+                region_id: query.region_id,
+                available: rates.length > 0,
+                min_cost: costs.length > 0 ? Math.min(...costs) : null,
+                rates: estimates,
+            },
+        };
     }
 
     /**

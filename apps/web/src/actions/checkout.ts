@@ -4,27 +4,24 @@ import { getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 
 import { type ActionResult, fail, invalid, ok } from "#/actions/result";
+import { type AddressDraft, addressPayload } from "#/lib/address";
 import { apiServer } from "#/lib/api";
 import { apiError } from "#/lib/errors";
-import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
+import { normalizeIranMobile } from "#/lib/phone";
+import { sessionToken, setDeliverTo } from "#/lib/session";
 
-export interface CheckoutAddressInput {
-    firstName: string;
-    lastName: string;
-    phone: string;
-    email: string;
-    regionId: number;
-    city: string;
-    addressLine1: string;
-    addressLine2: string;
-    postcode: string;
-}
+/**
+ * Where the order ships: one of the signed-in shopper's saved addresses (nothing retyped), or an
+ * address typed in the smart form — saved to the address book afterwards when `saveToBook` is set
+ * and the shopper is signed in.
+ */
+export type CheckoutDestination = { savedAddressId: string } | { address: AddressDraft; saveToBook: boolean };
 
 export interface PlaceOrderInput {
-    address: CheckoutAddressInput;
+    destination: CheckoutDestination;
+    email: string;
     paymentGatewayId: number;
     note: string;
-    saveAddress: boolean;
     /** Generated once per checkout visit; a double click or a retry re-sends the same key. */
     idempotencyKey: string;
 }
@@ -42,41 +39,58 @@ function blankToNull(value: string): string | null {
     return trimmed === "" ? null : trimmed;
 }
 
-/**
- * Place the order. Three API calls, in order:
- * 1. `PUT /checkout` — the draft gets the address (billing = shipping for this template), the chosen
- *    payment method, and the note. The API re-syncs the draft from the cart first, so totals are the
- *    cart's current ones.
- * 2. `POST /checkout/submit` with an `Idempotency-Key` — finalizes the order (stock reserved, coupon
- *    redeemed, number allocated) and, for a redirect gateway, opens the payment and returns the PSP
- *    URL. A replay with the same key returns the same order instead of a second one.
- * 3. (signed-in, opted in) save the address to the address book — never blocks the order.
- */
-export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<PlaceOrderResult>> {
-    const phone = normalizeIranMobile(input.address.phone);
-    if (!phone) {
-        const t = await getTranslations("checkout.errors");
-        return invalid(t("phone"), "phone", "E_PHONE");
-    }
-    const address = {
-        first_name: input.address.firstName.trim(),
-        last_name: input.address.lastName.trim(),
-        address_line_1: input.address.addressLine1.trim(),
-        address_line_2: blankToNull(input.address.addressLine2),
-        city: input.address.city.trim(),
-        region_id: input.address.regionId,
-        postcode: blankToNull(asciiDigits(input.address.postcode)),
+/** A typed draft as `PUT /checkout` takes it (billing = shipping for this template). */
+function checkoutAddress(draft: AddressDraft, email: string, phone: string) {
+    const book = addressPayload(draft);
+    return {
+        first_name: book.first_name,
+        last_name: book.last_name,
+        address_line_1: book.address_line_1,
+        address_line_2: null,
+        city: book.city ?? "",
+        region_id: book.region_id,
+        postcode: book.postcode,
+        plaque: book.plaque,
+        unit: book.unit,
         country: "IR",
         phone,
-        email: blankToNull(input.address.email),
+        email: blankToNull(email),
     };
+}
+
+/**
+ * Place the order. In order:
+ * 1. `PUT /checkout` — the draft gets the destination (a saved address by id, or the typed address
+ *    for billing + shipping), the payment method and the note. The API re-syncs the draft from the
+ *    cart first (lines, coupon, shipping rate, delivery slot and its surcharge).
+ * 2. `POST /checkout/submit` with an `Idempotency-Key` — finalizes the order (stock reserved, slot
+ *    re-checked under a lock, number allocated) and, for a redirect gateway, opens the payment. A
+ *    replay with the same key returns the same order instead of a second one.
+ * 3. A typed address is saved to the book (signed in, opted in; never blocks the order) and the
+ *    address shipped to becomes the "deliver to" choice, so the next checkout preselects it.
+ */
+export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<PlaceOrderResult>> {
+    const destination = input.destination;
+    let typed: ReturnType<typeof checkoutAddress> | null = null;
+    if ("address" in destination) {
+        const phone = normalizeIranMobile(destination.address.phone);
+        if (!phone) {
+            const t = await getTranslations("checkout.errors");
+            return invalid(t("phone"), "phone", "E_PHONE");
+        }
+        typed = checkoutAddress(destination.address, input.email, phone);
+    }
     try {
         const api = await apiServer();
         try {
             await api.storefront.PUT("/api/v1/checkout", {
                 body: {
-                    billing_address: address,
-                    shipping_address: address,
+                    ...(typed
+                        ? { billing_address: typed, shipping_address: typed }
+                        : {
+                              shipping_address_id: Number((destination as { savedAddressId: string }).savedAddressId),
+                              billing_email: blankToNull(input.email),
+                          }),
                     payment_gateway_id: input.paymentGatewayId,
                     customer_note: blankToNull(input.note),
                 },
@@ -95,25 +109,19 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<P
         const order = data!.data;
         const payment = data!.payment;
 
-        if (input.saveAddress) {
+        let usedAddressId: string | null = "savedAddressId" in destination ? destination.savedAddressId : null;
+        if ("address" in destination && destination.saveToBook && (await sessionToken())) {
             try {
-                await api.storefront.POST("/api/v1/account/addresses", {
-                    body: {
-                        kind: "shipping",
-                        first_name: address.first_name,
-                        last_name: address.last_name,
-                        address_line_1: address.address_line_1,
-                        address_line_2: address.address_line_2,
-                        city: address.city,
-                        region_id: address.region_id,
-                        postcode: address.postcode,
-                        country: "IR",
-                        phone,
-                    },
+                const saved = await api.storefront.POST("/api/v1/account/addresses", {
+                    body: { ...addressPayload(destination.address), kind: "shipping" },
                 });
+                usedAddressId = saved.data ? String(saved.data.data.id) : null;
             } catch {
                 /** Saving to the address book is a convenience; the order already exists. */
             }
+        }
+        if (usedAddressId) {
+            await setDeliverTo({ addressId: usedAddressId, regionId: null, cityId: null, cityName: null });
         }
 
         refresh();

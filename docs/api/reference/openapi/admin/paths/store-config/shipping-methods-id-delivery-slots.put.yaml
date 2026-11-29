@@ -1,0 +1,33 @@
+operationId: adminShippingMethodDeliverySlotsUpdate
+summary: Save a shipping method's delivery time slots
+description: >
+    Replaces the method's delivery calendar and windows (see `AdminDeliverySlotConfigInput`). A save
+    that changes nothing writes nothing (no audit row). Rule violations answer 422 `E_BUSINESS_RULE`
+    with `rule` = `delivery_slots.window_order` | `window_overlap` | `windows_required` |
+    `days_required` | `closed_date_invalid`.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminDeliverySlotConfigInput.yaml" }
+
+responses:
+    "200":
+        description: Saved delivery calendar.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminDeliverySlotConfig.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

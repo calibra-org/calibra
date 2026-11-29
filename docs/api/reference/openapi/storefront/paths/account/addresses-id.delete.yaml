@@ -1,9 +1,9 @@
 operationId: accountAddressesDestroy
 summary: Delete a saved address
 description: >
-    Removes a customer-owned address. Refuses with `422 E_DEFAULT_ADDRESS_REQUIRED` if the row
-    is the customer's only default address of its `kind`. Cross-tenant access returns 404, never
-    403.
+    Removes a customer-owned address. When it was the default, the most recently used remaining
+    address of the same `kind` becomes the default. Another shopper's (or tenant's) address
+    returns 404, never 403.
 tags: [Account]
 
 parameters:

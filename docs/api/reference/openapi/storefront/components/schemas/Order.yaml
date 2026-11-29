@@ -41,6 +41,10 @@ properties:
     risk_flags:
         type: array
         items: { type: string }
+    delivery_slot:
+        anyOf:
+            - $ref: "../../../common/components/schemas/OrderDeliverySlot.yaml"
+            - type: "null"
 required:
     - id
     - order_number

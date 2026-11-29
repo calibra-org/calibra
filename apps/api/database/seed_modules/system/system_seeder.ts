@@ -1,6 +1,7 @@
 import { BaseSeeder } from "@adonisjs/lucid/seeders";
 
 import CurrenciesSeeder from "#database/seed_modules/system/currencies_seeder";
+import IranCitiesSeeder from "#database/seed_modules/system/iran_cities_seeder";
 import PlansSeeder from "#database/seed_modules/system/plans_seeder";
 import RegionsSeeder from "#database/seed_modules/system/regions_seeder";
 
@@ -12,7 +13,7 @@ import RegionsSeeder from "#database/seed_modules/system/regions_seeder";
  * - never creates tenants, users, platform operators, or demo data;
  * - never overwrites a value an operator can edit in a console (see {@link PlansSeeder}).
  */
-export const SYSTEM_SEEDERS = [CurrenciesSeeder, PlansSeeder, RegionsSeeder] as const;
+export const SYSTEM_SEEDERS = [CurrenciesSeeder, PlansSeeder, RegionsSeeder, IranCitiesSeeder] as const;
 
 /**
  * Runs {@link SYSTEM_SEEDERS} in order. Reached from `MainSeeder` (every `db:seed`) and from

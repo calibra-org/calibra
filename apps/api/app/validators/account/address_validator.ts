@@ -30,29 +30,48 @@ const iranExtensionShape = vine.object({
     vat_taxpayer_status: vine.string().trim().maxLength(20).optional().nullable(),
 });
 
+/** `home` / `work` / `other` — the address card's label chip; `label` carries the name for `other`. */
+export const ADDRESS_LABEL_KINDS = ["home", "work", "other"] as const;
+
+/**
+ * Fields shared by create and update. The recipient (`first_name` / `last_name` / `phone`) may be
+ * someone other than the account owner; left out on create, it defaults to the owner. `city_id`
+ * is a city `regions` row under `region_id` (its name fills `city` when `city` is omitted).
+ * `latitude` / `longitude` are stored for a future map picker and not read by anything yet.
+ */
+const commonFields = {
+    label_kind: vine.enum(ADDRESS_LABEL_KINDS).optional().nullable(),
+    label: vine.string().trim().maxLength(80).optional().nullable(),
+    company: vine.string().trim().maxLength(200).optional().nullable(),
+    address_line_2: vine.string().trim().maxLength(255).optional().nullable(),
+    region_id: vine.number().positive().optional().nullable(),
+    region_text: vine.string().trim().maxLength(200).optional().nullable(),
+    city_id: vine.number().positive().optional().nullable(),
+    postcode: vine.string().trim().maxLength(20).optional().nullable(),
+    plaque: vine.string().trim().maxLength(20).optional().nullable(),
+    unit: vine.string().trim().maxLength(20).optional().nullable(),
+    phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
+    latitude: vine.number().min(-90).max(90).optional().nullable(),
+    longitude: vine.number().min(-180).max(180).optional().nullable(),
+    is_default: vine.boolean().optional(),
+    iran_extension: iranExtensionShape.optional().nullable(),
+};
+
 /**
  * Schema-level checks only. The country-aware `requiredFields`, postcode pattern, region/extension
- * rules are applied as a second pass in `applyCountryRules()` (called from the controller) — that
- * pass uses the `country_address_rules` registry and is the single place country-specific logic
- * lives.
+ * rules are applied as a second pass (`validateAddressForCountry`, called from the controller) —
+ * that pass uses the `country_address_rules` registry and is the single place country-specific
+ * logic lives. `kind` defaults to `shipping` (the storefront address book).
  */
 export const addressCreateValidator = vine.compile(
     vine.object({
-        kind: vine.enum(["billing", "shipping", "both"]),
-        label: vine.string().trim().maxLength(80).optional().nullable(),
-        first_name: vine.string().trim().minLength(1).maxLength(80),
-        last_name: vine.string().trim().minLength(1).maxLength(80),
-        company: vine.string().trim().maxLength(200).optional().nullable(),
+        ...commonFields,
+        kind: vine.enum(["billing", "shipping", "both"]).optional(),
+        first_name: vine.string().trim().maxLength(80).optional().nullable(),
+        last_name: vine.string().trim().maxLength(80).optional().nullable(),
         address_line_1: vine.string().trim().minLength(1).maxLength(255),
-        address_line_2: vine.string().trim().maxLength(255).optional().nullable(),
-        city: vine.string().trim().minLength(1).maxLength(120),
-        region_id: vine.number().positive().optional().nullable(),
-        region_text: vine.string().trim().maxLength(200).optional().nullable(),
-        postcode: vine.string().trim().maxLength(20).optional().nullable(),
+        city: vine.string().trim().maxLength(120).optional().nullable(),
         country: vine.string().trim().fixedLength(2),
-        phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
-        is_default: vine.boolean().optional(),
-        iran_extension: iranExtensionShape.optional().nullable(),
     }),
 );
 
@@ -63,20 +82,12 @@ export const addressCreateValidator = vine.compile(
  */
 export const addressUpdateValidator = vine.compile(
     vine.object({
-        label: vine.string().trim().maxLength(80).optional().nullable(),
+        ...commonFields,
         first_name: vine.string().trim().minLength(1).maxLength(80).optional(),
         last_name: vine.string().trim().minLength(1).maxLength(80).optional(),
-        company: vine.string().trim().maxLength(200).optional().nullable(),
         address_line_1: vine.string().trim().minLength(1).maxLength(255).optional(),
-        address_line_2: vine.string().trim().maxLength(255).optional().nullable(),
         city: vine.string().trim().minLength(1).maxLength(120).optional(),
-        region_id: vine.number().positive().optional().nullable(),
-        region_text: vine.string().trim().maxLength(200).optional().nullable(),
-        postcode: vine.string().trim().maxLength(20).optional().nullable(),
         country: vine.string().trim().fixedLength(2),
-        phone: vine.string().trim().minLength(4).maxLength(32).optional().nullable(),
-        is_default: vine.boolean().optional(),
-        iran_extension: iranExtensionShape.optional().nullable(),
     }),
 );
 

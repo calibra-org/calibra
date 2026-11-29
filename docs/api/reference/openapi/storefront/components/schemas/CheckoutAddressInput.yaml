@@ -18,6 +18,8 @@ properties:
         description: Id from `GET /storefront/regions`.
     region_text: { type: [string, "null"], maxLength: 200 }
     postcode: { type: [string, "null"], maxLength: 20 }
+    plaque: { type: [string, "null"], maxLength: 20, description: "Building number (پلاک)." }
+    unit: { type: [string, "null"], maxLength: 20, description: "Unit / apartment (واحد)." }
     country:
         type: string
         description: ISO-3166-1 alpha-2.

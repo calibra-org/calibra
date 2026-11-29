@@ -1,6 +1,7 @@
 import type PaymentGateway from "#models/payment_gateway";
 import type Region from "#models/region";
 import type { PaymentAdapter } from "#services/adapters/base_redirect_gateway";
+import type { ShippingRateOption } from "#services/shipping_rate_service";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
 /** Display names for the offline (non-PSP) methods, which carry no provider metadata of their own. */
@@ -61,5 +62,24 @@ export function toStorefrontRegion(region: Region, locale: string) {
         country_code: region.countryCode,
         code: region.code,
         name: pickTranslation(region.translations, locale)?.name ?? region.code,
+    };
+}
+
+/**
+ * One method of `GET /storefront/shipping-estimate`: its price for the asked amount (minor units)
+ * and, when it books delivery time slots, the earliest bookable one (Tehran date + window).
+ */
+export function toShippingEstimateRate(
+    rate: ShippingRateOption,
+    hasSlots: boolean,
+    earliest: { date: string; startsAt: string; endsAt: string } | null,
+) {
+    return {
+        id: rate.id,
+        method_code: rate.methodCode,
+        title: rate.title,
+        cost: rate.cost,
+        has_delivery_slots: hasSlots,
+        earliest_slot: earliest === null ? null : { date: earliest.date, starts_at: earliest.startsAt, ends_at: earliest.endsAt },
     };
 }

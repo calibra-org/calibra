@@ -17,6 +17,8 @@ router
         router.delete("/saved/:saved_id", [CartController, "removeSaved"]).as("cart.saved.destroy");
         router.post("/customer", [CartController, "updateCustomer"]).as("cart.customer.update");
         router.post("/shipping-rate", [CartController, "selectShippingRate"]).as("cart.shipping_rate.select");
+        router.get("/delivery-slots", [CartController, "deliverySlots"]).as("cart.delivery_slots.index");
+        router.post("/delivery-slot", [CartController, "selectDeliverySlot"]).as("cart.delivery_slot.select");
         /** Phase 06 — cart coupon apply/remove. */
         router.post("/coupons", [CartCouponsController, "apply"]).as("cart.coupons.apply");
         router.delete("/coupons/:code", [CartCouponsController, "remove"]).as("cart.coupons.remove");

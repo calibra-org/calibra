@@ -16,6 +16,7 @@ router
         router.get("/addresses/:id", [AddressesController, "show"]).as("account.addresses.show");
         router.patch("/addresses/:id", [AddressesController, "update"]).as("account.addresses.update");
         router.delete("/addresses/:id", [AddressesController, "destroy"]).as("account.addresses.destroy");
+        router.post("/addresses/:id/default", [AddressesController, "setDefault"]).as("account.addresses.default");
 
         router.get("/downloads", [DownloadsController, "index"]).as("account.downloads.index");
         router.get("/downloads/:id/url", [DownloadsController, "url"]).as("account.downloads.url");

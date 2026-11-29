@@ -161,9 +161,24 @@ export interface AdminOrderAddress {
     /** Free-text region (province) name snapshotted on the address; `provinceCode` is only the region FK id. */
     regionText: string | null;
     postcode: string;
+    /** Building number (پلاک), when the shopper gave one. */
+    plaque: string | null;
+    /** Unit / apartment (واحد), when the shopper gave one. */
+    unit: string | null;
     country: string;
     phone: string;
     nationalId: string | null;
+}
+
+/**
+ * The delivery time slot booked at checkout: a Tehran calendar day (`YYYY-MM-DD`) and a wall-clock
+ * window (`HH:MM`), with the surcharge already included in the shipping total.
+ */
+export interface AdminOrderDeliverySlot {
+    date: string;
+    startsAt: string;
+    endsAt: string;
+    surcharge: MoneyMinor;
 }
 
 export interface AdminOrderLineItem {
@@ -293,6 +308,8 @@ export interface AdminOrder {
     itemCount: number;
     couponCodes: string[];
     riskFlags: OrderRiskFlag[];
+    /** The booked delivery slot, or `null` when the order's shipping method has no time slots. */
+    deliverySlot: AdminOrderDeliverySlot | null;
     billingAddress: AdminOrderAddress;
     shippingAddress: AdminOrderAddress;
     lineItems: AdminOrderLineItem[];

@@ -116,7 +116,9 @@ test.group("cart_totals_service", () => {
         const totals = calculateCartTotals(
             inputFactory({
                 items: [itemFactory({ priceSnapshot: 5_500_000, quantity: 2 })],
-                shippingOptions: [{ id: 99, methodCode: "post_pishtaz", title: "post", cost: 500_000, taxable: true, zoneId: 1 }],
+                shippingOptions: [
+                    { id: 99, methodCode: "post_pishtaz", methodId: 1, title: "post", cost: 500_000, taxable: true, zoneId: 1 },
+                ],
                 selectedRateId: 99,
                 pricesIncludeTax: true,
                 discounterResult: await freeShipDiscounter.calculate({ items: [], itemsTotal: 0, appliedCoupons: [] }),
@@ -175,7 +177,9 @@ test.group("cart_totals_service", () => {
         const totals = calculateCartTotals(
             inputFactory({
                 items: [itemFactory({ priceSnapshot: 0, quantity: 0, taxStatus: "none" })],
-                shippingOptions: [{ id: 7, methodCode: "tipax", title: "tipax", cost: 1_050_000, taxable: true, zoneId: 1 }],
+                shippingOptions: [
+                    { id: 7, methodCode: "tipax", methodId: 2, title: "tipax", cost: 1_050_000, taxable: true, zoneId: 1 },
+                ],
                 selectedRateId: 7,
                 shippingTaxRates: [shippingRate],
                 pricesIncludeTax: true,

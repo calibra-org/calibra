@@ -1,0 +1,24 @@
+operationId: cartDeliverySlots
+summary: Delivery time slots for the cart's shipping method
+description: >
+    The bookable calendar of the cart's selected shipping method: each day from today (Tehran) for
+    the shop's booking horizon, with every time window marked available or not and why (closed date,
+    no delivery that weekday, same-day cutoff passed, inside the lead time, full). Capacity counts
+    placed orders live, so this is never cached. `enabled: false` when no rate is selected or the
+    method has no time slots.
+tags: [Cart]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Delivery calendar.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/DeliverySlotCalendar.yaml" }

@@ -1,0 +1,37 @@
+title: AdminDeliverySlotConfigInput
+description: >
+    The whole delivery calendar of a method in one document. `windows` replaces the set in the order
+    given (the drag-and-drop order shoppers see): a window with an `id` is updated in place (orders
+    and carts keep their link), one without is created, stored windows left out are deleted.
+    Windows must end after they start and must not overlap; enabling needs at least one window and
+    one weekday. `ends_at` accepts `24:00`.
+type: object
+required: [enabled, delivery_days, lead_time_minutes, same_day_cutoff, days_ahead, day_surcharges, closed_dates, windows]
+properties:
+    enabled: { type: boolean }
+    delivery_days:
+        type: array
+        maxItems: 7
+        items: { type: integer, minimum: 1, maximum: 7 }
+    lead_time_minutes: { type: integer, minimum: 0, maximum: 10080 }
+    same_day_cutoff: { type: [string, "null"], pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+    days_ahead: { type: integer, minimum: 1, maximum: 30 }
+    day_surcharges:
+        type: object
+        additionalProperties: { type: integer, minimum: 0 }
+    closed_dates:
+        type: array
+        maxItems: 366
+        items: { type: string, format: date }
+    windows:
+        type: array
+        maxItems: 24
+        items:
+            type: object
+            required: [starts_at, ends_at]
+            properties:
+                id: { type: [integer, "null"] }
+                starts_at: { type: string }
+                ends_at: { type: string }
+                capacity: { type: [integer, "null"], minimum: 1 }
+                surcharge: { type: integer, minimum: 0 }

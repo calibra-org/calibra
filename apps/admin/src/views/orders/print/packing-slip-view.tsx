@@ -8,7 +8,8 @@ import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
 import { formatDateTime, formatNumber, formatOrderNumber } from "#/lib/format";
 import { useOrder } from "#/lib/queries/orders";
-import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { formatSlotDay, formatSlotWindow } from "#/views/orders/shared/delivery-slot";
 
 import { PrintToolbar, SellerBlock } from "./print-chrome";
 
@@ -80,12 +81,22 @@ export function PackingSlipView({ orderId, autoPrint }: PackingSlipViewProps) {
                             <UserText value={order.shippingAddress.addressLine2} locale={locale} digits />
                         </p>
                     )}
+                    <AddressPlaqueUnit address={order.shippingAddress} locale={locale} className="block" />
                     <p className="text-black/70">
                         <AddressLocality address={order.shippingAddress} locale={locale} />
                     </p>
                     {order.shippingAddress.phone && (
                         <p className="text-black/70">
                             <LtrValue>{order.shippingAddress.phone}</LtrValue>
+                        </p>
+                    )}
+                    {order.deliverySlot && (
+                        <p
+                            className="mt-2 rounded border border-black/30 px-2 py-1 font-semibold"
+                            data-testid="packing-delivery-slot"
+                        >
+                            {t("deliverySlot")}: {formatSlotDay(order.deliverySlot.date, locale)}{" "}
+                            <bdi dir="ltr">{formatSlotWindow(order.deliverySlot, locale)}</bdi>
                         </p>
                     )}
                 </section>

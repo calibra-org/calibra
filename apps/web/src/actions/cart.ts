@@ -2,9 +2,9 @@
 
 import { refresh } from "next/cache";
 
-import { type ActionFailure, fail, invalid, ok } from "#/actions/result";
+import { type ActionFailure, type ActionResult, fail, invalid, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
-import type { Cart } from "#/lib/data";
+import type { Cart, DeliverySlotCalendar } from "#/lib/data";
 import type { ErrorContext } from "#/lib/error-messages";
 import { asciiDigits } from "#/lib/phone";
 
@@ -205,6 +205,30 @@ export async function setCartDestination(input: { regionId: number; postcode: st
         return ok(data!.data);
     } catch (error) {
         return fail(error, "checkout");
+    }
+}
+
+/** The bookable delivery calendar of the cart's selected shipping method (never cached by the API). */
+export async function loadDeliverySlots(): Promise<ActionResult<DeliverySlotCalendar>> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/cart/delivery-slots");
+        return ok(data!.data);
+    } catch (error) {
+        return fail(error, "checkout");
+    }
+}
+
+/** Pick a delivery day + window; the API adds its surcharge to the shipping total. */
+export async function selectDeliverySlot(input: { date: string; windowId: number }): Promise<CartResult> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.POST("/api/v1/cart/delivery-slot", {
+            body: { date: input.date, window_id: input.windowId },
+        });
+        return ok(data!.data);
+    } catch (error) {
+        return failWithCart(error, "checkout");
     }
 }
 

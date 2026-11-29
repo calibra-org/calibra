@@ -18,6 +18,12 @@ requestBody:
             schema:
                 type: object
                 properties:
+                    label_kind: { type: [string, "null"], enum: [home, work, other, null] }
+                    plaque: { type: [string, "null"], maxLength: 20 }
+                    unit: { type: [string, "null"], maxLength: 20 }
+                    city_id: { type: [integer, "null"], description: "City region under `region_id`." }
+                    latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
+                    longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
                     label: { type: [string, "null"] }
                     first_name: { type: string }
                     last_name: { type: string }

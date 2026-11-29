@@ -1,0 +1,28 @@
+operationId: storefrontShippingEstimate
+summary: Shipping cost + earliest delivery to a province (public)
+description: >
+    The shipping methods that serve a province, with their price for an order of `amount` (Rial
+    minor units, default 0 — a free-shipping threshold only applies once the amount reaches it) and,
+    for methods with delivery time slots, the earliest bookable slot. Powers the header's deliver-to
+    picker and the product page's "ارسال به … از …" line.
+tags: [Checkout]
+security: []
+
+parameters:
+    - { name: region_id, in: query, required: true, schema: { type: integer } }
+    - { name: postcode, in: query, required: false, schema: { type: string } }
+    - { name: amount, in: query, required: false, schema: { type: integer, minimum: 0 } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Shipping estimate.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ShippingEstimate.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

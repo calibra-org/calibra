@@ -155,7 +155,7 @@ Every seed row is one of two kinds, and the directory says which:
 
 | Set | Where | Runs in | What it seeds |
 | --- | --- | --- | --- |
-| **SYSTEM** | `database/seed_modules/system/` (`SYSTEM_SEEDERS` in `system_seeder.ts`) | every env, incl. production, on every deploy | currencies, subscription plans (`starter` / `growth` / `scale`), the 31 IR provinces + fa/en names. `iran_cities_seeder.ts` lives here too but is opt-in (no runtime code reads city rows yet). |
+| **SYSTEM** | `database/seed_modules/system/` (`SYSTEM_SEEDERS` in `system_seeder.ts`) | every env, incl. production, on every deploy | currencies, subscription plans (`starter` / `growth` / `scale`), the 31 IR provinces + fa/en names, and their ~1,200 cities (`iran_cities_seeder.ts`, child `regions` rows read by the address book's city picker). |
 | **LOCAL-DEV** | `database/seed_modules/dev/` (`DEV_SEEDERS` in `dev_seeder.ts`) | `development` + `test` only | the `platform@calibra.dev` / `Passw0rd1!` operator, the aurora / mehr / kasra demo tenants with owners, 20-admin rosters, bulk catalogs/customers/orders, branding, kasra's overdue invoice. Also the per-tenant test fixtures (`foundation_seeder`, `attributes_seeder`) and the unwired demo extras (`coupons_demo_seeder`, `regional_demo_seeder`). |
 
 - `node ace db:seed --connection=postgres_admin` runs `database/seeders/main_seeder.ts` — the system set always, the dev set only when `NODE_ENV` is `development` / `test`. Spin and `just seed` rely on this; local logins are unchanged.

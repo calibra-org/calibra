@@ -3,8 +3,10 @@
 import { refresh } from "next/cache";
 
 import { type ActionResult, fail, ok } from "#/actions/result";
+import { type AddressDraft, addressPayload } from "#/lib/address";
 import { apiServer } from "#/lib/api";
-import { normalizeIranMobile } from "#/lib/phone";
+import type { CustomerAddress } from "#/lib/data";
+import { deliverTo, setDeliverTo } from "#/lib/session";
 
 export async function updateProfile(input: { firstName: string; lastName: string }): Promise<ActionResult<null>> {
     try {
@@ -19,62 +21,50 @@ export async function updateProfile(input: { firstName: string; lastName: string
     }
 }
 
-export interface AddressInput {
-    id?: string;
-    label: string;
-    firstName: string;
-    lastName: string;
-    phone: string;
-    regionId: number | null;
-    city: string;
-    addressLine1: string;
-    addressLine2: string;
-    postcode: string;
-    isDefault: boolean;
-}
-
-function nullable(value: string): string | null {
-    const trimmed = value.trim();
-    return trimmed === "" ? null : trimmed;
-}
-
-/** Create (no `id`) or update an address-book entry. */
-export async function saveAddress(input: AddressInput): Promise<ActionResult<null>> {
-    const body = {
-        label: nullable(input.label),
-        first_name: input.firstName.trim(),
-        last_name: input.lastName.trim(),
-        phone: normalizeIranMobile(input.phone) ?? nullable(input.phone),
-        region_id: input.regionId,
-        city: input.city.trim(),
-        address_line_1: input.addressLine1.trim(),
-        address_line_2: nullable(input.addressLine2),
-        postcode: nullable(input.postcode),
-        country: "IR",
-        is_default: input.isDefault,
-    };
+/**
+ * Create (no `id`) or update an address-book entry from the smart form. Returns the saved address
+ * (an exact duplicate of an existing one comes back as that one), so checkout can select it at once.
+ */
+export async function saveAddress(input: { id?: string | null; draft: AddressDraft }): Promise<ActionResult<CustomerAddress>> {
+    const body = addressPayload(input.draft);
     try {
         const api = await apiServer();
-        if (input.id) {
-            await api.storefront.PATCH("/api/v1/account/addresses/{id}", { params: { path: { id: Number(input.id) } }, body });
-        } else {
-            await api.storefront.POST("/api/v1/account/addresses", { body: { ...body, kind: "shipping" } });
-        }
+        const { data } = input.id
+            ? await api.storefront.PATCH("/api/v1/account/addresses/{id}", {
+                  params: { path: { id: Number(input.id) } },
+                  body: { ...body, city: body.city ?? undefined },
+              })
+            : await api.storefront.POST("/api/v1/account/addresses", { body: { ...body, kind: "shipping" } });
         refresh();
-        return ok(null);
+        return ok(data!.data);
     } catch (error) {
-        return fail(error);
+        return fail(error, "account");
     }
 }
 
+/** Make an address the default. */
+export async function setDefaultAddress(id: string): Promise<ActionResult<null>> {
+    try {
+        const api = await apiServer();
+        await api.storefront.POST("/api/v1/account/addresses/{id}/default", { params: { path: { id: Number(id) } } });
+        refresh();
+        return ok(null);
+    } catch (error) {
+        return fail(error, "account");
+    }
+}
+
+/** Delete an address (the API promotes another one to default when needed). */
 export async function deleteAddress(id: string): Promise<ActionResult<null>> {
     try {
         const api = await apiServer();
         await api.storefront.DELETE("/api/v1/account/addresses/{id}", { params: { path: { id: Number(id) } } });
+        const current = await deliverTo();
+        if (current.addressId === String(id)) await setDeliverTo({ ...current, addressId: null });
         refresh();
         return ok(null);
     } catch (error) {
-        return fail(error);
+        return fail(error, "account");
     }
 }
 

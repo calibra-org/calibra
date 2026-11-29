@@ -116,6 +116,16 @@ paths:
             $ref: "./storefront/paths/tenant/regions.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/regions/{id}/cities:
+        get:
+            $ref: "./storefront/paths/tenant/regions-id-cities.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/shipping-estimate:
+        get:
+            $ref: "./storefront/paths/tenant/shipping-estimate.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
 
     /api/v1/storefront/payment-methods:
         get:
@@ -209,6 +219,14 @@ paths:
     /api/v1/cart/reorder:
         post:
             $ref: "./storefront/paths/cart/reorder.post.yaml"
+    /api/v1/cart/delivery-slots:
+        get:
+            $ref: "./storefront/paths/cart/delivery-slots.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/cart/delivery-slot:
+        post:
+            $ref: "./storefront/paths/cart/delivery-slot.post.yaml"
     /api/v1/cart/coupons:
         post:
             $ref: "./storefront/paths/cart/coupons.post.yaml"
@@ -396,6 +414,9 @@ paths:
             $ref: "./storefront/paths/account/reviews-id.patch.yaml"
         delete:
             $ref: "./storefront/paths/account/reviews-id.delete.yaml"
+    /api/v1/account/addresses/{id}/default:
+        post:
+            $ref: "./storefront/paths/account/addresses-id-default.post.yaml"
     /api/v1/account/downloads:
         get:
             $ref: "./storefront/paths/account/downloads.get.yaml"

@@ -1,0 +1,22 @@
+title: DeliverySlotCalendar
+description: >
+    Bookable delivery calendar of the cart's selected shipping method (`GET /cart/delivery-slots`):
+    every day of the shop's booking horizon starting today (Tehran), each with its windows.
+    `enabled` is false (and `days` empty) when no rate is selected or the method has no time slots.
+type: object
+properties:
+    shipping_zone_method_id: { type: [integer, "null"] }
+    enabled: { type: boolean }
+    timezone: { type: string, examples: ["Asia/Tehran"] }
+    days:
+        type: array
+        items: { $ref: "../../../common/components/schemas/DeliverySlotDay.yaml" }
+    selected:
+        anyOf:
+            - type: object
+              required: [date, window_id]
+              properties:
+                  date: { type: string, format: date }
+                  window_id: { type: integer }
+            - type: "null"
+required: [shipping_zone_method_id, enabled, timezone, days, selected]

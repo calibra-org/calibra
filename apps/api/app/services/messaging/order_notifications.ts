@@ -37,6 +37,16 @@ export async function shopperContact(order: Order): Promise<MessageRecipient> {
     return { phone, email, locale };
 }
 
+/**
+ * The booked delivery slot as render params (`delivery_date` = Tehran `YYYY-MM-DD`,
+ * `delivery_window` = `HH:MM-HH:MM`); the templates format them per locale (Jalali for Persian).
+ */
+function deliveryParams(order: Order): Record<string, string> {
+    const date = order.deliverySlotDate?.toISODate() ?? null;
+    if (!date || !order.deliverySlotStartsAt || !order.deliverySlotEndsAt) return {};
+    return { delivery_date: date, delivery_window: `${order.deliverySlotStartsAt}-${order.deliverySlotEndsAt}` };
+}
+
 async function money(minor: bigint | number | string | null | undefined): Promise<string> {
     return formatMoney(Number(minor ?? 0), toMoneyFormatConfig(await resolveCurrencyConfig()));
 }
@@ -63,7 +73,11 @@ async function notifyShopper(
     await messagingService.enqueue({
         type,
         to: await shopperContact(order),
-        params: { order_number: String(order.orderNumber), ...params },
+        params: {
+            order_number: String(order.orderNumber),
+            ...(type === "order_placed" || type === "order_paid" ? deliveryParams(order) : {}),
+            ...params,
+        },
         idempotencyKey: key,
         entity: { kind: "order", id: order.id },
     });

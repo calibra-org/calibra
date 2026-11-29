@@ -59,6 +59,20 @@ export interface SdkAdminOrderListRow {
     item_count?: number;
     coupon_codes?: string[];
     risk_flags?: string[];
+    delivery_slot?: SdkOrderDeliverySlot | null;
+}
+
+type SdkOrderDeliverySlot = Schemas["OrderDeliverySlot"];
+
+/** The order's booked delivery slot in the view shape, or `null`. */
+export function toAdminOrderDeliverySlot(slot: SdkOrderDeliverySlot | null | undefined): AdminOrder["deliverySlot"] {
+    if (!slot) return null;
+    return {
+        date: slot.date,
+        startsAt: slot.starts_at,
+        endsAt: slot.ends_at,
+        surcharge: Number(slot.surcharge ?? 0) as MoneyMinor,
+    };
 }
 
 type SdkOrderCustomer = Schemas["AdminOrderCustomerSummary"];
@@ -119,6 +133,8 @@ export function toAdminOrderAddress(a: SdkOrderAddress | null | undefined): Admi
             provinceCode: "",
             regionText: null,
             postcode: "",
+            plaque: null,
+            unit: null,
             country: "",
             phone: "",
             nationalId: null,
@@ -134,6 +150,8 @@ export function toAdminOrderAddress(a: SdkOrderAddress | null | undefined): Admi
         provinceCode: a.region_id !== null && a.region_id !== undefined ? String(a.region_id) : "",
         regionText: typeof a.region_text === "string" && a.region_text.trim().length > 0 ? a.region_text.trim() : null,
         postcode: a.postcode ?? "",
+        plaque: a.plaque ?? null,
+        unit: a.unit ?? null,
         country: a.country ?? "",
         phone: a.phone ?? "",
         nationalId: (a as { national_id?: string | null }).national_id ?? null,
@@ -176,6 +194,7 @@ export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
         itemCount: Number(o.item_count ?? 0),
         couponCodes: o.coupon_codes ?? [],
         riskFlags: (o.risk_flags ?? []) as AdminOrder["riskFlags"],
+        deliverySlot: toAdminOrderDeliverySlot(o.delivery_slot),
         billingAddress,
         shippingAddress,
         lineItems: [],
@@ -322,6 +341,7 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
         itemCount: lineItems.reduce((sum, line) => sum + line.quantity, 0),
         couponCodes: couponLines.map((line) => line.code).filter((code) => code.length > 0),
         riskFlags: ((o as { risk_flags?: string[] }).risk_flags ?? []) as AdminOrder["riskFlags"],
+        deliverySlot: toAdminOrderDeliverySlot(o.delivery_slot),
         billingAddress: toAdminOrderAddress(o.billing_address),
         shippingAddress: toAdminOrderAddress(o.shipping_address ?? o.billing_address),
         lineItems,

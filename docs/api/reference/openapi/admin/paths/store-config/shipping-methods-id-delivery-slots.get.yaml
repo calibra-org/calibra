@@ -1,0 +1,24 @@
+operationId: adminShippingMethodDeliverySlotsShow
+summary: A shipping method's delivery time slots
+description: >
+    The method's delivery calendar (weekdays, lead time, same-day cutoff, booking horizon, weekday
+    surcharges, closed dates) and its ordered time windows. Defaults when never configured.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Delivery calendar.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminDeliverySlotConfig.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

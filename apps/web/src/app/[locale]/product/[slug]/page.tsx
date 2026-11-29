@@ -19,6 +19,7 @@ import { ProductRail } from "#/components/product/product-rail";
 import type { AxisMeta, PanelVariation } from "#/components/product/purchase-panel";
 import { ReviewForm } from "#/components/product/review-form";
 import { ShareButton } from "#/components/product/share-button";
+import { ShippingEstimateLine } from "#/components/product/shipping-estimate";
 import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
 import { RecordView } from "#/components/recently-viewed/record-view";
 import { Breadcrumbs, type Crumb } from "#/components/ui/breadcrumbs";
@@ -292,6 +293,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 <span className="font-medium">{product.warranty}</span>
                             </p>
                         ) : null}
+                        {!product.virtual ? <ShippingEstimateLine amount={product.effective_price ?? 0} /> : null}
                     </div>
                 </ProductHero>
             </div>

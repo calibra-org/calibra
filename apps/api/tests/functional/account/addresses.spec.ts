@@ -1,6 +1,8 @@
 import { test } from "@japa/runner";
+import { DateTime } from "luxon";
 
 import Customer from "#models/customer";
+import CustomerAddress from "#models/customer_address";
 import Region from "#models/region";
 import User from "#models/user";
 import { truncatePhase03Tables } from "#tests/helpers/db";
@@ -178,7 +180,7 @@ test.group("POST /api/v1/account/addresses", (group) => {
             .post("/api/v1/account/addresses")
             .withGuard("api")
             .loginAs(user)
-            .json({ ...baseBody, is_default: true });
+            .json({ ...baseBody, address_line_1: "خیابان دوم", is_default: true });
         second.assertStatus(201);
         second.assertAgainstApiSpec();
 
@@ -190,30 +192,41 @@ test.group("POST /api/v1/account/addresses", (group) => {
         assert.exists(newDefault);
     });
 
-    test("cannot delete the only default of a kind", async ({ client }) => {
-        const { user } = await createCustomer("only-default@calibra.dev");
+    test("deleting the default promotes the most recently used remaining address", async ({ client, assert }) => {
+        const { user } = await createCustomer("promote-default@calibra.dev");
         const region = await seedTehranRegion();
+        const body = (line: string) => ({
+            first_name: "A",
+            last_name: "B",
+            address_line_1: line,
+            city: "تهران",
+            region_id: Number(region.id),
+            postcode: "1234567890",
+            country: "IR",
+            phone: "09121234567",
+        });
+        const first = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(body("اول"));
+        const second = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(body("دوم"));
+        const third = await client.post("/api/v1/account/addresses").withGuard("api").loginAs(user).json(body("سوم"));
+        assert.isTrue(first.body().data.is_default);
+        await CustomerAddress.query()
+            .where("id", Number(second.body().data.id))
+            .update({ last_used_at: DateTime.utc().minus({ days: 1 }).toSQL() });
 
-        const created = await client
-            .post("/api/v1/account/addresses")
-            .withGuard("api")
-            .loginAs(user)
-            .json({
-                kind: "billing",
-                first_name: "A",
-                last_name: "B",
-                address_line_1: "خیابان",
-                city: "تهران",
-                region_id: Number(region.id),
-                postcode: "1234567890",
-                country: "IR",
-                phone: "09121234567",
-                is_default: true,
-            });
-        const id = created.body().data.id;
+        const removed = await client.delete(`/api/v1/account/addresses/${first.body().data.id}`).withGuard("api").loginAs(user);
+        removed.assertStatus(204);
 
-        const response = await client.delete(`/api/v1/account/addresses/${id}`).withGuard("api").loginAs(user);
-        response.assertStatus(422);
+        const list = await client.get("/api/v1/account/addresses").withGuard("api").loginAs(user);
+        const rows = list.body().data as Array<{ id: number; is_default: boolean }>;
+        assert.lengthOf(rows, 2);
+        assert.equal(Number(rows[0]!.id), Number(second.body().data.id));
+        assert.isTrue(rows[0]!.is_default);
+        assert.isFalse(rows.find((r) => Number(r.id) === Number(third.body().data.id))!.is_default);
+
+        const last = await client.delete(`/api/v1/account/addresses/${rows[1]!.id}`).withGuard("api").loginAs(user);
+        last.assertStatus(204);
+        const only = await client.delete(`/api/v1/account/addresses/${rows[0]!.id}`).withGuard("api").loginAs(user);
+        only.assertStatus(204);
     });
 
     test("cross-tenant access (another customer's address) returns 404", async ({ client }) => {

@@ -1,0 +1,16 @@
+title: OrderDeliverySlot
+description: >
+    The delivery time slot booked at checkout, snapshotted on the order so a later edit of the
+    shop's delivery calendar never rewrites what was promised. `date` is a Tehran calendar day;
+    `starts_at` / `ends_at` are Tehran wall-clock `HH:MM`. `surcharge` (Rial minor units) is already
+    included in the order's shipping total.
+type: object
+properties:
+    date: { type: string, format: date, examples: ["2026-12-01"] }
+    window_id:
+        type: [integer, "null"]
+        description: The shop's window id; null once that window was deleted from the calendar.
+    starts_at: { type: string, examples: ["09:00"] }
+    ends_at: { type: string, examples: ["13:00"] }
+    surcharge: { type: integer, minimum: 0 }
+required: [date, window_id, starts_at, ends_at, surcharge]

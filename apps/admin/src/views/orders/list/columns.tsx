@@ -17,6 +17,7 @@ import { formatDate, formatMoney, formatNumber, formatRelativeTime, formatOrderN
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminOrder, OrderStatus } from "#/lib/types";
 
+import { DeliverySlotChip } from "../shared/delivery-slot";
 import { RiskFlagsRow } from "../shared/risk-flag-chip";
 
 import { OrderCustomerCell } from "./customer-cell";
@@ -155,6 +156,17 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
                     </span>
                 );
             },
+        },
+        {
+            id: "delivery",
+            header: sortableHeader("delivery_slot_date", ctx.t("columns.delivery")),
+            size: 170,
+            cell: ({ row }) =>
+                row.original.deliverySlot ? (
+                    <DeliverySlotChip slot={row.original.deliverySlot} />
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
         },
         {
             id: "customer",

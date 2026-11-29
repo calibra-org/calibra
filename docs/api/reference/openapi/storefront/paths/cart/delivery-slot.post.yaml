@@ -1,0 +1,37 @@
+operationId: cartSelectDeliverySlot
+summary: Pick a delivery time slot
+description: >
+    Stores the shopper's delivery day + window on the cart after checking it is bookable right now.
+    The slot's surcharge (day + window) is added to the cart's shipping total server-side. Changing
+    the shipping rate or the address clears the pick. Refusals: `E_SHIPPING_RATE_REQUIRED` (no rate
+    selected), `E_DELIVERY_SLOTS_DISABLED` (the method has no time slots),
+    `E_DELIVERY_SLOT_UNAVAILABLE` with a `reason` (`closed`, `no_delivery`, `cutoff`, `too_soon`, `full`).
+tags: [Cart]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [date, window_id]
+                properties:
+                    date: { type: string, format: date, description: "Tehran calendar day, `YYYY-MM-DD`." }
+                    window_id: { type: integer, description: "A window id from `GET /cart/delivery-slots`." }
+
+responses:
+    "200":
+        description: Updated cart envelope with `delivery_slot.selected` set.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Cart.yaml" }
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

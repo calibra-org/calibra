@@ -23,6 +23,8 @@ export interface ShippingRateOption {
     id: number;
     /** Stable code of the underlying registered method (`flat_rate`, `tipax`, …). */
     methodCode: string;
+    /** PK on `shipping_methods` — the key delivery time slots are configured on. */
+    methodId: number;
     title: string;
     /** Final cost in minor units after eligibility checks (free_shipping → 0 when min_amount met). */
     cost: number;
@@ -88,6 +90,7 @@ export async function enumerateShippingRates(address: ShippingRateAddress, items
                     "szm.settings as settings",
                     "szm.ordering as ordering",
                     "sm.code as code",
+                    "sm.id as method_id",
                     "sm.title_default as title_default",
                 )
                 .orderBy("szm.ordering", "asc");
@@ -100,6 +103,7 @@ export async function enumerateShippingRates(address: ShippingRateAddress, items
                 options.push({
                     id: Number(row.id),
                     methodCode: row.code,
+                    methodId: Number(row.method_id),
                     title: (row.title_override ?? row.title_default) as string,
                     cost: resolved.cost,
                     taxable: resolved.taxable,

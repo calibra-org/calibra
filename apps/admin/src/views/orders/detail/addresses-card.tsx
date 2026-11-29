@@ -9,7 +9,7 @@ import { IconButton } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
 import { useUpdateOrderAddress } from "#/lib/queries/orders";
 import type { AdminOrder, AdminOrderAddress } from "#/lib/types";
-import { AddressLocality, AddressName, LtrValue, UserText } from "#/views/orders/shared/address-parts";
+import { AddressLocality, AddressName, AddressPlaqueUnit, LtrValue, UserText } from "#/views/orders/shared/address-parts";
 
 import { AddressForm, type AddressFormSubmit } from "./address-form";
 
@@ -144,6 +144,7 @@ function AddressView({ address }: { address: AdminOrderAddress }) {
                     <UserText value={address.addressLine2} locale={locale} digits />
                 </p>
             )}
+            <AddressPlaqueUnit address={address} locale={locale} className="block" />
             <p className="text-muted-foreground">
                 <AddressLocality address={address} locale={locale} />
             </p>

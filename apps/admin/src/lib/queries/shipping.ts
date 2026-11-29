@@ -13,6 +13,8 @@ export type AdminShippingZoneInput = AdminSchemas["schemas"]["AdminShippingZoneI
 export type AdminShippingZoneLocation = AdminSchemas["schemas"]["AdminShippingZoneLocation"];
 export type AdminShippingZoneMethod = AdminSchemas["schemas"]["AdminShippingZoneMethod"];
 export type AdminShippingZoneMethodInput = AdminSchemas["schemas"]["AdminShippingZoneMethodInput"];
+export type AdminDeliverySlotConfig = AdminSchemas["schemas"]["AdminDeliverySlotConfig"];
+export type AdminDeliverySlotConfigInput = AdminSchemas["schemas"]["AdminDeliverySlotConfigInput"];
 
 /** The method code the checkout prices by `min_amount` instead of `cost`. */
 export const FREE_SHIPPING_CODE = "free_shipping";
@@ -182,5 +184,31 @@ export function useReorderZoneMethods(zoneId: number) {
             if (context?.previous) qc.setQueryData(zoneMethodsKey(locale, zoneId), context.previous);
         },
         onSettled: invalidate,
+    });
+}
+
+const deliverySlotsKey = (locale: string, methodId: number) => [...ROOT, "delivery-slots", methodId, { locale }] as const;
+
+/** A shipping method's delivery calendar + time windows (the defaults when never configured). */
+export function useDeliverySlots(methodId: number) {
+    const locale = useLocale();
+    return useQuery({
+        queryKey: deliverySlotsKey(locale, methodId),
+        queryFn: ({ signal }) =>
+            apiGet<{ data: AdminDeliverySlotConfig }>(`shipping-methods/${methodId}/delivery-slots`, { locale, signal }),
+        select: (res) => res.data,
+    });
+}
+
+/** Saves the whole calendar in one PUT — an explicit "Save" (a discrete commit, not settle-then-persist). */
+export function useSaveDeliverySlots(methodId: number) {
+    const locale = useLocale();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (body: AdminDeliverySlotConfigInput) =>
+            apiMutate<{ data: AdminDeliverySlotConfig }>("PUT", `shipping-methods/${methodId}/delivery-slots`, { locale, body }),
+        onSuccess: (res) => {
+            qc.setQueryData(deliverySlotsKey(locale, methodId), res);
+        },
     });
 }
