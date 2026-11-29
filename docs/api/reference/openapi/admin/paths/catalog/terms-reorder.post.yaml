@@ -1,0 +1,35 @@
+operationId: adminAttributeTermsReorder
+summary: Reorder an attribute's terms
+description: >
+    Sets the manual order (`order_by = menu_order`) of an attribute's terms by drag and drop. `ids`
+    must list every term of the attribute exactly once (422 `reorder.mismatch` otherwise). Positions
+    are written as contiguous `0..n-1`. When the submitted order already matches, nothing is written
+    and no audit row is recorded.
+tags: [Admin / Catalog / Attribute Terms]
+
+parameters:
+    - { name: attribute_id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: The attribute's terms in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminTaxonomy.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

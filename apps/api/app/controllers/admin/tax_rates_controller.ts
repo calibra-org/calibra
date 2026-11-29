@@ -4,9 +4,12 @@ import { BusinessRuleException, ResourceNotFoundException } from "#exceptions/do
 import Region from "#models/region";
 import TaxClass from "#models/tax_class";
 import TaxRate from "#models/tax_rate";
+import { recordAudit } from "#services/admin_audit_log_service";
+import { reorderSiblings, withReorderErrors } from "#services/reorder_service";
 import { adminTaxRatesView } from "#table_views/admin/tax_rates";
 import { collection, resource } from "#transformers/api_envelope";
 import TaxRateTransformer from "#transformers/tax_rate_transformer";
+import { adminTaxRateReorderValidator } from "#validators/admin/reorder_validator";
 import {
     adminTaxRateCreateValidator,
     adminTaxRateListValidator,
@@ -40,6 +43,7 @@ export default class AdminTaxRatesController {
         const payload = await ctx.request.validateUsing(adminTaxRateCreateValidator);
         const row = new TaxRate();
         await this.apply(ctx, row, payload);
+        if (payload.ordering === undefined) row.ordering = await this.nextOrdering(Number(row.taxClassId));
         await row.save();
         /** Re-read so DB-defaulted columns (`priority`, `compound`, …) reach the response. */
         await row.refresh();
@@ -58,10 +62,45 @@ export default class AdminTaxRatesController {
         return resource(TaxRateTransformer.transform(row).useVariant("forAdmin"));
     }
 
+    /**
+     * `POST /tax-rates/reorder` — the evaluation order of one class's rates, set by dragging rows.
+     * `ordering` only breaks ties inside a priority, so the admin keeps drags within one priority
+     * group; the server stores the submitted order as contiguous positions either way. An unchanged
+     * order writes nothing and records no audit row.
+     */
+    async reorder(ctx: HttpContext) {
+        const { tax_class_id: taxClassId, ids } = await ctx.request.validateUsing(adminTaxRateReorderValidator);
+        const { changed, rows } = await withReorderErrors(ctx, () =>
+            reorderSiblings({
+                model: TaxRate,
+                attribute: "ordering",
+                ids,
+                scope: (query) => query.where("tax_class_id", taxClassId).preload("region"),
+            }),
+        );
+        if (changed) {
+            await recordAudit({
+                ctx,
+                action: "tax_rates.reorder",
+                entityKind: "tax_class",
+                entityId: taxClassId,
+                payload: { ids },
+            });
+        }
+        const { data } = await collection<unknown>(TaxRateTransformer.transform(rows).useVariant("forAdmin"));
+        return { data };
+    }
+
     async destroy(ctx: HttpContext) {
         const row = await this.findOrFail(ctx);
         await row.delete();
         return ctx.response.status(204);
+    }
+
+    /** A new rate goes to the end of its class, so it never jumps ahead of a hand-ordered rate. */
+    private async nextOrdering(taxClassId: number): Promise<number> {
+        const last = await TaxRate.query().where("tax_class_id", taxClassId).max("ordering as max_ordering").first();
+        return Number((last?.$extras as { max_ordering?: number | null } | undefined)?.max_ordering ?? -1) + 1;
     }
 
     private async findOrFail(ctx: HttpContext): Promise<TaxRate> {

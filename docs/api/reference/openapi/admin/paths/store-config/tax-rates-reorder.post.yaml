@@ -1,0 +1,33 @@
+operationId: adminTaxRatesReorder
+summary: Reorder a tax class's rates
+description: >
+    Sets the evaluation order of one tax class's rates by drag and drop. `ids` must list every rate
+    of `tax_class_id` exactly once (422 `reorder.mismatch` otherwise). Positions are written as
+    contiguous `0..n-1`; the calculator still sorts by `priority` first. When the submitted order
+    already matches, nothing is written and no audit row is recorded.
+tags: [Admin / Store Config / Tax Rates]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminTaxRateReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: The class's rates in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminTaxRate.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

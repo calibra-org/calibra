@@ -2,12 +2,15 @@ import type { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
 
 import ProductCategory from "#models/product_category";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
+import { reorderCategoryChildren, withReorderErrors } from "#services/reorder_service";
 import { currentTenantId } from "#services/tenant_context";
 import { adminCategoriesView } from "#table_views/admin/categories";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductCategoryTransformer from "#transformers/product_category_transformer";
+import { adminCategoryReorderValidator } from "#validators/admin/reorder_validator";
 import { createCategoryValidator, updateCategoryValidator } from "#validators/catalog/taxonomy_validator";
 
 const TAXONOMY_FIELDS = ["name", "slug", "description"] as const;
@@ -110,6 +113,37 @@ export default class AdminCategoriesController {
         await row.load("image");
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return resource(ProductCategoryTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
+    }
+
+    /**
+     * `POST /categories/reorder` — one drop in the category tree: the full child list of `parent_id`
+     * in its new order, including a node dragged in from another parent. One transactional write
+     * replaces the per-row PATCH fan-out; an unchanged tree writes nothing and records no audit row.
+     */
+    async reorder(ctx: HttpContext) {
+        const { parent_id: parentId, ids } = await ctx.request.validateUsing(adminCategoryReorderValidator);
+        const { changed } = await withReorderErrors(ctx, () => reorderCategoryChildren(parentId, ids));
+        if (changed) {
+            await recordAudit({
+                ctx,
+                action: "categories.reorder",
+                entityKind: "product_category",
+                entityId: parentId,
+                payload: { ids },
+            });
+            await CacheInvalidation.taxonomyChanged(currentTenantId());
+        }
+        const rows = await ProductCategory.query()
+            .whereIn("id", ids)
+            .preload("translations")
+            .preload("image")
+            .withCount("products", (q) => q.as("used_count"));
+        const position = new Map(ids.map((id, index) => [id, index]));
+        rows.sort((a, b) => (position.get(Number(a.id)) ?? 0) - (position.get(Number(b.id)) ?? 0));
+        const { data } = await collection<unknown>(
+            ProductCategoryTransformer.transform(rows, ctx.i18n.locale).useVariant("forAdmin"),
+        );
+        return { data };
     }
 
     async destroy(ctx: HttpContext) {

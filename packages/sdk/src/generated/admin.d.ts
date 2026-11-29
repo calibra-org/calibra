@@ -2118,6 +2118,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payment-gateways/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder payment gateways
+         * @description Sets the checkout order of the payment methods by drag and drop. `ids` must list every gateway the admin list shows exactly once (422 `reorder.mismatch` otherwise — including any id that is not this shop's). Positions are written as contiguous `0..n-1`. When the submitted order already matches, nothing is written and no audit row is recorded.
+         */
+        post: operations["adminPaymentGatewaysReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payment-gateways/{id}": {
         parameters: {
             query?: never;
@@ -3232,6 +3252,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/attributes/{attribute_id}/terms/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder an attribute's terms
+         * @description Sets the manual order (`order_by = menu_order`) of an attribute's terms by drag and drop. `ids` must list every term of the attribute exactly once (422 `reorder.mismatch` otherwise). Positions are written as contiguous `0..n-1`. When the submitted order already matches, nothing is written and no audit row is recorded.
+         */
+        post: operations["adminAttributeTermsReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/attributes/{attribute_id}/terms/{id}": {
         parameters: {
             query?: never;
@@ -3303,6 +3343,26 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder (and re-parent) categories
+         * @description Persists one drop in the category tree in a single transaction. `ids` is the complete child list of `parent_id` (`null` = the roots) in its new order; it must contain every current child and may add categories from elsewhere in the tree, which are moved under `parent_id`. Moving a category under itself or a descendant is 422 `reorder.cycle`; a missing parent is `reorder.parent_not_found`; an incomplete or foreign id list is `reorder.mismatch`. The children get contiguous `menu_order` values. A submission that changes nothing writes nothing and records no audit row.
+         */
+        post: operations["adminCategoriesReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -3781,6 +3841,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/tax-rates/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder a tax class's rates
+         * @description Sets the evaluation order of one tax class's rates by drag and drop. `ids` must list every rate of `tax_class_id` exactly once (422 `reorder.mismatch` otherwise). Positions are written as contiguous `0..n-1`; the calculator still sorts by `priority` first. When the submitted order already matches, nothing is written and no audit row is recorded.
+         */
+        post: operations["adminTaxRatesReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/tax-rates/{id}": {
         parameters: {
             query?: never;
@@ -4060,7 +4140,7 @@ export interface paths {
         put?: never;
         /**
          * Reorder a zone's shipping methods
-         * @description Sets each instance's `ordering` to its position in `ids`, which must list every instance of the zone exactly once (422 otherwise). Unchanged positions are not written.
+         * @description Sets each instance's `ordering` to its position in `ids`, which must list every instance of the zone exactly once (422 otherwise). When the submitted order already matches, nothing is written, no audit row is recorded and the rates cache is kept.
          */
         post: operations["adminShippingZoneMethodReorder"];
         delete?: never;
@@ -5932,6 +6012,10 @@ export interface components {
             /** Format: date-time */
             updated_at?: string | null;
         };
+        /** @description Drag-and-drop ordering of a flat list — every id of the list, in its new display order. The server writes contiguous `0..n-1` positions; an unchanged order writes nothing. */
+        AdminReorderRequest: {
+            ids: number[];
+        };
         /**
          * AdminPaymentAttempt
          * @description `payment_attempts` row — matches `PaymentAttemptTransformer.forList()` for list endpoints and `forDetail()` (adds `gateway_payload`) for detail. `idempotency_key` is never picked by the transformer, so it cannot leak. Read-only on the admin surface.
@@ -6579,6 +6663,11 @@ export interface components {
                 description?: string | null;
             }[];
         };
+        /** @description One drop in the category tree — the complete child list of `parent_id` (`null` = the roots) in its new order. It must contain every current child; it may add categories from elsewhere in the tree, which are moved under `parent_id`. */
+        AdminCategoryReorderRequest: {
+            parent_id: number | null;
+            ids: number[];
+        };
         /**
          * AdminShippingClass
          * @description Shipping class — products with the same class share carrier rules and tax-rate eligibility.
@@ -6670,6 +6759,11 @@ export interface components {
             compound?: boolean;
             applies_to_shipping?: boolean;
             ordering?: number;
+        };
+        /** @description Drag-and-drop ordering of one tax class's rates — every rate id of `tax_class_id`, in its new evaluation order. `ordering` only breaks ties inside one priority. */
+        AdminTaxRateReorderRequest: {
+            tax_class_id: number;
+            ids: number[];
         };
         /**
          * AdminShippingMethod
@@ -10515,6 +10609,38 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    adminPaymentGatewaysReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Gateways in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPaymentGateway"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminPaymentGatewayShow: {
         parameters: {
             query?: never;
@@ -12152,6 +12278,41 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminAttributeTermsReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                attribute_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The attribute's terms in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxonomy"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminTermReplace: {
         parameters: {
             query?: never;
@@ -12314,6 +12475,38 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminTaxonomy"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCategoriesReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCategoryReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The children of `parent_id` in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxonomy"][];
                     };
                 };
             };
@@ -13305,6 +13498,38 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminTaxRate"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminTaxRatesReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminTaxRateReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The class's rates in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminTaxRate"][];
                     };
                 };
             };

@@ -4,7 +4,9 @@ import { BusinessRuleException, ResourceConflictException, ResourceNotFoundExcep
 import ShippingMethod from "#models/shipping_method";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneMethod from "#models/shipping_zone_method";
+import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { ReorderMismatchError, type ReorderResult, reorderSiblings } from "#services/reorder_service";
 import { SHIPPING_TOTAL_BUCKET_MINOR } from "#services/shipping_rate_service";
 import { currentTenantId } from "#services/tenant_context";
 import { collection, resource } from "#transformers/api_envelope";
@@ -109,31 +111,40 @@ export default class AdminShippingZoneMethodsController {
         return ctx.response.status(204);
     }
 
-    /** Rewrites `ordering` to the position of each id in `ids`; ids must be exactly the zone's instances. */
+    /**
+     * Rewrites `ordering` to the position of each id in `ids`; ids must be exactly the zone's
+     * instances. An unchanged order writes nothing, records no audit row and keeps the rates cache.
+     */
     async reorder(ctx: HttpContext) {
         const zone = await this.findZone(ctx);
         const { ids } = await ctx.request.validateUsing(adminShippingZoneMethodReorderValidator);
-        const rows = await ShippingZoneMethod.query().where("zone_id", Number(zone.id)).preload("method");
-        const byId = new Map(rows.map((row) => [Number(row.id), row]));
-        if (ids.length !== rows.length || ids.some((id) => !byId.has(id))) {
+        let result: ReorderResult<ShippingZoneMethod>;
+        try {
+            result = await reorderSiblings({
+                model: ShippingZoneMethod,
+                attribute: "ordering",
+                ids,
+                scope: (query) => query.where("zone_id", Number(zone.id)).preload("method"),
+            });
+        } catch (error) {
+            if (!(error instanceof ReorderMismatchError)) throw error;
             throw new BusinessRuleException(
                 ctx.i18n.t("messages.errors.shipping.reorder_mismatch", {}, "Send every method of this zone exactly once"),
                 "shipping_zone_method.reorder.mismatch",
                 { field: "ids" },
             );
         }
-        let changed = false;
-        for (const [index, id] of ids.entries()) {
-            const row = byId.get(id)!;
-            if (row.ordering !== index) {
-                row.ordering = index;
-                await row.save();
-                changed = true;
-            }
+        if (result.changed) {
+            await recordAudit({
+                ctx,
+                action: "shipping_zone_methods.reorder",
+                entityKind: "shipping_zone",
+                entityId: zone.id,
+                payload: { ids },
+            });
+            await CacheInvalidation.shippingZonesChanged(currentTenantId());
         }
-        if (changed) await CacheInvalidation.shippingZonesChanged(currentTenantId());
-        const ordered = ids.map((id) => byId.get(id)!);
-        const { data } = await collection<unknown>(ShippingZoneMethodTransformer.transform(ordered).useVariant("forAdmin"));
+        const { data } = await collection<unknown>(ShippingZoneMethodTransformer.transform(result.rows).useVariant("forAdmin"));
         return { data };
     }
 

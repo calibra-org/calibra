@@ -2,6 +2,11 @@
     "errors": {
         "not_found": "{resource} not found.",
         "internal": "Something went wrong on our side. Please try again.",
+        "reorder": {
+            "mismatch": "Send every item of this list exactly once, and nothing else.",
+            "cycle": "A category cannot be moved under itself or one of its descendants.",
+            "parent_not_found": "Parent category not found."
+        },
         "auth": {
             "unauthenticated": "Authentication is required.",
             "invalid_credentials": "Invalid credentials.",

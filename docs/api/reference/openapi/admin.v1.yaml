@@ -431,6 +431,9 @@ paths:
             $ref: "./admin/paths/payments/payment-gateways.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/payment-gateways/reorder:
+        post:
+            $ref: "./admin/paths/payments/payment-gateways-reorder.post.yaml"
     /api/v1/admin/payment-gateways/{id}:
         get:
             $ref: "./admin/paths/payments/payment-gateways-id.get.yaml"
@@ -598,6 +601,9 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./admin/paths/catalog/terms.post.yaml"
+    /api/v1/admin/attributes/{attribute_id}/terms/reorder:
+        post:
+            $ref: "./admin/paths/catalog/terms-reorder.post.yaml"
     /api/v1/admin/attributes/{attribute_id}/terms/{id}:
         put:
             $ref: "./admin/paths/catalog/terms-id.put.yaml"
@@ -613,6 +619,9 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./admin/paths/catalog/categories.post.yaml"
+    /api/v1/admin/categories/reorder:
+        post:
+            $ref: "./admin/paths/catalog/categories-reorder.post.yaml"
     /api/v1/admin/categories/{id}:
         get:
             $ref: "./admin/paths/catalog/categories-id.get.yaml"
@@ -708,6 +717,9 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./admin/paths/store-config/tax-rates.post.yaml"
+    /api/v1/admin/tax-rates/reorder:
+        post:
+            $ref: "./admin/paths/store-config/tax-rates-reorder.post.yaml"
     /api/v1/admin/tax-rates/{id}:
         get:
             $ref: "./admin/paths/store-config/tax-rates-id.get.yaml"

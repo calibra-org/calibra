@@ -1,0 +1,13 @@
+type: object
+description: >
+    Drag-and-drop ordering of one tax class's rates — every rate id of `tax_class_id`, in its new
+    evaluation order. `ordering` only breaks ties inside one priority.
+required: [tax_class_id, ids]
+properties:
+    tax_class_id: { type: integer, minimum: 1 }
+    ids:
+        type: array
+        minItems: 1
+        maxItems: 500
+        uniqueItems: true
+        items: { type: integer, minimum: 1 }
