@@ -316,6 +316,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/regions/{id}/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cities of a province (public)
+         * @description The cities of one province (Iran's ~1,200 cities are seeded as child regions), names resolved from `Accept-Language` with Persian as fallback and sorted alphabetically in that locale. The `id` is what an address's `city_id` expects. Unknown provinces answer an empty list.
+         */
+        get: operations["storefrontRegionCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront/shipping-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shipping cost + earliest delivery to a province (public)
+         * @description The shipping methods that serve a province, with their price for an order of `amount` (Rial minor units, default 0 — a free-shipping threshold only applies once the amount reaches it) and, for methods with delivery time slots, the earliest bookable slot. Powers the header's deliver-to picker and the product page's "ارسال به … از …" line.
+         */
+        get: operations["storefrontShippingEstimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/payment-methods": {
         parameters: {
             query?: never;
@@ -938,6 +1014,64 @@ export interface paths {
          * @description Adds every still-purchasable line of one of the signed-in shopper's orders to their cart at today's price, capped by what is in stock. Lines that can't be bought any more are reported in `reorder.skipped` instead of failing the request. 403 for another customer's order.
          */
         post: operations["cartReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/delivery-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery time slots for the cart's shipping method
+         * @description The bookable calendar of the cart's selected shipping method: each day from today (Tehran) for the shop's booking horizon, with every time window marked available or not and why (closed date, no delivery that weekday, same-day cutoff passed, inside the lead time, full). Capacity counts placed orders live, so this is never cached. `enabled: false` when no rate is selected or the method has no time slots.
+         */
+        get: operations["cartDeliverySlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/delivery-slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick a delivery time slot
+         * @description Stores the shopper's delivery day + window on the cart after checking it is bookable right now. The slot's surcharge (day + window) is added to the cart's shipping total server-side. Changing the shipping rate or the address clears the pick. Refusals: `E_SHIPPING_RATE_REQUIRED` (no rate selected), `E_DELIVERY_SLOTS_DISABLED` (the method has no time slots), `E_DELIVERY_SLOT_UNAVAILABLE` with a `reason` (`closed`, `no_delivery`, `cutoff`, `too_soon`, `full`).
+         */
+        post: operations["cartSelectDeliverySlot"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1766,7 +1900,7 @@ export interface paths {
         put?: never;
         /**
          * Save a new address on the customer's address book
-         * @description Creates a new billing or shipping address for the authenticated customer. The payload is validated per the address-country rules (Iranian addresses additionally accept an `iran_extension` block that upserts the customer's `customer_iran_profiles` row). When `is_default: true`, the controller transparently clears any sibling default of the same `kind`. Phone is normalised server-side against the supplied `country`.
+         * @description Creates an address for the authenticated customer (`kind` defaults to `shipping`). The payload is validated per the address-country rules — Iran: province, 10-digit postal code and a mobile recipient phone, with messages in the request's language (Iranian addresses additionally accept an `iran_extension` block that upserts the customer's `customer_iran_profiles` row). The recipient name and phone default to the account owner when left out; `city_id` must be a city of `region_id` and fills `city` when `city` is omitted. The first address becomes the default; `is_default: true` clears any sibling default of the same `kind`. Saving an exact duplicate of an existing address returns that address with `200` instead of creating a copy. At most 20 addresses per shopper (`E_ADDRESS_LIMIT_REACHED`).
          */
         post: operations["accountAddressesStore"];
         delete?: never;
@@ -1809,7 +1943,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a saved address
-         * @description Removes a customer-owned address. Refuses with `422 E_DEFAULT_ADDRESS_REQUIRED` if the row is the customer's only default address of its `kind`. Cross-tenant access returns 404, never 403.
+         * @description Removes a customer-owned address. When it was the default, the most recently used remaining address of the same `kind` becomes the default. Another shopper's (or tenant's) address returns 404, never 403.
          */
         delete: operations["accountAddressesDestroy"];
         options?: never;
@@ -2139,6 +2273,26 @@ export interface paths {
          * @description Only while the review awaits moderation; otherwise 422 `E_REVIEW_NOT_EDITABLE`.
          */
         patch: operations["accountReviewsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/account/addresses/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make an address the default
+         * @description Marks the address as the shopper's default of its kind and clears the previous default. A no-op when it already is the default. Another shopper's address id answers 404.
+         */
+        post: operations["accountAddressesSetDefault"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/account/downloads": {
@@ -2660,6 +2814,30 @@ export interface components {
             name: string;
         };
         /**
+         * ShippingEstimate
+         * @description What delivery to a province costs (`GET /storefront/shipping-estimate`), for the deliver-to picker and the product page. Costs are Rial minor units for an order of the asked `amount`.
+         */
+        ShippingEstimate: {
+            region_id: number;
+            /** @description False when no shipping zone serves the province. */
+            available: boolean;
+            min_cost: number | null;
+            rates: {
+                /** @description `shipping_zone_methods.id`. */
+                id: number;
+                method_code: string;
+                title: string;
+                cost: number;
+                has_delivery_slots: boolean;
+                earliest_slot: {
+                    /** Format: date */
+                    date: string;
+                    starts_at: string;
+                    ends_at: string;
+                } | null;
+            }[];
+        };
+        /**
          * PaymentMethod
          * @description One payment method offered at checkout. `kind: redirect` sends the shopper to the PSP's hosted page after `POST /checkout/submit` (its `payment.redirect_url`); `kind: offline` (cash on delivery, bank transfer) places the order on hold with no redirect. `test_mode` marks the dev-only mock gateway so the storefront can label it.
          */
@@ -3097,6 +3275,18 @@ export interface components {
                 total_tax: number;
                 selected: boolean;
             }[];
+            /** @description Delivery time slot state. `required` is true when the selected shipping method offers time slots (checkout must pick one via `POST /cart/delivery-slot`); `selected` is the current pick, whose `surcharge` (Rial minor units) is included in `totals.shipping_total`. */
+            delivery_slot?: {
+                required: boolean;
+                selected: {
+                    /** Format: date */
+                    date: string;
+                    window_id: number;
+                    starts_at: string;
+                    ends_at: string;
+                    surcharge: number;
+                } | null;
+            };
             address: {
                 country: string | null;
                 region_id: number | null;
@@ -3137,6 +3327,53 @@ export interface components {
             }[];
         };
         /**
+         * DeliverySlotDay
+         * @description One day of a shipping method's delivery calendar with its time windows. Dates are Tehran calendar days (`YYYY-MM-DD`); weekdays use ISO numbering (1 = Monday … 7 = Sunday); times are Tehran wall clock. `reason` explains an unavailable day or window — `closed` (holiday / closed date), `no_delivery` (the method does not deliver that weekday), `cutoff` (today's same-day cutoff has passed, or nothing is left that day), `too_soon` (inside the lead time), `full` (capacity reached). Surcharges are Rial minor units.
+         */
+        DeliverySlotDay: {
+            /** Format: date */
+            date: string;
+            weekday: number;
+            available: boolean;
+            /** @enum {string|null} */
+            reason: "closed" | "no_delivery" | "cutoff" | "too_soon" | "full" | null;
+            /** @description The weekday surcharge for this date. */
+            surcharge: number;
+            windows: {
+                id: number;
+                /** @example 09:00 */
+                starts_at: string;
+                /** @example 13:00 */
+                ends_at: string;
+                available: boolean;
+                /** @enum {string|null} */
+                reason: "closed" | "no_delivery" | "cutoff" | "too_soon" | "full" | null;
+                capacity: number | null;
+                /** @description Bookings left that day; null when the window is uncapped. */
+                remaining: number | null;
+                /** @description The window's own surcharge. */
+                surcharge: number;
+                /** @description Day + window surcharge — what this slot adds to shipping. */
+                total_surcharge: number;
+            }[];
+        };
+        /**
+         * DeliverySlotCalendar
+         * @description Bookable delivery calendar of the cart's selected shipping method (`GET /cart/delivery-slots`): every day of the shop's booking horizon starting today (Tehran), each with its windows. `enabled` is false (and `days` empty) when no rate is selected or the method has no time slots.
+         */
+        DeliverySlotCalendar: {
+            shipping_zone_method_id: number | null;
+            enabled: boolean;
+            /** @example Asia/Tehran */
+            timezone: string;
+            days: components["schemas"]["DeliverySlotDay"][];
+            selected: {
+                /** Format: date */
+                date: string;
+                window_id: number;
+            } | null;
+        };
+        /**
          * OrderPaymentStatus
          * @description Where the money for an order stands, computed by the server from the order itself (`date_paid_at`, status, payment method, refunds) — never from the latest payment attempt. Offline gateways (`cod`, `bank_transfer`) mark their attempt `verified` at checkout only in the "accepted" sense; their orders stay `awaiting_collection` / `awaiting_transfer` until the shop confirms receipt (`POST /api/v1/admin/orders/{id}/mark-paid`).
          *
@@ -3144,6 +3381,24 @@ export interface components {
          * @enum {string}
          */
         OrderPaymentStatus: "paid" | "awaiting_payment" | "awaiting_collection" | "awaiting_transfer" | "failed" | "cancelled" | "refunded" | "partially_refunded";
+        /**
+         * OrderDeliverySlot
+         * @description The delivery time slot booked at checkout, snapshotted on the order so a later edit of the shop's delivery calendar never rewrites what was promised. `date` is a Tehran calendar day; `starts_at` / `ends_at` are Tehran wall-clock `HH:MM`. `surcharge` (Rial minor units) is already included in the order's shipping total.
+         */
+        OrderDeliverySlot: {
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            date: string;
+            /** @description The shop's window id; null once that window was deleted from the calendar. */
+            window_id: number | null;
+            /** @example 09:00 */
+            starts_at: string;
+            /** @example 13:00 */
+            ends_at: string;
+            surcharge: number;
+        };
         /**
          * Order
          * @description Customer-facing order card — matches `OrderTransformer.forList()` exactly. Returned by `/account/orders` listings. The detail variant `OrderDetail` adds line items, shipping + tax lines, billing/shipping addresses, customer-visible status history, and customer notes. Money fields are in Rial minor units.
@@ -3189,6 +3444,7 @@ export interface components {
             item_count?: number;
             coupon_codes?: string[];
             risk_flags?: string[];
+            delivery_slot?: components["schemas"]["OrderDeliverySlot"] | null;
         };
         /**
          * OrderAddress
@@ -3206,6 +3462,10 @@ export interface components {
             region_id?: number | null;
             region_text?: string | null;
             postcode?: string | null;
+            /** @description Building number (پلاک). */
+            plaque?: string | null;
+            /** @description Unit / apartment (واحد). */
+            unit?: string | null;
             /** @description ISO-3166-1 alpha-2. */
             country?: string | null;
             phone?: string | null;
@@ -3326,6 +3586,10 @@ export interface components {
             region_id?: number | null;
             region_text?: string | null;
             postcode?: string | null;
+            /** @description Building number (پلاک). */
+            plaque?: string | null;
+            /** @description Unit / apartment (واحد). */
+            unit?: string | null;
             /**
              * @description ISO-3166-1 alpha-2.
              * @example IR
@@ -3646,7 +3910,12 @@ export interface components {
             /** @description BIGINT id serialised as a string (Lucid default for safety above 2^53). */
             id: string;
             /** @enum {string} */
-            kind: "billing" | "shipping";
+            kind: "billing" | "shipping" | "both";
+            /**
+             * @description The card's label chip; `label` holds the free-text name for `other`.
+             * @enum {string|null}
+             */
+            label_kind?: "home" | "work" | "other" | null;
             label?: string | null;
             first_name: string;
             last_name: string;
@@ -3654,13 +3923,29 @@ export interface components {
             address_line_1: string;
             address_line_2?: string | null;
             city: string;
+            /** @description City region (child of `region_id`) from `GET /storefront/regions/{id}/cities`. */
+            city_id?: number | null;
             region_id?: number | null;
             region_text?: string | null;
             postcode?: string | null;
+            /** @description Building number (پلاک). */
+            plaque?: string | null;
+            /** @description Unit / apartment (واحد). */
+            unit?: string | null;
             /** @description ISO-3166-1 alpha-2 country code (uppercase). */
             country: string;
+            /** @description Recipient phone (E.164). */
             phone?: string | null;
+            /** @description Reserved for a future map picker; not used yet. */
+            latitude?: number | null;
+            /** @description Reserved for a future map picker; not used yet. */
+            longitude?: number | null;
             is_default: boolean;
+            /**
+             * Format: date-time
+             * @description When checkout last shipped to this address.
+             */
+            last_used_at?: string | null;
             attributes?: {
                 [key: string]: unknown;
             };
@@ -4323,6 +4608,64 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    storefrontRegionCities: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                /** @description Province id from `GET /storefront/regions`. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description City list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Region"][];
+                    };
+                };
+            };
+        };
+    };
+    storefrontShippingEstimate: {
+        parameters: {
+            query: {
+                region_id: number;
+                postcode?: string;
+                amount?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shipping estimate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShippingEstimate"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
         };
     };
     storefrontPaymentMethodsIndex: {
@@ -5048,6 +5391,69 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    cartDeliverySlots: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delivery calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliverySlotCalendar"];
+                    };
+                };
+            };
+        };
+    };
+    cartSelectDeliverySlot: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description Tehran calendar day, `YYYY-MM-DD`.
+                     */
+                    date: string;
+                    /** @description A window id from `GET /cart/delivery-slots`. */
+                    window_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated cart envelope with `delivery_slot.selected` set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Cart"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
     cartApplyCoupon: {
         parameters: {
             query?: never;
@@ -5157,6 +5563,13 @@ export interface operations {
                     payment_gateway_id?: number;
                     billing_address?: components["schemas"]["CheckoutAddressInput"];
                     shipping_address?: components["schemas"]["CheckoutAddressInput"];
+                    /** @description Ship to one of the signed-in shopper's saved addresses instead of a typed one (bills to it too when no `billing_address` is sent) and stamp it as last used. Another shopper's id, or any id on a guest cart, answers 404 `E_ADDRESS_NOT_FOUND`. */
+                    shipping_address_id?: number;
+                    /**
+                     * Format: email
+                     * @description Contact email for the order (used with `shipping_address_id`).
+                     */
+                    billing_email?: string | null;
                     billing_iran_extension?: components["schemas"]["IranAddressExtension"] | null;
                     shipping_iran_extension?: components["schemas"]["IranAddressExtension"] | null;
                 };
@@ -6244,15 +6657,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    kind: "billing" | "shipping";
+                    /**
+                     * @default shipping
+                     * @enum {string}
+                     */
+                    kind?: "billing" | "shipping" | "both";
+                    /** @enum {string|null} */
+                    label_kind?: "home" | "work" | "other" | null;
+                    plaque?: string | null;
+                    unit?: string | null;
+                    /** @description City region under `region_id`. */
+                    city_id?: number | null;
+                    latitude?: number | null;
+                    longitude?: number | null;
                     label?: string | null;
-                    first_name: string;
-                    last_name: string;
+                    /** @description Recipient; defaults to the account owner. */
+                    first_name?: string | null;
+                    /** @description Recipient; defaults to the account owner. */
+                    last_name?: string | null;
                     company?: string | null;
                     address_line_1: string;
                     address_line_2?: string | null;
-                    city: string;
+                    /** @description Optional when `city_id` is given. */
+                    city?: string | null;
                     region_id?: number | null;
                     region_text?: string | null;
                     postcode?: string | null;
@@ -6266,6 +6693,20 @@ export interface operations {
             };
         };
         responses: {
+            /** @description An identical address already existed; it is returned instead of a duplicate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerAddress"];
+                        meta: {
+                            field_metadata: components["schemas"]["AddressFieldMetadata"];
+                        };
+                    };
+                };
+            };
             /** @description Address created. */
             201: {
                 headers: {
@@ -6355,6 +6796,14 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string|null} */
+                    label_kind?: "home" | "work" | "other" | null;
+                    plaque?: string | null;
+                    unit?: string | null;
+                    /** @description City region under `region_id`. */
+                    city_id?: number | null;
+                    latitude?: number | null;
+                    longitude?: number | null;
                     label?: string | null;
                     first_name?: string;
                     last_name?: string;
@@ -6841,6 +7290,38 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    accountAddressesSetDefault: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address, now the default. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerAddress"];
+                        meta: {
+                            field_metadata: components["schemas"]["AddressFieldMetadata"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     accountDownloadsIndex: {

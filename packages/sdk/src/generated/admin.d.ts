@@ -4377,6 +4377,48 @@ export interface paths {
         patch: operations["adminShippingMethodPatch"];
         trace?: never;
     };
+    "/api/v1/admin/shipping-methods/{id}/delivery-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shipping method's delivery time slots
+         * @description The method's delivery calendar (weekdays, lead time, same-day cutoff, booking horizon, weekday surcharges, closed dates) and its ordered time windows. Defaults when never configured.
+         */
+        get: operations["adminShippingMethodDeliverySlotsShow"];
+        /**
+         * Save a shipping method's delivery time slots
+         * @description Replaces the method's delivery calendar and windows (see `AdminDeliverySlotConfigInput`). A save that changes nothing writes nothing (no audit row). Rule violations answer 422 `E_BUSINESS_RULE` with `rule` = `delivery_slots.window_order` | `window_overlap` | `windows_required` | `days_required` | `closed_date_invalid`.
+         */
+        put: operations["adminShippingMethodDeliverySlotsUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shipping-zones": {
         parameters: {
             query?: never;
@@ -5119,6 +5161,24 @@ export interface components {
          */
         OrderPaymentStatus: "paid" | "awaiting_payment" | "awaiting_collection" | "awaiting_transfer" | "failed" | "cancelled" | "refunded" | "partially_refunded";
         /**
+         * OrderDeliverySlot
+         * @description The delivery time slot booked at checkout, snapshotted on the order so a later edit of the shop's delivery calendar never rewrites what was promised. `date` is a Tehran calendar day; `starts_at` / `ends_at` are Tehran wall-clock `HH:MM`. `surcharge` (Rial minor units) is already included in the order's shipping total.
+         */
+        OrderDeliverySlot: {
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            date: string;
+            /** @description The shop's window id; null once that window was deleted from the calendar. */
+            window_id: number | null;
+            /** @example 09:00 */
+            starts_at: string;
+            /** @example 13:00 */
+            ends_at: string;
+            surcharge: number;
+        };
+        /**
          * PaginationMeta
          * @description Pagination metadata returned alongside any paginated `data` array.
          * @example {
@@ -5285,6 +5345,7 @@ export interface components {
             item_count?: number;
             coupon_codes?: string[];
             risk_flags?: string[];
+            delivery_slot?: components["schemas"]["OrderDeliverySlot"] | null;
         };
         /**
          * OrderAddress
@@ -5302,6 +5363,10 @@ export interface components {
             region_id?: number | null;
             region_text?: string | null;
             postcode?: string | null;
+            /** @description Building number (پلاک). */
+            plaque?: string | null;
+            /** @description Unit / apartment (واحد). */
+            unit?: string | null;
             /** @description ISO-3166-1 alpha-2. */
             country?: string | null;
             phone?: string | null;
@@ -7603,6 +7668,59 @@ export interface components {
             description_default?: string | null;
         };
         /**
+         * AdminDeliverySlotConfig
+         * @description A shipping method's delivery calendar as the admin editor reads it. Weekdays are ISO numbers (1 = Monday … 7 = Sunday); times are Tehran wall-clock `HH:MM`; `closed_dates` are `YYYY-MM-DD`; surcharges are Rial minor units. Windows come in display order (drag and drop). An unconfigured method (`configured: false`) returns the defaults.
+         */
+        AdminDeliverySlotConfig: {
+            shipping_method_id: number;
+            /** @example Asia/Tehran */
+            timezone: string;
+            configured: boolean;
+            enabled: boolean;
+            delivery_days: number[];
+            lead_time_minutes: number;
+            /** @example 12:00 */
+            same_day_cutoff: string | null;
+            days_ahead: number;
+            /** @description Weekday (as a string key "1".."7") → surcharge. */
+            day_surcharges: {
+                [key: string]: number;
+            };
+            closed_dates: string[];
+            windows: {
+                id: number;
+                starts_at: string;
+                ends_at: string;
+                capacity: number | null;
+                surcharge: number;
+                position: number;
+            }[];
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminDeliverySlotConfigInput
+         * @description The whole delivery calendar of a method in one document. `windows` replaces the set in the order given (the drag-and-drop order shoppers see): a window with an `id` is updated in place (orders and carts keep their link), one without is created, stored windows left out are deleted. Windows must end after they start and must not overlap; enabling needs at least one window and one weekday. `ends_at` accepts `24:00`.
+         */
+        AdminDeliverySlotConfigInput: {
+            enabled: boolean;
+            delivery_days: number[];
+            lead_time_minutes: number;
+            same_day_cutoff: string | null;
+            days_ahead: number;
+            day_surcharges: {
+                [key: string]: number;
+            };
+            closed_dates: string[];
+            windows: {
+                id?: number | null;
+                starts_at: string;
+                ends_at: string;
+                capacity?: number | null;
+                surcharge?: number;
+            }[];
+        };
+        /**
          * AdminShippingZoneLocation
          * @description One address rule on a zone. `country` codes are ISO alpha-2, `state` codes are region codes (e.g. `IR-23`), `postcode` matches exactly. The most specific matching rule wins at checkout (postcode > state > country).
          */
@@ -8038,6 +8156,7 @@ export interface operations {
                             item_count?: number;
                             coupon_codes?: string[];
                             risk_flags?: string[];
+                            delivery_slot?: components["schemas"]["OrderDeliverySlot"] | null;
                         }[];
                         meta: components["schemas"]["PaginationMeta"];
                     };
@@ -15144,6 +15263,71 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminShippingMethod"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingMethodDeliverySlotsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delivery calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeliverySlotConfig"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminShippingMethodDeliverySlotsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDeliverySlotConfigInput"];
+            };
+        };
+        responses: {
+            /** @description Saved delivery calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeliverySlotConfig"];
                     };
                 };
             };
