@@ -49,11 +49,11 @@ test.group("GET /api/v1/storefront/payment-methods", (group) => {
     });
 
     test("stub providers never show even when switched on", async ({ client, assert }) => {
-        await PaymentGateway.query().where("code", "zibal").update({ enabled: true });
+        await PaymentGateway.query().where("code", "idpay").update({ enabled: true });
         const response = await client.get("/api/v1/storefront/payment-methods");
         assert.notInclude(
             (response.body().data as MethodRow[]).map((row) => row.code),
-            "zibal",
+            "idpay",
         );
     });
 
