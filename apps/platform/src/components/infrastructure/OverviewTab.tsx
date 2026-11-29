@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import { bandFor } from "#/components/charts/severity";
 import { Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -50,6 +51,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
     const oldest = checkOf(checks, "queue_oldest");
     const reqs = app.requests;
     const all = series.data?.series;
+    const bands = series.data?.thresholds;
 
     return (
         <div className="flex flex-col gap-5">
@@ -231,20 +233,25 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     format={(v) => formatPercent(v, locale)}
                     loading={series.isLoading}
                     yMax={1}
+                    band={bandFor(bands, "host.cpu_ratio")}
                 />
                 <InfraChart
                     title={t("chart.memory")}
-                    series={pickSeries(all, "host.mem_used_bytes", undefined, t("chart.memory"))}
+                    series={pickSeries(all, "host.mem_ratio", undefined, t("chart.memory"))}
                     range={range}
-                    format={(v) => formatBytes(v, locale)}
+                    format={(v) => formatPercent(v, locale)}
                     loading={series.isLoading}
+                    yMax={1}
+                    band={bandFor(bands, "host.mem_ratio")}
                 />
                 <InfraChart
                     title={t("chart.disk")}
-                    series={pickSeries(all, "host.disk_used_bytes", "disk", "disk")}
+                    series={pickSeries(all, "host.disk_ratio", "disk", "disk")}
                     range={range}
-                    format={(v) => formatBytes(v, locale)}
+                    format={(v) => formatPercent(v, locale)}
                     loading={series.isLoading}
+                    yMax={1}
+                    band={bandFor(bands, "host.disk_ratio")}
                 />
                 <InfraChart
                     title={t("chart.requests")}
@@ -259,6 +266,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     range={range}
                     format={(v) => formatMs(v, locale)}
                     loading={series.isLoading}
+                    band={bandFor(bands, "http.p95_ms")}
                 />
                 <InfraChart
                     title={t("chart.errorRate")}
@@ -267,6 +275,7 @@ export function OverviewTab({ data }: { data: InfraOverview | undefined }) {
                     format={(v) => formatPercent(v, locale, 1)}
                     yFloor={0.05}
                     loading={series.isLoading}
+                    band={bandFor(bands, "http.error_rate")}
                 />
             </div>
 

@@ -205,7 +205,7 @@ export function HealthTab({ id }: { id: string }) {
                 {history.length > 1 ? (
                     <div className="flex flex-col gap-1">
                         <span className="text-muted-foreground text-xs">{t("history30d")}</span>
-                        <Sparkline data={history} width={160} height={32} />
+                        <Sparkline data={history} width={160} height={32} band={data.threshold} fill={false} />
                     </div>
                 ) : null}
                 <Button

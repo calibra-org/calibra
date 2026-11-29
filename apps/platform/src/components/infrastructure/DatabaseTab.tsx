@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
+import { bandFor } from "#/components/charts/severity";
 import { InlineEmpty, Panel } from "#/components/Panel";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -112,6 +113,7 @@ export function DatabaseTab() {
                     range={range}
                     format={(v) => formatDecimal(v, locale, 0)}
                     loading={series.isLoading}
+                    band={bandFor(series.data?.thresholds, "pg.connections")}
                 />
                 <InfraChart
                     title={t("chart.tps")}
