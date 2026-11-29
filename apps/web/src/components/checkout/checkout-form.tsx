@@ -380,12 +380,7 @@ export function CheckoutForm({
                                         tone="danger"
                                         title={t("ratesFailed")}
                                         action={
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={retryRates}
-                                                loading={ratesPending}
-                                            >
+                                            <Button size="sm" variant="outline" onClick={retryRates} loading={ratesPending}>
                                                 <RotateCcw aria-hidden="true" className="size-4" />
                                                 {tc("retry")}
                                             </Button>

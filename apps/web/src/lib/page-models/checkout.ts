@@ -91,6 +91,8 @@ export interface CheckoutSuccessModel {
     order: Order | null;
     signedIn: boolean;
     methodCode: string | null;
+    /** The chosen method's display name (the shop's own label), else the order's stored title, else `null`. */
+    methodName: string | null;
     /** `cod` / `bank_transfer`: the order is placed, payment happens later. */
     offline: boolean;
     /** Bank-transfer payee details when the shopper chose bank transfer. */
@@ -118,6 +120,7 @@ export async function loadCheckoutSuccess(query: SuccessQuery): Promise<Checkout
         order,
         signedIn: me !== null,
         methodCode,
+        methodName: methods.find((m) => m.code === methodCode)?.name ?? order?.payment_method_title ?? null,
         offline: methodCode === "cod" || methodCode === "bank_transfer",
         bank: methodCode === "bank_transfer" ? (methods.find((m) => m.code === "bank_transfer")?.instructions ?? null) : null,
     };

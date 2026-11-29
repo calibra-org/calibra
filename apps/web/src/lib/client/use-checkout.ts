@@ -169,6 +169,9 @@ export function useCheckoutController({
         onCartRef.current?.(next);
     }, []);
 
+    /** Take a cart changed elsewhere on the page (a coupon applied through the shared cart cache). */
+    const adoptCart = useCallback((next: Cart) => setCartState(next), []);
+
     const usingSaved = signedIn && selected !== null;
     const destination = usingSaved
         ? { regionId: selected.region_id ?? null, postcode: selected.postcode ?? "" }
@@ -440,6 +443,7 @@ export function useCheckoutController({
         addressDone,
         /** Delivery */
         cart,
+        adoptCart,
         destination,
         needsShipping,
         selectedRate,
@@ -474,3 +478,6 @@ export function useCheckoutController({
         submit,
     };
 }
+
+/** Everything `useCheckoutController` returns (what a template's checkout sections take as `checkout`). */
+export type CheckoutController = ReturnType<typeof useCheckoutController>;
