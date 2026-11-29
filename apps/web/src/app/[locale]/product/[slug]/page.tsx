@@ -1,4 +1,13 @@
-import { BadgeCheck, Download, MessageSquareReply } from "lucide-react";
+import {
+    BadgeCheck,
+    CircleMinus,
+    CirclePlus,
+    Download,
+    MessageSquareReply,
+    ShieldCheck,
+    ThumbsDown,
+    ThumbsUp,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -23,6 +32,7 @@ import {
 } from "#/lib/data";
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link, redirect } from "#/lib/i18n/navigation";
+import { deepestCategory, groupSpecRows } from "#/lib/product-detail";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 
@@ -74,7 +84,9 @@ export default async function ProductPage({ params }: { params: Params }) {
     if (!product) notFound();
     if (product.slug && ref !== product.slug) redirect({ href: `/product/${encodeURIComponent(product.slug)}`, locale });
 
-    const firstCategory = product.categories?.[0];
+    const allCategories = await getCategories();
+    const firstCategory = deepestCategory(product.categories ?? [], allCategories);
+    const relatedIds = product.related_product_ids ?? [];
     const [t, tr, tenant, reviews, attributes, variationImages, categories, me, related] = await Promise.all([
         getTranslations("product"),
         getTranslations("reviews"),
@@ -82,15 +94,21 @@ export default async function ProductPage({ params }: { params: Params }) {
         getReviews(product.id),
         getAttributesWithTerms(),
         product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
-        getCategories(),
+        Promise.resolve(allCategories),
         getMe(),
-        firstCategory ? productRail({ category: String(firstCategory.id), limit: 13, sort: "popularity" }) : Promise.resolve([]),
+        relatedIds.length > 0
+            ? productRail({ include: relatedIds.join(","), limit: 13 })
+            : firstCategory
+              ? productRail({ category: String(firstCategory.id), limit: 13, sort: "popularity" })
+              : Promise.resolve([]),
     ]);
     const activeLocale = await getLocale();
 
     const attributeName = (id: number) => attributes.find((a) => a.attribute.id === id)?.attribute.name ?? "";
     const termName = (attributeId: number, termId: number) =>
         attributes.find((a) => a.attribute.id === attributeId)?.terms.find((term) => term.id === termId)?.name ?? String(termId);
+    const termColor = (attributeId: number, termId: number) =>
+        attributes.find((a) => a.attribute.id === attributeId)?.terms.find((term) => term.id === termId)?.color_hex ?? null;
     const links = product.attribute_links ?? [];
     const axesMeta: AxisMeta[] = links
         .filter((l) => l.used_for_variation)
@@ -99,6 +117,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             name: attributeName(l.attribute_id),
             displayType: l.display_type ?? "button",
             terms: Object.fromEntries(l.term_ids.map((id) => [id, termName(l.attribute_id, id)])),
+            colors: Object.fromEntries(l.term_ids.map((id) => [id, termColor(l.attribute_id, id)])),
         }));
     const variations: PanelVariation[] = (product.variations ?? []).map((v) => ({
         ...v,
@@ -112,7 +131,9 @@ export default async function ProductPage({ params }: { params: Params }) {
                 label: attributeName(l.attribute_id),
                 value: l.term_ids.map((id) => termName(l.attribute_id, id)).join("، "),
             })),
-        ...(product.custom_attributes ?? []).filter((c) => c.visible).map((c) => ({ label: c.name, value: c.values.join("، ") })),
+        ...(product.custom_attributes ?? [])
+            .filter((c) => c.visible)
+            .map((c) => ({ label: c.name, value: c.values.join("، "), group: c.group_name ?? null })),
         ...(product.brands?.length ? [{ label: t("brand"), value: product.brands.map((b) => b.name).join("، ") }] : []),
         ...(product.sku ? [{ label: t("sku"), value: product.sku }] : []),
         ...(product.weight_grams
@@ -131,6 +152,8 @@ export default async function ProductPage({ params }: { params: Params }) {
               ]
             : []),
     ].filter((row) => row.label && row.value);
+    const specGroups = groupSpecRows(specRows, t("otherSpecs"));
+    const keyFeatures = product.key_features ?? [];
 
     const trail: Crumb[] = [];
     if (firstCategory) {
@@ -236,8 +259,24 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 <span>{tr("count", { count: reviews.length })}</span>
                             </a>
                         ) : null}
-                        {product.short_description ? (
+                        {keyFeatures.length > 0 ? (
+                            <div className="space-y-2">
+                                <h2 className="text-sm font-bold text-foreground">{t("keyFeatures")}</h2>
+                                <ul className="list-disc space-y-1 ps-5 text-sm leading-7 text-muted-foreground marker:text-accent-ink">
+                                    {keyFeatures.map((feature) => (
+                                        <li key={feature}>{feature}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : product.short_description ? (
                             <p className="leading-8 text-muted-foreground">{htmlToText(product.short_description)}</p>
+                        ) : null}
+                        {product.warranty ? (
+                            <p className="flex items-center gap-2 text-sm text-foreground">
+                                <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-success-ink" />
+                                <span className="text-muted-foreground">{t("warranty")}:</span>
+                                <span className="font-medium">{product.warranty}</span>
+                            </p>
                         ) : null}
                     </div>
                 </ProductHero>
@@ -260,14 +299,26 @@ export default async function ProductPage({ params }: { params: Params }) {
                         <h2 id="specs" className="mb-4 text-xl font-extrabold text-foreground">
                             {t("specs")}
                         </h2>
-                        <dl className="divide-y divide-border text-sm">
-                            {specRows.map((row) => (
-                                <div key={row.label} className="grid grid-cols-[42%_1fr] gap-3 py-3 first:pt-0">
-                                    <dt className="text-muted-foreground">{row.label}</dt>
-                                    <dd className="font-medium text-foreground">{row.value}</dd>
+                        <div className="space-y-6">
+                            {specGroups.map((group, index) => (
+                                <div key={`${group.title ?? "ungrouped"}-${index}`}>
+                                    {group.title ? (
+                                        <h3 className="mb-2 text-sm font-bold text-foreground">{group.title}</h3>
+                                    ) : null}
+                                    <dl className="divide-y divide-border text-sm">
+                                        {group.rows.map((row, rowIndex) => (
+                                            <div
+                                                key={`${row.label}-${rowIndex}`}
+                                                className="grid grid-cols-[42%_1fr] gap-3 py-3 first:pt-0"
+                                            >
+                                                <dt className="text-muted-foreground">{row.label}</dt>
+                                                <dd className="font-medium whitespace-pre-line text-foreground">{row.value}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
                                 </div>
                             ))}
-                        </dl>
+                        </div>
                     </section>
                 ) : null}
             </div>
@@ -306,7 +357,59 @@ export default async function ProductPage({ params }: { params: Params }) {
                                         {formatDate(review.created_at, activeLocale)}
                                     </span>
                                 </div>
+                                {review.title ? <p className="text-sm font-bold text-foreground">{review.title}</p> : null}
                                 <p className="text-sm leading-7 whitespace-pre-line text-foreground">{review.body}</p>
+                                {(review.pros ?? []).length > 0 || (review.cons ?? []).length > 0 ? (
+                                    <div className="grid gap-2 text-sm sm:grid-cols-2">
+                                        {(review.pros ?? []).length > 0 ? (
+                                            <ul aria-label={tr("pros")} className="space-y-1">
+                                                {(review.pros ?? []).map((pro) => (
+                                                    <li key={pro} className="flex items-start gap-1.5 text-foreground">
+                                                        <CirclePlus
+                                                            aria-hidden="true"
+                                                            className="mt-1 size-3.5 shrink-0 text-success-ink"
+                                                        />
+                                                        {pro}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : null}
+                                        {(review.cons ?? []).length > 0 ? (
+                                            <ul aria-label={tr("cons")} className="space-y-1">
+                                                {(review.cons ?? []).map((con) => (
+                                                    <li key={con} className="flex items-start gap-1.5 text-foreground">
+                                                        <CircleMinus
+                                                            aria-hidden="true"
+                                                            className="mt-1 size-3.5 shrink-0 text-danger-ink"
+                                                        />
+                                                        {con}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : null}
+                                    </div>
+                                ) : null}
+                                {review.recommended !== null && review.recommended !== undefined ? (
+                                    <p
+                                        className={
+                                            review.recommended
+                                                ? "flex items-center gap-1.5 text-xs font-semibold text-success-ink"
+                                                : "flex items-center gap-1.5 text-xs font-semibold text-danger-ink"
+                                        }
+                                    >
+                                        {review.recommended ? (
+                                            <ThumbsUp aria-hidden="true" className="size-3.5" />
+                                        ) : (
+                                            <ThumbsDown aria-hidden="true" className="size-3.5" />
+                                        )}
+                                        {review.recommended ? tr("recommended") : tr("notRecommended")}
+                                    </p>
+                                ) : null}
+                                {(review.likes_count ?? 0) > 0 ? (
+                                    <p className="text-xs text-muted-foreground">
+                                        {tr("helpful", { count: review.likes_count ?? 0 })}
+                                    </p>
+                                ) : null}
                                 {review.reply ? (
                                     <div className="ms-4 rounded-lg border border-border bg-surface p-3 text-sm">
                                         <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-accent-ink">

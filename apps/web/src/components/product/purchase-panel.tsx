@@ -36,6 +36,8 @@ export interface AxisMeta {
     name: string;
     displayType: string;
     terms: Record<number, string>;
+    /** Swatch colours (`#rrggbb`) per term for `color_swatch` axes; missing → plain label button. */
+    colors?: Record<number, string | null>;
 }
 
 type StockStatus = "in_stock" | "out_of_stock" | "on_backorder" | null | undefined;
@@ -200,6 +202,7 @@ export function PurchasePanel({
                         <div className="flex flex-wrap gap-2">
                             {axis.term_ids.map((termId) => {
                                 const termLabel = meta?.terms[termId] ?? String(termId);
+                                const swatch = meta?.displayType === "color_swatch" ? (meta.colors?.[termId] ?? null) : null;
                                 const active = chosen === termId;
                                 const disabled = !allowed.has(termId);
                                 return (
@@ -224,6 +227,14 @@ export function PurchasePanel({
                                         )}
                                     >
                                         {active ? <Check aria-hidden="true" strokeWidth={2.5} className="size-3.5" /> : null}
+                                        {swatch ? (
+                                            <span
+                                                aria-hidden="true"
+                                                data-swatch={swatch}
+                                                className="size-4 shrink-0 rounded-full border border-border-strong"
+                                                style={{ backgroundColor: swatch }}
+                                            />
+                                        ) : null}
                                         {termLabel}
                                     </button>
                                 );
