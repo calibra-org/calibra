@@ -4109,7 +4109,9 @@
             "advanced": "Advanced",
             "datetime": "Date & Time",
             "media": "Media",
-            "branding": "Branding"
+            "branding": "Branding",
+            "notifications": "Notifications",
+            "messages": "Sent messages"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -4242,7 +4244,8 @@
             "errors": {
                 "min": "The value can't be negative.",
                 "url": "Enter a valid http or https address.",
-                "phone": "Digits only, with an optional leading +."
+                "phone": "Digits only, with an optional leading +.",
+                "template": "Letters, digits, dash, dot and underscore only."
             },
             "products": {
                 "title": "Product inventory",
@@ -4280,7 +4283,59 @@
                 "sms_from_number": {
                     "label": "SMS sender number",
                     "help": "Line used to send verification codes. Empty uses the platform default."
+                },
+                "order_placed_sms": {
+                    "label": "Order placed — SMS to shopper",
+                    "help": "Text the shopper when: Order placed."
+                },
+                "order_placed_email": {
+                    "label": "Order placed — Email to shopper",
+                    "help": "Email the shopper when: Order placed."
+                },
+                "order_paid_sms": {
+                    "label": "Payment received — SMS to shopper",
+                    "help": "Text the shopper when: Payment received."
+                },
+                "order_paid_email": {
+                    "label": "Payment received — Email to shopper",
+                    "help": "Email the shopper when: Payment received."
+                },
+                "order_shipped_sms": {
+                    "label": "Order shipped (with tracking) — SMS to shopper",
+                    "help": "Text the shopper when: Order shipped (with tracking)."
+                },
+                "order_shipped_email": {
+                    "label": "Order shipped (with tracking) — Email to shopper",
+                    "help": "Email the shopper when: Order shipped (with tracking)."
+                },
+                "order_cancelled_sms": {
+                    "label": "Order cancelled — SMS to shopper",
+                    "help": "Text the shopper when: Order cancelled."
+                },
+                "order_cancelled_email": {
+                    "label": "Order cancelled — Email to shopper",
+                    "help": "Email the shopper when: Order cancelled."
+                },
+                "order_refunded_sms": {
+                    "label": "Refund issued — SMS to shopper",
+                    "help": "Text the shopper when: Refund issued."
+                },
+                "order_refunded_email": {
+                    "label": "Refund issued — Email to shopper",
+                    "help": "Email the shopper when: Refund issued."
+                },
+                "owner_new_order_email": {
+                    "label": "New-order email to the shop owner",
+                    "help": "Email the shop owner whenever a new order is placed."
+                },
+                "sms_template_otp": {
+                    "label": "OTP SMS template",
+                    "help": "Name of the approved template in your SMS provider panel (e.g. Kavenegar lookup). Empty sends plain text."
                 }
+            },
+            "notifications": {
+                "title": "Shopper and shop notifications",
+                "subtitle": "Choose which channel each event goes out on. Login codes (OTP) and password-reset emails are always sent."
             }
         },
         "groupSubtitles": {
@@ -4288,7 +4343,8 @@
             "datetime": "How dates and times are displayed across the store.",
             "media": "Image sizes and how uploaded files are stored.",
             "products": "Inventory defaults for products.",
-            "advanced": "Payment return addresses and the SMS sender."
+            "advanced": "Payment return addresses and the SMS sender.",
+            "notifications": "SMS and emails your shoppers and staff receive."
         }
     },
     "Address": {
@@ -4716,5 +4772,68 @@
         "failed": "Couldn't save the password. Please try again.",
         "backToLogin": "Back to sign-in",
         "invalidTitle": "This link isn't valid"
+    },
+    "Messages": {
+        "title": "Sent messages",
+        "subtitle": "Log of the SMS and emails your shop sent to shoppers and staff. Phone numbers and emails are masked.",
+        "refresh": "Refresh",
+        "allStatuses": "All statuses",
+        "allChannels": "All channels",
+        "empty": "No messages sent yet.",
+        "emptyFiltered": "No messages match these filters.",
+        "error": "Couldn't load messages.",
+        "retry": "Try again",
+        "col": {
+            "created": "Time",
+            "channel": "Channel",
+            "type": "Message",
+            "recipient": "Recipient",
+            "status": "Status",
+            "attempts": "Attempts",
+            "detail": "Details"
+        },
+        "channel": {
+            "sms": "SMS",
+            "email": "Email"
+        },
+        "status": {
+            "queued": "Queued",
+            "sent": "Sent",
+            "delivered": "Delivered",
+            "failed": "Failed",
+            "suppressed": "Not sent"
+        },
+        "type": {
+            "otp": "Login code (OTP)",
+            "order_placed": "Order placed",
+            "order_paid": "Payment received",
+            "order_shipped": "Order shipped",
+            "order_cancelled": "Order cancelled",
+            "order_refunded": "Refund issued",
+            "password_reset": "Password reset",
+            "account_invite": "Account invite",
+            "owner_new_order": "New order (owner)"
+        },
+        "pagination": {
+            "rowsPerPage": "Rows per page",
+            "showing": "Showing {from}–{to} of {total}",
+            "selectedOf": "{selected} of {total} selected",
+            "first": "First",
+            "previous": "Previous",
+            "next": "Next",
+            "last": "Last",
+            "pageOf": "Page {page} of {lastPage}"
+        }
+    },
+    "ForgotPassword": {
+        "link": "Forgot your password?",
+        "title": "Forgot password",
+        "subtitle": "Enter your admin email and we'll send you a link to set a new password.",
+        "email": "Email",
+        "submit": "Send reset link",
+        "sent": "If that email belongs to an account, a reset link is on its way.",
+        "invalidEmail": "Enter a valid email address.",
+        "failed": "Couldn't send the request. Please try again.",
+        "backToLogin": "Back to sign in"
     }
 }

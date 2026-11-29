@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { AuthBrand } from "#/components/AuthBrand";
+import { ForgotPasswordForm } from "#/components/ForgotPasswordForm";
+import { LocaleSwitch } from "#/components/LocaleSwitch";
+import { ThemeToggle } from "#/components/ThemeToggle";
+import { Button } from "#/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
+import { Link } from "#/lib/i18n/navigation";
+
+interface PageProps {
+    params: Promise<{ locale: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "ForgotPassword" });
+    return { title: t("title") };
+}
+
+/**
+ * Public "forgot password" page linked from the login card. It requests a reset email; the link in
+ * that email lands on `/reset-password?token=…`, which already handles owner invites too.
+ */
+export default async function ForgotPasswordPage({ params }: PageProps) {
+    const { locale } = await params;
+    setRequestLocale(locale);
+    const t = await getTranslations("ForgotPassword");
+
+    return (
+        <main className="relative grid min-h-dvh place-items-center bg-muted/40 px-4 py-12">
+            <div className="absolute end-4 top-4 z-10 flex items-center gap-2">
+                <ThemeToggle />
+                <LocaleSwitch />
+            </div>
+            <div className="flex w-full max-w-sm flex-col gap-6">
+                <AuthBrand />
+                <Card className="border-border/70 shadow-md">
+                    <CardHeader className="items-center pb-4 text-center">
+                        <CardTitle className="text-xl">{t("title")}</CardTitle>
+                        <CardDescription>{t("subtitle")}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ForgotPasswordForm locale={locale} />
+                    </CardContent>
+                </Card>
+                <Button asChild variant="ghost" size="sm" className="self-center">
+                    <Link href="/login">{t("backToLogin")}</Link>
+                </Button>
+            </div>
+        </main>
+    );
+}
