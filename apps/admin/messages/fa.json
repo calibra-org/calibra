@@ -4104,6 +4104,11 @@
                 "private_key": "کلید خصوصی",
                 "password": "گذرواژه",
                 "token": "توکن",
+                "access_token": "توکن دسترسی API",
+                "terminal_id": "شناسه ترمینال",
+                "refund_method": "روش واریز استرداد",
+                "sandbox": "حالت Sandbox",
+                "amount_unit": "واحد مبلغ ارسالی",
                 "currency_display": "واحد نمایش مبلغ"
             },
             "notFoundTitle": "درگاه پرداخت یافت نشد",

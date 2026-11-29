@@ -4104,6 +4104,11 @@
                 "private_key": "Private key",
                 "password": "Password",
                 "token": "Token",
+                "access_token": "API access token",
+                "terminal_id": "Terminal ID",
+                "refund_method": "Refund payout method",
+                "sandbox": "Sandbox mode",
+                "amount_unit": "Amount unit sent to the PSP",
                 "currency_display": "Amount display currency"
             },
             "notFoundTitle": "Payment gateway not found",
