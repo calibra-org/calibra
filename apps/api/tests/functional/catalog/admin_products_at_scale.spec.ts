@@ -2,7 +2,7 @@ import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
-import BulkDatasetSeeder, { FIXED_ADMINS } from "#database/seed_modules/0010_bulk_dataset_seeder";
+import BulkDatasetSeeder, { FIXED_ADMINS } from "#database/seed_modules/dev/bulk_dataset_seeder";
 import { runWithTenant } from "#services/tenant_context";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 

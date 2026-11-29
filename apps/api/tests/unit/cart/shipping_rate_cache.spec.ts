@@ -7,7 +7,7 @@ import { enumerateShippingRates } from "#services/shipping_rate_service";
 import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 async function seedFoundationFixtures() {
-    const FoundationSeeder = (await import("#database/seed_modules/0001_foundation_seeder")).default;
+    const FoundationSeeder = (await import("#database/seed_modules/dev/foundation_seeder")).default;
     const seeder = new FoundationSeeder(db.connection());
     await seeder.run();
 }

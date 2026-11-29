@@ -1,12 +1,12 @@
 import app from "@adonisjs/core/services/app";
 import hash from "@adonisjs/core/services/hash";
-import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import { faker } from "@faker-js/faker";
 import { faker as fakerEn } from "@faker-js/faker/locale/en";
 import { faker as fakerFa } from "@faker-js/faker/locale/fa";
 import { DateTime } from "luxon";
 import { promises as fs } from "node:fs";
 
+import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
 import { listCountiesForProvince } from "#services/iran_county_resolver";
 import { ingestFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
@@ -102,7 +102,7 @@ const REVIEW_OF_ORDERS_RATIO = 0.6;
  */
 /**
  * Tehran-heavy Zipf-like weights for distributing addresses across Iran's provinces. Mirrors the
- * shape `0012_regional_demo_seeder` uses so the dashboard map's province colouring stays consistent
+ * shape `dev/regional_demo_seeder` uses so the dashboard map's province colouring stays consistent
  * regardless of which seeder produced the underlying orders.
  */
 const IRAN_PROVINCE_WEIGHTS: ReadonlyArray<{ code: string; weight: number }> = [
@@ -117,7 +117,7 @@ const IRAN_PROVINCE_WEIGHTS: ReadonlyArray<{ code: string; weight: number }> = [
     { code: "IR-23", weight: 3 },
 ];
 
-export default class BulkDatasetSeeder extends BaseSeeder {
+export default class BulkDatasetSeeder extends DevOnlySeeder {
     private options: BulkSeederOptions = {};
 
     /**
@@ -436,7 +436,7 @@ export default class BulkDatasetSeeder extends BaseSeeder {
      * Brand roster owned by the bulk seeder. Each entry seeds one `product_brands` row + its
      * `(fa, en)` translations. Idempotent via `product_brand_translations`'s unique
      * Reads the global attribute taxonomy (Color · Size · Weight · Material · Capacity) seeded
-     * by `0002_attributes_seeder`. Returns one axis per attribute with its term ids so variable
+     * by `dev/attributes_seeder`. Returns one axis per attribute with its term ids so variable
      * products can pin variations along them. Empty array when the taxonomy hasn't been seeded
      * — the variable-product flow is a no-op in that case, products fall back to plain rows.
      */
@@ -788,7 +788,7 @@ export default class BulkDatasetSeeder extends BaseSeeder {
         }> = [];
 
         /**
-         * Load the global attribute taxonomy seeded by `0002_attributes_seeder`. Variable products
+         * Load the global attribute taxonomy seeded by `dev/attributes_seeder`. Variable products
          * pick 1–2 of these and pin each variation to a unique combination of terms.
          */
         const attributeAxes = await this.loadAttributeAxes();

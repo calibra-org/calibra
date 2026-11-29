@@ -1,6 +1,6 @@
 /**
  * Builds `apps/api/database/data/iran_cities.json` from the sajaddp/list-of-cities-in-Iran
- * upstream dataset, transformed into the shape consumed by `0011_iran_cities_seeder.ts`.
+ * upstream dataset, transformed into the shape consumed by `system/iran_cities_seeder.ts`.
  *
  * Upstream: https://github.com/sajaddp/list-of-cities-in-Iran (GPL-3.0).
  * The Persian/Latin name strings in that repository are treated as factual data; the
@@ -9,7 +9,7 @@
  *
  * Province-id mapping: sajaddp uses 100..130; we map to ISO-3166-2:IR codes IR-01..IR-31
  * by ordinal — `IR-${(province_id - 99).padStart(2, "0")}`. Verified against the
- * province seeder in `apps/api/database/seed_modules/0001_foundation_seeder.ts` (Persian
+ * province seeder in `apps/api/database/seed_modules/system/regions_seeder.ts` (Persian
  * names line up one-for-one).
  *
  * Usage:

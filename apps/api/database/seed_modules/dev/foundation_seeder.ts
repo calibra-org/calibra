@@ -1,8 +1,8 @@
-import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import { DateTime } from "luxon";
 
+import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
+import RegionsSeeder from "#database/seed_modules/system/regions_seeder";
 import PaymentGateway from "#models/payment_gateway";
-import Region from "#models/region";
 import ShippingMethod from "#models/shipping_method";
 import ShippingZone from "#models/shipping_zone";
 import ShippingZoneLocation from "#models/shipping_zone_location";
@@ -11,17 +11,16 @@ import TaxClass from "#models/tax_class";
 import TaxRate from "#models/tax_rate";
 
 /**
- * Phase 01 seed data — Iran's 31 ISO-3166-2:IR provinces, the tax/shipping/payment scaffolding, and
- * the default settings catalog. Every write goes through `updateOrCreate` (or `onConflict.merge()`
- * for tables with composite primary keys) so running the seeder twice produces the same database
- * state with no duplicate rows.
- *
- * Lives under `database/seed_modules/` (outside Lucid's auto-discovery path) so it runs only when
- * the orchestrating `MainSeeder` imports it explicitly.
+ * DEV / TEST fixture — the Phase 01 per-tenant scaffolding (tax classes + VAT, shipping zones and
+ * methods, payment gateways, the default settings catalog) written into whichever tenant the
+ * `app.current_tenant` GUC points at. Specs + cart helpers use it to stand up a shop quickly; real
+ * tenants get their defaults from `TenantProvisioningService` instead, so this never runs in
+ * production. It first runs the SYSTEM {@link RegionsSeeder} so the fixture has provinces to point
+ * at. Every write goes through `updateOrCreate` (or `onConflict.merge()`), so re-running is a no-op.
  */
-export default class FoundationSeeder extends BaseSeeder {
+export default class FoundationSeeder extends DevOnlySeeder {
     async run() {
-        await this.seedGlobalReference();
+        await new RegionsSeeder(this.client).run();
 
         const taxClassesBySlug = await this.seedTaxClasses();
         await this.seedTaxRates(taxClassesBySlug);
@@ -34,59 +33,6 @@ export default class FoundationSeeder extends BaseSeeder {
 
         await this.seedPaymentGateways();
         await this.seedSettings();
-    }
-
-    /**
-     * Seed the GLOBAL reference data only — the ISO-3166-2:IR provinces and their translations.
-     * `regions` / `region_translations` carry no `tenant_id` (they sit outside RLS), so they are
-     * shared across every tenant and seeded once. `MainSeeder` calls this before provisioning tenants;
-     * {@link run} also calls it so the per-tenant test fixtures (cart helpers) still get provinces.
-     */
-    async seedGlobalReference(): Promise<void> {
-        const regionsByCode = await this.seedRegions();
-        await this.seedRegionTranslations(regionsByCode);
-    }
-
-    private async seedRegions(): Promise<Map<string, Region>> {
-        const rows = IRAN_REGIONS.map((region, index) => ({
-            countryCode: "IR",
-            code: region.code,
-            ordering: index + 1,
-            attributes: {},
-        }));
-
-        await Region.updateOrCreateMany(["countryCode", "code"], rows, { client: this.client });
-
-        const regions = await Region.query({ client: this.client }).where("country_code", "IR");
-        const byCode = new Map<string, Region>();
-        for (const region of regions) byCode.set(region.code, region);
-        return byCode;
-    }
-
-    private async seedRegionTranslations(regionsByCode: Map<string, Region>): Promise<void> {
-        const now = DateTime.utc().toSQL();
-        const translations: Array<{
-            region_id: bigint | number;
-            locale: string;
-            name: string;
-            created_at: string | null;
-            updated_at: string | null;
-        }> = [];
-
-        for (const region of IRAN_REGIONS) {
-            const row = regionsByCode.get(region.code);
-            if (!row) continue;
-            translations.push(
-                { region_id: row.id, locale: "fa", name: region.fa, created_at: now, updated_at: now },
-                { region_id: row.id, locale: "en", name: region.en, created_at: now, updated_at: now },
-            );
-        }
-
-        await this.client
-            .table("region_translations")
-            .insert(translations)
-            .onConflict(["region_id", "locale"])
-            .merge(["name", "updated_at"]);
     }
 
     private async seedTaxClasses(): Promise<Map<string, TaxClass>> {
@@ -352,54 +298,6 @@ export default class FoundationSeeder extends BaseSeeder {
             .merge(["value", "type", "updated_at"]);
     }
 }
-
-interface IranRegion {
-    code: string;
-    fa: string;
-    en: string;
-}
-
-/**
- * ISO-3166-2:IR — the authoritative numeric subdivision codes for Iran's 31 provinces, ordered by
- * code. Persian and English names are paired so the translation seeder can spread one row per
- * locale without re-iterating the list.
- *
- * Source: ISO Online Browsing Platform, code list for IR (https://www.iso.org/obp/ui/#iso:code:3166:IR).
- */
-const IRAN_REGIONS: IranRegion[] = [
-    { code: "IR-01", fa: "مرکزی", en: "Markazi" },
-    { code: "IR-02", fa: "گیلان", en: "Gilan" },
-    { code: "IR-03", fa: "مازندران", en: "Mazandaran" },
-    { code: "IR-04", fa: "آذربایجان شرقی", en: "East Azerbaijan" },
-    { code: "IR-05", fa: "آذربایجان غربی", en: "West Azerbaijan" },
-    { code: "IR-06", fa: "کرمانشاه", en: "Kermanshah" },
-    { code: "IR-07", fa: "خوزستان", en: "Khuzestan" },
-    { code: "IR-08", fa: "فارس", en: "Fars" },
-    { code: "IR-09", fa: "کرمان", en: "Kerman" },
-    { code: "IR-10", fa: "خراسان رضوی", en: "Razavi Khorasan" },
-    { code: "IR-11", fa: "اصفهان", en: "Isfahan" },
-    { code: "IR-12", fa: "سیستان و بلوچستان", en: "Sistan and Baluchestan" },
-    { code: "IR-13", fa: "کردستان", en: "Kurdistan" },
-    { code: "IR-14", fa: "همدان", en: "Hamadan" },
-    { code: "IR-15", fa: "چهارمحال و بختیاری", en: "Chaharmahal and Bakhtiari" },
-    { code: "IR-16", fa: "لرستان", en: "Lorestan" },
-    { code: "IR-17", fa: "ایلام", en: "Ilam" },
-    { code: "IR-18", fa: "کهگیلویه و بویراحمد", en: "Kohgiluyeh and Boyer-Ahmad" },
-    { code: "IR-19", fa: "بوشهر", en: "Bushehr" },
-    { code: "IR-20", fa: "زنجان", en: "Zanjan" },
-    { code: "IR-21", fa: "سمنان", en: "Semnan" },
-    { code: "IR-22", fa: "یزد", en: "Yazd" },
-    { code: "IR-23", fa: "هرمزگان", en: "Hormozgan" },
-    { code: "IR-24", fa: "تهران", en: "Tehran" },
-    { code: "IR-25", fa: "اردبیل", en: "Ardabil" },
-    { code: "IR-26", fa: "قم", en: "Qom" },
-    { code: "IR-27", fa: "قزوین", en: "Qazvin" },
-    { code: "IR-28", fa: "گلستان", en: "Golestan" },
-    { code: "IR-29", fa: "خراسان شمالی", en: "North Khorasan" },
-    { code: "IR-30", fa: "خراسان جنوبی", en: "South Khorasan" },
-    { code: "IR-31", fa: "البرز", en: "Alborz" },
-];
-
 interface SettingRow {
     group: string;
     key: string;

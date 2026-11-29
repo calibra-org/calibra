@@ -1,5 +1,6 @@
-import { BaseSeeder } from "@adonisjs/lucid/seeders";
 import { DateTime } from "luxon";
+
+import { DevOnlySeeder } from "#database/seed_modules/dev/dev_only_seeder";
 
 /**
  * Phase 02 seed — global attribute taxonomy that products + variations reference. Lives next to
@@ -13,7 +14,7 @@ import { DateTime } from "luxon";
  * Catalog: Color · Size · Weight · Material · Capacity. Realistic for the apparel / food /
  * homeware products the bulk dataset spans.
  */
-export default class AttributesSeeder extends BaseSeeder {
+export default class AttributesSeeder extends DevOnlySeeder {
     async run() {
         for (const definition of ATTRIBUTE_CATALOG) {
             const attributeId = await this.upsertAttribute(definition);

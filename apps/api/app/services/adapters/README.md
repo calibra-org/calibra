@@ -26,7 +26,7 @@ Five-step recipe when a PSP integration is ready to ship:
 
 2. **Register it.** In [`payment_adapter_registry.ts`](../payment_adapter_registry.ts), remove the entry for the PSP code from the `STUB_PSP_CAPABILITIES` array and add a `paymentAdapterRegistry.register(myGateway)` call next to `codGateway` / `bankTransferGateway`. The registered adapter's `capabilities` field is the source of truth for what the admin UI shows and what `payment_service.refund` allows.
 
-3. **Update the seeder.** Bump the row in [`database/seed_modules/0001_foundation_seeder.ts`](../../../database/seed_modules/0001_foundation_seeder.ts):
+3. **Update the seeder.** Bump the row in [`database/seed_modules/dev/foundation_seeder.ts`](../../../database/seed_modules/dev/foundation_seeder.ts):
    - flip `attributes.implementation_status` from `"stub"` to `"live"`, and
    - update `supports.refunds` to match the new adapter's capabilities.
    The seed is idempotent; re-running it propagates the flip to existing dev databases.

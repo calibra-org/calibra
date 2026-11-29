@@ -1,7 +1,7 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
-import FoundationSeeder from "#database/seed_modules/0001_foundation_seeder";
+import FoundationSeeder from "#database/seed_modules/dev/foundation_seeder";
 import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
 import User from "#models/user";
