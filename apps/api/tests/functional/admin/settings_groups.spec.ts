@@ -48,7 +48,7 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         const advanced = await client.get("/api/v1/admin/settings/advanced").withGuard("api").loginAs(admin);
         advanced.assertStatus(200);
         advanced.assertAgainstApiSpec();
-        assert.equal(advanced.body().data.values.sms_from_number, "");
+        assert.notProperty(advanced.body().data.values, "sms_from_number");
     });
 
     test("PATCH writes to the storage group the app reads from", async ({ client, assert }) => {
@@ -61,7 +61,6 @@ test.group("/api/v1/admin/settings/:group", (group) => {
                 values: {
                     checkout_return_url_success: "https://shop.example.com/thanks",
                     payment_callback_base_url: "https://api.example.com",
-                    sms_from_number: "+98300012345",
                 },
             });
         response.assertStatus(200);
@@ -70,7 +69,6 @@ test.group("/api/v1/admin/settings/:group", (group) => {
         const settings = new SettingsService();
         assert.equal(await settings.get("general", "checkout_return_url_success", ""), "https://shop.example.com/thanks");
         assert.equal(await settings.get("payments", "callback_base_url", ""), "https://api.example.com");
-        assert.equal(await settings.get("sms", "from_number", ""), "+98300012345");
 
         const products = await client
             .patch("/api/v1/admin/settings/products")

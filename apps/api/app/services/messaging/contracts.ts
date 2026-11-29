@@ -76,6 +76,13 @@ export interface SmsSendResult {
     cost?: number | null;
 }
 
+/** Remaining balance reported by a provider. */
+export interface SmsCredit {
+    amount: number;
+    /** `rial` for Kavenegar / Ghasedak; `credit` = the provider's own unit (SMS.ir, undocumented). */
+    unit: "rial" | "credit";
+}
+
 /** Result of a status poll or an inbound delivery report. */
 export interface SmsDeliveryStatus {
     messageId: string;
@@ -125,6 +132,8 @@ export interface SmsProvider {
     getStatus?(messageId: string): Promise<SmsDeliveryStatus>;
     /** Parse a delivery-report webhook into zero or more status updates. */
     parseDeliveryReport?(request: DeliveryReportRequest): SmsDeliveryStatus[];
+    /** Remaining account balance (the admin "send test SMS" result and `sms:provider-check`). */
+    getCredit?(): Promise<SmsCredit>;
 }
 
 /**
@@ -138,6 +147,7 @@ export type SmsErrorKind =
     | "invalid_recipient"
     | "invalid_sender"
     | "template_not_found"
+    | "invalid_message"
     | "rate_limited"
     | "server_error"
     | "timeout"

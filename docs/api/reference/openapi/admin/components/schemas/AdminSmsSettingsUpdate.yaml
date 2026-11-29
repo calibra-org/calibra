@@ -1,0 +1,20 @@
+title: AdminSmsSettingsUpdate
+description: >
+    Partial update of the shop's SMS account. `driver: null` disconnects the shop's own account and
+    forgets its API key. An `api_key` equal to the read-side mask (`********`) is ignored; an empty
+    string clears it. A provider without an API key is rejected (422).
+type: object
+additionalProperties: false
+properties:
+    driver:
+        type: [string, "null"]
+        enum: [kavenegar, smsir, ghasedak, null]
+    api_key: { type: [string, "null"], maxLength: 500 }
+    from_number:
+        type: [string, "null"]
+        maxLength: 32
+        pattern: "^(\\+?[0-9]{3,31})?$"
+    template_otp:
+        type: [string, "null"]
+        maxLength: 120
+        pattern: "^[A-Za-z0-9_.:,-]*$"

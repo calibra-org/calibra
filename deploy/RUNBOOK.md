@@ -168,8 +168,19 @@ Fill every value marked REQUIRED. compose refuses to start while one is empty. T
 - `TRUST_PROXY` is pinned to Caddy's fixed IP (`CADDY_IP`). That makes `request.protocol()` / `host()`
   / `ip()` reflect the real client, so media URLs come out as `https://` and rate limits key on the
   client instead of on Caddy.
-- `SMS_DRIVER=log` writes the SMS (OTP codes included) to the log. Fine for an operator-only pilot,
-  **not** for real shoppers: set `SMS_DRIVER=kavenegar` + `SMS_API_KEY` + `SMS_TEMPLATE_OTP`.
+- `SMS_DRIVER=log` accepts every SMS and delivers nothing (it logs metadata only, never the body).
+  Fine for an operator-only pilot, **not** for real shoppers: set `SMS_DRIVER=kavenegar|smsir|ghasedak`
+  + `SMS_API_KEY` + `SMS_FROM` (required for smsir / ghasedak) + `SMS_TEMPLATE_OTP`. Before go-live,
+  prove the key with `SMS_LIVE_CHECK=true node ace sms:provider-check <driver>` (credit check; add
+  `--to=09… --template=…` for one real send) and, for Kavenegar, paste
+  `https://<api>/api/v1/webhooks/sms/kavenegar?token=$SMS_WEBHOOK_TOKEN` as the line's status callback.
+- Shops may bring their own SMS account (admin → Settings → Notifications → SMS). Their API key is
+  encrypted with `APP_KEY`: **rotating `APP_KEY` silently disconnects every shop-owned SMS account**
+  (sends fall back to the platform account until the shop re-enters its key) and changes the per-shop
+  delivery-report URLs. The worker must run the `messages` queue and the cron schedules
+  (`messages-sweep` re-dispatches overdue/quiet-hours-held SMS every 10 minutes).
+- Quiet hours (default 22:00–08:00 Tehran, per shop) hold order-update SMS until morning; OTP and
+  password resets are never held. A queue of "held" SMS in the morning is expected, not an incident.
 - Mail requires STARTTLS in production (`SMTP_PORT=587`); `SMTP_SECURE=true` for implicit TLS on 465.
 - `MEDIA_S3_*` + `MEDIA_PUBLIC_URL` are required — see [Media object storage](#media-object-storage).
 
@@ -441,8 +452,11 @@ cached for 60 s, so a just-attached domain may need a minute.
 
 ## Known gaps
 
-- **SMS providers.** Kavenegar is implemented; SMS.ir and Ghasedak are skeletons (`TODO(verify)`)
-  that must be checked against their docs before use. One API key for the whole platform, not per shop.
+- **SMS providers.** Kavenegar, SMS.ir and Ghasedak are implemented from their official docs and
+  unit-tested against doc fixtures, but only the invalid-key error shapes were checked live — run
+  `sms:provider-check` with a real (or SMS.ir sandbox) key before relying on one. SMS.ir and Ghasedak
+  have no push delivery reports; the worker's `messages-sweep` polls their recent `sent` rows
+  (≤200 per 10 minutes, 48h window), so a large volume will lag.
 - **Rate limiting** sees the Next BFF container as the client for admin/console traffic proxied
   server-side. Per-user limits only work for direct API calls.
 - **GlitchTip** only receives exceptions from the HTTP process, not the worker.

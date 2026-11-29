@@ -112,6 +112,13 @@ export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {
              * Specs assert on objects via `drive.use("media")` (the fake while it is active).
              */
             drive.fake("media");
+            /**
+             * Quiet hours default ON (22:00–08:00 Tehran), so a suite started late at night would
+             * hold every order SMS. Pin the quiet-hours clock to noon Tehran; quiet-hours specs
+             * set their own instants through `withQuietHoursClock` (`#tests/helpers/messaging`).
+             */
+            const { pinQuietHoursClockToNoon } = await import("#tests/helpers/messaging");
+            pinQuietHoursClockToNoon();
         },
     ],
     teardown: [],

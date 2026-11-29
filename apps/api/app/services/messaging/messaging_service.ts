@@ -19,11 +19,10 @@ import {
 } from "#services/messaging/contracts";
 import { isNotificationEnabled } from "#services/messaging/notification_settings";
 import { maskRecipient, normalizeIranianMobile } from "#services/messaging/phone";
+import { quietHoursRelease, readQuietHours } from "#services/messaging/quiet_hours";
 import { shopIdentity } from "#services/messaging/shop_urls";
-import { activeSmsDriver, smsProvider } from "#services/messaging/sms_registry";
+import { resolveSmsAccount, type ResolvedSmsAccount, type SmsAccountSource } from "#services/messaging/sms_account";
 import { type MessageLocale, type RenderContext, TEMPLATES } from "#services/messaging/templates";
-import SettingsService from "#services/settings_service";
-import { resolveSmsFrom } from "#services/sms/sms_sender";
 import { currentTenantId, maybeTenantContext } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
 import env from "#start/env";
@@ -56,7 +55,20 @@ export const messagingConfig = {
     retryDelaysMs: [30_000, 120_000, 600_000] as number[],
     /** Non-OTP SMS per recipient per hour per shop — protects shoppers (and credit) from loops. */
     smsPerRecipientPerHour: 10,
+    /**
+     * Wall clock for the quiet-hours decision only (tests pin it so a suite run at 23:00 Tehran
+     * behaves like one at noon). Release checks in the send job always use the real clock.
+     */
+    clock: (): DateTime => DateTime.utc(),
+    /** A `queued` row this long past due with no live job is re-dispatched by {@link MessagingService.sweepOverdue}. */
+    sweepGraceMs: 5 * 60_000,
 };
+
+/** Gateways without push delivery reports — their `sent` rows are polled by the sweep. */
+const POLLED_PROVIDERS = ["smsir", "ghasedak"] as const;
+
+/** Where an inbound delivery report may land: the platform account, or one shop's own account. */
+export type DeliveryReportScope = { account: "platform" } | { account: "shop"; tenantId: number };
 
 /** Whether outbound email is live. A faked mailer (tests) counts as live so assertions can run. */
 function mailEnabled(): boolean {
@@ -103,6 +115,8 @@ export class MessagingService {
         const locale = normaliseLocale(input.to.locale, shop.primaryLocale);
         const baseKey = input.idempotencyKey ?? randomUUID();
         const channels = template.channels.filter((channel) => !input.channels || input.channels.includes(channel));
+        /** Quiet hours hold only opted-in (non-urgent) templates, and only on SMS — email is never held. */
+        const holdUntil = template.holdInQuietHours ? quietHoursRelease(messagingConfig.clock(), await readQuietHours()) : null;
 
         const created: MessageDelivery[] = [];
         for (const channel of channels) {
@@ -112,6 +126,8 @@ export class MessagingService {
             if (!(await isNotificationEnabled(input.type, channel))) continue;
 
             const suppressed = channel === "sms" && input.type !== "otp" && !(await this.consumeSmsBudget(tenantId, recipient));
+            const account = channel === "sms" ? await resolveSmsAccount() : null;
+            const scheduledFor = channel === "sms" && !suppressed ? holdUntil : null;
             const inserted = (await ctx.trx
                 .table("message_deliveries")
                 .insert({
@@ -121,7 +137,9 @@ export class MessagingService {
                     status: suppressed ? "suppressed" : "queued",
                     recipient,
                     locale,
-                    provider: channel === "sms" ? activeSmsDriver() : "smtp",
+                    provider: account ? account.driver : "smtp",
+                    sms_account: account?.source ?? null,
+                    scheduled_for: scheduledFor?.toSQL() ?? null,
                     params: JSON.stringify(input.params ?? {}),
                     secret_payload: template.secret && input.secret && !suppressed ? encryption.encrypt(input.secret) : null,
                     idempotency_key: truncate(baseKey, 191),
@@ -141,7 +159,10 @@ export class MessagingService {
             if (id === undefined) continue;
             const row = await MessageDelivery.query({ client: ctx.trx }).where("id", Number(id)).firstOrFail();
             created.push(row);
-            if (!suppressed) this.dispatchAfterCommit(Number(tenantId), Number(id), 0);
+            if (!suppressed) {
+                const delayMs = scheduledFor ? Math.max(0, scheduledFor.toMillis() - Date.now()) : 0;
+                this.dispatchAfterCommit(Number(tenantId), Number(id), delayMs);
+            }
         }
         return created;
     }
@@ -161,6 +182,16 @@ export class MessagingService {
         if (!ctx) throw new Error("messagingService.deliver() requires a tenant context");
         const row = await MessageDelivery.query({ client: ctx.trx }).where("id", deliveryId).forUpdate().first();
         if (!row || row.status !== "queued") return;
+
+        /**
+         * Held by quiet hours and woken early (duplicate job, sweep, clock skew between processes):
+         * put it back to sleep for the remainder instead of texting someone at night.
+         */
+        const scheduledFor = row.scheduledFor as DateTime | null;
+        if (scheduledFor && scheduledFor.toMillis() > Date.now() + 1000) {
+            this.dispatchAfterCommit(Number(row.tenantId), Number(row.id), scheduledFor.toMillis() - Date.now());
+            return;
+        }
 
         row.attempts += 1;
         row.nextAttemptAt = null;
@@ -206,15 +237,25 @@ export class MessagingService {
      * Fold a provider status (webhook or poll) onto the matching row. Delivery reports carry no
      * tenant, so the row is located on the admin connection by `(provider, provider_message_id)` and
      * updated inside that row's tenant context. Unknown ids are ignored (returns false).
+     *
+     * `scope` keeps accounts apart: a report arriving with a shop's token only touches that shop's
+     * shop-account rows; a platform report never touches a shop-account row (two provider accounts
+     * may reuse message ids, and a shop must not be able to move another shop's ledger).
      */
-    async applyDeliveryReport(provider: string, report: SmsDeliveryStatus): Promise<boolean> {
-        const match = (await db
+    async applyDeliveryReport(
+        provider: string,
+        report: SmsDeliveryStatus,
+        scope: DeliveryReportScope = { account: "platform" },
+    ): Promise<boolean> {
+        const query = db
             .connection("postgres_admin")
             .from("message_deliveries")
             .where("provider", provider)
             .where("provider_message_id", report.messageId)
-            .select("id", "tenant_id")
-            .first()) as { id: number | string; tenant_id: number | string } | undefined;
+            .select("id", "tenant_id");
+        if (scope.account === "shop") query.where("tenant_id", scope.tenantId).where("sms_account", "shop");
+        else query.where((q) => q.whereNull("sms_account").orWhere("sms_account", "platform"));
+        const match = (await query.first()) as { id: number | string; tenant_id: number | string } | undefined;
         if (!match) return false;
         await forEachTenant(async () => {
             const row = await MessageDelivery.query().where("id", Number(match.id)).forUpdate().first();
@@ -236,19 +277,95 @@ export class MessagingService {
         return true;
     }
 
-    /** Re-poll a provider for a sent row (providers without push reports, e.g. SMS.ir). */
-    async refreshStatus(row: MessageDelivery, provider: SmsProvider = smsProvider()): Promise<boolean> {
-        if (!provider.getStatus || !row.providerMessageId) return false;
-        const status = await provider.getStatus(row.providerMessageId);
-        return this.applyDeliveryReport(provider.metadata.id, status);
+    /**
+     * Re-poll a provider for a sent row (providers without push reports). Runs in the row's tenant
+     * context so a shop-account row is polled with that shop's credentials.
+     */
+    async refreshStatus(row: MessageDelivery, provider?: SmsProvider): Promise<boolean> {
+        if (!row.providerMessageId || !row.provider) return false;
+        const source = (row.smsAccount ?? "platform") as SmsAccountSource;
+        let effective = provider;
+        if (!effective) {
+            const account = await resolveSmsAccount();
+            /** The shop switched accounts since this row was sent — its id means nothing to the new one. */
+            if (account.source !== source || account.driver !== row.provider) return false;
+            effective = account.provider;
+        }
+        if (!effective.getStatus) return false;
+        const status = await effective.getStatus(row.providerMessageId);
+        const scope: DeliveryReportScope =
+            source === "shop" ? { account: "shop", tenantId: Number(row.tenantId) } : { account: "platform" };
+        return this.applyDeliveryReport(row.provider, status, scope);
+    }
+
+    /**
+     * Re-dispatch `queued` rows that are past due (retry time, quiet-hours release, or creation)
+     * by more than {@link messagingConfig.sweepGraceMs} — a job lost to a crashed worker or a
+     * wiped queue table. `deliver` locks the row and ignores anything no longer `queued`, so a
+     * duplicate dispatch is harmless. Cross-tenant; returns how many rows were re-dispatched.
+     */
+    async sweepOverdue(limit = 500): Promise<number> {
+        const cutoff = DateTime.utc().minus({ milliseconds: messagingConfig.sweepGraceMs }).toSQL();
+        const rows = (await db
+            .connection("postgres_admin")
+            .from("message_deliveries")
+            .where("status", "queued")
+            .whereRaw("coalesce(next_attempt_at, scheduled_for, created_at) <= ?", [cutoff])
+            .orderBy("id", "asc")
+            .limit(limit)
+            .select("id", "tenant_id")) as Array<{ id: number | string; tenant_id: number | string }>;
+        for (const row of rows) this.dispatchAfterCommit(Number(row.tenant_id), Number(row.id), 0);
+        return rows.length;
+    }
+
+    /**
+     * Poll delivery status for recent `sent` SMS on gateways without push reports (SMS.ir,
+     * Ghasedak): rows sent between 2 minutes and 48 hours ago, oldest-checked first, each in its own
+     * tenant context so a shop-account row is polled with that shop's key. Errors are logged and
+     * skipped. Returns how many rows moved to a final state.
+     */
+    async pollPendingStatuses(limit = 200): Promise<number> {
+        const now = DateTime.utc();
+        const rows = (await db
+            .connection("postgres_admin")
+            .from("message_deliveries")
+            .where("channel", "sms")
+            .where("status", "sent")
+            .whereIn("provider", [...POLLED_PROVIDERS])
+            .whereNotNull("provider_message_id")
+            .whereBetween("sent_at", [now.minus({ hours: 48 }).toSQL(), now.minus({ minutes: 2 }).toSQL()])
+            .orderBy("updated_at", "asc")
+            .limit(limit)
+            .select("id", "tenant_id")) as Array<{ id: number | string; tenant_id: number | string }>;
+        let settled = 0;
+        for (const match of rows) {
+            try {
+                await forEachTenant(async () => {
+                    const row = await MessageDelivery.query().where("id", Number(match.id)).first();
+                    if (!row) return;
+                    await this.refreshStatus(row);
+                    const fresh = await MessageDelivery.query().where("id", Number(match.id)).first();
+                    if (fresh && fresh.status !== "sent") settled += 1;
+                    else if (fresh) {
+                        fresh.updatedAt = DateTime.utc();
+                        await fresh.save();
+                    }
+                }, Number(match.tenant_id));
+            } catch (error) {
+                logger.warn({ err: error, delivery_id: Number(match.id) }, "SMS status poll failed");
+            }
+        }
+        return settled;
     }
 
     private async sendSms(row: MessageDelivery, render: RenderContext): Promise<void> {
         const template = TEMPLATES[row.type];
-        const provider = smsProvider();
-        row.provider = provider.metadata.id;
+        const account: ResolvedSmsAccount = await resolveSmsAccount();
+        const provider = account.provider;
+        row.provider = account.driver;
+        row.smsAccount = account.source;
         const text = template.smsText?.(render) ?? "";
-        const templateName = await this.providerTemplateName(row.type);
+        const templateName = template.smsTemplate ? account.templateOtp : null;
         let result: SmsSendResult;
         if (templateName && template.smsTemplate && provider.sendTemplate) {
             row.template = templateName;
@@ -260,11 +377,11 @@ export class MessagingService {
             });
         } else {
             row.template = null;
-            result = await provider.sendText({ to: row.recipient, from: await resolveSmsFrom(), text, localId: String(row.id) });
+            result = await provider.sendText({ to: row.recipient, from: account.from, text, localId: String(row.id) });
         }
         row.providerMessageId = result.messageId;
         row.providerStatus = result.providerStatus ?? null;
-        row.cost = result.cost ?? null;
+        row.cost = typeof result.cost === "number" ? Math.round(result.cost) : null;
         row.sentAt = DateTime.utc();
         row.errorCode = null;
         row.errorMessage = null;
@@ -315,16 +432,6 @@ export class MessagingService {
         }
         row.status = "failed";
         row.failedAt = DateTime.utc();
-    }
-
-    /** Template name for `type`: the shop's `sms.template_<…>` setting, then the env fallback. */
-    private async providerTemplateName(type: MessageType): Promise<string | null> {
-        const spec = TEMPLATES[type].smsTemplate;
-        if (!spec) return null;
-        const configured = await new SettingsService().get<unknown>("sms", spec.settingKey, "");
-        if (typeof configured === "string" && configured.trim().length > 0) return configured.trim();
-        const fallback = spec.envFallback ? env.get(spec.envFallback) : undefined;
-        return fallback && fallback.trim().length > 0 ? fallback.trim() : null;
     }
 
     /** Hourly per-recipient SMS budget (limiter store — survives request rollbacks). */

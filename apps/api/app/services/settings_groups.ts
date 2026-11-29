@@ -3,6 +3,7 @@ import type { SchemaTypes } from "@vinejs/vine/types";
 
 import type { SettingValueType } from "#models/setting";
 import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
+import { HH_MM_RE, QUIET_HOURS_DEFAULTS, QUIET_HOURS_KEYS } from "#services/messaging/quiet_hours";
 
 /** Fallback for `inventory.low_stock_threshold_default` — shared with the products controller. */
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
@@ -57,10 +58,12 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   (`products_controller#transformerOptions`).
  * - `tax.prices_include_tax` → cart totals + order creation treat catalog prices as gross
  *   (`cart_view_builder`, `order_factory`).
- * - `advanced.*` → payment callback + return URLs (`PaymentUrls`; empty = per-tenant automatic default) and the per-shop SMS sender
- *   (`resolveSmsFrom`).
+ * - `advanced.*` → payment callback + return URLs (`PaymentUrls`; empty = per-tenant automatic default).
  * - `notifications.*` → per (message type × channel) toggles read by the messaging engine
- *   (`isNotificationEnabled`) plus the shop's pre-approved OTP SMS template name.
+ *   (`isNotificationEnabled`) plus the SMS quiet-hours window (`readQuietHours`).
+ *
+ * The shop's SMS account (provider, API key, sender line, OTP template) has its own screen and
+ * endpoint (`/admin/settings/sms`) because the API key is a secret.
  */
 export const SETTINGS_GROUPS = {
     products: defineGroup({
@@ -98,16 +101,6 @@ export const SETTINGS_GROUPS = {
             fallback: "",
             schema: httpUrlOrEmpty(),
         },
-        sms_from_number: {
-            storage: { group: "sms", key: "from_number" },
-            type: "string",
-            fallback: "",
-            schema: vine
-                .string()
-                .trim()
-                .maxLength(32)
-                .regex(/^(\+?[0-9]{3,31})?$/),
-        },
     }),
     notifications: defineGroup({
         ...Object.fromEntries(
@@ -121,15 +114,23 @@ export const SETTINGS_GROUPS = {
                 },
             ]),
         ),
-        sms_template_otp: {
-            storage: { group: "sms", key: "template_otp" },
+        [QUIET_HOURS_KEYS.enabled]: {
+            storage: { group: NOTIFICATIONS_SETTINGS_GROUP, key: QUIET_HOURS_KEYS.enabled },
+            type: "boolean",
+            fallback: QUIET_HOURS_DEFAULTS.enabled,
+            schema: vine.boolean(),
+        },
+        [QUIET_HOURS_KEYS.start]: {
+            storage: { group: NOTIFICATIONS_SETTINGS_GROUP, key: QUIET_HOURS_KEYS.start },
             type: "string",
-            fallback: "",
-            schema: vine
-                .string()
-                .trim()
-                .maxLength(120)
-                .regex(/^[A-Za-z0-9_.-]*$/),
+            fallback: QUIET_HOURS_DEFAULTS.start,
+            schema: vine.string().trim().regex(HH_MM_RE),
+        },
+        [QUIET_HOURS_KEYS.end]: {
+            storage: { group: NOTIFICATIONS_SETTINGS_GROUP, key: QUIET_HOURS_KEYS.end },
+            type: "string",
+            fallback: QUIET_HOURS_DEFAULTS.end,
+            schema: vine.string().trim().regex(HH_MM_RE),
         },
     }),
 } satisfies Record<string, SettingsGroupDefinition>;

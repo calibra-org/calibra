@@ -1296,6 +1296,68 @@ export interface paths {
         patch: operations["adminSettingsBrandingUpdate"];
         trace?: never;
     };
+    "/api/v1/admin/settings/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get SMS account settings (admin)
+         * @description The shop's SMS account — own provider + API key (masked), sender line, OTP template — and which account (shop or platform) currently sends its messages.
+         */
+        get: operations["adminSettingsSmsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update SMS account settings (admin)
+         * @description Partial update. The API key is encrypted at rest and never returned. Only changed keys are written (same-value writes are no-ops — no audit row). Returns the fresh settings.
+         */
+        patch: operations["adminSettingsSmsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/settings/sms/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test SMS (admin)
+         * @description Sends one free-text SMS to `to` through the account the shop currently resolves to (saved settings) and returns the provider's response plus the remaining credit when available. Not written to the Sent messages log; audited. Limited to 5 calls per 10 minutes per shop.
+         */
+        post: operations["adminSettingsSmsTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/{group}": {
         parameters: {
             query?: never;
@@ -5592,8 +5654,96 @@ export interface components {
             };
         };
         /**
+         * AdminSmsProviderOption
+         * @description A gateway a shop can connect its own account to.
+         */
+        AdminSmsProviderOption: {
+            /** @enum {string} */
+            id: "kavenegar" | "smsir" | "ghasedak";
+            name: string;
+            supports_templates: boolean;
+            /** @description Pushes delivery reports to a webhook (otherwise statuses are polled). */
+            supports_delivery_reports: boolean;
+        };
+        /**
+         * AdminSmsSettings
+         * @description The shop's SMS account. With `driver` + an API key set, every SMS the shop sends (OTP, order updates) goes through the shop's own provider account, sender line and OTP template; otherwise the platform account is used and `from_number` / `template_otp` only override the platform defaults. The API key is write-only — it reads back as a fixed mask.
+         */
+        AdminSmsSettings: {
+            /**
+             * @description The shop's own provider, or `null` to use the platform account.
+             * @enum {string|null}
+             */
+            driver: "kavenegar" | "smsir" | "ghasedak" | null;
+            /** @description `********` when a key is stored, empty otherwise. Never the real key. */
+            api_key: string;
+            api_key_set: boolean;
+            /** @description Sender line. Empty = the provider default line (own account) or `SMS_FROM` (platform account). */
+            from_number: string;
+            /** @description Pre-approved OTP template — Kavenegar lookup template name, SMS.ir verify template id (`123456`, or `123456:CODE,NAME` to name the parameters), Ghasedak template name. Empty sends the OTP as free text. */
+            template_otp: string;
+            /**
+             * @description Which account sends right now.
+             * @enum {string}
+             */
+            active_account: "platform" | "shop";
+            /** @description The platform account's driver (`mock`, `log`, `kavenegar`, …). */
+            platform_driver: string;
+            /** @description Delivery-report URL to paste into the provider panel (carries this shop's token). Set only while the shop's own account is active and the provider pushes delivery reports. */
+            webhook_url: string | null;
+            providers: components["schemas"]["AdminSmsProviderOption"][];
+        };
+        /**
+         * AdminSmsSettingsUpdate
+         * @description Partial update of the shop's SMS account. `driver: null` disconnects the shop's own account and forgets its API key. An `api_key` equal to the read-side mask (`********`) is ignored; an empty string clears it. A provider without an API key is rejected (422).
+         */
+        AdminSmsSettingsUpdate: {
+            /** @enum {string|null} */
+            driver?: "kavenegar" | "smsir" | "ghasedak" | null;
+            api_key?: string | null;
+            from_number?: string | null;
+            template_otp?: string | null;
+        };
+        /**
+         * AdminSmsTestRequest
+         * @description Body of the "send test SMS" action.
+         */
+        AdminSmsTestRequest: {
+            /** @description Iranian mobile (`09…`, `+98…`, Persian digits accepted). */
+            to: string;
+        };
+        /**
+         * AdminSmsTestResult
+         * @description Outcome of a test SMS. Provider rejections are reported here (`ok: false`, `error`), not as HTTP errors — the point of the call is to show the provider's verdict.
+         */
+        AdminSmsTestResult: {
+            ok: boolean;
+            /** @example 0912****567 */
+            to_masked: string;
+            /** @enum {string} */
+            account: "platform" | "shop";
+            provider: string;
+            message_id: string | null;
+            /** @enum {string|null} */
+            status: "queued" | "sent" | "delivered" | "failed" | null;
+            provider_status: string | null;
+            cost: number | null;
+            error: {
+                /** @description `unauthorized`, `out_of_credit`, `invalid_recipient`, `invalid_sender`, `template_not_found`, `invalid_message`, `rate_limited`, `server_error`, `timeout`, `network` or `unknown`. */
+                kind: string;
+                message: string;
+                provider_status: string | null;
+            } | null;
+            /** @description Remaining balance, when the provider reports one. */
+            credit: {
+                amount: number;
+                /** @enum {string} */
+                unit: "rial" | "credit";
+            } | null;
+        };
+        /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`, `sms_from_number`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `sms_template_otp`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -5606,8 +5756,6 @@ export interface components {
             checkout_return_url_failed?: string;
             /** @description Public origin of this API; payment gateways call back to `<base>/api/v1/payment/callback/<gateway>`. */
             payment_callback_base_url?: string;
-            /** @description SMS sender line for OTP messages; empty falls back to the platform default. */
-            sms_from_number?: string;
             /** @description Send `order_placed` to the shopper by SMS. */
             order_placed_sms?: boolean;
             /** @description Send `order_placed` to the shopper by email. */
@@ -5630,8 +5778,12 @@ export interface components {
             order_refunded_email?: boolean;
             /** @description Send `owner_new_order` to the shop owner by email. */
             owner_new_order_email?: boolean;
-            /** @description Pre-approved provider template for OTP SMS (Kavenegar lookup / SMS.ir verify); empty sends free text. */
-            sms_template_otp?: string;
+            /** @description Hold non-urgent SMS (order updates, owner alerts) created inside the quiet-hours window until it ends. OTP, password reset and invites are never held; email is never held. */
+            quiet_hours_enabled?: boolean;
+            /** @description Window start, `HH:MM` Tehran time (UTC+03:30, no DST). Default `22:00`. */
+            quiet_hours_start?: string;
+            /** @description Window end and release time, `HH:MM` Tehran time. Default `08:00`; the window may cross midnight. */
+            quiet_hours_end?: string;
         };
         /**
          * AdminSettingsGroup
@@ -6004,6 +6156,11 @@ export interface components {
             locale: string;
             /** @description SMS driver (`mock`, `kavenegar`, …) or `smtp`. */
             provider?: string | null;
+            /**
+             * @description Which SMS account sent it — the platform's or the shop's own (SMS only).
+             * @enum {string|null}
+             */
+            sms_account?: "platform" | "shop" | null;
             /** @description Provider template used for a template send. */
             template?: string | null;
             /** @description Email subject (email only). */
@@ -6020,6 +6177,11 @@ export interface components {
             error_message?: string | null;
             /** Format: date-time */
             next_attempt_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Quiet-hours release time. A `queued` row with a future `scheduled_for` is held and goes out at that instant (the end of the shop's quiet-hours window).
+             */
+            scheduled_for?: string | null;
             /** Format: date-time */
             sent_at?: string | null;
             /** Format: date-time */
@@ -7180,6 +7342,19 @@ export interface components {
         /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
         Conflict: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
+        /** @description Too many requests (429) — a rate limit or lockout applies. `Retry-After` carries the seconds until the caller may try again. Examples: too many OTP codes requested for one phone (`E_OTP_RATE_LIMITED`), or an identifier locked after repeated wrong codes (`E_OTP_LOCKED`). */
+        TooManyRequests: {
+            headers: {
+                /** @description Seconds until the limit resets. */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -9312,6 +9487,98 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSettingsSmsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SMS settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSmsSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSettingsSmsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSmsSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated SMS settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSmsSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminSettingsSmsTest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSmsTestRequest"];
+            };
+        };
+        responses: {
+            /** @description The provider's verdict (also when it rejected the message). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSmsTestResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminSettingsGroupShow: {

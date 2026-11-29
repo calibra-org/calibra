@@ -1,0 +1,10 @@
+title: AdminSmsTestRequest
+description: Body of the "send test SMS" action.
+type: object
+required: [to]
+properties:
+    to:
+        type: string
+        minLength: 4
+        maxLength: 32
+        description: Iranian mobile (`09…`, `+98…`, Persian digits accepted).

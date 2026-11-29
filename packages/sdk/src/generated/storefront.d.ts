@@ -4211,7 +4211,7 @@ export interface operations {
     smsDeliveryReportGet: {
         parameters: {
             query?: {
-                /** @description Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured. */
+                /** @description Platform webhook token (required when `SMS_WEBHOOK_TOKEN` is configured), or the per-shop token `s<tenant>.<signature>` shown in a shop's SMS settings when the shop uses its own provider account — reports are then matched only against that shop's messages. */
                 token?: string;
                 messageid?: string;
                 status?: string;
@@ -4243,7 +4243,7 @@ export interface operations {
     smsDeliveryReportPost: {
         parameters: {
             query?: {
-                /** @description Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured. */
+                /** @description Platform webhook token (required when `SMS_WEBHOOK_TOKEN` is configured), or the per-shop token `s<tenant>.<signature>` shown in a shop's SMS settings when the shop uses its own provider account — reports are then matched only against that shop's messages. */
                 token?: string;
             };
             header?: never;

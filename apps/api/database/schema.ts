@@ -924,7 +924,7 @@ export class MediaSchema extends BaseModel {
 }
 
 export class MessageDeliverySchema extends BaseModel {
-  static $columns = ['attempts', 'channel', 'cost', 'createdAt', 'deliveredAt', 'entityId', 'entityKind', 'errorCode', 'errorMessage', 'failedAt', 'id', 'idempotencyKey', 'locale', 'maxAttempts', 'nextAttemptAt', 'params', 'provider', 'providerMessageId', 'providerStatus', 'recipient', 'secretPayload', 'sentAt', 'status', 'subject', 'template', 'tenantId', 'type', 'updatedAt'] as const
+  static $columns = ['attempts', 'channel', 'cost', 'createdAt', 'deliveredAt', 'entityId', 'entityKind', 'errorCode', 'errorMessage', 'failedAt', 'id', 'idempotencyKey', 'locale', 'maxAttempts', 'nextAttemptAt', 'params', 'provider', 'providerMessageId', 'providerStatus', 'recipient', 'scheduledFor', 'secretPayload', 'sentAt', 'smsAccount', 'status', 'subject', 'template', 'tenantId', 'type', 'updatedAt'] as const
   $columns = MessageDeliverySchema.$columns
   @column()
   declare attempts: number
@@ -966,10 +966,14 @@ export class MessageDeliverySchema extends BaseModel {
   declare providerStatus: string | null
   @column()
   declare recipient: string
+  @column.dateTime()
+  declare scheduledFor: DateTime | null
   @column()
   declare secretPayload: string | null
   @column.dateTime()
   declare sentAt: DateTime | null
+  @column()
+  declare smsAccount: string | null
   @column()
   declare status: string
   @column()

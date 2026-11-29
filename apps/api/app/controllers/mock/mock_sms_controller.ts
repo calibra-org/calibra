@@ -88,6 +88,11 @@ export default class MockSmsController {
         return this.reply(ctx, await mockSmsGateway.status(String(ctx.params.key), this.params(ctx)));
     }
 
+    async accountInfo(ctx: HttpContext) {
+        if (!this.guard(ctx)) return;
+        return this.reply(ctx, await mockSmsGateway.accountInfo(String(ctx.params.key)));
+    }
+
     async inbox(ctx: HttpContext) {
         if (!this.guard(ctx)) return;
         ctx.response.header("Content-Type", "text/html; charset=utf-8");

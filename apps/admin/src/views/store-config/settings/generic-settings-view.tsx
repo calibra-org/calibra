@@ -40,22 +40,9 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
         { key: "checkout_return_url_success", kind: "url" },
         { key: "checkout_return_url_failed", kind: "url" },
         { key: "payment_callback_base_url", kind: "url" },
-        { key: "sms_from_number", kind: "phone" },
     ],
-    notifications: [
-        { key: "order_placed_sms", kind: "switch" },
-        { key: "order_placed_email", kind: "switch" },
-        { key: "order_paid_sms", kind: "switch" },
-        { key: "order_paid_email", kind: "switch" },
-        { key: "order_shipped_sms", kind: "switch" },
-        { key: "order_shipped_email", kind: "switch" },
-        { key: "order_cancelled_sms", kind: "switch" },
-        { key: "order_cancelled_email", kind: "switch" },
-        { key: "order_refunded_sms", kind: "switch" },
-        { key: "order_refunded_email", kind: "switch" },
-        { key: "owner_new_order_email", kind: "switch" },
-        { key: "sms_template_otp", kind: "text" },
-    ],
+    /** Rendered by the channel-tabbed dedicated view (`#/views/settings/notifications`), not here. */
+    notifications: [],
 };
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;

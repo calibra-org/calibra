@@ -301,6 +301,18 @@ paths:
         patch:
             $ref: "./admin/paths/settings/branding.patch.yaml"
 
+    /api/v1/admin/settings/sms:
+        get:
+            $ref: "./admin/paths/settings/sms.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/settings/sms.patch.yaml"
+
+    /api/v1/admin/settings/sms/test:
+        post:
+            $ref: "./admin/paths/settings/sms-test.post.yaml"
+
     /api/v1/admin/settings/{group}:
         get:
             $ref: "./admin/paths/settings/group.get.yaml"

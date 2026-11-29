@@ -1,0 +1,31 @@
+operationId: adminSettingsSmsUpdate
+summary: Update SMS account settings (admin)
+description: >
+    Partial update. The API key is encrypted at rest and never returned. Only changed keys are
+    written (same-value writes are no-ops — no audit row). Returns the fresh settings.
+tags: [Admin / Settings]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                $ref: "../../components/schemas/AdminSmsSettingsUpdate.yaml"
+
+responses:
+    "200":
+        description: Updated SMS settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/AdminSmsSettings.yaml"
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -52,9 +52,13 @@ export default await Env.create(new URL("../", import.meta.url), {
      *  - `log` — accepts and logs metadata only (never the body); the production default until a
      *    real gateway is configured.
      *  - `kavenegar` / `smsir` / `ghasedak` — real gateways over `fetch`.
-     * `SMS_API_KEY` / `SMS_BASE_URL` configure the platform account; `SMS_FROM` is the sender-line
-     * fallback when a shop has no `sms.from_number`; `SMS_TEMPLATE_OTP` is the fallback pre-approved
-     * OTP template. `SMS_MOCK_BASE_URL` overrides where the mock driver reaches the gateway
+     * `SMS_API_KEY` / `SMS_BASE_URL` configure the **platform** account; `SMS_FROM` is its sender-line
+     * fallback when a shop has no `sms.from_number`; `SMS_TEMPLATE_OTP` is its fallback pre-approved
+     * OTP template. A shop that connects its own provider account (admin → Settings → SMS) uses
+     * its own key / line / template and none of these. `SMS_BASE_URL` defaults per driver
+     * (Ghasedak: the gateway API `https://gateway.ghasedak.me/rest/api/v1/WebService`, not the
+     * legacy v2). `SMS_LIVE_CHECK=true` unlocks `node ace sms:provider-check` (real HTTP, never CI).
+     * `SMS_MOCK_BASE_URL` overrides where the mock driver reaches the gateway
      * (default `http://127.0.0.1:$PORT/__mock/sms/v1`); `SMS_MOCK_DLR_DELAY_MS` sets the mock's
      * delivery-report delay (default 1500ms in development, manual-only in tests).
      */
@@ -66,7 +70,11 @@ export default await Env.create(new URL("../", import.meta.url), {
     SMS_TIMEOUT_MS: Env.schema.number.optional(),
     SMS_MOCK_BASE_URL: Env.schema.string.optional({ format: "url", tld: false }),
     SMS_MOCK_DLR_DELAY_MS: Env.schema.number.optional(),
-    /** Shared secret required as `?token=` on `/api/v1/webhooks/sms/*` when set (gateways don't sign DLRs). */
+    SMS_LIVE_CHECK: Env.schema.boolean.optional(),
+    /**
+     * Shared secret required as `?token=` on `/api/v1/webhooks/sms/*` for the platform account when
+     * set (gateways don't sign DLRs). Shops on their own account use a derived per-shop token instead.
+     */
     SMS_WEBHOOK_TOKEN: Env.schema.string.optional(),
     /**
      * Public base URL of this API, used to build provider delivery-report callback URLs

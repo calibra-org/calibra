@@ -2,7 +2,8 @@ import type { HttpContext } from "@adonisjs/core/http";
 import logger from "@adonisjs/core/services/logger";
 import { timingSafeEqual } from "node:crypto";
 
-import { messagingService } from "#services/messaging/messaging_service";
+import { type DeliveryReportScope, messagingService } from "#services/messaging/messaging_service";
+import { tenantFromWebhookToken } from "#services/messaging/sms_account";
 import { createSmsProvider, SMS_DRIVERS, type SmsDriver } from "#services/messaging/sms_registry";
 import env from "#start/env";
 
@@ -14,17 +15,31 @@ function tokenMatches(given: unknown, expected: string): boolean {
 }
 
 /**
+ * Which account a call speaks for. A per-shop token (`s<tenant>.<hmac>`, shown in the shop's SMS
+ * settings) scopes the call to that shop's own provider account. Anything else is the platform
+ * account and must carry `SMS_WEBHOOK_TOKEN` when one is configured. `null` = reject.
+ */
+function resolveScope(token: unknown): DeliveryReportScope | null {
+    const tenantId = tenantFromWebhookToken(token);
+    if (tenantId !== null) return { account: "shop", tenantId };
+    const expected = env.get("SMS_WEBHOOK_TOKEN");
+    if (expected && !tokenMatches(token, expected)) return null;
+    return { account: "platform" };
+}
+
+/**
  * `POST|GET /api/v1/webhooks/sms/:provider` — delivery reports pushed by SMS gateways. Gateways do
- * not sign these callbacks, so when `SMS_WEBHOOK_TOKEN` is set the URL must carry `?token=` (configure
- * the full URL in the provider panel). The provider adapter parses its own payload; the engine maps
- * each report onto the matching `message_deliveries` row. Always answers 200 for well-formed calls
- * (unknown message ids included) so the gateway does not retry forever.
+ * not sign these callbacks, so the URL carries a `?token=`: `SMS_WEBHOOK_TOKEN` for the platform
+ * account, or the shop's derived token for a shop that connected its own provider account (the row
+ * is then matched only within that shop). The provider adapter parses its own payload; the engine
+ * maps each report onto the matching `message_deliveries` row. Always answers 200 for well-formed
+ * calls (unknown message ids included) so the gateway does not retry forever.
  */
 export default class SmsDeliveryReportsController {
     async handle(ctx: HttpContext) {
         const driver = String(ctx.params.provider);
-        const expectedToken = env.get("SMS_WEBHOOK_TOKEN");
-        if (expectedToken && !tokenMatches(ctx.request.qs().token, expectedToken)) {
+        const scope = resolveScope(ctx.request.qs().token);
+        if (!scope) {
             return ctx.response.status(401).send({ errors: [{ message: "Invalid webhook token", code: "E_UNAUTHORIZED" }] });
         }
         if (!(SMS_DRIVERS as string[]).includes(driver)) {
@@ -50,10 +65,13 @@ export default class SmsDeliveryReportsController {
         });
         let matched = 0;
         for (const report of reports) {
-            if (await messagingService.applyDeliveryReport(driver, report)) matched += 1;
+            if (await messagingService.applyDeliveryReport(driver, report, scope)) matched += 1;
         }
         if (reports.length > 0 && matched === 0) {
-            logger.info({ provider: driver, reports: reports.length }, "SMS delivery report for unknown message id");
+            logger.info(
+                { provider: driver, account: scope.account, reports: reports.length },
+                "SMS delivery report for unknown message id",
+            );
         }
         return { data: { received: reports.length, matched } };
     }

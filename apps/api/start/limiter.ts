@@ -1,6 +1,7 @@
 import limiter from "@adonisjs/limiter/services/main";
 
 import { recordRateLimitThrottled } from "#services/metrics/domain_metrics";
+import { maybeTenantId } from "#services/tenant_context";
 
 /**
  * Named limiters applied to routes via `.use(throttle)`. Each one returns an `HttpLimiter`
@@ -72,4 +73,17 @@ export const adminWriteLimiter = limiter.define("admin_writes", (ctx) => {
         .every("1 minute")
         .usingKey(`admin:${userId}`)
         .limitExceeded(() => recordRateLimitThrottled("admin_writes"));
+});
+
+/**
+ * Admin "send test SMS": 5 per 10 minutes per shop. Each call spends real provider credit and texts
+ * a typed number, so it is capped per tenant (not per operator) to stop it becoming a free SMS cannon.
+ */
+export const smsTestLimiter = limiter.define("sms_test", (ctx) => {
+    const tenantId = maybeTenantId() ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(5)
+        .every("10 minutes")
+        .usingKey(`sms_test:tenant:${tenantId}`)
+        .limitExceeded(() => recordRateLimitThrottled("sms_test"));
 });
