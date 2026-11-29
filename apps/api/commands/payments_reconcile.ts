@@ -2,64 +2,62 @@ import { BaseCommand, flags } from "@adonisjs/core/ace";
 import type { CommandOptions } from "@adonisjs/core/types/ace";
 
 /**
- * Detect stranded orders: orders stuck in `pending` whose `AwaitingCallback` payment attempt
- * is older than the reconcile window (default 15 minutes). The expected case is "PSP callback
- * lands within seconds" — anything past the window is a webhook delivery failure that needs
- * either auto-remediation (verify the attempt directly against the PSP) or manual ops.
+ * Recover stranded payments: `awaiting_callback` attempts on `pending` orders older than the
+ * window (default 15 minutes) — the PSP callback never arrived (shopper closed the tab, bank
+ * timeout, network). For each one the engine asks the PSP directly
+ * (`PaymentService.reconcileAttempt`): inquiry first where the provider supports it, then verify.
+ * Paid → the order is finalised exactly as a callback would (processing, stock kept); not paid /
+ * expired → attempt + order failed (stock released); still settling → left for the next run.
  *
- * This first iteration is detect-only: it lists stranded orders, refreshes the
- * `calibra_payment_stranded_orders` Prometheus gauge so the on-call dashboard can graph it,
- * and emits a Sentry warning per stranded attempt. A follow-up will call adapter.verify on
- * each attempt to auto-finalise verified ones (the SAFE remediation — wherever the PSP says
- * "yes that authority was paid", we'd run the same code path verifyCallback runs).
+ * `--dry-run` only lists what is stranded (no PSP calls, no metrics, no Sentry).
  *
- * **Runs per-tenant.** `payment_attempts` / `orders` / `payment_gateways` are tenant-scoped (RLS),
- * so the scan loops every tenant via {@link forEachTenant} (fail-closed runtime role +
- * `app.current_tenant` GUC) and rides `currentTrx()`; a context-less scan would see zero rows under
- * `calibra_app`. The stranded gauge is labelled by gateway code only, so counts are summed across
- * tenants per code.
+ * **Runs per-tenant** via {@link forEachTenant} (fail-closed runtime role + GUC). The
+ * `calibra_payment_stranded_orders` gauge is refreshed per gateway code with whatever is still
+ * stranded after remediation, so an alert on `> 0` clears on its own once reconcile catches up.
  *
- * Schedule via the host cron every 5 minutes (the per-spin compose ships @adonisjs/queue but
- * not a queued scheduler yet — falling back to ace + cron is simpler and survives queue
- * outages, which is what reconcile exists to recover from).
+ * Schedule via the host cron every 5 minutes.
  */
 export default class PaymentsReconcile extends BaseCommand {
     static commandName = "payments:reconcile";
-    static description = "Detect stranded pending orders past the PSP callback window";
+    static description = "Verify stranded pending payments against the PSP and finalise or fail them";
 
     static options: CommandOptions = {
         startApp: true,
     };
 
-    @flags.string({
-        description: "Limit to a single gateway code (zarinpal, idpay, ...). Defaults to all enabled gateways.",
-    })
+    @flags.string({ description: "Limit to a single gateway code (mock, zarinpal, ...). Defaults to all." })
     declare gateway: string;
 
-    @flags.number({
-        description: "Minutes past `attempts.initiated_at` before an attempt counts as stranded (default 15).",
-    })
+    @flags.number({ description: "Minutes past `attempts.initiated_at` before an attempt counts as stranded (default 15)." })
     declare window: number;
 
-    @flags.boolean({ description: "List stranded orders without updating metrics or capturing to Sentry." })
+    @flags.number({
+        description: "Minutes after which a payment the PSP still reports 'in bank' is treated as abandoned (default 15).",
+    })
+    declare expiry: number;
+
+    @flags.number({ description: "Only this tenant id." })
+    declare tenant: number;
+
+    @flags.boolean({ description: "List stranded orders without calling the PSP, updating metrics, or capturing to Sentry." })
     declare dryRun: boolean;
 
     async run() {
-        const windowMinutes = Number.isFinite(this.window) && this.window > 0 ? this.window : 15;
+        const windowMinutes = Number.isFinite(this.window) && this.window >= 0 ? this.window : 15;
+        const expiryMinutes = Number.isFinite(this.expiry) && this.expiry >= 0 ? this.expiry : 15;
 
         const Sentry = await import("@sentry/node");
         const { recordStrandedOrders } = await import("#services/metrics/domain_metrics");
         const { currentTrx } = await import("#services/tenant_context");
         const { forEachTenant } = await import("#services/tenant_runner");
+        const { paymentService } = await import("#services/payment_service");
 
         const cutoff = new Date(Date.now() - windowMinutes * 60 * 1000).toISOString();
-
-        /** Aggregated across tenants: stranded counts per gateway code + every known gateway code. */
-        const byGateway = new Map<string, number>();
+        const stillStranded = new Map<string, number>();
         const knownGateways = new Set<string>();
-        let totalStranded = 0;
+        const totals = { stranded: 0, verified: 0, failed: 0, pending: 0, skipped: 0 };
 
-        await forEachTenant(async () => {
+        await forEachTenant(async (tenantId) => {
             const builder = currentTrx()
                 .from("payment_attempts as pa")
                 .innerJoin("orders as o", "o.id", "pa.order_id")
@@ -68,6 +66,7 @@ export default class PaymentsReconcile extends BaseCommand {
                 .where("o.status", "pending")
                 .whereNull("o.deleted_at")
                 .where("pa.initiated_at", "<", cutoff)
+                .orderBy("pa.id", "asc")
                 .select(
                     "pa.id as attempt_id",
                     "pa.gateway_authority",
@@ -91,39 +90,54 @@ export default class PaymentsReconcile extends BaseCommand {
             for (const g of gateways) knownGateways.add(g.code);
 
             for (const row of rows) {
-                totalStranded += 1;
-                byGateway.set(row.gateway_code, (byGateway.get(row.gateway_code) ?? 0) + 1);
-                this.logger.warning(
-                    `stranded order=${row.order_id} order_key=${row.order_key ?? "-"} attempt=${row.attempt_id} ` +
-                        `gateway=${row.gateway_code} authority=${row.gateway_authority ?? "-"} initiated_at=${String(row.initiated_at)}`,
-                );
+                totals.stranded += 1;
+                const label =
+                    `stranded order=${row.order_id} tenant=${tenantId} order_key=${row.order_key ?? "-"} attempt=${row.attempt_id} ` +
+                    `gateway=${row.gateway_code} authority=${row.gateway_authority ?? "-"} initiated_at=${String(row.initiated_at)}`;
+                if (this.dryRun) {
+                    this.logger.warning(label);
+                    continue;
+                }
+                let outcome: "verified" | "failed" | "pending" | "skipped";
+                try {
+                    outcome = await paymentService.reconcileAttempt(Number(row.attempt_id), { expiryMinutes });
+                } catch (error) {
+                    outcome = "pending";
+                    this.logger.error(`${label} reconcile_error=${(error as Error).message}`);
+                }
+                totals[outcome] += 1;
+                if (outcome === "pending" || outcome === "skipped") {
+                    stillStranded.set(row.gateway_code, (stillStranded.get(row.gateway_code) ?? 0) + 1);
+                }
+                this.logger.info(`${label} → ${outcome}`);
             }
-        });
+        }, this.tenant);
 
-        if (totalStranded === 0) {
+        if (totals.stranded === 0) {
             this.logger.info(`No stranded orders past ${windowMinutes}min window.`);
         }
-
         if (this.dryRun) {
-            this.logger.info(`dry-run: ${totalStranded} stranded order(s) detected. Metrics + Sentry skipped.`);
+            this.logger.info(`dry-run: ${totals.stranded} stranded order(s) detected. PSP calls, metrics + Sentry skipped.`);
             return;
         }
 
-        /**
-         * Refresh the gauge for every gateway code seen across all tenants — zero for codes with no
-         * stranded orders so an alerting rule on `gauge > 0` doesn't stay sticky after recovery.
-         */
         for (const code of knownGateways) {
-            recordStrandedOrders(code, byGateway.get(code) ?? 0);
+            recordStrandedOrders(code, stillStranded.get(code) ?? 0);
         }
 
-        if (totalStranded > 0) {
+        if (totals.stranded > 0) {
+            this.logger.info(
+                `reconcile complete: stranded=${totals.stranded} verified=${totals.verified} failed=${totals.failed} ` +
+                    `pending=${totals.pending} skipped=${totals.skipped}`,
+            );
+        }
+        const unresolved = totals.pending + totals.skipped;
+        if (unresolved > 0) {
             Sentry.captureMessage("payments_stranded_orders_detected", {
                 level: "warning",
-                tags: { window_minutes: String(windowMinutes), total: String(totalStranded) },
-                extra: { by_gateway: Object.fromEntries(byGateway) },
+                tags: { window_minutes: String(windowMinutes), total: String(unresolved) },
+                extra: { by_gateway: Object.fromEntries(stillStranded), totals },
             });
-            this.logger.info(`reconcile complete: ${totalStranded} stranded order(s) across ${byGateway.size} gateway(s).`);
         }
     }
 }
