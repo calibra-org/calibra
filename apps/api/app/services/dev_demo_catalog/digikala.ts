@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { promises as fs } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+
+import { CrawlFetcher, type FetchStats } from "#services/dev_demo_catalog/fetcher";
 
 /**
  * LOCAL-DEV ONLY. Read-only client for the public JSON API digikala.com's own web app calls, used by
@@ -19,21 +20,15 @@ import { dirname, join } from "node:path";
  * `?x-oss-process=…` query is the CDN's resize directive — {@link productImageUrl} strips whatever
  * size the API returned and asks for one fixed edge.
  *
- * **Politeness**: requests are strictly sequential with `delayMs` (default 1.5s) between network
- * hits, failures are skipped (never retried in a loop), and every response — JSON and image bytes —
- * is cached on disk so a re-run makes no network calls. No cookies, no login, GET only.
+ * **Politeness**: every request goes through the adaptive {@link CrawlFetcher} (rate-limited API
+ * pool, back-off on 429/403/503/timeouts, halt on a persistent block), failures are skipped, and
+ * every response — JSON and image bytes — is cached on disk so a re-run makes no network calls. No
+ * cookies, no login, GET only.
  */
 
 export const DIGIKALA_API_BASE = "https://api.digikala.com";
 const IMAGE_HOST = "dkstatics-public.digikala.com";
 const IMAGE_PATH_PREFIX = "/digikala-products/";
-
-/** A browser UA — the API answers plain GETs, it just expects a browser-shaped client. */
-const BROWSER_USER_AGENT =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-
-/** Images bigger than this are refused (the CDN serves ~100–300 KB at 1000px). */
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /** One search hit or product page, reduced to what the matcher and the realistic mode need. */
 export interface DigikalaProduct {
@@ -177,35 +172,58 @@ export function parseProductResponse(json: unknown): DigikalaProductDetail | nul
 export interface DigikalaClientOptions {
     /** Root of the local cache (outside the repo). JSON under `api/`, image bytes under `images/`. */
     cacheDir: string;
-    /** Minimum pause between two network requests. */
-    delayMs: number;
+    /**
+     * Minimum pause between two requests (the sequential mode of `dev:demo-catalog-images`):
+     * converted to a token-bucket rate of `1000 / delayMs` req/s with one request in flight per pool.
+     * Ignored when `fetcher` is passed.
+     */
+    delayMs?: number;
     /** Ignore cached responses (they are still rewritten). */
     refresh?: boolean;
     /** Test seam — defaults to the global `fetch`. */
     fetchImpl?: typeof fetch;
     /** Receives one line per skipped request (HTTP error, timeout, non-image body). */
     onFailure?: (message: string) => void;
+    /** Share an existing adaptive fetcher (`dev:demo-shop` passes its own two-pool fetcher). */
+    fetcher?: CrawlFetcher;
 }
 
 /**
- * Cached, rate-limited reader for the endpoints above. Every method returns `null` on any failure
- * (logged through `onFailure`) — the caller skips that product and moves on.
+ * Cached, rate-limited reader for the endpoints above, on top of the shared adaptive
+ * {@link CrawlFetcher}. Every method returns `null` on any failure (logged through `onFailure`) — the
+ * caller skips that product and moves on.
  */
 export class DigikalaClient {
-    readonly stats = { network: 0, cached: 0, failed: 0 };
-    private lastRequestAt = 0;
+    readonly fetcher: CrawlFetcher;
 
-    constructor(private readonly options: DigikalaClientOptions) {}
+    constructor(options: DigikalaClientOptions) {
+        const delay = options.delayMs ?? 1500;
+        const rps = delay > 0 ? 1000 / delay : Number.POSITIVE_INFINITY;
+        this.fetcher =
+            options.fetcher ??
+            new CrawlFetcher({
+                cacheDir: options.cacheDir,
+                refresh: options.refresh,
+                fetchImpl: options.fetchImpl,
+                onFailure: options.onFailure,
+                api: { concurrency: 1, rps },
+                cdn: { concurrency: 1, rps },
+            });
+    }
+
+    get stats(): FetchStats {
+        return this.fetcher.stats;
+    }
 
     /** Search hits for `query` (first page), or `null` when the request failed. */
     async search(query: string): Promise<DigikalaProduct[] | null> {
-        const json = await this.json(searchUrl(query), join("api", "search", `${sha1(query)}.json`));
+        const json = await this.fetcher.json(searchUrl(query), join("api", "search", `${sha1(query)}.json`));
         return json === null ? null : parseSearchResponse(json);
     }
 
     /** The product page for `id`, or `null` when the request failed / was not a product. */
     async product(id: number): Promise<DigikalaProductDetail | null> {
-        const json = await this.json(productUrl(id), join("api", "product", `${id}.json`));
+        const json = await this.fetcher.json(productUrl(id), join("api", "product", `${id}.json`));
         return json === null ? null : parseProductResponse(json);
     }
 
@@ -215,83 +233,18 @@ export class DigikalaClient {
      */
     async image(url: string): Promise<string | null> {
         if (productImageUrl(url) === null) return null;
-        const path = join(this.options.cacheDir, "images", `${sha1(url)}.jpg`);
-        if (!this.options.refresh && (await exists(path))) {
-            this.stats.cached += 1;
-            return path;
-        }
-        const response = await this.request(url);
-        if (response === null) return null;
-        const type = response.headers.get("content-type") ?? "";
-        const bytes = Buffer.from(await response.arrayBuffer());
-        /** Some older CDN objects are served as `*\/octet-stream`; accept them when the bytes are a raster. */
-        if (
-            !(type.startsWith("image/") || looksLikeRaster(bytes)) ||
-            bytes.byteLength === 0 ||
-            bytes.byteLength > MAX_IMAGE_BYTES
-        ) {
-            this.fail(`image ${url}: unexpected body (${type || "no content-type"}, ${bytes.byteLength} bytes)`);
-            return null;
-        }
-        await writeFileAtomic(path, bytes);
-        return path;
+        return this.fetcher.binary(url, imageCachePath(url), isImageBody);
     }
+}
 
-    private async json(url: string, relativePath: string): Promise<unknown> {
-        const path = join(this.options.cacheDir, relativePath);
-        if (!this.options.refresh && (await exists(path))) {
-            try {
-                const cached: unknown = JSON.parse(await fs.readFile(path, "utf8"));
-                this.stats.cached += 1;
-                return cached;
-            } catch {
-                /** A corrupt cache entry is refetched below. */
-            }
-        }
-        const response = await this.request(url);
-        if (response === null) return null;
-        let body: unknown;
-        try {
-            body = await response.json();
-        } catch {
-            this.fail(`${url}: response is not JSON`);
-            return null;
-        }
-        await writeFileAtomic(path, Buffer.from(JSON.stringify(body)));
-        return body;
-    }
+/** Cache key of one downloaded image (shared by both demo commands, so a photo is fetched once). */
+export function imageCachePath(url: string): string {
+    return join("images", `${sha1(url)}.jpg`);
+}
 
-    /** One polite GET: waits out the inter-request delay, 20s timeout, non-2xx → `null`. */
-    private async request(url: string): Promise<Response | null> {
-        const wait = this.lastRequestAt + this.options.delayMs - Date.now();
-        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-        this.stats.network += 1;
-        try {
-            const response = await (this.options.fetchImpl ?? fetch)(url, {
-                headers: {
-                    "user-agent": BROWSER_USER_AGENT,
-                    accept: "application/json, image/*;q=0.9, */*;q=0.5",
-                    "accept-language": "fa-IR,fa;q=0.9,en;q=0.6",
-                },
-                signal: AbortSignal.timeout(20_000),
-            });
-            if (!response.ok) {
-                this.fail(`${url}: HTTP ${response.status}`);
-                return null;
-            }
-            return response;
-        } catch (error) {
-            this.fail(`${url}: ${(error as Error).message}`);
-            return null;
-        } finally {
-            this.lastRequestAt = Date.now();
-        }
-    }
-
-    private fail(message: string): void {
-        this.stats.failed += 1;
-        this.options.onFailure?.(message);
-    }
+/** Some older CDN objects are served as `*\/octet-stream`; accept them when the bytes are a raster. */
+export function isImageBody(bytes: Buffer, contentType: string): boolean {
+    return (contentType.startsWith("image/") || looksLikeRaster(bytes)) && bytes.byteLength > 0;
 }
 
 /** JPEG, PNG or WebP magic bytes. */
@@ -302,22 +255,6 @@ export function looksLikeRaster(bytes: Buffer): boolean {
     return bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
 }
 
-function sha1(input: string): string {
+export function sha1(input: string): string {
     return createHash("sha1").update(input).digest("hex");
-}
-
-async function exists(path: string): Promise<boolean> {
-    try {
-        await fs.access(path);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-async function writeFileAtomic(path: string, bytes: Buffer): Promise<void> {
-    await fs.mkdir(dirname(path), { recursive: true });
-    const tmp = `${path}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, bytes);
-    await fs.rename(tmp, path);
 }

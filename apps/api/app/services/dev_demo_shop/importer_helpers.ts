@@ -1,0 +1,96 @@
+/**
+ * Pure helpers for the demo-shop importer — kept free of database imports so unit tests and the
+ * command can use them without booting Lucid.
+ */
+
+/** `"bluetooth-headphone"` → `"Bluetooth Headphone"`. */
+export function titleCaseFromCode(code: string): string {
+    return code
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ");
+}
+
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Plain text → `<p>` paragraphs (blank-line or newline separated), escaped. */
+export function paragraphs(text: string | null | undefined): string {
+    if (!text) return "";
+    return text
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .join("\n");
+}
+
+/**
+ * Build the product description HTML from the intro text and the expert-review sections. Every
+ * fragment is generated here from plain text (escaped) and from image URLs already re-hosted in the
+ * shop's own media bucket (`hosted` maps source URL → our URL; unhosted images are dropped), so no
+ * source markup, external link, script or iframe can reach the page.
+ */
+export function buildDescriptionHtml(
+    intro: string | null,
+    sections: Array<{ title: string; blocks: Array<{ kind: "text"; text: string } | { kind: "image"; url: string }> }>,
+    hosted: Map<string, string>,
+    alt: string,
+): string {
+    const parts: string[] = [];
+    const introHtml = paragraphs(intro);
+    if (introHtml) parts.push(introHtml);
+    for (const section of sections) {
+        const body: string[] = [];
+        for (const block of section.blocks) {
+            if (block.kind === "text") {
+                const html = paragraphs(block.text);
+                if (html) body.push(html);
+            } else {
+                const url = hosted.get(block.url);
+                if (url) body.push(`<figure><img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy"></figure>`);
+            }
+        }
+        if (body.length === 0) continue;
+        if (section.title) parts.push(`<h3>${escapeHtml(section.title)}</h3>`);
+        parts.push(...body);
+    }
+    return parts.join("\n");
+}
+
+/** Deterministic PRNG (mulberry32) so a re-import picks the same stock numbers. */
+export function seededRandom(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/**
+ * Realistic stock for a demo product/variation: ~8% out of stock, ~12% low (1–3), the rest 4–60,
+ * deterministic per source id.
+ */
+export function demoStock(sourceId: number): number {
+    const random = seededRandom(sourceId * 7919);
+    const roll = random();
+    if (roll < 0.08) return 0;
+    if (roll < 0.2) return 1 + Math.floor(random() * 3);
+    return 4 + Math.floor(random() * 57);
+}
+
+/**
+ * Regular / sale price from the source's list (rrp) and selling price, in Rial. A discount under 3%
+ * is noise (rounding on the source) and is ignored.
+ */
+export function demoPrices(selling: number | null, rrp: number | null): { regular: number; sale: number | null } | null {
+    if (selling === null && rrp === null) return null;
+    const regular = Math.max(rrp ?? 0, selling ?? 0);
+    const sale = selling !== null && selling < regular * 0.97 ? selling : null;
+    return { regular, sale };
+}

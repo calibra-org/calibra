@@ -21,10 +21,13 @@ export function defaultDemoCacheDir(): string {
     return resolve(homedir(), "calibra-org/research/digikala-storefront/demo-cache");
 }
 
-export function assertDemoCatalogAllowed(env: { inProduction: boolean; nodeEnv: string | undefined }): void {
+export function assertDemoCatalogAllowed(
+    env: { inProduction: boolean; nodeEnv: string | undefined },
+    commandName = "dev:demo-catalog-images",
+): void {
     if (env.inProduction || env.nodeEnv === "production") {
         throw new DemoCatalogRefusedError(
-            "dev:demo-catalog-images is local-development only and refuses to run in production — the demo photos are third-party content.",
+            `${commandName} is local-development only and refuses to run in production — the demo content is third-party.`,
         );
     }
 }
