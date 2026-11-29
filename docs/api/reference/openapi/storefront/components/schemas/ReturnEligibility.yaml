@@ -1,0 +1,25 @@
+title: ReturnEligibility
+description: >
+    Whether the shopper may request a return for this order right now, per the shop's return
+    policy (`returns.enabled`, `returns.window_days` counted from delivery) and the units not
+    already held by a live return request.
+type: object
+required: [eligible, reason, deadline, window_days, lines]
+properties:
+    eligible: { type: boolean }
+    reason:
+        type: [string, "null"]
+        enum: [disabled, not_delivered, window_expired, nothing_left, null]
+    deadline:
+        type: [string, "null"]
+        format: date-time
+        description: Last moment a return may be requested; null while the order isn't delivered.
+    window_days: { type: integer, minimum: 0 }
+    lines:
+        type: array
+        items:
+            type: object
+            required: [order_line_item_id, returnable_quantity]
+            properties:
+                order_line_item_id: { type: integer }
+                returnable_quantity: { type: integer, minimum: 0 }

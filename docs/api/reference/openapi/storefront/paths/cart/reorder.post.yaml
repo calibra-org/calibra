@@ -1,0 +1,42 @@
+operationId: cartReorder
+summary: Buy again — copy a past order's items into the cart
+description: >
+    Adds every still-purchasable line of one of the signed-in shopper's orders to their cart at
+    today's price, capped by what is in stock. Lines that can't be bought any more are reported in
+    `reorder.skipped` instead of failing the request. 403 for another customer's order.
+tags: [Cart]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [order_id]
+                properties:
+                    order_id: { type: integer }
+
+responses:
+    "200":
+        description: Updated cart plus what was added / skipped.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, reorder]
+                    properties:
+                        data: { $ref: "../../components/schemas/Cart.yaml" }
+                        reorder: { $ref: "../../components/schemas/ReorderSummary.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

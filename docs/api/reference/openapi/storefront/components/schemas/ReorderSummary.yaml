@@ -1,0 +1,20 @@
+title: ReorderSummary
+description: >
+    Outcome of "buy again": the order lines copied into the cart, and the ones that couldn't be
+    (`unavailable` — unpublished or deleted, `out_of_stock`, `no_price`).
+type: object
+required: [added, skipped]
+properties:
+    added:
+        type: array
+        items: { type: integer }
+        description: Order line ids now in the cart.
+    skipped:
+        type: array
+        items:
+            type: object
+            required: [order_line_item_id, name, reason]
+            properties:
+                order_line_item_id: { type: integer }
+                name: { type: [string, "null"] }
+                reason: { type: string, enum: [unavailable, out_of_stock, no_price] }

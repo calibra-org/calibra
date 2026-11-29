@@ -1,0 +1,32 @@
+operationId: accountReturnsCancel
+summary: Withdraw a return request
+description: >
+    Only while the shop hasn't decided (`requested`); anything else is 422
+    `E_RETURN_ILLEGAL_TRANSITION`.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The withdrawn request.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ReturnRequest.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

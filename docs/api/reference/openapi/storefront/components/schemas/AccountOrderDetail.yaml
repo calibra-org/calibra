@@ -1,0 +1,14 @@
+title: AccountOrderDetail
+description: >
+    `OrderDetail` plus what the shopper can do with the order: cancel it (only while unpaid —
+    `pending` / `on_hold`), request a return (`return_eligibility`), and its return requests.
+allOf:
+    - $ref: "./OrderDetail.yaml"
+    - type: object
+      required: [can_cancel, return_eligibility, returns]
+      properties:
+          can_cancel: { type: boolean }
+          return_eligibility: { $ref: "./ReturnEligibility.yaml" }
+          returns:
+              type: array
+              items: { $ref: "./ReturnRequestSummary.yaml" }

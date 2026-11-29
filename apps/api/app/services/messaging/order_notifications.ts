@@ -19,7 +19,7 @@ export interface ShipmentInfo {
 }
 
 /** Shopper contact for an order: billing email, billing → shipping → customer phone, user locale. */
-async function shopperContact(order: Order): Promise<MessageRecipient> {
+export async function shopperContact(order: Order): Promise<MessageRecipient> {
     const addresses = await OrderAddress.query().where("order_id", Number(order.id));
     const billing = addresses.find((row) => row.kind === "billing");
     const shipping = addresses.find((row) => row.kind === "shipping");

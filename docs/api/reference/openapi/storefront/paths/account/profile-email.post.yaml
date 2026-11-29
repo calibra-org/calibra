@@ -1,0 +1,46 @@
+operationId: accountProfileEmailRequest
+summary: Start an email change with a one-time verification link
+description: >
+    Mails a single-use link (valid 24 hours) to the new address through the messaging engine. The
+    address becomes the account email — marked verified — only when the link is opened; until then
+    it is reported as `pending_email`. 409 `E_EMAIL_TAKEN` when another account in the shop uses it,
+    422 `E_EMAIL_ALREADY_VERIFIED`, 429 `E_EMAIL_VERIFY_THROTTLED` within a minute of the previous
+    email. Outside production the plaintext token is echoed as `dev_token` for e2e runs.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [email]
+                properties:
+                    email: { type: string, format: email, maxLength: 254 }
+
+responses:
+    "202":
+        description: Verification email queued.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, dev_token]
+                    properties:
+                        data: { $ref: "../../components/schemas/ShopperProfile.yaml" }
+                        dev_token: { type: [string, "null"] }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
+    "429":
+        $ref: "../../../common/components/responses/TooManyRequests.yaml"

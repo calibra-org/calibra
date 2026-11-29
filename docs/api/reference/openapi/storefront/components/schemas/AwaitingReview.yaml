@@ -1,0 +1,9 @@
+title: AwaitingReview
+description: A product from one of the shopper's delivered orders that they haven't reviewed yet.
+type: object
+required: [product, order_id, order_number, delivered_at]
+properties:
+    product: { $ref: "./ProductCard.yaml" }
+    order_id: { type: integer }
+    order_number: { type: integer }
+    delivered_at: { type: [string, "null"], format: date-time }

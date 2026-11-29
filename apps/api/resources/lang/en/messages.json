@@ -154,6 +154,27 @@
             "E_NO_RECIPIENT": "This shop has no billing email.",
             "E_DUE_BEFORE_ISSUE": "The due date can't be before today.",
             "E_PROBE_TIMEOUT": "The domain check timed out. Try again shortly."
+        },
+        "account": {
+            "email_taken": "This email is already used by another account.",
+            "email_already_verified": "This email is already verified on your account.",
+            "email_verify_throttled": "Please wait a moment before requesting another email.",
+            "email_token_invalid": "This verification link is invalid or has expired.",
+            "order_not_cancellable": "This order can no longer be cancelled.",
+            "invoice_unavailable": "This order has no invoice.",
+            "review_not_editable": "Only reviews that haven't been moderated yet can be edited or deleted.",
+            "review_duplicate": "You have already reviewed this product.",
+            "reviews_disabled": "Reviews are closed for this product."
+        },
+        "returns": {
+            "disabled": "This shop doesn't accept return requests.",
+            "not_delivered": "Only delivered orders can be returned.",
+            "window_expired": "The return window for this order has ended.",
+            "nothing_left": "Every item in this order has already been returned.",
+            "line_invalid": "This item doesn't belong to this order.",
+            "quantity_exceeds": "The quantity is more than can be returned for this item.",
+            "illegal_transition": "This status change isn't allowed for the return.",
+            "photo_invalid": "The photo isn't a valid image."
         }
     },
     "order": {
@@ -218,6 +239,10 @@
         "review_pending": {
             "title": "New review awaiting moderation",
             "body": "{reviewer} rated a product {rating}/5."
+        },
+        "return_requested": {
+            "title": "New return request",
+            "body": "Return {return_number} was requested for order {order_number}."
         }
     },
     "validator": {
@@ -225,6 +250,45 @@
             "limit": {
                 "max": "The page size cannot be more than {max} items. Load the next page instead."
             }
+        }
+    },
+    "account_validator": {
+        "fields": {
+            "first_name": "first name",
+            "last_name": "last name",
+            "national_id": "national ID",
+            "birth_date": "birth date",
+            "gender": "gender",
+            "newsletter": "newsletter",
+            "email": "email",
+            "token": "verification link",
+            "rating": "rating",
+            "title": "title",
+            "body": "review",
+            "reason": "return reason",
+            "description": "description",
+            "items": "items",
+            "note": "note"
+        },
+        "messages": {
+            "national_id": {
+                "national_id": "The national ID is not valid."
+            },
+            "birth_date": {
+                "birth_date": "The birth date is not valid."
+            },
+            "required": "The {field} is required.",
+            "email": "The email address is not valid.",
+            "minLength": "The {field} must be at least {min} characters.",
+            "maxLength": "The {field} must not be longer than {max} characters.",
+            "enum": "The {field} is not valid.",
+            "regex": "The {field} is not valid.",
+            "min": "The {field} must be at least {min}.",
+            "max": "The {field} must not be greater than {max}.",
+            "boolean": "The {field} is not valid.",
+            "number": "The {field} must be a number.",
+            "string": "The {field} must be text.",
+            "array": "The {field} is not valid."
         }
     }
 }

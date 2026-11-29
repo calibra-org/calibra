@@ -1,0 +1,33 @@
+title: ShopperProfile
+description: >
+    The account-area personal info card — matches `ShopperProfileTransformer`. `phone` is the
+    sign-in identity (changed only through an OTP flow, read-only here). `email` is only ever a
+    verified address; a requested change waits in `pending_email` until the emailed link is opened.
+    `newsletter` is the email channel of the customer's marketing preferences.
+type: object
+required:
+    - first_name
+    - last_name
+    - phone
+    - email
+    - email_verified
+    - pending_email
+    - national_id
+    - birth_date
+    - gender
+    - newsletter
+    - member_since
+properties:
+    first_name: { type: string }
+    last_name: { type: string }
+    phone: { type: [string, "null"] }
+    email: { type: [string, "null"], format: email }
+    email_verified: { type: boolean }
+    pending_email: { type: [string, "null"], format: email }
+    national_id:
+        type: [string, "null"]
+        description: Iranian national ID (کد ملی), 10 digits, checksum-validated on write.
+    birth_date: { type: [string, "null"], format: date }
+    gender: { type: [string, "null"], enum: [male, female, null] }
+    newsletter: { type: boolean }
+    member_since: { type: [string, "null"], format: date-time }

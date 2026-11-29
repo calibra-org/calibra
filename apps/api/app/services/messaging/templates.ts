@@ -356,6 +356,128 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
                     ),
             }),
     },
+    email_verification: {
+        channels: ["email"],
+        secret: true,
+        alwaysOn: true,
+        holdInQuietHours: false,
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `تأیید ایمیل در ${ctx.shopName}`, `Confirm your email for ${ctx.shopName}`),
+                category: t(ctx, "امنیت حساب", "Account security"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            `برای ثبت این نشانی به‌عنوان ایمیل حساب شما در ${escapeHtml(ctx.shopName)}، روی دکمهٔ زیر بزنید.`,
+                            `Tap the button below to use this address for your ${escapeHtml(ctx.shopName)} account.`,
+                        ),
+                    ) +
+                    button(t(ctx, "تأیید ایمیل", "Confirm email"), ctx.secret.url ?? "") +
+                    paragraph(
+                        t(
+                            ctx,
+                            `این لینک یک‌بار مصرف است و تا ${escapeHtml(p(ctx, "ttl_hours"))} ساعت اعتبار دارد. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.`,
+                            `The link works once and expires in ${escapeHtml(p(ctx, "ttl_hours"))} hours. If you didn't ask for it, ignore this email.`,
+                        ),
+                    ),
+            }),
+    },
+    return_requested: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        holdInQuietHours: true,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nدرخواست مرجوعی ${p(ctx, "return_number")} برای سفارش ${p(ctx, "order_number")} ثبت شد و پس از بررسی نتیجه اعلام می‌شود.`,
+                `${ctx.shopName}\nReturn ${p(ctx, "return_number")} for order ${p(ctx, "order_number")} received. We'll let you know once it's reviewed.`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `درخواست مرجوعی ${p(ctx, "return_number")} ثبت شد`, `Return ${p(ctx, "return_number")} received`),
+                category: t(ctx, "مرجوعی", "Returns"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            "درخواست مرجوعی شما ثبت شد. فروشگاه آن را بررسی می‌کند و نتیجه را به شما اطلاع می‌دهد.",
+                            "We received your return request. The shop will review it and let you know.",
+                        ),
+                    ) +
+                    facts([
+                        [t(ctx, "شمارهٔ مرجوعی", "Return number"), p(ctx, "return_number")],
+                        [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
+                    ]),
+            }),
+    },
+    return_approved: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        holdInQuietHours: true,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nدرخواست مرجوعی ${p(ctx, "return_number")} تأیید شد. لطفاً کالا را برای فروشگاه ارسال کنید.`,
+                `${ctx.shopName}\nReturn ${p(ctx, "return_number")} was approved. Please send the items back to the shop.`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(ctx, `مرجوعی ${p(ctx, "return_number")} تأیید شد`, `Return ${p(ctx, "return_number")} approved`),
+                category: t(ctx, "مرجوعی", "Returns"),
+                accent: ACCENT.success,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            "درخواست مرجوعی شما تأیید شد. کالا را با بسته‌بندی مناسب برای فروشگاه ارسال کنید؛ پس از دریافت، مبلغ بازپرداخت می‌شود.",
+                            "Your return was approved. Pack the items and send them back; we'll refund you once they arrive.",
+                        ),
+                    ) +
+                    facts([
+                        [t(ctx, "شمارهٔ مرجوعی", "Return number"), p(ctx, "return_number")],
+                        [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
+                        [t(ctx, "توضیح فروشگاه", "Note from the shop"), p(ctx, "note")],
+                    ]),
+            }),
+    },
+    return_rejected: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        holdInQuietHours: true,
+        smsText: (ctx) =>
+            t(
+                ctx,
+                `${ctx.shopName}\nدرخواست مرجوعی ${p(ctx, "return_number")} پذیرفته نشد. جزئیات در حساب کاربری شما.`,
+                `${ctx.shopName}\nReturn ${p(ctx, "return_number")} was not accepted. See your account for details.`,
+            ),
+        email: (ctx) =>
+            shell(ctx, {
+                subject: t(
+                    ctx,
+                    `مرجوعی ${p(ctx, "return_number")} پذیرفته نشد`,
+                    `Return ${p(ctx, "return_number")} not accepted`,
+                ),
+                category: t(ctx, "مرجوعی", "Returns"),
+                accent: ACCENT.danger,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(t(ctx, "درخواست مرجوعی شما پذیرفته نشد.", "Your return request was not accepted.")) +
+                    facts([
+                        [t(ctx, "شمارهٔ مرجوعی", "Return number"), p(ctx, "return_number")],
+                        [t(ctx, "شمارهٔ سفارش", "Order number"), p(ctx, "order_number")],
+                        [t(ctx, "دلیل", "Reason"), p(ctx, "note")],
+                    ]),
+            }),
+    },
     owner_new_order: {
         channels: ["email"],
         secret: false,

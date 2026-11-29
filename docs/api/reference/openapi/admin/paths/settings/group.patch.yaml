@@ -7,7 +7,7 @@ description: >
 tags: [Admin / Settings]
 
 parameters:
-    - { name: group, in: path, required: true, schema: { type: string, enum: [products, tax, advanced, notifications] } }
+    - { name: group, in: path, required: true, schema: { type: string, enum: [products, tax, advanced, notifications, returns] } }
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
 requestBody:

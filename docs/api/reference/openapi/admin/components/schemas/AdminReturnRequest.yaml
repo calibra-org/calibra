@@ -1,0 +1,81 @@
+title: AdminReturnRequest
+description: >
+    A return request as the operator sees it — matches `ReturnRequestTransformer.forAdmin()`: the
+    shopper-facing payload (items with thumbnails + refund estimates, photos, note, timestamps) plus
+    the customer, who decided, and the linked refund.
+type: object
+required:
+    - id
+    - return_number
+    - status
+    - reason
+    - item_count
+    - refund_amount
+    - requested_at
+    - order_id
+    - order_number
+    - description
+    - photos
+    - admin_note
+    - decided_at
+    - received_at
+    - refunded_at
+    - cancelled_at
+    - items
+    - refund_id
+    - customer
+    - decided_by
+    - created_at
+    - updated_at
+properties:
+    id: { type: integer }
+    return_number: { type: integer }
+    status:
+        type: string
+        enum: [requested, approved, rejected, received, refunded, cancelled]
+    reason:
+        type: string
+        enum: [damaged, wrong_item, not_as_described, defective, changed_mind, other]
+    item_count: { type: integer }
+    refund_amount: { type: [integer, "null"] }
+    requested_at: { type: [string, "null"], format: date-time }
+    order_id: { type: integer }
+    order_number: { type: [integer, "null"] }
+    description: { type: [string, "null"] }
+    photos:
+        type: array
+        items: { type: string }
+    admin_note: { type: [string, "null"] }
+    decided_at: { type: [string, "null"], format: date-time }
+    received_at: { type: [string, "null"], format: date-time }
+    refunded_at: { type: [string, "null"], format: date-time }
+    cancelled_at: { type: [string, "null"], format: date-time }
+    items:
+        type: array
+        items:
+            type: object
+            required: [id, order_line_item_id, name, sku, quantity, image_url, refund_estimate]
+            properties:
+                id: { type: integer }
+                order_line_item_id: { type: integer }
+                name: { type: [string, "null"] }
+                sku: { type: [string, "null"] }
+                quantity: { type: integer }
+                image_url: { type: [string, "null"] }
+                refund_estimate: { type: integer }
+    refund_id: { type: [integer, "null"] }
+    customer:
+        type: [object, "null"]
+        required: [id, name, phone]
+        properties:
+            id: { type: integer }
+            name: { type: string }
+            phone: { type: [string, "null"] }
+    decided_by:
+        type: [object, "null"]
+        required: [id, name]
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

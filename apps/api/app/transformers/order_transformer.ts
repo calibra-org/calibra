@@ -78,6 +78,26 @@ export default class OrderTransformer extends BaseTransformer<Order> {
     }
 
     /**
+     * Storefront account order card: {@link forList} plus a preview of the items (name, quantity
+     * and thumbnail — the caller preloads `lineItems.product.images.media` / `lineItems.variation.image`)
+     * and the shipment tracking, so the list renders Digikala-style cards without a detail fetch.
+     */
+    forAccountList() {
+        const order = this.resource;
+        const lineItems = (order as Order & { lineItems?: OrderLineItem[] }).lineItems ?? [];
+        return {
+            ...this.forList(),
+            items_preview: lineItems.slice(0, 6).map((line) => ({
+                id: Number(line.id),
+                name: line.nameSnapshot,
+                quantity: line.quantity,
+                image_url: lineImageUrl(line),
+            })),
+            shipping_info: shippingInfoOf(order),
+        };
+    }
+
+    /**
      * Admin orders-list row: {@link forList} plus who placed the order. `is_guest` is true only for
      * a real guest checkout (`customer_id IS NULL`); a linked shopper with no name on file is still
      * a customer, and `customer` carries the contact the admin falls back to (the phone of an OTP
@@ -156,14 +176,6 @@ export default class OrderTransformer extends BaseTransformer<Order> {
         const history = (order as Order & { statusHistory?: OrderStatusHistory[] }).statusHistory ?? [];
         const couponLines = (order as Order & { couponLines?: OrderCouponLine[] }).couponLines ?? [];
         const feeLines = (order as Order & { feeLines?: OrderFeeLine[] }).feeLines ?? [];
-        const shippingAttr = (order.attributes as Record<string, unknown>)?.shipping as
-            | {
-                  tracking_number?: string | null;
-                  tracking_url?: string | null;
-                  carrier?: string | null;
-                  shipped_at?: string | null;
-              }
-            | undefined;
 
         return {
             ...this.forList(),
@@ -202,14 +214,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             billing_address: billing ? this.serializeAddress(billing) : null,
             shipping_address: shipping ? this.serializeAddress(shipping) : null,
             status_history: history.map((row) => this.serializeHistory(row)),
-            shipping_info: shippingAttr
-                ? {
-                      tracking_number: shippingAttr.tracking_number ?? null,
-                      tracking_url: shippingAttr.tracking_url ?? null,
-                      carrier: shippingAttr.carrier ?? null,
-                      shipped_at: shippingAttr.shipped_at ?? null,
-                  }
-                : null,
+            shipping_info: shippingInfoOf(order),
         };
     }
 
@@ -358,7 +363,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
  * `loadRefundedTotal` (`#services/order_refunded_total`). Surfaces that never load it (checkout,
  * where no refund can exist yet) read 0.
  */
-function refundedTotalOf(order: Order): number {
+export function refundedTotalOf(order: Order): number {
     const raw = (order.$extras as Record<string, unknown> | undefined)?.refunded_total;
     const value = Number(raw ?? 0);
     return Number.isFinite(value) ? value : 0;
@@ -380,7 +385,21 @@ function nonEmpty(value: string | null | undefined): string | null {
  * Only resolves when the caller preloaded `product.images.media` / `variation.image` (the admin
  * loader does); everywhere else the line has no image.
  */
-function lineImageUrl(line: OrderLineItem): string | null {
+/** Shipment tracking the admin "mark shipped" action stored on `orders.attributes.shipping`. */
+function shippingInfoOf(order: Order) {
+    const shipping = (order.attributes as Record<string, unknown>)?.shipping as
+        | { tracking_number?: string | null; tracking_url?: string | null; carrier?: string | null; shipped_at?: string | null }
+        | undefined;
+    if (!shipping) return null;
+    return {
+        tracking_number: shipping.tracking_number ?? null,
+        tracking_url: shipping.tracking_url ?? null,
+        carrier: shipping.carrier ?? null,
+        shipped_at: shipping.shipped_at ?? null,
+    };
+}
+
+export function lineImageUrl(line: OrderLineItem): string | null {
     const preloaded = line.$preloaded as {
         variation?: { $preloaded: { image?: Parameters<typeof pickVariantUrl>[0] } } | null;
         product?: { images?: ProductImage[] } | null;

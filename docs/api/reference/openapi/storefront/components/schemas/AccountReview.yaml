@@ -1,0 +1,32 @@
+title: AccountReview
+description: >
+    One of the shopper's own reviews — matches `AccountReviewTransformer`. `status` is the
+    moderation outcome as the shopper sees it (spam and trash read as `rejected`); only `pending`
+    reviews are `editable`. `verified` is true when the shopper received the product.
+type: object
+required: [id, product, rating, title, body, pros, cons, recommended, status, editable, verified, reply, created_at, updated_at]
+properties:
+    id: { type: integer }
+    product:
+        anyOf:
+            - $ref: "./ProductCard.yaml"
+            - type: "null"
+    rating: { type: integer, minimum: 1, maximum: 5 }
+    title: { type: [string, "null"] }
+    body: { type: string }
+    pros:
+        type: array
+        items: { type: string }
+    cons:
+        type: array
+        items: { type: string }
+    recommended: { type: [boolean, "null"] }
+    status: { type: string, enum: [pending, approved, rejected] }
+    editable: { type: boolean }
+    verified: { type: boolean }
+    reply:
+        anyOf:
+            - $ref: "./ReviewReply.yaml"
+            - type: "null"
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }

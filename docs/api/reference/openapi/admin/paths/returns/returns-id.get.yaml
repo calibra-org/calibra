@@ -1,0 +1,31 @@
+operationId: adminReturnsShow
+summary: Fetch one return request
+description: >
+    Items with thumbnails and refund estimates, photos, customer, decision and status timestamps.
+tags: ["Admin / Returns"]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Return request.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminReturnRequest.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

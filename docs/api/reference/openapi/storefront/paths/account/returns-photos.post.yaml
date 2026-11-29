@@ -1,0 +1,40 @@
+operationId: accountReturnsPhotoUpload
+summary: Upload a photo for a return request
+description: >
+    One JPEG / PNG / WebP / HEIC photo (≤ 8 MB) in the `photo` field. It is rotated, capped at
+    2000px, re-encoded to WebP and stripped of metadata, then stored under a random key in the
+    shopper's own prefix. Anything that isn't a decodable raster image is 422
+    `E_RETURN_PHOTO_INVALID`.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        multipart/form-data:
+            schema:
+                type: object
+                required: [photo]
+                properties:
+                    photo: { type: string, format: binary }
+
+responses:
+    "201":
+        description: Stored photo.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ReturnPhoto.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

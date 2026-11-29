@@ -1,0 +1,55 @@
+operationId: accountReviewsStore
+summary: Review a product as the signed-in shopper
+description: >
+    Lands as `pending` until the shop moderates it; carries the shopper's customer id and is
+    `verified` when they received the product. One review per product (409 `E_REVIEW_DUPLICATE`);
+    403 `E_REVIEWS_DISABLED` when the product doesn't accept reviews.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [product_id, rating, body]
+                properties:
+                    product_id: { type: integer }
+                    rating: { type: integer, minimum: 1, maximum: 5 }
+                    title: { type: [string, "null"], maxLength: 200 }
+                    body: { type: string, minLength: 10, maxLength: 5000 }
+                    pros:
+                        type: array
+                        maxItems: 10
+                        items: { type: string, maxLength: 120 }
+                    cons:
+                        type: array
+                        maxItems: 10
+                        items: { type: string, maxLength: 120 }
+                    recommended: { type: [boolean, "null"] }
+
+responses:
+    "201":
+        description: The created review.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AccountReview.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

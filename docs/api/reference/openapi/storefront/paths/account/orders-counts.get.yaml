@@ -1,0 +1,26 @@
+operationId: accountOrdersCounts
+summary: Count the signed-in customer's orders per account tab
+description: >
+    One count per tab (current / delivered / returned / cancelled), computed in a single query, so
+    the order tabs render their badges without layout shift.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Per-tab counts.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/OrderTabCounts.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"

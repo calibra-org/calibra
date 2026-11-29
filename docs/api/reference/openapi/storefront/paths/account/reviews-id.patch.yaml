@@ -1,0 +1,51 @@
+operationId: accountReviewsUpdate
+summary: Edit one of the shopper's pending reviews
+description: >
+    Only while the review awaits moderation; otherwise 422 `E_REVIEW_NOT_EDITABLE`.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    rating: { type: integer, minimum: 1, maximum: 5 }
+                    title: { type: [string, "null"], maxLength: 200 }
+                    body: { type: string, minLength: 10, maxLength: 5000 }
+                    pros:
+                        type: array
+                        maxItems: 10
+                        items: { type: string, maxLength: 120 }
+                    cons:
+                        type: array
+                        maxItems: 10
+                        items: { type: string, maxLength: 120 }
+                    recommended: { type: [boolean, "null"] }
+
+responses:
+    "200":
+        description: The updated review.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AccountReview.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

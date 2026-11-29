@@ -1,0 +1,36 @@
+operationId: accountOrderInvoice
+summary: Invoice data for one of the signed-in customer's orders
+description: >
+    Everything the storefront's printable invoice needs: shop name and logo, order number and dates,
+    buyer (name, phone, national ID, addresses), lines with net subtotal / discount / tax / gross
+    total, shipping and fee lines, and the order totals. An unpaid order returns a proforma
+    (`is_paid: false`); cancelled and failed orders have no invoice (422 `E_INVOICE_UNAVAILABLE`).
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Invoice payload.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/OrderInvoice.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

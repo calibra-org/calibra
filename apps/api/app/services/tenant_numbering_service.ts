@@ -20,7 +20,7 @@ import { currentTrx, maybeTenantContext } from "#services/tenant_context";
  * numbers by seeders, importers, or a lagging counter therefore cannot cause a unique-violation 500.
  * The `MAX` reads the `(tenant_id, number)` unique index backwards — one index probe per allocation.
  */
-export type CounterKind = "order" | "refund";
+export type CounterKind = "order" | "refund" | "return";
 
 interface CounterSpec {
     /** First number handed out for a tenant with no history (matches the old sequences' START 1000). */
@@ -33,6 +33,7 @@ interface CounterSpec {
 const COUNTERS: Record<CounterKind, CounterSpec> = {
     order: { start: 1000, table: "orders", column: "order_number" },
     refund: { start: 1000, table: "order_refunds", column: "refund_number" },
+    return: { start: 1000, table: "return_requests", column: "return_number" },
 };
 
 export interface NumberingOptions {

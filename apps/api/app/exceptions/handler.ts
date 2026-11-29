@@ -14,6 +14,23 @@ const LOCALIZED_ORDER_CODES: Record<string, string> = {
     E_PAYMENT_REQUIRED: "messages.errors.orders.payment_required",
     E_ORDER_EMPTY: "messages.errors.orders.empty",
     E_PRICE_CHANGED: "messages.errors.orders.price_changed",
+    E_EMAIL_TAKEN: "messages.errors.account.email_taken",
+    E_EMAIL_ALREADY_VERIFIED: "messages.errors.account.email_already_verified",
+    E_EMAIL_VERIFY_THROTTLED: "messages.errors.account.email_verify_throttled",
+    E_EMAIL_TOKEN_INVALID: "messages.errors.account.email_token_invalid",
+    E_ORDER_NOT_CANCELLABLE: "messages.errors.account.order_not_cancellable",
+    E_INVOICE_UNAVAILABLE: "messages.errors.account.invoice_unavailable",
+    E_REVIEW_NOT_EDITABLE: "messages.errors.account.review_not_editable",
+    E_REVIEW_DUPLICATE: "messages.errors.account.review_duplicate",
+    E_REVIEWS_DISABLED: "messages.errors.account.reviews_disabled",
+    E_RETURNS_DISABLED: "messages.errors.returns.disabled",
+    E_RETURN_NOT_DELIVERED: "messages.errors.returns.not_delivered",
+    E_RETURN_WINDOW_EXPIRED: "messages.errors.returns.window_expired",
+    E_RETURN_NOTHING_LEFT: "messages.errors.returns.nothing_left",
+    E_RETURN_LINE_INVALID: "messages.errors.returns.line_invalid",
+    E_RETURN_QUANTITY_EXCEEDS: "messages.errors.returns.quantity_exceeds",
+    E_RETURN_ILLEGAL_TRANSITION: "messages.errors.returns.illegal_transition",
+    E_RETURN_PHOTO_INVALID: "messages.errors.returns.photo_invalid",
 };
 
 /**

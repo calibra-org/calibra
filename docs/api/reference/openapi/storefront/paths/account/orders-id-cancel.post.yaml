@@ -1,0 +1,46 @@
+operationId: accountOrderCancel
+summary: Cancel one of the signed-in customer's orders
+description: >
+    Cancels an order that hasn't been paid or prepared yet (`pending` / `on_hold`); stock is
+    released and the shopper gets the regular cancellation message. Any other status is a 422
+    `E_ORDER_NOT_CANCELLABLE`. Runs under the per-order lock shared with payment verification.
+tags: [Account]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    reason: { type: [string, "null"], maxLength: 500 }
+
+responses:
+    "200":
+        description: The cancelled order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/Order.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

@@ -1,0 +1,9 @@
+title: ProductCard
+description: Compact product reference — name and slug in the request locale plus the first gallery thumbnail.
+type: object
+required: [id, name, slug, image_url]
+properties:
+    id: { type: integer }
+    name: { type: string }
+    slug: { type: [string, "null"] }
+    image_url: { type: [string, "null"] }
