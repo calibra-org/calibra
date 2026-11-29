@@ -13,6 +13,7 @@ import OrderMeta from "#models/order_meta";
 import OrderShippingLine from "#models/order_shipping_line";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import { loadAdminOrder } from "#services/admin_order_loader";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import OrderTransformer from "#transformers/order_transformer";
@@ -401,15 +402,7 @@ export default class AdminOrderEditController {
     }
 
     private async loadForResponse(order: Order): Promise<void> {
-        await order.load("lineItems");
-        await order.load("billingAddress");
-        await order.load("shippingAddress");
-        await order.load("shippingLines");
-        await order.load("taxLines");
-        await order.load("statusHistory");
-        await order.load("couponLines");
-        await order.load("feeLines");
-        await order.load("meta");
+        await loadAdminOrder(order);
     }
 
     private async findOrFail(rawId: unknown): Promise<Order> {

@@ -3,12 +3,16 @@ description: >
     Admin order detail payload. Matches `OrderTransformer.forAdmin()` exactly —
     `forDetail()` plus `ip_address`, `user_agent`, a (currently always-null)
     `cart_hash` audit field, the resolved `source` enum, the `is_locked` flag,
-    and the split `meta` bags. Money is integer Rial minor units.
+    the split `meta` bags, `is_guest`, and the linked `customer` summary. Money is integer Rial minor units.
 allOf:
     - $ref: "../../../storefront/components/schemas/OrderDetail.yaml"
     - type: object
-      required: [cart_hash]
+      required: [cart_hash, is_guest, customer]
       properties:
+          is_guest:
+              type: boolean
+              description: True only for a guest checkout (`customer_id` is null).
+          customer: { $ref: "./AdminOrderCustomerSummary.yaml" }
           ip_address: { type: [string, "null"] }
           user_agent: { type: [string, "null"] }
           cart_hash:

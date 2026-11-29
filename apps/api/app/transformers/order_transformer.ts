@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 import { DateTime } from "luxon";
 
+import type Customer from "#models/customer";
 import type Order from "#models/order";
 import type OrderAddress from "#models/order_address";
 import type OrderCouponLine from "#models/order_coupon_line";
@@ -10,6 +11,8 @@ import type OrderMeta from "#models/order_meta";
 import type OrderShippingLine from "#models/order_shipping_line";
 import type OrderStatusHistory from "#models/order_status_history";
 import type OrderTaxLine from "#models/order_tax_line";
+import type ProductImage from "#models/product_image";
+import { pickVariantUrl } from "#services/media_variants";
 
 /**
  * Window after which a terminal order (refunded/cancelled/failed/completed) automatically locks
@@ -34,7 +37,8 @@ export default class OrderTransformer extends BaseTransformer<Order> {
         const lineItems = (order as Order & { lineItems?: OrderLineItem[] }).lineItems ?? [];
         const couponLines = (order as Order & { couponLines?: OrderCouponLine[] }).couponLines ?? [];
         const billing = (order as Order & { billingAddress?: OrderAddress | null }).billingAddress ?? null;
-        const customerName = billing ? `${billing.firstName ?? ""} ${billing.lastName ?? ""}`.trim() : "";
+        const shipping = (order as Order & { shippingAddress?: OrderAddress | null }).shippingAddress ?? null;
+        const customerName = addressName(billing) || addressName(shipping);
         const itemCount = lineItems.reduce((sum, line) => sum + (line.quantity ?? 0), 0);
         return {
             id: Number(order.id),
@@ -60,6 +64,51 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             item_count: itemCount,
             coupon_codes: couponLines.map((row) => row.codeSnapshot ?? "").filter((code) => code.length > 0),
             risk_flags: this.computeRiskFlags(order),
+        };
+    }
+
+    /**
+     * Admin orders-list row: {@link forList} plus who placed the order. `is_guest` is true only for
+     * a real guest checkout (`customer_id IS NULL`); a linked shopper with no name on file is still
+     * a customer, and `customer` carries the contact the admin falls back to (the phone of an OTP
+     * shopper lives on the auth user). `billing_phone` and the ship-to locality feed the list cells.
+     */
+    forAdminList() {
+        const order = this.resource;
+        const billing = (order as Order & { billingAddress?: OrderAddress | null }).billingAddress ?? null;
+        const shipping = (order as Order & { shippingAddress?: OrderAddress | null }).shippingAddress ?? null;
+        const shipTo = shipping ?? billing;
+        return {
+            ...this.forList(),
+            ...this.customerSummary(),
+            billing_phone: nonEmpty(billing?.phone) ?? nonEmpty(shipping?.phone),
+            shipping_city: nonEmpty(shipTo?.city),
+            shipping_country: nonEmpty(shipTo?.country),
+        };
+    }
+
+    /**
+     * `is_guest` + the linked customer's identity. `customer` is `null` for guests and whenever the
+     * caller did not preload the relation; its `phone` / `email` prefer the customer row and fall
+     * back to the linked auth user.
+     */
+    private customerSummary() {
+        const order = this.resource;
+        const customer = (order as Order & { customer?: Customer | null }).customer ?? null;
+        const user = customer?.user ?? null;
+        return {
+            is_guest: order.customerId === null,
+            customer:
+                customer === null
+                    ? null
+                    : {
+                          id: Number(customer.id),
+                          first_name: customer.firstName ?? "",
+                          last_name: customer.lastName ?? "",
+                          phone: nonEmpty(customer.phone) ?? nonEmpty(user?.phone),
+                          email: nonEmpty(user?.email as string | null | undefined),
+                          has_account: customer.userId !== null,
+                      },
         };
     }
 
@@ -169,6 +218,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
         }
         return {
             ...this.forDetail(),
+            ...this.customerSummary(),
             ip_address: order.ipAddress,
             user_agent: order.userAgent,
             cart_hash: null,
@@ -224,6 +274,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             total_tax: Number(line.totalTax),
             tax_class_id: line.taxClassIdSnapshot === null ? null : Number(line.taxClassIdSnapshot),
             attributes_snapshot: (line.attributesSnapshot as Record<string, unknown>) ?? {},
+            image_url: lineImageUrl(line),
         };
     }
 
@@ -290,4 +341,31 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             occurred_at: row.occurredAt?.toISO() ?? null,
         };
     }
+}
+
+/** `First Last` from an address snapshot, or `""` when it carries no name. */
+function addressName(address: OrderAddress | null): string {
+    if (address === null) return "";
+    return `${address.firstName ?? ""} ${address.lastName ?? ""}`.trim();
+}
+
+/** The trimmed value, or `null` for a missing / blank string. */
+function nonEmpty(value: string | null | undefined): string | null {
+    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+/**
+ * Thumbnail for an order line: the variation's own image, else the product's first gallery image.
+ * Only resolves when the caller preloaded `product.images.media` / `variation.image` (the admin
+ * loader does); everywhere else the line has no image.
+ */
+function lineImageUrl(line: OrderLineItem): string | null {
+    const preloaded = line.$preloaded as {
+        variation?: { $preloaded: { image?: Parameters<typeof pickVariantUrl>[0] } } | null;
+        product?: { images?: ProductImage[] } | null;
+    };
+    const fromVariation = pickVariantUrl(preloaded.variation?.$preloaded.image ?? null, "thumbnail");
+    if (fromVariation !== null) return fromVariation;
+    const images = (preloaded.product?.images ?? []).slice().sort((a, b) => a.position - b.position);
+    return pickVariantUrl(images[0]?.media, "thumbnail");
 }
