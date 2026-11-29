@@ -48,6 +48,7 @@ export * from "./sheet";
 export * from "./skeleton";
 export * from "./slider";
 export * from "./spinner";
+export * from "./stable-height";
 export * from "./sticky-action-bar";
 export * from "./switch";
 export * from "./tab-count";
