@@ -15,6 +15,7 @@ import OrderAddressIranExtension from "#models/order_address_iran_extension";
 import OrderCouponLine from "#models/order_coupon_line";
 import OrderLineItem from "#models/order_line_item";
 import type User from "#models/user";
+import { backfillCustomerProfile } from "#services/customer_profile_backfill";
 import { checkEligibility, countRedemptions, loadSnapshotForUpdate } from "#services/discounter_service";
 import { recordOrderFinalized } from "#services/metrics/domain_metrics";
 import { OrderFactory } from "#services/order_factory";
@@ -115,6 +116,23 @@ export class OrderFinalizer {
             if (opts.ipAddress) draft.ipAddress = opts.ipAddress;
             if (opts.userAgent !== undefined) draft.userAgent = opts.userAgent;
             await draft.save();
+
+            /**
+             * A signed-in shopper whose profile has no name (an SMS-code login only knows the phone)
+             * gets it from the recipient they just typed. Fills empty fields only, never overwrites.
+             */
+            if (draft.customerId !== null) {
+                const recipient = draft.billingAddress ?? draft.shippingAddress;
+                await backfillCustomerProfile(
+                    draft.customerId,
+                    {
+                        firstName: recipient?.firstName,
+                        lastName: recipient?.lastName,
+                        email: draft.billingEmail ?? draft.billingAddress?.email,
+                    },
+                    trx,
+                );
+            }
 
             /**
              * Coupon redemption write happens AFTER the draft is persisted (so the FK to orders.id
