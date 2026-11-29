@@ -57,7 +57,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
                 methods={methods}
                 addresses={addresses}
                 owner={owner}
-                signedInAs={me ? (me.customer?.phone ?? me.user.email ?? "") : null}
+                signedInAs={me ? (phone ? localMobile(phone) : (me.user.email ?? "")) : null}
                 preferredAddressId={chosen.addressId}
                 guestDestination={
                     chosen.regionId ? { regionId: chosen.regionId, cityId: chosen.cityId, cityName: chosen.cityName } : null

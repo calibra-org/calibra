@@ -43,7 +43,7 @@ export function DeliverySlotPicker({
 
     return (
         <div className="space-y-4" data-testid="delivery-slots">
-            <fieldset className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <fieldset className="scrollbar-none -mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
                 <legend className="sr-only">{t("chooseDay")}</legend>
                 {days.map((day) => {
                     const label = dayCardLabel(day.date, locale);

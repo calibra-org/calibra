@@ -3,7 +3,7 @@
 import { cn } from "@calibra/shared";
 import { ChevronDown, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { chooseDeliverTo } from "#/actions/location";
 import { AddressEditor } from "#/components/address/address-editor";
@@ -41,6 +41,10 @@ export function DeliverToButton({
 }) {
     const t = useTranslations("delivery");
     const run = useActionRunner();
+    /** The bar renders twice (phone row + desktop nav), so field ids must be unique per instance. */
+    const uid = useId();
+    const provinceId = `deliver-to-province-${uid}`;
+    const cityFieldId = `deliver-to-city-${uid}`;
     const [open, setOpen] = useState(false);
     const [adding, setAdding] = useState<number | null>(null);
     const [regionId, setRegionId] = useState<number | null>(guestChoice?.regionId ?? null);
@@ -75,7 +79,7 @@ export function DeliverToButton({
                 {useBook ? (
                     <div className="space-y-4">
                         <AddressPicker
-                            name="deliver-to-address"
+                            name={`deliver-to-address-${uid}`}
                             addresses={addresses}
                             regions={regions}
                             selectedId={selectedId}
@@ -101,9 +105,9 @@ export function DeliverToButton({
                         }}
                     >
                         <p className="text-sm leading-7 text-muted-foreground">{t("guestHint")}</p>
-                        <Field label={t("province")} htmlFor="deliver-to-province">
+                        <Field label={t("province")} htmlFor={provinceId}>
                             <Select
-                                id="deliver-to-province"
+                                id={provinceId}
                                 value={regionId ?? ""}
                                 onChange={(event) => {
                                     setRegionId(Number(event.target.value) || null);
@@ -118,9 +122,9 @@ export function DeliverToButton({
                                 ))}
                             </Select>
                         </Field>
-                        <Field label={t("city")} htmlFor="deliver-to-city">
+                        <Field label={t("city")} htmlFor={cityFieldId}>
                             <Select
-                                id="deliver-to-city"
+                                id={cityFieldId}
                                 value={cityId ?? ""}
                                 disabled={!regionId || (loading && cities.length === 0)}
                                 onChange={(event) => setCityId(Number(event.target.value) || null)}

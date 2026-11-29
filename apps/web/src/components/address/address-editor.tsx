@@ -127,9 +127,6 @@ export function AddressEditor({
                     showDefault={showDefault}
                 />
                 {problem ? <Notice tone="danger">{problem}</Notice> : null}
-                <button type="submit" className="sr-only" tabIndex={-1}>
-                    {t("saveAddress")}
-                </button>
             </form>
         </Sheet>
     );
