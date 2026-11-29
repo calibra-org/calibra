@@ -136,6 +136,36 @@ export default await Env.create(new URL("../", import.meta.url), {
     MEILISEARCH_API_KEY: Env.schema.string.optional(),
 
     /**
+     * Media object storage — the S3-compatible bucket every product/brand/branding image and
+     * uploaded file lives in (`config/drive.ts` → the `media` disk). Media never touches the
+     * server disk. Production targets ArvanCloud Object Storage; every spin runs a per-spin MinIO
+     * container on the same code path; Japa swaps the disk for Drive's fake.
+     *
+     *  - `MEDIA_S3_ENDPOINT` — the S3 API endpoint the api writes to, e.g.
+     *    `https://s3.ir-thr-at1.arvanstorage.ir` (Arvan) or `http://127.0.0.1:13xxx` (spin MinIO).
+     *  - `MEDIA_S3_REGION` — the signing region (`ir-thr-at1` on Arvan; MinIO accepts any value).
+     *  - `MEDIA_S3_BUCKET` — the bucket name. Keys are tenant-namespaced inside it
+     *    (`tenants/<tenantId>/media/…`), so one bucket serves every shop.
+     *  - `MEDIA_S3_ACCESS_KEY_ID` / `MEDIA_S3_SECRET_ACCESS_KEY` — write credentials.
+     *  - `MEDIA_PUBLIC_URL` — the public base browsers fetch objects from (a CDN in front of the
+     *    bucket, or the bucket's own public URL). Object URLs are `<MEDIA_PUBLIC_URL>/<key>`, so
+     *    images are served by the bucket/CDN directly, never proxied through the api.
+     *  - `MEDIA_S3_FORCE_PATH_STYLE` — `true` for MinIO (`<endpoint>/<bucket>/<key>`); leave unset
+     *    for virtual-hosted providers like Arvan (`<bucket>.<endpoint>/<key>`).
+     *  - `MEDIA_S3_SUPPORTS_ACL` — `true` to stamp each object with a `public-read` ACL on write.
+     *    Default `false`: public read is granted by a bucket policy instead (MinIO ignores
+     *    object ACLs; Arvan supports both).
+     */
+    MEDIA_S3_ENDPOINT: Env.schema.string({ format: "url", tld: false }),
+    MEDIA_S3_REGION: Env.schema.string(),
+    MEDIA_S3_BUCKET: Env.schema.string(),
+    MEDIA_S3_ACCESS_KEY_ID: Env.schema.string(),
+    MEDIA_S3_SECRET_ACCESS_KEY: Env.schema.string(),
+    MEDIA_PUBLIC_URL: Env.schema.string({ format: "url", tld: false }),
+    MEDIA_S3_FORCE_PATH_STYLE: Env.schema.boolean.optional(),
+    MEDIA_S3_SUPPORTS_ACL: Env.schema.boolean.optional(),
+
+    /**
      * GlitchTip (Sentry-protocol) DSN. Optional — when blank the `@sentry/node` init is
      * skipped and uncaught exceptions surface only through Pino. When set, exceptions
      * ship to the per-spin GlitchTip instance and appear at `errors.<slug>.calibra.localhost`.

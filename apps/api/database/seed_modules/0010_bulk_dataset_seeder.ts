@@ -13,7 +13,6 @@ import SettingsService from "#services/settings_service";
 import { slugify } from "#services/slug_service";
 import { maybeTenantId } from "#services/tenant_context";
 import { reserveNumberBlock } from "#services/tenant_numbering_service";
-import env from "#start/env";
 import { toMediaUploadConfig } from "#transformers/media_settings_transformer";
 
 import { BULK_CATEGORY_TREE, type CategoryNode, type LeafProductSpec } from "./bulk_catalog_taxonomy.js";
@@ -1233,7 +1232,7 @@ export default class BulkDatasetSeeder extends BaseSeeder {
         /**
          * Ingest the committed seed images once (through the same sharp variant pipeline as real
          * uploads), then reuse the resulting pool across products. ~50 distinct local images give
-         * plenty of visual variety while keeping the media library + on-disk storage lean — and the
+         * plenty of visual variety while keeping the media library + bucket storage lean — and the
          * admin renders the generated thumbnail/medium/large variants out of the box.
          */
         const mediaPoolIds = this.options.images === false ? [] : await this.buildMediaPool(now);
@@ -1270,8 +1269,9 @@ export default class BulkDatasetSeeder extends BaseSeeder {
 
     /**
      * Ingest every committed seed image (`database/seed_assets/products`) through the media pipeline
-     * once — copying it into `storage/uploads`, generating thumbnail/medium/large variants with
-     * sharp, recording real dimensions — and insert one media row per image. Returns the inserted
+     * once — compressing it to WebP and uploading it to the media bucket, generating
+     * thumbnail/medium/large variants with sharp, recording real dimensions — and insert one media
+     * row per image. Returns the inserted
      * media ids so products can be linked round-robin. Rows are byte-for-byte what a real operator
      * upload produces, so the admin renders optimized variants without any seed-specific code path.
      */
@@ -1285,13 +1285,11 @@ export default class BulkDatasetSeeder extends BaseSeeder {
             return [];
         }
 
-        const baseUrl = `http://localhost:${env.get("PORT")}`;
         const { variants } = toMediaUploadConfig(await new SettingsService().all("media"));
 
         const rows: Array<Record<string, unknown>> = [];
         for (const [idx, file] of files.entries()) {
             const saved = await ingestFile(app.makePath("database/seed_assets/products", file), {
-                baseUrl,
                 variants,
                 filename: file,
             });
@@ -1299,6 +1297,7 @@ export default class BulkDatasetSeeder extends BaseSeeder {
                 kind: "image",
                 url: saved.url,
                 mime: saved.mime ?? "image/jpeg",
+                size_bytes: saved.sizeBytes,
                 width: saved.width,
                 height: saved.height,
                 alt: `Calibra mock ${idx + 1}`,

@@ -4140,7 +4140,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a media file
-         * @description Single-file multipart upload. The form field name is `file`. The server persists the file on local disk under `storage/uploads/{yyyy}/{mm}/` and returns the row with the publicly fetchable URL. Files larger than the configured limit (20 MB by default) return 422.
+         * @description Single-file multipart upload. The form field name is `file`. The server stores the file in the S3-compatible media bucket under `tenants/{tenantId}/media/{yyyy}/{mm}/` and returns the row with its public bucket/CDN URL. Raster images are auto-rotated, capped at 2000px on the longest edge, re-encoded to WebP and stripped of metadata, and the configured variants are generated as WebP; SVG, GIF and non-image files are stored unchanged. Files larger than the configured limit (20 MB by default) return 422.
          */
         post: operations["adminMediaUpload"];
         delete?: never;

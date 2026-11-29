@@ -2,6 +2,7 @@ import { authApiClient } from "@adonisjs/auth/plugins/api_client";
 import cache from "@adonisjs/cache/services/main";
 import app from "@adonisjs/core/services/app";
 import testUtils from "@adonisjs/core/services/test_utils";
+import drive from "@adonisjs/drive/services/main";
 import limiter from "@adonisjs/limiter/services/main";
 import db from "@adonisjs/lucid/services/db";
 import { ApiClient, apiClient } from "@japa/api-client";
@@ -104,6 +105,13 @@ export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {
              */
             const offline = () => Promise.reject(Object.assign(new Error("offline (tests)"), { code: "ENOTFOUND" }));
             setDomainProbeAdapters({ dns: { resolveCname: offline, resolve4: offline }, tls: offline });
+            /**
+             * The media bucket is faked for the whole run: Drive's fake disk persists to
+             * `tmp/drive-fakes` on the local fs, so uploads exercise the real pipeline (sharp,
+             * key layout, public URLs from `MEDIA_PUBLIC_URL`) without an S3/MinIO service in CI.
+             * Specs assert on objects via `drive.use("media")` (the fake while it is active).
+             */
+            drive.fake("media");
         },
     ],
     teardown: [],
