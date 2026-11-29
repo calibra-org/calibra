@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { DB_ROLES, DEMO_TENANTS, servicesForProfile, type ServiceDef } from "./catalog";
+import { DB_ROLES, DEMO_TENANTS, MINIO, servicesForProfile, type ServiceDef } from "./catalog";
 import type { SpinMeta } from "./meta";
 import { apiNdjsonLogFile, SHARED_CADDY_CA_DIR, spinLogDir } from "./paths";
 import { effectivePort, requirePort } from "./ports";
@@ -137,12 +137,32 @@ export function renderApiEnv(meta: SpinMeta): string {
         "CACHE_DRIVER=redis",
         `MEILISEARCH_HOST=http://${HOST_LOOPBACK}:${meiliPort}`,
         `MEILISEARCH_API_KEY=${requireSecret(meta, "meiliMasterKey")}`,
+        ...mediaStorageEnv(meta),
         ...observabilityEnv(meta),
         `SPIN_API_LOG_PATH=${apiNdjsonLogFile(meta.worktreePath)}`,
         ...(meta.glitchtipDsn ? [`GLITCHTIP_DSN=${meta.glitchtipDsn}`] : []),
         "",
     ];
     return lines.join("\n");
+}
+
+/**
+ * Media object storage env — the per-spin MinIO standing in for production's ArvanCloud bucket.
+ * The api writes over the loopback IP (see {@link HOST_LOOPBACK}); browsers fetch public objects
+ * from `localhost:<minio>` (a potentially-trustworthy origin, so no mixed-content block on the
+ * Caddy-TLS admin). MinIO needs path-style addressing.
+ */
+function mediaStorageEnv(meta: SpinMeta): string[] {
+    const port = requirePort(meta, "minio");
+    return [
+        `MEDIA_S3_ENDPOINT=http://${HOST_LOOPBACK}:${port}`,
+        `MEDIA_S3_REGION=${MINIO.region}`,
+        `MEDIA_S3_BUCKET=${MINIO.bucket}`,
+        `MEDIA_S3_ACCESS_KEY_ID=${MINIO.user}`,
+        `MEDIA_S3_SECRET_ACCESS_KEY=${MINIO.password}`,
+        "MEDIA_S3_FORCE_PATH_STYLE=true",
+        `MEDIA_PUBLIC_URL=http://localhost:${port}/${MINIO.bucket}`,
+    ];
 }
 
 /**

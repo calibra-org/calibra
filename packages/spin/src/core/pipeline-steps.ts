@@ -1,3 +1,4 @@
+import { MINIO } from "./catalog";
 import { composeUp } from "./compose";
 import { renderEdgeAndObsConfig, renderEnvFiles } from "./env-render";
 import { ensureInstall, ensureSdkBuild } from "./install";
@@ -35,6 +36,14 @@ async function waitForInfraReady(ctx: PipelineContext): Promise<void> {
     await waitForPort(requirePort(meta, "redis"), 30_000, "redis");
     await waitForPort(requirePort(meta, "caddyHttps"), 30_000, "caddy");
     await waitForHttp(`http://localhost:${requirePort(meta, "meilisearch")}/health`, 30_000, "meilisearch");
+    const minioPort = requirePort(meta, "minio");
+    await waitForHttp(`http://localhost:${minioPort}/minio/health/ready`, 60_000, "minio");
+    /**
+     * The bucket comes from the one-shot `minio-init` container, which can finish after MinIO itself
+     * is ready. Seeding uploads product images, so gate on the bucket + its public-read policy: an
+     * anonymous GET of a missing key answers 404 (`NoSuchKey`) only once both exist, and 403 before.
+     */
+    await waitForHttp(`http://localhost:${minioPort}/${MINIO.bucket}/.spin-ready-probe`, 60_000, "minio bucket", [404]);
     /**
      * Lite spins never start these, and GlitchTip alone can hold a bring-up for three minutes on a
      * cold image — which is most of why lite exists.

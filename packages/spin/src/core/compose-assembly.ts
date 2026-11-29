@@ -1,13 +1,13 @@
 import { join } from "node:path";
 
-import { DB_ROLES } from "./catalog";
+import { DB_ROLES, MINIO } from "./catalog";
 import type { ComposeOptions } from "./compose";
 import type { SpinMeta } from "./meta";
 import { SHARED_CADDY_CA_DIR, spinLogDir } from "./paths";
 import { effectivePort, requirePort } from "./ports";
 
 /**
- * Assembles the docker-compose invocation for a spin: the 22-role port block → env vars, and the
+ * Assembles the docker-compose invocation for a spin: the 23-role port block → env vars, and the
  * stacked `-f` files. Ported from the legacy `scripts/spin/compose.mjs` so the on-disk compose
  * files (which read these env vars) keep working unchanged.
  */
@@ -48,6 +48,10 @@ export function composeEnv(meta: SpinMeta): NodeJS.ProcessEnv {
         CADDY_HTTPS_PORT: optionalPort(meta, "caddyHttps"),
         MEILISEARCH_PORT: optionalPort(meta, "meilisearch"),
         MEILI_MASTER_KEY: meta.meiliMasterKey ?? "",
+        MINIO_PORT: String(requirePort(meta, "minio")),
+        MINIO_ROOT_USER: MINIO.user,
+        MINIO_ROOT_PASSWORD: MINIO.password,
+        MEDIA_BUCKET: MINIO.bucket,
         TEMPO_OTLP_PORT: optionalPort(meta, "tempo"),
         GLITCHTIP_SECRET_KEY: meta.glitchtipSecretKey ?? "",
         GLITCHTIP_DEFAULT_FROM_EMAIL: "ops@calibra.local",

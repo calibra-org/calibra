@@ -101,8 +101,53 @@ services:
         extra_hosts:
             - "host.docker.internal:host-gateway"
 
+    # S3-compatible media object storage — the dev twin of production's ArvanCloud bucket, so
+    # uploads run the same S3 code path locally. The official minio/minio images are no longer
+    # published, so this uses the maintained community build (same binary, ships `mc`). The S3 API
+    # is published for the host api + browsers; the console (9001) is reached through Caddy.
+    minio:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        restart: unless-stopped
+        command: ["server", "/data", "--console-address", ":9001"]
+        ports:
+            - "${MINIO_PORT:-9000}:9000"
+        environment:
+            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-calibra}
+            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-calibra-minio-secret}
+        volumes:
+            - minio_data:/data
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/ready"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+    # One-shot: create the media bucket and grant anonymous *object read* (no listing) so product
+    # images are fetchable straight from the bucket, like the public-read bucket in production.
+    # MinIO's canned `download` policy also allows anonymous ListBucket, so a GetObject-only policy
+    # is applied instead — objects are addressable by their unguessable key, never enumerable.
+    # Idempotent — `--ignore-existing` + re-applying the policy on every bring-up.
+    minio-init:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        restart: "no"
+        depends_on:
+            minio:
+                condition: service_healthy
+        environment:
+            MINIO_ROOT_USER: ${MINIO_ROOT_USER:-calibra}
+            MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-calibra-minio-secret}
+            MEDIA_BUCKET: ${MEDIA_BUCKET:-calibra-media}
+        entrypoint: ["/bin/sh", "-c"]
+        command:
+            - >-
+                mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+                mc mb --ignore-existing "local/$$MEDIA_BUCKET" &&
+                printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}' "$$MEDIA_BUCKET" > /tmp/public-read.json &&
+                mc anonymous set-json /tmp/public-read.json "local/$$MEDIA_BUCKET"
+
 volumes:
     db_data:
     pgadmin_data:
     redis_data:
     redisinsight_data:
+    minio_data:

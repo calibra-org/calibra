@@ -16,13 +16,13 @@ export const PORT_BASE = 13000;
 /**
  * Ports reserved per slug. Offsets 0–9 are the original app + dev-ui surfaces (unchanged
  * from the first layout), 10–19 the prod-parity stack (caddy/meili/observability), 20 the
- * spin agent (web panel), and 21 the platform control plane — appended last so offsets
- * 0–20 stay fixed for older metas.
+ * spin agent (web panel), 21 the platform control plane, and 22 the MinIO S3 API (media
+ * object storage) — each appended last so the earlier offsets stay fixed for older metas.
  */
-export const PORTS_PER_SLOT = 22;
+export const PORTS_PER_SLOT = 23;
 
-/** Total slots before wrap-around. 45 × 22 = 990 < 1000, so 13xxx still fits cleanly. */
-export const TOTAL_SLOTS = 45;
+/** Total slots before wrap-around. 43 × 23 = 989 < 1000, so 13xxx still fits cleanly. */
+export const TOTAL_SLOTS = 43;
 
 /** Highest legal TCP port — guards against a slot layout running off the end of the range. */
 const MAX_PORT = 65535;
@@ -54,6 +54,7 @@ export const ROLES = [
     "uptimeKuma",
     "spinAgent",
     "platform",
+    "minio",
 ] as const;
 
 export type PortRole = (typeof ROLES)[number];
@@ -84,7 +85,7 @@ export const LEGACY_SHARED_DEV_UI_PORTS = {
     adminer: 18080,
 } as const satisfies Partial<Record<PortRole, number>>;
 
-/** Compute the full 22-role layout from a slot base. Used by forward-migration backfill. */
+/** Compute the full role layout from a slot base. Used by forward-migration backfill. */
 export function layoutFromBase(base: number): SpinPorts {
     const ports = {} as Record<PortRole, number>;
     ROLES.forEach((role, offset) => {

@@ -47,7 +47,7 @@ describe("spin profiles", () => {
         expect(lite).not.toContain("grafana");
         expect(lite).not.toContain("glitchtip");
         expect(lite).not.toContain("prometheus");
-        expect(lite).toEqual(expect.arrayContaining(["api", "db", "redis", "meilisearch", "caddy", "mailpit"]));
+        expect(lite).toEqual(expect.arrayContaining(["api", "db", "redis", "meilisearch", "minio", "caddy", "mailpit"]));
         expect(servicesForProfile("full").length).toBeGreaterThan(lite.length);
     });
 
@@ -84,5 +84,20 @@ describe("spin profiles", () => {
         expect(env).toContain("DB_HOST=127.0.0.1");
         expect(env).toContain("SMTP_HOST=127.0.0.1");
         expect(env).toContain("MEILISEARCH_HOST=http://127.0.0.1:");
+    });
+
+    /**
+     * Media never touches the server disk, so even a lite spin must hand the api a reachable bucket.
+     * The api writes over the loopback IP; browsers read public objects from the published port.
+     */
+    it("wires the per-spin MinIO as the media object store in both profiles", () => {
+        for (const profile of ["lite", "full"] as const) {
+            const env = renderApiEnv(meta({ profile }));
+            const port = 13044 + 22;
+            expect(env).toContain(`MEDIA_S3_ENDPOINT=http://127.0.0.1:${port}`);
+            expect(env).toContain("MEDIA_S3_BUCKET=calibra-media");
+            expect(env).toContain("MEDIA_S3_FORCE_PATH_STYLE=true");
+            expect(env).toContain(`MEDIA_PUBLIC_URL=http://localhost:${port}/calibra-media`);
+        }
     });
 });
