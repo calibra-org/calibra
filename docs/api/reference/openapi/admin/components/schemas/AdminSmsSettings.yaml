@@ -1,0 +1,42 @@
+title: AdminSmsSettings
+description: >
+    The shop's SMS account. With `driver` + an API key set, every SMS the shop sends (OTP, order
+    updates) goes through the shop's own provider account, sender line and OTP template; otherwise
+    the platform account is used and `from_number` / `template_otp` only override the platform
+    defaults. The API key is write-only — it reads back as a fixed mask.
+type: object
+required:
+    [driver, api_key, api_key_set, from_number, template_otp, active_account, platform_driver, webhook_url, providers]
+properties:
+    driver:
+        type: [string, "null"]
+        enum: [kavenegar, smsir, ghasedak, null]
+        description: The shop's own provider, or `null` to use the platform account.
+    api_key:
+        type: string
+        description: "`********` when a key is stored, empty otherwise. Never the real key."
+    api_key_set: { type: boolean }
+    from_number:
+        type: string
+        description: Sender line. Empty = the provider default line (own account) or `SMS_FROM` (platform account).
+    template_otp:
+        type: string
+        description: >
+            Pre-approved OTP template — Kavenegar lookup template name, SMS.ir verify template id
+            (`123456`, or `123456:CODE,NAME` to name the parameters), Ghasedak template name. Empty
+            sends the OTP as free text.
+    active_account:
+        type: string
+        enum: [platform, shop]
+        description: Which account sends right now.
+    platform_driver:
+        type: string
+        description: The platform account's driver (`mock`, `log`, `kavenegar`, …).
+    webhook_url:
+        type: [string, "null"]
+        description: >
+            Delivery-report URL to paste into the provider panel (carries this shop's token). Set only
+            while the shop's own account is active and the provider pushes delivery reports.
+    providers:
+        type: array
+        items: { $ref: "./AdminSmsProviderOption.yaml" }

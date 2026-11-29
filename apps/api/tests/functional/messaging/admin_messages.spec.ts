@@ -81,10 +81,10 @@ test.group("/api/v1/admin/settings/notifications", (group) => {
         const patch = await client
             .patch("/api/v1/admin/settings/notifications")
             .loginAs(admin)
-            .json({ values: { order_placed_sms: false, sms_template_otp: "calibra-otp" } });
+            .json({ values: { order_placed_sms: false, quiet_hours_start: "23:30" } });
         patch.assertStatus(200);
         patch.assertAgainstApiSpec();
         assert.isFalse(patch.body().data.values.order_placed_sms);
-        assert.equal(patch.body().data.values.sms_template_otp, "calibra-otp");
+        assert.equal(patch.body().data.values.quiet_hours_start, "23:30");
     });
 });

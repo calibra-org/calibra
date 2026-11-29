@@ -11,6 +11,7 @@ import logger from "@adonisjs/core/services/logger";
  *   usage-rollup     30 0 * * *  UsageRollupJob
  *   domains-recheck  0 3 * * *   DomainsRecheckJob
  *   health-compute   15 * * * *  HealthComputeJob
+ *   messages-sweep   every 10 min  MessagesSweepJob (re-dispatch overdue queued messages)
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -26,6 +27,8 @@ if (isWorker && !app.inTest) {
         await DomainsRecheckJob.schedule({}).id("domains-recheck").cron("0 3 * * *").timezone("Asia/Tehran").run();
         const { default: HealthComputeJob } = await import("#jobs/health_compute_job");
         await HealthComputeJob.schedule({}).id("health-compute").cron("15 * * * *").timezone("Asia/Tehran").run();
+        const { default: MessagesSweepJob } = await import("#jobs/messages_sweep_job");
+        await MessagesSweepJob.schedule({}).id("messages-sweep").cron("*/10 * * * *").timezone("Asia/Tehran").run();
     };
     app.ready(() => {
         register().catch((err) => logger.error({ err }, "schedules: registration failed"));

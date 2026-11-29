@@ -21,6 +21,10 @@ properties:
     recipient_masked: { type: string, examples: ["0912****567"] }
     locale: { type: string }
     provider: { type: [string, "null"], description: "SMS driver (`mock`, `kavenegar`, …) or `smtp`." }
+    sms_account:
+        type: [string, "null"]
+        enum: [platform, shop, null]
+        description: Which SMS account sent it — the platform's or the shop's own (SMS only).
     template: { type: [string, "null"], description: Provider template used for a template send. }
     subject: { type: [string, "null"], description: Email subject (email only). }
     entity_kind: { type: [string, "null"] }
@@ -33,6 +37,12 @@ properties:
     error_code: { type: [string, "null"] }
     error_message: { type: [string, "null"] }
     next_attempt_at: { type: [string, "null"], format: date-time }
+    scheduled_for:
+        type: [string, "null"]
+        format: date-time
+        description: >
+            Quiet-hours release time. A `queued` row with a future `scheduled_for` is held and goes
+            out at that instant (the end of the shop's quiet-hours window).
     sent_at: { type: [string, "null"], format: date-time }
     delivered_at: { type: [string, "null"], format: date-time }
     failed_at: { type: [string, "null"], format: date-time }

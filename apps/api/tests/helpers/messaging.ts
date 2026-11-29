@@ -2,6 +2,7 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import { messagingConfig } from "#services/messaging/messaging_service";
+import { QUIET_HOURS_TIMEZONE } from "#services/messaging/quiet_hours";
 import { mockSmsGateway } from "#services/mock_sms/mock_sms_gateway";
 import { otpLimits } from "#services/otp_service";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
@@ -19,6 +20,24 @@ export async function resetMessaging(): Promise<void> {
     mockSmsGateway.reset();
     messagingConfig.retryDelaysMs = [0, 0, 0];
     Object.assign(otpLimits, defaults.otp);
+    await admin
+        .from("settings")
+        .where("tenant_id", TEST_TENANT_ID)
+        .where("group_key", "sms")
+        .whereIn("key", ["driver", "api_key", "template_otp", "from_number"])
+        .delete();
+    pinQuietHoursClockToNoon();
+}
+
+/** Noon today in Tehran — outside any default quiet-hours window. */
+export function pinQuietHoursClockToNoon(): void {
+    messagingConfig.clock = () =>
+        DateTime.now().setZone(QUIET_HOURS_TIMEZONE).set({ hour: 12, minute: 0, second: 0, millisecond: 0 }).toUTC();
+}
+
+/** Pin the quiet-hours clock to a fixed instant (restore with {@link pinQuietHoursClockToNoon}). */
+export function setQuietHoursClock(instant: DateTime): void {
+    messagingConfig.clock = () => instant;
 }
 
 /** Restore production tunables after a group. */
@@ -41,6 +60,8 @@ export interface DeliveryRow {
     provider_status: string | null;
     error_code: string | null;
     secret_payload: string | null;
+    scheduled_for: Date | null;
+    sms_account: string | null;
     idempotency_key: string;
 }
 

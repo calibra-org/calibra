@@ -1,0 +1,33 @@
+operationId: adminSettingsSmsTest
+summary: Send a test SMS (admin)
+description: >
+    Sends one free-text SMS to `to` through the account the shop currently resolves to (saved
+    settings) and returns the provider's response plus the remaining credit when available. Not
+    written to the Sent messages log; audited. Limited to 5 calls per 10 minutes per shop.
+tags: [Admin / Settings]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                $ref: "../../components/schemas/AdminSmsTestRequest.yaml"
+
+responses:
+    "200":
+        description: The provider's verdict (also when it rejected the message).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/AdminSmsTestResult.yaml"
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

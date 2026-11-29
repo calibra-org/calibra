@@ -18,13 +18,12 @@ export interface RenderedEmail {
 }
 
 /**
- * A pre-approved provider template for a message type. The template NAME comes from the shop's
- * `sms.template_<type>` setting, then from `envFallback`; when neither is set (or the provider has
- * no template support) the engine falls back to the free-text body.
+ * A pre-approved provider template for a message type (today only OTP). The template NAME comes
+ * from the resolved SMS account (`resolveSmsAccount().templateOtp`: the shop's `sms.template_otp`,
+ * then `SMS_TEMPLATE_OTP` for the platform account); when none is set (or the provider has no
+ * template support) the engine falls back to the free-text body.
  */
 export interface SmsTemplateSpec {
-    settingKey: string;
-    envFallback?: "SMS_TEMPLATE_OTP";
     tokens(ctx: RenderContext): string[];
 }
 
@@ -34,6 +33,12 @@ export interface MessageTemplate {
     secret: boolean;
     /** Transactional security messages bypass notification toggles (OTP, password reset). */
     alwaysOn: boolean;
+    /**
+     * Non-urgent SMS (order updates, owner alerts) wait for the end of the shop's quiet-hours
+     * window. Security / transactional-critical messages (OTP, password reset, invites) must keep
+     * this `false` — they are never held. Email is never held regardless.
+     */
+    holdInQuietHours: boolean;
     smsText?(ctx: RenderContext): string;
     smsTemplate?: SmsTemplateSpec;
     email?(ctx: RenderContext): RenderedEmail;
@@ -110,13 +115,14 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["sms", "email"],
         secret: true,
         alwaysOn: true,
+        holdInQuietHours: false,
         smsText: (ctx) =>
             t(
                 ctx,
                 `${ctx.shopName}\nکد ورود شما: ${ctx.secret.code}\nاین کد را در اختیار دیگران قرار ندهید.`,
                 `${ctx.shopName}\nYour login code: ${ctx.secret.code}\nDo not share this code.`,
             ),
-        smsTemplate: { settingKey: "template_otp", envFallback: "SMS_TEMPLATE_OTP", tokens: (ctx) => [ctx.secret.code] },
+        smsTemplate: { tokens: (ctx) => [ctx.secret.code] },
         email: (ctx) =>
             shell(ctx, {
                 subject: t(ctx, `کد ورود به ${ctx.shopName}`, `Your ${ctx.shopName} login code`),
@@ -139,6 +145,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["sms", "email"],
         secret: false,
         alwaysOn: false,
+        holdInQuietHours: true,
         smsText: (ctx) =>
             t(
                 ctx,
@@ -173,6 +180,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["sms", "email"],
         secret: false,
         alwaysOn: false,
+        holdInQuietHours: true,
         smsText: (ctx) =>
             t(
                 ctx,
@@ -198,6 +206,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["sms", "email"],
         secret: false,
         alwaysOn: false,
+        holdInQuietHours: true,
         smsText: (ctx) => {
             const tracking = p(ctx, "tracking_number");
             const carrier = p(ctx, "carrier");
@@ -236,6 +245,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["sms", "email"],
         secret: false,
         alwaysOn: false,
+        holdInQuietHours: true,
         smsText: (ctx) =>
             t(
                 ctx,
@@ -264,6 +274,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["sms", "email"],
         secret: false,
         alwaysOn: false,
+        holdInQuietHours: true,
         smsText: (ctx) =>
             t(
                 ctx,
@@ -295,6 +306,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["email"],
         secret: true,
         alwaysOn: true,
+        holdInQuietHours: false,
         email: (ctx) =>
             shell(ctx, {
                 subject: t(ctx, `بازنشانی رمز عبور ${ctx.shopName}`, `Reset your ${ctx.shopName} password`),
@@ -319,6 +331,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["email"],
         secret: true,
         alwaysOn: true,
+        holdInQuietHours: false,
         email: (ctx) =>
             shell(ctx, {
                 subject: t(ctx, `حساب کاربری شما در ${ctx.shopName} ساخته شد`, `Your ${ctx.shopName} account is ready`),
@@ -347,6 +360,7 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
         channels: ["email"],
         secret: false,
         alwaysOn: false,
+        holdInQuietHours: true,
         email: (ctx) => {
             const url = p(ctx, "admin_url");
             return shell(ctx, {

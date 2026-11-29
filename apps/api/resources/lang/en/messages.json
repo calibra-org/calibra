@@ -93,6 +93,10 @@
         "settings": {
             "unknown_group": "Unknown settings group."
         },
+        "sms": {
+            "api_key_required": "Enter the provider API key to use your own SMS account.",
+            "invalid_phone": "Enter a valid Iranian mobile number."
+        },
         "profile": {
             "email_taken": "That email is already in use.",
             "phone_taken": "That phone number is already in use.",

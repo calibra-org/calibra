@@ -1,12 +1,14 @@
 import router from "@adonisjs/core/services/router";
 
 import { middleware } from "#start/kernel";
+import { smsTestLimiter } from "#start/limiter";
 
 const AdminSettingsGeneralController = () => import("#controllers/admin/settings_general_controller");
 const AdminSettingsDatetimeController = () => import("#controllers/admin/settings_datetime_controller");
 const AdminSettingsMediaController = () => import("#controllers/admin/settings_media_controller");
 const AdminSettingsBrandingController = () => import("#controllers/admin/settings_branding_controller");
 const AdminSettingsGroupsController = () => import("#controllers/admin/settings_groups_controller");
+const AdminSettingsSmsController = () => import("#controllers/admin/settings_sms_controller");
 
 router
     .group(() => {
@@ -18,6 +20,9 @@ router
         router.patch("/media", [AdminSettingsMediaController, "update"]).as("admin.settings.media.update");
         router.get("/branding", [AdminSettingsBrandingController, "show"]).as("admin.settings.branding.show");
         router.patch("/branding", [AdminSettingsBrandingController, "update"]).as("admin.settings.branding.update");
+        router.get("/sms", [AdminSettingsSmsController, "show"]).as("admin.settings.sms.show");
+        router.patch("/sms", [AdminSettingsSmsController, "update"]).as("admin.settings.sms.update");
+        router.post("/sms/test", [AdminSettingsSmsController, "test"]).as("admin.settings.sms.test").use(smsTestLimiter);
 
         /** Registry-driven groups (`#services/settings_groups`); the matcher keeps them off the bespoke routes above. */
         router

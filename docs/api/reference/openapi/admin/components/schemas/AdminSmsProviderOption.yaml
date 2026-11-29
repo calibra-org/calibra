@@ -1,0 +1,11 @@
+title: AdminSmsProviderOption
+description: A gateway a shop can connect its own account to.
+type: object
+required: [id, name, supports_templates, supports_delivery_reports]
+properties:
+    id: { type: string, enum: [kavenegar, smsir, ghasedak] }
+    name: { type: string }
+    supports_templates: { type: boolean }
+    supports_delivery_reports:
+        type: boolean
+        description: Pushes delivery reports to a webhook (otherwise statuses are polled).

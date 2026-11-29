@@ -1,0 +1,23 @@
+operationId: adminSettingsSmsShow
+summary: Get SMS account settings (admin)
+description: >
+    The shop's SMS account — own provider + API key (masked), sender line, OTP template — and which
+    account (shop or platform) currently sends its messages.
+tags: [Admin / Settings]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: SMS settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/AdminSmsSettings.yaml"
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

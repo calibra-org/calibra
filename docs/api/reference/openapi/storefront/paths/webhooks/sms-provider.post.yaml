@@ -18,7 +18,10 @@ parameters:
     - name: token
       in: query
       required: false
-      description: Shared webhook token, required when `SMS_WEBHOOK_TOKEN` is configured.
+      description: >
+          Platform webhook token (required when `SMS_WEBHOOK_TOKEN` is configured), or the per-shop
+          token `s<tenant>.<signature>` shown in a shop's SMS settings when the shop uses its own
+          provider account — reports are then matched only against that shop's messages.
       schema: { type: string }
 
 requestBody:
