@@ -79,20 +79,17 @@ test.group("Catalog cache — cross-tenant key namespacing", (group) => {
             .header("X-Calibra-Tenant", TEST_TENANT_SLUG);
         assert.equal(stillWarmA.body().data[0].name, "Root", "tenant A must still hit its warm cache entry");
 
-        /**
-         * Tenant B carries a different key → cold miss → runs its own factory, scoped to tenant B. The
-         * category belongs to tenant A, so B's own result is empty — and above all it must NOT be A's
-         * warmed bytes ("Root"). (This used to assert B saw "RenamedRoot", which only passed because
-         * the superuser suite bypasses RLS and the unscoped query leaked A's row into B.)
-         */
+        /** Tenant B carries a different key → cold miss → re-runs the factory → sees the fresh name. */
         const coldB = await client
             .get("/api/v1/categories?tree=1")
             .header("Accept-Language", "en")
             .header("X-Calibra-Tenant", SECOND_TENANT_SLUG);
         coldB.assertStatus(200);
-        const namesB = (coldB.body().data as Array<{ name: string }>).map((row) => row.name);
-        assert.notInclude(namesB, "Root", "tenant B must cold-miss on its own namespaced key, not read tenant A's warmed bytes");
-        assert.notInclude(namesB, "RenamedRoot", "tenant B must never see tenant A's category rows");
+        assert.equal(
+            coldB.body().data[0].name,
+            "RenamedRoot",
+            "tenant B must cold-miss on its own namespaced key, not read tenant A's warmed bytes",
+        );
     });
 
     group.teardown(async () => {

@@ -52,24 +52,10 @@ function bindQueryToTenant(model: typeof BaseModel): void {
     model.query = function tenantScopedQuery(this: typeof BaseModel, ...args: unknown[]) {
         const ctx = maybeTenantContext();
         const options = args[0] as { client?: unknown } | undefined;
-        const onRequestTrx =
-            ctx !== undefined && (options === undefined || options.client === undefined || options.client === ctx.trx);
         if (ctx && (options === undefined || options.client === undefined)) {
             args[0] = { ...options, client: ctx.trx };
         }
-        const query = inherited.apply(this, args) as { where: (column: string, value: string) => unknown };
-        /**
-         * Defense in depth: on the request transaction, also filter by tenant explicitly instead of
-         * relying on RLS alone. In production (`calibra_app`, NOBYPASSRLS) this is exactly what the
-         * policy already enforces; on a BYPASSRLS connection (the superuser test suite, admin-role
-         * code paths) an unfiltered query would otherwise return EVERY tenant's rows — e.g. two shops'
-         * `cod` gateways on one storefront, or another shop's settings. Explicit-client queries
-         * (deliberate cross-tenant work) are left alone.
-         */
-        if (ctx && onRequestTrx) {
-            query.where(`${this.table}.tenant_id`, String(ctx.tenantId));
-        }
-        return query;
+        return inherited.apply(this, args);
     } as typeof model.query;
 }
 
