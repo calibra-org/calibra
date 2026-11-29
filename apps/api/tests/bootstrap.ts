@@ -107,6 +107,15 @@ export const runnerHooks: Required<Pick<Config, "setup" | "teardown">> = {
         async () => {
             patchTruncateExclusions();
             await bootstrapTestRoles();
+            /**
+             * Seed the SYSTEM reference set (currencies, plans, the 31 IR provinces) once, exactly
+             * like every production deploy does. Without it, specs that need regions only passed
+             * when some earlier spec in the same run happened to seed them — CI's sharding exposed
+             * that (`tax_rate.region.unknown` on a shard where nothing ran the seeder first).
+             * Runs after `bootstrapTestRoles()` (the admin role needs its grants first); these tables are in `RESERVED_TRUNCATE_TABLES`, so per-group truncation keeps them.
+             */
+            const { default: SystemSeeder } = await import("#database/seed_modules/system/system_seeder");
+            await new SystemSeeder(db.connection("postgres_admin")).run();
             await seedTestTenant();
             /**
              * Japa never touches the network: every domain probe sees an offline resolver (each
