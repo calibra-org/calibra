@@ -51,34 +51,53 @@ export function OutcomeTabs({ preview, choice, outcome, tab, onTabChange, pendin
 
     return (
         <Tabs variant="line" value={tab} onValueChange={(value) => onTabChange(value as OutcomeTab)} className="gap-0">
-            <TabsList scrollable className="w-full px-1 sm:px-2">
-                {tabs.map((item) => (
-                    <TabsTrigger key={item.key} value={item.key} className="h-auto flex-col items-start gap-0.5 px-3 pt-3 pb-2.5">
-                        <span
-                            className={cn(
-                                "font-semibold text-2xl text-foreground tabular-nums leading-none transition-opacity duration-(--duration-regular)",
-                                pending && "opacity-40",
-                            )}
-                        >
-                            {fmt(item.count)}
-                        </span>
-                        <span className="flex items-center gap-1 text-xs">
-                            <span className={cn("[&_svg]:size-3.5", item.count > 0 ? item.tone : "text-muted-foreground")}>
-                                {item.icon}
-                            </span>
-                            {t(`tab.${item.key}`)}
-                        </span>
-                    </TabsTrigger>
-                ))}
-            </TabsList>
+            {/**
+             * Linear-style view pills: each outcome is a compact pill (icon, label, count badge) and the
+             * active one is filled — no underline, no oversized numbers. The sentence in the action bar
+             * already states the totals, so the pills only need to identify and switch the lists.
+             * Empty outcomes stay selectable but read muted.
+             */}
+            <div className="border-border border-b px-4 py-3 sm:px-5">
+                <TabsList scrollable withIndicator={false} withBorder={false} className="min-h-0 gap-1.5">
+                    {tabs.map((item) => {
+                        const empty = item.count === 0;
+                        return (
+                            <TabsTrigger
+                                key={item.key}
+                                value={item.key}
+                                className={cn(
+                                    "group/pill h-8 gap-1.5 rounded-md border border-transparent px-2.5 text-sm",
+                                    "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                                    "data-[active]:border-border data-[active]:bg-accent data-[active]:text-foreground",
+                                    empty && "opacity-60 data-[active]:opacity-100",
+                                )}
+                            >
+                                <span className={cn("[&_svg]:size-3.5", empty ? "text-muted-foreground" : item.tone)}>
+                                    {item.icon}
+                                </span>
+                                <span>{t(`tab.${item.key}`)}</span>
+                                <span
+                                    className={cn(
+                                        "min-w-5 rounded-full bg-muted px-1.5 text-center font-medium text-xs tabular-nums leading-5",
+                                        "group-data-[active]/pill:bg-background transition-opacity duration-(--duration-regular)",
+                                        pending && "opacity-40",
+                                    )}
+                                >
+                                    {fmt(item.count)}
+                                </span>
+                            </TabsTrigger>
+                        );
+                    })}
+                </TabsList>
+            </div>
 
-            {/** All five panels share one grid cell; the inactive ones stay laid out but invisible, so switching tabs moves nothing. */}
-            <div
-                className={cn(
-                    "grid h-80 overflow-y-auto overscroll-contain transition-opacity duration-(--duration-regular)",
-                    pending && "opacity-60",
-                )}
-            >
+            {/**
+             * All five panels share one grid cell; the inactive ones stay laid out but invisible, so the
+             * cell is as tall as the tallest list and switching tabs moves nothing. No inner scroll box:
+             * a fixed-height `overflow-y-auto` here sized its scroll range by the tallest (hidden) panel
+             * and, with `overscroll-contain`, swallowed wheel events so the page wouldn't scroll.
+             */}
+            <div className={cn("grid min-h-80 transition-opacity duration-(--duration-regular)", pending && "opacity-60")}>
                 <TabsContent keepMounted value="create" className={PANEL_CLASS}>
                     <CreatePanel outcome={outcome} choice={choice} />
                 </TabsContent>
