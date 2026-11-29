@@ -195,7 +195,7 @@ export default class DevDemoShop extends BaseCommand {
             log: (message) => this.logger.info(message),
         });
         this.logger.success(
-            `[${preset.slug}] tenant #${summary.tenantId}: ${summary.productsImported} products imported (${summary.productsSkipped} already there), ${summary.variations} variations, ${summary.images} images, ${summary.reviews} reviews, ${summary.categories} categories, ${summary.brands} brands, ${summary.tags} tags, ${summary.orders} orders.`,
+            `[${preset.slug}] tenant #${summary.tenantId}: ${summary.productsImported} products imported (${summary.productsSkipped} already there, ${summary.productsFailed} failed), ${summary.variations} variations, ${summary.images} images, ${summary.reviews} reviews, ${summary.categories} categories, ${summary.brands} brands, ${summary.tags} tags, ${summary.orders} orders.`,
         );
     }
 

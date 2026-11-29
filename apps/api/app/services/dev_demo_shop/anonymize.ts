@@ -107,8 +107,8 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const URL_RE = /\b(?:https?:\/\/|www\.)\S+/gi;
 /** Iranian mobiles (`09…`, `+989…`, `00989…`, `989…`) and landlines (`0xx-xxxxxxxx`), spaces/dashes tolerated. */
 const PHONE_RE = /(?:\+|00)?(?:98[\s-]?)?0?9\d(?:[\s-]?\d){8}|\b0\d{2,3}[\s-]?\d{3,4}[\s-]?\d{4}\b/g;
-/** Any other long digit run (card numbers, national ids). */
-const LONG_DIGITS_RE = /\d(?:[\s-]?\d){9,}/g;
+/** Any long digit run (card numbers, national ids, phones in any layout) — applied before {@link PHONE_RE}. */
+const LONG_DIGITS_RE = /\+?\d(?:[\s-]?\d){9,}/g;
 
 export interface StrippedText {
     text: string;
@@ -128,8 +128,8 @@ export function stripPii(input: string): StrippedText {
     const text = asciiDigits(input)
         .replace(EMAIL_RE, cut)
         .replace(URL_RE, cut)
-        .replace(PHONE_RE, cut)
         .replace(LONG_DIGITS_RE, cut)
+        .replace(PHONE_RE, cut)
         .replace(/[ \t]{2,}/g, " ")
         .trim();
     return { text, removed };

@@ -159,7 +159,12 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
         return { root, product, reviews: reviews ?? [], questions: questions ?? [], brand: brand ?? product.brand, files };
     };
 
-    for (let round = 0; round < 3 && crawled.length < target && !fetcher.halted; round += 1) {
+    for (let round = 0; round < 5 && crawled.length < target && !fetcher.halted; round += 1) {
+        /**
+         * From round 3 on, a root that ran out of candidates (a small in-stock category) hands its
+         * unfilled share to the roots that still have some, so the shop still reaches `count`.
+         */
+        if (round >= 3) redistribute(quotas, picked, queues, target - crawled.length);
         const batch: Array<{ root: string; item: ListingItem }> = [];
         for (const root of options.preset.roots) {
             const quota = quotas.get(root.code) ?? 0;
@@ -169,7 +174,12 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
             const take = round === 0 ? need : Math.ceil(need * 1.3);
             for (const item of queue.splice(0, Math.max(0, take))) batch.push({ root: root.code, item });
         }
-        if (batch.length === 0) break;
+        /** Nothing left under the current quotas: jump to the redistribution rounds (or stop after them). */
+        if (batch.length === 0) {
+            if (round >= 3) break;
+            round = 2;
+            continue;
+        }
         await mapConcurrent(batch, options.productConcurrency, async ({ root, item }) => {
             if (crawled.length >= target) return;
             const quota = quotas.get(root) ?? 0;
@@ -203,6 +213,36 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
         halted: fetcher.halted,
         seconds: (Date.now() - started) / 1000,
     };
+}
+
+/**
+ * Move the share of roots with no candidates left onto roots that still have some (round-robin,
+ * never more than a root's remaining candidates), so `missing` more products can still be found.
+ */
+export function redistribute(
+    quotas: Map<string, number>,
+    picked: Map<string, number>,
+    queues: Map<string, unknown[]>,
+    missing: number,
+): void {
+    const open = [...queues].filter(([, queue]) => queue.length > 0).map(([code]) => code);
+    const pending = open.reduce((sum, code) => sum + Math.max(0, (quotas.get(code) ?? 0) - (picked.get(code) ?? 0)), 0);
+    let extra = missing - pending;
+    const room = new Map(
+        open.map((code) => [
+            code,
+            (queues.get(code)?.length ?? 0) - Math.max(0, (quotas.get(code) ?? 0) - (picked.get(code) ?? 0)),
+        ]),
+    );
+    while (extra > 0 && [...room.values()].some((n) => n > 0)) {
+        for (const code of open) {
+            if (extra <= 0) break;
+            if ((room.get(code) ?? 0) <= 0) continue;
+            quotas.set(code, (quotas.get(code) ?? 0) + 1);
+            room.set(code, (room.get(code) ?? 0) - 1);
+            extra -= 1;
+        }
+    }
 }
 
 async function downloadAll(fetcher: CrawlFetcher, urls: string[]): Promise<Map<string, string>> {

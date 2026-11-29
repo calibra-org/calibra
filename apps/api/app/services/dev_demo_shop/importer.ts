@@ -44,6 +44,7 @@ export interface ImportSummary {
     tenantId: number;
     productsImported: number;
     productsSkipped: number;
+    productsFailed: number;
     variations: number;
     images: number;
     reviews: number;
@@ -102,6 +103,7 @@ export async function importShop(options: ImportOptions): Promise<ImportSummary>
         tenantId,
         productsImported: 0,
         productsSkipped: 0,
+        productsFailed: 0,
         variations: 0,
         images: 0,
         reviews: 0,
@@ -139,17 +141,25 @@ export async function importShop(options: ImportOptions): Promise<ImportSummary>
     const media = await mediaConfig(tenantId);
     let processed = 0;
     await mapConcurrent(crawl.products, options.productConcurrency ?? 3, async (item) => {
-        await forEachTenant(async () => {
-            const result = await importProduct(item, taxonomy, media, prefix, options);
-            if (result === null) summary.productsSkipped += 1;
-            else {
-                summary.productsImported += 1;
-                summary.variations += result.variations;
-                summary.images += result.images;
-                summary.reviews += result.reviews;
-                summary.customAttributeRows += result.specRows;
-            }
-        }, tenantId);
+        /** One product per transaction: a failure rolls back that product only and the run goes on. */
+        try {
+            await forEachTenant(async () => {
+                const result = await importProduct(item, taxonomy, media, prefix, options);
+                if (result === null) summary.productsSkipped += 1;
+                else {
+                    summary.productsImported += 1;
+                    summary.variations += result.variations;
+                    summary.images += result.images;
+                    summary.reviews += result.reviews;
+                    summary.customAttributeRows += result.specRows;
+                }
+            }, tenantId);
+        } catch (error) {
+            summary.productsFailed += 1;
+            log(
+                `failed ${item.product.source}:${item.product.id} (${item.product.titleFa.slice(0, 50)}): ${(error as Error).message.slice(0, 300)}`,
+            );
+        }
         processed += 1;
         if (processed % 25 === 0 || processed === crawl.products.length) {
             log(
@@ -318,35 +328,55 @@ export async function removeBulkCatalog(tenantId: number): Promise<number> {
             await trx.from("product_categories").whereIn("parent_id", bulkCategoryIds).update({ parent_id: null });
             await trx.from("product_categories").whereIn("id", bulkCategoryIds).delete();
         }
-        await trx.raw(
-            `DELETE FROM product_brand_translations WHERE brand_id IN (SELECT b.id FROM product_brands b WHERE NOT EXISTS (SELECT 1 FROM product_brand_links l WHERE l.brand_id = b.id) AND NOT (b.attributes ? 'dev_demo_shop'))`,
+        await trx.rawQuery(
+            `DELETE FROM product_brand_translations WHERE brand_id IN (SELECT b.id FROM product_brands b WHERE NOT EXISTS (SELECT 1 FROM product_brand_links l WHERE l.brand_id = b.id) AND NOT (jsonb_exists(b.attributes, 'dev_demo_shop')))`,
         );
-        await trx.raw(
-            `DELETE FROM product_brands b WHERE NOT EXISTS (SELECT 1 FROM product_brand_links l WHERE l.brand_id = b.id) AND NOT (b.attributes ? 'dev_demo_shop') AND NOT EXISTS (SELECT 1 FROM product_brand_translations t WHERE t.brand_id = b.id)`,
+        await trx.rawQuery(
+            `DELETE FROM product_brands b WHERE NOT EXISTS (SELECT 1 FROM product_brand_links l WHERE l.brand_id = b.id) AND NOT (jsonb_exists(b.attributes, 'dev_demo_shop')) AND NOT EXISTS (SELECT 1 FROM product_brand_translations t WHERE t.brand_id = b.id)`,
         );
-        await trx.raw(
-            `DELETE FROM product_tag_translations WHERE tag_id IN (SELECT g.id FROM product_tags g WHERE NOT EXISTS (SELECT 1 FROM product_tag_links l WHERE l.tag_id = g.id) AND NOT (g.attributes ? 'dev_demo_shop'))`,
+        await trx.rawQuery(
+            `DELETE FROM product_tag_translations WHERE tag_id IN (SELECT g.id FROM product_tags g WHERE NOT EXISTS (SELECT 1 FROM product_tag_links l WHERE l.tag_id = g.id) AND NOT (jsonb_exists(g.attributes, 'dev_demo_shop')))`,
         );
-        await trx.raw(
-            `DELETE FROM product_tags g WHERE NOT EXISTS (SELECT 1 FROM product_tag_links l WHERE l.tag_id = g.id) AND NOT (g.attributes ? 'dev_demo_shop') AND NOT EXISTS (SELECT 1 FROM product_tag_translations t WHERE t.tag_id = g.id)`,
+        await trx.rawQuery(
+            `DELETE FROM product_tags g WHERE NOT EXISTS (SELECT 1 FROM product_tag_links l WHERE l.tag_id = g.id) AND NOT (jsonb_exists(g.attributes, 'dev_demo_shop')) AND NOT EXISTS (SELECT 1 FROM product_tag_translations t WHERE t.tag_id = g.id)`,
         );
-        /** Attribute terms no product or variation uses any more (the bulk taxonomy's), then empty attributes. */
-        await trx.raw(
-            `DELETE FROM product_attribute_term_translations WHERE term_id IN (SELECT t.id FROM product_attribute_terms t WHERE NOT EXISTS (SELECT 1 FROM product_attribute_link_terms lt WHERE lt.term_id = t.id) AND NOT EXISTS (SELECT 1 FROM product_variation_attributes va WHERE va.term_id = t.id) AND NOT (t.attributes ? 'dev_demo_shop'))`,
-        );
-        await trx.raw(
-            `DELETE FROM product_attribute_terms t WHERE NOT EXISTS (SELECT 1 FROM product_attribute_term_translations tt WHERE tt.term_id = t.id) AND NOT EXISTS (SELECT 1 FROM product_attribute_link_terms lt WHERE lt.term_id = t.id) AND NOT EXISTS (SELECT 1 FROM product_variation_attributes va WHERE va.term_id = t.id)`,
-        );
-        await trx.raw(
-            `DELETE FROM product_attribute_translations WHERE attribute_id IN (SELECT a.id FROM product_attributes a WHERE NOT EXISTS (SELECT 1 FROM product_attribute_terms t WHERE t.attribute_id = a.id) AND NOT EXISTS (SELECT 1 FROM product_attribute_links l WHERE l.attribute_id = a.id))`,
-        );
-        await trx.raw(
-            `DELETE FROM product_attributes a WHERE NOT EXISTS (SELECT 1 FROM product_attribute_terms t WHERE t.attribute_id = a.id) AND NOT EXISTS (SELECT 1 FROM product_attribute_links l WHERE l.attribute_id = a.id) AND NOT EXISTS (SELECT 1 FROM product_attribute_translations tr WHERE tr.attribute_id = a.id)`,
-        );
+        /**
+         * Attribute terms no product or variation of this shop uses any more (the bulk taxonomy's),
+         * then attributes left without terms. Each delete runs in its own savepoint: older bulk seeds
+         * could link another tenant's rows to these terms (invisible under RLS), and such a term is
+         * simply kept rather than failing the whole cleanup.
+         */
+        const unusedTerms = (await trx
+            .from("product_attribute_terms as t")
+            .whereNotExists((q) => q.from("product_attribute_link_terms as lt").whereRaw("lt.term_id = t.id"))
+            .whereNotExists((q) => q.from("product_variation_attributes as va").whereRaw("va.term_id = t.id"))
+            .whereRaw("NOT jsonb_exists(t.attributes, 'dev_demo_shop')")
+            .select("t.id")) as Array<{ id: number }>;
+        for (const { id } of unusedTerms) {
+            await trx
+                .transaction(async (savepoint) => {
+                    await savepoint.from("product_attribute_term_translations").where("term_id", id).delete();
+                    await savepoint.from("product_attribute_terms").where("id", id).delete();
+                })
+                .catch(() => undefined);
+        }
+        const emptyAttributes = (await trx
+            .from("product_attributes as a")
+            .whereNotExists((q) => q.from("product_attribute_terms as t").whereRaw("t.attribute_id = a.id"))
+            .whereNotExists((q) => q.from("product_attribute_links as l").whereRaw("l.attribute_id = a.id"))
+            .select("a.id")) as Array<{ id: number }>;
+        for (const { id } of emptyAttributes) {
+            await trx
+                .transaction(async (savepoint) => {
+                    await savepoint.from("product_attribute_translations").where("attribute_id", id).delete();
+                    await savepoint.from("product_attributes").where("id", id).delete();
+                })
+                .catch(() => undefined);
+        }
         /** Old demo photos: the bulk seed pool ("Calibra mock N") and `dev:demo-catalog-images` photos, once unreferenced. */
         const rows = (await trx
             .from("media as m")
-            .where((q) => q.whereILike("m.alt", "Calibra mock %").orWhereRaw("m.attributes ? 'dev_demo'"))
+            .where((q) => q.whereILike("m.alt", "Calibra mock %").orWhereRaw("jsonb_exists(m.attributes, 'dev_demo')"))
             .whereNotExists((q) => q.from("product_images as i").whereRaw("i.media_id = m.id"))
             .whereNotExists((q) => q.from("product_variations as v").whereRaw("v.image_media_id = m.id"))
             .whereNotExists((q) => q.from("product_categories as c").whereRaw("c.image_media_id = m.id"))
@@ -375,6 +405,7 @@ async function deleteOrders(trx: TransactionClientContract, orderIds: number[]):
         const refundIds = trx.from("order_refunds").whereIn("order_id", ids).select("id");
         await trx.from("order_line_item_taxes").whereIn("line_item_id", lineIds).delete();
         await trx.from("order_refund_line_items").whereIn("refund_id", refundIds).delete();
+        await trx.from("order_refund_line_items").whereIn("order_line_item_id", lineIds).delete();
         await trx.from("order_refunds").whereIn("order_id", ids).delete();
         await trx
             .from("order_address_iran_extensions")
@@ -420,6 +451,10 @@ async function deleteProducts(trx: TransactionClientContract, productIds: number
         const linkIds = trx.from("product_attribute_links").whereIn("product_id", ids).select("id");
         await trx.from("product_variation_attributes").whereIn("variation_id", variationIds).delete();
         await trx.from("product_variation_translations").whereIn("variation_id", variationIds).delete();
+        await trx
+            .from("inventory_movements")
+            .whereIn("inventory_item_id", trx.from("inventory_items").whereIn("product_id", ids).select("id"))
+            .delete();
         await trx.from("inventory_items").whereIn("product_id", ids).delete();
         await trx.from("cart_items").whereIn("product_id", ids).delete();
         await trx.from("product_variations").whereIn("product_id", ids).delete();
@@ -468,6 +503,12 @@ interface Taxonomy {
     axisTermIds: Map<string, number>;
     facets: FacetAttribute[];
     attributeCount: number;
+    /**
+     * Product slugs (per locale) that more than one product of this crawl would get. Products are
+     * imported in parallel transactions, so those get their source id appended up front instead of
+     * racing for the bare slug.
+     */
+    sharedSlugs: Set<string>;
 }
 
 function normalise(text: string): string {
@@ -700,7 +741,16 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
         tagIds.set(name, id);
     }
 
-    return { categoryIds, brandIds, tagIds, axisAttributeIds, axisTermIds, facets, attributeCount };
+    const slugCounts = new Map<string, number>();
+    for (const item of crawl.products) {
+        const nameEn = item.product.titleEn && /[a-z]/i.test(item.product.titleEn) ? item.product.titleEn : item.product.titleFa;
+        for (const key of [`fa:${await slugFor(item.product.titleFa, "fa", "")}`, `en:${await slugFor(nameEn, "en", "")}`]) {
+            slugCounts.set(key, (slugCounts.get(key) ?? 0) + 1);
+        }
+    }
+    const sharedSlugs = new Set([...slugCounts].filter(([, n]) => n > 1).map(([key]) => key));
+
+    return { categoryIds, brandIds, tagIds, axisAttributeIds, axisTermIds, facets, attributeCount, sharedSlugs };
 }
 
 /** The product's breadcrumb entries below its root category (the root itself excluded). */
@@ -1057,10 +1107,15 @@ async function importProduct(
 
     /** Translations: fa (full content) + en (English title when the source has one). */
     const description = buildDescriptionHtml(p.description, p.expertSections, hosted, p.titleFa).slice(0, MAX_DESCRIPTION);
-    const shortDescription = p.description ? p.description.split("\n")[0]!.slice(0, 600) : null;
+    const shortDescription = p.description ? p.description.split("\n")[0]!.slice(0, 480) : null;
     const nameEn = p.titleEn && /[a-z]/i.test(p.titleEn) ? p.titleEn : p.titleFa;
-    const faSlug = await uniqueSlug(trx, "product_translations", "fa", await slugFor(p.titleFa, "fa", `dk-${p.id}`));
-    const enSlug = await uniqueSlug(trx, "product_translations", "en", await slugFor(nameEn, "en", `dk-${p.id}`));
+    const productSlug = async (text: string, locale: "fa" | "en") => {
+        const base = await slugFor(text, locale, `dk-${p.id}`);
+        const own = taxonomy.sharedSlugs.has(`${locale}:${base}`) ? `${base}-${p.id}` : base;
+        return uniqueSlug(trx, "product_translations", locale, own);
+    };
+    const faSlug = await productSlug(p.titleFa, "fa");
+    const enSlug = await productSlug(nameEn, "en");
     await trx.table("product_translations").insert([
         {
             product_id: productId,
@@ -1349,37 +1404,57 @@ async function linkRelated(prefix: string): Promise<number> {
         const cid = Number(link.category_id);
         if (!parents.has(cid) || !leafOf.has(pid)) leafOf.set(pid, cid);
     }
-    const byLeaf = new Map<number, typeof rows>();
-    for (const row of rows) {
-        const leaf = leafOf.get(Number(row.id));
-        if (leaf === undefined) continue;
-        if (!byLeaf.has(leaf)) byLeaf.set(leaf, []);
-        byLeaf.get(leaf)!.push(row);
+    /** Products per linked category (every level), most-reviewed first. */
+    const byCategory = new Map<number, typeof rows>();
+    const rowById = new Map(rows.map((row) => [Number(row.id), row]));
+    for (const link of links) {
+        const row = rowById.get(Number(link.product_id));
+        if (!row) continue;
+        const cid = Number(link.category_id);
+        if (!byCategory.has(cid)) byCategory.set(cid, []);
+        byCategory.get(cid)!.push(row);
+    }
+    for (const list of byCategory.values()) list.sort((a, b) => Number(b.popularity) - Number(a.popularity));
+    const categoriesOf = new Map<number, number[]>();
+    for (const link of links) {
+        const pid = Number(link.product_id);
+        if (!categoriesOf.has(pid)) categoriesOf.set(pid, []);
+        categoriesOf.get(pid)!.push(Number(link.category_id));
     }
     await trx.from("product_cross_sells").whereIn("product_id", ids).delete();
     await trx.from("product_upsells").whereIn("product_id", ids).delete();
     const now = new Date();
     let count = 0;
-    for (const group of byLeaf.values()) {
-        const ranked = [...group].sort((a, b) => Number(b.popularity) - Number(a.popularity));
-        for (const row of group) {
-            const others = ranked.filter((r) => Number(r.id) !== Number(row.id));
-            for (const [position, other] of others.slice(0, 6).entries()) {
-                await trx
-                    .table("product_cross_sells")
-                    .insert({ product_id: row.id, related_product_id: other.id, position, created_at: now, updated_at: now });
-                count += 1;
+    for (const row of rows) {
+        const pid = Number(row.id);
+        const leaf = leafOf.get(pid);
+        /** Same leaf category first, then the product's broader categories. */
+        const order = [...(leaf === undefined ? [] : [leaf]), ...(categoriesOf.get(pid) ?? []).filter((c) => c !== leaf)];
+        const seen = new Set<number>([pid]);
+        const others: typeof rows = [];
+        for (const cid of order) {
+            for (const other of byCategory.get(cid) ?? []) {
+                if (seen.has(Number(other.id))) continue;
+                seen.add(Number(other.id));
+                others.push(other);
             }
-            const price = Number(row.regular_price ?? 0);
-            const pricier = others
-                .filter((r) => Number(r.regular_price ?? 0) > price)
-                .sort((a, b) => Number(a.regular_price) - Number(b.regular_price));
-            for (const [position, other] of pricier.slice(0, 3).entries()) {
-                await trx
-                    .table("product_upsells")
-                    .insert({ product_id: row.id, related_product_id: other.id, position, created_at: now, updated_at: now });
-                count += 1;
-            }
+        }
+        for (const [position, other] of others.slice(0, 6).entries()) {
+            await trx
+                .table("product_cross_sells")
+                .insert({ product_id: row.id, related_product_id: other.id, position, created_at: now, updated_at: now });
+            count += 1;
+        }
+        const price = Number(row.regular_price ?? 0);
+        const pricier = others
+            .slice(0, 30)
+            .filter((r) => Number(r.regular_price ?? 0) > price)
+            .sort((a, b) => Number(a.regular_price) - Number(b.regular_price));
+        for (const [position, other] of pricier.slice(0, 3).entries()) {
+            await trx
+                .table("product_upsells")
+                .insert({ product_id: row.id, related_product_id: other.id, position, created_at: now, updated_at: now });
+            count += 1;
         }
     }
     return count;

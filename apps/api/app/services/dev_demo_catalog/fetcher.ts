@@ -115,9 +115,9 @@ class AdaptivePool {
     }
 
     private async waitForPause(): Promise<void> {
-        for (let wait = this.pausedUntil - Date.now(); wait > 0; wait = this.pausedUntil - Date.now()) {
-            await this.sleep(wait);
-        }
+        /** One wait for the remaining pause; a back-off that lands meanwhile pauses the next caller. */
+        const wait = this.pausedUntil - Date.now();
+        if (wait > 0) await this.sleep(wait);
     }
 
     private async takeToken(): Promise<void> {
@@ -299,7 +299,8 @@ export class CrawlFetcher {
                 return null;
             }
             this.stats.backoffs += 1;
-            await this.sleep(pool.backOff(attempt, outcome.retryAfterMs));
+            /** The pool is now paused; the retry (like every request of the pool) waits it out in `acquire()`. */
+            pool.backOff(attempt, outcome.retryAfterMs);
         }
         return null;
     }
