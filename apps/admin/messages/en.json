@@ -88,7 +88,10 @@
         "analyticsCoupons": "Coupons report",
         "analyticsTaxes": "Taxes report",
         "analyticsStock": "Stock",
-        "returns": "Returns"
+        "returns": "Returns",
+        "marketing": "Marketing",
+        "deals": "Deals",
+        "collections": "Collections"
     },
     "Topbar": {
         "search": "Search…",
@@ -5244,6 +5247,180 @@
             "received": "Received",
             "refunded": "Refunded",
             "cancelled": "Withdrawn"
+        }
+    },
+    "Marketing": {
+        "schedule": {
+            "pickDay": "Pick a day",
+            "time": "{label} time"
+        },
+        "deals": {
+            "title": "Deals",
+            "subtitle": "Products sold at a special price for a set window and allocation. The row order is the storefront order.",
+            "add": "Add deals",
+            "loading": "Loading…",
+            "empty": "No deals yet.",
+            "filtersLabel": "Deal status",
+            "filters": {
+                "all": "All",
+                "live": "Live",
+                "scheduled": "Scheduled",
+                "sold_out": "Sold out",
+                "ended": "Ended",
+                "inactive": "Off"
+            },
+            "status": {
+                "live": "Live",
+                "scheduled": "Scheduled",
+                "sold_out": "Sold out",
+                "ended": "Ended",
+                "inactive": "Off"
+            },
+            "columns": {
+                "product": "Product",
+                "price": "Deal price",
+                "window": "Window",
+                "sold": "Sold / cap",
+                "status": "Status",
+                "active": "On"
+            },
+            "percentOff": "{percent}% off",
+            "soldOfCap": "{sold} of {cap}",
+            "soldUncapped": "{sold} sold · no cap",
+            "soldPercent": "{percent}% sold",
+            "activeLabel": "{name} deal on",
+            "fallbackTitle": "Show on-sale products automatically",
+            "fallbackBody": "When no deal is live, the home deals rail and the deals page show today's on-sale products.",
+            "deleteTitle": "Delete the deal on “{name}”?",
+            "deleteBody": "Placed orders keep their price.",
+            "deleted": "Deal deleted",
+            "deleteError": "Couldn't delete the deal",
+            "saveError": "Couldn't save",
+            "reasons": {
+                "product_not_found": "Product not found",
+                "price_not_below_regular": "Deal price is not below the regular price",
+                "overlap": "Already has a deal in this window"
+            },
+            "sheet": {
+                "editTitle": "Edit deal",
+                "price": "Deal price",
+                "priceTooHigh": "The deal price must be below the regular price.",
+                "discount": "{percent}% off",
+                "startsAt": "Starts",
+                "endsAt": "Ends",
+                "invertedWindow": "The end must be after the start.",
+                "cap": "Quantity cap",
+                "uncapped": "No cap",
+                "perOrderLimit": "Max per order",
+                "noLimit": "No limit",
+                "soldSoFar": "{sold} sold so far.",
+                "cancel": "Cancel",
+                "save": "Save",
+                "saved": "Deal saved",
+                "saveError": "Couldn't save the deal"
+            },
+            "bulk": {
+                "title": "Add deals",
+                "description": "Add one or more products with one window and one price rule.",
+                "products": "Products",
+                "productsPlaceholder": "Search and pick products…",
+                "pricing": "Pricing",
+                "percentOff": "Percent off the regular price",
+                "fixed": "Fixed price",
+                "startsAt": "Starts",
+                "endsAt": "Ends",
+                "invertedWindow": "The end must be after the start.",
+                "cap": "Cap per product",
+                "uncapped": "No cap",
+                "perOrderLimit": "Max per order",
+                "noLimit": "No limit",
+                "previewProduct": "Product",
+                "previewPrice": "Deal price",
+                "discount": "{percent}%",
+                "cancel": "Cancel",
+                "submit": "Add {count, plural, one {# deal} other {# deals}}",
+                "created": "{count, plural, one {# deal added} other {# deals added}}",
+                "saveError": "Couldn't add the deals"
+            }
+        },
+        "collections": {
+            "title": "Collections",
+            "subtitle": "Hand-picked or rule-based product sets with a public page that banners and links can point at. The row order is the home rail order.",
+            "add": "New collection",
+            "loading": "Loading…",
+            "empty": "No collections yet.",
+            "columns": {
+                "title": "Title",
+                "type": "Type",
+                "count": "Products",
+                "public": "Public",
+                "home": "Home"
+            },
+            "types": {
+                "manual": "Hand-picked",
+                "rule": "Rule"
+            },
+            "fallbackTitle": "Show automatic picks",
+            "fallbackBody": "When no home collection is live, the home keeps its automatic “shop picks” rail.",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteBody": "The products stay; only this collection and its page go.",
+            "deleted": "Collection deleted",
+            "deleteError": "Couldn't delete the collection",
+            "saveError": "Couldn't save",
+            "editor": {
+                "newTitle": "New collection",
+                "subtitle": "Pick and order products by hand, or fill the collection with a rule.",
+                "save": "Save",
+                "saved": "Collection saved",
+                "saveError": "Couldn't save the collection",
+                "titleFa": "Title (Persian)",
+                "titleEn": "Title (English)",
+                "descriptionFa": "Description (Persian)",
+                "descriptionEn": "Description (English)",
+                "slug": "Address",
+                "slugHint": "Lowercase latin letters, digits and dashes only.",
+                "content": "Content",
+                "manual": "Hand-picked",
+                "rule": "Rule",
+                "public": "Public",
+                "publicHint": "The collection page is open on the storefront.",
+                "home": "On the home page",
+                "homeHint": "Shown as a product rail on the home page.",
+                "image": "Image",
+                "addProducts": "Add products…",
+                "noItems": "No products picked yet.",
+                "categories": "Categories",
+                "brands": "Brands",
+                "any": "Any",
+                "minPrice": "Min price",
+                "maxPrice": "Max price",
+                "minDiscount": "Min discount",
+                "limit": "Max products",
+                "sort": "Sort",
+                "sorts": {
+                    "featured": "Featured",
+                    "newest": "Newest",
+                    "price_asc": "Cheapest",
+                    "price_desc": "Most expensive",
+                    "popularity": "Most popular",
+                    "discount": "Biggest discount",
+                    "deal_ending": "Deal ending soonest"
+                },
+                "flags": {
+                    "featured": "Featured only",
+                    "in_stock": "In stock only",
+                    "on_deal": "Live deals only",
+                    "on_sale": "On sale only"
+                },
+                "flagHints": {
+                    "featured": "Products marked as featured",
+                    "in_stock": "Sold-out products are left out",
+                    "on_deal": "Products with a live deal now",
+                    "on_sale": "A live deal or sale price"
+                },
+                "matches": "{formatted} products in the collection ({matched} match)",
+                "matching": "Counting…"
+            }
         }
     }
 }
