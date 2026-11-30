@@ -145,7 +145,9 @@ export interface AdminReview {
     cons: string[];
     /** "I recommend it" answer; `null` when not given. */
     recommended: boolean | null;
+    /** Shoppers' "helpful" / "not helpful" votes (read-only; the storefront casts them). */
     likesCount: number;
+    dislikesCount: number;
 }
 
 export type OrderStatus = "draft" | "pending" | "on_hold" | "processing" | "completed" | "cancelled" | "refunded" | "failed";

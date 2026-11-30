@@ -50,5 +50,6 @@ export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): Admi
         cons: r.cons ?? [],
         recommended: r.recommended ?? null,
         likesCount: r.likes_count ?? 0,
+        dislikesCount: r.dislikes_count ?? 0,
     };
 }
