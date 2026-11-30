@@ -4,8 +4,8 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { heroTagline } from "../lib/home";
 import { productHref, saleDiscount } from "../lib/product";
@@ -117,7 +117,7 @@ function BrandSlide({
                         : t("catalogEmpty")}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <Link
+                    <ShopLink
                         href="/products"
                         className={cn(
                             buttonClasses({ variant: "outline", size: "sm" }),
@@ -126,8 +126,8 @@ function BrandSlide({
                     >
                         {t("brandCta")}
                         <ChevronForward className="size-3.5" />
-                    </Link>
-                    <Link
+                    </ShopLink>
+                    <ShopLink
                         href="/categories"
                         className={cn(
                             buttonClasses({ variant: "on-deal", size: "sm" }),
@@ -135,7 +135,7 @@ function BrandSlide({
                         )}
                     >
                         {t("brandSecondary")}
-                    </Link>
+                    </ShopLink>
                 </div>
             </div>
             {shots.length > 0 ? (
@@ -189,13 +189,13 @@ function ProductSlide({ product, shop }: { product: HeroProduct; shop: string })
                     layout="inline"
                     className="max-lg:[&_del]:hidden"
                 />
-                <Link
+                <ShopLink
                     href={productHref(product)}
                     className={cn(buttonClasses({ variant: "primary", size: "sm" }), "mt-1 lg:h-11 lg:px-5 lg:text-body")}
                 >
                     {t("productCta")}
                     <ChevronForward className="size-3.5" />
-                </Link>
+                </ShopLink>
             </div>
             <div className="absolute top-[7%] bottom-[18%] end-4 lg:bottom-[7%] flex w-[42%] items-center justify-center sm:end-8 lg:end-14 lg:w-[40%]">
                 <Stage

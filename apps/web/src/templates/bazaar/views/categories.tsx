@@ -3,8 +3,8 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { CategoryBrowser } from "../shell/category-browser";
@@ -70,7 +70,7 @@ function RootCard({ root, locale }: { root: CategoryNode; locale: string }) {
     const rest = root.children.slice(VISIBLE_CHILDREN);
     const childLink = (child: CategoryNode) => (
         <li key={child.id}>
-            <Link
+            <ShopLink
                 href={child.href}
                 className={cn(
                     "flex items-center gap-2 rounded-control py-1.5 text-body text-muted-foreground transition-colors hover:text-accent-ink",
@@ -78,7 +78,7 @@ function RootCard({ root, locale }: { root: CategoryNode; locale: string }) {
                 )}
             >
                 <span className="min-w-0 truncate">{child.name}</span>
-            </Link>
+            </ShopLink>
         </li>
     );
     return (
@@ -87,7 +87,7 @@ function RootCard({ root, locale }: { root: CategoryNode; locale: string }) {
             aria-labelledby={`category-${root.id}-title`}
             className="flex w-full scroll-mt-(--sticky-top) flex-col gap-4 rounded-banner border border-divider bg-surface p-5"
         >
-            <Link href={root.href} className={cn("group flex items-center gap-4 rounded-tile", FOCUS_RING)}>
+            <ShopLink href={root.href} className={cn("group flex items-center gap-4 rounded-tile", FOCUS_RING)}>
                 <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-tile bg-accent-soft text-accent-ink">
                     {root.image ? (
                         <Image src={root.image} alt="" fill sizes="56px" className="object-contain p-1.5 mix-blend-multiply" />
@@ -112,7 +112,7 @@ function RootCard({ root, locale }: { root: CategoryNode; locale: string }) {
                     </span>
                 </span>
                 <ChevronForward className="text-muted-foreground group-hover:text-accent-ink" />
-            </Link>
+            </ShopLink>
 
             {visible.length > 0 ? (
                 <div className="flex flex-col border-t border-divider pt-3">
@@ -129,7 +129,7 @@ function RootCard({ root, locale }: { root: CategoryNode; locale: string }) {
                 </div>
             ) : null}
 
-            <Link
+            <ShopLink
                 href={root.href}
                 className={cn(
                     "mt-auto inline-flex items-center gap-1 self-start rounded-control text-body-sm font-bold text-accent-ink hover:underline",
@@ -138,7 +138,7 @@ function RootCard({ root, locale }: { root: CategoryNode; locale: string }) {
             >
                 {t("allOf", { name: root.name })}
                 <ChevronForward className="size-3.5" />
-            </Link>
+            </ShopLink>
         </section>
     );
 }

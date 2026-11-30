@@ -1,7 +1,7 @@
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { ButtonLink } from "../ui/button";
@@ -41,7 +41,7 @@ export function NotFoundView({ tree = [] }: { tree?: CategoryNode[] }) {
                 </nav>
             ) : null}
             <p className="sr-only">
-                <Link href="/search">{t("search")}</Link>
+                <ShopLink href="/search">{t("search")}</ShopLink>
             </p>
         </Container>
     );

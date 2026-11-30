@@ -1,8 +1,8 @@
 import { ChevronDown, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink, type ShopLinkProps } from "#/templates/bazaar/ui/link";
 
 import { chipClasses } from "./styles";
 
@@ -46,19 +46,12 @@ export function Chip({
 }
 
 /** A {@link Chip} that navigates (locale-aware). */
-export function ChipLink({
-    active,
-    iconStart,
-    trailing,
-    className,
-    children,
-    ...rest
-}: ChipOwnProps & ComponentProps<typeof Link>) {
+export function ChipLink({ active, iconStart, trailing, className, children, ...rest }: ChipOwnProps & ShopLinkProps) {
     return (
-        <Link aria-current={active ? "true" : undefined} className={cn(chipClasses({ active }), className)} {...rest}>
+        <ShopLink aria-current={active ? "true" : undefined} className={cn(chipClasses({ active }), className)} {...rest}>
             {iconStart}
             {children}
             <TrailingPart trailing={trailing} />
-        </Link>
+        </ShopLink>
     );
 }

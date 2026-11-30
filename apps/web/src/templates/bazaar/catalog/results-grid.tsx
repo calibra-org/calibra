@@ -8,8 +8,8 @@ import { catalogHref } from "#/lib/catalog-query";
 import type { CardProduct } from "#/lib/client/card-product";
 import { type ProductPage, useInfiniteProducts } from "#/lib/client/use-infinite-products";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { listingQuery } from "../lib/filter-model";
 import { ProductCard } from "../product/product-card";
@@ -88,13 +88,13 @@ export function ResultsGrid({ initial }: { initial: ProductPage }) {
             <h2 className="sr-only">{t("resultsRegion")}</h2>
             {firstPage > 1 ? (
                 <div className="flex justify-center py-3">
-                    <Link
+                    <ShopLink
                         href={catalogHref(pathname, params, { page: firstPage === 2 ? null : String(firstPage - 1) })}
                         rel="prev"
                         className="text-body-sm font-bold text-accent-ink hover:underline"
                     >
                         {t("earlierResults")}
-                    </Link>
+                    </ShopLink>
                 </div>
             ) : null}
             <div className="overflow-hidden">
@@ -148,13 +148,13 @@ export function ResultsGrid({ initial }: { initial: ProductPage }) {
                 ) : null}
             </div>
             {hasNextPage ? (
-                <Link
+                <ShopLink
                     href={catalogHref(pathname, params, { page: String(lastLoaded + 1) })}
                     rel="next"
                     className="sr-only focus:not-sr-only focus:mx-auto focus:block focus:w-fit focus:rounded-control focus:px-3 focus:py-2"
                 >
                     {t("nextPage")}
-                </Link>
+                </ShopLink>
             ) : null}
         </section>
     );

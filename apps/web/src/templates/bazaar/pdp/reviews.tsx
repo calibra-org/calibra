@@ -6,10 +6,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Review } from "#/lib/data";
 import { formatDecimal, formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { type ReviewSort, type ReviewStats, sortReviews } from "#/lib/product-detail";
 import { reviewAnchor, reviewIdFromHash } from "#/lib/review-votes";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { sharePercent } from "../lib/pdp";
 import { Stars } from "../product/stars";
@@ -94,13 +94,13 @@ export function WriteReview({ author, block = false, className }: { author: Revi
     const icon = <PenLine aria-hidden="true" className="size-4.5" />;
     return (
         <>
-            <Link
+            <ShopLink
                 href={`${author.href}/review`}
                 className={buttonClasses({ variant: "outline", block, className: cn("lg:hidden", className) })}
             >
                 {icon}
                 {t("write")}
-            </Link>
+            </ShopLink>
             <Dialog
                 open={open}
                 onOpenChange={setOpen}

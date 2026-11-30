@@ -3,9 +3,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
 import { offerEndsAt } from "#/lib/client/countdown";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { canQuickAdd, isSoldOut, productHref } from "../lib/product";
 import { Countdown } from "../ui/countdown";
@@ -81,9 +81,9 @@ export function ProductCard({
 
     const title = (lines: string) => (
         <h3 className={cn("text-body-sm leading-6 font-medium text-foreground", lines)}>
-            <Link href={href} className={cn("rounded-[0.2rem] after:absolute after:inset-0 after:content-['']", FOCUS_RING)}>
+            <ShopLink href={href} className={cn("rounded-[0.2rem] after:absolute after:inset-0 after:content-['']", FOCUS_RING)}>
                 <bdi>{name}</bdi>
-            </Link>
+            </ShopLink>
         </h3>
     );
     const price = (size: "sm" | "md", reserveWas = false) => (

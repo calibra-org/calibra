@@ -6,8 +6,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
-import { Link, usePathname, useRouter } from "#/lib/i18n/navigation";
+import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
 
@@ -115,7 +116,7 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
     const badge = localizedCountLabel(count, locale);
     if (hideOnCart && pathname === "/cart") return null;
     return (
-        <Link
+        <ShopLink
             href="/cart"
             aria-label={count > 0 ? t("cartWithCount", { count }) : t("nav.cart")}
             className={cn(iconButtonClasses({ size: "lg" }), className)}
@@ -129,7 +130,7 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
                     {badge}
                 </span>
             ) : null}
-        </Link>
+        </ShopLink>
     );
 }
 
@@ -145,13 +146,13 @@ export function AccountMenu() {
 
     if (!session) {
         return (
-            <Link
+            <ShopLink
                 href={`/login?next=${encodeURIComponent(pathname)}`}
                 className={buttonClasses({ variant: "outline", size: "md", className: "gap-2" })}
             >
                 <UserRound aria-hidden="true" className="size-5" />
                 {t("signInOrUp")}
-            </Link>
+            </ShopLink>
         );
     }
 

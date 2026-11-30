@@ -90,6 +90,16 @@ const nextConfig: NextConfig = {
             { source: "/__editor/:path*", headers: noFraming },
         ];
     },
+    experimental: {
+        /**
+         * Router cache lifetimes (seconds), mirrored by `lib/client/router-freshness.ts`. A page the
+         * shopper navigated to is reused for 30 s and a fully prefetched one (`ShopLink`) for 5 min,
+         * so a revisit renders from the client cache with no `loading.tsx` skeleton; older than a
+         * minute, it then refreshes quietly in place (`useQuietRefresh`). Safe because the cart, the
+         * session and favourites are client state. Interim until Cache Components (docs/performance.md §8.3).
+         */
+        staleTimes: { dynamic: 30, static: 300 },
+    },
     /** Pin Turbopack's root to this monorepo so a worktree nested under the main checkout never resolves the outer workspace. */
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),

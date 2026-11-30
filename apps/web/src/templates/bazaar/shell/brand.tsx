@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
 import { brandMonogram } from "#/lib/tenant/branding";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { FOCUS_RING } from "../ui/styles";
 
@@ -74,12 +74,13 @@ export function BrandLink({
 }) {
     const t = useTranslations("bazaar.shell");
     return (
-        <Link
+        <ShopLink
             href="/"
+            prefetch="eager"
             aria-label={t("homeOf", { name: brand.name })}
             className={cn("inline-flex shrink-0 items-center rounded-control", FOCUS_RING, className)}
         >
             <BrandMark brand={brand} size={size} showName={showName} />
-        </Link>
+        </ShopLink>
     );
 }

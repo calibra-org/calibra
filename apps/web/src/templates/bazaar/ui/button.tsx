@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink, type ShopLinkProps } from "#/templates/bazaar/ui/link";
 
 import { Spinner } from "./spinner";
 import {
@@ -67,13 +67,13 @@ export function ButtonLink({
     className,
     children,
     ...rest
-}: Omit<ButtonOwnProps, "loading"> & ComponentProps<typeof Link>) {
+}: Omit<ButtonOwnProps, "loading"> & ShopLinkProps) {
     return (
-        <Link className={buttonClasses({ variant, size, block, className })} {...rest}>
+        <ShopLink className={buttonClasses({ variant, size, block, className })} {...rest}>
             {iconStart}
             {children}
             {iconEnd}
-        </Link>
+        </ShopLink>
     );
 }
 
@@ -136,11 +136,11 @@ export function IconLink({
     className,
     children,
     ...rest
-}: IconButtonOwnProps & Omit<ComponentProps<typeof Link>, "children">) {
+}: IconButtonOwnProps & Omit<ShopLinkProps, "children">) {
     return (
-        <Link aria-label={label} title={label} className={cn(iconButtonClasses({ size, variant }), className)} {...rest}>
+        <ShopLink aria-label={label} title={label} className={cn(iconButtonClasses({ size, variant }), className)} {...rest}>
             {children}
             <CornerBadge badge={badge} />
-        </Link>
+        </ShopLink>
     );
 }
