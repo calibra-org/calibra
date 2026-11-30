@@ -13,7 +13,8 @@ import { Sheet } from "../ui/sheet";
 import { AddressFields } from "./address-fields";
 
 /**
- * Add / edit an address in a bazaar sheet (a bottom sheet on phones, a centred dialog from `md`),
+ * Add / edit an address in a bazaar sheet (a full-detent bottom sheet on phones, a 42rem centred
+ * dialog from `md`: pinned title, a `ScrollArea` body, a sticky footer with the save button at the end),
  * on the shared `useAddressForm` (validation, save, API field errors). Hands the saved address to
  * `onSaved` and closes. Drive it with `useOverlay` and key it with the overlay's `session`, so each
  * opening starts from `initial`.
@@ -59,10 +60,21 @@ export function AddressEditor({
             }}
             onOpenChangeComplete={onOpenChangeComplete}
             title={addressId ? t("editTitle") : t("addTitle")}
+            size="lg"
+            detent="full"
+            scrollArea
             footer={
-                <Button block size="lg" loading={form.pending} onClick={() => void submit()}>
-                    {form.pending ? tc("saving") : t("saveAddress")}
-                </Button>
+                <div className="flex justify-end">
+                    <Button
+                        block
+                        size="lg"
+                        loading={form.pending}
+                        onClick={() => void submit()}
+                        className="md:w-auto md:min-w-52"
+                    >
+                        {form.pending ? tc("saving") : t("saveAddress")}
+                    </Button>
+                </div>
             }
         >
             <form
@@ -71,7 +83,7 @@ export function AddressEditor({
                     event.preventDefault();
                     void submit();
                 }}
-                className="space-y-4"
+                className="space-y-6"
             >
                 <AddressFields
                     idPrefix={idPrefix}
@@ -83,6 +95,7 @@ export function AddressEditor({
                     regions={regions}
                     owner={owner}
                     showDefault={showDefault}
+                    sectioned
                 />
                 {form.problem ? (
                     <Notice tone="danger" live>
