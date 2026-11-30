@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const locale = isLocale(requested) ? requested : "fa";
     if (q.length < 2) return NextResponse.json({ data: [] });
     try {
-        const api = await apiServer({ locale });
+        const api = await apiServer({ locale, tenantFromHost: true });
         const { data } = await api.storefront.GET("/api/v1/products", {
             params: { query: { search: q.slice(0, 80), limit: 6 } },
         });

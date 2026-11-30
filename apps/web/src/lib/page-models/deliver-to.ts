@@ -1,7 +1,7 @@
 import "server-only";
 import { preselectAddress } from "#/lib/address";
 import { type CustomerAddress, getAddresses, getMe, getRegions, type Region } from "#/lib/data";
-import { deliverTo } from "#/lib/session";
+import { deliverTo, sessionToken } from "#/lib/session";
 
 /** Everything a deliver-to control needs, template-agnostic (the header bar, the PDP shipping row). */
 export interface DeliverToModel {
@@ -22,15 +22,14 @@ export interface DeliverToModel {
  * default template's header bar (it is the reference); failures degrade to "no choice yet".
  */
 export async function loadDeliverTo(): Promise<DeliverToModel> {
-    const [me, chosen, regions] = await Promise.all([getMe(), deliverTo(), getRegions()]);
-    let addresses: CustomerAddress[] = [];
-    if (me) {
-        try {
-            addresses = await getAddresses();
-        } catch {
-            addresses = [];
-        }
-    }
+    /** The address book loads alongside the profile (not after it) whenever there is a session at all. */
+    const [me, chosen, regions, book] = await Promise.all([
+        getMe(),
+        deliverTo(),
+        getRegions(),
+        sessionToken().then((token): Promise<CustomerAddress[]> => (token ? getAddresses().catch(() => []) : Promise.resolve([]))),
+    ]);
+    const addresses = me ? book : [];
     const address = me ? preselectAddress(addresses, chosen.addressId) : null;
     const provinceName = (id: number | null | undefined) => regions.find((r) => r.id === id)?.name ?? null;
     let summary: string | null = null;

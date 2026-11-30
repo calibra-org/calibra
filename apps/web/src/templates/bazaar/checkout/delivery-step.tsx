@@ -270,10 +270,10 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
                 className="relative -mx-4 mb-3 flex gap-2 overflow-x-auto scrollbar-none px-4 pt-0.5 pb-1.5 lg:mx-0 lg:px-0.5"
                 aria-label={tb("orderItems")}
             >
-                {cart.items.map((line) => (
+                {cart.items.map((line, index) => (
                     <li key={line.id} className="relative size-18 shrink-0 rounded-card border border-divider bg-surface">
                         <span className="absolute inset-0 overflow-hidden rounded-card">
-                            <ProductImage src={line.image} alt={line.name ?? ""} sizes="72px" />
+                            <ProductImage src={line.image} alt={line.name ?? ""} sizes="72px" priority={index < 4} />
                         </span>
                         {line.quantity > 1 ? (
                             <span className="absolute -end-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-pill bg-foreground px-1 text-caption font-bold text-surface tabular-nums">

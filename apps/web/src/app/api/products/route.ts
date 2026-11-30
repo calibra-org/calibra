@@ -28,8 +28,10 @@ export async function GET(request: NextRequest) {
     const params = readCatalogParams(raw);
     const limitParam = Number.parseInt(search.get("limit") ?? "", 10);
     try {
-        const api = await apiServer({ locale });
-        const currency = await api.storefront.GET("/api/v1/currency").catch(() => null);
+        const api = await apiServer({ locale, tenantFromHost: true });
+        /** The currency only matters for price bounds (major → minor units): skip the round-trip otherwise. */
+        const priced = params.min !== undefined || params.max !== undefined;
+        const currency = priced ? await api.storefront.GET("/api/v1/currency").catch(() => null) : null;
         const money = currency?.data ? toMoneyConfig(currency.data.data.display, locale) : fallbackMoneyConfig(locale);
         const query = toProductQuery(params, money);
         if (Number.isFinite(limitParam)) query.limit = Math.min(MAX_LIMIT, Math.max(1, limitParam));
