@@ -178,7 +178,14 @@
         "cons": "نقاط ضعف",
         "recommended": "پیشنهاد می‌کنم",
         "notRecommended": "پیشنهاد نمی‌کنم",
-        "helpful": "{count, plural, =0 {} other {# نفر این دیدگاه را مفید دانستند}}"
+        "voteQuestion": "آیا این دیدگاه مفید بود؟",
+        "voteHelpful": "مفید بود",
+        "voteUnhelpful": "مفید نبود",
+        "voteHelpfulLabel": "مفید بود ({formatted} نفر)",
+        "voteUnhelpfulLabel": "مفید نبود ({formatted} نفر)",
+        "voteOwn": "دیدگاه شماست؛ نمی‌توانید به آن رأی بدهید.",
+        "voteOwnShort": "دیدگاه شما",
+        "voteSignIn": "برای رأی دادن وارد حساب کاربری شوید"
     },
     "cart": {
         "title": "سبد خرید",
@@ -531,6 +538,8 @@
         "reviewNotEditable": "فقط دیدگاه‌های در انتظار تأیید قابل ویرایش یا حذف هستند.",
         "reviewDuplicate": "شما پیش‌تر برای این کالا دیدگاه ثبت کرده‌اید.",
         "reviewsDisabled": "ثبت دیدگاه برای این کالا بسته است.",
+        "reviewNotFound": "این دیدگاه دیگر در دسترس نیست.",
+        "reviewVoteOwn": "نمی‌توانید به دیدگاه خودتان رأی بدهید.",
         "returnsDisabled": "این فروشگاه درخواست مرجوعی نمی‌پذیرد.",
         "returnNotDelivered": "فقط سفارش‌های تحویل‌شده قابل مرجوع کردن هستند.",
         "returnWindowExpired": "مهلت ثبت درخواست مرجوعی برای این سفارش تمام شده است.",

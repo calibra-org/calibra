@@ -89,7 +89,7 @@ export interface ProductPageModel {
     related: Product[];
     /** More from the first brand (this product excluded). */
     moreFromBrand: Product[];
-    viewer: { signedIn: boolean; email: string | null; name: string | null };
+    viewer: { signedIn: boolean; email: string | null; name: string | null; customerId: number | null };
     activeAlerts: { type: AlertType; variation_id: number | null }[];
     /** Low-stock count to show as urgency ("only N left"), or `null`. */
     lowStockCount: number | null;
@@ -270,6 +270,7 @@ export async function loadProductPage(product: ProductDetail): Promise<ProductPa
         moreFromBrand: brandRail.filter((p) => p.id !== product.id && !relatedIds.includes(p.id)).slice(0, 12),
         viewer: {
             signedIn: me !== null,
+            customerId: me?.customer?.id ? Number(me.customer.id) : null,
             email: me?.user.email ?? null,
             name: [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || null,
         },
