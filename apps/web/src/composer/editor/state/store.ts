@@ -77,7 +77,8 @@ export interface EditorStore {
     can(command: Command): { ok: true } | { ok: false; reason: ConstraintReason };
     undo(): void;
     redo(): void;
-    select(id: string | null): void;
+    /** Selects a section; `scroll: false` when the click came from the canvas itself (it is already in view). */
+    select(id: string | null, options?: { scroll?: boolean }): void;
     hover(id: string | null): void;
     setPage(page: string): void;
     setDevice(device: Device): void;
@@ -85,6 +86,12 @@ export interface EditorStore {
     /** Saves now (publish, Ctrl+S, page hide). */
     flush(): Promise<void>;
     publish(note?: string): Promise<boolean>;
+    /** Publishes a copy of an old version (one-click rollback) and resets the draft to it. */
+    restore(versionId: number): Promise<boolean>;
+    /** Resets the draft to the published version (undoable through the local history). */
+    discard(): Promise<boolean>;
+    /** Re-reads the draft from the server (after a restore elsewhere, a stale write). */
+    reload(): Promise<void>;
     acquireLock(): Promise<void>;
     takeOver(): Promise<void>;
     /** Stops timers and releases the lock (exit / page hide). */
@@ -318,10 +325,10 @@ export function createEditorStore(options: {
             const step = redoStep(state.history, { doc: state.doc, label: "", selection: state.selection });
             if (step) restore(step.entry, step.history);
         },
-        select(id) {
+        select(id, { scroll = true } = {}) {
             set({ selection: id });
             frame.send({ kind: "highlight", hover: state.hover, selected: id });
-            if (id) frame.send({ kind: "scroll-to", id });
+            if (id && scroll) frame.send({ kind: "scroll-to", id });
         },
         hover(id) {
             if (id === state.hover) return;
@@ -362,6 +369,57 @@ export function createEditorStore(options: {
             await handleWriteError(res.error, res.status);
             return false;
         },
+        async restore(versionId) {
+            await this.flush();
+            if (!writable()) return false;
+            const res = await api.request<{
+                version: EditorState["publishedVersion"];
+                document: DesignDocument;
+                revision: number;
+            }>("POST", `versions/${versionId}/restore`, { base_revision: state.revision });
+            if (!res.ok) {
+                await handleWriteError(res.error, res.status);
+                return false;
+            }
+            set({
+                doc: res.data.document,
+                revision: res.data.revision,
+                publishedVersion: res.data.version,
+                hasUnpublished: false,
+                saveState: "saved",
+                selection: null,
+                notice: { kind: "published", params: { number: res.data.version?.number ?? 0 } },
+            });
+            frame.send({ kind: "refresh" });
+            return true;
+        },
+        async discard() {
+            await this.flush();
+            if (!writable()) return false;
+            const res = await api.request<{
+                document: DesignDocument;
+                revision: number;
+                warnings: Issue[];
+                has_unpublished_changes: boolean;
+            }>("POST", "design/discard", { base_revision: state.revision });
+            if (!res.ok) {
+                await handleWriteError(res.error, res.status);
+                return false;
+            }
+            const history = record(state.history, { doc: state.doc, label: "discard", selection: state.selection }, Date.now());
+            set({
+                doc: res.data.document,
+                revision: res.data.revision,
+                warnings: res.data.warnings,
+                hasUnpublished: res.data.has_unpublished_changes,
+                history,
+                saveState: "saved",
+                selection: null,
+            });
+            frame.send({ kind: "refresh" });
+            return true;
+        },
+        reload,
         acquireLock,
         async takeOver() {
             const res = await api.request<unknown>("POST", "lock/takeover", {});

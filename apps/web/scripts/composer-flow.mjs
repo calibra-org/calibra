@@ -60,6 +60,14 @@ try {
     check(before.length >= 10, `shopper home renders ${before.length} composed sections`);
 
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    /** Skip the editor's first-run tour (it would sit over the canvas). */
+    await context.addInitScript(() => {
+        try {
+            window.localStorage.setItem("calibra.composer.tour.v1", "done");
+        } catch {
+            /** storage unavailable: the tour shows, the flow still works by keyboard */
+        }
+    });
     const page = await context.newPage();
     await page.goto(`${admin}/login`, { waitUntil: "networkidle" });
     await page.fill("#login-email", args.email);
@@ -109,7 +117,9 @@ try {
     const rows = editor.locator("[data-testid=composer-outline-row]");
     const second = rows.nth(1);
     const movedId = await second.getAttribute("data-section-id");
-    await second.locator("[data-testid=composer-move-up]").click();
+    /** Select the row, then the canvas toolbar's "move up" (the editor UX's floating toolbar). */
+    await second.locator("[data-testid=composer-outline-select]").click();
+    await editor.click("[data-testid=composer-toolbar-up]");
     await editor.waitForFunction(
         () => document.querySelector("[data-testid=composer-save-status]")?.getAttribute("data-state") === "saved",
         null,
@@ -126,6 +136,7 @@ try {
     check(JSON.stringify(draftOnly) === JSON.stringify(before), "shoppers still see the published order (draft is private)");
 
     await editor.click("[data-testid=composer-publish]");
+    await editor.click("[data-testid=composer-publish-confirm]");
     await editor.waitForFunction(() => document.querySelector("[data-testid=composer-publish]")?.hasAttribute("disabled"), null, {
         timeout: 30_000,
     });

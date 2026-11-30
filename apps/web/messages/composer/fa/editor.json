@@ -1,1 +1,319 @@
-{}
+{
+    "topbar": {
+        "page": "صفحه",
+        "pagePicker": "صفحه‌ای که ویرایش می‌کنید",
+        "device": "پیش‌نمایش",
+        "mobile": "گوشی",
+        "desktop": "دسکتاپ",
+        "contentLocale": "زبان محتوا",
+        "fa": "فارسی",
+        "en": "English",
+        "more": "گزینه‌های بیشتر",
+        "versions": "نسخه‌ها",
+        "tour": "راهنمای شروع",
+        "shortcuts": "میان‌برهای صفحه‌کلید",
+        "discard": "کنار گذاشتن پیش‌نویس",
+        "exit": "خروج از ویرایشگر",
+        "outline": "بخش‌های صفحه",
+        "publish": "انتشار",
+        "publishing": "در حال انتشار…",
+        "viewShop": "دیدن فروشگاه"
+    },
+    "save": {
+        "saved": "ذخیره شد",
+        "saving": "در حال ذخیره…",
+        "error": "ذخیره نشد",
+        "retry": "تلاش دوباره",
+        "unpublished": "پیش‌نویس، منتشرنشده",
+        "published": "همه‌چیز منتشر شده",
+        "readOnly": "فقط مشاهده"
+    },
+    "canvas": {
+        "label": "پیش‌نمایش صفحه",
+        "loading": "در حال آماده‌سازی پیش‌نمایش…",
+        "hiddenOn": {
+            "mobile": "پنهان در گوشی",
+            "desktop": "پنهان در دسکتاپ",
+            "both": "پنهان برای همه"
+        },
+        "locked": {
+            "header": "سربرگ قفل است",
+            "footer": "پانویس قفل است"
+        },
+        "dropRefused": "اینجا نمی‌شود گذاشت",
+        "frameNote": "پیش‌نمایش {width, number} پیکسلی، کوچک‌شده"
+    },
+    "toolbar": {
+        "label": "ابزار «{name}»",
+        "drag": "برای جابه‌جایی بکشید",
+        "moveUp": "یک پله بالاتر",
+        "moveDown": "یک پله پایین‌تر",
+        "visibility": "نمایش در دستگاه‌ها",
+        "showOnMobile": "نمایش در گوشی",
+        "showOnDesktop": "نمایش در دسکتاپ",
+        "duplicate": "تکثیر",
+        "settings": "تنظیمات",
+        "remove": "حذف",
+        "atTop": "بالاترین بخش است",
+        "atBottom": "پایین‌ترین بخش است",
+        "readOnly": "در حالت فقط مشاهده هستید"
+    },
+    "slot": {
+        "add": "افزودن بخش",
+        "addHere": "افزودن بخش در اینجا"
+    },
+    "gallery": {
+        "title": "افزودن بخش",
+        "description": "بخش‌هایی که در این جای صفحه مجازند",
+        "search": "جست‌وجوی بخش‌ها",
+        "searchPlaceholder": "مثلاً بنر یا پرفروش",
+        "empty": "بخشی با این نام پیدا نشد",
+        "none": "در این قسمت بخش تازه‌ای نمی‌شود گذاشت",
+        "groups": {
+            "banners": "بنر و تصویر",
+            "products": "کالاها",
+            "navigation": "راهبری",
+            "trust": "اعتماد",
+            "content": "محتوا"
+        },
+        "add": "افزودن",
+        "unavailable": "در دسترس نیست"
+    },
+    "outline": {
+        "title": "بخش‌های صفحه",
+        "pageSettings": "تنظیمات صفحه",
+        "emptyZone": "این قسمت خالی است",
+        "addTo": "افزودن به «{zone}»",
+        "handle": "جابه‌جایی «{name}»",
+        "locked": "قفل: قالب فروشگاه آن را می‌چیند",
+        "hidden": "پنهان",
+        "hints": "{count, plural, one {# پیشنهاد} other {# پیشنهاد}}",
+        "count": "{count, plural, one {# بخش} other {# بخش}}",
+        "close": "بستن فهرست بخش‌ها"
+    },
+    "dnd": {
+        "instructions": "برای برداشتن، فاصله یا اینتر را بزنید. با کلیدهای بالا و پایین جابه‌جا کنید، دوباره فاصله را بزنید تا رها شود، یا اسکیپ برای انصراف.",
+        "pickedUp": "«{name}» برداشته شد؛ جایگاه {position, number} از {total, number}",
+        "over": "«{name}» روی جایگاه {position, number} از {total, number}",
+        "dropped": "«{name}» در جایگاه {position, number} از {total, number} رها شد",
+        "cancelled": "جابه‌جایی «{name}» لغو شد"
+    },
+    "announce": {
+        "moved": "«{name}» به جایگاه {position, number} از {total, number} منتقل شد",
+        "inserted": "«{name}» اضافه شد",
+        "removed": "«{name}» حذف شد",
+        "duplicated": "از «{name}» یک نسخهٔ دیگر ساخته شد",
+        "hidden": "«{name}» در {device} پنهان شد",
+        "shown": "«{name}» در {device} نمایش داده می‌شود",
+        "undone": "واگرد: {label}",
+        "redone": "ازنو: {label}",
+        "nothingToUndo": "کاری برای واگرد نیست",
+        "nothingToRedo": "کاری برای ازنو نیست",
+        "saved": "تغییرها ذخیره شد",
+        "published": "منتشر شد؛ نسخهٔ {number, number}",
+        "lockLost": "«{name}» ویرایش را به دست گرفت",
+        "tookOver": "ویرایش دست شماست",
+        "refused": "انجام نشد: {reason}"
+    },
+    "history": {
+        "move": "جابه‌جایی «{name}»",
+        "insert": "افزودن «{name}»",
+        "remove": "حذف «{name}»",
+        "duplicate": "تکثیر «{name}»",
+        "hide": "پنهان‌کردن «{name}»",
+        "show": "نمایش «{name}»",
+        "setting": "تغییر «{field}» در «{name}»",
+        "text": "ویرایش متن «{name}»",
+        "pageSetting": "تغییر «{field}»",
+        "discard": "کنار گذاشتن پیش‌نویس",
+        "unsaved": "گام ذخیره‌نشده"
+    },
+    "toast": {
+        "removed": "«{name}» حذف شد",
+        "undo": "واگرد",
+        "textInvalid": "این متن ذخیره نشد: {reason}"
+    },
+    "settings": {
+        "title": "تنظیمات «{name}»",
+        "pageTitle": "تنظیمات صفحه",
+        "close": "بستن تنظیمات",
+        "content": "محتوا",
+        "appearance": "ظاهر",
+        "noSettings": "این بخش تنظیم جداگانه‌ای ندارد؛ جایش را عوض کنید یا در یک دستگاه پنهانش کنید.",
+        "readOnly": "در حالت فقط مشاهده هستید",
+        "visibility": "نمایش",
+        "autosave": "تغییرها خودکار ذخیره می‌شوند",
+        "managed": "این بخش از داده‌های فروشگاه پر می‌شود؛ محتوایش را از پیشخوان مدیریت کنید."
+    },
+    "fields": {
+        "fa": "فارسی",
+        "en": "انگلیسی",
+        "enOptional": "انگلیسی (اختیاری)",
+        "chars": "{count, number} از {max, number}",
+        "inlineTip": "روی متن در پیش‌نمایش هم می‌توانید بنویسید",
+        "pick": "انتخاب",
+        "change": "تغییر",
+        "clear": "پاک کردن",
+        "searchCollections": "جست‌وجوی کالکشن‌ها",
+        "searchCategories": "جست‌وجوی دسته‌ها",
+        "noResults": "چیزی پیدا نشد",
+        "loading": "در حال بارگذاری…",
+        "selected": "انتخاب‌شده: {name}",
+        "missing": "دیگر وجود ندارد",
+        "linkPlaceholder": "/category/… یا https://…",
+        "linkHint": "نشانی صفحه‌ای از فروشگاه یا یک پیوند کامل",
+        "linkSuggestions": "صفحه‌های فروشگاه",
+        "imageEmpty": "هنوز تصویری انتخاب نشده",
+        "imageUpload": "بارگذاری تصویر",
+        "imageReplace": "تغییر تصویر",
+        "imageRemove": "برداشتن تصویر",
+        "imageUploading": "در حال بارگذاری…",
+        "imageFailed": "بارگذاری نشد؛ دوباره امتحان کنید",
+        "imageSize": "اندازهٔ پیشنهادی {width, number}×{height, number}",
+        "imageDrop": "تصویر را اینجا رها کنید",
+        "iconItemAdd": "افزودن مورد",
+        "iconItemRemove": "حذف مورد",
+        "iconItemTitle": "عنوان",
+        "iconItemBody": "توضیح کوتاه",
+        "iconItemIcon": "نماد",
+        "iconItemMax": "حداکثر {max, number} مورد",
+        "rangeValue": "{value}",
+        "unsupported": "این تنظیم در ویرایشگر جداگانه‌ای ویرایش می‌شود"
+    },
+    "tones": {
+        "default": "زمینهٔ ساده",
+        "muted": "خاکستری ملایم",
+        "accent_soft": "رنگ برند، کم‌رنگ",
+        "accent": "رنگ برند"
+    },
+    "issues": {
+        "text_too_long": "حداکثر {max, number} نویسه",
+        "text_html": "فقط متن ساده؛ کد و برچسب HTML پذیرفته نمی‌شود",
+        "text_control_chars": "این متن نویسهٔ نامجاز دارد",
+        "text_required": "این متن لازم است",
+        "link_invalid": "این پیوند معتبر نیست؛ با / یا https:// شروع کنید",
+        "setting_invalid": "این مقدار مجاز نیست",
+        "picker_empty": "این بخش خالی است: یکی را انتخاب کنید",
+        "slides_below_recommended": "برای اسلایدر دست‌کم {min, number} بنر بگذارید",
+        "slides_all_expired": "هیچ بنری الان فعال نیست",
+        "media_not_found": "این تصویر دیگر در کتابخانه نیست",
+        "collection_not_found": "این کالکشن دیگر وجود ندارد",
+        "category_not_found": "این دسته دیگر وجود ندارد",
+        "schedule_invalid": "زمان پایان باید بعد از شروع باشد",
+        "generic": "این بخش نیاز به بررسی دارد"
+    },
+    "hints": {
+        "title": "پیشنهادها",
+        "pageTitle": "پیشنهادهای این صفحه",
+        "dismiss": "دیگر نشان نده",
+        "badge": "{count, plural, one {# پیشنهاد} other {# پیشنهاد}}",
+        "actions": {
+            "move_first": "انتقال به بالای صفحه",
+            "open_field": "تنظیمش کنید",
+            "show_on": "نمایش در گوشی"
+        }
+    },
+    "publish": {
+        "title": "انتشار تغییرها",
+        "description": "خریداران از همین حالا نسخهٔ تازه را می‌بینند. هر انتشار یک نسخه است و همیشه می‌توانید برگردید.",
+        "summary": "چه چیزی عوض شده",
+        "nothing": "پیش‌نویس با نسخهٔ منتشرشده یکی است",
+        "theme": "ظاهر و پوستهٔ فروشگاه",
+        "added": "{count, plural, one {# بخش تازه} other {# بخش تازه}}",
+        "removed": "{count, plural, one {# بخش حذف‌شده} other {# بخش حذف‌شده}}",
+        "moved": "{count, plural, one {# جابه‌جایی} other {# جابه‌جایی}}",
+        "edited": "{count, plural, one {# بخش ویرایش‌شده} other {# بخش ویرایش‌شده}}",
+        "visibility": "{count, plural, one {# تغییر در نمایش} other {# تغییر در نمایش}}",
+        "settings": "تنظیمات صفحه",
+        "warnings": "پیش از انتشار ببینید",
+        "noteLabel": "یادداشت این نسخه (اختیاری)",
+        "notePlaceholder": "مثلاً بنرهای حراج زمستانه",
+        "confirm": "انتشار",
+        "cancel": "فعلاً نه",
+        "failed": "منتشر نشد؛ دوباره امتحان کنید",
+        "loading": "در حال مقایسه با نسخهٔ منتشرشده…"
+    },
+    "discard": {
+        "title": "کنار گذاشتن پیش‌نویس؟",
+        "body": "پیش‌نویس به نسخهٔ منتشرشده برمی‌گردد. تا وقتی ویرایشگر باز است، با واگرد برمی‌گردد.",
+        "confirm": "کنار بگذار",
+        "cancel": "نه، بماند"
+    },
+    "versions": {
+        "title": "نسخه‌ها",
+        "description": "هر انتشار یک نسخه است. با یک کلیک به هر کدام برگردید؛ برگشتن خودش یک نسخهٔ تازه است.",
+        "empty": "هنوز چیزی منتشر نشده",
+        "current": "فعلی",
+        "number": "نسخهٔ {number, number}",
+        "by": "{name}",
+        "restoredFrom": "برگشت به نسخهٔ {number, number}",
+        "restore": "برگرداندن",
+        "restoreConfirm": "مطمئنید؟ برگردان",
+        "restoring": "در حال برگرداندن…",
+        "restored": "نسخهٔ {number, number} منتشر شد",
+        "failed": "برنگشت؛ دوباره امتحان کنید",
+        "loadMore": "نسخه‌های قدیمی‌تر",
+        "unknownPublisher": "ناشناس"
+    },
+    "lock": {
+        "readOnly": "«{name}» در حال ویرایش است. شما فقط می‌بینید.",
+        "readOnlyAnonymous": "کس دیگری در حال ویرایش است. شما فقط می‌بینید.",
+        "takeOver": "ویرایش را به دست بگیرید",
+        "takeOverTitle": "ویرایش را به دست می‌گیرید؟",
+        "takeOverBody": "«{name}» به حالت فقط مشاهده می‌رود و تغییرهای ذخیره‌نشده‌اش در تاریخچهٔ خودش می‌ماند.",
+        "takeOverConfirm": "به دست می‌گیرم",
+        "cancel": "انصراف",
+        "lostTitle": "«{name}» ویرایش را به دست گرفت",
+        "lostTitleAnonymous": "کس دیگری ویرایش را به دست گرفت",
+        "lostBody": "تغییرهای ذخیره‌نشدهٔ شما در تاریخچه نگه داشته شد. می‌توانید دوباره ویرایش را به دست بگیرید و با واگرد برش گردانید.",
+        "takeBack": "دوباره به دست بگیرم",
+        "stay": "فقط ببینم",
+        "since": "از {time}"
+    },
+    "notice": {
+        "stale": "این طرح جای دیگری تغییر کرد؛ آخرین نسخه بارگذاری شد.",
+        "error": "دسترسی شما به ویرایشگر تمام شد. از پیشخوان دوباره وارد شوید.",
+        "dismiss": "بستن"
+    },
+    "tour": {
+        "label": "راهنمای شروع",
+        "step": "گام {current, number} از {total, number}",
+        "next": "بعدی",
+        "back": "قبلی",
+        "skip": "رد شدن",
+        "done": "شروع کنیم",
+        "select": {
+            "title": "روی هر بخش کلیک کنید",
+            "body": "نوار ابزار کوچکی کنارش باز می‌شود: جابه‌جایی، پنهان‌کردن، تنظیمات. روی عنوان‌ها هم می‌شود مستقیم نوشت."
+        },
+        "insert": {
+            "title": "بخش تازه بگذارید",
+            "body": "دکمهٔ + بین بخش‌ها فقط بخش‌هایی را نشان می‌دهد که همان‌جا به صفحه می‌آیند."
+        },
+        "outline": {
+            "title": "ترتیب را بکشید",
+            "body": "در این فهرست بخش‌ها را بکشید و جابه‌جا کنید. سربرگ و پانویس قفل‌اند تا فروشگاه همیشه درست کار کند."
+        },
+        "publish": {
+            "title": "وقتی آماده بود، منتشر کنید",
+            "body": "همه‌چیز خودکار در پیش‌نویس ذخیره می‌شود و خریداران تا انتشار چیزی نمی‌بینند. هر انتشار برگشت‌پذیر است."
+        }
+    },
+    "shortcuts": {
+        "title": "میان‌برهای صفحه‌کلید",
+        "undo": "واگرد",
+        "redo": "ازنو",
+        "save": "ذخیرهٔ فوری",
+        "deselect": "لغو انتخاب یا بستن",
+        "moveSection": "جابه‌جایی بخش انتخاب‌شده",
+        "pickUp": "برداشتن و رها کردن در فهرست",
+        "settings": "باز کردن تنظیمات",
+        "hide": "پنهان یا نمایش",
+        "duplicate": "تکثیر",
+        "remove": "حذف (با واگرد برمی‌گردد)",
+        "help": "همین راهنما"
+    },
+    "relative": {
+        "justNow": "همین حالا"
+    }
+}

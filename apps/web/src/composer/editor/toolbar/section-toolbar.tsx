@@ -1,0 +1,253 @@
+"use client";
+
+import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { Toolbar } from "@base-ui/react/toolbar";
+import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
+import { useDraggable } from "@dnd-kit/core";
+import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, GripVertical, Settings2, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
+
+import { useReasonText, useSectionName } from "../a11y/labels";
+import { HintDot } from "../hints-ui/hint-list";
+import { useHints } from "../hints-ui/use-hints";
+import { useEditorUi } from "../panels/editor-ui";
+import { useEditor } from "../state/context";
+import { cn, FOCUS_RING } from "../ui";
+
+import { type Availability, useSectionCommands } from "./use-section-commands";
+
+/**
+ * The floating toolbar of the selected section (Base UI Toolbar: one tab stop, arrow keys between
+ * buttons). drag handle · up · down · visibility per device · duplicate · settings · delete.
+ * Disabled actions stay visible and focusable, and their tooltip says why ("only once per page").
+ */
+export const TOOLBAR_HEIGHT = 40;
+
+const BUTTON = cn(
+    "relative grid size-8 place-items-center rounded-control text-foreground transition-colors hover:bg-muted",
+    "data-disabled:cursor-not-allowed data-disabled:text-muted-foreground/60 data-disabled:hover:bg-transparent",
+    "pressable",
+    FOCUS_RING,
+);
+
+function Tip({ content, children }: { content: ReactNode; children: ReactElement }) {
+    return (
+        <BaseTooltip.Root>
+            <BaseTooltip.Trigger render={children} delay={300} />
+            <BaseTooltip.Portal>
+                <BaseTooltip.Positioner side="top" sideOffset={6} className="z-toast">
+                    <BaseTooltip.Popup className="max-w-60 rounded-control bg-toast px-2.5 py-1.5 text-caption text-toast-foreground shadow-popover motion-popover">
+                        {content}
+                    </BaseTooltip.Popup>
+                </BaseTooltip.Positioner>
+            </BaseTooltip.Portal>
+        </BaseTooltip.Root>
+    );
+}
+
+function Action({
+    label,
+    availability,
+    onClick,
+    children,
+    testId,
+    tone,
+}: {
+    label: string;
+    availability: Availability;
+    onClick: () => void;
+    children: ReactNode;
+    testId: string;
+    tone?: "danger";
+}) {
+    const reasonText = useReasonText();
+    const reason = availability.ok ? null : reasonText(availability.reason);
+    return (
+        <Tip content={reason ? `${label} · ${reason}` : label}>
+            <Toolbar.Button
+                aria-label={reason ? `${label}. ${reason}` : label}
+                disabled={!availability.ok}
+                focusableWhenDisabled
+                onClick={onClick}
+                data-testid={testId}
+                className={cn(BUTTON, tone === "danger" && "hover:bg-danger-soft hover:text-danger-ink")}
+            >
+                {children}
+            </Toolbar.Button>
+        </Tip>
+    );
+}
+
+function DragHandle({ id, enabled, label }: { id: string; enabled: boolean; label: string }) {
+    const { setNodeRef, listeners, attributes } = useDraggable({ id: `canvas:${id}`, data: { id }, disabled: !enabled });
+    return (
+        <Tip content={label}>
+            <button
+                ref={setNodeRef}
+                type="button"
+                {...attributes}
+                {...listeners}
+                aria-label={label}
+                aria-disabled={!enabled || undefined}
+                tabIndex={-1}
+                data-testid="composer-drag-handle"
+                className={cn(
+                    BUTTON,
+                    "cursor-grab touch-none active:cursor-grabbing",
+                    !enabled && "cursor-not-allowed opacity-50",
+                )}
+            >
+                <GripVertical aria-hidden="true" className="size-4" />
+            </button>
+        </Tip>
+    );
+}
+
+function VisibilityMenu({ id, availability }: { id: string; availability: Availability }) {
+    const t = useTranslations("composer.editor.toolbar");
+    const commands = useSectionCommands();
+    const reasonText = useReasonText();
+    const section = useEditor((s) => {
+        for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
+            const found = list.find((candidate) => candidate.id === id);
+            if (found) return found;
+        }
+        return null;
+    });
+    const hiddenMobile = section?.hidden?.mobile === true;
+    const hiddenDesktop = section?.hidden?.desktop === true;
+    const anyHidden = hiddenMobile || hiddenDesktop;
+    const reason = availability.ok ? null : reasonText(availability.reason);
+    const item =
+        "flex h-10 cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted";
+    return (
+        <BaseMenu.Root>
+            <Tip content={reason ? `${t("visibility")} · ${reason}` : t("visibility")}>
+                <BaseMenu.Trigger
+                    render={
+                        <Toolbar.Button
+                            aria-label={t("visibility")}
+                            disabled={!availability.ok}
+                            focusableWhenDisabled
+                            data-testid="composer-visibility"
+                            className={cn(BUTTON, anyHidden && "text-accent-ink")}
+                        />
+                    }
+                >
+                    {anyHidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                </BaseMenu.Trigger>
+            </Tip>
+            <BaseMenu.Portal>
+                <BaseMenu.Positioner side="bottom" align="end" sideOffset={8} className="z-toast">
+                    <BaseMenu.Popup className="min-w-52 rounded-tile border border-divider bg-surface p-1.5 shadow-popover outline-none motion-popover">
+                        {(
+                            [
+                                ["mobile", t("showOnMobile"), !hiddenMobile],
+                                ["desktop", t("showOnDesktop"), !hiddenDesktop],
+                            ] as const
+                        ).map(([device, label, shown]) => (
+                            <BaseMenu.CheckboxItem
+                                key={device}
+                                checked={shown}
+                                closeOnClick={false}
+                                onCheckedChange={(next) => commands.setHidden(id, device, !next)}
+                                className={item}
+                                data-testid={`composer-show-${device}`}
+                            >
+                                <span className="grid size-4 place-items-center">
+                                    <BaseMenu.CheckboxItemIndicator>
+                                        <Check aria-hidden="true" className="size-4 text-accent-ink" />
+                                    </BaseMenu.CheckboxItemIndicator>
+                                </span>
+                                {label}
+                            </BaseMenu.CheckboxItem>
+                        ))}
+                    </BaseMenu.Popup>
+                </BaseMenu.Positioner>
+            </BaseMenu.Portal>
+        </BaseMenu.Root>
+    );
+}
+
+export function SectionToolbar({ id, style, className }: { id: string; style: CSSProperties; className?: string }) {
+    const t = useTranslations("composer.editor.toolbar");
+    const commands = useSectionCommands();
+    const ui = useEditorUi();
+    const nameOf = useSectionName();
+    const { forSection } = useHints();
+    /** Re-derive availability whenever the document or the lock changes. */
+    useEditor((s) => s.doc);
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const type = useEditor((s) => {
+        for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
+            const found = list.find((candidate) => candidate.id === id);
+            if (found) return found.type;
+        }
+        return null;
+    });
+    const availability = commands.availability(id);
+    if (!availability || !type) return null;
+    const name = nameOf(type);
+    const hints = forSection(id);
+    const open = { ok: true } as const;
+
+    return (
+        <Toolbar.Root
+            aria-label={t("label", { name })}
+            data-testid="composer-toolbar"
+            style={style}
+            className={cn(
+                "pointer-events-auto absolute z-20 flex items-center gap-0.5 rounded-tile border border-divider bg-surface p-1 shadow-popover motion-popover",
+                className,
+            )}
+        >
+            <DragHandle id={id} enabled={writable && (availability.moveUp.ok || availability.moveDown.ok)} label={t("drag")} />
+            <Toolbar.Separator className="mx-0.5 h-5 w-px bg-divider" />
+            <Action
+                label={t("moveUp")}
+                availability={availability.moveUp}
+                onClick={() => commands.move(id, -1)}
+                testId="composer-toolbar-up"
+            >
+                <ChevronUp aria-hidden="true" className="size-4" />
+            </Action>
+            <Action
+                label={t("moveDown")}
+                availability={availability.moveDown}
+                onClick={() => commands.move(id, 1)}
+                testId="composer-toolbar-down"
+            >
+                <ChevronDown aria-hidden="true" className="size-4" />
+            </Action>
+            <VisibilityMenu id={id} availability={availability.hide} />
+            <Action
+                label={t("duplicate")}
+                availability={availability.duplicate}
+                onClick={() => commands.duplicate(id)}
+                testId="composer-toolbar-duplicate"
+            >
+                <Copy aria-hidden="true" className="size-4" />
+            </Action>
+            <Action
+                label={t("settings")}
+                availability={open}
+                onClick={() => ui.openSettings({ kind: "section", id })}
+                testId="composer-toolbar-settings"
+            >
+                <Settings2 aria-hidden="true" className="size-4" />
+                <HintDot hints={hints} />
+            </Action>
+            <Toolbar.Separator className="mx-0.5 h-5 w-px bg-divider" />
+            <Action
+                label={t("remove")}
+                availability={availability.remove}
+                onClick={() => commands.remove(id)}
+                testId="composer-toolbar-remove"
+                tone="danger"
+            >
+                <Trash2 aria-hidden="true" className="size-4" />
+            </Action>
+        </Toolbar.Root>
+    );
+}

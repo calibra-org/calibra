@@ -15,11 +15,16 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 /**
  * The Composer editor's own root (`/__editor/*`, outside the shop templates and outside the proxy).
  * Persian by default; the editor's copy is loaded here explicitly (next-intl's locale routing does
- * not run for this tree).
+ * not run for this tree), with the bazaar's `common` area its primitives use.
  */
 export default async function EditorLayout({ children }: { children: ReactNode }) {
     const locale = routing.defaultLocale as Locale;
-    const messages = { composer: await composerMessages(locale) };
+    const [composer, common] = await Promise.all([
+        composerMessages(locale),
+        import(`../../../messages/bazaar/${locale}/common.json`).then((module) => module.default as Record<string, unknown>),
+    ]);
+    /** The bazaar primitives the editor builds with read `bazaar.common` (close, …). */
+    const messages = { composer, bazaar: { common } };
     return (
         <html lang={locale} dir={directionFor(locale)} className={fontVariables} suppressHydrationWarning>
             <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
