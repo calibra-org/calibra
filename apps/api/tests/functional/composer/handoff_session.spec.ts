@@ -9,7 +9,7 @@ import {
     OTHER_TENANT_SLUG,
     adminOrigin,
     auditCount,
-    createAdmin,
+    createOwner,
     createCustomer,
     dropOtherTenant,
     ensureOtherTenant,
@@ -33,19 +33,27 @@ test.group("Composer handoff (admin → shop)", (group) => {
         await useTemplate("default");
     });
 
-    test("requires authentication and an admin", async ({ client }) => {
+    test("requires an authenticated owner: anonymous 401, a customer token 403", async ({ client }) => {
         (await client.post("/api/v1/admin/composer/handoff").json({})).assertStatus(401);
         const shopper = await createCustomer();
         (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(shopper).json({})).assertStatus(403);
     });
 
-    test("an admin without design_storefront is refused", async ({ client }) => {
-        const staff = await createAdmin();
-        (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(staff).json({})).assertStatus(403);
+    test("an owner of another shop is refused (403)", async ({ client }) => {
+        await ensureOtherTenant();
+        const owner = await createOwner();
+        const res = await client
+            .post("/api/v1/admin/composer/handoff")
+            .header("X-Calibra-Tenant", OTHER_TENANT_SLUG)
+            .withGuard("api")
+            .loginAs(owner)
+            .json({});
+        res.assertStatus(403);
+        await dropOtherTenant();
     });
 
     test("the owner mints a one-time start URL on the shop domain, audited", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const res = await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({ page: "product" });
         res.assertStatus(201);
         res.assertAgainstApiSpec();
@@ -60,21 +68,22 @@ test.group("Composer handoff (admin → shop)", (group) => {
         assert.notInclude(JSON.stringify(row), new URL(body.data.start_url).searchParams.get("t")!);
     });
 
-    test("staff with the grant can mint", async ({ client }) => {
-        const staff = await createAdmin({ grant: true });
-        (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(staff).json({})).assertStatus(201);
+    test("every owner of the shop can mint (a shop may have several)", async ({ client }) => {
+        await createOwner({ name: "First" });
+        const second = await createOwner({ name: "Second" });
+        (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(second).json({})).assertStatus(201);
     });
 
     test("a template without a Composer manifest is refused", async ({ client }) => {
         await useTemplate("default");
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const res = await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({});
         res.assertStatus(409);
         res.assertBodyContains({ errors: [{ code: "E_COMPOSER_NOT_COMPOSABLE" }] });
     });
 
     test("is rate limited per admin", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         for (let i = 0; i < 10; i += 1) {
             (await client.post("/api/v1/admin/composer/handoff").withGuard("api").loginAs(owner).json({})).assertStatus(201);
         }
@@ -96,15 +105,14 @@ test.group("Composer token exchange", (group) => {
     });
 
     test("a valid token starts a session once; reuse is refused", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true, name: "Mina" });
+        const owner = await createOwner({ name: "Mina" });
         const token = await mintToken(client, owner);
         const res = await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() });
         res.assertStatus(201);
         res.assertAgainstApiSpec();
-        const body = res.body() as { data: { session_token: string; user: { name: string; permissions: string[] } } };
+        const body = res.body() as { data: { session_token: string; user: Record<string, unknown> } };
         assert.match(body.data.session_token, /^ces_/);
-        assert.equal(body.data.user.name, "Mina");
-        assert.deepEqual(body.data.user.permissions, ["design_storefront"]);
+        assert.deepEqual(body.data.user, { id: Number(owner.id), name: "Mina" });
         assert.equal(res.header("cache-control"), "no-store");
         assert.equal(await auditCount("composer.session.start"), 1);
 
@@ -114,7 +122,7 @@ test.group("Composer token exchange", (group) => {
     });
 
     test("an expired token (61 seconds) is refused", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const token = await mintToken(client, owner);
         await db.from("composer_handoff_tokens").update({ expires_at: DateTime.utc().minus({ seconds: 1 }).toSQL() });
         const res = await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() });
@@ -129,7 +137,7 @@ test.group("Composer token exchange", (group) => {
     });
 
     test("a token minted for another shop is unknown at this shop's host", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const token = await mintToken(client, owner);
         const res = await client
             .post("/api/v1/composer/sessions")
@@ -140,10 +148,10 @@ test.group("Composer token exchange", (group) => {
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(201);
     });
 
-    test("losing the permission between mint and exchange is refused", async ({ client }) => {
-        const staff = await createAdmin({ grant: true });
-        const token = await mintToken(client, staff);
-        await db.from("user_permissions").where("user_id", Number(staff.id)).delete();
+    test("an owner demoted between mint and exchange is refused", async ({ client }) => {
+        const owner = await createOwner();
+        const token = await mintToken(client, owner);
+        await db.from("users").where("id", Number(owner.id)).update({ role: "customer" });
         (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(403);
     });
 
@@ -151,7 +159,7 @@ test.group("Composer token exchange", (group) => {
         client,
         assert,
     }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const token = await mintToken(client, owner);
         for (const origin of ["https://evil.example", "null", adminUrlFor(OTHER_TENANT_SLUG), "not a url"]) {
             const res = await client.post("/api/v1/composer/sessions").json({ token, origin });
@@ -189,7 +197,7 @@ test.group("Composer editor sessions", (group) => {
     });
 
     test("GET /session describes the editor; DELETE ends it", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true, name: "Sara" });
+        const owner = await createOwner({ name: "Sara" });
         const editor = tab(client, await startSession(client, owner));
         const res = await editor.get("/api/v1/composer/session");
         res.assertStatus(200);
@@ -201,7 +209,7 @@ test.group("Composer editor sessions", (group) => {
     });
 
     test("idle and absolute expiry end the session", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const session = await startSession(client, owner);
         const editor = tab(client, session);
         await db.from("composer_sessions").update({ idle_expires_at: DateTime.utc().minus({ seconds: 1 }).toSQL() });
@@ -218,27 +226,29 @@ test.group("Composer editor sessions", (group) => {
     });
 
     test("a session is bound to its shop", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const editor = tab(client, await startSession(client, owner));
         (await editor.get("/api/v1/composer/session").header("X-Calibra-Tenant", OTHER_TENANT_SLUG)).assertStatus(401);
     });
 
-    test("losing the permission mid-session is 403 and kills the session", async ({ client, assert }) => {
-        const staff = await createAdmin({ grant: true });
-        const editor = tab(client, await startSession(client, staff));
+    test("an owner demoted to customer mid-session is 403 and the session dies", async ({ client, assert }) => {
+        const owner = await createOwner();
+        const editor = tab(client, await startSession(client, owner));
         (await editor.get("/api/v1/composer/session")).assertStatus(200);
-        await db.from("user_permissions").where("user_id", Number(staff.id)).delete();
+        await db.from("users").where("id", Number(owner.id)).update({ role: "customer" });
         (await editor.get("/api/v1/composer/session")).assertStatus(403);
         const row = await db.from("composer_sessions").first();
-        assert.equal(row.revoked_reason, "permission");
-        await db.table("user_permissions").insert({ tenant_id: 100000, user_id: staff.id, permission: "design_storefront" });
+        assert.equal(row.revoked_reason, "user_disabled");
+        await db.from("users").where("id", Number(owner.id)).update({ role: "admin" });
         (await editor.get("/api/v1/composer/session")).assertStatus(401);
     });
 
-    test("a user demoted to customer is refused", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
+    test("an owner removed mid-session loses the session with the account", async ({ client, assert }) => {
+        await createOwner({ name: "Keeps" });
+        const owner = await createOwner();
         const editor = tab(client, await startSession(client, owner));
-        await db.from("users").where("id", Number(owner.id)).update({ role: "customer" });
-        (await editor.get("/api/v1/composer/session")).assertStatus(403);
+        await db.connection("postgres_admin").from("users").where("id", Number(owner.id)).delete();
+        (await editor.get("/api/v1/composer/session")).assertStatus(401);
+        assert.equal(Number((await db.from("composer_sessions").count("* as n").first()).n), 0);
     });
 });

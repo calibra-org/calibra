@@ -6,7 +6,7 @@ import type Product from "#models/product";
 import type ProductExport from "#models/product_export";
 import type ProductImport from "#models/product_import";
 import type User from "#models/user";
-import { hasPermission } from "#services/permissions";
+import { isShopOwner } from "#services/shop_owner";
 
 /**
  * Resolve the {@link User#customer} relation on demand. The account-side routes accept
@@ -19,7 +19,8 @@ async function customerOf(user: User) {
     return user.customer ?? null;
 }
 
-const isAdmin = (user: User) => user.role === "admin";
+/** Admin-side abilities: a live owner of the shop (every admin account is an owner). */
+const isAdmin = (user: User) => isShopOwner(user);
 
 /**
  * Read an order. Admins see every order; a customer only sees the rows whose `customer_id`
@@ -113,12 +114,3 @@ export const ownOrderExport = Bouncer.ability(
  * that wants `bouncer.authorize(adminOnly)` then a further per-record check).
  */
 export const adminOnly = Bouncer.ability((user: User) => isAdmin(user));
-
-/**
- * Design the storefront (Composer): the shop owner, or an admin granted `design_storefront`. The
- * editor session middleware re-checks the same rule on every editor request.
- */
-export const designStorefront = Bouncer.ability(async (user: User) => hasPermission(user, "design_storefront"));
-
-/** Change staff permissions: the shop owner only. */
-export const manageStaff = Bouncer.ability((user: User) => isAdmin(user) && user.isShopOwner === true);

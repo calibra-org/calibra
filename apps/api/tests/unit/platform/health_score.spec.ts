@@ -213,11 +213,11 @@ test.group("health score — errors & jobs", () => {
 });
 
 test.group("health score — plan limits", () => {
-    const used = { max_products: 450, max_orders_per_month: 1000, max_staff: 1, max_storage_bytes: 10 };
+    const used = { max_products: 450, max_orders_per_month: 1000, max_storage_bytes: 10 };
 
     test("no caps scores 100; the worst present cap wins with near/over flags", ({ assert }) => {
         assert.equal(scoreLimits({}, used).score, 100);
-        const result = scoreLimits({ max_products: 500, max_orders_per_month: 1000, max_staff: 5 }, used);
+        const result = scoreLimits({ max_products: 500, max_orders_per_month: 1000, max_storage_bytes: 50 }, used);
         assert.equal(result.score, 10);
         assert.sameMembers(result.flags, ["near_limit:products", "over_limit:orders_per_month"]);
         assert.equal(result.inputs.worst_limit, "orders_per_month");
@@ -225,8 +225,8 @@ test.group("health score — plan limits", () => {
     });
 
     test("a zero cap is over only once something is used", ({ assert }) => {
-        assert.equal(scoreLimits({ max_staff: 0 }, { ...used, max_staff: 0 }).score, 100);
-        assert.equal(scoreLimits({ max_staff: 0 }, used).score, 10);
+        assert.equal(scoreLimits({ max_storage_bytes: 0 }, { ...used, max_storage_bytes: 0 }).score, 100);
+        assert.equal(scoreLimits({ max_storage_bytes: 0 }, used).score, 10);
     });
 });
 

@@ -258,7 +258,7 @@ export function scoreErrors(input: ErrorsInput): HealthSignal {
 
 /* ───────────────────────────── Plan limits (20) ───────────────────────────── */
 
-export const LIMIT_KEYS = ["max_products", "max_orders_per_month", "max_staff", "max_storage_bytes"] as const;
+export const LIMIT_KEYS = ["max_products", "max_orders_per_month", "max_storage_bytes"] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
 
 export function usageScore(ratio: number): number {

@@ -85,15 +85,14 @@ const TEST_VOLUMES: Record<string, BulkSeederOptions> = {
  * generator behind `db:bulk-seed`, run per-tenant at demo volumes. Every tenant gets the nested
  * Digikala-style category tree, brands, tags, ~200+ products (simple/variable with variations,
  * inventory, images, fa+en translations, category/brand/tag links), hundreds of customers with
- * addresses + IR profiles, 500+ orders with consistent totals/statuses/refunds, reviews, and the
- * 20-admin roster. Volumes vary per tenant ("one big, two small") to exercise per-tenant isolation
+ * addresses + IR profiles, 500+ orders with consistent totals/statuses/refunds and reviews. Each shop
+ * has exactly one admin account, its owner (created by provisioning). Volumes vary per tenant ("one big, two small") to exercise per-tenant isolation
  * and numbering; `kasra` also carries an overdue demo invoice for the dunning UI.
  *
  * Requires the SYSTEM seed first (tenants FK `plans` + `currencies`) — `MainSeeder` orders that.
  *
- * Known dev logins: shop admins `admin@bulk.calibra.dev` (works on every tenant — part of the
- * seeded admin roster) plus the per-tenant owners `admin@mehr.calibra.dev` /
- * `admin@kasra.calibra.dev`, all `Passw0rd1!`.
+ * Known dev logins: the per-tenant owners `admin@bulk.calibra.dev` (aurora), `admin@mehr.calibra.dev`
+ * and `admin@kasra.calibra.dev`, all `Passw0rd1!`.
  *
  * Idempotent: per-tenant dataset seeding counts existing bulk rows and inserts only the delta, so a
  * re-seed of an existing spin tops it up to target without duplicating. Attributes are seeded
@@ -113,7 +112,7 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
                       await provisioning.provision({
                           slug: tenant.slug,
                           name: tenant.name,
-                          /** Demo shops carry big catalogs and staff lists: on Starter they read as over-limit (unhealthy). */
+                          /** Demo shops carry big catalogs: on Starter they read as over-limit (unhealthy). */
                           planKey: "scale",
                           currencyCode: "IRR",
                           ownerEmail: tenant.ownerEmail,

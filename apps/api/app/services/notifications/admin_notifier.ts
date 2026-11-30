@@ -42,7 +42,7 @@ export interface NotificationPushEvent {
 
 /**
  * Writes one notification row per recipient admin in the current shop (RLS-scoped, so a producer
- * can only ever reach its own shop's staff) and nudges each recipient's bell over Transmit.
+ * can only ever reach its own shop's owners) and nudges each recipient's bell over Transmit.
  *
  * Producers call this from request handlers, domain-event listeners and background jobs. It never
  * throws: a notification is a side channel, and failing an order placement or an import because the

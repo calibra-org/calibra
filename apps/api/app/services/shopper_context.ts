@@ -7,7 +7,7 @@ import ProductTransformer from "#transformers/product_transformer";
 
 /**
  * The signed-in shopper's `customers` row. Every OTP sign-in creates one, so a missing row is a
- * 404 `E_CUSTOMER_MISSING` (shop staff, or a half-registered user), never a crash.
+ * 404 `E_CUSTOMER_MISSING` (a shop owner, or a half-registered user), never a crash.
  */
 export async function requireCustomer(ctx: HttpContext): Promise<Customer> {
     const user = ctx.auth.getUserOrFail();

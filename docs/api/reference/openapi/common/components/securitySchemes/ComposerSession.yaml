@@ -5,5 +5,5 @@ description: >
     Composer editor session token (`ces_…`), minted by `POST /api/v1/composer/sessions` from a
     one-time admin handoff token. The shop's editor BFF keeps it in an httpOnly, Secure,
     SameSite=Strict cookie and forwards it here; browsers never send it to the API directly. The
-    session, the tenant, the user's `design_storefront` permission (and, on writes, the edit lock)
-    are re-checked on every request.
+    session, the tenant, that the user still owns the shop (and, on writes, the edit lock) are
+    re-checked on every request.

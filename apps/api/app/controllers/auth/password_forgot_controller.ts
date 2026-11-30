@@ -9,9 +9,9 @@ const TOKEN_TTL_MINUTES = 60;
 export default class PasswordForgotController {
     /**
      * Always returns 200, even when the email is unknown — leaking which addresses are registered
-     * lets attackers enumerate accounts. When the email matches a live user (shopper or shop staff)
+     * lets attackers enumerate accounts. When the email matches a live user (shopper or shop owner)
      * a single-use token is minted (digest only at rest) and the reset link is emailed through the
-     * messaging engine: staff links open the shop admin, shopper links the storefront. The token is
+     * messaging engine: owner links open the shop admin, shopper links the storefront. The token is
      * never logged; in development read it from Mailpit.
      */
     async handle(ctx: HttpContext) {

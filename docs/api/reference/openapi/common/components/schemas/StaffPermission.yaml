@@ -1,6 +1,0 @@
-title: StaffPermission
-type: string
-description: >
-    A shop-staff permission. The shop owner holds every one; other admins hold the ones the owner
-    granted. `design_storefront` opens the Composer (the on-site storefront customizer).
-enum: [design_storefront]

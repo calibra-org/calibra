@@ -5,7 +5,7 @@ import { ComposerRuleException } from "#exceptions/domain_exceptions";
 import type ComposerSession from "#models/composer_session";
 import User from "#models/user";
 import { findLiveSession, revokeUserSessions, touchSession } from "#services/composer/session_service";
-import { hasPermission } from "#services/permissions";
+import { isShopOwner } from "#services/shop_owner";
 import { maybeTenantId } from "#services/tenant_context";
 
 /** The header the shop's editor BFF forwards the editor session token in. */
@@ -17,8 +17,8 @@ export const EDITOR_HEADER = "x-calibra-editor";
  *
  * 1. the session exists in THIS tenant (RLS + explicit filter), is not revoked, idle-expired or past
  *    its 8-hour cap → else 401 `E_COMPOSER_SESSION`;
- * 2. its user still exists, is an admin of this shop and holds `design_storefront` → else every
- *    session of that user is revoked (committed outside the rolled-back request) and 403;
+ * 2. its user still exists and is a live owner of this shop → else every session of that user is
+ *    revoked (committed outside the rolled-back request) and 403;
  * 3. the idle expiry rolls (throttled).
  *
  * Kept off `ctx.auth` like `platformAuth`: the editor is not a bearer-token client. Every response
@@ -37,21 +37,11 @@ export default class ComposerSessionMiddleware {
             );
         }
         const user = await User.find(session.userId);
-        const allowed =
-            user !== null &&
-            !user.deletedAt &&
-            user.role === "admin" &&
-            BigInt(user.tenantId) === tenantId &&
-            (await hasPermission(user, "design_storefront"));
-        if (!allowed) {
-            await revokeUserSessions(
-                tenantId,
-                session.userId,
-                user && user.role === "admin" && !user.deletedAt ? "permission" : "user_disabled",
-            );
+        if (!user || !isShopOwner(user) || BigInt(user.tenantId) !== tenantId) {
+            await revokeUserSessions(tenantId, session.userId, "user_disabled");
             throw new ComposerRuleException(
                 "E_COMPOSER_FORBIDDEN",
-                ctx.i18n.t("messages.errors.composer.forbidden", {}, "You don't have permission to design this shop."),
+                ctx.i18n.t("messages.errors.composer.forbidden", {}, "Only the shop's owners can design this shop."),
                 403,
             );
         }

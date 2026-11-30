@@ -15,6 +15,7 @@ import {
 } from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
 import { resolveRefs } from "#services/composer/ref_resolver";
+import { deletedAdminsById } from "#services/deleted_admins";
 import { currentTenantId } from "#services/tenant_context";
 import { composerVersionsView } from "#table_views/composer/design_versions";
 import { toDesignVersion, toVersionSummary } from "#transformers/composer_transformer";
@@ -34,7 +35,10 @@ async function publishersOf(
         ),
     ];
     const users = ids.length ? await User.query().whereIn("id", ids) : [];
-    return new Map(users.map((user) => [Number(user.id), user]));
+    const byId = new Map<number, Pick<User, "id" | "displayName" | "email">>(users.map((user) => [Number(user.id), user]));
+    const deleted = await deletedAdminsById(ids.filter((id) => !byId.has(id)));
+    for (const [id, user] of deleted) byId.set(id, user);
+    return byId;
 }
 
 /**

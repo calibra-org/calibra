@@ -17,7 +17,7 @@ export interface AccountLinkResult {
 
 /**
  * Mint a single-use set-password token (SHA-256 digest at rest) and queue the email carrying its
- * link through the messaging engine. Staff (`role = admin`) land on the shop admin's
+ * link through the messaging engine. Shop owners (`role = admin`) land on the shop admin's
  * `/reset-password` page; shoppers on the storefront's. `invite` links add `&invite=1` so the page
  * shows the welcome copy. The plaintext token exists only in the encrypted outbox row, the email,
  * and this function's return value — callers must never log it.

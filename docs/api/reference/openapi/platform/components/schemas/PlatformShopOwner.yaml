@@ -1,0 +1,13 @@
+title: PlatformShopOwner
+description: >
+    One owner account of a shop. Owners are the shop's only admin accounts; a shop has one or more,
+    and they are added and removed only from the console.
+type: object
+required: [id, email, phone, display_name, last_login_at, created_at]
+properties:
+    id: { type: integer }
+    email: { type: [string, "null"] }
+    phone: { type: [string, "null"] }
+    display_name: { type: [string, "null"] }
+    last_login_at: { type: [string, "null"], format: date-time }
+    created_at: { type: string, format: date-time }

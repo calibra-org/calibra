@@ -162,7 +162,7 @@ test.group("Platform telemetry", (group) => {
         await service.rollupDay(day);
         assert.equal(await usage(shop.id, "orders", day), 2);
         assert.equal(await usage(shop.id, "gmv", day), 3_500);
-        assert.equal(await usage(shop.id, "staff", day), 1);
+        assert.equal(await usage(shop.id, "owners", day), 1);
         assert.equal(await usage(shop.id, "products", day), 0);
 
         await admin().from("orders").where("id", Number(inserted[0].id)).delete();

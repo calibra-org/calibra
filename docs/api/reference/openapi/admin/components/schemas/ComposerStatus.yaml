@@ -1,10 +1,9 @@
 title: ComposerStatus
 type: object
-required: [template, composable, can_design, published, has_unpublished_changes]
+required: [template, composable, published, has_unpublished_changes]
 properties:
     template: { type: string }
     composable: { type: boolean, description: Whether the shop's template can be customized with the Composer. }
-    can_design: { type: boolean, description: Whether the caller holds `design_storefront`. }
     published:
         anyOf:
             - type: "null"

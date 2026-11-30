@@ -13,7 +13,7 @@
             "invalid_otp": "Invalid or expired code.",
             "otp_locked": "Too many wrong codes. Please try again later.",
             "otp_rate_limited": "Too many codes requested. Please try again later.",
-            "forbidden_admin": "Admin access required.",
+            "forbidden_admin": "Only the shop's owners can use the admin.",
             "tenant_mismatch": "Account does not belong to this shop."
         },
         "coupons": {
@@ -155,7 +155,11 @@
             "E_REMINDER_RATE_LIMITED": "A reminder was sent for this invoice within the last hour.",
             "E_NO_RECIPIENT": "This shop has no billing email.",
             "E_DUE_BEFORE_ISSUE": "The due date can't be before today.",
-            "E_PROBE_TIMEOUT": "The domain check timed out. Try again shortly."
+            "E_PROBE_TIMEOUT": "The domain check timed out. Try again shortly.",
+            "E_OWNER_EXISTS": "This email is already an owner of the shop.",
+            "E_EMAIL_IS_SHOPPER": "This email belongs to a shopper account in this shop. Use another email.",
+            "E_OWNER_NOT_FOUND": "Owner not found.",
+            "E_LAST_OWNER": "A shop keeps at least one owner. Add another owner before removing this one."
         },
         "account": {
             "email_taken": "This email is already used by another account.",
@@ -172,7 +176,7 @@
             "already_signed_in": "You are already signed in.",
             "guest_account_disabled": "This shop doesn't create accounts at checkout.",
             "phone_invalid": "Enter a valid mobile number.",
-            "staff_account": "This number belongs to a shop staff account. Sign in from the shop's admin instead."
+            "staff_account": "This number belongs to a shop owner's account. Sign in from the shop's admin instead."
         },
         "returns": {
             "disabled": "This shop doesn't accept return requests.",
@@ -251,7 +255,7 @@
         "composer": {
             "branding_moved": "Branding moved to Shop design: open “Edit shop design” to change it.",
             "session": "Your editing session has ended. Open “Edit shop design” from the admin panel again.",
-            "forbidden": "You don't have permission to design this shop.",
+            "forbidden": "Only the shop's owners can design this shop.",
             "not_composable": "This shop's template can't be customized yet.",
             "handoff_invalid": "This editing link is not valid.",
             "handoff_expired": "This editing link has expired. Open “Edit shop design” from the admin panel again.",
@@ -261,10 +265,7 @@
             "stale": "This design was changed somewhere else. The latest version was loaded.",
             "invalid": "Some of these changes can't be saved.",
             "too_large": "This design is too large to save.",
-            "version_not_found": "Version not found.",
-            "owner_only": "Only the shop owner can change staff permissions.",
-            "owner_immutable": "The shop owner always has every permission.",
-            "staff_not_found": "Staff member not found."
+            "version_not_found": "Version not found."
         }
     },
     "order": {

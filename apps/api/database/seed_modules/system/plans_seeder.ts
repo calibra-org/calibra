@@ -29,7 +29,6 @@ export default class PlansSeeder extends BaseSeeder {
                     max_products: 500,
                     max_storage_bytes: 1_000_000_000,
                     max_orders_per_month: 1000,
-                    max_staff: 2,
                 }),
             },
             {
@@ -44,7 +43,6 @@ export default class PlansSeeder extends BaseSeeder {
                     max_products: 5000,
                     max_storage_bytes: 10_000_000_000,
                     max_orders_per_month: 20000,
-                    max_staff: 10,
                 }),
             },
             {
@@ -59,7 +57,6 @@ export default class PlansSeeder extends BaseSeeder {
                     max_products: 100000,
                     max_storage_bytes: 200_000_000_000,
                     max_orders_per_month: 1000000,
-                    max_staff: 50,
                 }),
             },
         ];

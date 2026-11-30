@@ -5,7 +5,8 @@ import { test } from "@japa/runner";
 
 import {
     auditCount,
-    createAdmin,
+    createCustomer,
+    createOwner,
     createForeignImage,
     createImage,
     dropOtherTenant,
@@ -28,7 +29,7 @@ function code(body: unknown): string | undefined {
 }
 
 async function editorFor(client: Parameters<typeof startSession>[0]) {
-    const owner = await createAdmin({ owner: true, name: "Mina" });
+    const owner = await createOwner({ name: "Mina" });
     const editor = tab(client, await startSession(client, owner));
     return { owner, editor };
 }
@@ -77,7 +78,7 @@ test.group("Composer draft: read + autosave", (group) => {
     });
 
     test("another tab cannot write while this one holds the lock", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true, name: "Mina" });
+        const owner = await createOwner({ name: "Mina" });
         const session = await startSession(client, owner);
         const first = tab(client, session);
         const second = tab(client, session);
@@ -422,8 +423,8 @@ test.group("Composer edit lock", (group) => {
         client,
         assert,
     }) => {
-        const mina = await createAdmin({ owner: true, name: "Mina" });
-        const sara = await createAdmin({ grant: true, name: "Sara" });
+        const mina = await createOwner({ name: "Mina" });
+        const sara = await createOwner({ name: "Sara" });
         const first = tab(client, await startSession(client, mina));
         const second = tab(client, await startSession(client, sara));
 
@@ -456,8 +457,8 @@ test.group("Composer edit lock", (group) => {
     });
 
     test("a lock without a heartbeat for 60 seconds is free", async ({ client }) => {
-        const mina = await createAdmin({ owner: true });
-        const sara = await createAdmin({ grant: true });
+        const mina = await createOwner();
+        const sara = await createOwner();
         const first = tab(client, await startSession(client, mina));
         const second = tab(client, await startSession(client, sara));
         (await first.post("/api/v1/composer/lock")).assertStatus(200);
@@ -466,7 +467,7 @@ test.group("Composer edit lock", (group) => {
     });
 
     test("pickers, samples and the media library answer editors", async ({ client }) => {
-        const mina = await createAdmin({ owner: true });
+        const mina = await createOwner();
         const editor = tab(client, await startSession(client, mina));
         await createImage("lib");
         for (const url of [
@@ -482,7 +483,7 @@ test.group("Composer edit lock", (group) => {
     });
 
     test("writes need a tab id", async ({ client }) => {
-        const mina = await createAdmin({ owner: true });
+        const mina = await createOwner();
         const session = await startSession(client, mina);
         (await client.post("/api/v1/composer/lock").header("X-Calibra-Editor", session).json({})).assertStatus(400);
     });
@@ -529,7 +530,7 @@ test.group("Composer row-level security", (group) => {
     });
 });
 
-test.group("Staff permissions", (group) => {
+test.group("Composer owners", (group) => {
     group.each.setup(async () => {
         const truncate = await testUtils.db().truncate();
         await truncate();
@@ -539,79 +540,45 @@ test.group("Staff permissions", (group) => {
         await useTemplate("default");
     });
 
-    test("lists staff with the owner flag; /auth/me carries permissions", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true, name: "Owner" });
-        await createAdmin({ name: "Helper" });
-        const res = await client.get("/api/v1/admin/staff").withGuard("api").loginAs(owner);
-        res.assertStatus(200);
-        res.assertAgainstApiSpec();
-        const rows = (res.body() as { data: Array<{ name: string; is_shop_owner: boolean; permissions: string[] }> }).data;
-        assert.deepEqual(
-            rows.map((r) => [r.name, r.is_shop_owner, r.permissions]),
-            [
-                ["Owner", true, ["design_storefront"]],
-                ["Helper", false, []],
-            ],
-        );
+    test("/auth/me says owner for an admin account and not for a customer; no permission list", async ({ client, assert }) => {
+        const owner = await createOwner({ name: "Owner" });
         const me = await client.get("/api/v1/auth/me").withGuard("api").loginAs(owner);
         me.assertStatus(200);
         me.assertAgainstApiSpec();
-        assert.deepEqual((me.body() as { permissions: string[] }).permissions, ["design_storefront"]);
+        const body = me.body() as Record<string, unknown>;
+        assert.isTrue(body.is_shop_owner);
+        assert.notProperty(body, "permissions");
+
+        const shopper = await createCustomer();
+        const theirs = await client.get("/api/v1/auth/me").withGuard("api").loginAs(shopper);
+        theirs.assertStatus(200);
+        assert.isFalse((theirs.body() as { is_shop_owner: boolean }).is_shop_owner);
     });
 
-    test("the owner grants and revokes; same set is a no-op; revoking ends editor sessions", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true });
-        const helper = await createAdmin({ name: "Helper" });
-        const grant = await client
-            .put(`/api/v1/admin/staff/${helper.id}/permissions`)
-            .withGuard("api")
-            .loginAs(owner)
-            .json({ permissions: ["design_storefront"] });
-        grant.assertStatus(200);
-        grant.assertAgainstApiSpec();
-        assert.equal(await auditCount("staff.permissions.update"), 1);
-        (
-            await client
-                .put(`/api/v1/admin/staff/${helper.id}/permissions`)
-                .withGuard("api")
-                .loginAs(owner)
-                .json({ permissions: ["design_storefront"] })
-        ).assertStatus(200);
-        assert.equal(await auditCount("staff.permissions.update"), 1);
-
-        const editor = tab(client, await startSession(client, helper));
-        (await editor.get("/api/v1/composer/session")).assertStatus(200);
-        (
-            await client
-                .put(`/api/v1/admin/staff/${helper.id}/permissions`)
-                .withGuard("api")
-                .loginAs(owner)
-                .json({ permissions: [] })
-        ).assertStatus(200);
-        (await editor.get("/api/v1/composer/session")).assertStatus(401);
-    });
-
-    test("only the owner changes grants, and the owner's own are fixed", async ({ client }) => {
-        const owner = await createAdmin({ owner: true });
-        const helper = await createAdmin({ grant: true });
-        (
-            await client
-                .put(`/api/v1/admin/staff/${owner.id}/permissions`)
-                .withGuard("api")
-                .loginAs(helper)
-                .json({ permissions: [] })
-        ).assertStatus(403);
+    test("the staff and permission endpoints are gone", async ({ client }) => {
+        const owner = await createOwner();
+        (await client.get("/api/v1/admin/staff").withGuard("api").loginAs(owner)).assertStatus(404);
         (
             await client
                 .put(`/api/v1/admin/staff/${owner.id}/permissions`)
                 .withGuard("api")
                 .loginAs(owner)
                 .json({ permissions: [] })
-        ).assertStatus(422);
+        ).assertStatus(404);
+    });
+
+    test("an admin account is always an owner: the database pins the flag to the role", async ({ assert }) => {
+        const owner = await createOwner();
+        assert.isTrue(owner.isShopOwner);
+        await db.from("users").where("id", Number(owner.id)).update({ is_shop_owner: false });
+        assert.isTrue((await db.from("users").where("id", Number(owner.id)).first()).is_shop_owner);
+        const shopper = await createCustomer();
+        await db.from("users").where("id", Number(shopper.id)).update({ is_shop_owner: true });
+        assert.isFalse((await db.from("users").where("id", Number(shopper.id)).first()).is_shop_owner);
     });
 
     test("the status card reports what is live", async ({ client, assert }) => {
-        const owner = await createAdmin({ owner: true });
+        const owner = await createOwner();
         const res = await client.get("/api/v1/admin/composer/status").withGuard("api").loginAs(owner);
         res.assertStatus(200);
         res.assertAgainstApiSpec();

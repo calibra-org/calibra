@@ -89,8 +89,8 @@ const REVIEW_OF_ORDERS_RATIO = 0.6;
 /**
  * Realistic Iranian e-commerce dataset generator. Produces:
  *
- *   - `users` users (a fixed roster of 20 named admins from {@link FIXED_ADMINS}, all other rows
- *     get `role: customer`) tagged with `@bulk.calibra.dev`
+ *   - `users` shopper users (`role: customer`) tagged with `@bulk.calibra.dev` — never admins: a
+ *     shop's only admin accounts are its owners, created by provisioning
  *   - one `customers` row per user, 1–3 addresses each, IR profile + valid `national_id`
  *     checksum on ~70% of customers
  *   - `products` products tagged with `BULK-` SKU prefix, ~80% simple / ~18% variable /
@@ -105,8 +105,8 @@ const REVIEW_OF_ORDERS_RATIO = 0.6;
  * Idempotent — re-running with no flags changes zero rows. Use `--reset` to wipe just the bulk
  * dataset (the demo seeders' `@calibra.dev` users and non-`BULK-` products are untouched).
  *
- * Default volumes target a mature merchant snapshot: **100,000 products / 500,000 users + 20
- * admins / 100,000 orders / 60,000 reviews**. Orders and reviews derive from the resolved
+ * Default volumes target a mature merchant snapshot: **100,000 products / 500,000 users /
+ * 100,000 orders / 60,000 reviews**. Orders and reviews derive from the resolved
  * customer count via {@link ORDER_OF_CUSTOMERS_RATIO} and {@link REVIEW_OF_ORDERS_RATIO} when
  * the caller doesn't supply `--orders` / `--reviews`, so shrinking `--users` automatically
  * shrinks the downstream volumes proportionally. A fresh full run takes roughly 10–15 minutes on
@@ -352,7 +352,12 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
         console.log("Resetting bulk dataset (rows tagged BULK-*  / @bulk.calibra.dev)…");
         const tid = this.tenantId;
 
-        const bulkUsersQuery = this.client.from("users").select("id").where("email", "like", `%${BULK_EMAIL_DOMAIN}`);
+        /** Shoppers only: a shop owner on the bulk domain (aurora's `admin@bulk.calibra.dev`) is never wiped. */
+        const bulkUsersQuery = this.client
+            .from("users")
+            .select("id")
+            .where("email", "like", `%${BULK_EMAIL_DOMAIN}`)
+            .where("role", "customer");
         if (tid !== null) bulkUsersQuery.where("tenant_id", tid);
         const bulkUserIds = (await bulkUsersQuery).map((r: { id: number | string }) => Number(r.id));
 
@@ -639,46 +644,13 @@ export default class BulkDatasetSeeder extends DevOnlySeeder {
         }
         if (userRows.length === 0) return { users: 0, customers: 0 };
 
-        /**
-         * Pre-pend the {@link FIXED_ADMINS} roster so a fresh `--reset` always lands the same 20
-         * named operator logins regardless of `--users`. Already-present admin emails are skipped
-         * so re-running with a larger `--users` flag doesn't duplicate them.
-         */
-        for (const admin of FIXED_ADMINS) {
-            if (existingEmails.has(admin.email)) continue;
-            if (userRows.some((r) => r.email === admin.email)) continue;
-            userRows.unshift({
-                email: admin.email,
-                password_hash: passwordHash,
-                role: "admin",
-                locale: "fa",
-                created_at: now,
-                updated_at: now,
-            });
-        }
-
         const insertedUsers: Array<{ id: number; email: string }> = [];
         for (const chunk of chunked(userRows, BATCH)) {
             const rows = await this.client.table("users").returning(["id", "email"]).insert(chunk);
             for (const r of rows) insertedUsers.push({ id: Number(r.id), email: String(r.email) });
         }
 
-        const fixedAdminByEmail = new Map(FIXED_ADMINS.map((a) => [a.email, a]));
         const customerRows = insertedUsers.map((u) => {
-            const admin = fixedAdminByEmail.get(u.email);
-            if (admin) {
-                return {
-                    user_id: u.id,
-                    first_name: admin.firstName,
-                    last_name: admin.lastName,
-                    phone: randomIranianPhone(),
-                    country_default: "IR",
-                    is_paying_customer: false,
-                    attributes: {},
-                    created_at: now,
-                    updated_at: now,
-                };
-            }
             const ir = faker.datatype.boolean({ probability: 0.7 });
             return {
                 user_id: u.id,
@@ -1911,38 +1883,6 @@ const PERSIAN_REVIEW_SAMPLES = [
     "کیفیت بسته‌بندی متوسط بود ولی کالا سالم رسید.",
     "ارزشش رو داره، حتما دوباره خرید می‌کنم.",
     "از سرویس پشتیبانی هم راضی بودم.",
-];
-
-/**
- * Fixed admin roster. Real ops teams have a named roster of admins, not a percentage of the
- * customer base. Each entry seeds one user with `role: admin` and the password is the shared
- * `Passw0rd1!`. Idempotent — already-present emails are skipped on subsequent runs.
- *
- * Exported so tests can assert against the canonical list without duplicating emails. If you add
- * or remove entries, the scale test in `tests/functional/catalog/admin_products_at_scale.spec.ts`
- * picks the change up automatically.
- */
-export const FIXED_ADMINS: ReadonlyArray<{ email: string; firstName: string; lastName: string }> = [
-    { email: "admin@bulk.calibra.dev", firstName: "مدیر", lastName: "ارشد" },
-    { email: "ali.admin@bulk.calibra.dev", firstName: "علی", lastName: "صادقی" },
-    { email: "sara.admin@bulk.calibra.dev", firstName: "سارا", lastName: "محمدی" },
-    { email: "reza.admin@bulk.calibra.dev", firstName: "رضا", lastName: "کریمی" },
-    { email: "maryam.admin@bulk.calibra.dev", firstName: "مریم", lastName: "احمدی" },
-    { email: "hossein.admin@bulk.calibra.dev", firstName: "حسین", lastName: "جعفری" },
-    { email: "fatemeh.admin@bulk.calibra.dev", firstName: "فاطمه", lastName: "حسینی" },
-    { email: "mehdi.admin@bulk.calibra.dev", firstName: "مهدی", lastName: "رحیمی" },
-    { email: "zahra.admin@bulk.calibra.dev", firstName: "زهرا", lastName: "موسوی" },
-    { email: "amir.admin@bulk.calibra.dev", firstName: "امیر", lastName: "طاهری" },
-    { email: "elahe.admin@bulk.calibra.dev", firstName: "الهه", lastName: "شریفی" },
-    { email: "hamid.admin@bulk.calibra.dev", firstName: "حمید", lastName: "رضایی" },
-    { email: "niloofar.admin@bulk.calibra.dev", firstName: "نیلوفر", lastName: "فرهادی" },
-    { email: "saeed.admin@bulk.calibra.dev", firstName: "سعید", lastName: "کاظمی" },
-    { email: "nazanin.admin@bulk.calibra.dev", firstName: "نازنین", lastName: "صفری" },
-    { email: "pouya.admin@bulk.calibra.dev", firstName: "پویا", lastName: "نوری" },
-    { email: "shirin.admin@bulk.calibra.dev", firstName: "شیرین", lastName: "داوودی" },
-    { email: "bahram.admin@bulk.calibra.dev", firstName: "بهرام", lastName: "مهرابی" },
-    { email: "yasaman.admin@bulk.calibra.dev", firstName: "یاسمن", lastName: "قاسمی" },
-    { email: "arash.admin@bulk.calibra.dev", firstName: "آرش", lastName: "بهرامی" },
 ];
 
 /**

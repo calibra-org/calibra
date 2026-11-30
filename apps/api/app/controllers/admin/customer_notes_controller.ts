@@ -3,6 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 
 import Customer from "#models/customer";
 import CustomerNote from "#models/customer_note";
+import { withDeletedActors } from "#services/deleted_admins";
 import { adminCustomerNotesView } from "#table_views/admin/customer_notes";
 import CustomerNoteTransformer from "#transformers/customer_note_transformer";
 import { adminCustomerNoteCreateValidator, adminCustomerNoteUpdateValidator } from "#validators/admin/customer_validator";
@@ -16,6 +17,7 @@ export default class AdminCustomerNotesController {
         const parsed = await adminCustomerNotesListValidator.validate(ctx.request.qs());
         const builder = CustomerNote.query().where("customer_id", Number(ctx.params.customer_id)).preload("author");
         const { data: rows, meta } = await adminCustomerNotesView.run<CustomerNote>(builder, parsed);
+        await withDeletedActors(rows, "authorUserId", "author");
         return { data: rows.map((n) => new CustomerNoteTransformer(n).toObject()), meta };
     }
 
@@ -39,6 +41,7 @@ export default class AdminCustomerNotesController {
         note.body = payload.body;
         await note.save();
         await note.load("author");
+        await withDeletedActors([note], "authorUserId", "author");
         return { data: new CustomerNoteTransformer(note).toObject() };
     }
 

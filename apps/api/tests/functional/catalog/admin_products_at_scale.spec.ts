@@ -2,7 +2,7 @@ import testUtils from "@adonisjs/core/services/test_utils";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
-import BulkDatasetSeeder, { FIXED_ADMINS } from "#database/seed_modules/dev/bulk_dataset_seeder";
+import BulkDatasetSeeder from "#database/seed_modules/dev/bulk_dataset_seeder";
 import { runWithTenant } from "#services/tenant_context";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -85,15 +85,14 @@ test.group("Admin products list — bulk-seeded scale", (group) => {
         assert.equal(response.body().meta.total, linkCount);
     });
 
-    test("admin roster matches the FIXED_ADMINS list exactly", async ({ assert }) => {
+    test("the bulk seed creates shoppers only, never admin accounts", async ({ assert }) => {
         const rows = (await db
             .from("users")
             .select("email")
             .where("role", "admin")
-            .where("email", "like", "%@bulk.calibra.dev")) as Array<{ email: string }>;
-        const seeded = rows.map((r) => r.email).sort();
-        const expected = FIXED_ADMINS.map((a) => a.email).sort();
-        assert.deepEqual(seeded, expected);
+            .where("email", "like", "%@bulk.calibra.dev")
+            .whereNot("email", "admin@bulk.calibra.dev")) as Array<{ email: string }>;
+        assert.deepEqual(rows, []);
     });
 
     test("category tree carries the BULK_CATEGORY_TREE shape (8 roots, ≈56 leaves)", async ({ assert }) => {

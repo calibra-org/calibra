@@ -5,7 +5,7 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import {
-    createAdmin,
+    createOwner,
     dropOtherTenant,
     ensureOtherTenant,
     OTHER_TENANT_ID,
@@ -55,7 +55,7 @@ async function createCollection(tenantId: number, slug: string, isPublic = true)
 }
 
 async function editorFor(client: Parameters<typeof startSession>[0]) {
-    const owner = await createAdmin({ owner: true, name: "Mina" });
+    const owner = await createOwner({ name: "Mina" });
     return tab(client, await startSession(client, owner));
 }
 

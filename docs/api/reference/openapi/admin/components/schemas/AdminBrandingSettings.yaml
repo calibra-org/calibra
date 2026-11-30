@@ -1,6 +1,6 @@
 title: AdminBrandingSettings
 description: >
-    The admin Settings → Branding screen — the storefront-facing brand config a shop's staff
+    The admin Settings → Branding screen — the storefront-facing brand config a shop's owners
     self-serve. Shop name, tagline, font key, logo + favicon (resolved to `{ id, url }`), and the
     OKLCH palette the storefront renders (RULE B). `options.fonts` lists the font keys the storefront
     can load. The admin panel's own chrome is NOT themed by this — only the storefront is (RULE C).

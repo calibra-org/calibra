@@ -7,11 +7,10 @@ import { randomUUID } from "node:crypto";
 
 import Media from "#models/media";
 import User from "#models/user";
-import UserPermission from "#models/user_permission";
 import { adminUrlFor } from "#services/platform/admin_url";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
-/** Shared fixtures for the Composer specs (handoff, sessions, design, publish, lock, staff). */
+/** Shared fixtures for the Composer specs (handoff, sessions, design, publish, lock). */
 
 export const OTHER_TENANT_ID = 100_093;
 export const OTHER_TENANT_SLUG = "composer-other";
@@ -62,18 +61,17 @@ export async function dropOtherTenant(): Promise<void> {
 
 let counter = 0;
 
-export async function createAdmin(options: { owner?: boolean; name?: string; grant?: boolean } = {}): Promise<User> {
+/** An owner of the test shop (every admin account is an owner; a shop may have several). */
+export async function createOwner(options: { name?: string } = {}): Promise<User> {
     counter += 1;
     const user = await User.create({
-        email: `staff${counter}@composer.test`,
+        email: `owner${counter}@composer.test`,
         passwordHash: "Passw0rd1!",
         role: "admin",
         locale: "fa",
-        displayName: options.name ?? `Staff ${counter}`,
-        isShopOwner: options.owner ?? false,
+        displayName: options.name ?? `Owner ${counter}`,
     });
-    if (options.grant)
-        await UserPermission.create({ tenantId: TEST_TENANT_ID, userId: Number(user.id), permission: "design_storefront" });
+    await user.refresh();
     return user;
 }
 

@@ -41,7 +41,7 @@ properties:
             orders_total: { type: integer }
             orders_this_month: { type: integer, description: Orders since the start of the current Tehran calendar month. }
             customers_total: { type: integer }
-            staff: { type: integer, description: Non-deleted shop-admin accounts. }
+            owners: { type: integer, description: Live owner accounts (the shop's only admin accounts). }
             storage_bytes: { type: integer, format: int64 }
-        required: [products, orders_total, orders_this_month, customers_total, staff, storage_bytes]
+        required: [products, orders_total, orders_this_month, customers_total, owners, storage_bytes]
 required: [billing, health, last_admin_activity_at, id, slug, name, status, status_reason, suspended_at, archived_at, maintenance_mode, maintenance_message, maintenance_until, db_tier, currency_code, primary_locale, template_key, created_at, updated_at, plan, domains, usage]

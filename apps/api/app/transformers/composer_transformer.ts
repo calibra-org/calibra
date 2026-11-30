@@ -4,7 +4,7 @@ import { personName } from "#services/composer/lock_service";
 
 /**
  * Response shapes of the Composer surface (`/api/v1/composer/*`, `/api/v1/storefront/design`,
- * `/api/v1/admin/composer/*`, `/api/v1/admin/staff`). Documents travel as-is (they are already the
+ * `/api/v1/admin/composer/*`). Documents travel as-is (they are already the
  * package's canonical shape); everything else is picked field by field.
  */
 
@@ -32,18 +32,7 @@ export function toVersionSummary(version: StorefrontDesignVersion | null) {
     return { id: Number(version.id), number: version.number, published_at: version.createdAt.toISO()! };
 }
 
-/** `ComposerUser`: the editor's identity (the name other editors see on the lock). */
-export function toComposerUser(user: Person & Pick<User, "isShopOwner">, permissions: string[]) {
-    return { id: Number(user.id), name: personName(user), is_shop_owner: user.isShopOwner === true, permissions };
-}
-
-/** `StaffMember`: one shop admin with the owner flag and granted permissions. */
-export function toStaffMember(user: Person & Pick<User, "isShopOwner">, permissions: string[]) {
-    return {
-        id: Number(user.id),
-        name: personName(user),
-        email: typeof user.email === "string" ? user.email : null,
-        is_shop_owner: user.isShopOwner === true,
-        permissions,
-    };
+/** `ComposerUser`: the editor's identity — always an owner of the shop (the name other editors see on the lock). */
+export function toComposerUser(user: Person) {
+    return { id: Number(user.id), name: personName(user) };
 }

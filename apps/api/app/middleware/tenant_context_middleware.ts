@@ -31,7 +31,7 @@ import { type ResolvedTenant, resolveTenantByHost, resolveTenantByRef } from "#s
  *    Such a request runs on the default `calibra_app` connection with no GUC, so fail-closed RLS
  *    returns zero rows for any per-tenant table — never another tenant's data.
  */
-/** Paths that keep working during maintenance so staff can operate the shop and sign in. */
+/** Paths that keep working during maintenance so owners can operate the shop and sign in. */
 const MAINTENANCE_PASS_THROUGH = ["/api/v1/admin", "/api/v1/auth", "/uploads"];
 
 /**

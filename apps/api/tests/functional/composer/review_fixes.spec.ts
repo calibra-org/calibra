@@ -5,7 +5,7 @@ import { test } from "@japa/runner";
 import { createHash, randomUUID } from "node:crypto";
 
 import User from "#models/user";
-import { createAdmin, createImage, homeMain, readyToWrite, startSession, tab, useTemplate } from "#tests/helpers/composer";
+import { createOwner, createImage, homeMain, readyToWrite, startSession, tab, useTemplate } from "#tests/helpers/composer";
 
 /**
  * Regression tests for the Composer security review (integration/composer): built-in object
@@ -19,7 +19,7 @@ function issueCodes(body: unknown): string[] {
 }
 
 async function ownerEditor(client: Parameters<typeof startSession>[0]) {
-    const owner = await createAdmin({ owner: true, name: "Mina" });
+    const owner = await createOwner({ name: "Mina" });
     const session = await startSession(client, owner);
     return { owner, session, editor: tab(client, session) };
 }

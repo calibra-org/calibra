@@ -9,7 +9,7 @@ import Collection from "#models/collection";
 import CollectionTranslation from "#models/collection_translation";
 import { createCategory } from "#tests/functional/catalog/helpers";
 import {
-    createAdmin,
+    createOwner,
     createForeignImage,
     createImage,
     dropOtherTenant,
@@ -74,7 +74,7 @@ async function foreignRow(table: "collections" | "product_categories"): Promise<
 }
 
 async function editor(client: Parameters<typeof startSession>[0]) {
-    const owner = await createAdmin({ owner: true, name: "Mina" });
+    const owner = await createOwner({ name: "Mina" });
     return tab(client, await startSession(client, owner));
 }
 

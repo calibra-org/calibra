@@ -2,7 +2,6 @@ import router from "@adonisjs/core/services/router";
 
 import { middleware } from "#start/kernel";
 import {
-    adminWriteLimiter,
     composerExchangeLimiter,
     composerHandoffLimiter,
     composerHeartbeatLimiter,
@@ -19,17 +18,16 @@ const LibraryController = () => import("#controllers/composer/library_controller
 const LegacyBannersController = () => import("#controllers/composer/legacy_banners_controller");
 const StorefrontDesignController = () => import("#controllers/storefront/design_controller");
 const AdminComposerController = () => import("#controllers/admin/composer_controller");
-const AdminStaffController = () => import("#controllers/admin/staff_controller");
 
 /**
  * The storefront Composer (spec: `apps/web/docs/composer.md`).
  *
  * - `/api/v1/composer/*` — the editor surface, reached only through the shop's editor BFF. The
  *   handoff exchange is public (the token is the credential); everything else runs behind
- *   `composerSession` (session + tenant + permission re-checked on every request), writes also need
+ *   `composerSession` (session + tenant + owner re-checked on every request), writes also need
  *   the lock and the current revision (checked in the controllers) and carry per-session limits.
  * - `/api/v1/storefront/design` — the published design for shoppers (public, cached).
- * - `/api/v1/admin/composer/*`, `/api/v1/admin/staff*` — the admin entry point and staff grants.
+ * - `/api/v1/admin/composer/*` — the admin entry point (any owner of the shop).
  */
 router
     .group(() => {
@@ -86,11 +84,6 @@ router
             .as("admin.composer.handoff")
             .use(composerHandoffLimiter);
         router.get("/composer/status", [AdminComposerController, "status"]).as("admin.composer.status");
-        router.get("/staff", [AdminStaffController, "index"]).as("admin.staff.index");
-        router
-            .put("/staff/:id/permissions", [AdminStaffController, "updatePermissions"])
-            .as("admin.staff.permissions")
-            .use(adminWriteLimiter);
     })
     .prefix("/api/v1/admin")
     .use(middleware.auth({ guards: ["api"] }))

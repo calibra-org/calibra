@@ -8,8 +8,8 @@ import { composableTemplate } from "#services/composer/design_service";
 import { auditComposer, editorOf } from "#services/composer/editor_context";
 import { consumeHandoff } from "#services/composer/handoff_service";
 import { createSession, revokeSession, sessionExpiresAt } from "#services/composer/session_service";
-import { hasPermission, permissionsOf } from "#services/permissions";
 import { adminUrlFor } from "#services/platform/admin_url";
+import { isShopOwner } from "#services/shop_owner";
 import { currentTenantId } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
 import { toComposerUser } from "#transformers/composer_transformer";
@@ -36,7 +36,7 @@ function originOf(value: string): string | null {
 export default class ComposerSessionsController {
     /**
      * `POST /api/v1/composer/sessions` — consume a handoff token (single use, 60 seconds, bound to
-     * this tenant; another shop's token is unknown here), re-check the user and the permission, start
+     * this tenant; another shop's token is unknown here), re-check that the user owns this shop, start
      * an editor session. Unknown → 404, spent or expired → 410, both with one generic message.
      */
     async store(ctx: HttpContext) {
@@ -68,16 +68,10 @@ export default class ComposerSessionsController {
             );
         }
         const user = await User.find(consumed.userId);
-        if (
-            !user ||
-            user.deletedAt ||
-            user.role !== "admin" ||
-            BigInt(user.tenantId) !== tenantId ||
-            !(await hasPermission(user, "design_storefront"))
-        ) {
+        if (!user || !isShopOwner(user) || BigInt(user.tenantId) !== tenantId) {
             throw new ComposerRuleException(
                 "E_COMPOSER_FORBIDDEN",
-                ctx.i18n.t("messages.errors.composer.forbidden", {}, "You don't have permission to design this shop."),
+                ctx.i18n.t("messages.errors.composer.forbidden", {}, "Only the shop's owners can design this shop."),
                 403,
             );
         }
@@ -96,7 +90,7 @@ export default class ComposerSessionsController {
                 expires_at: sessionExpiresAt(session).toISO()!,
                 page: consumed.page,
                 template,
-                user: toComposerUser(user, await permissionsOf(user)),
+                user: toComposerUser(user),
             },
         };
     }
@@ -110,7 +104,7 @@ export default class ComposerSessionsController {
                 expires_at: sessionExpiresAt(session).toISO()!,
                 template: session.templateKey,
                 shop_name: shopName,
-                user: toComposerUser(user, await permissionsOf(user)),
+                user: toComposerUser(user),
             },
         };
     }

@@ -18,6 +18,7 @@ const PlansController = () => import("#controllers/platform/plans_controller");
 const ImpersonationController = () => import("#controllers/platform/impersonation_controller");
 const LifecycleController = () => import("#controllers/platform/lifecycle_controller");
 const OwnerCredentialsController = () => import("#controllers/platform/owner_credentials_controller");
+const ShopOwnersController = () => import("#controllers/platform/shop_owners_controller");
 const BillingSettingsController = () => import("#controllers/platform/billing_settings_controller");
 const SubscriptionsController = () => import("#controllers/platform/subscriptions_controller");
 const InvoicesController = () => import("#controllers/platform/invoices_controller");
@@ -57,6 +58,11 @@ router
                 router
                     .post("/tenants/:id/owner/reset-credentials", [OwnerCredentialsController, "resetCredentials"])
                     .as("platform.tenants.owner.reset_credentials");
+                router.get("/tenants/:id/owners", [ShopOwnersController, "index"]).as("platform.tenants.owners.index");
+                router.post("/tenants/:id/owners", [ShopOwnersController, "store"]).as("platform.tenants.owners.store");
+                router
+                    .delete("/tenants/:id/owners/:userId", [ShopOwnersController, "destroy"])
+                    .as("platform.tenants.owners.destroy");
 
                 router.post("/tenants/:id/domains", [DomainsController, "store"]).as("platform.tenants.domains.store");
                 router
