@@ -15,7 +15,9 @@
         "headline": "هر چه نیاز دارید، یک‌جا",
         "productEyebrow": "منتخب {shop}",
         "dealEyebrow": "تخفیف ویژه",
-        "productCta": "مشاهده و خرید"
+        "productCta": "مشاهده و خرید",
+        "bannerFallback": "بنر تبلیغاتی {shop}",
+        "promoLabel": "پیشنهادهای {shop}"
     },
     "promo": {
         "deals": "{formatted} کالا همین حالا با تخفیف",

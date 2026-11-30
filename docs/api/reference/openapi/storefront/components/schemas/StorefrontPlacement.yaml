@@ -1,0 +1,15 @@
+title: StorefrontPlacement
+type: object
+description: >
+    A merchandising placement and its live banners in the merchant's order. `carousel` rotates the
+    banners, `grid` shows them as tiles. Below the mobile breakpoint a banner shows `mobile_image`
+    (at `mobile_aspect`) when it has one.
+required: [key, layout, desktop_aspect, mobile_aspect, banners]
+properties:
+    key: { type: string, enum: [home_hero, home_promo] }
+    layout: { type: string, enum: [carousel, grid] }
+    desktop_aspect: { $ref: "./PlacementAspect.yaml" }
+    mobile_aspect: { $ref: "./PlacementAspect.yaml" }
+    banners:
+        type: array
+        items: { $ref: "./StorefrontBanner.yaml" }

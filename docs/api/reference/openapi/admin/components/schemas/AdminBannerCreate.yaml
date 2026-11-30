@@ -1,0 +1,15 @@
+title: AdminBannerCreate
+type: object
+required: [placement, desktop_media_id]
+properties:
+    placement: { type: string, enum: [home_hero, home_promo] }
+    desktop_media_id: { type: integer, minimum: 1 }
+    mobile_media_id: { type: [integer, "null"], minimum: 1 }
+    is_active: { type: boolean, default: true }
+    link_url: { type: [string, "null"], maxLength: 2048 }
+    starts_at: { type: [string, "null"], format: date-time }
+    ends_at: { type: [string, "null"], format: date-time }
+    translations:
+        type: array
+        maxItems: 2
+        items: { $ref: "./AdminBannerTranslationInput.yaml" }

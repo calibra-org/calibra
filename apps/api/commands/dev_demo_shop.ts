@@ -197,6 +197,10 @@ export default class DevDemoShop extends BaseCommand {
         this.logger.success(
             `[${preset.slug}] tenant #${summary.tenantId}: ${summary.productsImported} products imported (${summary.productsSkipped} already there, ${summary.productsFailed} failed), ${summary.variations} variations, ${summary.images} images, ${summary.reviews} reviews, ${summary.categories} categories, ${summary.brands} brands, ${summary.tags} tags, ${summary.orders} orders.`,
         );
+        /** A curated home from the imported catalog; a shop that already has banners keeps them. */
+        const { seedDemoBanners } = await import("#services/dev_demo_shop/demo_banners");
+        const banners = await seedDemoBanners(Number(summary.tenantId));
+        if (!banners.skipped) this.logger.info(`[${preset.slug}] ${banners.created} home banners generated.`);
     }
 
     private logStats(fetcher: import("#services/dev_demo_catalog/fetcher").CrawlFetcher): void {

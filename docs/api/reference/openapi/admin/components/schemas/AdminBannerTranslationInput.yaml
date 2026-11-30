@@ -1,0 +1,10 @@
+title: AdminBannerTranslationInput
+type: object
+description: Upserts one locale's copy. Omitted fields keep their value; an empty string clears title / subtitle / CTA.
+required: [locale]
+properties:
+    locale: { type: string, enum: [fa, en] }
+    alt: { type: string, maxLength: 200 }
+    title: { type: [string, "null"], maxLength: 120 }
+    subtitle: { type: [string, "null"], maxLength: 200 }
+    cta_label: { type: [string, "null"], maxLength: 40 }

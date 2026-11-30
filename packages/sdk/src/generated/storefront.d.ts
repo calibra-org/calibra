@@ -278,6 +278,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchandising placements with their live banners (public)
+         * @description Every merchandising placement of the resolved shop with the banners live right now — active, desktop artwork present, inside their schedule window — in the merchant's order. A placement with nothing live returns an empty `banners` list. Cached per shop and locale, invalidated by every admin banner write; the schedule window is applied on each request.
+         */
+        get: operations["storefrontPlacementsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/regions": {
         parameters: {
             query?: never;
@@ -2789,6 +2827,52 @@ export interface components {
             branding: components["schemas"]["TenantBranding"];
         };
         /**
+         * PlacementAspect
+         * @description The placement's artwork ratio (width:height, as a recommended pixel size).
+         */
+        PlacementAspect: {
+            width: number;
+            height: number;
+        };
+        /**
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
+         */
+        SourceImage: {
+            url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
+         * StorefrontBanner
+         * @description One live banner, its copy resolved for the request locale.
+         */
+        StorefrontBanner: {
+            id: number;
+            /** @description A shop path (`/category/phones`) or an absolute http(s) URL; null when the banner is not a link. */
+            link_url: string | null;
+            /** @description Image alt text; empty when the merchant left it blank. */
+            alt: string;
+            title: string | null;
+            subtitle: string | null;
+            cta_label: string | null;
+            image: components["schemas"]["SourceImage"];
+            mobile_image: components["schemas"]["SourceImage"] | null;
+        };
+        /**
+         * StorefrontPlacement
+         * @description A merchandising placement and its live banners in the merchant's order. `carousel` rotates the banners, `grid` shows them as tiles. Below the mobile breakpoint a banner shows `mobile_image` (at `mobile_aspect`) when it has one.
+         */
+        StorefrontPlacement: {
+            /** @enum {string} */
+            key: "home_hero" | "home_promo";
+            /** @enum {string} */
+            layout: "carousel" | "grid";
+            desktop_aspect: components["schemas"]["PlacementAspect"];
+            mobile_aspect: components["schemas"]["PlacementAspect"];
+            banners: components["schemas"]["StorefrontBanner"][];
+        };
+        /**
          * Region
          * @description Country-scoped region (state, province, ostan). Names are resolved server-side from the active locale; Iran's 31 ostans are seeded with both Persian and English names.
          */
@@ -2869,15 +2953,6 @@ export interface components {
                 bank_name: string | null;
                 notes: string | null;
             };
-        };
-        /**
-         * SourceImage
-         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
-         */
-        SourceImage: {
-            url: string;
-            width: number | null;
-            height: number | null;
         };
         /**
          * Product
@@ -4599,6 +4674,31 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["StorefrontTenant"];
+                    };
+                };
+            };
+        };
+    };
+    storefrontPlacementsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every placement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontPlacement"][];
                     };
                 };
             };

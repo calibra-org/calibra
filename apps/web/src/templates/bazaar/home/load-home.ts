@@ -1,8 +1,18 @@
 import "server-only";
 import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import { soonestSaleEnd } from "#/lib/client/countdown";
-import { getBrands, getMe, getRecentlyViewed, listProducts, productRail } from "#/lib/data";
+import {
+    getBrands,
+    getMe,
+    getPlacements,
+    getRecentlyViewed,
+    listProducts,
+    type Product,
+    productRail,
+    type StorefrontPlacement,
+} from "#/lib/data";
 
+import { largeProductImage } from "../lib/banners";
 import { type BrandTileData, toBrandTiles } from "../lib/brands";
 import type { CategoryNode } from "../lib/category-tree";
 import { type CategoryProducts, orderDeals, pickHeroProducts } from "../lib/home";
@@ -21,9 +31,19 @@ export const HOME_CATEGORY_LIMIT = 8;
 const FEATURED_RAIL = { featured: true, sort: "featured", limit: 12 } as const;
 const NEWEST_RAIL = { sort: "newest", limit: 12 } as const;
 
-/** Above the fold: the hero's products, the live deals and the catalog size. */
+/** A hero product: its card fields plus the largest shot the catalog payload offers. */
+export type HeroProduct = CardProduct & { image_url: string | null };
+
+function toHeroProduct(product: Product): HeroProduct {
+    return { ...toCardProduct(product), image_url: largeProductImage(product) };
+}
+
+/** Above the fold: the merchant's placements, the fallback hero's products, the live deals and the catalog size. */
 export interface HomeTop {
-    hero: CardProduct[];
+    /** Every merchandising placement with its live banners (empty when the API has none). */
+    placements: StorefrontPlacement[];
+    /** The generated hero's products — used only when the shop has no live `home_hero` banners. */
+    hero: HeroProduct[];
     deals: CardProduct[];
     dealsEndAt: string | null;
     /** How many products are on sale now (the promo strip), `null` when unknown. */
@@ -42,16 +62,18 @@ function dealCount(page: { data: unknown[]; meta: { total: number } } | null, li
 }
 
 export async function loadHomeTop(now: number): Promise<HomeTop> {
-    const [featured, newest, deals, catalog] = await Promise.all([
+    const [featured, newest, deals, catalog, placements] = await Promise.all([
         /** The same queries as the lower rails (`loadHomeRails`), so each is fetched once per render. */
         productRail(FEATURED_RAIL),
         productRail(NEWEST_RAIL),
         listProducts({ on_sale: true, limit: 36 }).catch(() => null),
         listProducts({ limit: 1 }).catch(() => null),
+        getPlacements(),
     ]);
     const live = orderDeals(deals?.data ?? [], now);
     return {
-        hero: pickHeroProducts(featured.map(toCardProduct), newest.map(toCardProduct)),
+        placements,
+        hero: pickHeroProducts(featured.map(toHeroProduct), newest.map(toHeroProduct)),
         deals: live.slice(0, 16).map(toCardProduct),
         dealsEndAt: soonestSaleEnd(live, now),
         dealCount: dealCount(deals, live.length),

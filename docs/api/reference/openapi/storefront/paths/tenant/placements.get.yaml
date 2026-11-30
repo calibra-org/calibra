@@ -1,0 +1,26 @@
+operationId: storefrontPlacementsIndex
+summary: Merchandising placements with their live banners (public)
+description: >
+    Every merchandising placement of the resolved shop with the banners live right now — active,
+    desktop artwork present, inside their schedule window — in the merchant's order. A placement
+    with nothing live returns an empty `banners` list. Cached per shop and locale, invalidated by
+    every admin banner write; the schedule window is applied on each request.
+tags: [Tenant]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: Every placement.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: "../../components/schemas/StorefrontPlacement.yaml"

@@ -1,0 +1,321 @@
+import drive from "@adonisjs/drive/services/main";
+import db from "@adonisjs/lucid/services/db";
+import { DateTime } from "luxon";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import Banner from "#models/banner";
+import BannerTranslation from "#models/banner_translation";
+import Media from "#models/media";
+import { CacheInvalidation } from "#services/cache_invalidation";
+import { type ArtTheme, type BannerCopy, heroArt, parseOklch, promoArt, themeFrom } from "#services/dev_demo_shop/banner_art";
+import { MEDIA_DISK, deleteMediaObjects, ingestFile, keyFromPublicUrl } from "#services/media_storage";
+import SettingsService from "#services/settings_service";
+import { currentTrx } from "#services/tenant_context";
+import { forEachTenant } from "#services/tenant_runner";
+
+/**
+ * LOCAL-DEV ONLY. Gives a demo shop a curated home: a `home_hero` carousel and a `home_promo` tile
+ * grid whose artwork is generated from the shop's own product photos, brand colour and Persian
+ * headlines ({@link heroArt} / {@link promoArt}) and ingested through the real media pipeline. Used by
+ * `dev:demo-banners`, by `dev:demo-shop` after an import, and by the dev seeder, so a fresh spin and
+ * a rebuilt demo shop both come with banners.
+ *
+ * Idempotent: a shop that already has banners is left alone (the merchant may have edited them)
+ * unless `replace` is set, which removes every banner and the generated artwork first. Generated
+ * media rows carry `attributes.dev_demo_banner`.
+ */
+
+/** Headline copy per demo shop, by root-category position; other shops get generic copy. */
+const COPY: Record<string, { hero: Array<BannerCopy | null>; promo: BannerCopy[] }> = {
+    electro: {
+        hero: [
+            { headline: "گوشی‌های پرچمدار ۲۰۲۶", subline: "گارانتی معتبر، ارسال فوری و مشاوره پیش از خرید", cta: "مشاهده گوشی‌ها" },
+            { headline: "لپ‌تاپ برای کار و بازی", subline: "از اقتصادی تا حرفه‌ای، انتخاب با خیال راحت", cta: "خرید لپ‌تاپ" },
+            null,
+            { headline: "صدای بی‌نقص، هر جا که هستی", subline: "هدفون و ایرباد اصل با گارانتی", cta: "مشاهده و خرید" },
+            { headline: "ساعت هوشمند، همراه هر روز", subline: "سلامت، ورزش و اعلان‌ها روی مچ دست", cta: "مشاهده و خرید" },
+        ],
+        promo: [
+            { headline: "لوازم جانبی", subline: "شارژر، کابل، قاب و بیشتر", cta: "خرید" },
+            { headline: "کامپیوتر و تجهیزات", subline: "مانیتور، کیبورد، ماوس و قطعات", cta: "خرید" },
+            { headline: "دوربین", subline: "لحظه‌ها را واضح‌تر ثبت کن", cta: "خرید" },
+            { headline: "کنسول بازی", subline: "سرگرمی بی‌پایان در خانه", cta: "خرید" },
+        ],
+    },
+};
+
+const GENERIC_SUBLINES = [
+    "جدیدترین مدل‌ها با ارسال سریع",
+    "انتخاب‌های محبوب این هفته",
+    "کیفیت اصل، قیمت منصفانه",
+    "پیشنهادهای ویژه این فصل",
+];
+
+/** Hero banners use root categories 0..4 (position 2 is the overlay-copy demo), promo tiles the next four. */
+const HERO_CATEGORIES = [0, 1, 2, 3, 4];
+const PROMO_CATEGORIES = [5, 6, 7, 8];
+
+interface RootCategory {
+    id: number;
+    nameFa: string;
+    nameEn: string;
+}
+
+export interface DemoBannerResult {
+    tenantId: number;
+    created: number;
+    skipped: boolean;
+    reason?: string;
+}
+
+/** Reads an original from the bucket (or over HTTP for an external row); `null` when unavailable. */
+async function readMedia(url: string): Promise<Buffer | null> {
+    const key = keyFromPublicUrl(url);
+    try {
+        if (key !== null) return Buffer.from(await drive.use(MEDIA_DISK).getBytes(key));
+        if (!/^https?:\/\//.test(url)) return null;
+        const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+        return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The categories banners feature: the top-level menu first, then the second level (shops with only a
+ * few roots — fashion's men / women / kids — still get nine distinct banners).
+ */
+async function rootCategories(): Promise<RootCategory[]> {
+    const rows = (await currentTrx()
+        .from("product_categories as c")
+        .leftJoin("product_category_translations as fa", (j) => j.on("fa.category_id", "c.id").andOnVal("fa.locale", "fa"))
+        .leftJoin("product_category_translations as en", (j) => j.on("en.category_id", "c.id").andOnVal("en.locale", "en"))
+        .where((q) =>
+            q
+                .whereNull("c.parent_id")
+                .orWhereIn("c.parent_id", (sub) => sub.from("product_categories").whereNull("parent_id").select("id")),
+        )
+        .orderByRaw("(c.parent_id is null) desc")
+        .orderBy("c.menu_order", "asc")
+        .orderBy("c.id", "asc")
+        .select("c.id", "fa.name as name_fa", "en.name as name_en")) as Array<{
+        id: number;
+        name_fa: string | null;
+        name_en: string | null;
+    }>;
+    return rows.map((row) => ({ id: Number(row.id), nameFa: row.name_fa ?? "", nameEn: row.name_en ?? row.name_fa ?? "" }));
+}
+
+/**
+ * Up to `limit` product photo originals from a category, one per product: featured first, then the
+ * priciest (the flagships a banner would feature, not the accessories filed under the same root).
+ */
+async function categoryPhotos(categoryId: number | null, limit: number): Promise<Buffer[]> {
+    const query = currentTrx()
+        .from("products as p")
+        .join("product_images as pi", (j) => j.on("pi.product_id", "p.id").andOnVal("pi.position", 0))
+        .join("media as m", "m.id", "pi.media_id")
+        .whereNull("p.deleted_at")
+        .where("p.status", "publish")
+        .orderBy("p.featured", "desc")
+        .orderByRaw("p.regular_price desc nulls last")
+        .orderBy("p.id", "asc")
+        .limit(limit * 3)
+        .select("m.url");
+    if (categoryId !== null) {
+        query.whereIn("p.id", (sub) => sub.from("product_category_links").where("category_id", categoryId).select("product_id"));
+    }
+    const out: Buffer[] = [];
+    for (const row of (await query) as Array<{ url: string }>) {
+        if (out.length >= limit) break;
+        const bytes = await readMedia(row.url);
+        if (bytes) out.push(bytes);
+    }
+    return out;
+}
+
+/** Writes generated artwork through the media pipeline and records it as a library image. */
+async function ingestArtwork(png: Buffer, name: string, alt: string): Promise<Media> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "calibra-demo-banner-"));
+    const file = path.join(dir, `${name}.png`);
+    try {
+        await fs.writeFile(file, png);
+        const saved = await ingestFile(file, {
+            variants: [{ name: "large", width: 1024, height: 1024, crop: false }],
+            filename: `${name}.png`,
+        });
+        return await Media.create({
+            kind: "image",
+            url: saved.url,
+            mime: saved.mime ?? "image/webp",
+            sizeBytes: saved.sizeBytes,
+            width: saved.width,
+            height: saved.height,
+            alt,
+            title: alt,
+            filename: `${name}.webp`,
+            attributes: { variants: saved.variants, dev_demo_banner: true },
+        });
+    } finally {
+        await fs.rm(dir, { recursive: true, force: true });
+    }
+}
+
+async function removeExisting(): Promise<void> {
+    await Banner.query().delete();
+    const generated = await Media.query().whereRaw("(attributes->>'dev_demo_banner')::boolean is true");
+    for (const row of generated) {
+        await row.delete();
+        await deleteMediaObjects({ url: row.url, attributes: row.attributes });
+    }
+}
+
+interface BannerSpec {
+    placement: "home_hero" | "home_promo";
+    desktop: Media;
+    mobile: Media | null;
+    link: string;
+    alt: { fa: string; en: string };
+    overlay: { fa: BannerCopy; en: BannerCopy } | null;
+    isActive?: boolean;
+    startsAt?: DateTime | null;
+    endsAt?: DateTime | null;
+}
+
+async function createBanner(spec: BannerSpec, position: number): Promise<void> {
+    const banner = await Banner.create({
+        placement: spec.placement,
+        position,
+        isActive: spec.isActive ?? true,
+        desktopMediaId: spec.desktop.id,
+        mobileMediaId: spec.mobile?.id ?? null,
+        linkUrl: spec.link,
+        startsAt: spec.startsAt ?? null,
+        endsAt: spec.endsAt ?? null,
+    });
+    for (const locale of ["fa", "en"] as const) {
+        const copy = spec.overlay?.[locale] ?? null;
+        await BannerTranslation.create({
+            bannerId: banner.id,
+            locale,
+            alt: spec.alt[locale],
+            title: copy?.headline ?? null,
+            subtitle: copy?.subline ?? null,
+            ctaLabel: copy?.cta ?? null,
+        });
+    }
+}
+
+async function seedInTenant(
+    tenantId: number,
+    slug: string,
+    replace: boolean,
+    log: (m: string) => void,
+): Promise<DemoBannerResult> {
+    if (!replace && (await Banner.query().first())) return { tenantId, created: 0, skipped: true, reason: "has banners" };
+    const roots = await rootCategories();
+    if (roots.length === 0) return { tenantId, created: 0, skipped: true, reason: "no categories" };
+    if (replace) await removeExisting();
+
+    const branding = await new SettingsService().all("branding");
+    const accent = parseOklch(String(branding.palette_accent ?? "")) ?? { l: 0.6, c: 0.14, h: 250 };
+    const shopEn = slug.charAt(0).toUpperCase() + slug.slice(1);
+    const copy = COPY[slug];
+    const specs: BannerSpec[] = [];
+    const heroShifts = [0, 35, -40, 70, -80];
+
+    for (const [index, rootIndex] of HERO_CATEGORIES.entries()) {
+        const root = roots[rootIndex % roots.length]!;
+        const photos = await categoryPhotos(root.id, 3);
+        if (photos.length === 0) continue;
+        const theme: ArtTheme = themeFrom(accent, heroShifts[index] ?? 0);
+        const baked = copy
+            ? (copy.hero[index] ?? null)
+            : index === 2
+              ? null
+              : {
+                    headline: root.nameFa,
+                    subline: GENERIC_SUBLINES[index % GENERIC_SUBLINES.length]!,
+                    cta: "مشاهده و خرید",
+                };
+        const overlay =
+            baked === null
+                ? {
+                      fa: {
+                          headline: `${root.nameFa}، انتخاب هوشمند`,
+                          subline: "پرفروش‌ترین‌های این هفته در یک نگاه",
+                          cta: "مشاهده",
+                      },
+                      en: {
+                          headline: `${root.nameEn}, chosen smart`,
+                          subline: "This week's best sellers at a glance",
+                          cta: "Shop now",
+                      },
+                  }
+                : null;
+        const label = baked?.headline ?? overlay!.fa.headline;
+        log(`  hero ${index + 1}: ${label}`);
+        const desktop = await ingestArtwork(await heroArt(photos, theme, baked, "desktop"), `demo-hero-${index + 1}`, label);
+        const mobile = await ingestArtwork(await heroArt(photos, theme, baked, "mobile"), `demo-hero-${index + 1}-mobile`, label);
+        specs.push({
+            placement: "home_hero",
+            desktop,
+            mobile,
+            link: `/category/${root.id}`,
+            alt: { fa: label, en: `${root.nameEn} — ${shopEn}` },
+            overlay,
+            endsAt: index === 0 ? DateTime.utc().plus({ days: 21 }) : null,
+            /** The last one demonstrates scheduling: it goes live next month. */
+            startsAt: index === HERO_CATEGORIES.length - 1 ? DateTime.utc().plus({ days: 30 }) : null,
+        });
+    }
+
+    const promoRoots = PROMO_CATEGORIES;
+    for (const [index, rootIndex] of promoRoots.entries()) {
+        const root = roots[rootIndex % roots.length]!;
+        const photos = await categoryPhotos(root.id, 1);
+        const tile = copy?.promo[index] ?? {
+            headline: root.nameFa,
+            subline: GENERIC_SUBLINES[index % GENERIC_SUBLINES.length]!,
+            cta: "خرید",
+        };
+        log(`  promo ${index + 1}: ${tile.headline}`);
+        const desktop = await ingestArtwork(
+            await promoArt(photos[0], themeFrom(accent, -25 + index * 20), tile),
+            `demo-promo-${index + 1}`,
+            tile.headline,
+        );
+        specs.push({
+            placement: "home_promo",
+            desktop,
+            mobile: null,
+            link: `/category/${root.id}`,
+            alt: { fa: tile.headline, en: `${root.nameEn} — ${shopEn}` },
+            overlay: null,
+        });
+    }
+
+    const positions = { home_hero: 0, home_promo: 0 };
+    for (const spec of specs) await createBanner(spec, positions[spec.placement]++);
+    await CacheInvalidation.bannersChanged(tenantId);
+    return { tenantId, created: specs.length, skipped: false };
+}
+
+/**
+ * Seeds the demo banners of one tenant (by id) inside its RLS-scoped tenant context. Never call it
+ * from production code paths — callers are dev-only commands and the dev seeder.
+ */
+export async function seedDemoBanners(
+    tenantId: number,
+    options: { replace?: boolean; log?: (message: string) => void } = {},
+): Promise<DemoBannerResult> {
+    let result: DemoBannerResult = { tenantId, created: 0, skipped: true };
+    const tenant = await db.connection("postgres_admin").from("tenants").where("id", tenantId).select("slug").first();
+    const slug = String(tenant?.slug ?? "");
+    await forEachTenant(async () => {
+        result = await seedInTenant(tenantId, slug, options.replace ?? false, options.log ?? (() => undefined));
+    }, tenantId);
+    return result;
+}

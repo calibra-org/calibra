@@ -22,9 +22,9 @@ export interface CategoryProducts {
  * Hero slide products: the featured ones first, topped up from `fallback` (newest), de-duplicated,
  * only products with an image and a price, at most `max`.
  */
-export function pickHeroProducts(featured: readonly CardProduct[], fallback: readonly CardProduct[], max = 4): CardProduct[] {
+export function pickHeroProducts<T extends CardProduct>(featured: readonly T[], fallback: readonly T[], max = 4): T[] {
     const seen = new Set<number>();
-    const out: CardProduct[] = [];
+    const out: T[] = [];
     for (const product of [...featured, ...fallback]) {
         if (out.length >= max) break;
         if (seen.has(product.id) || !productImageSrc(product) || isSoldOut(product)) continue;

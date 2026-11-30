@@ -66,6 +66,7 @@ await import("./routes/admin_refunds.js");
 await import("./routes/admin_notes.js");
 await import("./routes/admin_payments.js");
 await import("./routes/admin_store_config.js");
+await import("./routes/admin_merchandising.js");
 await import("./routes/admin_reports.js");
 await import("./routes/admin_insights.js");
 await import("./routes/admin_settings.js");

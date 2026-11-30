@@ -203,6 +203,15 @@
             "windows_required": "Add at least one delivery window to turn on delivery times.",
             "days_required": "Pick at least one delivery day.",
             "closed_date_invalid": "One of the closed dates is not a valid date."
+        },
+        "banners": {
+            "not_found": "Banner not found.",
+            "invalid_link": "The link must be a shop path starting with “/” or a full http or https URL.",
+            "invalid_timestamp": "That date and time is not valid.",
+            "invalid_window": "The end time must be after the start time.",
+            "media_not_found": "That image is not in this shop's media library.",
+            "media_not_image": "Only images can be used for a banner.",
+            "placement_full": "This placement holds at most {max} banners. Delete one before adding another."
         }
     },
     "order": {
