@@ -70,6 +70,8 @@ tags:
       description: Tax-rate CRUD — the per-class rate stack the checkout tax calculator evaluates.
     - name: Admin / Store Config / Shipping
       description: Shipping method catalog, zones + locations, and the per-zone methods checkout prices from.
+    - name: Admin / Merchandising
+      description: Storefront merchandising — placements (home hero carousel, promo tiles, …) and their ordered banners.
     - name: Admin / Media
       description: Media library — list, upload, edit metadata, delete.
     - name: Admin / Reports
@@ -485,6 +487,30 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         patch:
             $ref: "./admin/paths/payments/payment-gateways-id.patch.yaml"
+    /api/v1/admin/banner-placements:
+        get:
+            $ref: "./admin/paths/merchandising/banner-placements.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/banners:
+        get:
+            $ref: "./admin/paths/merchandising/banners.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./admin/paths/merchandising/banners.post.yaml"
+    /api/v1/admin/banners/reorder:
+        post:
+            $ref: "./admin/paths/merchandising/banners-reorder.post.yaml"
+    /api/v1/admin/banners/{id}:
+        get:
+            $ref: "./admin/paths/merchandising/banners-id.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        patch:
+            $ref: "./admin/paths/merchandising/banners-id.patch.yaml"
+        delete:
+            $ref: "./admin/paths/merchandising/banners-id.delete.yaml"
     /api/v1/admin/payment-attempts:
         get:
             $ref: "./admin/paths/payments/payment-attempts.get.yaml"

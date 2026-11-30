@@ -1,0 +1,7 @@
+title: ArtworkSize
+type: object
+description: Recommended artwork size in pixels; its ratio is the box the storefront renders.
+required: [width, height]
+properties:
+    width: { type: integer }
+    height: { type: integer }

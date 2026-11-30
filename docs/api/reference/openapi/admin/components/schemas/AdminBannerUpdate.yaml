@@ -1,0 +1,14 @@
+title: AdminBannerUpdate
+type: object
+description: Partial update. `null` clears an optional field; the placement is fixed at creation.
+properties:
+    desktop_media_id: { type: integer, minimum: 1 }
+    mobile_media_id: { type: [integer, "null"], minimum: 1 }
+    is_active: { type: boolean }
+    link_url: { type: [string, "null"], maxLength: 2048 }
+    starts_at: { type: [string, "null"], format: date-time }
+    ends_at: { type: [string, "null"], format: date-time }
+    translations:
+        type: array
+        maxItems: 2
+        items: { $ref: "./AdminBannerTranslationInput.yaml" }

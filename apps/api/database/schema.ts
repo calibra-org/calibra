@@ -84,6 +84,60 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class BannerTranslationSchema extends BaseModel {
+  static $columns = ['alt', 'bannerId', 'createdAt', 'ctaLabel', 'id', 'locale', 'subtitle', 'tenantId', 'title', 'updatedAt'] as const
+  $columns = BannerTranslationSchema.$columns
+  @column()
+  declare alt: string
+  @column()
+  declare bannerId: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare ctaLabel: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare subtitle: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class BannerSchema extends BaseModel {
+  static $columns = ['createdAt', 'desktopMediaId', 'endsAt', 'id', 'isActive', 'linkUrl', 'mobileMediaId', 'placement', 'position', 'startsAt', 'tenantId', 'updatedAt'] as const
+  $columns = BannerSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare desktopMediaId: bigint | number | null
+  @column.dateTime()
+  declare endsAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare linkUrl: string | null
+  @column()
+  declare mobileMediaId: bigint | number | null
+  @column()
+  declare placement: string
+  @column()
+  declare position: number
+  @column.dateTime()
+  declare startsAt: DateTime | null
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class BillingSettingSchema extends BaseModel {
   static $columns = ['bankAccountHolder', 'bankCardNumber', 'bankIban', 'bankName', 'displayCurrency', 'graceDays', 'id', 'invoiceDueDays', 'invoicePrefix', 'nextInvoiceSeq', 'reminderOffsets', 'remindersEnabled', 'renewalLeadDays', 'replyToEmail', 'sellerAddress', 'sellerEconomicCode', 'sellerLegalName', 'sellerNationalId', 'sellerPhone', 'suspensionThresholdDays', 'taxRateBp', 'timezone', 'updatedAt'] as const
   $columns = BillingSettingSchema.$columns

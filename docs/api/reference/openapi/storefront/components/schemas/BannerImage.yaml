@@ -1,0 +1,10 @@
+title: BannerImage
+type: object
+description: >
+    Banner artwork: the ORIGINAL object URL (the storefront resizes it through its image optimizer)
+    and its pixel size (`null` for vector artwork).
+required: [url, width, height]
+properties:
+    url: { type: string }
+    width: { type: [integer, "null"] }
+    height: { type: [integer, "null"] }

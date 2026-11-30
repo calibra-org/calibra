@@ -111,6 +111,12 @@ paths:
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
 
+    /api/v1/storefront/placements:
+        get:
+            $ref: "./storefront/paths/tenant/placements.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+
     /api/v1/storefront/regions:
         get:
             $ref: "./storefront/paths/tenant/regions.get.yaml"

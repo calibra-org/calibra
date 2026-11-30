@@ -73,6 +73,13 @@ export const CacheInvalidation = {
         recordCacheInvalidate(tags);
     },
 
+    /** Merchandising banner write (create, edit, toggle, reorder, delete). */
+    bannersChanged: async (tenantId: TenantId): Promise<void> => {
+        const tags = [CacheTags.storefrontBanners(tenantId)];
+        await cache.deleteByTag({ tags });
+        recordCacheInvalidate(tags);
+    },
+
     /** Shipping zone / method / rate write. */
     shippingZonesChanged: async (tenantId: TenantId): Promise<void> => {
         const tags = [CacheTags.shippingZones(tenantId)];

@@ -1,0 +1,18 @@
+title: StorefrontBanner
+type: object
+description: One live banner, its copy resolved for the request locale.
+required: [id, link_url, alt, title, subtitle, cta_label, image, mobile_image]
+properties:
+    id: { type: integer }
+    link_url:
+        type: [string, "null"]
+        description: A shop path (`/category/phones`) or an absolute http(s) URL; null when the banner is not a link.
+    alt: { type: string, description: Image alt text; empty when the merchant left it blank. }
+    title: { type: [string, "null"] }
+    subtitle: { type: [string, "null"] }
+    cta_label: { type: [string, "null"] }
+    image: { $ref: "./BannerImage.yaml" }
+    mobile_image:
+        oneOf:
+            - $ref: "./BannerImage.yaml"
+            - type: "null"

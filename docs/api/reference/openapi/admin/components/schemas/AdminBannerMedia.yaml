@@ -1,0 +1,13 @@
+title: AdminBannerMedia
+type: object
+description: >
+    A banner's artwork in the media library. `url` is the original object; `preview_url` is the
+    ~1024px `large` rendition (or the original when there is none) for the admin's aspect-true
+    previews.
+required: [id, url, preview_url, width, height]
+properties:
+    id: { type: integer }
+    url: { type: string }
+    preview_url: { type: string }
+    width: { type: [integer, "null"] }
+    height: { type: [integer, "null"] }

@@ -2458,6 +2458,149 @@ export interface paths {
         patch: operations["adminPaymentGatewayPatch"];
         trace?: never;
     };
+    "/api/v1/admin/banner-placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List merchandising placements
+         * @description The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo` tile grid, …) with their layout, capacity, recommended artwork sizes and banner counts.
+         */
+        get: operations["adminBannerPlacementsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a placement's banners
+         * @description Every banner of one placement in display order (live or not). A placement holds a small, capped set, so the list is not paginated.
+         */
+        get: operations["adminBannersIndex"];
+        put?: never;
+        /**
+         * Create a banner
+         * @description Adds a banner to the end of its placement. Both images must be this shop's library images (`banner.media_not_found` / `banner.media_not_image`), the link a shop path or absolute http(s) URL (`banner.invalid_link`), the window's end after its start (`banner.invalid_window`), and the placement below its capacity (`banner.placement_full`). Audited as `banners.create`.
+         */
+        post: operations["adminBannersStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder a placement's banners
+         * @description Sets the display order by drag and drop. `ids` must list every banner of the placement exactly once (422 `reorder.mismatch` otherwise — including another shop's id). An unchanged order writes nothing and records no audit row.
+         */
+        post: operations["adminBannersReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/banners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch a banner */
+        get: operations["adminBannersShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a banner
+         * @description Removes the banner (its library images stay). Audited as `banners.delete`.
+         */
+        delete: operations["adminBannersDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a banner
+         * @description Partial update with the same rules as create. Translations are upserted per locale. A PATCH that repeats the stored values writes nothing and records no audit row (settle-then-persist toggles rely on this).
+         */
+        patch: operations["adminBannersUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/payment-attempts": {
         parameters: {
             query?: never;
@@ -6668,6 +6811,133 @@ export interface components {
         /** @description Drag-and-drop ordering of a flat list — every id of the list, in its new display order. The server writes contiguous `0..n-1` positions; an unchanged order writes nothing. */
         AdminReorderRequest: {
             ids: number[];
+        };
+        /**
+         * ArtworkSize
+         * @description Recommended artwork size in pixels; its ratio is the box the storefront renders.
+         */
+        ArtworkSize: {
+            width: number;
+            height: number;
+        };
+        /**
+         * AdminBannerPlacement
+         * @description A named merchandising slot. `carousel` placements rotate their banners; `grid` placements show them side by side as tiles. Desktop artwork is required, mobile artwork optional.
+         */
+        AdminBannerPlacement: {
+            /** @enum {string} */
+            key: "home_hero" | "home_promo";
+            /** @enum {string} */
+            layout: "carousel" | "grid";
+            max_banners: number;
+            desktop: components["schemas"]["ArtworkSize"];
+            mobile: components["schemas"]["ArtworkSize"];
+            banner_count: number;
+            live_count: number;
+        };
+        /**
+         * AdminBannerMedia
+         * @description A banner's artwork in the media library. `url` is the original object; `preview_url` is the ~1024px `large` rendition (or the original when there is none) for the admin's aspect-true previews.
+         */
+        AdminBannerMedia: {
+            id: number;
+            url: string;
+            preview_url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
+         * AdminBannerTranslation
+         * @description One locale's alt text and optional overlay copy. Empty copy means an artwork-only banner.
+         */
+        AdminBannerTranslation: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            alt: string;
+            title: string | null;
+            subtitle: string | null;
+            cta_label: string | null;
+        };
+        /**
+         * AdminBanner
+         * @description A merchandising banner as the admin edits it. `status` is computed at read time: `missing_image` (the desktop artwork was deleted from the library), `inactive` (switched off), `scheduled` (window not open yet), `expired` (window closed) or `live`.
+         */
+        AdminBanner: {
+            id: number;
+            /** @enum {string} */
+            placement: "home_hero" | "home_promo";
+            /** @description Display rank inside the placement (set by drag and drop). */
+            position: number;
+            is_active: boolean;
+            /** @enum {string} */
+            status: "live" | "scheduled" | "expired" | "inactive" | "missing_image";
+            /** @description A shop path starting with `/`, an absolute http(s) URL, or null for a banner that is not a link. */
+            link_url: string | null;
+            /** Format: date-time */
+            starts_at: string | null;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the schedule window.
+             */
+            ends_at: string | null;
+            desktop_media: components["schemas"]["AdminBannerMedia"] | null;
+            mobile_media: components["schemas"]["AdminBannerMedia"] | null;
+            translations: components["schemas"]["AdminBannerTranslation"][];
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /**
+         * AdminBannerTranslationInput
+         * @description Upserts one locale's copy. Omitted fields keep their value; an empty string clears title / subtitle / CTA.
+         */
+        AdminBannerTranslationInput: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            alt?: string;
+            title?: string | null;
+            subtitle?: string | null;
+            cta_label?: string | null;
+        };
+        /** AdminBannerCreate */
+        AdminBannerCreate: {
+            /** @enum {string} */
+            placement: "home_hero" | "home_promo";
+            desktop_media_id: number;
+            mobile_media_id?: number | null;
+            /** @default true */
+            is_active: boolean;
+            link_url?: string | null;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            translations?: components["schemas"]["AdminBannerTranslationInput"][];
+        };
+        /**
+         * AdminBannerReorderRequest
+         * @description Every banner of one placement, in its new display order.
+         */
+        AdminBannerReorderRequest: {
+            /** @enum {string} */
+            placement: "home_hero" | "home_promo";
+            ids: number[];
+        };
+        /**
+         * AdminBannerUpdate
+         * @description Partial update. `null` clears an optional field; the placement is fixed at creation.
+         */
+        AdminBannerUpdate: {
+            desktop_media_id?: number;
+            mobile_media_id?: number | null;
+            is_active?: boolean;
+            link_url?: string | null;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            translations?: components["schemas"]["AdminBannerTranslationInput"][];
         };
         /**
          * AdminPaymentAttempt
@@ -12047,6 +12317,218 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminPaymentGateway"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannerPlacementsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every placement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBannerPlacement"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminBannersIndex: {
+        parameters: {
+            query: {
+                placement: "home_hero" | "home_promo";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The placement's banners. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannersStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBannerCreate"];
+            };
+        };
+        responses: {
+            /** @description The created banner. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannersReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBannerReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The placement's banners in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminBannersShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The banner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminBannersDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminBannersUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBannerUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated banner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminBanner"];
                     };
                 };
             };

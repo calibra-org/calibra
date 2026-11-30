@@ -50,6 +50,8 @@ export const CacheTags = {
      * tag (branding edits — the Phase-5 admin branding editor must `deleteByTag` this on every save).
      */
     storefrontTenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
+    /** Merchandising banners (`GET /api/v1/storefront/placements`). Busted by every admin banner write. */
+    storefrontBanners: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:banners`,
     adminReports: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:reports`,
     adminCustomers: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:customers`,
     adminCustomer: (tenantId: TenantId, customerId: number | string | bigint): string =>
@@ -171,6 +173,12 @@ export const CacheKeys = {
     storefront: {
         /** Tenant profile + branding. Locale-independent (palette/logo/name don't translate). */
         tenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
+        /**
+         * Every enabled banner of every placement with its schedule window, per locale (alt text and
+         * copy translate). The response filters the window per request, so a cached entry never
+         * serves a banner past its `ends_at`.
+         */
+        banners: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:storefront:banners:${locale}`,
     },
     admin: {
         topProducts: (tenantId: TenantId, days: number, limit: number, locale: string): string =>
