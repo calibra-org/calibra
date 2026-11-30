@@ -2766,8 +2766,9 @@ export interface paths {
         get: operations["adminBannersIndex"];
         put?: never;
         /**
-         * Create a banner
-         * @description Adds a banner to the end of its placement. Both images must be this shop's library images (`banner.media_not_found` / `banner.media_not_image`), the link a shop path or absolute http(s) URL (`banner.invalid_link`), the window's end after its start (`banner.invalid_window`), and the placement below its capacity (`banner.placement_full`). Audited as `banners.create`.
+         * Create a banner (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: banners are edited on their section in the storefront Composer (`GET /api/v1/composer/legacy-slides` adopts the existing ones into the design). Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
          */
         post: operations["adminBannersStore"];
         delete?: never;
@@ -2804,8 +2805,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reorder a placement's banners
-         * @description Sets the display order by drag and drop. `ids` must list every banner of the placement exactly once (422 `reorder.mismatch` otherwise — including another shop's id). An unchanged order writes nothing and records no audit row.
+         * Reorder a placement's banners (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: slides are reordered by drag and drop on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
          */
         post: operations["adminBannersReorder"];
         delete?: never;
@@ -2826,8 +2828,9 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete a banner
-         * @description Removes the banner (its library images stay). Audited as `banners.delete`.
+         * Delete a banner (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: slides are removed on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is deleted.
          */
         delete: operations["adminBannersDestroy"];
         options?: never;
@@ -2851,8 +2854,9 @@ export interface paths {
             };
         };
         /**
-         * Update a banner
-         * @description Partial update with the same rules as create. Translations are upserted per locale. A PATCH that repeats the stored values writes nothing and records no audit row (settle-then-persist toggles rely on this).
+         * Update a banner (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: banners are edited on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
          */
         patch: operations["adminBannersUpdate"];
         trace?: never;
@@ -7815,57 +7819,6 @@ export interface components {
             updated_at: string | null;
         };
         /**
-         * AdminBannerTranslationInput
-         * @description Upserts one locale's copy. Omitted fields keep their value; an empty string clears title / subtitle / CTA.
-         */
-        AdminBannerTranslationInput: {
-            /** @enum {string} */
-            locale: "fa" | "en";
-            alt?: string;
-            title?: string | null;
-            subtitle?: string | null;
-            cta_label?: string | null;
-        };
-        /** AdminBannerCreate */
-        AdminBannerCreate: {
-            /** @enum {string} */
-            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            desktop_media_id: number;
-            mobile_media_id?: number | null;
-            /** @default true */
-            is_active: boolean;
-            link_url?: string | null;
-            /** Format: date-time */
-            starts_at?: string | null;
-            /** Format: date-time */
-            ends_at?: string | null;
-            translations?: components["schemas"]["AdminBannerTranslationInput"][];
-        };
-        /**
-         * AdminBannerReorderRequest
-         * @description Every banner of one placement, in its new display order.
-         */
-        AdminBannerReorderRequest: {
-            /** @enum {string} */
-            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            ids: number[];
-        };
-        /**
-         * AdminBannerUpdate
-         * @description Partial update. `null` clears an optional field; the placement is fixed at creation.
-         */
-        AdminBannerUpdate: {
-            desktop_media_id?: number;
-            mobile_media_id?: number | null;
-            is_active?: boolean;
-            link_url?: string | null;
-            /** Format: date-time */
-            starts_at?: string | null;
-            /** Format: date-time */
-            ends_at?: string | null;
-            translations?: components["schemas"]["AdminBannerTranslationInput"][];
-        };
-        /**
          * AdminPaymentAttempt
          * @description `payment_attempts` row — matches `PaymentAttemptTransformer.forList()` for list endpoints and `forDetail()` (adds `gateway_payload`) for detail. `idempotency_key` is never picked by the transformer, so it cannot leak. Read-only on the admin surface.
          */
@@ -9514,6 +9467,17 @@ export interface components {
             headers: {
                 /** @description Seconds until the limit resets. */
                 "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
+        /** @description Retired (`E_MOVED_TO_COMPOSER`): this is now edited on the shop itself in the storefront Composer (draft → publish → versions). Nothing was changed. */
+        MovedToComposer: {
+            headers: {
                 [name: string]: unknown;
             };
             content: {
@@ -14015,26 +13979,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBannerCreate"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The created banner. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"];
-                    };
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminBannersReorder: {
@@ -14047,26 +13996,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBannerReorderRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The placement's banners in their new order. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"][];
-                    };
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminBannersShow: {
@@ -14113,16 +14047,9 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminBannersUpdate: {
@@ -14137,27 +14064,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBannerUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The updated banner. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"];
-                    };
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminPaymentAttemptsIndex: {
