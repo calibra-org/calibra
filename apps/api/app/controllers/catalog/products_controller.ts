@@ -21,7 +21,14 @@ const SORT_COLUMNS: Record<string, string> = {
  * by the price-range filter and the `price_asc` / `price_desc` sorts so they agree with the
  * `effective_price` the cards display.
  */
-const CURRENT_PRICE_SQL = "COALESCE(products.sale_price, products.regular_price)";
+/**
+ * A product's sale is live: a sale price AND now inside its window (an open end counts as open) —
+ * the same rule as `resolvePrice()`, so `on_sale=1`, price filters and price sorts agree with the
+ * `on_sale` / `effective_price` the payload reports. A sale price whose window ended is not a sale.
+ */
+const SALE_ACTIVE_SQL =
+    "(products.sale_price IS NOT NULL AND (products.sale_starts_at IS NULL OR products.sale_starts_at <= now()) AND (products.sale_ends_at IS NULL OR products.sale_ends_at >= now()))";
+const CURRENT_PRICE_SQL = `(CASE WHEN ${SALE_ACTIVE_SQL} THEN products.sale_price ELSE products.regular_price END)`;
 
 /** The storefront `sort` vocabulary documented in `storefront.v1.yaml`. */
 type StorefrontSort = "featured" | "price_asc" | "price_desc" | "newest" | "oldest" | "popularity";
@@ -210,7 +217,7 @@ export default class ProductsController {
             }
 
             if (filters.onSale) {
-                query.whereNotNull("sale_price");
+                query.whereRaw(SALE_ACTIVE_SQL);
             }
             if (filters.minPrice !== null && filters.minPrice !== undefined) {
                 query.whereRaw(`${CURRENT_PRICE_SQL} >= ?`, [Number(filters.minPrice)]);

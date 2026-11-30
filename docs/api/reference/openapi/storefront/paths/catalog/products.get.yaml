@@ -46,7 +46,7 @@ parameters:
       schema: { type: string, example: "12,40,41" }
     - name: on_sale
       in: query
-      description: Limit to products currently on sale.
+      description: Limit to products currently on sale (a sale price inside its sale window; a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price.
       schema: { type: boolean }
     - name: stock_status
       in: query
