@@ -1,4 +1,4 @@
-import type { FieldDefinition } from "../../core/fields";
+import type { FieldDefinition, TextField } from "../../core/fields";
 import { type HintRule, pageTooLong } from "../../core/hints";
 import type { PageDefinition, SectionDefinition } from "../../core/manifest";
 import type { LocalizedText, Slide } from "../../core/types";
@@ -29,7 +29,7 @@ const anywhere = (name: string, spec: Partial<SectionDefinition> & Pick<SectionD
 const key = (name: string, path: string) => `composer.sections.${name}.${path}`;
 
 /** An optional heading override: empty = the storefront's own heading ("Best sellers in <category>"). */
-function titleField(name: string): FieldDefinition {
+function titleField(name: string): TextField {
     return {
         key: "title",
         kind: "text",

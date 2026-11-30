@@ -1,4 +1,4 @@
-import type { FieldDefinition } from "../../core/fields";
+import type { FieldDefinition, TextField } from "../../core/fields";
 import { type HintRule, pageTooLong, preferFirst } from "../../core/hints";
 import type { PageDefinition, SectionDefinition } from "../../core/manifest";
 import type { IconItem, LocalizedText } from "../../core/types";
@@ -26,7 +26,7 @@ const rails = (name: string, spec: Partial<SectionDefinition> & Pick<SectionDefi
 const key = (name: string, path: string) => `composer.sections.${name}.${path}`;
 
 /** An optional heading override: empty = the storefront's own heading for that block. */
-function titleField(name: string, maxLength = 60): FieldDefinition {
+function titleField(name: string, maxLength = 60): TextField {
     return {
         key: "title",
         kind: "text",
