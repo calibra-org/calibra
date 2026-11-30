@@ -1432,6 +1432,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search suggestions
+         * @description Search-as-you-type for the shop's search box. Matches the query typo-tolerantly (Persian and English, Arabic keyboard letters, half-spaces and Persian digits folded) against the shop's own search index and returns up to `limit` product cards, three categories and two brands, best first. When the search engine is unavailable, or the shop's index is still being built, the same shape comes from a plain substring match (`engine: database`). Queries shorter than two characters return empty lists. Not cached: the product cards come from the cached catalog.
+         */
+        get: operations["catalogSearchSuggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -4582,6 +4620,31 @@ export interface components {
             reply?: components["schemas"]["ReviewReply"] | null;
         };
         /**
+         * SearchSuggestionTerm
+         * @description A category or brand a search suggestion offers, named in the request locale (falling back to fa, then en).
+         */
+        SearchSuggestionTerm: {
+            id: number;
+            name: string;
+            /** @description The URL value of the term (`/category/<slug>`, `?brand=<slug>`). */
+            slug: string;
+        };
+        /**
+         * SearchSuggestions
+         * @description Search-as-you-type results for the storefront header (`GET /search/suggest`): the best product cards, then matching categories and brands.
+         */
+        SearchSuggestions: {
+            /**
+             * @description Which engine answered: the shop's typo-tolerant Meilisearch index, the Postgres substring fallback (engine unavailable or the shop's index still building), or `none` for a query shorter than two characters.
+             * @enum {string}
+             */
+            engine: "meilisearch" | "database" | "none";
+            /** @description Product cards (the `fields=card` projection), most relevant first. */
+            products: components["schemas"]["Product"][];
+            categories: components["schemas"]["SearchSuggestionTerm"][];
+            brands: components["schemas"]["SearchSuggestionTerm"][];
+        };
+        /**
          * Category
          * @description Catalog category — matches `ProductCategoryTransformer.toObject()` exactly. Hierarchical via `parent_id` (null on roots); `display` is the storefront rendering hint (`default`, `products`, `subcategories`); `image_media_id` references a row in `media`. Locale-aware fields (`name`, `slug`, `description`) are resolved from the active locale. The tree variant of `GET /categories` returns an extra `children: Category[]` field per node; that variant is otherwise identical.
          */
@@ -7190,7 +7253,7 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description `card` returns the slim card projection: only what a product card renders (no sku / gtin, dimensions, tax or shipping class, external URL, short description or gallery), with the translation loaded for the request locale only. Omitted → the full `Product` payload. */
                 fields?: "card";
-                /** @description Free-text search across product name, slug, and sku. */
+                /** @description Free-text search. Matched typo-tolerantly against the shop's search index (names, brands, categories, tags, sku); with no `sort` and no `orderby` the results come most relevant first (at most the 1000 best matches). When the search engine is unavailable it falls back to a substring match over name, slug and sku in the default order. */
                 search?: string;
                 /** @description Filter by category id or slug (in the active locale). */
                 category?: string;
@@ -7531,6 +7594,36 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    catalogSearchSuggest: {
+        parameters: {
+            query?: {
+                /** @description What the shopper has typed so far (at most 120 characters are used). */
+                q?: string;
+                /** @description Most product cards to return. */
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SearchSuggestions"];
+                    };
+                };
+            };
         };
     };
     catalogCategoriesIndex: {
