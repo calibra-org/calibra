@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import type { FilterKey } from "#/lib/catalog-query";
 import { useDebouncedValue } from "#/lib/client/use-debounced-value";
@@ -15,9 +15,11 @@ import {
     draftFromParams,
     type FilterDraft,
     listingQuery,
+    openWithNewlyActive,
     parsePrice,
     TOGGLE_ON,
 } from "../lib/filter-model";
+import { useViewportFit } from "../lib/use-viewport-fit";
 import { Accordion } from "../ui/accordion";
 import { Button } from "../ui/button";
 import { ChevronBack, ChevronForward } from "../ui/layout";
@@ -48,11 +50,19 @@ function usePriceSummary(): (min: string | undefined, max: string | undefined) =
 /**
  * The desktop filter sidebar: toggle switches, then accordions for price, brand and each attribute,
  * each showing its applied value. Every change applies at once (the URL updates, the grid dims while
- * the new results stream in). Sticky under the header.
+ * the new results stream in).
+ *
+ * Sticky under the header and never taller than the viewport below it (`useViewportFit`): the
+ * "Filters" header stays pinned while the body scrolls on its own (thin scrollbar, edge shadows
+ * while there is more, scroll contained so it never drags the page). Long facet lists collapse
+ * behind "show more" instead of nesting a second scroller.
  */
 export function FilterSidebar({ className }: { className?: string }) {
     const t = useTranslations("bazaar.catalog");
+    const locale = useLocale();
     const { params, fixed, facets, currency, navigate } = useListing();
+    const panel = useRef<HTMLElement>(null);
+    useViewportFit(panel);
     const priceSummary = usePriceSummary();
     const count = activeFilterCount(params, fixed);
     const set = (changes: Partial<Record<FilterKey, string | null>>) => navigate(changes);
@@ -84,7 +94,7 @@ export function FilterSidebar({ className }: { className?: string }) {
                               value={params.brand}
                               brands={facets.brands}
                               onChange={(brand) => set({ brand: brand ?? null })}
-                              listClassName="max-h-72 overflow-y-auto overscroll-contain pe-1"
+                              compact
                           />
                       ),
                   },
@@ -99,34 +109,65 @@ export function FilterSidebar({ className }: { className?: string }) {
                     attribute={attribute}
                     value={params.attr}
                     onChange={(attr) => set({ attr: attr ?? null })}
-                    listClassName="max-h-72 overflow-y-auto overscroll-contain pe-1"
+                    compact
                 />
             ),
         })),
     ];
-    const open = items.filter((item) => item.meta).map((item) => item.value);
+    /**
+     * Open sections are this panel's own state: seeded once (the active filters' sections, else
+     * price), then a section opens when its filter becomes active — derived during render, never
+     * resetting what the shopper opened or closed.
+     */
+    const active = items.filter((item) => item.meta).map((item) => item.value);
+    const activeKey = active.join("\n");
+    const [openSections, setOpenSections] = useState<string[]>(() => (active.length > 0 ? active : ["price"]));
+    const [seenActive, setSeenActive] = useState(activeKey);
+    if (seenActive !== activeKey) {
+        setSeenActive(activeKey);
+        setOpenSections((current) => openWithNewlyActive(current, seenActive === "" ? [] : seenActive.split("\n"), active));
+    }
 
     return (
-        <aside aria-label={t("filters")} className={cn("rounded-banner border border-divider bg-surface px-4 py-3", className)}>
-            <div className="flex min-h-10 items-center justify-between gap-2">
-                <h2 className="text-title-sm font-bold text-foreground">{t("filters")}</h2>
+        <aside
+            ref={panel}
+            aria-label={t("filters")}
+            className={cn(
+                "sticky top-[calc(var(--sticky-top)+1rem)] flex max-h-[calc(100dvh-var(--sticky-top)-2rem)] flex-col overflow-hidden rounded-banner border border-divider bg-surface transition-[top]",
+                className,
+            )}
+        >
+            <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-divider px-4">
+                <h2 className="flex items-center gap-2 text-title-sm font-bold text-foreground">
+                    {t("filters")}
+                    {count > 0 ? (
+                        <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-accent px-1.5 text-caption font-bold text-accent-foreground tabular-nums">
+                            {formatNumber(count, locale)}
+                        </span>
+                    ) : null}
+                </h2>
                 {count > 0 ? (
                     <button
                         type="button"
                         onClick={() => navigate(draftChanges({}, fixed))}
-                        className={cn("rounded-control px-1 text-body-sm font-bold text-accent-ink hover:underline", FOCUS_RING)}
+                        className={cn(
+                            "-me-1 rounded-control px-1 py-1 text-body-sm font-bold text-accent-ink hover:underline",
+                            FOCUS_RING,
+                        )}
                     >
                         {t("removeFilters")}
                     </button>
                 ) : null}
             </div>
-            <ToggleFilters
-                value={params}
-                fixed={fixed}
-                onToggle={(key, on) => set({ [key]: on ? TOGGLE_ON : null })}
-                className="border-b border-divider"
-            />
-            <Accordion items={items} defaultValue={open.length > 0 ? open : ["price"]} />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 scroll-shadow-y scrollbar-thin [scrollbar-gutter:stable]">
+                <ToggleFilters
+                    value={params}
+                    fixed={fixed}
+                    onToggle={(key, on) => set({ [key]: on ? TOGGLE_ON : null })}
+                    className="border-b border-divider"
+                />
+                <Accordion items={items} value={openSections} onValueChange={setOpenSections} />
+            </div>
         </aside>
     );
 }
