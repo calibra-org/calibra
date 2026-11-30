@@ -4791,15 +4791,6 @@
         "exit": "Exit impersonation",
         "exiting": "Exiting…"
     },
-    "Branding": {
-        "title": "Branding",
-        "subtitle": "Your shop's look is now edited on the shop itself.",
-        "moved": {
-            "title": "Your shop's look moved to “Customize shop”",
-            "body": "Change the name, tagline, logo, tab icon, brand colour, corners and typeface on the shop itself: preview first, then publish, and roll back to an earlier version any time.",
-            "action": "Customize shop"
-        }
-    },
     "Status": {
         "active": "Active",
         "draft": "Draft",
