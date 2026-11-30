@@ -5,7 +5,10 @@ description: >
     Consumes the one-time admin handoff token atomically (60 seconds, single use, bound to this
     shop: another shop's token is unknown here), re-checks the user is an admin of this shop holding
     `design_storefront`, and starts an editor session (60-minute idle, 8-hour absolute expiry).
-    Unknown token → 404, spent or expired → 410. Never cached.
+    Unknown token → 404, spent or expired → 410. The shop forwards the browser's `Origin`: the
+    exchange happens only when it is this shop's admin origin (the admin's launch page posts the
+    token), so a start link sent to someone else cannot sign their browser in as the sender (403,
+    the token is not spent). Never cached.
 tags: [Composer]
 security: []
 
@@ -18,9 +21,13 @@ requestBody:
         application/json:
             schema:
                 type: object
-                required: [token]
+                required: [token, origin]
                 properties:
                     token: { type: string, maxLength: 80, description: The `cht_` handoff token from the start URL. }
+                    origin:
+                        type: string
+                        maxLength: 255
+                        description: The `Origin` the browser sent to the shop's start route; must be this shop's admin origin.
 
 responses:
     "201":

@@ -9,10 +9,24 @@ import { auditComposer, editorOf } from "#services/composer/editor_context";
 import { consumeHandoff } from "#services/composer/handoff_service";
 import { createSession, revokeSession, sessionExpiresAt } from "#services/composer/session_service";
 import { hasPermission, permissionsOf } from "#services/permissions";
+import { adminUrlFor } from "#services/platform/admin_url";
 import { currentTenantId } from "#services/tenant_context";
+import { resolveTenantByRef } from "#services/tenant_resolver";
 import { toComposerUser } from "#transformers/composer_transformer";
 
-const exchangeValidator = vine.compile(vine.object({ token: vine.string().trim().maxLength(80) }));
+const exchangeValidator = vine.compile(
+    vine.object({ token: vine.string().trim().maxLength(80), origin: vine.string().trim().maxLength(255) }),
+);
+
+/** `https://host[:port]` of a URL or origin string, lower-cased; `null` when it is not one. */
+function originOf(value: string): string | null {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.origin.toLowerCase() : null;
+    } catch {
+        return null;
+    }
+}
 
 /**
  * Editor sessions on the shop domain. The shop's `/__editor/start` route handler exchanges the
@@ -27,9 +41,21 @@ export default class ComposerSessionsController {
      */
     async store(ctx: HttpContext) {
         ctx.response.header("Cache-Control", "no-store");
-        const { token } = await ctx.request.validateUsing(exchangeValidator);
+        const { token, origin } = await ctx.request.validateUsing(exchangeValidator);
         const { template } = await composableTemplate(ctx);
         const tenantId = currentTenantId();
+        /**
+         * Browser binding: the start request must have come from this shop's admin (its launch page
+         * posts the token), never from a link someone forwarded. Checked before the token is spent.
+         */
+        const tenant = await resolveTenantByRef(String(tenantId));
+        if (!tenant || originOf(origin) === null || originOf(origin) !== originOf(adminUrlFor(tenant.slug))) {
+            throw new ComposerRuleException(
+                "E_COMPOSER_HANDOFF_ORIGIN",
+                ctx.i18n.t("messages.errors.composer.handoff_invalid", {}, "This editing link is not valid."),
+                403,
+            );
+        }
         const consumed = await consumeHandoff(token, tenantId, ctx.request.ip());
         if (!consumed.ok) {
             const spent = consumed.reason === "spent";

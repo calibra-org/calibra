@@ -4,8 +4,10 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import { hashToken } from "#services/composer/tokens";
+import { adminUrlFor } from "#services/platform/admin_url";
 import {
     OTHER_TENANT_SLUG,
+    adminOrigin,
     auditCount,
     createAdmin,
     createCustomer,
@@ -96,7 +98,7 @@ test.group("Composer token exchange", (group) => {
     test("a valid token starts a session once; reuse is refused", async ({ client, assert }) => {
         const owner = await createAdmin({ owner: true, name: "Mina" });
         const token = await mintToken(client, owner);
-        const res = await client.post("/api/v1/composer/sessions").json({ token });
+        const res = await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() });
         res.assertStatus(201);
         res.assertAgainstApiSpec();
         const body = res.body() as { data: { session_token: string; user: { name: string; permissions: string[] } } };
@@ -106,7 +108,7 @@ test.group("Composer token exchange", (group) => {
         assert.equal(res.header("cache-control"), "no-store");
         assert.equal(await auditCount("composer.session.start"), 1);
 
-        const again = await client.post("/api/v1/composer/sessions").json({ token });
+        const again = await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() });
         again.assertStatus(410);
         assert.equal(errorCode(again.body()), "E_COMPOSER_HANDOFF_EXPIRED");
     });
@@ -115,34 +117,56 @@ test.group("Composer token exchange", (group) => {
         const owner = await createAdmin({ owner: true });
         const token = await mintToken(client, owner);
         await db.from("composer_handoff_tokens").update({ expires_at: DateTime.utc().minus({ seconds: 1 }).toSQL() });
-        const res = await client.post("/api/v1/composer/sessions").json({ token });
+        const res = await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() });
         res.assertStatus(410);
     });
 
     test("an unknown or malformed token is 404", async ({ client }) => {
-        (await client.post("/api/v1/composer/sessions").json({ token: `cht_${"a".repeat(43)}` })).assertStatus(404);
-        (await client.post("/api/v1/composer/sessions").json({ token: "nope" })).assertStatus(404);
+        (
+            await client.post("/api/v1/composer/sessions").json({ token: `cht_${"a".repeat(43)}`, origin: await adminOrigin() })
+        ).assertStatus(404);
+        (await client.post("/api/v1/composer/sessions").json({ token: "nope", origin: await adminOrigin() })).assertStatus(404);
     });
 
     test("a token minted for another shop is unknown at this shop's host", async ({ client }) => {
         const owner = await createAdmin({ owner: true });
         const token = await mintToken(client, owner);
-        const res = await client.post("/api/v1/composer/sessions").header("X-Calibra-Tenant", OTHER_TENANT_SLUG).json({ token });
+        const res = await client
+            .post("/api/v1/composer/sessions")
+            .header("X-Calibra-Tenant", OTHER_TENANT_SLUG)
+            .json({ token, origin: adminUrlFor(OTHER_TENANT_SLUG) });
         res.assertStatus(404);
         /** …and still unused for its own shop. */
-        (await client.post("/api/v1/composer/sessions").json({ token })).assertStatus(201);
+        (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(201);
     });
 
     test("losing the permission between mint and exchange is refused", async ({ client }) => {
         const staff = await createAdmin({ grant: true });
         const token = await mintToken(client, staff);
         await db.from("user_permissions").where("user_id", Number(staff.id)).delete();
-        (await client.post("/api/v1/composer/sessions").json({ token })).assertStatus(403);
+        (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(403);
+    });
+
+    test("the start request must come from this shop's admin origin; a forwarded link spends nothing", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createAdmin({ owner: true });
+        const token = await mintToken(client, owner);
+        for (const origin of ["https://evil.example", "null", adminUrlFor(OTHER_TENANT_SLUG), "not a url"]) {
+            const res = await client.post("/api/v1/composer/sessions").json({ token, origin });
+            res.assertStatus(403);
+            assert.equal(errorCode(res.body()), "E_COMPOSER_HANDOFF_ORIGIN");
+        }
+        (await client.post("/api/v1/composer/sessions").json({ token })).assertStatus(422);
+        assert.equal(await auditCount("composer.session.start"), 0);
+        (await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() })).assertStatus(201);
     });
 
     test("the exchange is rate limited per IP", async ({ client }) => {
-        for (let i = 0; i < 10; i += 1) await client.post("/api/v1/composer/sessions").json({ token: "x" });
-        (await client.post("/api/v1/composer/sessions").json({ token: "x" })).assertStatus(429);
+        for (let i = 0; i < 10; i += 1)
+            await client.post("/api/v1/composer/sessions").json({ token: "x", origin: await adminOrigin() });
+        (await client.post("/api/v1/composer/sessions").json({ token: "x", origin: await adminOrigin() })).assertStatus(429);
     });
 });
 

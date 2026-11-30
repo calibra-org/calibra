@@ -162,11 +162,23 @@ export const composerPublishLimiter = limiter.define("composer_publish", (ctx) =
         .limitExceeded(() => recordRateLimitThrottled("composer_publish"));
 });
 
+/**
+ * Lock heartbeats, keyed on the editor session only: the tab id is client-chosen, so keying on it
+ * would let a caller rotate ids past the cap. 12/min covers a couple of tabs at one beat per 20 s.
+ */
 export const composerHeartbeatLimiter = limiter.define("composer_heartbeat", (ctx) => {
-    const tab = String(ctx.request.header("x-composer-tab") ?? "").slice(0, 36);
     return limiter
-        .allowRequests(6)
+        .allowRequests(12)
         .every("1 minute")
-        .usingKey(`composer_heartbeat:${composerSubject(ctx)}:tab:${tab}`)
+        .usingKey(`composer_heartbeat:${composerSubject(ctx)}`)
         .limitExceeded(() => recordRateLimitThrottled("composer_heartbeat"));
+});
+
+/** Composer media uploads (up to 10 MB each): 30/min per editor session, apart from the write budget. */
+export const composerMediaLimiter = limiter.define("composer_media", (ctx) => {
+    return limiter
+        .allowRequests(30)
+        .every("1 minute")
+        .usingKey(`composer_media:${composerSubject(ctx)}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_media"));
 });

@@ -4,6 +4,7 @@ import hash from "@adonisjs/core/services/hash";
 import { BusinessRuleException, ResourceConflictException } from "#exceptions/domain_exceptions";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { revokeUserSessions } from "#services/composer/session_service";
 import phoneService, { PhoneNormalizationError } from "#services/phone_service";
 import { withTenantTransaction } from "#services/tenant_context";
 import AdminProfileTransformer from "#transformers/admin_profile_transformer";
@@ -133,6 +134,8 @@ export default class AdminProfileController {
                 if (currentId !== undefined && String(token.identifier) === String(currentId)) continue;
                 revoked += await User.accessTokens.delete(user, token.identifier);
             }
+            /** Other devices are signed out, so are the Composer editor sessions opened from them. */
+            await revokeUserSessions(user.tenantId, user.id, "password");
         }
 
         return { data: { revoked_sessions: revoked } };

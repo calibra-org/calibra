@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 
 import PasswordResetToken from "#models/password_reset_token";
 import User from "#models/user";
+import { revokeUserSessions } from "#services/composer/session_service";
 import { withTenantTransaction } from "#services/tenant_context";
 import { passwordResetValidator } from "#validators/auth/password_validator";
 
@@ -13,7 +14,7 @@ export default class PasswordResetController {
      * Reset flow: hash the submitted token, look it up, check it hasn't been used/expired, then in
      * one transaction set the new password (the User model's beforeSave hook hashes it) and
      * invalidate every access token for that user — a password reset always logs out other
-     * sessions.
+     * sessions, Composer editor sessions included.
      */
     async handle(ctx: HttpContext) {
         const { token, password } = await ctx.request.validateUsing(passwordResetValidator);
@@ -43,6 +44,7 @@ export default class PasswordResetController {
              * reset would still have an active session.
              */
             await trx.from("auth_access_tokens").where("tokenable_id", Number(user.id)).delete();
+            if (user.role === "admin") await revokeUserSessions(user.tenantId, user.id, "password");
         });
 
         return { message: "Password has been reset." };

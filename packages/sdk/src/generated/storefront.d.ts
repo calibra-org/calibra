@@ -365,7 +365,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange a handoff token for an editor session
-         * @description Called SERVER-SIDE by the shop's `/__editor/start` route handler (tenant from its own Host). Consumes the one-time admin handoff token atomically (60 seconds, single use, bound to this shop: another shop's token is unknown here), re-checks the user is an admin of this shop holding `design_storefront`, and starts an editor session (60-minute idle, 8-hour absolute expiry). Unknown token → 404, spent or expired → 410. Never cached.
+         * @description Called SERVER-SIDE by the shop's `/__editor/start` route handler (tenant from its own Host). Consumes the one-time admin handoff token atomically (60 seconds, single use, bound to this shop: another shop's token is unknown here), re-checks the user is an admin of this shop holding `design_storefront`, and starts an editor session (60-minute idle, 8-hour absolute expiry). Unknown token → 404, spent or expired → 410. The shop forwards the browser's `Origin`: the exchange happens only when it is this shop's admin origin (the admin's launch page posts the token), so a start link sent to someone else cannot sign their browser in as the sender (403, the token is not spent). Never cached.
          */
         post: operations["composerSessionsStore"];
         delete?: never;
@@ -5995,6 +5995,8 @@ export interface operations {
                 "application/json": {
                     /** @description The `cht_` handoff token from the start URL. */
                     token: string;
+                    /** @description The `Origin` the browser sent to the shop's start route; must be this shop's admin origin. */
+                    origin: string;
                 };
             };
         };

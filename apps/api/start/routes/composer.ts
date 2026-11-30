@@ -6,6 +6,7 @@ import {
     composerExchangeLimiter,
     composerHandoffLimiter,
     composerHeartbeatLimiter,
+    composerMediaLimiter,
     composerPublishLimiter,
     composerWriteLimiter,
 } from "#start/limiter";
@@ -70,7 +71,7 @@ router
                 router.get("/samples", [LibraryController, "samples"]).as("composer.samples");
                 router.get("/legacy-slides", [LegacyBannersController, "index"]).as("composer.legacy_slides");
                 router.get("/media", [LibraryController, "media"]).as("composer.media.index");
-                router.post("/media", [LibraryController, "upload"]).as("composer.media.store").use(composerWriteLimiter);
+                router.post("/media", [LibraryController, "upload"]).as("composer.media.store").use(composerMediaLimiter);
             })
             .use(middleware.composerSession());
     })

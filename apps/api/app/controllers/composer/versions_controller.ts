@@ -5,7 +5,14 @@ import vine from "@vinejs/vine";
 import { ComposerRuleException } from "#exceptions/domain_exceptions";
 import StorefrontDesignVersion from "#models/storefront_design_version";
 import User from "#models/user";
-import { assertRevision, composableTemplate, loadDraft, publishDocument, writeDraft } from "#services/composer/design_service";
+import {
+    assertRevision,
+    composableTemplate,
+    loadDraft,
+    publishDocument,
+    validateSubmitted,
+    writeDraft,
+} from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
 import { currentTenantId } from "#services/tenant_context";
 import { composerVersionsView } from "#table_views/composer/design_versions";
@@ -90,7 +97,12 @@ export default class ComposerVersionsController {
         const design = await loadDraft(template, manifest, shopName, Number(user.id), true);
         assertRevision(ctx, design, baseRevision);
         const source = await this.find(ctx, template);
-        const document = normalizeDesign(source.document, manifest);
+        /**
+         * Re-validated like a publish: a version can name media, collections or categories deleted
+         * since, or break a rule the manifest has tightened. Normalizing first drops what the
+         * current registry no longer knows; anything still invalid is a 422 with its issues.
+         */
+        const { document } = await validateSubmitted(ctx, normalizeDesign(source.document, manifest), manifest);
         const version = (await publishDocument(design, document, Number(user.id), {
             source: "restore",
             restoredFromId: Number(source.id),

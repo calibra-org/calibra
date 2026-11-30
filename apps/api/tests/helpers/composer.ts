@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import Media from "#models/media";
 import User from "#models/user";
 import UserPermission from "#models/user_permission";
+import { adminUrlFor } from "#services/platform/admin_url";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /** Shared fixtures for the Composer specs (handoff, sessions, design, publish, lock, staff). */
@@ -126,10 +127,16 @@ export async function mintToken(client: ApiClient, admin: User, page = "home"): 
     return url.searchParams.get("t")!;
 }
 
+/** The test shop's admin origin: the only `origin` an exchange accepts. */
+export async function adminOrigin(): Promise<string> {
+    const row = await db.connection("postgres_admin").from("tenants").where("id", TEST_TENANT_ID).firstOrFail();
+    return adminUrlFor(String(row.slug));
+}
+
 /** A live editor session for `admin` (mint + exchange), as the raw `ces_` token. */
 export async function startSession(client: ApiClient, admin: User): Promise<string> {
     const token = await mintToken(client, admin);
-    const res = await client.post("/api/v1/composer/sessions").json({ token });
+    const res = await client.post("/api/v1/composer/sessions").json({ token, origin: await adminOrigin() });
     res.assertStatus(201);
     return (res.body() as { data: { session_token: string } }).data.session_token;
 }

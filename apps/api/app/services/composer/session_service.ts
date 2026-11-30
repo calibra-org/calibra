@@ -14,7 +14,7 @@ export const SESSION_IDLE_MINUTES = 60;
 export const SESSION_ABSOLUTE_HOURS = 8;
 const TOUCH_THROTTLE_SECONDS = 60;
 
-export type RevokeReason = "exit" | "logout" | "permission" | "user_disabled";
+export type RevokeReason = "exit" | "logout" | "password" | "permission" | "user_disabled";
 
 /** Starts a session for `userId` in the request's tenant; returns the raw token (shown once). */
 export async function createSession(
