@@ -15,8 +15,10 @@ export interface DemoShopRoot {
     code: string;
     titleEn: string;
     weight: number;
+    /** The lucide icon (kebab-case) the shop's menus show for this category; must be a canonical lucide name. */
+    icon?: string;
     /** Optional top-level parent (e.g. Men / Women / Kids) the root sits under in the shop's menu. */
-    group?: { code: string; titleFa: string; titleEn: string };
+    group?: { code: string; titleFa: string; titleEn: string; icon?: string };
 }
 
 export interface DemoShopPreset {
@@ -59,15 +61,15 @@ export const DEMO_SHOPS: Record<string, DemoShopPreset> = {
             accentForeground: "oklch(99% 0 0)",
         },
         roots: [
-            { code: "mobile-phone", titleEn: "Mobile Phones", weight: 22 },
-            { code: "laptop", titleEn: "Laptops", weight: 12 },
-            { code: "tablet-ebook-reader", titleEn: "Tablets & E-readers", weight: 8 },
-            { code: "headphone", titleEn: "Headphones & Earbuds", weight: 14 },
-            { code: "wearable-gadget", titleEn: "Smartwatches & Bands", weight: 10 },
-            { code: "accessories-main", titleEn: "Accessories", weight: 14 },
-            { code: "computer-parts", titleEn: "Computers & Peripherals", weight: 8 },
-            { code: "camera", titleEn: "Cameras", weight: 6 },
-            { code: "game-console", titleEn: "Gaming Consoles", weight: 6 },
+            { code: "mobile-phone", titleEn: "Mobile Phones", weight: 22, icon: "smartphone" },
+            { code: "laptop", titleEn: "Laptops", weight: 12, icon: "laptop" },
+            { code: "tablet-ebook-reader", titleEn: "Tablets & E-readers", weight: 8, icon: "tablet" },
+            { code: "headphone", titleEn: "Headphones & Earbuds", weight: 14, icon: "headphones" },
+            { code: "wearable-gadget", titleEn: "Smartwatches & Bands", weight: 10, icon: "watch" },
+            { code: "accessories-main", titleEn: "Accessories", weight: 14, icon: "cable" },
+            { code: "computer-parts", titleEn: "Computers & Peripherals", weight: 8, icon: "monitor" },
+            { code: "camera", titleEn: "Cameras", weight: 6, icon: "camera" },
+            { code: "game-console", titleEn: "Gaming Consoles", weight: 6, icon: "gamepad-2" },
         ],
     },
     aurora: {
@@ -92,13 +94,13 @@ export const DEMO_SHOPS: Record<string, DemoShopPreset> = {
             accentForeground: "oklch(20% 0.03 60)",
         },
         roots: [
-            { code: "lamp", titleEn: "Bulbs", weight: 22 },
-            { code: "hanging-lamps", titleEn: "Chandeliers & Wall Lights", weight: 20 },
-            { code: "lights", titleEn: "Lamps & Desk Lights", weight: 20 },
-            { code: "string-and-neon-lights", titleEn: "String & Neon Lights", weight: 14 },
-            { code: "outdoor-lights", titleEn: "Outdoor & Floodlights", weight: 12 },
-            { code: "light-board", titleEn: "Light Boards", weight: 4 },
-            { code: "light-accessories", titleEn: "Lighting Accessories", weight: 8 },
+            { code: "lamp", titleEn: "Bulbs", weight: 22, icon: "lightbulb" },
+            { code: "hanging-lamps", titleEn: "Chandeliers & Wall Lights", weight: 20, icon: "lamp-ceiling" },
+            { code: "lights", titleEn: "Lamps & Desk Lights", weight: 20, icon: "lamp-desk" },
+            { code: "string-and-neon-lights", titleEn: "String & Neon Lights", weight: 14, icon: "sparkles" },
+            { code: "outdoor-lights", titleEn: "Outdoor & Floodlights", weight: 12, icon: "lamp-wall-up" },
+            { code: "light-board", titleEn: "Light Boards", weight: 4, icon: "presentation" },
+            { code: "light-accessories", titleEn: "Lighting Accessories", weight: 8, icon: "plug" },
         ],
     },
     mehr: {
@@ -123,22 +125,22 @@ export const DEMO_SHOPS: Record<string, DemoShopPreset> = {
             accentForeground: "oklch(99% 0 0)",
         },
         roots: [
-            { code: "face-and-body-cream", titleEn: "Skin Care", weight: 18 },
-            { code: "face", titleEn: "Face Make-up", weight: 12 },
-            { code: "eye-and-eyebrow", titleEn: "Eye Make-up", weight: 8 },
-            { code: "lip", titleEn: "Lip Make-up", weight: 8 },
-            { code: "nail-care", titleEn: "Nails", weight: 5 },
-            { code: "hair-care", titleEn: "Hair Care", weight: 12 },
-            { code: "perfume-all", titleEn: "Fragrance", weight: 15 },
-            { code: "body-care", titleEn: "Bath & Body", weight: 10 },
-            { code: "electrical-personal-care", titleEn: "Personal Electricals", weight: 12 },
+            { code: "face-and-body-cream", titleEn: "Skin Care", weight: 18, icon: "droplets" },
+            { code: "face", titleEn: "Face Make-up", weight: 12, icon: "brush" },
+            { code: "eye-and-eyebrow", titleEn: "Eye Make-up", weight: 8, icon: "eye" },
+            { code: "lip", titleEn: "Lip Make-up", weight: 8, icon: "heart" },
+            { code: "nail-care", titleEn: "Nails", weight: 5, icon: "hand" },
+            { code: "hair-care", titleEn: "Hair Care", weight: 12, icon: "scissors" },
+            { code: "perfume-all", titleEn: "Fragrance", weight: 15, icon: "spray-can" },
+            { code: "body-care", titleEn: "Bath & Body", weight: 10, icon: "soap-dispenser-droplet" },
+            { code: "electrical-personal-care", titleEn: "Personal Electricals", weight: 12, icon: "plug-zap" },
         ],
     },
 };
 
-const MEN = { code: "mens-apparel", titleFa: "مردانه", titleEn: "Men" };
-const WOMEN = { code: "womens-apparel", titleFa: "زنانه", titleEn: "Women" };
-const KIDS = { code: "kids-apparel-group", titleFa: "بچگانه", titleEn: "Kids" };
+const MEN = { code: "mens-apparel", titleFa: "مردانه", titleEn: "Men", icon: "mars" };
+const WOMEN = { code: "womens-apparel", titleFa: "زنانه", titleEn: "Women", icon: "venus" };
+const KIDS = { code: "kids-apparel-group", titleFa: "بچگانه", titleEn: "Kids", icon: "baby" };
 
 /**
  * The one clothing shop, sourced from digistyle.com. Kasra's existing identity ("جسارت در سادگی" —
@@ -167,15 +169,15 @@ DEMO_SHOPS.kasra = {
         accentForeground: "oklch(99% 0 0)",
     },
     roots: [
-        { code: "women-clothing", titleEn: "Women's Clothing", weight: 20, group: WOMEN },
-        { code: "women-shoes", titleEn: "Women's Shoes", weight: 9, group: WOMEN },
-        { code: "women-accessories", titleEn: "Women's Bags & Accessories", weight: 8, group: WOMEN },
-        { code: "women-sportwear", titleEn: "Women's Sportswear", weight: 5, group: WOMEN },
-        { code: "men-clothing", titleEn: "Men's Clothing", weight: 18, group: MEN },
-        { code: "men-shoes", titleEn: "Men's Shoes", weight: 9, group: MEN },
-        { code: "men-accessories", titleEn: "Men's Bags & Accessories", weight: 6, group: MEN },
-        { code: "men-sportswear", titleEn: "Men's Sportswear", weight: 5, group: MEN },
-        { code: "kids-apparel", titleEn: "Kids' Clothing & Shoes", weight: 12, group: KIDS },
+        { code: "women-clothing", titleEn: "Women's Clothing", weight: 20, icon: "shirt", group: WOMEN },
+        { code: "women-shoes", titleEn: "Women's Shoes", weight: 9, icon: "footprints", group: WOMEN },
+        { code: "women-accessories", titleEn: "Women's Bags & Accessories", weight: 8, icon: "shopping-bag", group: WOMEN },
+        { code: "women-sportwear", titleEn: "Women's Sportswear", weight: 5, icon: "dumbbell", group: WOMEN },
+        { code: "men-clothing", titleEn: "Men's Clothing", weight: 18, icon: "shirt", group: MEN },
+        { code: "men-shoes", titleEn: "Men's Shoes", weight: 9, icon: "footprints", group: MEN },
+        { code: "men-accessories", titleEn: "Men's Bags & Accessories", weight: 6, icon: "briefcase", group: MEN },
+        { code: "men-sportswear", titleEn: "Men's Sportswear", weight: 5, icon: "dumbbell", group: MEN },
+        { code: "kids-apparel", titleEn: "Kids' Clothing & Shoes", weight: 12, icon: "baby", group: KIDS },
     ],
 };
 
@@ -191,4 +193,14 @@ export function rootQuotas(roots: DemoShopRoot[], count: number): Map<string, nu
         left -= 1;
     }
     return quotas;
+}
+
+/** Every category code → icon the presets assign (roots and their Men / Women / Kids groups). */
+export function demoShopCategoryIcons(preset: DemoShopPreset): Map<string, string> {
+    const icons = new Map<string, string>();
+    for (const root of preset.roots) {
+        if (root.icon) icons.set(root.code, root.icon);
+        if (root.group?.icon) icons.set(root.group.code, root.group.icon);
+    }
+    return icons;
 }
