@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
+import type { RemoveRequest } from "../toolbar/delete-dialog";
 import { type OverlayController, useOverlay } from "../ui";
 
 /**
@@ -26,6 +27,8 @@ export interface EditorUi {
     togglePanel(key: string): void;
     closePanel(): void;
     gallery: OverlayController<InsertionPoint>;
+    /** "Delete «…»?" before a section is removed (`confirmRemove.open({ id, opener })`). */
+    confirmRemove: OverlayController<RemoveRequest>;
     publishOpen: boolean;
     setPublishOpen(open: boolean): void;
     versionsOpen: boolean;
@@ -36,22 +39,9 @@ export interface EditorUi {
     setOutlineOpen(open: boolean): void;
     tourOpen: boolean;
     setTourOpen(open: boolean): void;
-    /** The section the canvas is dragging (its chrome hides meanwhile). */
-    dragging: string | null;
-    setDragging(id: string | null): void;
-    /** A drag in the outline: the canvas dims the section and draws where it would land. */
-    outlineDrop: OutlineDrop | null;
-    setOutlineDrop(drop: OutlineDrop | null): void;
     /** A published version shown read-only in place of the canvas. */
     previewVersion: { id: number; number: number; current: boolean } | null;
     setPreviewVersion(version: { id: number; number: number; current: boolean } | null): void;
-}
-
-/** The outline's drag in progress: `index` is in the zone's order without the dragged section. */
-export interface OutlineDrop {
-    id: string;
-    zone: string;
-    index: number;
 }
 
 const UiContext = createContext<EditorUi | null>(null);
@@ -60,13 +50,12 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
     const [settings, setSettings] = useState<SettingsTarget | null>(null);
     const [panel, setPanel] = useState<string | null>(null);
     const gallery = useOverlay<InsertionPoint>();
+    const confirmRemove = useOverlay<RemoveRequest>();
     const [publishOpen, setPublishOpen] = useState(false);
     const [versionsOpen, setVersionsOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [outlineOpen, setOutlineOpen] = useState(false);
     const [tourOpen, setTourOpen] = useState(false);
-    const [dragging, setDragging] = useState<string | null>(null);
-    const [outlineDrop, setOutlineDrop] = useState<OutlineDrop | null>(null);
     const [previewVersion, setPreviewVersion] = useState<EditorUi["previewVersion"]>(null);
     const value = useMemo<EditorUi>(
         () => ({
@@ -83,6 +72,7 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             },
             closePanel: () => setPanel(null),
             gallery,
+            confirmRemove,
             publishOpen,
             setPublishOpen,
             versionsOpen,
@@ -93,10 +83,6 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             setOutlineOpen,
             tourOpen,
             setTourOpen,
-            dragging,
-            setDragging,
-            outlineDrop,
-            setOutlineDrop,
             previewVersion,
             setPreviewVersion,
         }),
@@ -104,13 +90,12 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             settings,
             panel,
             gallery,
+            confirmRemove,
             publishOpen,
             versionsOpen,
             shortcutsOpen,
             outlineOpen,
             tourOpen,
-            dragging,
-            outlineDrop,
             previewVersion,
         ],
     );

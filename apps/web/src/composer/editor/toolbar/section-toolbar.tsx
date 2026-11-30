@@ -6,16 +6,16 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { useDraggable } from "@dnd-kit/core";
 import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, GripVertical, Settings2, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { type CSSProperties, memo, type ReactElement, type ReactNode } from "react";
 
 import { useReasonText, useSectionName } from "../a11y/labels";
 import { HintDot } from "../hints-ui/hint-list";
-import { useHints } from "../hints-ui/use-hints";
+import { useSectionHints } from "../hints-ui/use-hints";
 import { useEditorUi } from "../panels/editor-ui";
 import { useEditor } from "../state/context";
 import { cn, FOCUS_RING } from "../ui";
 
-import { type Availability, useSectionCommands } from "./use-section-commands";
+import { type Availability, useSectionAvailability, useSectionCommands } from "./use-section-commands";
 
 /**
  * The floating toolbar of the selected section (Base UI Toolbar: one tab stop, arrow keys between
@@ -175,14 +175,14 @@ function VisibilityMenu({ id, availability }: { id: string; availability: Availa
  * targets, safe-area aware) instead of floating over the page, where they would cover the "+" slot
  * and the section itself.
  */
-export function SectionToolbar({
+export const SectionToolbar = memo(function SectionToolbar({
     id,
     style,
     className,
     docked = false,
 }: {
     id: string;
-    style: CSSProperties;
+    style?: CSSProperties;
     className?: string;
     docked?: boolean;
 }) {
@@ -190,9 +190,8 @@ export function SectionToolbar({
     const commands = useSectionCommands();
     const ui = useEditorUi();
     const nameOf = useSectionName();
-    const { forSection } = useHints();
-    /** Re-derive availability whenever the document or the lock changes. */
-    useEditor((s) => s.doc);
+    const hints = useSectionHints(id);
+    const availability = useSectionAvailability(id);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const type = useEditor((s) => {
         for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
@@ -201,10 +200,8 @@ export function SectionToolbar({
         }
         return null;
     });
-    const availability = commands.availability(id);
     if (!availability || !type) return null;
     const name = nameOf(type);
-    const hints = forSection(id);
     const open = { ok: true } as const;
 
     return (
@@ -260,7 +257,12 @@ export function SectionToolbar({
             <Action
                 label={t("remove")}
                 availability={availability.remove}
-                onClick={() => commands.remove(id)}
+                onClick={() =>
+                    ui.confirmRemove.open({
+                        id,
+                        opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                    })
+                }
                 testId="composer-toolbar-remove"
                 tone="danger"
             >
@@ -268,4 +270,4 @@ export function SectionToolbar({
             </Action>
         </Toolbar.Root>
     );
-}
+});

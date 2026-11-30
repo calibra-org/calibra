@@ -245,6 +245,12 @@
         "confirm": "Discard",
         "cancel": "Keep it"
     },
+    "confirmDelete": {
+        "title": "Delete «{name}»?",
+        "body": "This section is removed from the page. Undo (Ctrl+Z) brings it back.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+    },
     "versions": {
         "title": "Versions",
         "description": "Every publish is a version. Go back to any of them in one click; going back is itself a new version.",

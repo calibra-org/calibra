@@ -3,9 +3,10 @@
 import type { ConstraintReason, ThemeSettings } from "@calibra/composer";
 import { Info, Lightbulb, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { useEditor, useEditorStore } from "../../state/context";
+import { useEditor, useEditorEqual, useEditorStore } from "../../state/context";
+import type { EditorState } from "../../state/store";
 import { cn, fieldClasses, IconButton, ScrollArea, Toggle, ToggleGroup } from "../../ui";
 
 import { ChoiceGrid } from "./choice-grid";
@@ -23,14 +24,15 @@ import { contrastNote, cornerRadius, cssColor, hexFor, pairingFonts, sameColor }
 export function ThemePanel({ onClose }: { onClose: () => void }) {
     const t = useTranslations("composer.theme");
     const store = useEditorStore();
-    const theme = useEditor((s) => s.doc.theme);
-    const definition = useEditor((s) => s.manifest.theme);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const disabled = !writable;
 
     /** A manual change leaves any preset (the preset is informational: the values are the truth). */
-    const update = (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string): ConstraintReason | null =>
-        store.dispatch({ op: "theme", patch: { preset: null, ...patch } }, label, { coalesceKey });
+    const update = useCallback(
+        (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string): ConstraintReason | null =>
+            store.dispatch({ op: "theme", patch: { preset: null, ...patch } }, label, { coalesceKey }),
+        [store],
+    );
 
     return (
         <section
@@ -57,128 +59,196 @@ export function ThemePanel({ onClose }: { onClose: () => void }) {
             <ScrollArea className="min-h-0 flex-1" label={t("panel.title")}>
                 <div className="flex flex-col gap-6 px-4 py-4">
                     <Group title={t("sections.identity")}>
-                        <Identity theme={theme} disabled={disabled} update={update} />
+                        <IdentityGroup disabled={disabled} update={update} />
                     </Group>
-
                     <Group title={t("sections.presets")} help={t("presets.hint")}>
-                        <ChoiceGrid
-                            label={t("sections.presets")}
-                            look="card"
-                            className="grid grid-cols-2 gap-2"
-                            testId="composer-theme-presets"
-                            value={theme.preset}
-                            disabled={disabled}
-                            onChange={(key) => store.dispatch({ op: "theme_preset", preset: key }, t(`presets.${key}`))}
-                            choices={definition.presets.map((preset) => ({
-                                value: preset.key,
-                                label: t(`presets.${preset.key}`),
-                                content: (
-                                    <>
-                                        <PresetPreview values={preset.values} />
-                                        <span className="truncate text-body-sm font-medium">{t(`presets.${preset.key}`)}</span>
-                                    </>
-                                ),
-                            }))}
-                        />
+                        <PresetsGroup disabled={disabled} />
                     </Group>
-
                     <Group title={t("sections.brand")}>
-                        <BrandColor
-                            color={theme.brand_color}
-                            neutral={theme.neutral}
-                            swatches={definition.swatches}
-                            disabled={disabled}
-                            onChange={(color) => update({ brand_color: color }, t("sections.brand"), "theme.brand_color")}
-                        />
+                        <BrandGroup disabled={disabled} update={update} />
                     </Group>
-
                     <Group title={t("sections.neutral")} help={t("neutral.help")}>
-                        <ToggleGroup
-                            label={t("neutral.label")}
-                            value={theme.neutral}
-                            disabled={disabled}
-                            className="w-full rounded-control bg-muted p-1"
-                            onValueChange={(next) => {
-                                if (next) update({ neutral: next }, t("sections.neutral"));
-                            }}
-                        >
-                            {definition.neutrals.map((mode) => (
-                                <Toggle key={mode} value={mode} label={t(`neutral.${mode}`)} className="h-8 flex-1 text-body-sm">
-                                    {t(`neutral.${mode}`)}
-                                </Toggle>
-                            ))}
-                        </ToggleGroup>
+                        <NeutralGroup disabled={disabled} update={update} />
                     </Group>
-
                     <Group title={t("sections.corners")}>
-                        <ChoiceGrid
-                            label={t("sections.corners")}
-                            look="card"
-                            className="grid grid-cols-3 gap-2"
-                            testId="composer-theme-corners"
-                            value={theme.corners}
-                            disabled={disabled}
-                            onChange={(style) => update({ corners: style as ThemeSettings["corners"] }, t("sections.corners"))}
-                            choices={definition.corners.map((style) => ({
-                                value: style,
-                                label: t(`corners.${style}`),
-                                content: (
-                                    <>
-                                        <span
-                                            aria-hidden="true"
-                                            className="flex h-12 items-end gap-1 bg-muted p-1.5"
-                                            style={{ borderRadius: cornerRadius(style) }}
-                                        >
-                                            <span
-                                                className="h-4 flex-1 bg-accent"
-                                                style={{ borderRadius: cornerRadius(style) }}
-                                            />
-                                            <span
-                                                className="h-6 flex-1 border border-border bg-surface"
-                                                style={{ borderRadius: cornerRadius(style) }}
-                                            />
-                                        </span>
-                                        <span className="text-center text-body-sm font-medium">{t(`corners.${style}`)}</span>
-                                    </>
-                                ),
-                            }))}
-                        />
+                        <CornersGroup disabled={disabled} update={update} />
                     </Group>
-
                     <Group title={t("sections.fonts")}>
-                        <ChoiceGrid
-                            label={t("sections.fonts")}
-                            look="card"
-                            className="flex flex-col gap-2"
-                            testId="composer-theme-fonts"
-                            value={theme.fonts}
-                            disabled={disabled}
-                            onChange={(key) => update({ fonts: key }, t("sections.fonts"))}
-                            choices={definition.fonts.map((font) => {
-                                const stacks = pairingFonts(font.key);
-                                return {
-                                    value: font.key,
-                                    label: t(`fonts.${font.key}`),
-                                    content: (
-                                        <>
-                                            <span className="text-caption text-muted-foreground">{t(`fonts.${font.key}`)}</span>
-                                            <span className="text-title-sm font-bold" style={{ fontFamily: stacks.heading }}>
-                                                {t("fonts.sampleHeading")}
-                                            </span>
-                                            <span className="text-body-sm" style={{ fontFamily: stacks.body }}>
-                                                {t("fonts.sampleBody")}
-                                            </span>
-                                        </>
-                                    ),
-                                };
-                            })}
-                        />
+                        <FontsGroup disabled={disabled} update={update} />
                     </Group>
                 </div>
             </ScrollArea>
         </section>
     );
 }
+
+const selectIdentity = (s: EditorState) => s.doc.theme.identity;
+
+type Update = (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string) => ConstraintReason | null;
+
+/**
+ * Each group below subscribes to its own part of the theme only, so dragging the colour picker
+ * (one theme change per frame) re-renders the colour field, not the presets, corners and fonts.
+ */
+const IdentityGroup = memo(function IdentityGroup({ disabled, update }: { disabled: boolean; update: Update }) {
+    const identity = useEditorEqual(selectIdentity);
+    const preset = useEditor((s) => s.doc.theme.preset);
+    return <Identity identity={identity} preset={preset} disabled={disabled} update={update} />;
+});
+
+const PresetsGroup = memo(function PresetsGroup({ disabled }: { disabled: boolean }) {
+    const t = useTranslations("composer.theme");
+    const store = useEditorStore();
+    const preset = useEditor((s) => s.doc.theme.preset);
+    const presets = useEditor((s) => s.manifest.theme.presets);
+    const choices = useMemo(
+        () =>
+            presets.map((item) => ({
+                value: item.key,
+                label: t(`presets.${item.key}`),
+                content: (
+                    <>
+                        <PresetPreview values={item.values} />
+                        <span className="truncate text-body-sm font-medium">{t(`presets.${item.key}`)}</span>
+                    </>
+                ),
+            })),
+        [presets, t],
+    );
+    return (
+        <ChoiceGrid
+            label={t("sections.presets")}
+            look="card"
+            className="grid grid-cols-2 gap-2"
+            testId="composer-theme-presets"
+            value={preset}
+            disabled={disabled}
+            onChange={(key) => store.dispatch({ op: "theme_preset", preset: key }, t(`presets.${key}`))}
+            choices={choices}
+        />
+    );
+});
+
+const BrandGroup = memo(function BrandGroup({ disabled, update }: { disabled: boolean; update: Update }) {
+    const t = useTranslations("composer.theme");
+    const color = useEditor((s) => s.doc.theme.brand_color);
+    const neutral = useEditor((s) => s.doc.theme.neutral);
+    const swatches = useEditor((s) => s.manifest.theme.swatches);
+    return (
+        <BrandColor
+            color={color}
+            neutral={neutral}
+            swatches={swatches}
+            disabled={disabled}
+            onChange={(next) => update({ brand_color: next }, t("sections.brand"), "theme.brand_color")}
+        />
+    );
+});
+
+const NeutralGroup = memo(function NeutralGroup({ disabled, update }: { disabled: boolean; update: Update }) {
+    const t = useTranslations("composer.theme");
+    const neutral = useEditor((s) => s.doc.theme.neutral);
+    const neutrals = useEditor((s) => s.manifest.theme.neutrals);
+    return (
+        <ToggleGroup
+            label={t("neutral.label")}
+            value={neutral}
+            disabled={disabled}
+            className="w-full rounded-control bg-muted p-1"
+            onValueChange={(next) => {
+                if (next) update({ neutral: next }, t("sections.neutral"));
+            }}
+        >
+            {neutrals.map((mode) => (
+                <Toggle key={mode} value={mode} label={t(`neutral.${mode}`)} className="h-8 flex-1 text-body-sm">
+                    {t(`neutral.${mode}`)}
+                </Toggle>
+            ))}
+        </ToggleGroup>
+    );
+});
+
+const CornersGroup = memo(function CornersGroup({ disabled, update }: { disabled: boolean; update: Update }) {
+    const t = useTranslations("composer.theme");
+    const corners = useEditor((s) => s.doc.theme.corners);
+    const styles = useEditor((s) => s.manifest.theme.corners);
+    const choices = useMemo(
+        () =>
+            styles.map((style) => ({
+                value: style,
+                label: t(`corners.${style}`),
+                content: (
+                    <>
+                        <span
+                            aria-hidden="true"
+                            className="flex h-12 items-end gap-1 bg-muted p-1.5"
+                            style={{ borderRadius: cornerRadius(style) }}
+                        >
+                            <span className="h-4 flex-1 bg-accent" style={{ borderRadius: cornerRadius(style) }} />
+                            <span
+                                className="h-6 flex-1 border border-border bg-surface"
+                                style={{ borderRadius: cornerRadius(style) }}
+                            />
+                        </span>
+                        <span className="text-center text-body-sm font-medium">{t(`corners.${style}`)}</span>
+                    </>
+                ),
+            })),
+        [styles, t],
+    );
+    return (
+        <ChoiceGrid
+            label={t("sections.corners")}
+            look="card"
+            className="grid grid-cols-3 gap-2"
+            testId="composer-theme-corners"
+            value={corners}
+            disabled={disabled}
+            onChange={(style) => update({ corners: style as ThemeSettings["corners"] }, t("sections.corners"))}
+            choices={choices}
+        />
+    );
+});
+
+const FontsGroup = memo(function FontsGroup({ disabled, update }: { disabled: boolean; update: Update }) {
+    const t = useTranslations("composer.theme");
+    const fonts = useEditor((s) => s.doc.theme.fonts);
+    const pairings = useEditor((s) => s.manifest.theme.fonts);
+    const choices = useMemo(
+        () =>
+            pairings.map((font) => {
+                const stacks = pairingFonts(font.key);
+                return {
+                    value: font.key,
+                    label: t(`fonts.${font.key}`),
+                    content: (
+                        <>
+                            <span className="text-caption text-muted-foreground">{t(`fonts.${font.key}`)}</span>
+                            <span className="text-title-sm font-bold" style={{ fontFamily: stacks.heading }}>
+                                {t("fonts.sampleHeading")}
+                            </span>
+                            <span className="text-body-sm" style={{ fontFamily: stacks.body }}>
+                                {t("fonts.sampleBody")}
+                            </span>
+                        </>
+                    ),
+                };
+            }),
+        [pairings, t],
+    );
+    return (
+        <ChoiceGrid
+            label={t("sections.fonts")}
+            look="card"
+            className="flex flex-col gap-2"
+            testId="composer-theme-fonts"
+            value={fonts}
+            disabled={disabled}
+            onChange={(key) => update({ fonts: key }, t("sections.fonts"))}
+            choices={choices}
+        />
+    );
+});
 
 function Group({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
     return (
@@ -282,18 +352,19 @@ function TextField({
 }
 
 function Identity({
-    theme,
+    identity,
+    preset,
     disabled,
     update,
 }: {
-    theme: ThemeSettings;
+    identity: ThemeSettings["identity"];
+    preset: ThemeSettings["preset"];
     disabled: boolean;
     update: (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string) => ConstraintReason | null;
 }) {
     const t = useTranslations("composer.theme.identity");
-    const identity = theme.identity;
     const set = (patch: Partial<ThemeSettings["identity"]>, label: string, key?: string) =>
-        update({ preset: theme.preset, identity: { ...identity, ...patch } }, label, key);
+        update({ preset, identity: { ...identity, ...patch } }, label, key);
     return (
         <div className="flex flex-col gap-3">
             <TextField

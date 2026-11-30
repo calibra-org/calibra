@@ -11,11 +11,16 @@ test("accepts well-formed messages in the channel envelope", () => {
         locale: "fa",
         sections: [rect],
     });
-    assert.deepEqual(parseShellMessage(envelope({ kind: "order", zone: "main", ids: ["a", "b"] })), {
-        kind: "order",
-        zone: "main",
-        ids: ["a", "b"],
-    });
+    const patch = {
+        orders: [{ zone: "main", ids: ["a", "b"] }],
+        hidden: [{ id: "a", mobile: true, desktop: false }],
+        texts: [
+            { key: "a:title", value: { fa: "سلام", en: "Hi" } },
+            { key: "b:title", value: null },
+        ],
+    };
+    assert.deepEqual(parseShellMessage(envelope({ kind: "patch", patch })), { kind: "patch", patch });
+    assert.deepEqual(parseFrameMessage(envelope({ kind: "stale" })), { kind: "stale" });
 });
 
 test("ignores anything else", () => {
@@ -23,7 +28,16 @@ test("ignores anything else", () => {
     assert.equal(parseFrameMessage(envelope({ kind: "select", id: 3 })), null);
     assert.equal(parseFrameMessage(envelope({ kind: "eval", code: "alert(1)" })), null);
     assert.equal(parseShellMessage(envelope({ kind: "theme", css: 1 })), null);
-    assert.equal(parseShellMessage(envelope({ kind: "hidden", id: "a", device: "tv", hidden: true })), null);
+    assert.equal(
+        parseShellMessage(envelope({ kind: "patch", patch: { hidden: [{ id: "a", mobile: "yes", desktop: false }] } })),
+        null,
+    );
+    assert.equal(parseShellMessage(envelope({ kind: "patch", patch: { orders: [{ zone: "main", ids: [1] }] } })), null);
+    assert.equal(parseShellMessage(envelope({ kind: "patch", patch: { texts: [{ key: "a:t", value: { fa: 3 } }] } })), null);
+    assert.equal(
+        parseFrameMessage(envelope({ kind: "locked", locked: [{ zone: "aside", top: 0, left: 0, width: 1, height: 1 }] })),
+        null,
+    );
     assert.equal(parseShellMessage("refresh"), null);
 });
 

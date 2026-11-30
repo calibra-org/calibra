@@ -4,12 +4,12 @@ import { findSection } from "@calibra/composer";
 import type { FieldDefinition, SectionInstance } from "@calibra/composer";
 import { ArrowLeft, CloudCheck, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { createElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { createElement, memo, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useLabel, useReasonText, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
 import { HintList } from "../hints-ui/hint-list";
-import { useHints } from "../hints-ui/use-hints";
+import { useSectionHints } from "../hints-ui/use-hints";
 import { fieldControl } from "../registries";
 import { useEditor } from "../state/context";
 import { useSectionCommands } from "../toolbar/use-section-commands";
@@ -124,7 +124,7 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
     );
     const pageSettings = useEditor((s) => s.doc.pages[s.page]?.settings ?? NO_SETTINGS);
     const pageKey = useEditor((s) => s.page);
-    const { forSection } = useHints();
+    const sectionHints = useSectionHints(target.kind === "section" ? target.id : "");
     const bodyRef = useRef<HTMLDivElement | null>(null);
     const focusField = target.kind === "section" ? target.focusField : undefined;
 
@@ -145,7 +145,7 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
     const shown = visibleFields(fields, values);
     const content = shown.filter((field) => (field.group ?? "content") === "content");
     const appearance = shown.filter((field) => field.group === "appearance");
-    const hints = section ? forSection(section.id) : [];
+    const hints = section ? sectionHints : [];
 
     return (
         <div ref={bodyRef} className="flex flex-col gap-5 p-3 pb-6" data-testid="composer-settings-body">
@@ -162,7 +162,8 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
                         <FieldRow
                             key={field.key}
                             field={field}
-                            section={section}
+                            sectionId={section?.id ?? null}
+                            sectionType={section?.type ?? null}
                             value={values[field.key]}
                             disabled={!writable}
                         />
@@ -180,7 +181,8 @@ function SettingsBody({ target }: { target: SettingsTarget }) {
                         <FieldRow
                             key={field.key}
                             field={field}
-                            section={section}
+                            sectionId={section?.id ?? null}
+                            sectionType={section?.type ?? null}
                             value={values[field.key]}
                             disabled={!writable}
                         />
@@ -225,14 +227,20 @@ function Visibility({ section, disabled }: { section: SectionInstance; disabled:
     );
 }
 
-function FieldRow({
+/**
+ * One setting. Memoized on its own value (the document shares every setting a change did not touch),
+ * so typing in one field re-renders that field, not the whole form.
+ */
+const FieldRow = memo(function FieldRow({
     field,
-    section,
+    sectionId,
+    sectionType,
     value,
     disabled,
 }: {
     field: FieldDefinition;
-    section: SectionInstance | null;
+    sectionId: string | null;
+    sectionType: string | null;
     value: unknown;
     disabled: boolean;
 }) {
@@ -255,15 +263,21 @@ function FieldRow({
 
     const onChange = (next: unknown) => {
         const fieldName = label(field.label);
-        const reason = section
-            ? commands.setting(section.id, field.key, next, t("history.setting", { field: fieldName, name: nameOf(section) }))
-            : commands.pageSetting(field.key, next, t("history.pageSetting", { field: fieldName }));
+        const reason =
+            sectionId && sectionType
+                ? commands.setting(
+                      sectionId,
+                      field.key,
+                      next,
+                      t("history.setting", { field: fieldName, name: nameOf(sectionType) }),
+                  )
+                : commands.pageSetting(field.key, next, t("history.pageSetting", { field: fieldName }));
         setError(reason ? reasonText(reason) : null);
     };
 
     return (
         <div>
-            {createElement(Control, { field, value, onChange, sectionId: section?.id ?? null, disabled })}
+            {createElement(Control, { field, value, onChange, sectionId, disabled })}
             {error ? (
                 <p role="alert" className="pt-1 text-body-sm text-danger-ink">
                     {error}
@@ -271,4 +285,4 @@ function FieldRow({
             ) : null}
         </div>
     );
-}
+});

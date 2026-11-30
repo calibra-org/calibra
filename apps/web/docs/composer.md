@@ -561,9 +561,11 @@ On phones (< 768px) the editor still works: outline becomes a bottom sheet, tool
 Same origin, `postMessage` with `targetOrigin = location.origin`, every message validated (`event.origin === location.origin && event.source === frame.contentWindow`, discriminated union parsed with the package's zod schema, unknown messages ignored).
 
 Frame → shell: `ready { page, locale, sections: [{ id, zone, rect }] }`, `rects { sections }` (on scroll/resize/ResizeObserver, rAF-throttled), `hover { id | null }`, `select { id }`, `text-commit { id, field, locale, value }`, `navigate-blocked { href }`.
-Shell → frame: `highlight { hover, selected }`, `order { zone, ids }` (optimistic CSS `order`), `hidden { id, device, hidden }`, `theme { css }` (replace `<style id="shop-theme">` text), `scroll-to { id }`, `refresh` (`router.refresh()` after a save), `device { mobile | desktop }`.
+Shell → frame: `highlight { hover, selected }`, `patch { orders?, hidden?, texts? }` (the shell's optimistic view: a zone's order as CSS `order`, sections missing from it removed, per-device visibility, inline texts written into the text node React rendered; computed per change by `state/delta.ts`), `theme { css }` (replace `<style id="shop-theme">` text, at most one per animation frame), `scroll-to { id }`, `refresh` (`router.refresh()`, only when a saved change needs the server: see below), `device { mobile | desktop }`. Frame → shell also carries `stale` (a patch the page cannot show: a section it never rendered, a text that falls back to the template's copy, an order its layout cannot express) and `locked` (only the header / footer boxes moved).
 
-The frame agent is deliberately small: it reports geometry, handles inline text editing, applies optimistic `order`/dimming, and blocks navigation (links in edit mode select instead of navigate; a "Preview" toggle in the shell lets the merchant click through without editing).
+**No server render per edit.** A change re-renders the frame from the server only when the page cannot show it from what it already rendered: a new section (insert, duplicate), a non-text setting (data, count, style), a cleared text, page settings, the shop identity, or an order renderers read (the zone's first section, the n-th section of a type). That render is sent once the change is saved; everything else (moves, hiding, removing, typing, undo / redo of those, theme colours) is a patch with zero RSC requests. The frame keeps every patch and re-applies it after each DOM change, so a render landing mid-edit never rolls the canvas back. Link prefetching is off in the frame (navigation is blocked anyway). Measure with `scripts/composer-perf.mjs`.
+
+The frame agent is deliberately small: it reports geometry (document coordinates, posted only when a box moved; never on scroll), handles inline text editing, applies the patches, and blocks navigation (links in edit mode select instead of navigate; a "Preview" toggle in the shell lets the merchant click through without editing).
 
 ### 7.4 Canvas overlay
 
@@ -574,7 +576,7 @@ Toolbar (Base UI `Toolbar` + `Tooltip` + `Menu`): drag handle · ↑ · ↓ · h
 ### 7.5 Drag and drop
 
 - **Outline**: dnd-kit `SortableContext` per zone (vertical list strategy, `restrictToVerticalAxis`), pointer + touch + keyboard sensors, localized `Announcements` + `screenReaderInstructions` (fa/en). Cross-zone moves only where `accepts` allows (e.g. PDP `details` ↔ `rails` for shared types); locked zones are not droppable.
-- **Canvas**: the same `DndContext` drives "proxy" draggables in the overlay (one transparent box per section rect). During a drag the overlay captures pointer events, shows the ghost + insertion line, and auto-scrolls the frame (`scroll-to` deltas). On drop: the command runs, the shell sends `order` (instant CSS reorder in the frame), autosave fires, then `refresh` reconciles with the server render.
+- **Canvas**: the same `DndContext` drives "proxy" draggables in the overlay (one transparent box per section rect). During a drag the overlay captures pointer events, shows the ghost + insertion line, and auto-scrolls the frame (`scroll-to` deltas). On drop: the command runs, the shell sends a `patch` (instant CSS reorder in the frame) and autosave fires; the server render follows only for an order renderers read. The overlay's chrome sits in one layer that follows the frame's scroll with a transform written in the frame's own scroll event (no React render while scrolling); a drag re-renders only its own line + ghost layer.
 - Rejected: dragging DOM inside the iframe (cross-document dnd is brittle), HTML5 DnD (no touch, poor a11y).
 
 ### 7.6 State, commands, undo/redo
@@ -758,7 +760,7 @@ The admin `PATCH /admin/settings/branding` is **retired** (returns `410 E_MOVED_
 
 ### 9.4 Live preview
 
-Theme edits apply instantly: the shell computes the stylesheet with the same pure functions (`bazaarThemeStylesheet(theme)`; they are DOM-free) and posts `theme { css }` to the frame, which replaces `<style id="shop-theme">`. Font and logo changes trigger a frame refresh after autosave. In edit mode the bazaar root layout renders from the **draft** theme.
+Theme edits apply instantly: the shell computes the stylesheet with the same pure functions (`bazaarThemeStylesheet(theme)`; they are DOM-free) and posts `theme { css }` to the frame, which replaces `<style id="shop-theme">`. A colour drag repaints the canvas at most every 80 ms (a theme swap restyles the whole page); the logo and the shop name trigger a frame render after autosave. In edit mode the bazaar root layout renders from the **draft** theme.
 
 ---
 
@@ -922,7 +924,7 @@ Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/tem
 1. **Resolved: no role system.** Owners only (§11); the v1 permission rows are gone.
 2. **Resolved: owner backfill.** Every admin account is an owner; the owners-only migration deleted the non-owner admin accounts (promoting the lowest-id live admin first in a shop that had no owner), and owners are now managed from the platform console.
 3. **API importing a workspace package** is new: the API Docker build (`pnpm deploy --prod --legacy`) must include `@calibra/composer`'s `dist`; turbo `^build` must build it before the API typecheck/build. F verifies the Docker image boots.
-4. **Iframe canvas cost**: every structural change is a server round trip before the frame shows the server truth (optimistic CSS `order`/dimming cover the common cases; settings changes show after ~0.3–0.8 s). Acceptable for v1; a client-side preview path would duplicate rendering and is rejected.
+4. **Iframe canvas cost**: only changes that need server data are a server round trip (one page render after the save, ~0.3–0.9 s); moves, visibility, removals, texts and theme colours are patched in the frame instantly. A client-side preview path would duplicate rendering and is rejected; a per-section server render is the next step if data settings feel slow.
 5. **SameSite=Strict + cross-site entry** relies on the interstitial same-site navigation; must be tested in Chrome, Firefox and Safari (Playwright's three engines).
 6. **Audit volume**: auditing every autosave (owner requirement) can add hundreds of rows per session even with settle-debounce. Mitigation: summary payloads; if it hurts, coalesce to one row per session per 5 minutes (needs owner OK).
 7. **Visual parity of the home migration** is the riskiest single change (streaming boundaries move from two groups to per-section). The parity screenshots + "first 3 awaited" rule are the guard.

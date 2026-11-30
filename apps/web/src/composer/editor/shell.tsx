@@ -31,6 +31,7 @@ import { createEditorApi } from "./state/api";
 import { EditorProvider, useEditor, useEditorStore } from "./state/context";
 import { FrameBridge } from "./state/frame-bridge";
 import { createEditorStore, type DraftPayload, type EditorStore } from "./state/store";
+import { DeleteDialog } from "./toolbar/delete-dialog";
 import { Tour, useFirstRunTour } from "./tour/tour";
 import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Select, Spinner, ToastProvider, Tooltip } from "./ui";
 import { VersionPreview } from "./versions-ui/version-preview";
@@ -226,6 +227,7 @@ function Layout({ shopName, locale }: ShellProps) {
             <VersionsSheet />
             <LockLostDialog />
             <ShortcutsDialog />
+            <DeleteDialog />
             <Tour />
         </div>
     );
