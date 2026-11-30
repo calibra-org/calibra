@@ -8305,7 +8305,8 @@ export interface components {
             /** @enum {string} */
             metric: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
             p75: null | number;
-            rating: null | ("good" | "ni" | "poor");
+            /** @enum {string|null} */
+            rating: "good" | "ni" | "poor" | null;
             samples: number;
             good: number;
             ni: number;
