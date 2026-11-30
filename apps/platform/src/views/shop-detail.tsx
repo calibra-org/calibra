@@ -192,7 +192,6 @@ export function ShopDetailView({ id }: { id: string }) {
                 label={t("tabsLabel")}
                 value={tab}
                 onChange={(key) => void setTab(key)}
-                hints
                 items={TABS.map((key) => ({ key, label: t(`tab_${key}`) }))}
             />
 
