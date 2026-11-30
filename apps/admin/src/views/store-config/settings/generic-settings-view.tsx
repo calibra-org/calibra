@@ -47,6 +47,8 @@ const GROUP_FIELDS: Record<SettingsGroupKey, Array<{ key: FieldKey; kind: FieldK
         { key: "enabled", kind: "switch" },
         { key: "window_days", kind: "number" },
     ],
+    /** Rendered by the settle-then-persist dedicated view (`#/views/settings/checkout`), not here. */
+    checkout: [],
     /** Edited where they act — the Deals and Collections screens (Marketing), not here. */
     merchandising: [],
 };

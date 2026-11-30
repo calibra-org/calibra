@@ -26,6 +26,9 @@ const RETURN_EVENTS = ["return_requested", "return_approved", "return_rejected"]
 /** Shopper-requested product alerts ("tell me when it's back / cheaper"). */
 const ALERT_EVENTS = ["product_back_in_stock", "product_price_drop"] as const;
 
+/** Shopper account messages (a guest's first purchase created their account). */
+const ACCOUNT_EVENTS = ["account_welcome"] as const;
+
 const tabParser = parseAsStringEnum<NotificationsTab>([...TABS]).withDefault("sms");
 
 /**
@@ -107,6 +110,21 @@ export function NotificationsSettings() {
                     )}
                 </GroupGate>
                 <GroupGate data={data} isPending={isPending} onRetry={() => void refetch()}>
+                    {(group) => (
+                        <EventsCard title={t("accounts.title")} description={t("accounts.smsSubtitle")}>
+                            {ACCOUNT_EVENTS.map((type) => (
+                                <NotificationToggleRow
+                                    key={type}
+                                    settingKey={`${type}_sms`}
+                                    committed={Boolean(group.values[`${type}_sms`])}
+                                    label={t(`events.${type}`)}
+                                    help={t(`sms.${type}`)}
+                                />
+                            ))}
+                        </EventsCard>
+                    )}
+                </GroupGate>
+                <GroupGate data={data} isPending={isPending} onRetry={() => void refetch()}>
                     {(group) => <QuietHoursCard group={group} />}
                 </GroupGate>
                 <SmsAccountCard />
@@ -140,6 +158,17 @@ export function NotificationsSettings() {
                             </EventsCard>
                             <EventsCard title={t("alerts.title")} description={t("alerts.emailSubtitle")}>
                                 {ALERT_EVENTS.map((type) => (
+                                    <NotificationToggleRow
+                                        key={type}
+                                        settingKey={`${type}_email`}
+                                        committed={Boolean(group.values[`${type}_email`])}
+                                        label={t(`events.${type}`)}
+                                        help={t(`email.${type}`)}
+                                    />
+                                ))}
+                            </EventsCard>
+                            <EventsCard title={t("accounts.title")} description={t("accounts.emailSubtitle")}>
+                                {ACCOUNT_EVENTS.map((type) => (
                                     <NotificationToggleRow
                                         key={type}
                                         settingKey={`${type}_email`}

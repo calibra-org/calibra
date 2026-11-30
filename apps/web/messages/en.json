@@ -341,7 +341,33 @@
         "shipToSelected": "Shipping to the selected address",
         "chooseAddress": "Choose a delivery address",
         "guestKeepsAddress": "Or continue as a guest — if you sign in, the address you typed is saved to your account.",
-        "emailHint": "We'll email the order receipt here."
+        "emailHint": "We'll email the order receipt here.",
+        "verify": {
+            "title": "Confirm your mobile number",
+            "description": "We'll text you a 6-digit code. Confirming it places your order and creates your account with this number — or signs you in, if you already have one.",
+            "phoneLabel": "Mobile number",
+            "sendCode": "Send code",
+            "sending": "Sending the code…",
+            "codeSentTo": "We texted a code to",
+            "editPhone": "Change number",
+            "codeLabel": "Verification code",
+            "resend": "Send the code again",
+            "resendIn": "Send again in {time}",
+            "confirm": "Confirm and place order",
+            "confirming": "Confirming…",
+            "placeAndVerify": "Confirm number and place order",
+            "guestNote": "Before your order is placed, you'll confirm your mobile number with a texted code and we'll create your account, so your order and address are saved.",
+            "guestPrompt": "Have an account? Sign in. If not, we'll create one with your mobile number when you place the order.",
+            "cancel": "Cancel"
+        },
+        "account": {
+            "createdTitle": "Your account is ready",
+            "createdBody": "This order and your address are saved in your account. From now on, sign in with just your mobile number.",
+            "signedInTitle": "You're signed in",
+            "signedInBody": "This order was added to your account.",
+            "claimed": "{count, plural, one {Your earlier order} other {Your # earlier orders}} with this number {count, plural, one {was} other {were}} added to your account too.",
+            "goToAccount": "Go to my account"
+        }
     },
     "result": {
         "successTitle": "Thank you! Your order is placed",

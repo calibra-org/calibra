@@ -1,0 +1,14 @@
+title: CheckoutAccountOutcome
+description: >
+    What a verified phone did at checkout. `created`: no account owned the phone, so one was made
+    (name from the billing address, the typed address as its default, a welcome message queued);
+    false means the buyer was signed in to the account that already owns the number (its profile
+    left untouched). `claimed_orders`: earlier guest orders placed with the same phone in this shop
+    that were linked to the account. `address_saved`: the typed address was added to the address
+    book (false when it was already there).
+type: object
+properties:
+    created: { type: boolean }
+    claimed_orders: { type: integer, minimum: 0 }
+    address_saved: { type: boolean }
+required: [created, claimed_orders, address_saved]

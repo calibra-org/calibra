@@ -55,6 +55,7 @@ export function DeliveryStep({
     const t = useTranslations("checkout");
     const tb = useTranslations("bazaar.checkout");
     const tc = useTranslations("common");
+    const tv = useTranslations("checkout.verify");
     const locale = useLocale();
     const signedIn = signedInAs !== null;
     const provinceName = (id: number | null | undefined) => regions.find((r) => r.id === id)?.name ?? null;
@@ -65,7 +66,9 @@ export function DeliveryStep({
             {!signedIn ? (
                 <div className="-mx-4 flex items-center gap-3 border-b-8 border-band px-4 pb-4 lg:mx-0 lg:rounded-tile lg:border lg:border-divider lg:p-4">
                     <LogIn aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />
-                    <p className="min-w-0 flex-1 text-body-sm text-foreground">{tb("guestPrompt")}</p>
+                    <p className="min-w-0 flex-1 text-body-sm text-foreground">
+                        {checkout.verifiesPhone ? tv("guestPrompt") : tb("guestPrompt")}
+                    </p>
                     <Link
                         href="/login?next=/checkout"
                         className={cn(

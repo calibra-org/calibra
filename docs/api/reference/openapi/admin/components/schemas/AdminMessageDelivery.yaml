@@ -10,7 +10,7 @@ properties:
     type:
         type: string
         enum:
-            [otp, order_placed, order_paid, order_shipped, order_cancelled, order_refunded, password_reset, account_invite, owner_new_order, email_verification, return_requested, return_approved, return_rejected, product_back_in_stock, product_price_drop]
+            [otp, order_placed, order_paid, order_shipped, order_cancelled, order_refunded, password_reset, account_invite, owner_new_order, email_verification, return_requested, return_approved, return_rejected, product_back_in_stock, product_price_drop, account_welcome]
     status:
         type: string
         enum: [queued, sent, delivered, failed, suppressed]

@@ -1,0 +1,10 @@
+title: StorefrontCheckoutSettings
+description: >
+    The shop's checkout rules a storefront renders from. `guest_auto_account`: a guest buyer
+    verifies their mobile with a one-time code just before the order is placed and the purchase
+    signs them up (or in, when the number already has an account). When false, guests check out
+    without an account and no code is asked.
+type: object
+properties:
+    guest_auto_account: { type: boolean }
+required: [guest_auto_account]

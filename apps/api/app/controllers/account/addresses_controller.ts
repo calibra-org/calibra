@@ -7,6 +7,7 @@ import type Customer from "#models/customer";
 import CustomerAddress from "#models/customer_address";
 import CustomerIranProfile from "#models/customer_iran_profile";
 import Region from "#models/region";
+import { ADDRESS_BOOK_LIMIT, sameAddress } from "#services/account/address_book";
 import { type CountryValidationError, throwIfErrors, validateAddressForCountry } from "#services/address_country_validator";
 import { rulesFor } from "#services/country_address_rules/index";
 import { toLatinDigits } from "#services/messaging/phone";
@@ -19,8 +20,7 @@ import { addressCreateValidator, addressUpdateValidator } from "#validators/acco
 
 const accountAddressesListValidator = accountAddressesView.compileStrict({ defaultLimit: 100 });
 
-/** How many addresses one shopper may keep. Generous for real use, a cap against scripted abuse. */
-export const ADDRESS_BOOK_LIMIT = 20;
+export { ADDRESS_BOOK_LIMIT };
 
 /** Persian / Arabic digits → ASCII, whitespace and dashes dropped (postcodes, plaques, units). */
 function digitsOnly(value: string | null | undefined): string | null {
@@ -463,37 +463,4 @@ export default class AddressesController {
         }
         return out;
     }
-}
-
-/** Two addresses are the same delivery point when every field a courier reads matches. */
-function sameAddress(
-    row: CustomerAddress,
-    fields: {
-        firstName: string;
-        lastName: string;
-        addressLine1: string;
-        addressLine2: string | null;
-        city: string;
-        regionId: number | null;
-        postcode: string | null;
-        plaque: string | null;
-        unit: string | null;
-        country: string;
-        phone: string | null;
-    },
-): boolean {
-    const norm = (value: unknown) => (value === null || value === undefined ? "" : String(value).trim());
-    return (
-        norm(row.firstName) === norm(fields.firstName) &&
-        norm(row.lastName) === norm(fields.lastName) &&
-        norm(row.addressLine1) === norm(fields.addressLine1) &&
-        norm(row.addressLine2) === norm(fields.addressLine2) &&
-        norm(row.city) === norm(fields.city) &&
-        norm(row.regionId) === norm(fields.regionId) &&
-        norm(row.postcode) === norm(fields.postcode) &&
-        norm(row.plaque) === norm(fields.plaque) &&
-        norm(row.unit) === norm(fields.unit) &&
-        norm(row.country) === norm(fields.country) &&
-        norm(row.phone) === norm(fields.phone)
-    );
 }

@@ -2,6 +2,7 @@ import { CheckCircle2, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AccountWelcomeNote } from "#/components/checkout/account-welcome";
 import { Price } from "#/components/money";
 import { buttonClass } from "#/components/ui/button";
 import { localDigits } from "#/lib/format";
@@ -66,6 +67,7 @@ export default async function CheckoutSuccessPage({
                         </span>
                     </div>
                 ) : null}
+                <AccountWelcomeNote signedIn={signedIn} />
                 {order ? (
                     <dl className="mx-auto mt-6 grid max-w-xs gap-2 text-sm">
                         <div className="flex justify-between">

@@ -32,6 +32,8 @@ export const NOTIFICATION_TOGGLES: ReadonlyArray<{ type: MessageType; channel: M
     { type: "product_back_in_stock", channel: "email", fallback: true },
     { type: "product_price_drop", channel: "sms", fallback: true },
     { type: "product_price_drop", channel: "email", fallback: true },
+    { type: "account_welcome", channel: "sms", fallback: true },
+    { type: "account_welcome", channel: "email", fallback: true },
 ];
 
 export function toggleKey(type: MessageType, channel: MessageChannel): string {

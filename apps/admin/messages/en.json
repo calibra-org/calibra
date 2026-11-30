@@ -4435,7 +4435,8 @@
             "notifications": "Notifications",
             "messages": "Sent messages",
             "returns": "Returns",
-            "banners": "Banners"
+            "banners": "Banners",
+            "checkout": "Checkout"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -4629,7 +4630,8 @@
             "products": "Inventory defaults for products.",
             "advanced": "Payment return addresses.",
             "notifications": "SMS and emails your shoppers and staff receive.",
-            "returns": "Whether customers can request returns, and for how long."
+            "returns": "Whether customers can request returns, and for how long.",
+            "checkout": "How guests check out and get an account."
         },
         "notificationsPage": {
             "tabs": {
@@ -4659,7 +4661,8 @@
                 "return_approved": "Return approved",
                 "return_rejected": "Return rejected",
                 "product_back_in_stock": "Back in stock",
-                "product_price_drop": "Price drop"
+                "product_price_drop": "Price drop",
+                "account_welcome": "Welcome (account created at checkout)"
             },
             "sms": {
                 "order_placed": "Confirms the order with its number right after checkout.",
@@ -4671,7 +4674,8 @@
                 "return_approved": "Tells the customer to send the items back.",
                 "return_rejected": "Lets the customer know the request was declined.",
                 "product_back_in_stock": "When a sold-out product is back, with a buy link and a stop link.",
-                "product_price_drop": "When the price falls below the shopper's target (or drops at all)."
+                "product_price_drop": "When the price falls below the shopper's target (or drops at all).",
+                "account_welcome": "When a guest's first order creates their account, with a link to it."
             },
             "email": {
                 "order_placed": "Order summary with items and totals, right after checkout.",
@@ -4684,7 +4688,8 @@
                 "return_approved": "Approval with the shop's note.",
                 "return_rejected": "Decline notice with the reason.",
                 "product_back_in_stock": "A “back in stock” email with the price and a buy button.",
-                "product_price_drop": "A price-drop email with the old and new price."
+                "product_price_drop": "A price-drop email with the old and new price.",
+                "account_welcome": "A welcome email with a link to the account, when the guest gave an email."
             },
             "quietHours": {
                 "title": "Quiet hours",
@@ -4761,6 +4766,21 @@
                 "title": "Shopper alerts",
                 "smsSubtitle": "Text shoppers who asked to hear when a product is back or cheaper. Each request is sent once.",
                 "emailSubtitle": "Email shoppers who asked to hear when a product is back or cheaper. Each request is sent once."
+            },
+            "accounts": {
+                "title": "Customer accounts",
+                "smsSubtitle": "Texts about the shopper's account.",
+                "emailSubtitle": "Emails about the shopper's account."
+            }
+        },
+        "checkoutPage": {
+            "accounts": {
+                "title": "Accounts at checkout",
+                "subtitle": "Guests can buy without signing in first. Decide whether their purchase gives them an account.",
+                "guestAutoAccount": "Create an account automatically for guest buyers",
+                "guestAutoAccountHelp": "Before the order is placed, the guest confirms their mobile with a texted code. A new number gets an account with the order and the address in it; a number that already has an account signs in to it. Their earlier guest orders with the same number are added too. Off: guests check out without an account and no code is asked.",
+                "welcomeHint": "New accounts get a welcome SMS and email. Turn them on or off in",
+                "welcomeLink": "Notifications"
             }
         }
     },
@@ -5392,7 +5412,12 @@
             "account_invite": "Account invite",
             "owner_new_order": "New order (owner)",
             "product_back_in_stock": "Back in stock",
-            "product_price_drop": "Price drop"
+            "product_price_drop": "Price drop",
+            "account_welcome": "Welcome (new account)",
+            "email_verification": "Email verification",
+            "return_requested": "Return requested",
+            "return_approved": "Return approved",
+            "return_rejected": "Return rejected"
         },
         "pagination": {
             "rowsPerPage": "Rows per page",

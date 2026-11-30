@@ -12,8 +12,9 @@ import {
     selectShippingRate,
     setCartDestination,
 } from "#/actions/cart";
-import { placeOrder } from "#/actions/checkout";
+import { type PlaceOrderInput, placeOrder, startCheckoutVerification } from "#/actions/checkout";
 import { chooseDeliverTo } from "#/actions/location";
+import type { ActionFailure } from "#/actions/result";
 import {
     ADDRESS_FIELD_ORDER,
     type AddressDraft,
@@ -27,11 +28,13 @@ import {
     validateAddressField,
 } from "#/lib/address";
 import { cartBlockers, lineIssues } from "#/lib/cart";
+import { defaultVerificationPhone, needsPhoneVerification, rememberAccountWelcome } from "#/lib/checkout-account";
 import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
 import { isEmail, isSafeRedirect } from "#/lib/checkout-validation";
+import { useCheckoutVerification } from "#/lib/client/use-checkout-verification";
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";
-import { asciiDigits } from "#/lib/phone";
+import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
 import { useActionRunner } from "#/lib/use-action";
 
 /** A guest's typed address survives the OTP sign-in reload here, then goes into their address book. */
@@ -92,6 +95,13 @@ export interface CheckoutControllerOptions {
     onInvalid?: (step: CheckoutStep) => void;
     /** Every cart the API hands back (e.g. to keep a shared cart cache in step). */
     onCart?: (cart: Cart) => void;
+    /**
+     * The shop creates an account for guest buyers: "place order" first verifies the buyer's mobile
+     * (a texted code), which signs them up — or in, when the number already has an account.
+     */
+    guestAutoAccount?: boolean;
+    /** The verification step opened / closed (a template drives its sheet or dialog from this). */
+    onVerificationOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -119,6 +129,8 @@ export function useCheckoutController({
     notify,
     onInvalid,
     onCart,
+    guestAutoAccount = false,
+    onVerificationOpenChange,
 }: CheckoutControllerOptions) {
     const t = useTranslations("checkout");
     const td = useTranslations("delivery");
@@ -370,41 +382,73 @@ export function useCheckoutController({
         return false;
     };
 
+    /** The guest has proved their mobile in this visit (they are signed in from here on). */
+    const [verified, setVerified] = useState(false);
+
+    const orderInput = (): PlaceOrderInput => ({
+        destination: usingSaved
+            ? { savedAddressId: String(selected.id) }
+            : { address: draft, saveToBook: signedIn && saveToBook },
+        email,
+        paymentGatewayId: methodId!,
+        note,
+        idempotencyKey: idempotencyKey.current,
+    });
+
+    /** A refusal from the API shown where it belongs: on the address field it names, else as the checkout's problem. */
+    const showFailure = async (result: ActionFailure) => {
+        const field = addressFieldFor(result.field);
+        if (field && !usingSaved) {
+            setDraftMessages({ [field]: result.error });
+            onInvalid?.("address");
+            document.getElementById(`${addressIdPrefix}-${field}`)?.focus();
+            return;
+        }
+        setProblem({ message: result.error, code: result.code, retryable: result.retryable });
+        const recovery = recoveryFor(result.code);
+        if (recovery !== null) {
+            const fresh = await run(() => reloadCart());
+            if (fresh.ok) setCart(fresh.data);
+        }
+        if (recovery === "reload-slots") {
+            loadSlots();
+            onInvalid?.("slot");
+        }
+    };
+
+    const verification = useCheckoutVerification({
+        run,
+        onOpenChange: onVerificationOpenChange,
+        onFormFailure: (failure) => void showFailure(failure),
+        onVerified: (account) => {
+            setVerified(true);
+            rememberAccountWelcome(account);
+            place();
+        },
+    });
+
     const submit = (event?: FormEvent<HTMLFormElement>) => {
         event?.preventDefault();
-        if (placing || redirectingTo) return;
+        if (placing || redirectingTo || verification.sending || verification.verifying) return;
         setProblem(null);
         if (!validate("all") || !methodId) return;
-        startPlacing(async () => {
-            const result = await run(() =>
-                placeOrder({
-                    destination: usingSaved
-                        ? { savedAddressId: String(selected.id) }
-                        : { address: draft, saveToBook: signedIn && saveToBook },
-                    email,
-                    paymentGatewayId: methodId,
-                    note,
-                    idempotencyKey: idempotencyKey.current,
-                }),
+        if (needsPhoneVerification({ signedIn, guestAutoAccount, verified })) {
+            const input = orderInput();
+            verification.begin(defaultVerificationPhone(draft.phone, normalizeIranMobile), (phone) =>
+                startCheckoutVerification({ ...input, phone }),
             );
+            return;
+        }
+        place();
+    };
+
+    /** `placeOrder` with this visit's idempotency key, then the gateway or the success page. */
+    const place = () => {
+        if (!methodId) return;
+        startPlacing(async () => {
+            const result = await run(() => placeOrder(orderInput()));
             if (!result.ok) {
-                const field = addressFieldFor(result.field);
-                if (field && !usingSaved) {
-                    setDraftMessages({ [field]: result.error });
-                    onInvalid?.("address");
-                    document.getElementById(`${addressIdPrefix}-${field}`)?.focus();
-                    return;
-                }
-                setProblem({ message: result.error, code: result.code, retryable: result.retryable });
-                const recovery = recoveryFor(result.code);
-                if (recovery !== null) {
-                    const fresh = await run(() => reloadCart());
-                    if (fresh.ok) setCart(fresh.data);
-                }
-                if (recovery === "reload-slots") {
-                    loadSlots();
-                    onInvalid?.("slot");
-                }
+                await showFailure(result);
                 return;
             }
             writeStash(null);
@@ -512,6 +556,10 @@ export function useCheckoutController({
         canPlace: blockers.length === 0 && methods.length > 0 && !ratesPending,
         validate,
         submit,
+        /** The guest's mobile verification before the order is placed (see `useCheckoutVerification`). */
+        verification,
+        /** Whether "place order" verifies the buyer's mobile first (a guest at a shop that creates accounts). */
+        verifiesPhone: needsPhoneVerification({ signedIn, guestAutoAccount, verified }),
         /** Take today's prices after an `E_PRICE_CHANGED` refusal (see {@link acceptNewPrices}). */
         acceptNewPrices,
         acceptingPrices,

@@ -138,6 +138,11 @@ paths:
             $ref: "./storefront/paths/tenant/payment-methods.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/checkout-settings:
+        get:
+            $ref: "./storefront/paths/tenant/checkout-settings.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/storefront/visits:
         post:
             $ref: "./storefront/paths/tenant/visits.post.yaml"
@@ -274,6 +279,9 @@ paths:
     /api/v1/checkout/submit:
         post:
             $ref: "./storefront/paths/checkout/submit.post.yaml"
+    /api/v1/checkout/verify-phone:
+        post:
+            $ref: "./storefront/paths/checkout/verify-phone.post.yaml"
     /api/v1/checkout/orders/{order_key}/pay:
         post:
             $ref: "./storefront/paths/checkout/checkout-orders-key-pay.post.yaml"

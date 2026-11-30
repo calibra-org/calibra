@@ -168,7 +168,11 @@
             "review_duplicate": "You have already reviewed this product.",
             "reviews_disabled": "Reviews are closed for this product.",
             "review_not_found": "This review is not available.",
-            "review_vote_own": "You can't vote on your own review."
+            "review_vote_own": "You can't vote on your own review.",
+            "already_signed_in": "You are already signed in.",
+            "guest_account_disabled": "This shop doesn't create accounts at checkout.",
+            "phone_invalid": "Enter a valid mobile number.",
+            "staff_account": "This number belongs to a shop staff account. Sign in from the shop's admin instead."
         },
         "returns": {
             "disabled": "This shop doesn't accept return requests.",

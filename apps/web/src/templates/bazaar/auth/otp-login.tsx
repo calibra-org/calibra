@@ -1,6 +1,5 @@
 "use client";
 
-import { OTPField } from "@base-ui/react/otp-field";
 import { MessageSquareText, PencilLine, Smartphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
@@ -9,7 +8,7 @@ import { requestOtp, verifyOtp } from "#/actions/auth";
 import { mergeRecentlyViewed } from "#/actions/recently-viewed";
 import { formatNumber, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
-import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
+import { normalizeIranMobile } from "#/lib/phone";
 import { clearRecent, readRecent, toMergeItems } from "#/lib/recently-viewed";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -20,10 +19,10 @@ import { Notice } from "../ui/notice";
 import { FOCUS_RING } from "../ui/styles";
 import { useToast } from "../ui/toast";
 
+import { OTP_LENGTH, OtpCodeField } from "./otp-code-field";
+
 /** Seconds before "send again" unlocks. */
 export const RESEND_SECONDS = 60;
-/** Digits in the API's one-time code. */
-export const OTP_LENGTH = 6;
 
 /** `m:ss` for the resend countdown, in the locale's digits. Pure. */
 export function resendClock(seconds: number, locale: string): string {
@@ -64,29 +63,6 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
 
     useEffect(() => {
         if (sentTo) firstSlot.current?.focus();
-    }, [sentTo]);
-
-    /**
-     * WebOTP (Chrome on Android): once a code is on its way, offer to read it from the incoming SMS
-     * and submit it, no typing. It only resolves for an SMS whose last line binds the code to this
-     * origin (`@shop.example #123456`); everywhere else the field's `autocomplete="one-time-code"`
-     * (iOS keyboard suggestion) does the job. Leaving the step aborts the request.
-     */
-    const verifyRef = useRef<(value: string) => void>(() => undefined);
-    useEffect(() => {
-        if (!sentTo || typeof window === "undefined" || !("OTPCredential" in window)) return;
-        const controller = new AbortController();
-        const request = { otp: { transport: ["sms"] }, signal: controller.signal } as CredentialRequestOptions;
-        navigator.credentials
-            .get(request)
-            .then((credential) => {
-                const value = asciiDigits((credential as { code?: string } | null)?.code ?? "");
-                if (value.length !== OTP_LENGTH) return;
-                setCode(value);
-                verifyRef.current(value);
-            })
-            .catch(() => undefined);
-        return () => controller.abort();
     }, [sentTo]);
 
     const send = (value: string) => {
@@ -131,10 +107,6 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
             }
         });
     };
-
-    useEffect(() => {
-        verifyRef.current = verify;
-    });
 
     const onPhone = (event: FormEvent) => {
         event.preventDefault();
@@ -218,37 +190,23 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
                 <label htmlFor="otp-code" className="text-body-sm font-bold text-foreground">
                     {t("code")}
                 </label>
-                <OTPField.Root
+                <OtpCodeField
                     id="otp-code"
-                    length={OTP_LENGTH}
+                    inputRef={firstSlot}
                     value={code}
                     onValueChange={(value) => {
                         setCode(value);
                         if (error) setError(null);
                     }}
-                    validationType="none"
-                    inputMode="numeric"
-                    normalizeValue={asciiDigits}
-                    onValueComplete={verify}
+                    onComplete={(value) => {
+                        setCode(value);
+                        verify(value);
+                    }}
                     disabled={verifying}
-                    aria-describedby={describedBy}
-                    dir="ltr"
-                    className="grid grid-cols-6 gap-2"
-                >
-                    {Array.from({ length: OTP_LENGTH }, (_, index) => (
-                        <OTPField.Input
-                            key={index}
-                            ref={index === 0 ? firstSlot : undefined}
-                            aria-label={index === 0 ? undefined : tb("digitOf", { index: index + 1, total: OTP_LENGTH })}
-                            className={cn(
-                                "h-13 w-full rounded-control border-2 bg-field text-center text-title font-bold text-foreground tabular-nums transition-colors outline-none",
-                                "focus:border-accent-ink focus:ring-2 focus:ring-ring",
-                                error ? "border-danger" : "border-border-strong data-filled:border-foreground/40",
-                                "disabled:opacity-60",
-                            )}
-                        />
-                    ))}
-                </OTPField.Root>
+                    invalid={Boolean(error)}
+                    describedBy={describedBy}
+                    listening={sentTo !== null}
+                />
                 {error ? (
                     <p id="otp-code-error" role="alert" className="text-body-sm text-danger-ink">
                         {error}

@@ -1,0 +1,18 @@
+operationId: storefrontCheckoutSettingsShow
+summary: Checkout rules of the shop (public)
+description: >
+    Read by the storefront's checkout to decide whether a guest buyer verifies their mobile (and
+    gets an account) before placing the order. Unauthenticated; the shop is the request's tenant.
+tags: [Checkout]
+security: []
+
+responses:
+    "200":
+        description: The shop's checkout settings.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontCheckoutSettings.yaml" }

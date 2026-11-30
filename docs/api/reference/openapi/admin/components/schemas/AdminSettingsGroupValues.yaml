@@ -6,7 +6,7 @@ description: >
     `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`,
     `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>`
     toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender
-    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `merchandising`: `deals_fallback`, `collections_fallback`.
+    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`.
 properties:
     low_stock_threshold_default:
         type: integer
@@ -91,6 +91,18 @@ properties:
     product_price_drop_email:
         type: boolean
         description: Email shoppers who asked to be told when a product gets cheaper.
+    account_welcome_sms:
+        type: boolean
+        description: Text a guest buyer whose first purchase created their account.
+    account_welcome_email:
+        type: boolean
+        description: Email a guest buyer whose first purchase created their account (when they typed an email).
+    guest_auto_account:
+        type: boolean
+        description: >
+            Create an account automatically for guest buyers: they verify their mobile with a
+            one-time code just before placing the order and the purchase signs them up (or in).
+            Off → guest checkout without an account.
     quiet_hours_enabled:
         type: boolean
         description: >

@@ -25,6 +25,7 @@ import { type CheckoutStepKey, CheckoutProgress } from "./checkout-progress";
 import { CheckoutActionBar, CheckoutSummary } from "./checkout-summary";
 import { DeliveryStep } from "./delivery-step";
 import { PaymentStep } from "./payment-step";
+import { PhoneVerificationSheet } from "./phone-verification";
 
 /** The checkout props a server page hands over (all serializable). */
 export interface CheckoutViewProps {
@@ -37,6 +38,10 @@ export interface CheckoutViewProps {
     preferredAddressId: string | null;
     guestDestination: { regionId: number; cityId: number | null; cityName: string | null } | null;
     initialStep: CheckoutStepKey;
+    /** A guest verifies their mobile when placing the order and the purchase signs them up / in. */
+    guestAutoAccount: boolean;
+    /** Dev / demo shops: where the mock SMS gateway shows the code. */
+    devInboxUrl: string | null;
 }
 
 const SECTION_FOR: Record<CheckoutStep, string> = {
@@ -79,6 +84,8 @@ export function CheckoutView(props: CheckoutViewProps) {
     const [pickerOpen, setPickerOpen] = useState(false);
     /** The "add an address" editor: no payload beyond "open", but each opening starts a fresh draft. */
     const editor = useOverlay<"new">();
+    /** The guest's mobile verification, opened by "place order" (its state lives in the controller). */
+    const verifySheet = useOverlay<"verify">();
 
     const scrollToSection = useCallback((id: string) => {
         requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -99,6 +106,8 @@ export function CheckoutView(props: CheckoutViewProps) {
             scrollToSection(SECTION_FOR[invalid]);
         },
         onCart: (next) => client.setQueryData(keys.cart(), next),
+        guestAutoAccount: props.guestAutoAccount,
+        onVerificationOpenChange: (open) => (open ? verifySheet.open("verify") : verifySheet.close()),
     });
     const { adoptCart, cart } = checkout;
 
@@ -214,6 +223,13 @@ export function CheckoutView(props: CheckoutViewProps) {
                     editor.open("new");
                 }}
             />
+            {verifySheet.payload !== null ? (
+                <PhoneVerificationSheet
+                    overlay={{ ...verifySheet.props, session: verifySheet.session }}
+                    verification={checkout.verification}
+                    devInboxUrl={props.devInboxUrl}
+                />
+            ) : null}
             {editor.payload ? (
                 <AddressEditor
                     key={editor.session}

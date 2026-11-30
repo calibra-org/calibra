@@ -1,0 +1,11 @@
+title: CheckoutPhoneVerification
+description: >
+    The `data` envelope of `POST /checkout/verify-phone`: the signed-in shopper, a fresh bearer
+    token (store it as the session before submitting), and what the verification did to the
+    account.
+type: object
+properties:
+    user: { $ref: "./AuthUser.yaml" }
+    token: { $ref: "./BearerToken.yaml" }
+    account: { $ref: "./CheckoutAccountOutcome.yaml" }
+required: [user, token, account]

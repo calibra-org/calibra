@@ -4,15 +4,69 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
-import Customer from "#models/customer";
 import User from "#models/user";
+import { phoneAccountService } from "#services/account/phone_account_service";
+import { normalizeIranianMobile } from "#services/messaging/phone";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
 import { OtpThrottledError, otpService } from "#services/otp_service";
-import phoneService from "#services/phone_service";
 import { tenantRequestStats } from "#services/platform/tenant_request_stats";
 import { currentTenantId } from "#services/tenant_context";
 import UserTransformer from "#transformers/user_transformer";
 import { otpRequestValidator, otpVerifyValidator } from "#validators/auth/otp_validator";
+
+/**
+ * One spelling per identifier: emails lowercased, Iranian mobiles in their local form
+ * (`+98912…`, `0098912…`, Persian digits → `09…`), so a code requested one way verifies the other
+ * way and one phone can only ever map to one account. Anything else passes through untouched.
+ */
+export function canonicalIdentifier(raw: string): string {
+    const trimmed = raw.trim();
+    if (trimmed.includes("@")) return trimmed.toLowerCase();
+    return normalizeIranianMobile(trimmed) ?? trimmed;
+}
+
+/** 429 with `Retry-After` for a rate-limited or locked identifier. */
+export function otpThrottledResponse(ctx: HttpContext, error: OtpThrottledError) {
+    ctx.response.header("Retry-After", String(Math.max(1, error.retryAfterSeconds)));
+    const message =
+        error.code === "E_OTP_LOCKED"
+            ? ctx.i18n.t("messages.errors.auth.otp_locked", {}, error.message)
+            : ctx.i18n.t("messages.errors.auth.otp_rate_limited", {}, error.message);
+    return ctx.response.status(429).send({ errors: [{ message, code: error.code }] });
+}
+
+/** 422 `E_INVALID_OTP` — one answer for a wrong, expired, used or never-issued code. */
+export function invalidOtpResponse(ctx: HttpContext) {
+    return ctx.response.status(422).send({
+        errors: [
+            {
+                message: ctx.i18n.t("messages.errors.auth.invalid_otp", {}, "Invalid or expired code"),
+                code: "E_INVALID_OTP",
+            },
+        ],
+    });
+}
+
+/** A new email-identified shopper on the committed admin connection (see `verify`). */
+async function createEmailUser(email: string, locale: string): Promise<User> {
+    const now = DateTime.utc().toSQL()!;
+    const admin = db.connection("postgres_admin");
+    const inserted = await admin
+        .table("users")
+        .insert({
+            tenant_id: Number(currentTenantId()),
+            email,
+            phone: null,
+            password_hash: await hash.make(randomUUID()),
+            role: "customer",
+            locale,
+            last_login_at: now,
+            created_at: now,
+            updated_at: now,
+        })
+        .returning(["id"]);
+    return (await User.query({ client: admin }).where("id", Number(inserted[0].id)).firstOrFail()) as User;
+}
 
 /**
  * Phone/email OTP — the primary storefront auth flow, tenant-scoped via the request context. The
@@ -24,54 +78,26 @@ export default class OtpController {
      * identifier, so the endpoint can't be used to enumerate registered phones/emails.
      */
     async request(ctx: HttpContext) {
-        const { identifier, channel } = await ctx.request.validateUsing(otpRequestValidator);
+        const { identifier: raw, channel } = await ctx.request.validateUsing(otpRequestValidator);
+        const identifier = canonicalIdentifier(raw);
         try {
             const { expiresIn } = await otpService.request(identifier, channel, "login");
             return { data: { expires_in: expiresIn } };
         } catch (error) {
-            if (error instanceof OtpThrottledError) return this.throttled(ctx, error);
+            if (error instanceof OtpThrottledError) return otpThrottledResponse(ctx, error);
             throw error;
         }
-    }
-
-    /** 429 with `Retry-After` for a rate-limited or locked identifier. */
-    /**
-     * Every shopper needs a `customers` row: the cart, checkout, and `/account/*` all key off it
-     * (the cart middleware refuses an authenticated user without one). Email/password registration
-     * creates it alongside the user; an OTP sign-up must too. Idempotent — also repairs shoppers
-     * created by OTP before this existed. Names start blank and are filled in at checkout/profile.
-     */
-    private async ensureCustomer(user: User, phone: string | null): Promise<void> {
-        const existing = await Customer.query().where("user_id", Number(user.id)).first();
-        if (existing) return;
-        await Customer.create({
-            userId: user.id,
-            firstName: "",
-            lastName: "",
-            phone: phone ? phoneService.normalize(phone, "IR") : null,
-            countryDefault: "IR",
-            isPayingCustomer: false,
-            status: "active",
-            acquisitionChannel: "otp",
-        });
-    }
-
-    private throttled(ctx: HttpContext, error: OtpThrottledError) {
-        ctx.response.header("Retry-After", String(Math.max(1, error.retryAfterSeconds)));
-        const message =
-            error.code === "E_OTP_LOCKED"
-                ? ctx.i18n.t("messages.errors.auth.otp_locked", {}, error.message)
-                : ctx.i18n.t("messages.errors.auth.otp_rate_limited", {}, error.message);
-        return ctx.response.status(429).send({ errors: [{ message, code: error.code }] });
     }
 
     /**
      * POST /api/v1/auth/otp/verify — on a valid code, find-or-create the shopper within the current
      * tenant and mint a bearer token. OTP-only users get a random unguessable password hash (the
-     * column is NOT NULL); they can later set a password via the reset flow.
+     * column is NOT NULL); they can later set a password via the reset flow. A verified phone also
+     * claims the shopper's earlier guest orders placed with it in this shop.
      */
     async verify(ctx: HttpContext) {
-        const { identifier, code } = await ctx.request.validateUsing(otpVerifyValidator);
+        const { identifier: raw, code } = await ctx.request.validateUsing(otpVerifyValidator);
+        const identifier = canonicalIdentifier(raw);
 
         let ok: boolean;
         try {
@@ -79,20 +105,13 @@ export default class OtpController {
         } catch (error) {
             if (error instanceof OtpThrottledError) {
                 recordAuthEvent("login_locked");
-                return this.throttled(ctx, error);
+                return otpThrottledResponse(ctx, error);
             }
             throw error;
         }
         if (!ok) {
             recordAuthEvent("login_fail");
-            return ctx.response.status(422).send({
-                errors: [
-                    {
-                        message: ctx.i18n.t("messages.errors.auth.invalid_otp", {}, "Invalid or expired code"),
-                        code: "E_INVALID_OTP",
-                    },
-                ],
-            });
+            return invalidOtpResponse(ctx);
         }
 
         const isEmail = identifier.includes("@");
@@ -115,39 +134,27 @@ export default class OtpController {
 
         if (!user) {
             /**
-             * Create new shoppers on the admin connection (committed immediately, explicit
+             * New shoppers are written on the admin connection (committed immediately, explicit
              * tenant_id) rather than inside the request transaction: the access-token provider runs
              * on a separate connection and its FK to users(id) would not see a user still pending in
              * the uncommitted request transaction. OTP users get a random unguessable password hash
              * (column is NOT NULL) and can set a real one via the reset flow later.
              */
-            const passwordHash = await hash.make(randomUUID());
-            const now = DateTime.utc().toSQL()!;
-            const inserted = await db
-                .connection("postgres_admin")
-                .table("users")
-                .insert({
-                    tenant_id: tenantId,
-                    email: isEmail ? value : null,
-                    phone: isEmail ? null : value,
-                    password_hash: passwordHash,
-                    role: "customer",
-                    locale: ctx.i18n.locale ?? "fa",
-                    last_login_at: now,
-                    created_at: now,
-                    updated_at: now,
-                })
-                .returning(["id"]);
-            user = (await User.query({ client: db.connection("postgres_admin") })
-                .where("id", Number(inserted[0].id))
-                .firstOrFail()) as User;
+            user = isEmail
+                ? await createEmailUser(value, ctx.i18n.locale ?? "fa")
+                : (await phoneAccountService.findOrCreateUser(value, ctx.i18n.locale ?? "fa")).user;
         } else {
             user.lastLoginAt = DateTime.utc();
             await user.save();
         }
 
         if (user.role === "customer") {
-            await this.ensureCustomer(user, isEmail ? null : value);
+            const { customer } = await phoneAccountService.ensureCustomer(user, isEmail ? null : value);
+            /**
+             * The code just proved this phone belongs to the shopper, so the orders they placed as a
+             * guest with it (this shop only) now show in their account.
+             */
+            if (!isEmail) await phoneAccountService.claimGuestOrders(customer, value, "otp_login", user.id);
         }
 
         const token = await User.accessTokens.create(user);
