@@ -1,0 +1,632 @@
+# Storefront performance: baseline, audit and plan
+
+Status: **plan**. Nothing here is implemented yet. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged.
+
+The owner's goal is a fast bazaar storefront that caches smartly and never asks for the same thing twice. Four decisions are already made and this plan builds on them:
+
+1. **Invalidation is instant.** Public data is cached per tenant and purged by tag on every admin write. A safety TTL of 5–10 min catches anything an invalidation misses. Cart, checkout and account pages stay live.
+2. **A cached shell with live holes.** Cache Components / PPR provide a per-tenant public shell, and personal parts stream into it. Composer edit mode is never cached.
+3. **Navigation is instant.** Back/forward and revisits come from the client cache and refresh quietly. Prefetching is throttled under Save-Data. One shared React Query cache.
+4. **Real-user Web Vitals** flow through the Audience beacon and show up in the admin and the console. Every change is measured before and after.
+
+---
+
+## 1. Baseline
+
+### 1.1 Setup and how it differs from production
+
+| | Spin (dev) | Local production build |
+|---|---|---|
+| Web | main checkout (`integration/dashboard`), `next dev` (Turbopack, HMR) on :13136 behind spin Caddy (HTTPS, h2) | `integration/composer` built with `next build` and served by `next start -p 13990`, plain HTTP/1.1 with Next's own gzip, Host `electro.shops.localhost` |
+| API | spin API :13134 (`ace serve --hmr`, dev mode) | same spin API, via the runtime override `API_BASE_URL=http://localhost:13134` |
+| Composer | the main checkout has no Composer | `GET /storefront/design` returns **404** on the spin API (that API is `integration/dashboard`), so pages render the manifest's **default composition**. The section set is the same, but the design request is "wasted". The composer API on :15511 went down mid-session. |
+| Images | MinIO on `localhost:13154`, optimizer allowed (dev) | production refuses local-IP image sources (`dangerouslyAllowLocalIP` is dev-only), so every `/_next/image` returned **400**. I flipped it locally for the measured runs (not committed). |
+| Data | shared spin Postgres + Redis, Volta has 500 products and 53 categories | same |
+
+**Instrumentation used for the API numbers.** It was local only and is not committed; the patch is kept in the scratchpad. `apiServer()`'s fetch wrapper appended `{t, ms, status, len, url}` to an ndjson file named by `PERF_API_LOG`, and the proxy logged its tenant lookup. The API itself has no per-request access log: `api.ndjson` carries warnings only (see §2, F-18).
+
+All numbers are medians from `apps/web/scripts/perf-measure.mjs` (added in this branch). Desktop is 1440×900, mobile is Playwright "Pixel 7", 3 runs per row unless noted. "Cold" means a fresh browser context; "warm" means a second load in the same context. Raw JSON, screenshots and Playwright traces are in `/tmp/claude-1000/-home-inf1nite-lo0p-calibra-org-calibra/dd083e09-a579-416e-b033-d50d9e1627e4/scratchpad/perf/` (`prod-desktop.json`, `prod-mobile.json`, `prod-mobile-throttled.json`, `spin-dev-desktop.json`, `*-tour-trace.zip`, `*.png`).
+
+**localhost hides network latency.** The `--throttle` run emulates a mid-range mobile link (150 ms RTT, 1.6 Mbps down) and is the closest of these runs to an Iranian 4G visitor.
+
+### 1.2 Page loads, production build
+
+Column notes:
+- `api calls` and `api ms` cover everything the server asked the API for while the page loaded. That includes the **renders triggered by viewport prefetches** of links on the page.
+- `api ms` is summed time, not wall time; calls run in parallel.
+- `JS` and `total` are bytes on the wire (gzip).
+
+**Desktop**
+
+| route | TTFB | FCP | LCP | CLS | INP~ | requests | JS | total | HTML | api calls | api ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `/` | 65 | 148 | 544 | 0 | 24 | 164 | 309 KB | 1380 KB | 162 KB | **37** | 1435 |
+| `/products` | 59 | 148 | 460 | 0 | 32 | 98 | 350 KB | 995 KB | 65 KB | 27 | 446 |
+| `/category/گوشی-موبایل` | 60 | 124 | 448 | 0 | 16 | 97 | 364 KB | 1005 KB | 65 KB | 26 | 415 |
+| `/product/<redmi note 14>` | 61 | 164 | 488 | 0 | 24 | 79 | 379 KB | 807 KB | 105 KB | 21 | 458 |
+| `/deals` | 90 | 192 | 528 | 0 | 40 | 83 | 350 KB | 764 KB | 66 KB | 24 | 681 |
+| `/cart` (guest, empty) | 46 | 132 | 192 | 0 | 16 | 88 | 309 KB | 762 KB | 59 KB | 18 | 225 |
+
+**Mobile (Pixel 7, cold / warm LCP)**
+
+| route | TTFB | LCP cold | LCP warm | INP~ cold | total cold | api calls |
+|---|---|---|---|---|---|---|
+| `/` | 66 | 516 | 488 | 80 | **2324 KB** | 27 |
+| `/products` | 54 | 480 | 480 | 96 | 1209 KB | 20 |
+| `/category/…` | 51 | 468 | 444 | 80 | 1224 KB | 20 |
+| `/product/…` | 48 | 444 | 436 | 48 | 1242 KB | 17 |
+| `/deals` | 52 | 460 | 416 | 64 | 818 KB | 34 |
+| `/cart` | 45 | 252 | 136 | 88 | 839 KB | 8 |
+
+**Mobile, throttled (150 ms RTT, 1.6 Mbps), one run**
+
+| route | FCP | LCP cold | LCP warm | INP~ cold (tap during hydration) |
+|---|---|---|---|---|
+| `/` | 1012 | **2576** | 596 | 848 |
+| `/products` | 1028 | 1864 | 552 | 864 |
+| `/category/…` | 1028 | 1884 | 564 | 856 |
+| `/product/…` | 1024 | **2932** | 748 | 856 |
+| `/deals` | 1020 | 1552 | 564 | 856 |
+| `/cart` | 1016 | 2212 | 564 | 848 |
+
+On every route the LCP element is a product image (`IMG`). "INP~" is the worst event duration observed after one real click, so it is not true INP. On a cold throttled load the click lands while about 300 KB of JS is still hydrating, and that tap costs about 850 ms.
+
+**One home render, broken down** (a single curl, so no prefetches): 20 API calls, 74 ms wall, 496 ms summed, about 520 KB of JSON pulled from the API.
+- `categories` 14 KB
+- `brands` 52 KB
+- `regions` 2 KB
+- `currency`
+- `design` (404)
+- `products` ×12 (featured, newest, best sellers, 8 per-category rails, `limit=1` count)
+- `deals` 22 KB
+- `placements` 5 KB
+- `home-collections` 64 KB
+
+The HTML is 1.07 MB raw and 166 KB gzipped. Of the raw size:
+- 446 KB is the RSC flight payload, which includes the full message catalog;
+- 260 KB is `srcSet` text across 116 `<img>` tags;
+- 34 KB is inline SVG.
+
+`/_next/image` takes 125 ms on a MISS and 4 ms on a HIT, and returns `Cache-Control: public, max-age=31536000, must-revalidate`.
+
+### 1.3 Spin (dev server), desktop, 2 runs: for orientation only
+
+| route | TTFB | FCP | LCP | JS (unminified dev) |
+|---|---|---|---|---|
+| `/` | 1214 | 2286 | 3602 | 1260 KB |
+| `/products` | 1685 | 2034 | 2396 | 1419 KB |
+| `/category/…` | 1157 | 1412 | 1732 | 1419 KB |
+| `/product/…` | 778 | 1144 | 1510 | 1501 KB |
+| `/deals` | 704 | 1020 | 1404 | 1419 KB |
+| `/cart` | 1192 | 1404 | 1488 | 1268 KB |
+
+Dev numbers are dominated by on-demand compilation and unminified bundles. Do not compare them with production. They do explain why the owner sees slow pages on the spin, but the navigation pattern below is identical in both environments.
+
+### 1.4 Navigation (the owner's complaint)
+
+The tour clicks through home → products → category → product → deals → cart, then goes back 5 times and forward 5 times, then re-clicks home and products.
+
+Column notes:
+- `content` is the time until no `[aria-busy=true]` skeleton is left.
+- `skeleton` means a route-level `loading.tsx` was painted.
+- `RSC` is the number of flight requests during the step, including prefetches it triggered.
+
+| step | prod desktop: content / RSC / skeleton | prod mobile | mobile throttled | spin dev |
+|---|---|---|---|---|
+| click `/` → `/products` | 509 ms / 12 / **yes** | 440 / yes | 750 / yes | 962 / yes |
+| click → category | 395 / 3 / yes | 408 / yes | **2129** / yes | 816 / yes |
+| click → product | 437 / 4 / yes | 435 / yes | 889 / yes | 1357 / yes |
+| click → deals | 418 / 7 / yes | 358 / yes | 417 / yes | 855 / yes |
+| click → cart | 392 / 3 / yes | 407 / yes | 541 / yes | — |
+| back ×5, forward ×5 | 40–209 ms, 0 RSC, **no skeleton** | 46–186, no | 33–125, no | 56–403, no |
+| **click → `/` again (revisit)** | **489 ms / skeleton yes** | 424 / yes | 712 / yes | 1458 / yes |
+| **click → `/products` again** | **488 ms / skeleton yes** | 374 / yes | 349 / yes | 917 / yes |
+
+What this shows:
+- **Back/forward is already instant.** Next restores history entries from its client cache (and React `<Activity>`) with no skeleton and no server round-trip.
+- **Revisiting by a link click is not.** Every pathname click re-renders the whole route on the server and shows `loading.tsx` first. That is the owner's "/products → home shows a skeleton" complaint, reproduced: `staleTimes.dynamic` defaults to 0, and every bazaar route is dynamic (`ƒ` in the build output, because the root layout reads cookies and headers).
+- **Each of those server renders costs 18–37 API calls.**
+
+---
+
+## 2. Audit
+
+Ranked by impact. Each finding cites file:line on `integration/dashboard` (`fcd503bd`). API paths are relative to `apps/api`, web paths to `apps/web/src`.
+
+### Top 10
+
+**F-1. Every page is fully dynamic, so nothing is ever reused across requests.**
+- The bazaar root layout reads the cart, session and favourites (`app/bazaar/[locale]/layout.tsx:70-77`) and the editor context (`:80-83`).
+- `apiServer()` reads `headers()` and cookies on every call (`lib/api.ts:38-60`).
+- The tenant comes from a request header (`lib/tenant/current-tenant.ts:130-139`).
+- `i18n/request.ts` reads `headers()` for the Composer frame flag (`lib/i18n/request.ts:~35`).
+- Result: the build marks all 60 bazaar routes `ƒ`, and each request re-runs every loader.
+
+**F-2. `cache: "no-store"` on every server fetch.**
+- `lib/api.ts:72` forces `no-store` (and `proxy.ts:50` for the tenant lookup).
+- With no data cache, two shoppers loading the same home ask the API for the same 20 resources.
+- The API's own Redis cache softens the blow (12–40 ms per call), but each call still costs a hop, a pooled DB transaction (F-11) and 5–65 KB of JSON parsing.
+
+**F-3. Clicking back to a page you just saw shows a skeleton.**
+- `next.config.ts` sets no `experimental.staleTimes` and no Cache Components. With `staleTimes.dynamic = 0` the router throws away every dynamic segment immediately, so a click revisit re-renders on the server behind `loading.tsx` (`app/bazaar/[locale]/(shop)/loading.tsx`, `(home)/loading.tsx`, `products/loading.tsx`, …).
+- Measured cost: 350–750 ms per revisit (§1.4).
+
+**F-4. Viewport prefetch multiplies server renders.**
+- Every `<Link>` in view prefetches its route by default. For a dynamic route with `loading.tsx`, that is a server render of the layouts plus `generateMetadata`, which here includes `resolveProduct` → `GET /products/{slug}`.
+- Measured: home's cold load costs 37 API calls instead of 20. Seventeen of them come from prefetch renders (`categories` ×11, product details ×7). `/products` and `/category` cost +8 product details each.
+- Products and categories run `generateMetadata` and the page loader separately (`product/[slug]/page.tsx:17-35`, `category/[slug]/page.tsx:19-27`).
+
+**F-5. Every cart action re-renders the whole current page.**
+- `refresh()` follows every cart, account and list mutation: `actions/cart.ts:48,62,73,97,100,112,131,145,173,184`, `actions/account*.ts`, `actions/lists.ts:69,83`, `actions/location.ts:31`.
+- The client already writes the returned cart into the query cache (`lib/client/use-cart.ts:70-73`). The refresh then re-runs the entire layout and page on the server. Adding to cart from the home costs about 20 more API calls and re-streams 160 KB of RSC.
+
+**F-6. Per-render fan-out and N+1 across the BFF.**
+- **Attribute facets** (`lib/data.ts:103-118`, `getAttributesWithTerms`): 1 call for the attributes, then 1 per attribute for its terms (6 calls on Volta). They run on every listing and every PDP (`lib/page-models/product.ts:146`).
+- **Price span** (`lib/page-models/catalog.ts:50-63`): two extra `limit=1` probes per listing, each a full price-sorted query on the API (F-12).
+- **Home category blocks** (`templates/bazaar/home/load-home.ts:85-90`): 8 per-category `popularity` rails of 12, plus best sellers 9.
+- **Category landing tile images** (`lib/page-models/catalog.ts:143-163`): up to 16 per-subcategory product calls.
+- **Brands** (`lib/data.ts:92-100`): the full brand list (52 KB from the API) is loaded on every page by the shell (`templates/bazaar/shell/load-shell.ts:44-50`), only to feed search suggestions.
+- **Deliver-to**: `loadDeliverTo` loads the regions list on every page (`lib/page-models/deliver-to.ts:92-99`).
+
+**F-7. Sequential waterfalls inside pages.**
+- `/products` awaits `resolveDesign` before starting the listing (`products/page.tsx:30-31`).
+- `/deals` awaits `getDeals` before the listing (`deals/page.tsx:32-37`).
+- The PDP resolves the product, then fans out (`product/[slug]/page.tsx:44-54`), then fetches alerts after `getMe` (`lib/page-models/product.ts:158`).
+- `/cart` loads the cart, then suggestions (`cart/page.tsx:24-25`).
+- With today's local API latency (10–40 ms) these cost little. Against a remote or busier API they add up.
+
+**F-8. HTML and RSC payload weight.**
+- Home is 1.07 MB raw / 166 KB gzipped HTML, and mobile cold transfer is 2.3 MB.
+- **Message catalog.** `NextIntlClientProvider` with no `messages` prop (`app/bazaar/[locale]/layout.tsx:102`) forwards the entire catalog to the client: the default template's `fa.json` plus every bazaar area, about 87 KB of JSON, on every page and every navigation.
+- **`srcSet` text.** It is 260 KB of the HTML: 116 images, each listing every configured width, even though `deviceSizes`/`imageSizes` are already trimmed (`next.config.ts:67-68`).
+- **Below-the-fold rails.** Every rail (8 category blocks × 12 cards) is rendered into the first response.
+
+**F-9. Personal data is mixed into public loaders,** so caching would leak or stay dynamic:
+- `loadHomeRails` calls `getMe()` (`templates/bazaar/home/load-home.ts:117`);
+- the PDP model embeds `viewer` and `activeAlerts` (`lib/page-models/product.ts:97,148,158`);
+- the PDP page reads `getRecentlyViewed` and the deliver-to-based shipping estimate (`product/[slug]/page.tsx:51-52`);
+- the shell carries `deliverTo` (`load-shell.ts:48`);
+- the `(shop)` layout passes `signedIn` to the header (`(shop)/layout.tsx:139-147`).
+
+Server `now` is baked into pages for countdowns (`(home)/page.tsx:16`, `category/[slug]/page.tsx:80`, `product/[slug]/page.tsx:57`, `cart/page.tsx:28`, `lib/page-models/catalog.ts:103,194`). `Date.now()` is a hard build error inside a prerender under Cache Components, and it is wrong in a cached shell anyway.
+
+**F-10. API invalidation is not trustworthy enough to drive the web cache yet.** From the API audit:
+- **Invalidation fires before COMMIT.** Every `CacheInvalidation.*` call runs inside the request transaction, which commits after the handler returns (`app/middleware/tenant_context_middleware.ts:123-153`, `app/services/tenant_context.ts:81-86`). A concurrent miss can refill Redis with pre-commit data for the full TTL. The fix pattern already exists: `trx.after("commit")` in `app/services/product_alerts.ts:309`.
+- **Public writes that never invalidate:**
+  - order, refund and return stock movements (`app/services/inventory_service.ts:153-162`, whose comment wrongly says stock is never cached; `product_transformer.ts:94,225,301-322` emit it);
+  - product import and its rollback (`app/jobs/run_import_job.ts`);
+  - media edits and deletes (`admin/media_controller.ts`);
+  - review moderation and replies (`start/routes/admin_catalog.ts:102-103`, `admin_review_replies.ts`);
+  - platform `currency_code` changes (`platform/tenants_controller.ts:291` busts only tenant resolution);
+  - taxonomy renames, which leave product detail (embedded category/brand names and slugs) stale for 5 min;
+  - product writes, which leave the collection header `product_count` stale.
+- **Banners.** Admin banner writes moved to the Composer (`start/routes/admin_merchandising.ts:15-19`), and only demo seeding calls `bannersChanged`.
+
+### Further findings
+
+- **F-11. Every API request costs about 3 Postgres round-trips, even on a Redis hit.** The tenant middleware opens a transaction and `set_config('app.current_tenant')` for every request (`tenant_context_middleware.ts:123-153`). Combined with F-2/F-4 fan-out, one home view holds a pooled connection 20–37 times.
+- **F-12. Listing SQL is not index-friendly.**
+  - Price filters and sorts, discount and `on_sale` use correlated per-row subqueries (`app/services/merchandising/catalog_sql.ts:10-39`). `popularity` runs a correlated `count(*)` on reviews per product.
+  - `products` has only single-column indexes (`database/migrations/1747200120000_create_products_table.ts:44-48`).
+  - Search is `ILIKE '%q%'`, with no trigram index; Meilisearch is unused by the storefront.
+  - Each list query preloads every locale's translations, including full descriptions.
+  - `home-collections` is about 56 queries per miss (`collection_service.ts:243-265`); product detail is about 15 preloads per miss.
+- **F-13. Card payloads are fat.** `ProductTransformer.toObject` (`product_transformer.ts:56-95`) ships sku, gtin, dimensions, tax/shipping class and `gallery_image_urls` for every card. Detail exposes per-row stock quantities publicly (`:301-322`).
+- **F-14. Server actions are used for reads.**
+  - `reloadCart` (`lib/client/use-cart.ts:40`, `use-checkout.ts:390`)
+  - `loadCities` (`lib/client/use-cities.ts:24`)
+  - `loadDeliverySlots` (`use-checkout.ts:187`)
+  - `loadProductsByIds` (`actions/recently-viewed.ts:52`)
+  
+  Actions are POSTs: they are serialized one at a time per client, block router transitions while pending, and can never be HTTP-cached. Reads belong in `/api/*` GET route handlers, as `/api/products` already does.
+- **F-15. React Query defaults are mostly sound** (`lib/client/query-provider.tsx:226-233`: `staleTime` 30 s, `retry` 1, `refetchOnWindowFocus` false). Gaps:
+  - `gcTime` is the 5-min default, so infinite listings lose their pages after 5 min away (`use-infinite-products.ts:118-125`).
+  - The cache is seeded only from the root layout's props, which forces that layout to be dynamic (F-1).
+  - There is no cache for signed-in recently-viewed (it is server-rendered per page).
+  - The session is never refetched.
+- **F-16. Images.**
+  - The optimizer is fine per hit (4 ms HIT, 125 ms MISS; the 1-year `max-age` is inherited from MinIO's `immutable`). But `.next/cache/images` is container-local with no volume (`deploy/compose.yaml:213-220`), so every deploy re-optimizes every image on first view.
+  - Originals are about 75 KB WebP even when shown at 48 px. Only the PDP gallery's first image and the first cart lines get `priority` (`pdp/gallery.tsx:118,169`, `cart/cart-view.tsx:208`); the home hero/banner image is not prioritized in every variant (`home/banner-art.tsx:41`).
+  - `priority` is deprecated in 16 in favour of `preload`.
+  - No `images.minimumCacheTTL`.
+- **F-17. Fonts.** Vazirmatn and Inter are both preloaded (`lib/fonts.ts:4-15`). Inter is only a Latin fallback, so its preload competes with the LCP image on Persian pages. The Composer pairings correctly use `preload: false` (`lib/theme-fonts.ts`).
+- **F-18. Observability gaps.**
+  - The API has no per-request access log, only Prometheus histograms (`app/middleware/metrics_middleware.ts:25-38`).
+  - The web forwards no `x-request-id`, so calls can't be grouped per render.
+  - There is no RUM (real-user monitoring) at all: the beacon (`lib/audience/beacon.tsx`) sends pageviews only.
+- **F-19. Third parties: none.** No external scripts, tags or fonts at runtime (`next/font` self-hosts), so there is nothing to defer.
+- **F-20. JS.**
+  - Per route it is 266–380 KB gzipped (home, mobile: 266 KB). The heaviest shared chunks are 72 KB (react-dom), 39 KB and 36 KB.
+  - The Composer editor's zod chunk (122 KB gzipped) is correctly **not** loaded for shoppers, so the lazy boundary holds.
+  - Listing pages add Base UI Drawer chunks (filters sheet) eagerly.
+  - Hydration on a slow phone costs about 850 ms of input delay (§1.2 throttled INP~).
+- **F-21. Deploy topology.**
+  - There is a single `web` container with no Redis access: it is on the `edge` network only, while Redis sits on `data` (`deploy/compose.yaml:217,311`).
+  - There is no `.next/cache` volume, and no CDN by default (ArvanCloud is optional, `deploy/RUNBOOK.md:100-134`).
+  - Server-side API calls go web → Caddy (TLS) → api, because compose never sets `API_BASE_URL` (Dockerfile `:12-14`, compose `:139-143`). That is a TLS handshake hop that `http://api:3333` would skip.
+
+---
+
+## 3. Design
+
+### 3.1 Next 16.4 features used
+
+The source of truth is the installed docs under `node_modules/next/dist/docs/01-app/`: `cacheComponents.md`, `partialPrefetching.md`, `use-cache*.md`, `cacheLife.md`, `cacheTag.md`, `revalidateTag.md`, `cacheHandlers.md`, `staleTimes.md`, `link.md`, `migrating-to-cache-components.md`, `self-hosting.md`, `cdn-caching.md`.
+
+```ts
+// next.config.ts (target)
+cacheComponents: true,          // PPR becomes the default rendering model
+partialPrefetching: true,       // one App Shell per route on the client, shared by all links
+cacheLife: {
+  shop:    { stale: 300, revalidate: 300, expire: 3600 },  // public shop data: client 5 min, server SWR after 5 min, hard 1 h
+  catalog: { stale: 60,  revalidate: 300, expire: 3600 },  // lists/prices: client 1 min
+  static:  { stale: 3600, revalidate: 86400, expire: 604800 }, // regions, message-free reference data
+},
+cacheHandlers: { remote: require.resolve("./cache/redis-handler.mjs") },  // shared across instances (Phase 3)
+cacheMaxMemorySize: 64 * 1024 * 1024,   // the per-instance `use cache` LRU (default 50 MB)
+experimental: { staleTimes: { dynamic: 30, static: 300 } },  // Phase 1 quick win, before CC lands
+images: { minimumCacheTTL: 31536000 /* media URLs are content-hashed */ },
+```
+
+Things that change under Cache Components and must be handled:
+- **Segment configs.** `export const dynamic = "force-dynamic"` in `app/%5F%5Feditor/page.tsx:7` must go; `dynamic`, `revalidate` and `fetchCache` exports error.
+- **Request-time APIs.** `cookies()`, `headers()`, `searchParams` and `Date.now()` must sit under `<Suspense>`/`loading.tsx` and never inside `use cache`.
+- **Invalidation calls.** `revalidateTag(tag, profile)` **requires the second argument** in 16.4 (`{ expire: 0 }` = immediate miss, `"max"` = SWR). `updateTag` only works in Server Actions.
+- **Cache keys.** A `use cache` key is the build id + the function id + the serialized arguments (and any root params it reads). **The Host is not part of it.**
+
+### 3.2 How the tenant becomes part of every cache key
+
+There are two layers, introduced in this order.
+
+**Data layer (Phase 2, works regardless of routing).**
+- Every public loader becomes a pure, explicitly keyed cached function:
+  ```ts
+  // lib/data/public.ts
+  export async function listProductsCached(tenant: TenantKey, locale: Locale, query: CanonicalQuery) {
+    "use cache: remote";
+    cacheLife("catalog");
+    cacheTag(`t${tenant.id}`, `t${tenant.id}:catalog`);
+    const res = await publicApi(tenant, locale).GET("/api/v1/products", { params: { query } });
+    for (const p of res.data.data) cacheTag(`t${tenant.id}:product:${p.id}`);
+    return res.data;
+  }
+  ```
+  `TenantKey = { id: number; ref: string }`.
+- `publicApi(tenant, locale)` is a new **cookie-free** SDK client factory in `lib/api.ts`, the one place allowed to call the API without session headers. It never forwards the bearer token or the cart cookie, and it reads no request API.
+- **The tenant is always an argument, never ambient.** That makes it impossible for one shop's entry to answer another shop: the key includes `tenant.id`, and every tag is prefixed `t{id}:`.
+- A lint rule (`calibra/use-cache-tenant-arg`, in `toolings/lint`) enforces that any function with `"use cache"` in `lib/data/public.ts` takes a `TenantKey` first argument and never imports `#/lib/session` or `next/headers`.
+- The proxy's tenant lookup becomes `getTenantByRef(ref)`, an in-process LRU with a 60 s TTL plus tag `tenant:{ref}`. The proxy cannot use `use cache` (per `proxy.md`). `x-calibra-tenant-data` stays as the fast path for the render.
+
+**Route layer (Phase 4, for the cached shell).**
+- For PPR to produce a meaningful *shell*, the layout must not read `headers()`. Otherwise the whole layout becomes a dynamic hole.
+- The proxy therefore rewrites to `/bazaar/{tenantRef}/{locale}/…` (today it is `/bazaar/{locale}/…`), and the tree moves to `app/bazaar/[tenant]/[locale]`. The tenant is then a **route param**, which the cache key includes when it is read.
+- `[tenant]` is never addressable from outside, because the proxy is the only way in (it already blocks `/bazaar/*`, `proxy.ts` reserved-segment rule).
+- **Spike first (Phase 0):** confirm in 16.4 that a route whose params are not in `generateStaticParams` gets its shell cached per param at runtime, rather than as a single fallback shell. The relevant docs are `incremental-static-regeneration-cache-components.md` and `ppr-platform-guide.md`. Note that `generateStaticParams` returning `[]` is a build error. If runtime per-param shells are not cached, the data layer still gives us cache-hit renders (~5–15 ms of server work) and we stop there.
+
+### 3.3 Tag taxonomy
+
+Every tag is prefixed `t{tenantId}:`. The bare `t{tenantId}` tag is attached to every entry: it is the "purge this shop" switch for a template, domain or plan change.
+
+| Tag | Attached to | Busted by (API `CacheInvalidation` method) |
+|---|---|---|
+| `t{id}` | everything | `tenantChanged` (template_key, status, domain, plan) |
+| `t{id}:tenant` | tenant profile, branding, theme stylesheet, money config | `designPublished`, branding settings, currency settings, platform tenant patch |
+| `t{id}:design` | the published design document plus refs | `designPublished` (publish, restore), `collectionsChanged`, `taxonomyChanged` (refs embed names) |
+| `t{id}:page:{home\|listing\|product}` | page-level cached components (zones) | `designPublished` (all pages: the theme can change everything) |
+| `t{id}:catalog` | every product list, rail, count, price span | `productChanged*`, import, `dealsChanged`, `collectionsChanged`, review moderation (popularity sort) |
+| `t{id}:product:{pid}` | product detail, variations, every list containing it (tagged per row) | `productChanged(pid)`, media edits on its images, stock movements (always), review moderation |
+| `t{id}:stock-status` | lists (they show "out of stock" and filter by it) | stock movements **only when `stock_status` flips** (quantity-only changes bust `product:{pid}` alone) |
+| `t{id}:categories` | category tree, category pages, shell menus | `taxonomyChanged` (categories) |
+| `t{id}:taxonomy` | brands, attributes plus terms, tags | `taxonomyChanged` |
+| `t{id}:deals` | deals block, `/deals` | `dealsChanged`, order deal counters |
+| `t{id}:collections` / `t{id}:collection:{slug}` | home collection rails, collection header | `collectionsChanged`, product writes (count) |
+| `t{id}:banners` | placements | `designPublished` (banner slides now live in the design), `bannersChanged` |
+| `t{id}:reviews:{pid}` | review list | review create (approved), moderation, reply |
+| `t{id}:shipping` | regions, shipping methods (public part of estimates) | `shippingZonesChanged` |
+
+**Time-based flips.** A sale window start or end, or a deal start or end, is not a write. A cached function that returns products computes `secondsUntil(nextBoundary(products))` and calls `cacheLife({ revalidate: min(300, that) , expire: … })`. The API already does this for detail (`products_controller.ts:274-278`). Its list caches need the same treatment: the list cache TTL should be capped to the next boundary.
+
+### 3.4 API → web revalidation webhook
+
+```
+admin write ─► controller ─► CacheInvalidation.productChanged(tenantId, pid)
+                                  │  (today: Bentocache deleteByTag inside the trx)
+                                  ▼
+                currentTrx().after("commit", () => {
+                    cache.deleteByTag(...)                    // API Redis (moved after commit: fixes F-10)
+                    StorefrontRevalidateJob.dispatch({ tenantId, tags })   // @adonisjs/queue, database driver
+                })
+                                  │  job: coalesce 250 ms per tenant, dedupe tags, retry 5× with backoff
+                                  ▼
+        POST {STOREFRONT_INTERNAL_URL}/api/internal/revalidate        (http://web:3000 on the edge network)
+        headers: x-calibra-signature: t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>
+        body:    { "tenant_id": 4, "tags": ["t4:product:812","t4:catalog"], "id": "<uuid>" }
+                                  ▼
+web app/api/internal/revalidate/route.ts
+    - reject unless signature valid (timingSafeEqual), |now − t| ≤ 300 s, id not seen (LRU of ids, 10 min)
+    - reject any tag not prefixed `t{tenant_id}:` or equal to `t{tenant_id}` (a leaked secret still can't purge other shops' namespaces)
+    - for tag of tags: revalidateTag(tag, { expire: 0 })      // immediate miss: the next request reads fresh
+    - 204
+```
+
+- **Signing.** Reuse `signHmacSha256` / `verifyHmacSha256` (`app/services/payments/psp_signature.ts:4-13`). The secret `STOREFRONT_REVALIDATE_SECRET` is shared by api, worker and web via compose env.
+- **Single choke point.** Every public bust goes through `CacheInvalidation`. The three direct callers move into it first: currency in `settings_general_controller.ts:68`, tenant in `platform/tenant_cache.ts:12`, settings in `settings_service.ts:93-94`.
+- **Writes that are missing today** get calls: inventory movements, import and rollback, media, reviews, currency_code, and taxonomy → `catalog` (F-10).
+- **Failure mode.** If the web is down, the job retries. If it still fails, the 5-min `revalidate` in `cacheLife` is the safety net. Each send is logged and counted (`calibra_storefront_revalidate_total{result}`).
+- **Why `{ expire: 0 }` and not `"max"`.** Owner decision 1 is *instant*. `"max"` would serve one more stale response, which is fine for a blog but not for a price. The cost is one blocking miss per busted entry.
+
+**Multiple instances: a shared cache handler, not per-instance memory.**
+- With the default in-memory handler, `revalidateTag` only clears the instance that received the webhook. With more than one `web` replica, the others keep serving stale data until their TTL runs out. Memory is also lost on every deploy, so every deploy is a cold start.
+- Today there is exactly one `web` container (`deploy/compose.yaml:213-220`), so per-instance memory would *work*. But the plan should not paint us into a corner.
+- **Recommendation: `"use cache: remote"` + a Redis `cacheHandlers.remote`**, implementing the documented interface (`get`, `set`, `refreshTags`, `getExpiration`, `updateTags`):
+  - entries are stored as `next:e:{key}` with a TTL equal to `expire`, so `volatile-lru` on the shared Redis can evict them;
+  - tag expirations are stored as `next:tag:{tag}` → ms timestamp;
+  - `refreshTags` pulls the tag timestamps changed since the last check (a sorted set `next:tags` scored by time), so all instances agree within one request;
+  - a small per-instance L1 (LRU, 10 MB) sits in front of Redis.
+- Plain `"use cache"` stays in-memory for cheap per-instance things (message catalogs, the theme stylesheet string).
+- **Compose changes:** `web` joins the `data` network, gets `REDIS_*` env, a separate logical DB (`REDIS_DB=2`) or a `next:` key prefix, and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` + `deploymentId` pinned so replicas agree (`self-hosting.md`).
+
+### 3.5 Edit-mode bypass
+
+Composer edit mode and drafts must **never** be cached, at any layer:
+
+1. **Draft Mode.** `/__editor/start` already exchanges the editor token. It additionally enables Next's `draftMode()` for the shop origin (the `__prerender_bypass` cookie). Per the docs, in draft mode every `use cache` function **re-executes and stores nothing**. That is the built-in guarantee that a draft render never writes into a shared entry and never reads a shopper entry. The frame render reads the draft only when `draftMode().isEnabled` **and** the API validates the editor session (today's `editorContext`, `composer/runtime/resolve-design.ts:19-25`).
+2. **`resolveDesign` split.** `publishedDesign(tenant, template)` is `use cache: remote` with tags `t{id}:design` and `t{id}:page:*`. The draft path (`getDraftDesign`, `apiEditor`) stays uncached and is reachable only under draft mode.
+3. **HTTP layer.** The proxy keeps `Cache-Control: private, no-store`, `Vary: Cookie` and `noindex` for any request with an editor cookie (`proxy.ts:86-94`). Next replaces any `Vary` a page sets, so Caddy appends `Vary: Cookie` for editor cookies at the edge (`deploy/caddy/Caddyfile`, `@composer_editor`). With a CDN (§3.10), requests carrying the editor or draft cookie must bypass the CDN.
+4. **Messages.** `i18n/request.ts` stops reading `headers()`. The Composer catalog is loaded by the frame-agent mount instead (it is already lazy), so the shopper layout no longer depends on the frame header.
+5. **Version preview.** The editor's read-only preview of a published version (`?_cmp=frame&_cmpv=<id>` → `x-calibra-composer-version`, `getDesignVersion()` in `lib/data.ts`) is another editor-only render and follows the same rule: draft mode only, never cached.
+6. **Test.** A Japa/Playwright check publishes nothing, opens the frame with a draft change, then loads the same URL as a shopper and asserts the draft is absent. It also asserts the shopper response is a cache hit afterwards (check the `x-nextjs-cache` / `x-nextjs-stale-time` headers).
+
+### 3.6 Personal holes (components to split)
+
+**Rule:** the public part renders inside cached functions with no request APIs. Anything that reads cookies goes behind a `<Suspense>` boundary whose fallback has the same box (zero CLS) and streams in live.
+
+| Hole | Today | Split into |
+|---|---|---|
+| Query-cache seed (cart, favourites, session) | props of the root layout (`app/bazaar/[locale]/layout.tsx:70-77,106`) | `<Suspense fallback={null}><SessionSeed/></Suspense>` at the end of `<body>`. It is a server component reading the cookies and rendering a client `<SeedQueryCache seed>` that calls `setQueryData`. Badges render "unknown" (no number, same width) until it lands. |
+| Header: account menu, cart badge | `signedIn` prop from `(shop)/layout.tsx:139-147` | `useSession()` / `useCart()` only (already query-backed), no server prop |
+| Header deliver-to | `shell.deliverTo` (`load-shell.ts:48`, `lib/page-models/deliver-to.ts`) | `<Suspense><DeliverToHole/></Suspense>`. Regions become a cached `static` loader; addresses and the cookie stay live. |
+| "Editing" bar | `getEditorSession()` in the root layout (`:83`) | inside the `SessionSeed` hole (no cookie → no call) |
+| Home recently viewed | `loadHomeRails` → `getMe()` (`home/load-home.ts:117`) | public `loadHomeRails(tenant, locale)` without `me`. The rail is client-only via `useRecentlyViewed`, with signed-in shoppers reading a new GET `/api/recently-viewed`. |
+| PDP viewer, alerts, recently viewed, shipping estimate | `loadProductPage` (`lib/page-models/product.ts:141-158,276`), `product/[slug]/page.tsx:48-54` | public `loadProductPublic(tenant, locale, slug)` (product, variations, reviews, attributes, related, brand rail) plus `<Suspense><PdpViewerHole productId/></Suspense>` (alerts, recently viewed rail, the "notify me" state) and `<Suspense><ShippingEstimateHole price/></Suspense>`. Hearts are already query-backed. |
+| Countdowns | server `now` prop (F-9) | `useNow()` on the client. The server renders the absolute deadline (`<time dateTime>`) and a fixed-width placeholder, so there is no hydration mismatch and no CLS. |
+| Cart, checkout, account, login | fully dynamic | stay dynamic. Their *chrome* (header/footer from the cached shell) is still reused. |
+| Session-dependent prices | none today (lists are cached by the API with `is_favorite: false`) | If customer-group pricing arrives, price blocks become per-card holes keyed by a `price_group` cookie. That is noted, not built. |
+
+### 3.7 React Query layer
+
+- **One client** (unchanged), seeded by the `SessionSeed` hole instead of layout props. That decouples the cache from the root layout, which then becomes cacheable.
+- **Defaults:**
+  - `staleTime: 60_000`;
+  - `gcTime: 30 * 60_000`, so listings and suggestions survive a long back trip;
+  - `refetchOnWindowFocus: false`;
+  - `refetchOnReconnect: true`;
+  - `structuralSharing` on.
+- **Per-key overrides:**
+  - `cart`: `staleTime: Infinity`, plus refetch on `visibilitychange` if hidden for more than 5 min (another tab may have changed it), through the new GET `/api/cart`;
+  - `favorites` and `session`: `Infinity` (written by mutations);
+  - `products.*`: 60 s;
+  - `suggest`: 5 min;
+  - `cities`: `Infinity`.
+- **Reads leave server actions** (F-14). New route handlers:
+  - GET `/api/cart`
+  - GET `/api/regions/{id}/cities` (public, `Cache-Control: public, max-age=86400`, per tenant via Host)
+  - GET `/api/cart/delivery-slots`
+  - GET `/api/recently-viewed`
+  
+  Public ones set `Cache-Control: public, max-age=60, stale-while-revalidate=300` and `Vary: Host, Accept-Language`.
+- **Cart mutations stop calling `refresh()`** (F-5). The returned cart already updates every badge. Keep `refresh()` only where server-rendered output actually depends on the write (sign-in and sign-out, deliver-to change → estimates, address book). Server actions that only change cookies already invalidate the client router per the docs.
+- **Prefill the query cache from server pages.** The listing's first page is passed as `initialData` (already the case, `use-infinite-products.ts:122`). Also put `initialDataUpdatedAt` from the server, so a 60 s-old page is not treated as brand new.
+
+### 3.8 Prefetch policy
+
+**One `<ShopLink>`** in `templates/bazaar/ui/link.tsx` wraps `#/lib/i18n/navigation` `Link`. A lint rule bans raw `Link` in bazaar views.
+
+| Trigger | Behaviour |
+|---|---|
+| Viewport (default) | `prefetch="auto"` + `partialPrefetching`: fetches the route's **App Shell once**, shared by every link to that route. 100 product cards cost one `/product/[slug]` shell, not 100 renders (fixes F-4). |
+| `pointerenter` (fine pointer, 80 ms dwell), `touchstart`, `focus` | `router.prefetch(href)` once per href per 5 min. This resolves params plus cached content (the PDP's public body), so the tap that follows renders from the client cache. |
+| Bottom nav, header logo, mega-menu roots | `prefetch={true}` (full) on idle (`requestIdleCallback`) after load: these are the routes every session uses. |
+| Save-Data, `effectiveType` in `slow-2g`/`2g`, or `deviceMemory ≤ 2` | Viewport prefetch off. Only touchstart/hover prefetch. No idle full prefetches. |
+| Concurrency | At most 2 intent prefetches in flight; newer intents cancel queued older ones. |
+| Never prefetch | cart, checkout, account, login, `/__editor`, external links, links with `?_cmp`. |
+
+**Revisit behaviour (decision 3).**
+- With Cache Components, a route's public shell is cached on the client for its `cacheLife.stale` (60–300 s). A click revisit inside that window renders instantly; after it, the shell still renders instantly from the prefetch cache and only holes stream.
+- For the "show, then refresh quietly" part: a `useQuietRefresh()` hook in the bazaar providers calls `router.refresh()` inside `startTransition` when a route is shown from cache and its entry is older than 60 s. The old UI stays on screen until the fresh payload lands, with no skeleton. Server-side this is a cache hit, so it costs about a millisecond.
+- **Phase 1 bridge (before Cache Components):** `experimental.staleTimes: { dynamic: 30, static: 300 }` alone removes the skeleton on revisits within 30 s. It is safe because cart and session are client-side.
+
+### 3.9 API-side fixes
+
+| # | Fix | Where |
+|---|---|---|
+| A1 | Move cache busts **after COMMIT** (`currentTrx().after("commit", …)`), and dispatch the revalidate job there | `app/services/cache_invalidation.ts` |
+| A2 | Add the missing invalidations: inventory movements (`product:{pid}`; `stock-status` on flip), import and rollback, media, review moderation and replies, platform currency_code, taxonomy → catalog, product → collections count | `inventory_service.ts:153`, `jobs/run_import_job.ts`, `admin/media_controller.ts`, review controllers, `platform/tenants_controller.ts:291` |
+| A3 | Batch endpoint for terms: `GET /attributes?include=terms` (one call, cached 30 min) | `catalog/attributes_controller.ts` + OpenAPI + SDK |
+| A4 | Facets endpoint: `GET /products/facets?…` returning price min/max (and later counts) in one cached query, replacing the two probes | `catalog/products_controller.ts`, `product_listing.ts` |
+| A5 | Card projection: `?fields=card` (or a separate `ProductCard` schema) without sku/gtin/dimensions/gallery; preload only the active locale's translation | `product_transformer.ts`, `products_controller.ts:82` |
+| A6 | Indexes: `products (tenant_id, status, deleted_at, menu_order)`, `(tenant_id, status, created_at)`, `(tenant_id, featured) WHERE status='publish'`; `inventory_items (product_id, stock_status)`; `deals (product_id, is_active, ends_at)`; `product_reviews (product_id, status, created_at)`; `pg_trgm` GIN on `product_translations(name)` (or route search to Meilisearch) | new migrations |
+| A7 | Denormalize the sortable price: `products.current_price_minor` + `review_count`, kept by the price/deal/review writers and a scheduled boundary job, replacing the correlated subqueries for sort and filter | `catalog_sql.ts`, writers |
+| A8 | home-collections in one round: resolve every collection's ids, then one product query | `collection_service.ts:243-265` |
+| A9 | Skip the tenant transaction for cache hits: resolve the cache *before* `BEGIN` for `GET /storefront/*` and catalog GETs, or open the transaction lazily on first DB use | `tenant_context_middleware.ts:123-153` |
+| A10 | Stop leaking per-row stock quantities in public detail (only `stock_status` plus a capped "only N left") | `product_transformer.ts:301-322` |
+| A11 | Access log: one ndjson line per request (`request_id, route, status, duration_ms, tenant_id, cache: hit\|miss`); the web forwards `x-request-id` per render | `metrics_middleware.ts`, `lib/api.ts` |
+| A12 | Reviews list: paginate | `catalog/reviews_controller.ts:30` |
+
+### 3.10 Web-side fixes outside caching
+
+- **Messages.** Pass only the client namespaces to `NextIntlClientProvider`: `messages={pick(messages, CLIENT_NAMESPACES)}`. Server components keep the full catalog. Expect −60–80 KB raw per page.
+- **Images.**
+  - Cards declare an exact `sizes` (e.g. `(min-width:1024px) 192px, 45vw`) and the card widths drop to `[128, 192, 256, 384]`, which cuts `srcSet` text roughly in half.
+  - Rails below the first two render their cards through a `content-visibility: auto` wrapper, and the composed zones already stream after `eager` sections.
+  - The hero/banner LCP image gets `preload` (`priority` is deprecated).
+  - Add a persistent `.next/cache` volume in compose, or move to a media CDN loader (owner decision, §6).
+- **Fonts.** `preload: false` on Inter.
+- **API from the web server** goes over `API_BASE_URL=http://api:3333`, skipping a TLS hop through Caddy. That needs `TRUST_PROXY`/`X-Forwarded-*` handling for the client IP; the web already forwards nothing IP-based except the beacon.
+- **Waterfalls (F-7).** Start the listing in parallel with `resolveDesign` (sort is applied after), and start deals and listing together.
+
+### 3.11 Web Vitals collection
+
+**Client.**
+- Add `web-vitals` (new dependency, §5). Use `onLCP`, `onINP`, `onCLS`, `onTTFB` and `onFCP`, with attribution for LCP and INP, in `lib/audience/vitals.ts`. It is mounted by `AudienceBeacon` (`lib/audience/beacon.tsx`), never in edit mode.
+- Batch the metrics and flush on `visibilitychange=hidden` / `pagehide` with `sendBeacon("/api/visit", …)` using a second body kind:
+  ```json
+  { "k": "v", "p": "/product/…", "nav": "navigate|reload|back-forward|back-forward-cache|soft",
+    "m": [{ "n": "LCP", "v": 1840, "r": "needs-improvement", "id": "v5-…", "el": "img" }, …] }
+  ```
+- `useReportWebVitals` from `next/web-vitals` was considered. It gives `Next.js-route-change-to-render` but no attribution and no INP-at-hide batching. The `web-vitals` package (which Next uses internally) is used directly, and the route-change metric is taken from `instrumentation-client.ts` `onRouterTransitionStart` (flag `experimental.instrumentationClientRouterTransitionEvents`).
+- Sampling: 100% under 10 k pageviews per day per shop, else 25%. The rate is chosen server-side and sent in the seed.
+
+**Web route.**
+- `/api/visit` accepts `k: "v"`, reuses `buildVisit`'s bot/prefetch/webdriver drop and the `calibra_vid` cookie, and forwards to `POST /api/v1/storefront/vitals`.
+
+**API.**
+- **Raw table `analytics_vitals`:**
+  - columns: `tenant_id`, `session_id` (nullable FK), `occurred_at`, `path` (normalized like pageviews), `template`, `metric` (enum `LCP|INP|CLS|TTFB|FCP`), `value real`, `rating` (enum), `nav_type`, `device`, `connection` (`4g`, …), `lcp_element`;
+  - indexes: BRIN on `occurred_at`; FORCE RLS plus the `tenant_isolation` policy (same as `analytics_events`);
+  - retention: 30 days via `pruneAudience`.
+- **Rollup `analytics_vitals_daily`:** keyed by (tenant_id, day, metric, dimension `total|device|page|template`, key) → `p75` (`percentile_cont(0.75)`), `samples`, `good`, `ni`, `poor`. It is rebuilt inside `rollupAudience` every 15 min, in the same transaction, and busts the existing `adminAudience` tag.
+- **Ingest volume** is about 1 row per metric per pageview (≈4–5× pageviews). The insert is a plain multi-row INSERT with no advisory lock. If volume demands it, buffer through Redis (the seam AGENTS.md already names).
+
+**Admin.**
+- A "Speed" card on the Audience report (`apps/admin/src/views/analytics/audience/audience-view.tsx`):
+  - three p75 tiles (LCP, INP, CLS) with good / needs-improvement / poor bars, using the `AudienceCard` shell in `audience-cards.tsx`;
+  - a per-page table (`ReportTableCard`) sorted by poor share;
+  - a device split.
+- Endpoint: `GET /admin/reports/audience/vitals` (same validator and caching as `sources`/`pages`). It is a separate endpoint, so the `AudienceWindow` schema stays stable.
+
+**Console.**
+- `GET /platform/tenants/{id}/vitals` (cross-tenant, `postgres_admin`) plus a **Speed** tab beside `UsageTab` (`apps/platform/src/components/shop/`), reusing `InfraChart`.
+- A fleet table of p75 per shop, with regressions week over week.
+
+### 3.12 Measuring (kept in the repo)
+
+`apps/web/scripts/perf-measure.mjs` (in this branch) is the before/after tool:
+
+```sh
+# against a running shop (spin or next start); --api-log needs PERF_API_LOG (see below)
+node apps/web/scripts/perf-measure.mjs --base https://electro.web.local.calibra.localhost:13143 \
+  --routes "/,/products,/category/<slug>,/product/<slug>,/deals,/cart" --runs 3 --device mobile --throttle \
+  --label before --out perf-out
+node apps/web/scripts/perf-measure.mjs --compare perf-out/before.json perf-out/after.json
+```
+
+- It measures cold and warm loads, TTFB/FCP/LCP/CLS/INP~, JS and total bytes, request counts, and a click/back/forward tour that records skeletons and RSC requests per navigation.
+- Phase 1 makes the API-call counter permanent: `lib/api.ts` writes one ndjson line per call when `PERF_API_LOG` is set (server-only, off by default). Until then, the local patch in the scratchpad (`local-instrumentation.patch`) does it.
+- The production target for "after" is `next build && next start` with `API_BASE_URL` set to the spin API and `dangerouslyAllowLocalIP` enabled locally (§1.1).
+
+### 3.13 Targets
+
+These are the acceptance criteria for the "after" run, using the same script and machine. RUM targets apply to p75 on real users once collection is live.
+
+| Metric | Baseline (prod, mobile) | Target |
+|---|---|---|
+| API calls per home view (cold, incl. prefetch) | 27–37 | **≤ 3** on a warm cache (session seed only); 0 for a guest |
+| API calls per add-to-cart | 1 + ~20 (refresh) | **1** |
+| Click revisit skeleton | always | **never** within 5 min; shell instant after |
+| Click to new route (throttled mobile) | 417–2129 ms | **< 300 ms** to shell, holes < 600 ms |
+| Home HTML gzipped | 166 KB | **< 90 KB** |
+| LCP throttled mobile cold (home / PDP) | 2576 / 2932 ms | **< 1800 ms** |
+| INP~ during hydration (throttled) | ~850 ms | < 300 ms (RUM INP p75 < 200 ms) |
+| TTFB (cache hit, prod) | 50–90 ms (all miss) | < 30 ms |
+
+---
+
+## 4. Work split
+
+Phases are sequential. Inside a phase the work packages (WP) own disjoint files and can run in parallel; per AGENTS.md, writes to shared modules are serial. Every package ends with a `perf-measure.mjs --compare` run in its PR.
+
+### Phase 0: spikes (1 agent, 1–2 days, throwaway branch)
+- **S1.** Under 16.4 CC: a tenant root param with no `generateStaticParams`. Is the shell cached per param at runtime? How do next-intl `setRequestLocale` and `[locale]` interact?
+- **S2.** Draft mode inside the proxy-rewritten tree: the cookie scope on custom domains, and whether `use cache` is bypassed.
+- **S3.** Redis `cacheHandlers.remote` prototype against the spin Redis: two `next start` instances, `revalidateTag` on one, read on the other.
+- **Output:** a go/no-go per item, appended to this doc.
+
+### Phase 1: quick wins, no architecture change (≈ 1 week)
+
+| WP | Owner files | Content |
+|---|---|---|
+| 1a web-router | `next.config.ts`, `templates/bazaar/ui/link.tsx` (new), bazaar views' `Link` imports, new lint rule in `toolings/lint` | `staleTimes {dynamic:30, static:300}`; `ShopLink` with intent prefetch and Save-Data guard; `prefetch={false}` on dense card grids until partial prefetching |
+| 1b web-actions | `src/actions/*`, `lib/client/use-cart.ts`, `use-cities.ts`, `use-checkout.ts`, `actions/recently-viewed.ts`, new `app/api/{cart,regions,cart/delivery-slots,recently-viewed}/route.ts` | Drop `refresh()` from cart mutations; move read actions to GET route handlers; React Query defaults (`gcTime`, cart visibility refetch) |
+| 1c web-payload | `app/bazaar/[locale]/layout.tsx` (messages prop only), `lib/i18n/*`, `lib/fonts.ts`, `templates/bazaar/product/product-image.tsx`, card `sizes` | Client message namespaces; Inter preload off; card `sizes`/widths; LCP `preload` |
+| 1d web-fanout | `lib/data.ts` (attributes), `lib/page-models/catalog.ts`, `products/page.tsx`, `deals/page.tsx` | Parallelize the waterfalls; brands only when the search opens (`/api/suggest` returns brand hits) |
+| 1e api-correctness | `app/services/cache_invalidation.ts`, `inventory_service.ts`, import job, media, reviews, platform tenants, settings_general | A1 + A2 + A10 + A11 (correct, complete, after-commit invalidation; access log) |
+| 1f measure | `apps/web/scripts/perf-measure.mjs`, `lib/api.ts` (PERF_API_LOG only) | Permanent instrumentation; record the "after Phase 1" numbers here |
+
+### Phase 2: data cache plus invalidation (≈ 1.5 weeks)
+
+| WP | Owner files | Content |
+|---|---|---|
+| 2a web-data | `lib/data/public.ts` (new), `lib/api.ts` (`publicApi`), `lib/data.ts` (personal loaders only), `lib/page-models/*`, `templates/bazaar/home/load-home.ts`, `shell/load-shell.ts`, `composer/runtime/resolve-design.ts` | `use cache` + `cacheLife` + `cacheTag` per §3.2–3.3, tenant as argument, boundary-aware lifetimes, personal data removed from public loaders |
+| 2b web-revalidate | `app/api/internal/revalidate/route.ts` (new), `lib/revalidate/*` | Signed webhook receiver, tag namespace guard, replay guard, tests |
+| 2c api-notify | `app/jobs/storefront_revalidate_job.ts` (new), `cache_invalidation.ts` (dispatch), `start/env.ts`, `config/*` | Job + coalescing + HMAC + metrics; `STOREFRONT_INTERNAL_URL`, `STOREFRONT_REVALIDATE_SECRET` |
+| 2d api-perf | migrations, `catalog_sql.ts`, `product_listing.ts`, `product_transformer.ts`, `collection_service.ts`, attributes/products controllers, OpenAPI + SDK codegen | A3–A8, A12 |
+| 2e lint | `toolings/lint` | `use-cache-tenant-arg`, ban `next/headers` + `#/lib/session` in `lib/data/public.ts` |
+
+### Phase 3: shared cache plus deploy (≈ 3 days)
+
+| WP | Owner files | Content |
+|---|---|---|
+| 3a cache-handler | `apps/web/cache/redis-handler.mjs` (new), `next.config.ts` (`cacheHandlers`, `cacheMaxMemorySize`) | Redis handler (§3.4) with L1, TTL, tag timestamps, error-swallowing `get` |
+| 3b deploy | `deploy/compose.yaml`, `.env.production.example`, `RUNBOOK.md`, `apps/web/Dockerfile` | web on the `data` network, REDIS env, `API_BASE_URL=http://api:3333`, revalidate secret, `.next/cache` volume (images), `deploymentId` and the actions key |
+
+### Phase 4: cached shell plus holes (≈ 2 weeks; gated on S1/S2)
+
+| WP | Owner files | Content |
+|---|---|---|
+| 4a web-routing | `proxy.ts`, `lib/templates/rewrite.ts` (+ tests), move `app/bazaar/[locale]` → `app/bazaar/[tenant]/[locale]`, `route-parity.test.ts` | Tenant as route param; `cacheComponents` + `partialPrefetching` on; remove `force-dynamic`; draft-mode bypass (§3.5) |
+| 4b web-holes-shell | `app/bazaar/[tenant]/[locale]/layout.tsx`, `(shop)/layout.tsx`, `templates/bazaar/shell/*`, `lib/client/query-provider.tsx`, new `SessionSeed` | Seed hole, header holes (deliver-to, badges) |
+| 4c web-holes-pages | `views/home.tsx`, `views/product.tsx`, `pdp/*`, `home/*`, `product/recently-viewed-*`, `ui/countdown*`, `lib/client/use-countdown.ts` | PDP viewer and shipping holes, client recent rail, client-clock countdowns, remove `Date.now()` from pages |
+| 4d web-nav | `templates/bazaar/providers.tsx`, `lib/client/use-quiet-refresh.ts` (new) | Quiet refresh on cached revisit; tour must show no skeleton |
+
+### Phase 5: real-user vitals (parallel with 2–4; independent files)
+
+| WP | Owner files | Content |
+|---|---|---|
+| 5a web | `lib/audience/vitals.ts` (new), `lib/audience/beacon.tsx`, `app/api/visit/route.ts`, `lib/audience/visit.ts`, `instrumentation-client.ts` (new) | Collection plus beacon kind `v` |
+| 5b api | migration (`analytics_vitals`, `analytics_vitals_daily`), `services/audience/{vitals_ingest,rollup,report}.ts`, `storefront/vitals_controller.ts`, admin and platform report controllers, OpenAPI + SDK | Ingest, rollup, endpoints, prune |
+| 5c admin | `apps/admin/src/views/analytics/audience/vitals-card.tsx` (new), `audience-view.tsx`, `lib/queries/audience.ts` | Speed card plus per-page table |
+| 5d console | `apps/platform/src/components/shop/SpeedTab.tsx` (new), shop detail tabs, queries | Per-shop and fleet speed view |
+
+---
+
+## 5. Risks and how each is prevented
+
+| Risk | Prevention |
+|---|---|
+| **Stale prices or stock in a cached page** | Prices and stock are only ever *displayed* from cache. The cart and checkout always re-read live from the API, which re-prices (`lib/cart.ts#lineIssues` already blocks checkout on repricing). Invalidation runs after commit with `{expire: 0}`. Inventory movements bust the product. Lifetimes are capped to the next sale or deal boundary. The 5-min safety TTL covers anything missed. |
+| **Cache poisoning across tenants** | The tenant is an explicit argument of every cached function (part of the key) and a route param in Phase 4. `publicApi` takes it as a parameter, never from headers. Lint bans request APIs in `lib/data/public.ts`. Tags are namespaced `t{id}:` and the webhook refuses foreign namespaces. An e2e test loads two shops in parallel and asserts no cross-render. |
+| **Personal data in a shared entry** | Personal loaders live in `lib/data.ts` (session-bound `apiServer`), public ones in `lib/data/public.ts` (`publicApi`, no cookies). This split is lint-enforced. Draft mode bypasses all `use cache`. A test renders as a signed-in shopper, then as a guest, and diffs for names, phones and addresses. |
+| **Composer draft served to shoppers** | Draft mode means no store and no read (§3.5). Editor-cookie responses are `private, no-store`. A frame-vs-shopper test runs in CI against `next start`. |
+| **Memory growth** | The in-memory `use cache` LRU is bounded by `cacheMaxMemorySize`. Redis entries carry a TTL equal to `expire` (evictable under `volatile-lru`, 512 MB shared with the API), with a key prefix and a dashboard on `next:*` key count. List keys are bounded by canonical queries: the web canonicalizes and clamps `limit`/`page`, and caches no `search=` results (those stay live). React Query `gcTime` is 30 min, per tab. |
+| **Cache-key explosion from query strings** | Only canonical catalog params are part of keys (`lib/catalog-query.ts` already normalizes). Unknown params are dropped before the cached call. Page numbers above 50 are not cached. |
+| **Webhook lost or web down** | A queue job with retries plus the 5-min revalidate safety net. The `calibra_storefront_revalidate_total{result="failed"}` metric alerts. |
+| **Webhook forged** | HMAC with a timestamp window and id replay guard. The receiver is called on the internal network (`http://web:3000`). Caddy's `block-internal` snippet (`deploy/caddy/Caddyfile:90-93`) currently 404s only `/metrics`, `/health/ready` and `/internal*`, so either serve the receiver at `/internal/revalidate` (outside the proxy matcher) or add `/api/internal/*` to that snippet. |
+| **Multi-instance drift / deploy topology** | A shared Redis handler from Phase 3 with `refreshTags`. The same `deploymentId` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` on every replica. Entries do not survive a deploy (build id is in the key); the first request per entry after a deploy is a miss, which is acceptable and could be prewarmed by a post-deploy crawl of each shop's home. |
+| **CDN in front (if enabled)** | `revalidateTag` does not purge a CDN. Either keep HTML and RSC uncached at the CDN (cache only `/_next/static` and media), or add a purge step to the webhook. `_rsc` must be in the CDN key, and editor/draft cookies bypass it. |
+| **Countdown or "now" drift in cached HTML** | Client clock only (§3.6). Deadlines are absolute timestamps. |
+| **next-intl under CC** | `getLocale()` stops reading headers in cached code: the locale is always an explicit argument. The Phase 0 spike validates `setRequestLocale` with `[locale]` below `[tenant]`. |
+
+---
+
+## 6. Recommended dependencies (need owner approval per AGENTS.md)
+
+| Package | Where | Why |
+|---|---|---|
+| `web-vitals` (v5) | `apps/web` | The reference implementation of LCP/INP/CLS with attribution and correct bfcache/soft-nav handling, about 2 KB gzipped. Next bundles its own copy internally, but the public `useReportWebVitals` lacks attribution and batching control. |
+| `ioredis` | `apps/web` | The Redis client for the shared `cacheHandlers.remote` handler. The API already uses it through `@adonisjs/redis`, so it is a known quantity. |
+
+The alternative to `ioredis` plus our own handler is `@mrjasonroy/cache-components-cache-handler` or `@trieb.work/nextjs-turbo-redis-cache` (linked from Next's docs). I recommend writing our own handler (~200 lines, the documented interface) rather than taking a young third-party package into the render path. Nothing else is needed: React `cache`, TanStack Query and Next's directives cover the rest.
+
+---
+
+## 7. Open decisions for the owner
+
+1. **Redis cache handler now or later.** One web instance works with in-memory caching, but every deploy starts cold and scaling `web` would serve stale entries. Recommendation: Phase 3, before any second replica.
+2. **CDN/edge (ArvanCloud) for HTML.** Options: (a) CDN for static assets and media only (simple, recommended first); (b) also HTML with short `s-maxage` plus purge-by-tag from the webhook (fastest TTFB for Iranian users, more moving parts).
+3. **Images.** Keep the Next optimizer with a persistent `.next/cache` volume (simplest), or move resizing to the media CDN with a custom `images.loader`, which takes optimizer CPU off the web container.
+4. **Tenant as a route param (Phase 4).** This moves `app/bazaar/[locale]` → `app/bazaar/[tenant]/[locale]`, which is a big mechanical diff touching every bazaar route. Confirm after spike S1.
+5. **Safety TTL.** 5 min (`revalidate: 300`) is proposed. Confirm, or choose 10 min.
+6. **Vitals sampling and retention.** 100% below 10 k pageviews per day, else 25%; raw kept 30 days, daily rollups as long as audience data (395 days).
+7. **Public stock counts.** The API exposes per-row stock quantities in product detail (A10). Hide them, or keep "only N left" only?
+8. **Storefront search.** Add a `pg_trgm` index, or switch the storefront to Meilisearch, which is already deployed but unused by the shop.
