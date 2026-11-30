@@ -474,6 +474,9 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: 3.1179.0
         version: 3.1179.0
+      '@calibra/composer':
+        specifier: workspace:*
+        version: link:../../packages/composer
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
@@ -677,12 +680,27 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@calibra/composer':
+        specifier: workspace:*
+        version: link:../../packages/composer
       '@calibra/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@calibra/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@dnd-kit/core':
+        specifier: 'catalog:'
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/modifiers':
+        specifier: 'catalog:'
+        version: 9.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: 'catalog:'
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: 'catalog:'
+        version: 3.2.2(react@19.3.1)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -744,6 +762,28 @@ importers:
       http-server:
         specifier: ^14.1.1
         version: 14.1.1
+
+  packages/composer:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@calibra/typescript-config':
+        specifier: workspace:*
+        version: link:../../toolings/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)(unrun@0.2.39)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.8(@types/node@26.6.11)(graphql@16.14.0)(typescript@6.0.3)(vite@8.0.13(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.0.13(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/panel-kit:
     dependencies:

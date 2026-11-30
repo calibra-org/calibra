@@ -12,8 +12,13 @@
     },
     "dependencies": {
         "@base-ui/react": "catalog:",
+        "@calibra/composer": "workspace:*",
         "@calibra/sdk": "workspace:*",
         "@calibra/shared": "workspace:*",
+        "@dnd-kit/core": "catalog:",
+        "@dnd-kit/modifiers": "catalog:",
+        "@dnd-kit/sortable": "catalog:",
+        "@dnd-kit/utilities": "catalog:",
         "@tanstack/react-query": "catalog:",
         "embla-carousel-autoplay": "catalog:",
         "embla-carousel-react": "catalog:",
