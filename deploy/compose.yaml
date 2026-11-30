@@ -215,13 +215,28 @@ services:
             api:
                 condition: service_healthy
 
+    # Storefront. Its shop pages are prerendered shells cached per shop (apps/web/docs/performance.md
+    # §8): every replica shares them, the cached API data and one tag ledger through `cache-redis`, and
+    # the api busts them after each write (signed POST to http://web:3000/internal/revalidate, which
+    # Caddy refuses on every public host). Server-side API calls stay on the internal network.
+    # Optimized images are cached on the `web_next_cache` volume (the CDN caches /_next/image too).
     web:
         image: ${CALIBRA_REGISTRY}/calibra-web:${CALIBRA_TAG}
         restart: unless-stopped
         logging: *logging
-        networks: [edge]
+        environment:
+            API_BASE_URL: ${WEB_API_BASE_URL:-http://api:3333}
+            STOREFRONT_REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:-}
+            CACHE_REDIS_URL: redis://cache-redis:6379/0
+            CACHE_L1_MB: ${WEB_CACHE_L1_MB:-64}
+            TEMPLATE_KEYS: ${TEMPLATE_KEYS:-}
+        volumes:
+            - web_next_cache:/app/apps/web/.next/cache
+        networks: [edge, data]
         depends_on:
             api:
+                condition: service_healthy
+            cache-redis:
                 condition: service_healthy
 
     # One-off runner for privileged maintenance (`docker compose run --rm ops node ace …`). Carries
@@ -313,6 +328,31 @@ services:
             - volatile-lru
         volumes:
             - redis_data:/data
+        networks: [data]
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    # The storefront's page and data cache (web only). Separate from `redis` on purpose: page shells
+    # are large, and under memory pressure `allkeys-lru` here evicts the coldest pages instead of the
+    # api's keys. Nothing in it needs to survive a restart (no persistence): a cold cache only costs
+    # first renders, and every entry has a TTL anyway.
+    cache-redis:
+        image: ${REDIS_IMAGE:-redis:7-alpine}
+        restart: unless-stopped
+        logging: *logging
+        command:
+            - redis-server
+            - --maxmemory
+            - ${CACHE_REDIS_MAXMEMORY:-512mb}
+            - --maxmemory-policy
+            - allkeys-lru
+            - --save
+            - ""
+            - --appendonly
+            - "no"
         networks: [data]
         healthcheck:
             test: ["CMD", "redis-cli", "ping"]
@@ -429,6 +469,7 @@ networks:
 volumes:
     postgres_data:
     redis_data:
+    web_next_cache:
     api_storage:
     caddy_data:
     caddy_config:
