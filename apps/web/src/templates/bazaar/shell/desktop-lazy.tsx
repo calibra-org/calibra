@@ -25,10 +25,7 @@ export const MEGA_TRIGGER_CLASS = cn(
 );
 
 /** The account menu trigger's look, shared with the real trigger in `account-menu.tsx`. */
-export const ACCOUNT_TRIGGER_CLASS = cn(
-    "inline-flex h-11 items-center gap-1 rounded-control px-2 hover:bg-muted",
-    FOCUS_RING,
-);
+export const ACCOUNT_TRIGGER_CLASS = cn("inline-flex h-11 items-center gap-1 rounded-control px-2 hover:bg-muted", FOCUS_RING);
 
 function MegaMenuPlaceholder() {
     const t = useTranslations("bazaar.shell");

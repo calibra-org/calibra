@@ -61,7 +61,10 @@ describe("bazaar accent text roles", () => {
             }
             for (const fill of [ramp.surface!, ramp.muted!]) {
                 assert.ok(contrast(ring, fill) >= NON_TEXT, `${name}: ring ${contrast(ring, fill).toFixed(2)}`);
-                assert.ok(contrast(controlBorder, fill) >= NON_TEXT, `${name}: control ${contrast(controlBorder, fill).toFixed(2)}`);
+                assert.ok(
+                    contrast(controlBorder, fill) >= NON_TEXT,
+                    `${name}: control ${contrast(controlBorder, fill).toFixed(2)}`,
+                );
             }
         });
     }

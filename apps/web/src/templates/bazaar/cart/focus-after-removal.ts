@@ -15,7 +15,8 @@ export function focusAfterRemoval(row: HTMLElement | null): () => void {
     return () => {
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-                if (document.activeElement && document.activeElement !== document.body && !row.contains(document.activeElement)) return;
+                if (document.activeElement && document.activeElement !== document.body && !row.contains(document.activeElement))
+                    return;
                 let next: HTMLElement | null = target?.isConnected ? target : null;
                 if (!next) {
                     next = document.querySelector<HTMLElement>("main h2, main h1");

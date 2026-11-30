@@ -6,11 +6,7 @@ export interface ImageCandidate {
 
 /** Text folded for a loose "does the product name mention the category" check (case, Arabic letters, spaces, ZWNJ). */
 function fold(text: string): string {
-    return text
-        .toLocaleLowerCase()
-        .replace(/ي/g, "ی")
-        .replace(/ك/g, "ک")
-        .replace(/[\s‌]+/g, "");
+    return text.toLocaleLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]+/g, "");
 }
 
 /**

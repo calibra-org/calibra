@@ -336,11 +336,7 @@ export function BrandRow({ shop, brands }: { shop: string; brands: readonly Bran
             <SectionHeader title={<span id="home-brands">{t("brands", { shop })}</span>} icon={Award} href="/brands" />
             <Rail label={t("brands", { shop })} itemClassName="w-28 lg:w-36">
                 {brands.map((brand) => (
-                    <BrandTile
-                        key={brand.id}
-                        brand={brand}
-                        label={t("brandProducts", { brand: brand.name })}
-                    />
+                    <BrandTile key={brand.id} brand={brand} label={t("brandProducts", { brand: brand.name })} />
                 ))}
             </Rail>
         </section>

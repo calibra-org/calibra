@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { saveAddress } from "#/actions/account";
-import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
 import { loadDeliverySlots, reloadCart, selectDeliverySlot, selectShippingRate, setCartDestination } from "#/actions/cart";
 import { placeOrder } from "#/actions/checkout";
 import { chooseDeliverTo } from "#/actions/location";
@@ -21,6 +20,7 @@ import {
     validateAddressField,
 } from "#/lib/address";
 import { cartBlockers } from "#/lib/cart";
+import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
 import { isEmail, isSafeRedirect } from "#/lib/checkout-validation";
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
 import { useRouter } from "#/lib/i18n/navigation";

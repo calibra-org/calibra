@@ -89,10 +89,7 @@ export function BrandDirectory({ groups }: { groups: BrandGroup[] }) {
                         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
                             {group.brands.map((brand) => (
                                 <li key={brand.id}>
-                                    <BrandTile
-                                        brand={brand}
-                                        label={th("brandProducts", { brand: brand.name })}
-                                    />
+                                    <BrandTile brand={brand} label={th("brandProducts", { brand: brand.name })} />
                                 </li>
                             ))}
                         </ul>

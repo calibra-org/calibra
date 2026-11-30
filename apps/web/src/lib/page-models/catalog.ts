@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
+
 import { type CatalogParams, toProductQuery } from "#/lib/catalog-query";
+import { pickCategoryImage } from "#/lib/category-image";
 import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import type { ProductPage } from "#/lib/client/use-infinite-products";
 import { getAttributesWithTerms, getBrands, getMoneyConfig, listProducts, type ProductListQuery } from "#/lib/data";
 import type { MoneyFormatConfig } from "#/lib/format";
-import { pickCategoryImage } from "#/lib/category-image";
 
 /** A brand facet option (URL value + label). */
 export interface CatalogBrandOption {
@@ -142,12 +143,12 @@ const IMAGE_CANDIDATES = 4;
 const loadCategoryImages = cache(async (serialized: string): Promise<Record<number, string | null>> => {
     const categories = JSON.parse(serialized) as ImageCategory[];
     const lists = await Promise.all(
-        categories.map((category) =>
-            cardRail({ category: String(category.id), sort: "popularity", limit: IMAGE_CANDIDATES }),
-        ),
+        categories.map((category) => cardRail({ category: String(category.id), sort: "popularity", limit: IMAGE_CANDIDATES })),
     );
     const used = new Set<string>();
-    return Object.fromEntries(categories.map((category, i) => [category.id, pickCategoryImage(category.name, lists[i] ?? [], used)]));
+    return Object.fromEntries(
+        categories.map((category, i) => [category.id, pickCategoryImage(category.name, lists[i] ?? [], used)]),
+    );
 });
 
 /**

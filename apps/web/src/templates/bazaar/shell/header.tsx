@@ -11,8 +11,8 @@ import { FOCUS_RING } from "../ui/styles";
 
 import { BrandLink, BrandMark, type ShopBrand } from "./brand";
 import { DeliverTo, type DeliverToData } from "./deliver-to";
-import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch } from "./header-parts";
 import { LazyMegaMenu } from "./desktop-lazy";
+import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch } from "./header-parts";
 import { SearchOverlay, SearchPanel } from "./search";
 import type { SearchBrand } from "./use-search-controller";
 

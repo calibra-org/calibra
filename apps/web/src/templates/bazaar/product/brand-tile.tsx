@@ -11,15 +11,7 @@ import { ProductImage } from "./product-image";
  * a wordmark (up to two lines). `label` is the link's accessible name ("‹brand› products"). Used by
  * the home brand row and the brands directory.
  */
-export function BrandTile({
-    brand,
-    label,
-    className,
-}: {
-    brand: BrandTileData;
-    label: string;
-    className?: string;
-}) {
+export function BrandTile({ brand, label, className }: { brand: BrandTileData; label: string; className?: string }) {
     return (
         <Link
             href={brandListingHref(brand)}

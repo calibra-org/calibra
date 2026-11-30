@@ -27,7 +27,9 @@ export async function loadDeliverTo(): Promise<DeliverToModel> {
         getMe(),
         deliverTo(),
         getRegions(),
-        sessionToken().then((token): Promise<CustomerAddress[]> => (token ? getAddresses().catch(() => []) : Promise.resolve([]))),
+        sessionToken().then((token): Promise<CustomerAddress[]> =>
+            token ? getAddresses().catch(() => []) : Promise.resolve([]),
+        ),
     ]);
     const addresses = me ? book : [];
     const address = me ? preselectAddress(addresses, chosen.addressId) : null;

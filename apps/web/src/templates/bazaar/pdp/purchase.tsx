@@ -138,7 +138,23 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             firstMissing,
             nudge,
         }),
-        [value, selection, choose, state, allowed, line, add, adding, error, addedOpen, alert, hasAlert, markAlert, firstMissing, nudge],
+        [
+            value,
+            selection,
+            choose,
+            state,
+            allowed,
+            line,
+            add,
+            adding,
+            error,
+            addedOpen,
+            alert,
+            hasAlert,
+            markAlert,
+            firstMissing,
+            nudge,
+        ],
     );
     return <PurchaseContext.Provider value={context}>{children}</PurchaseContext.Provider>;
 }

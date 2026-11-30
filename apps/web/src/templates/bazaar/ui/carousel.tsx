@@ -213,12 +213,7 @@ export function Carousel({
                                 )}
                             </button>
                         ) : null}
-                        <div
-                            className={cn(
-                                "flex items-center rounded-pill px-1 py-1.5",
-                                controls === "overlay" && "bg-scrim",
-                            )}
-                        >
+                        <div className={cn("flex items-center rounded-pill px-1 py-1.5", controls === "overlay" && "bg-scrim")}>
                             {slides.map((_, index) => (
                                 <button
                                     key={index}

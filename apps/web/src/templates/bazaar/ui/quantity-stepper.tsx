@@ -1,7 +1,7 @@
 "use client";
 
-import { Minus, Plus, Trash2 } from "lucide-react";
 import { directionFor, isLocale } from "@calibra/shared/i18n";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { formatNumber } from "#/lib/format";

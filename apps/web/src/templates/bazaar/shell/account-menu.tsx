@@ -24,11 +24,7 @@ export function SignedInAccountMenu({ session }: { session: ShopSession }) {
         <Menu
             openOnHover
             trigger={
-                <button
-                    type="button"
-                    aria-label={t("accountMenu")}
-                    className={ACCOUNT_TRIGGER_CLASS}
-                >
+                <button type="button" aria-label={t("accountMenu")} className={ACCOUNT_TRIGGER_CLASS}>
                     <UserRound aria-hidden="true" className="size-6" />
                     <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
                 </button>

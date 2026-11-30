@@ -67,52 +67,56 @@ export function BottomNav() {
             className="fixed inset-x-0 bottom-0 z-bottom-nav border-t border-divider bg-surface pb-[env(safe-area-inset-bottom,0px)] shadow-bar lg:hidden"
         >
             <ul className="flex h-15 items-stretch">
-            {items.map((item) => {
-                const active = item.match(pathname);
-                const Icon = item.icon;
-                const label = item.key === "account" && !signedIn ? t("signIn") : t(`nav.${item.key}`);
-                return (
-                    <li key={item.key} className="flex flex-1">
-                    <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        aria-label={item.key === "cart" && count > 0 ? t("cartWithCount", { count }) : undefined}
-                        onClick={(event) => {
-                            if (active && item.match(pathname) && item.href === pathname) {
-                                event.preventDefault();
-                                window.scrollTo({
-                                    top: 0,
-                                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-                                });
-                            }
-                        }}
-                        className={cn(
-                            "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-control transition-colors",
-                            FOCUS_RING,
-                            active ? "text-accent-ink" : "text-muted-foreground",
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                "relative grid h-7 w-12 place-items-center rounded-pill transition-colors",
-                                active && "bg-accent-soft",
-                            )}
-                        >
-                            <Icon aria-hidden="true" className={cn("size-5.5", active && "stroke-[2.25]")} />
-                            {item.key === "cart" && badge ? (
+                {items.map((item) => {
+                    const active = item.match(pathname);
+                    const Icon = item.icon;
+                    const label = item.key === "account" && !signedIn ? t("signIn") : t(`nav.${item.key}`);
+                    return (
+                        <li key={item.key} className="flex flex-1">
+                            <Link
+                                href={item.href}
+                                aria-current={active ? "page" : undefined}
+                                aria-label={item.key === "cart" && count > 0 ? t("cartWithCount", { count }) : undefined}
+                                onClick={(event) => {
+                                    if (active && item.match(pathname) && item.href === pathname) {
+                                        event.preventDefault();
+                                        window.scrollTo({
+                                            top: 0,
+                                            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                                                ? "auto"
+                                                : "smooth",
+                                        });
+                                    }
+                                }}
+                                className={cn(
+                                    "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-control transition-colors",
+                                    FOCUS_RING,
+                                    active ? "text-accent-ink" : "text-muted-foreground",
+                                )}
+                            >
                                 <span
-                                    aria-hidden="true"
-                                    className="absolute end-1 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-accent px-1 text-[0.625rem] leading-none font-bold text-accent-foreground ring-2 ring-surface tabular-nums"
+                                    className={cn(
+                                        "relative grid h-7 w-12 place-items-center rounded-pill transition-colors",
+                                        active && "bg-accent-soft",
+                                    )}
                                 >
-                                    {badge}
+                                    <Icon aria-hidden="true" className={cn("size-5.5", active && "stroke-[2.25]")} />
+                                    {item.key === "cart" && badge ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute end-1 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-accent px-1 text-[0.625rem] leading-none font-bold text-accent-foreground ring-2 ring-surface tabular-nums"
+                                        >
+                                            {badge}
+                                        </span>
+                                    ) : null}
                                 </span>
-                            ) : null}
-                        </span>
-                        <span className={cn("text-caption leading-4", active ? "font-bold" : "font-medium")}>{label}</span>
-                    </Link>
-                    </li>
-                );
-            })}
+                                <span className={cn("text-caption leading-4", active ? "font-bold" : "font-medium")}>
+                                    {label}
+                                </span>
+                            </Link>
+                        </li>
+                    );
+                })}
             </ul>
         </nav>
     );

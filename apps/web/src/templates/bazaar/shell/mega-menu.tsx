@@ -62,10 +62,7 @@ const LEAF_PRODUCTS = 10;
  */
 function LeafCategoryProducts({ node }: { node: CategoryNode }) {
     const t = useTranslations("bazaar.shell");
-    const { products, isLoading } = useProductList(
-        { category: String(node.id), sort: "popularity" },
-        { limit: LEAF_PRODUCTS },
-    );
+    const { products, isLoading } = useProductList({ category: String(node.id), sort: "popularity" }, { limit: LEAF_PRODUCTS });
     return (
         <div className="flex flex-col gap-4">
             <h3 className="text-body font-bold text-foreground">{t("bestSellersIn", { name: node.name })}</h3>
