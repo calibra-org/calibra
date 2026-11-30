@@ -23,6 +23,7 @@ export default class ProductCategoryTransformer extends BaseTransformer<ProductC
             display: c.display,
             image_media_id: c.imageMediaId === null ? null : Number(c.imageMediaId),
             image_url: pickVariantUrl(c.image, "thumbnail"),
+            icon: c.icon ?? null,
             menu_order: c.menuOrder,
             used_count: usedCount === undefined || usedCount === null ? null : Number(usedCount),
             name: translation?.name ?? null,

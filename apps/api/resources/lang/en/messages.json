@@ -275,6 +275,9 @@
     },
     "validator": {
         "messages": {
+            "icon": {
+                "lucide_icon": "The selected icon is not a known lucide icon."
+            },
             "limit": {
                 "max": "The page size cannot be more than {max} items. Load the next page instead."
             }

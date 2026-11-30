@@ -12,6 +12,12 @@ properties:
     parent_id: { type: [integer, "null"] }
     display: { type: [string, "null"] }
     image_media_id: { type: [integer, "null"] }
+    icon:
+        type: [string, "null"]
+        description: >
+            Merchant-picked lucide icon name in kebab-case (e.g. `smartphone`, `gamepad-2`), shown by
+            the storefront menus and category tiles. `null` when none was picked — the storefront then
+            falls back to a name-based default.
     menu_order: { type: integer }
     name: { type: [string, "null"] }
     slug: { type: [string, "null"] }

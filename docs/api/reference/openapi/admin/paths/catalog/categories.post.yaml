@@ -13,6 +13,12 @@ requestBody:
                 properties:
                     parent_id: { type: [integer, "null"] }
                     image_media_id: { type: [integer, "null"] }
+                    icon:
+                        type: [string, "null"]
+                        maxLength: 64
+                        description: >
+                            A canonical lucide icon name of the installed lucide version (kebab-case,
+                            e.g. `smartphone`); `null` clears it. Unknown names are a 422.
                     menu_order: { type: integer, default: 0 }
                     translations:
                         type: array
