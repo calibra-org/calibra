@@ -234,6 +234,23 @@
     --chart-status-cancelled: #8b919a;
     --chart-status-draft: #c4c8cf;
 
+    /**
+     * Audience report series, by entity (never by rank): device mobile / desktop / tablet are the
+     * dataviz reference slots 1–3 (all-pairs validated, CVD ΔE ≥ 12.6), member / guest and new /
+     * returning the violet–yellow and green–magenta pairs. Validated on the card surface per mode;
+     * the light-mode orange, aqua, yellow and magenta sit under 3:1, so every chart ships direct
+     * labels and a table view.
+     */
+    --chart-device-mobile: #257de0;
+    --chart-device-desktop: #f47230;
+    --chart-device-tablet: #00b894;
+    --chart-audience-member: #6a4ce2;
+    --chart-audience-guest: #f2a600;
+    --chart-visitor-new: #008a17;
+    --chart-visitor-returning: #ee7fac;
+    /** Ink for a label set inside one of these fills: white in both modes (dataviz palette rule). */
+    --chart-ink-on-fill: #ffffff;
+
     --sidebar: var(--background-base);
     --sidebar-foreground: var(--color-gray-700);
     --sidebar-primary: var(--color-brand-600);
@@ -326,6 +343,14 @@
         --chart-status-failed: #eb6263;
         --chart-status-cancelled: #989da6;
         --chart-status-draft: #646973;
+
+        --chart-device-mobile: #338ced;
+        --chart-device-desktop: #e76624;
+        --chart-device-tablet: #00a888;
+        --chart-audience-member: #9887ef;
+        --chart-audience-guest: #d28e05;
+        --chart-visitor-new: #0aac23;
+        --chart-visitor-returning: #e24d8b;
 
         /** The sidebar is the darkest plane (the app frame); its active item lifts one step. */
         --sidebar: var(--color-gray-50);

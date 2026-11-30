@@ -88,7 +88,8 @@
         "analyticsCoupons": "گزارش کدهای تخفیف",
         "analyticsTaxes": "گزارش مالیات",
         "analyticsStock": "انبار",
-        "returns": "مرجوعی‌ها"
+        "returns": "مرجوعی‌ها",
+        "analyticsAudience": "مخاطبان"
     },
     "Topbar": {
         "search": "جست‌وجو…",
@@ -263,7 +264,15 @@
             "total": "مبلغ",
             "status": "وضعیت"
         },
-        "topProductsUnits": "{count} فروش"
+        "topProductsUnits": "{count} فروش",
+        "audience": {
+            "title": "مخاطبان",
+            "subtitle": "۳۰ روز گذشته",
+            "visitors": "بازدیدکننده",
+            "visits": "بازدید",
+            "viewReport": "گزارش کامل",
+            "empty": "هنوز بازدیدی ثبت نشده"
+        }
     },
     "ProductsExport": {
         "title": "خروجی محصولات",
@@ -4795,7 +4804,8 @@
             "categories": "دسته‌بندی‌ها",
             "coupons": "کدهای تخفیف",
             "taxes": "مالیات",
-            "stock": "انبار"
+            "stock": "انبار",
+            "audience": "مخاطبان"
         },
         "metrics": {
             "totalSales": "فروش کل",
@@ -4919,7 +4929,163 @@
         "next": "بعدی",
         "searchProducts": "جست‌وجوی محصول",
         "stockUnknown": "نامعلوم",
-        "totalsLabel": "جمع کل"
+        "totalsLabel": "جمع کل",
+        "audience": {
+            "title": "مخاطبان",
+            "subtitle": "بازدیدکنندگان فروشگاه شما چه کسانی هستند، با چه دستگاهی می‌آیند و از کجا",
+            "kpi": {
+                "visitors": "بازدیدکنندگان",
+                "visitorsHint": "مرورگرهای یکتا",
+                "sessions": "بازدیدها",
+                "sessionsHint": "{pages} صفحه در هر بازدید",
+                "mobileShare": "سهم موبایل",
+                "mobileShareHint": "از همه بازدیدها",
+                "memberShare": "اعضا",
+                "memberShareHint": "بازدیدهای وارد شده به حساب",
+                "conversion": "نرخ تبدیل",
+                "conversionHint": "{orders} سفارش"
+            },
+            "devices": {
+                "mobile": "موبایل",
+                "desktop": "دسکتاپ",
+                "tablet": "تبلت"
+            },
+            "deviceSplit": {
+                "title": "تفکیک دستگاه",
+                "subtitle": "سهم هر دستگاه از بازدیدها",
+                "visits": "{count} بازدید",
+                "conversion": "تبدیل {rate}",
+                "checkout": "رسیدن به پرداخت {rate}",
+                "aov": "میانگین سفارش {amount}",
+                "ariaBar": "سهم بازدید بر اساس دستگاه"
+            },
+            "deviceTrend": {
+                "title": "سهم دستگاه‌ها در طول زمان",
+                "subtitle": "درصد بازدیدهای هر بازه",
+                "latest": "آخرین بازه"
+            },
+            "view": {
+                "label": "نمایش",
+                "chart": "نمودار",
+                "table": "جدول"
+            },
+            "audience": {
+                "guest": "مهمان",
+                "member": "عضو",
+                "title": "مهمان در برابر عضو",
+                "subtitle": "بازدید، تبدیل و میانگین سفارش در هر دستگاه",
+                "visits": "بازدید",
+                "conversion": "تبدیل",
+                "aov": "میانگین سفارش",
+                "device": "دستگاه",
+                "memberShareOfDevice": "{rate} عضو"
+            },
+            "visitorType": {
+                "title": "جدید در برابر بازگشتی",
+                "subtitle": "مرورگرهایی که پیش‌تر به فروشگاه آمده‌اند",
+                "new": "جدید",
+                "returning": "بازگشتی"
+            },
+            "breakdowns": {
+                "os": "سیستم‌عامل",
+                "browser": "مرورگر",
+                "screen": "اندازه صفحه",
+                "language": "زبان مرورگر",
+                "source": "منابع ترافیک",
+                "sessions": "{count} بازدید · تبدیل {rate}"
+            },
+            "os": {
+                "android": "Android",
+                "ios": "iOS",
+                "windows": "Windows",
+                "macos": "macOS",
+                "linux": "Linux",
+                "other": "سایر"
+            },
+            "browser": {
+                "chrome": "Chrome",
+                "safari": "Safari",
+                "firefox": "Firefox",
+                "edge": "Edge",
+                "samsung": "Samsung Internet",
+                "opera": "Opera",
+                "other": "سایر (درون‌برنامه‌ای و …)"
+            },
+            "screen": {
+                "xs": "گوشی کوچک (≤۴۸۰)",
+                "sm": "گوشی بزرگ (≤۷۶۸)",
+                "md": "تبلت (≤۱۰۲۴)",
+                "lg": "لپ‌تاپ (≤۱۴۴۰)",
+                "xl": "مانیتور بزرگ",
+                "unknown": "نامعلوم"
+            },
+            "language": {
+                "fa": "فارسی",
+                "en": "انگلیسی",
+                "ar": "عربی",
+                "tr": "ترکی",
+                "unknown": "نامعلوم"
+            },
+            "source": {
+                "direct": "مستقیم",
+                "search": "موتور جست‌وجو",
+                "social": "شبکه‌های اجتماعی",
+                "marketplace": "بازار و مقایسه قیمت",
+                "campaign": "کمپین پیامکی و ایمیلی",
+                "referral": "ارجاع از سایت‌ها"
+            },
+            "sourceNames": {
+                "google": "گوگل",
+                "bing": "بینگ",
+                "yandex": "یاندکس",
+                "instagram": "اینستاگرام",
+                "telegram": "تلگرام",
+                "whatsapp": "واتس‌اپ",
+                "aparat": "آپارات",
+                "eitaa": "ایتا",
+                "rubika": "روبیکا",
+                "bale": "بله",
+                "x": "X",
+                "torob": "ترب",
+                "emalls": "ایمالز",
+                "digikala": "دیجی‌کالا",
+                "basalam": "باسلام",
+                "divar": "دیوار",
+                "sms": "پیامک",
+                "email": "ایمیل",
+                "direct": "ورود مستقیم"
+            },
+            "sources": {
+                "title": "منابع بازدید",
+                "source": "منبع",
+                "category": "دسته",
+                "visits": "بازدید",
+                "share": "سهم",
+                "bounce": "پرش",
+                "conversion": "تبدیل",
+                "orders": "سفارش"
+            },
+            "pages": {
+                "title": "صفحه‌ها",
+                "landing": "صفحه‌های ورود",
+                "all": "همه صفحه‌ها",
+                "path": "صفحه",
+                "visits": "بازدید",
+                "pageviews": "نمایش صفحه",
+                "bounce": "پرش",
+                "conversion": "تبدیل",
+                "home": "صفحه اصلی"
+            },
+            "trendTable": {
+                "date": "تاریخ",
+                "visits": "بازدید"
+            },
+            "empty": {
+                "title": "هنوز بازدیدی ثبت نشده",
+                "description": "آمار بازدید به‌صورت خودکار از فروشگاه شما جمع می‌شود — بدون ابزار شخص ثالث و بدون نگه‌داری IP. با اولین بازدیدها، این گزارش هر ۱۵ دقیقه به‌روز می‌شود."
+            },
+            "privacy": "آمار در پایگاه داده خود فروشگاه نگه داشته می‌شود؛ بدون ردیاب شخص ثالث و بدون نگه‌داری IP."
+        }
     },
     "PanelKit": {
         "close": "بستن",

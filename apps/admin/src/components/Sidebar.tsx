@@ -13,6 +13,7 @@ import {
     ImageIcon,
     LayoutDashboard,
     ListTree,
+    MousePointerClick,
     Package,
     ReceiptText,
     Ribbon,
@@ -69,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
         titleKey: "analytics",
         items: [
             { href: "/analytics", labelKey: "analyticsOverview", icon: BarChart3 },
+            { href: "/analytics/audience", labelKey: "analyticsAudience", icon: MousePointerClick },
             { href: "/analytics/revenue", labelKey: "analyticsRevenue", icon: TrendingUp },
             { href: "/analytics/orders", labelKey: "analyticsOrders", icon: ReceiptText },
             { href: "/analytics/products", labelKey: "analyticsProducts", icon: Package },
