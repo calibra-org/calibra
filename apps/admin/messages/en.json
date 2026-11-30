@@ -2020,6 +2020,23 @@
                 "tip1": "Drag the grip handle to move a row.",
                 "tip2": "Drag horizontally while moving to nest under a sibling.",
                 "tip3": "Use \"Add child\" inside the row menu for quick branching."
+            },
+            "icon": {
+                "label": "Icon",
+                "automatic": "Automatic",
+                "automaticHint": "Picked from the category name.",
+                "pickedHint": "Shown in the shop's menus and category tiles.",
+                "choose": "Choose icon",
+                "change": "Change",
+                "clear": "Clear",
+                "searchPlaceholder": "Search icons (e.g. phone)",
+                "suggested": "Suggested for this category",
+                "all": "All icons",
+                "results": "Results",
+                "none": "No icon (automatic)",
+                "noMatches": "No icons found",
+                "showingOf": "{shown} of {total}",
+                "refineHint": "Refine the search to see the rest."
             }
         },
         "dropCaption": {

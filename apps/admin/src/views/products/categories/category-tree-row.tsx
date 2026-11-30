@@ -17,6 +17,7 @@ import { cn } from "#/lib/utils";
 
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 
+import { CategoryIconGlyph } from "./icon-picker/category-icon-glyph";
 import { type CategoryTreeRow, TREE_INDENT_PX } from "./types";
 
 interface CategoryTreeRowViewProps {
@@ -227,9 +228,22 @@ export function CategoryTreeRowView({
                     )}
                 </button>
 
-                <CategoryThumb url={row.category.imageUrl} alt={row.category.name[locale] ?? ""} />
+                <CategoryThumb
+                    url={row.category.imageUrl}
+                    icon={row.category.icon ?? null}
+                    alt={row.category.name[locale] ?? ""}
+                />
 
                 <div className="flex min-w-0 flex-1 items-center gap-2">
+                    {/** With a cover image in the thumb, the picked icon still shows beside the name. */}
+                    {row.category.icon && row.category.imageUrl ? (
+                        <span
+                            title={row.category.icon}
+                            className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"
+                        >
+                            <CategoryIconGlyph name={row.category.icon} className="size-3.5" />
+                        </span>
+                    ) : null}
                     <span className="truncate font-medium text-foreground text-sm">
                         {row.category.name[locale] || t("untitled")}
                     </span>
@@ -358,10 +372,23 @@ function TreeRails({ depth }: TreeRailsProps) {
 
 interface CategoryThumbProps {
     url: string | null;
+    /** The picked lucide icon — shown when there is no image, as on the storefront. */
+    icon: string | null;
     alt: string;
 }
 
-function CategoryThumb({ url, alt }: CategoryThumbProps) {
+function CategoryThumb({ url, icon, alt }: CategoryThumbProps) {
+    if ((url === null || url.length === 0) && icon !== null) {
+        return (
+            <div
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+                title={icon}
+                aria-hidden="true"
+            >
+                <CategoryIconGlyph name={icon} className="size-4" />
+            </div>
+        );
+    }
     if (url === null || url.length === 0) {
         return (
             <div

@@ -220,6 +220,7 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
             productCount: term.used_count ?? 0,
             imageMediaId: term.image_media_id ?? null,
             imageUrl: term.image_url ?? null,
+            icon: term.icon ?? null,
             description: dup(descriptionOf(term, locale)),
         });
     }, [term, locale]);
@@ -233,6 +234,7 @@ function CategorySheetBody({ id, onClose }: { id: number; onClose: () => void })
                 description: next.description?.[locale] ?? null,
                 parentId: next.parentId,
                 imageMediaId: next.imageMediaId,
+                icon: next.icon,
             },
             { onSuccess: onClose },
         );
