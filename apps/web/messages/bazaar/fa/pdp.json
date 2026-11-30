@@ -27,7 +27,7 @@
     "outOfFive": "از ۵",
     "basedOn": "بر اساس {formatted} امتیاز",
     "distribution": "امتیازها به تفکیک ستاره",
-    "distributionRow": "{stars} ستاره: {count}",
+    "distributionRow": "{stars, number} ستاره: {count, number} دیدگاه",
     "shareOpinion": "این محصول را خریده‌اید؟ تجربه‌تان را با دیگران به اشتراک بگذارید.",
     "sortBy": "مرتب‌سازی:",
     "sort": {

@@ -27,7 +27,7 @@
     "outOfFive": "out of 5",
     "basedOn": "{count, plural, one {From {formatted} rating} other {From {formatted} ratings}}",
     "distribution": "Ratings by stars",
-    "distributionRow": "{stars} stars: {count}",
+    "distributionRow": "{stars, plural, one {# star} other {# stars}}: {count, plural, one {# review} other {# reviews}}",
     "shareOpinion": "Used this product? Help other shoppers decide.",
     "sortBy": "Sort:",
     "sort": {

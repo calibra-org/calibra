@@ -6,13 +6,32 @@ import {
     discountPercent,
     FALLBACK_MONEY_CONFIG,
     fallbackMoneyConfig,
+    formatDecimal,
     formatNumber,
     formatPrice,
     localDigits,
+    localizeTextDigits,
     majorInputToMinor,
     minorToMajorInput,
     toMoneyConfig,
 } from "#/lib/format";
+
+describe("formatDecimal", () => {
+    it("uses Persian digits and the Persian decimal separator in fa", () => {
+        assert.equal(formatDecimal(4.46, "fa"), "۴٫۵");
+        assert.equal(formatDecimal(4.46, "en"), "4.5");
+        assert.equal(formatDecimal(3, "fa", 0), "۳");
+    });
+});
+
+describe("localizeTextDigits", () => {
+    it("localizes digits inside Persian text only", () => {
+        assert.equal(localizeTextDigits("20 گرم", "fa"), "۲۰ گرم");
+        assert.equal(localizeTextDigits("1.5 متر", "fa"), "۱٫۵ متر");
+        assert.equal(localizeTextDigits("GTS-1360", "fa"), "GTS-1360");
+        assert.equal(localizeTextDigits("20 گرم", "en"), "20 گرم");
+    });
+});
 
 const NBSP = " ";
 

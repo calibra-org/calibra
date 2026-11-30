@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { formatNumber, localDigits } from "#/lib/format";
+import { formatDecimal, formatNumber } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 /**
@@ -24,8 +24,7 @@ export function Rating({
     const t = useTranslations("bazaar.common");
     const locale = useLocale();
     if (average === null || average === undefined || !Number.isFinite(average) || (count ?? 1) <= 0) return null;
-    const value = (Math.round(average * 10) / 10).toFixed(1);
-    const shown = locale === "fa" ? localDigits(value, locale).replace(".", "٫") : value;
+    const shown = formatDecimal(Math.round(average * 10) / 10, locale);
     return (
         <span
             className={cn(
@@ -33,8 +32,8 @@ export function Rating({
                 size === "sm" ? "text-caption" : "text-body-sm",
                 className,
             )}
-            aria-label={t("ratingLabel", { average: value, count: count ?? 0 })}
         >
+            <span className="sr-only">{t("ratingLabel", { average: shown, count: count ?? 0 })}</span>
             <Star aria-hidden="true" className={cn("fill-star text-star", size === "sm" ? "size-3.5" : "size-4")} />
             <span aria-hidden="true" className="font-bold text-foreground">
                 {shown}

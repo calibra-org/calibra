@@ -27,6 +27,7 @@
     --color-field: oklch(100% 0 264);
     --color-border: oklch(91.2% 0.008 264);
     --color-border-strong: oklch(84% 0.012 264);
+    --color-control-border: oklch(58% 0.014 264);
     --color-foreground: oklch(21.5% 0.02 264);
     --color-muted-foreground: oklch(47.5% 0.018 264);
 

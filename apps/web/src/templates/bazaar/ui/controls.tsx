@@ -37,11 +37,11 @@ export function Switch({
             onCheckedChange={(next) => onCheckedChange(next)}
             disabled={disabled}
             className={cn(
-                "relative inline-flex h-6 w-10 shrink-0 items-center rounded-pill bg-border-strong p-0.5 transition-colors data-checked:bg-accent data-disabled:opacity-50",
+                "relative inline-flex h-6 w-10 shrink-0 items-center rounded-pill bg-surface p-0.5 ring-[1.5px] ring-control-border transition-colors ring-inset data-checked:bg-accent data-checked:ring-accent data-disabled:opacity-50",
                 FOCUS_RING,
             )}
         >
-            <BaseSwitch.Thumb className="size-5 rounded-full bg-surface shadow-xs transition-transform duration-150 data-checked:translate-x-4 rtl:data-checked:-translate-x-4" />
+            <BaseSwitch.Thumb className="m-0.5 size-4 rounded-full bg-control-border transition-[translate,background-color] duration-150 data-checked:translate-x-4 data-checked:bg-accent-foreground rtl:data-checked:-translate-x-4" />
         </BaseSwitch.Root>
     );
     if (!label) return control;
@@ -77,7 +77,7 @@ export function Checkbox({
                 onCheckedChange={(next) => onCheckedChange(next)}
                 disabled={disabled}
                 className={cn(
-                    "grid size-5 shrink-0 place-items-center rounded-[0.3rem] border-2 border-border-strong bg-field transition-colors data-checked:border-accent data-checked:bg-accent data-disabled:opacity-50",
+                    "grid size-5 shrink-0 place-items-center rounded-[0.3rem] border-2 border-control-border bg-field transition-colors data-checked:border-accent data-checked:bg-accent data-disabled:opacity-50",
                     FOCUS_RING,
                 )}
             >
@@ -145,7 +145,7 @@ export function RadioGroup({
                         value={option.value}
                         disabled={option.disabled}
                         className={cn(
-                            "grid size-5 shrink-0 place-items-center rounded-full border-2 border-border-strong bg-field transition-colors data-checked:border-accent",
+                            "grid size-5 shrink-0 place-items-center rounded-full border-2 border-control-border bg-field transition-colors data-checked:border-accent",
                             FOCUS_RING,
                         )}
                     >

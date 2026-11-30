@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import type { Review } from "#/lib/data";
-import { formatNumber } from "#/lib/format";
+import { formatDecimal, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type ReviewSort, type ReviewStats, sortReviews } from "#/lib/product-detail";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -87,7 +87,7 @@ export function ReviewSummary({ stats, author, className }: { stats: ReviewStats
     const tp = useTranslations("bazaar.pdp");
     const locale = useLocale();
     const average = stats.average ?? 0;
-    const averageText = formatNumber(average.toFixed(1), locale);
+    const averageText = formatDecimal(average, locale);
     return (
         <div className={cn("flex flex-col gap-4", className)} data-testid="review-summary">
             {stats.count > 0 ? (
@@ -109,11 +109,8 @@ export function ReviewSummary({ stats, author, className }: { stats: ReviewStats
                             const stars = 5 - i;
                             const percent = sharePercent(count, stats.count);
                             return (
-                                <li
-                                    key={stars}
-                                    className="flex items-center gap-2 text-body-sm"
-                                    aria-label={tp("distributionRow", { stars, count })}
-                                >
+                                <li key={stars} className="flex items-center gap-2 text-body-sm">
+                                    <span className="sr-only">{tp("distributionRow", { stars, count })}</span>
                                     <span aria-hidden="true" className="w-3 text-muted-foreground tabular-nums">
                                         {formatNumber(stars, locale)}
                                     </span>
@@ -150,7 +147,7 @@ function SortableReviews({ reviews, withProsCons }: { reviews: Review[]; withPro
     }, [reviews, sort, onlyProsCons]);
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none" role="toolbar" aria-label={tp("sortBy")}>
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none" role="group" aria-label={tp("sortBy")}>
                 <span className="shrink-0 text-body-sm font-bold text-foreground">{tp("sortBy")}</span>
                 {SORTS.map((value) => (
                     <Chip

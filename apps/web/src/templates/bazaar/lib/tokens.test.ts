@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { DEFAULT_ACCENT, type Oklch, parseOklch } from "#/lib/tenant/branding";
-import { BAZAAR_COLOR_TOKENS, bazaarAccentRoles, bazaarThemeStylesheet, dealRolesReadable } from "#/templates/bazaar/lib/tokens";
+import { AA, contrast, DEFAULT_ACCENT, neutrals, type Oklch, parseOklch } from "#/lib/tenant/branding";
+import {
+    BAZAAR_COLOR_TOKENS,
+    bazaarAccentRoles,
+    bazaarAccentTextRoles,
+    bazaarThemeStylesheet,
+    dealRolesReadable,
+    NON_TEXT,
+} from "#/templates/bazaar/lib/tokens";
 
 const BRANDS: Record<string, Oklch> = {
     default: DEFAULT_ACCENT,
@@ -44,7 +51,30 @@ describe("bazaar deal roles", () => {
     });
 });
 
+describe("bazaar accent text roles", () => {
+    for (const [name, brand] of Object.entries(BRANDS)) {
+        it(`keeps accent ink AA on the surface, the muted well and the soft fill, and the ring 3:1, for ${name}`, () => {
+            const { accentSoft, accentInk, ring, controlBorder } = bazaarAccentTextRoles(brand);
+            const ramp = neutrals(brand.h);
+            for (const fill of [ramp.surface!, ramp.muted!, accentSoft]) {
+                assert.ok(contrast(accentInk, fill) >= AA, `${name}: ink ${contrast(accentInk, fill).toFixed(2)}`);
+            }
+            for (const fill of [ramp.surface!, ramp.muted!]) {
+                assert.ok(contrast(ring, fill) >= NON_TEXT, `${name}: ring ${contrast(ring, fill).toFixed(2)}`);
+                assert.ok(contrast(controlBorder, fill) >= NON_TEXT, `${name}: control ${contrast(controlBorder, fill).toFixed(2)}`);
+            }
+        });
+    }
+});
+
 describe("bazaarThemeStylesheet", () => {
+    it("overrides the shared ring with a full-strength one", () => {
+        const css = bazaarThemeStylesheet({ accent: "oklch(60% 0.16 230)" } as never);
+        const rings = [...css.matchAll(/--color-ring:([^;}]+)/g)].map((m) => m[1]);
+        assert.equal(rings.length, 2);
+        assert.doesNotMatch(rings[1]!, /\//);
+    });
+
     it("extends the shared shop theme with the deal roles, light only", () => {
         const css = bazaarThemeStylesheet({ accent: "oklch(60% 0.16 230)" } as never);
         assert.match(css, /--color-accent:oklch\(/);

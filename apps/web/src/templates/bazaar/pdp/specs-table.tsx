@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { formatNumber } from "#/lib/format";
+import { formatNumber, localizeTextDigits } from "#/lib/format";
 import type { SpecGroup } from "#/lib/page-models/product";
 import { cn } from "#/templates/bazaar/lib/cn";
 
@@ -14,6 +14,7 @@ import { Sheet } from "../ui/sheet";
 import { FOCUS_RING } from "../ui/styles";
 
 function GroupedRows({ groups }: { groups: SpecGroup[] }) {
+    const locale = useLocale();
     return (
         <div className="flex flex-col gap-6">
             {groups.map((group, index) => (
@@ -29,7 +30,7 @@ function GroupedRows({ groups }: { groups: SpecGroup[] }) {
                             >
                                 <dt className="text-body-sm text-muted-foreground">{row.label}</dt>
                                 <dd className="text-body-sm font-medium whitespace-pre-line text-foreground">
-                                    <bdi>{row.value}</bdi>
+                                    <bdi>{localizeTextDigits(row.value, locale)}</bdi>
                                 </dd>
                             </div>
                         ))}

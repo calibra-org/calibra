@@ -2,7 +2,7 @@ import { MessageSquareText, Star, BadgePercent } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { formatNumber, localDigits } from "#/lib/format";
+import { formatDecimal, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { CategoryCrumb } from "#/lib/page-models/product";
 import type { ReviewStats } from "#/lib/product-detail";
@@ -35,7 +35,7 @@ export function TitleBlock({
     const t = useTranslations("bazaar.pdp");
     const locale = useLocale();
     const average = stats.average;
-    const averageText = average !== null ? localDigits(average.toFixed(1), locale) : null;
+    const averageText = average !== null ? formatDecimal(average, locale) : null;
     return (
         <div className="flex flex-col gap-2.5">
             <div className="flex min-h-10 items-center gap-2">

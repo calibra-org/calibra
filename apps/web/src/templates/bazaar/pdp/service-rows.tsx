@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { getMoneyConfig } from "#/lib/data";
 import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
-import { formatPrice } from "#/lib/format";
+import { formatPrice, localizeTextDigits } from "#/lib/format";
 import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
 import { cn } from "#/templates/bazaar/lib/cn";
 
@@ -61,7 +61,7 @@ export async function ServiceRows({
         <>
             {warranty ? (
                 <Row icon={ShieldCheck} tone="accent">
-                    <span className="font-medium text-foreground">{warranty}</span>
+                    <span className="font-medium text-foreground">{localizeTextDigits(warranty, locale)}</span>
                 </Row>
             ) : null}
             {digital ? (

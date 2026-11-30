@@ -125,7 +125,7 @@ export function SlotPicker({
                                     checked={checked}
                                     disabled={disabled || !window.available}
                                     onChange={() => onSelect(active.date, window.id)}
-                                    className="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-border-strong bg-field transition-[border] checked:border-[6px] checked:border-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
+                                    className="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control-border bg-field transition-[border] checked:border-[6px] checked:border-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
                                 />
                                 <span className="flex-1 text-body text-foreground">
                                     {windowLabel(window.starts_at, window.ends_at, locale)}
