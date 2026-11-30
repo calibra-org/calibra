@@ -262,17 +262,15 @@ test.group("Web Vitals retention", (group) => {
 
     test("a rollup never erases a day older than the raw window", async ({ assert }) => {
         const admin = db.connection("postgres_admin");
-        await admin
-            .table("analytics_vitals_daily")
-            .insert({
-                tenant_id: TEST_TENANT_ID,
-                day: daysAgo(45),
-                metric: "LCP",
-                dimension: "total",
-                key: "",
-                samples: 9,
-                p75: 2,
-            });
+        await admin.table("analytics_vitals_daily").insert({
+            tenant_id: TEST_TENANT_ID,
+            day: daysAgo(45),
+            metric: "LCP",
+            dimension: "total",
+            key: "",
+            samples: 9,
+            p75: 2,
+        });
         await rollupAudience(daysAgo(60), today());
         assert.lengthOf(await admin.from("analytics_vitals_daily").where("day", daysAgo(45)), 1);
     });

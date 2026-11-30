@@ -12,6 +12,7 @@ export default class AudiencePruneJob extends Job<Record<string, never>> {
     async execute() {
         const { pruneAudience } = await import("#services/audience/rollup");
         const deleted = await pruneAudience();
-        if (deleted.events + deleted.sessions + deleted.vitals + deleted.vitalsDaily > 0) logger.info(deleted, "audience-prune: pruned raw analytics");
+        if (deleted.events + deleted.sessions + deleted.vitals + deleted.vitalsDaily > 0)
+            logger.info(deleted, "audience-prune: pruned raw analytics");
     }
 }
