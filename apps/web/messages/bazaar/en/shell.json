@@ -16,6 +16,7 @@
     "categories": "Categories",
     "allOf": "All of {name}",
     "browseCategory": "Browse {name}",
+    "bestSellersIn": "Best sellers in {name}",
     "deals": "Special offers",
     "mainNav": "Shop navigation",
     "bottomNav": "Quick navigation",

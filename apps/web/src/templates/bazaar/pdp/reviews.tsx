@@ -147,7 +147,7 @@ function SortableReviews({ reviews, withProsCons }: { reviews: Review[]; withPro
     }, [reviews, sort, onlyProsCons]);
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none" role="group" aria-label={tp("sortBy")}>
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
                 <span className="shrink-0 text-body-sm font-bold text-foreground">{tp("sortBy")}</span>
                 {SORTS.map((value) => (
                     <Chip

@@ -64,9 +64,10 @@ export function RailViewport({
     const arrow =
         "absolute top-1/2 z-10 hidden -translate-y-1/2 shadow-float transition-opacity aria-disabled:pointer-events-none aria-disabled:opacity-0 lg:inline-grid";
     return (
-        <div role="group" className="relative" aria-label={label} aria-roledescription="carousel">
+        <div className="relative">
             <ul
                 ref={ref}
+                aria-label={label}
                 className={cn(
                     "flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain scrollbar-none lg:scroll-px-0",
                     className,

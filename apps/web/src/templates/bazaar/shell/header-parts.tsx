@@ -1,18 +1,17 @@
 "use client";
 
-import { ArrowRight, LogOut, Package, ShoppingCart, UserRound, Heart, MapPin, ChevronDown } from "lucide-react";
+import { ArrowRight, ShoppingCart, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { logout } from "#/actions/auth";
 import { useCart } from "#/lib/client/use-cart";
 import { useSession } from "#/lib/client/use-session";
-import { localDigits } from "#/lib/format";
 import { Link, usePathname, useRouter } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { Menu } from "../ui/menu";
-import { buttonClasses, FOCUS_RING, iconButtonClasses, localizedCountLabel } from "../ui/styles";
+import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
+
+import { LazyAccountMenu } from "./desktop-lazy";
 
 /** Scroll travel (px, in one direction) before the desktop nav row hides or returns. */
 const NAV_TRAVEL = 48;
@@ -131,12 +130,11 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
 
 /**
  * The desktop account control: "sign in | sign up" for guests; for shoppers a menu (hover or click)
- * with their name and phone, orders, lists, addresses and sign out.
+ * with their name and phone, orders, lists, addresses and sign out (`SignedInAccountMenu`, loaded on
+ * desktop only).
  */
 export function AccountMenu() {
     const t = useTranslations("bazaar.shell");
-    const tn = useTranslations("accountNav");
-    const locale = useLocale();
     const pathname = usePathname();
     const { session } = useSession();
 
@@ -152,58 +150,7 @@ export function AccountMenu() {
         );
     }
 
-    return (
-        <Menu
-            openOnHover
-            trigger={
-                <button
-                    type="button"
-                    aria-label={t("accountMenu")}
-                    className={cn("inline-flex h-11 items-center gap-1 rounded-control px-2 hover:bg-muted", FOCUS_RING)}
-                >
-                    <UserRound aria-hidden="true" className="size-6" />
-                    <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
-                </button>
-            }
-            header={
-                <Link
-                    href="/account"
-                    className="mb-1 flex flex-col rounded-control border-b border-divider px-3 py-2.5 hover:bg-muted"
-                >
-                    <span className="truncate text-body font-bold">{session.name ?? tn("guestName")}</span>
-                    {session.phone ? (
-                        <span dir="ltr" className="text-start text-body-sm text-muted-foreground tabular-nums">
-                            {localDigits(session.phone, locale)}
-                        </span>
-                    ) : null}
-                </Link>
-            }
-            entries={[
-                {
-                    label: tn("orders"),
-                    icon: <Package aria-hidden="true" className="size-5 text-muted-foreground" />,
-                    href: "/account/orders",
-                },
-                {
-                    label: tn("lists"),
-                    icon: <Heart aria-hidden="true" className="size-5 text-muted-foreground" />,
-                    href: "/account/lists",
-                },
-                {
-                    label: tn("addresses"),
-                    icon: <MapPin aria-hidden="true" className="size-5 text-muted-foreground" />,
-                    href: "/account/addresses",
-                },
-                { kind: "separator" },
-                {
-                    label: tn("logout"),
-                    icon: <LogOut aria-hidden="true" className="size-5" />,
-                    tone: "danger",
-                    onSelect: () => void logout(),
-                },
-            ]}
-        />
-    );
+    return <LazyAccountMenu session={session} />;
 }
 
 /** The mobile inner-page back button: history back when there is history, else home. */

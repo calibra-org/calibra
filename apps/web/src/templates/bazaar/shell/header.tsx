@@ -12,7 +12,7 @@ import { FOCUS_RING } from "../ui/styles";
 import { BrandLink, BrandMark, type ShopBrand } from "./brand";
 import { DeliverTo, type DeliverToData } from "./deliver-to";
 import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch } from "./header-parts";
-import { MegaMenu } from "./mega-menu";
+import { LazyMegaMenu } from "./desktop-lazy";
 import { SearchOverlay, SearchPanel } from "./search";
 import type { SearchBrand } from "./use-search-controller";
 
@@ -98,7 +98,7 @@ export function Header({
             <HeaderNavRow>
                 <Container as="nav" className="flex h-11 items-center gap-5">
                     <span className="sr-only">{t("mainNav")}</span>
-                    <MegaMenu tree={tree} />
+                    <LazyMegaMenu tree={tree} />
                     <span aria-hidden="true" className="h-5 w-px bg-divider" />
                     <ul className="flex min-w-0 items-center gap-5 overflow-hidden">
                         <li>

@@ -6,12 +6,17 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
 
+import { useProductList } from "#/lib/client/use-infinite-products";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
+import { productHref } from "../lib/product";
+import { ProductImage } from "../product/product-image";
+import { Skeleton } from "../ui/feedback";
 import { ChevronForward } from "../ui/layout";
-import { FOCUS_RING } from "../ui/styles";
+
+import { MEGA_TRIGGER_CLASS } from "./desktop-lazy";
 
 /** A root category's icon: its image thumbnail when the API sends one, else a neutral grid glyph. */
 function CategoryGlyph({ node }: { node: CategoryNode }) {
@@ -48,6 +53,56 @@ function MenuLink({
     );
 }
 
+/** How many best sellers a category without sub-categories shows in the panel. */
+const LEAF_PRODUCTS = 10;
+
+/**
+ * The panel for a root without sub-categories: its best sellers as small photo tiles (loaded when the
+ * root is first shown, cached per visit), then "browse ‹category›". Never an empty pane.
+ */
+function LeafCategoryProducts({ node }: { node: CategoryNode }) {
+    const t = useTranslations("bazaar.shell");
+    const { products, isLoading } = useProductList(
+        { category: String(node.id), sort: "popularity" },
+        { limit: LEAF_PRODUCTS },
+    );
+    return (
+        <div className="flex flex-col gap-4">
+            <h3 className="text-body font-bold text-foreground">{t("bestSellersIn", { name: node.name })}</h3>
+            <ul className="grid grid-cols-5 gap-3">
+                {isLoading
+                    ? Array.from({ length: LEAF_PRODUCTS }, (_, i) => (
+                          <li key={i} aria-hidden="true">
+                              <Skeleton className="aspect-[4/5] w-full rounded-tile" />
+                          </li>
+                      ))
+                    : products.map((product) => (
+                          <li key={product.id}>
+                              <MenuLink
+                                  href={productHref(product)}
+                                  className="group flex flex-col gap-2 rounded-tile border border-divider p-2 hover:border-border-strong"
+                              >
+                                  <span className="relative aspect-square w-full overflow-hidden rounded-card bg-surface">
+                                      <ProductImage src={product.featured_image_url} alt="" sizes="160px" />
+                                  </span>
+                                  <span className="line-clamp-2 text-body-sm leading-6 text-foreground group-hover:text-accent-ink">
+                                      <bdi>{product.name}</bdi>
+                                  </span>
+                              </MenuLink>
+                          </li>
+                      ))}
+            </ul>
+            <MenuLink
+                href={node.href}
+                className="inline-flex items-center gap-1 self-start text-body-sm font-bold text-accent-ink hover:underline"
+            >
+                {t("browseCategory", { name: node.name })}
+                <ChevronForward className="size-3.5" />
+            </MenuLink>
+        </div>
+    );
+}
+
 /**
  * The desktop category mega menu on Base UI NavigationMenu (hover with a short delay, click, and full
  * keyboard support; Esc closes). A ~1100px panel under the nav row: the root categories down the
@@ -64,12 +119,7 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
         <NavigationMenu.Root delay={120} closeDelay={150} className="relative">
             <NavigationMenu.List className="flex">
                 <NavigationMenu.Item>
-                    <NavigationMenu.Trigger
-                        className={cn(
-                            "relative flex h-11 items-center gap-2 px-1 text-body font-bold text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:scale-x-0 after:bg-accent after:transition-transform data-popup-open:after:scale-x-100",
-                            FOCUS_RING,
-                        )}
-                    >
+                    <NavigationMenu.Trigger className={MEGA_TRIGGER_CLASS}>
                         <MenuIcon aria-hidden="true" className="size-5" />
                         {t("categories")}
                     </NavigationMenu.Trigger>
@@ -133,13 +183,7 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
                                     ))}
                                 </div>
                             ) : (
-                                <MenuLink
-                                    href={active.href}
-                                    className="flex h-40 flex-col items-center justify-center gap-3 rounded-banner bg-muted text-body font-bold text-foreground hover:text-accent-ink"
-                                >
-                                    <CategoryGlyph node={active} />
-                                    {t("browseCategory", { name: active.name })}
-                                </MenuLink>
+                                <LeafCategoryProducts node={active} />
                             )}
                         </div>
                     </NavigationMenu.Content>

@@ -1,8 +1,8 @@
 "use client";
 
-import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, Clock, LayoutGrid, Search, Tags, TrendingUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -31,7 +31,7 @@ export interface SearchData {
 }
 
 /** The results list (shared by panel and overlay): idle suggestions, or live rows while typing. */
-function SearchResults({
+export function SearchResults({
     controller,
     tree,
     listId,
@@ -196,7 +196,7 @@ function SearchResults({
     );
 }
 
-function SearchInput({
+export function SearchInput({
     controller,
     listId,
     expanded,
@@ -263,7 +263,7 @@ function SearchInput({
 }
 
 /** The query the current page searched for (`/search?q=…`), so the box shows it. */
-function useCurrentQuery(): string {
+export function useCurrentQuery(): string {
     const pathname = usePathname();
     const params = useSearchParams();
     return pathname === "/search" ? (params.get("q") ?? "") : "";
@@ -340,10 +340,15 @@ export function SearchPanel({ tree, brands, className }: SearchData & { classNam
     );
 }
 
+const loadOverlay = () => import("./search-overlay-dialog").then((m) => m.SearchOverlayDialog);
+/** The full-screen overlay (Base UI dialog) is fetched on first intent, not with every page. */
+const SearchOverlayDialog = dynamic(loadOverlay, { ssr: false });
+
 /**
  * Mobile search: a full-width pill (`variant="home"`, with the shop mark inside) or a compact pill
  * (`variant="compact"`, inner pages) that opens a full-screen overlay with the input focused, the
- * same idle chips and live suggestions as the desktop panel. Back/Esc closes it.
+ * same idle chips and live suggestions as the desktop panel. Back/Esc closes it. The overlay's code
+ * warms up on touch/hover/focus and mounts on the first tap.
  */
 export function SearchOverlay({
     tree,
@@ -358,20 +363,25 @@ export function SearchOverlay({
     className?: string;
 }) {
     const t = useTranslations("bazaar.shell");
-    const listId = useId();
     const [open, setOpen] = useState(false);
+    const [mounted, setMounted] = useState(false);
     const current = useCurrentQuery();
-    const controller = useSearchController({ tree, brands, initialQuery: current, onDone: () => setOpen(false) });
-    const { setQuery } = controller;
-
-    useEffect(() => {
-        if (open) setQuery(current);
-    }, [open, current, setQuery]);
+    const warm = () => void loadOverlay();
 
     return (
-        <Dialog.Root open={open} onOpenChange={setOpen}>
-            <Dialog.Trigger
+        <>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={open}
                 aria-label={variant === "icon" ? t("search") : undefined}
+                onPointerDown={warm}
+                onPointerEnter={warm}
+                onFocus={warm}
+                onClick={() => {
+                    setMounted(true);
+                    setOpen(true);
+                }}
                 className={
                     variant === "icon"
                         ? cn(iconButtonClasses({ size: "lg" }), className)
@@ -391,22 +401,9 @@ export function SearchOverlay({
                 ) : (
                     <span className="min-w-0 flex-1 truncate">{current || t("searchPlaceholder")}</span>
                 )}
-                <span className="sr-only">{t("search")}</span>
-            </Dialog.Trigger>
-            <Dialog.Portal>
-                <Dialog.Popup className="fixed inset-0 z-overlay flex flex-col bg-surface outline-none transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0">
-                    <Dialog.Title className="sr-only">{t("search")}</Dialog.Title>
-                    <div className="flex shrink-0 items-center gap-2 border-b border-divider px-2 py-2">
-                        <Dialog.Close aria-label={t("closeSearch")} className={iconButtonClasses({ size: "lg" })}>
-                            <ArrowRight aria-hidden="true" className="size-5 ltr:-scale-x-100" />
-                        </Dialog.Close>
-                        <SearchInput controller={controller} listId={listId} expanded focusOnMount className="flex-1" />
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto px-4">
-                        <SearchResults controller={controller} tree={tree} listId={listId} open={open} />
-                    </div>
-                </Dialog.Popup>
-            </Dialog.Portal>
-        </Dialog.Root>
+                {variant === "icon" ? null : <span className="sr-only">{t("search")}</span>}
+            </button>
+            {mounted ? <SearchOverlayDialog tree={tree} brands={brands} open={open} onOpenChange={setOpen} /> : null}
+        </>
     );
 }

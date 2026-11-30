@@ -2,6 +2,7 @@
 
 import { Banknote, CreditCard, FlaskConical, Landmark, type LucideIcon, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { createElement } from "react";
 
 import type { PaymentMethod } from "#/lib/data";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -19,7 +20,6 @@ export function paymentIcon(method: Pick<PaymentMethod, "code" | "kind" | "test_
 
 /** A square icon tile for a payment method (summary rows, result pages). */
 export function PaymentIconTile({ method, className }: { method: PaymentMethod; className?: string }) {
-    const Icon = paymentIcon(method);
     return (
         <span
             aria-hidden="true"
@@ -28,7 +28,7 @@ export function PaymentIconTile({ method, className }: { method: PaymentMethod; 
                 className,
             )}
         >
-            <Icon className="size-5" strokeWidth={1.8} />
+            {createElement(paymentIcon(method), { className: "size-5", strokeWidth: 1.8 })}
         </span>
     );
 }
