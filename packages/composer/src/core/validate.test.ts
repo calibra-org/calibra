@@ -79,6 +79,28 @@ describe("write validation", () => {
         expect(codes(doc)).toContain(code);
     });
 
+    it.each(["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"])(
+        "refuses the built-in object property %j as a section type without throwing",
+        (type) => {
+            const doc = fresh();
+            main(doc).push({ id: "proto_1", type, v: 1, settings: {} });
+            expect(codes(doc)).toContain("unknown_section_type");
+        },
+    );
+
+    it.each(["constructor", "toString", "hasOwnProperty"])("refuses the built-in object property %j as a page", (key) => {
+        const doc = JSON.parse(JSON.stringify(fresh())) as { pages: Record<string, unknown> };
+        doc.pages[key] = { zones: {}, settings: {} };
+        expect(codes(doc)).toContain("unknown_page");
+    });
+
+    it("refuses control characters in links instead of storing them", () => {
+        const doc = fresh();
+        const hero = main(doc)[0]!;
+        hero.settings.slides = [{ id: "slide_1", image: { media_id: 1 }, link: "/\u0000x", alt: { fa: "x" } }];
+        expect(codes(doc)).toContain("link_invalid");
+    });
+
     it("refuses more than 25 sections on a page", () => {
         const doc = fresh();
         for (let i = 0; i < 9; i += 1) {
@@ -143,6 +165,9 @@ describe("normalizeDesign (read path)", () => {
         expect(main(out)).toHaveLength(17);
         expect(main(out)[1]!.settings.divider_before).toBe("none");
         expect(normalizeDesign(null, manifest).pages.home).toBeDefined();
+        const proto = fresh() as unknown as { pages: { home: { zones: { main: unknown[] } } } };
+        proto.pages.home.zones.main.push({ id: "proto_2", type: "constructor", v: 1, settings: {} });
+        expect(main(normalizeDesign(proto, manifest))).toHaveLength(17);
         expect(normalizeDesign({ schema: 1, template: "bazaar", pages: {} }, manifest).pages.listing!.zones.landing).toHaveLength(
             7,
         );

@@ -1,6 +1,6 @@
 import { type CollectedRefs, checkField, emptyRefs, settingsDefaults } from "./fields";
 import { canonicalJson, isValidId, utf8Length } from "./ids";
-import type { TemplateManifest } from "./manifest";
+import { pageDefinitionOf, sectionDefinitionOf, type TemplateManifest } from "./manifest";
 import { checkTheme } from "./theme";
 import type { DesignDocument, Issue, PageComposition, SectionInstance } from "./types";
 
@@ -86,14 +86,14 @@ function walk(input: unknown, manifest: TemplateManifest, mode: Mode, options: V
 
     const pagesIn = input.pages;
     for (const key of Object.keys(pagesIn)) {
-        if (!manifest.pages[key]) errors.push({ code: "unknown_page", path: ["pages", key] });
+        if (!pageDefinitionOf(manifest, key)) errors.push({ code: "unknown_page", path: ["pages", key] });
     }
 
     const seenIds = new Set<string>();
     const pages: Record<string, PageComposition> = {};
     for (const [pageKey, page] of Object.entries(manifest.pages)) {
         const pagePath = ["pages", pageKey];
-        const rawPage = pagesIn[pageKey];
+        const rawPage = Object.hasOwn(pagesIn, pageKey) ? pagesIn[pageKey] : undefined;
         const composition: PageComposition = isRecord(rawPage) ? { zones: {}, settings: {} } : page.defaultComposition();
         if (!isRecord(rawPage)) {
             pages[pageKey] = composition;
@@ -112,7 +112,7 @@ function walk(input: unknown, manifest: TemplateManifest, mode: Mode, options: V
         for (const zone of page.zones) {
             if (zone.locked) continue;
             const zonePath = [...pagePath, "zones", zone.key];
-            const rawList = zonesIn[zone.key];
+            const rawList = Object.hasOwn(zonesIn, zone.key) ? zonesIn[zone.key] : undefined;
             const list: SectionInstance[] = [];
             if (rawList !== undefined && !Array.isArray(rawList)) errors.push({ code: "invalid_document", path: zonePath });
             const items = Array.isArray(rawList) ? rawList : [];
@@ -132,7 +132,7 @@ function walk(input: unknown, manifest: TemplateManifest, mode: Mode, options: V
                     return;
                 }
                 const type = String(rawSection.type ?? "");
-                const definition = manifest.sections[type];
+                const definition = sectionDefinitionOf(manifest, type);
                 if (!definition) {
                     errors.push({ code: "unknown_section_type", path: [...at, "type"], params: { type } });
                     return;

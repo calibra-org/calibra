@@ -5,8 +5,12 @@
  * is stored).
  */
 
-/** `<` followed by a letter, `!`, `/` or `?`: a tag, comment, closing tag or processing instruction. */
-const HTML_LIKE = /<[A-Za-z!/?]/;
+/**
+ * `<` (or its fullwidth / small forms) followed, after optional spaces, by a letter, `!`, `/` or `?`:
+ * a tag, comment, closing tag or processing instruction, including the `< img` and `＜script＞`
+ * spellings.
+ */
+const HTML_LIKE = /[<\uFF1C\uFE64]\s*[A-Za-z!/?\uFF21-\uFF3A\uFF41-\uFF5A\uFF0F]/;
 
 /** C0 and C1 controls except tab and newline (newline is checked per field). */
 // oxlint-disable-next-line no-control-regex -- matching control characters is the point: they are refused in merchant text
@@ -14,6 +18,12 @@ const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
 
 /** Bidi embedding / override / isolate controls (LRE…RLO, LRI…PDI). ZWNJ / ZWJ stay allowed. */
 const BIDI_OVERRIDE = new RegExp("[\u202A-\u202E\u2066-\u2069]");
+
+/**
+ * Invisible characters with no business in shop copy: the BOM / zero-width no-break space, the soft
+ * hyphen, and the word joiner. Stripped (not refused), since they ride along on copy-paste.
+ */
+const INVISIBLE = /[\u00AD\u2060\uFEFF]/g;
 
 export interface PlainTextRule {
     maxLength: number;
@@ -35,7 +45,10 @@ export type PlainTextResult =
 export function checkPlainText(raw: string, rule: PlainTextRule): PlainTextResult {
     if (HTML_LIKE.test(raw)) return { ok: false, code: "text_html" };
     if (BIDI_OVERRIDE.test(raw)) return { ok: false, code: "text_control_chars" };
-    const unified = raw.replace(/\r\n?/g, "\n").replace(/\t/g, " ");
+    const unified = raw
+        .replace(/\r\n?|[\u2028\u2029]/g, "\n")
+        .replace(/\t/g, " ")
+        .replace(INVISIBLE, "");
     if (CONTROL.test(unified)) return { ok: false, code: "text_control_chars" };
     if (!rule.multiline && unified.includes("\n")) return { ok: false, code: "text_control_chars" };
     const value = unified

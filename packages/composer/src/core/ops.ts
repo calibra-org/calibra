@@ -1,6 +1,12 @@
 import { checkField, emptyRefs, settingsDefaults } from "./fields";
 import { newSectionId } from "./ids";
-import type { SectionDefinition, TemplateManifest, ZoneDefinition } from "./manifest";
+import {
+    pageDefinitionOf,
+    type SectionDefinition,
+    sectionDefinitionOf,
+    type TemplateManifest,
+    type ZoneDefinition,
+} from "./manifest";
 import { checkTheme } from "./theme";
 import type { ConstraintReason, DesignDocument, Device, Issue, PageComposition, SectionInstance, ThemeSettings } from "./types";
 
@@ -36,7 +42,7 @@ export interface SectionLocation {
 }
 
 export function findSection(doc: DesignDocument, page: string, id: string): SectionLocation | null {
-    const composition = doc.pages[page];
+    const composition = Object.hasOwn(doc.pages, page) ? doc.pages[page] : undefined;
     if (!composition) return null;
     for (const [zone, list] of Object.entries(composition.zones)) {
         const index = list.findIndex((section) => section.id === id);
@@ -59,7 +65,7 @@ function withZones(doc: DesignDocument, page: string, zones: Record<string, Sect
 }
 
 function zoneFor(manifest: TemplateManifest, page: string, zone: string): ZoneDefinition | undefined {
-    return manifest.pages[page]?.zones.find((z) => z.key === zone);
+    return pageDefinitionOf(manifest, page)?.zones.find((z) => z.key === zone);
 }
 
 /** Can a section of `definition` live in this page + zone at all (ignoring counts)? */
@@ -101,13 +107,13 @@ export function applyCommand(doc: DesignDocument, manifest: TemplateManifest, co
         return { ok: true, doc: { ...doc, theme } };
     }
 
-    const composition = doc.pages[command.page];
-    const pageDefinition = manifest.pages[command.page];
+    const composition = Object.hasOwn(doc.pages, command.page) ? doc.pages[command.page] : undefined;
+    const pageDefinition = pageDefinitionOf(manifest, command.page);
     if (!composition || !pageDefinition) return deny("unknown_page");
 
     switch (command.op) {
         case "insert": {
-            const definition = manifest.sections[command.type];
+            const definition = sectionDefinitionOf(manifest, command.type);
             if (!definition || definition.limits.insertable === false) return deny("unknown_section");
             const denied = placeable(manifest, command.page, command.zone, definition);
             if (denied) return denied;
@@ -141,7 +147,7 @@ export function applyCommand(doc: DesignDocument, manifest: TemplateManifest, co
         case "move": {
             const found = findSection(doc, command.page, command.id);
             if (!found) return deny("unknown_section");
-            const definition = manifest.sections[found.section.type];
+            const definition = sectionDefinitionOf(manifest, found.section.type);
             if (!definition) return deny("unknown_section");
             const denied = placeable(manifest, command.page, command.zone, definition);
             if (denied) return denied;
@@ -163,7 +169,7 @@ export function applyCommand(doc: DesignDocument, manifest: TemplateManifest, co
         case "remove": {
             const found = findSection(doc, command.page, command.id);
             if (!found) return deny("unknown_section");
-            const definition = manifest.sections[found.section.type];
+            const definition = sectionDefinitionOf(manifest, found.section.type);
             if (definition?.limits.required) return deny("required", { section: definition.label });
             const zoneDef = zoneFor(manifest, command.page, found.zone);
             const list = (composition.zones[found.zone] ?? []).filter((s) => s.id !== command.id);
@@ -173,7 +179,7 @@ export function applyCommand(doc: DesignDocument, manifest: TemplateManifest, co
         case "duplicate": {
             const found = findSection(doc, command.page, command.id);
             if (!found) return deny("unknown_section");
-            const definition = manifest.sections[found.section.type];
+            const definition = sectionDefinitionOf(manifest, found.section.type);
             if (!definition?.limits.duplicable)
                 return deny("not_duplicable", { section: definition?.label ?? found.section.type });
             const max = definition.limits.maxPerPage;
@@ -197,7 +203,7 @@ export function applyCommand(doc: DesignDocument, manifest: TemplateManifest, co
         case "hide": {
             const found = findSection(doc, command.page, command.id);
             if (!found) return deny("unknown_section");
-            const definition = manifest.sections[found.section.type];
+            const definition = sectionDefinitionOf(manifest, found.section.type);
             if (!definition?.deviceVisibility) return deny("not_hideable");
             const hidden = { ...found.section.hidden };
             const devices: Device[] = command.device === "both" ? ["mobile", "desktop"] : [command.device];
@@ -215,7 +221,7 @@ export function applyCommand(doc: DesignDocument, manifest: TemplateManifest, co
         case "setting": {
             const found = findSection(doc, command.page, command.id);
             if (!found) return deny("unknown_section");
-            const field = manifest.sections[found.section.type]?.settings.find((f) => f.key === command.key);
+            const field = sectionDefinitionOf(manifest, found.section.type)?.settings.find((f) => f.key === command.key);
             if (!field) return deny("unknown_setting");
             const check = checkField(field, command.value, [], emptyRefs(), { allowedTones: manifest.theme.tones });
             if (check.errors.length > 0) return deny("invalid_value", { code: check.errors[0]!.code });

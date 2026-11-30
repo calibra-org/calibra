@@ -16,6 +16,31 @@ export interface TemplateManifest {
     limits: { maxSectionsPerPage: number; maxDocumentBytes: number };
 }
 
+/**
+ * The section definition registered under `type`, or `undefined`. Merchant input names the type, so
+ * the lookup is an own-property check: `constructor`, `__proto__` or `toString` must never resolve
+ * to a built-in object member.
+ */
+export function sectionDefinitionOf(manifest: TemplateManifest, type: string): SectionDefinition | undefined {
+    return Object.hasOwn(manifest.sections, type) ? manifest.sections[type] : undefined;
+}
+
+/** The page definition registered under `key`, or `undefined` (own properties only, like `sectionDefinitionOf`). */
+export function pageDefinitionOf(manifest: TemplateManifest, key: string): PageDefinition | undefined {
+    return Object.hasOwn(manifest.pages, key) ? manifest.pages[key] : undefined;
+}
+
+/**
+ * Copies a key → value map onto a prototype-less object, so an indexed lookup with an untrusted key
+ * (`map["constructor"]`) yields `undefined` instead of an inherited member. Manifests build their
+ * `pages` and `sections` maps with it.
+ */
+export function ownMap<T>(entries: Iterable<readonly [string, T]>): Record<string, T> {
+    const out = Object.create(null) as Record<string, T>;
+    for (const [key, value] of entries) out[key] = value;
+    return out;
+}
+
 export interface PageDefinition {
     key: string;
     label: MessageKey;

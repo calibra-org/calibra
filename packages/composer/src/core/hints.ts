@@ -1,4 +1,4 @@
-import type { PageDefinition, TemplateManifest } from "./manifest";
+import { type PageDefinition, pageDefinitionOf, sectionDefinitionOf, type TemplateManifest } from "./manifest";
 import type { DesignDocument, MessageKey, SectionInstance, ThemeSettings } from "./types";
 
 /**
@@ -91,14 +91,14 @@ export function runHints(
     page: string,
     refs: HintRefs = NO_REFS,
 ): { sections: SectionHints[]; page: Hint[] } {
-    const definition: PageDefinition | undefined = manifest.pages[page];
+    const definition: PageDefinition | undefined = pageDefinitionOf(manifest, page);
     const composition = doc.pages[page];
     if (!definition || !composition) return { sections: [], page: [] };
     const sections: SectionHints[] = [];
     for (const zone of definition.zones) {
         const list = composition.zones[zone.key] ?? [];
         list.forEach((section, index) => {
-            const rules = [...COMMON_RULES, ...(manifest.sections[section.type]?.hints ?? [])];
+            const rules = [...COMMON_RULES, ...(sectionDefinitionOf(manifest, section.type)?.hints ?? [])];
             const ctx: HintContext = { page, zone: zone.key, index, section, sections: list, theme: doc.theme, refs };
             const hints = rules.map((rule) => rule(ctx)).filter((hint): hint is Hint => hint !== null);
             if (hints.length > 0) sections.push({ sectionId: section.id, hints });
