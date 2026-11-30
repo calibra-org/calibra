@@ -244,6 +244,7 @@
             "title_required": "Enter a Persian title."
         },
         "composer": {
+            "branding_moved": "Branding moved to the shop customizer: open “Customize shop” to change it.",
             "session": "Your editing session has ended. Open “Customize shop” from the admin panel again.",
             "forbidden": "You don't have permission to design this shop.",
             "not_composable": "This shop's template can't be customized yet.",

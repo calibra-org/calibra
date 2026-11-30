@@ -1,33 +1,27 @@
 operationId: adminSettingsBrandingUpdate
-summary: Update Branding settings (admin)
+summary: Update Branding settings (admin) — retired
+deprecated: true
 description: >
-    Partial update of the storefront-facing branding. Only changed keys are written (same-value
-    writes are no-ops — no audit row), and a real change busts the storefront's tenant cache so the
-    new branding is live immediately. Palette tokens are validated as OKLCH. Returns the fresh
-    settings.
+    Retired. The shop's look (name, tagline, logo, favicon, brand colour, neutrals, corners, fonts)
+    is edited in the storefront Composer's theme panel ("Customize shop"), which saves a private
+    draft and writes the branding on publish, with versions and rollback. This endpoint writes
+    nothing and always answers 410 `E_MOVED_TO_COMPOSER`, so nothing bypasses draft and publish.
 tags: [Admin / Settings]
 
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
-requestBody:
-    required: true
-    content:
-        application/json:
-            schema:
-                $ref: "../../components/schemas/AdminBrandingSettingsUpdate.yaml"
-
 responses:
-    "200":
-        description: Updated Branding settings.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "410":
+        description: Branding moved to the storefront Composer (`E_MOVED_TO_COMPOSER`).
         content:
             application/json:
                 schema:
                     type: object
-                    required: [data]
+                    required: [errors]
                     properties:
-                        data:
-                            $ref: "../../components/schemas/AdminBrandingSettings.yaml"
-    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
-    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+                        errors:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/BasicMessage.yaml" }

@@ -73,6 +73,11 @@
 
     --font-sans: var(--font-vazirmatn), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     --font-latin: var(--font-inter), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+    /*
+     * The shop theme (Composer: corners + font pairing) overrides the radius tokens below, plus
+     * `--font-sans` and `--font-heading`, per shop from `bazaarThemeStylesheet()`. The values here
+     * are the defaults (soft corners, Vazirmatn).
+     */
 
     --text-caption: 0.6875rem;
     --text-caption--line-height: 1.6;
@@ -231,6 +236,15 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 
 /* Variant for styles that only suit a precise pointer (a mouse): `pointer-fine:text-body`. */
 @custom-variant pointer-fine (@media (pointer: fine));
+
+/*
+ * Section-heading type (rail and section titles, through `SectionHeader`): the theme's heading
+ * face. A single-weight display face is never synthesized bold (`--font-heading-synthesis: none`).
+ */
+@utility font-heading {
+    font-family: var(--font-heading, var(--font-sans));
+    font-synthesis-weight: var(--font-heading-synthesis, auto);
+}
 
 /*
  * Text in a form control: 16px wherever the primary pointer is a finger (iOS zooms the page into

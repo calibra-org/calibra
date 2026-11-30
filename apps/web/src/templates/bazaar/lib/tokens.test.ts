@@ -5,8 +5,10 @@ import { describe, it } from "node:test";
 import { AA, contrast, DEFAULT_ACCENT, neutrals, type Oklch, parseOklch } from "#/lib/tenant/branding";
 import {
     BAZAAR_COLOR_TOKENS,
+    BAZAAR_RADII,
     bazaarAccentRoles,
     bazaarAccentTextRoles,
+    bazaarThemeFromSettings,
     bazaarThemeStylesheet,
     dealRolesReadable,
     NON_TEXT,
@@ -113,5 +115,55 @@ describe("bazaar stylesheet tokens", () => {
             offenders.map((f) => f.pathname),
             [],
         );
+    });
+});
+
+describe("Composer theme options in the stylesheet", () => {
+    it("emits the corner radii of the chosen style (soft = the stylesheet's own values)", () => {
+        const soft = bazaarThemeStylesheet({ accent: "oklch(60% 0.16 230)" });
+        const styles = readFileSync(STYLES, "utf8");
+        for (const [token, value] of Object.entries(BAZAAR_RADII.soft)) {
+            assert.ok(soft.includes(`--radius-${token}:${value}`), token);
+            assert.ok(styles.includes(`--radius-${token}: ${value};`), `styles.css ${token}`);
+        }
+        const round = bazaarThemeStylesheet({ accent: "oklch(60% 0.16 230)" }, { corners: "round" });
+        assert.match(round, /--radius-banner:1\.5rem/);
+        assert.match(bazaarThemeStylesheet(null, { corners: "sharp" }), /--radius-card:0\.25rem/);
+    });
+
+    it("points the font variables at the chosen pairing", () => {
+        const css = bazaarThemeStylesheet(null, { fonts: "lalezar" });
+        assert.match(css, /--font-heading:var\(--font-lalezar\)/);
+        assert.match(css, /--font-sans:var\(--font-vazirmatn\)/);
+        assert.match(css, /--font-heading-synthesis:none/);
+    });
+
+    it("never interpolates option values: unknown or hostile values fall back to the defaults", () => {
+        const css = bazaarThemeStylesheet(
+            { accent: "oklch(60% 0.16 230)" },
+            { corners: "1px}</style><script>", fonts: "x);}body{display:none", neutral: "</style>" },
+        );
+        assert.doesNotMatch(css, /<|script|display:none/);
+        assert.match(css, /--radius-card:0\.5rem/);
+        assert.match(css, /--font-sans:var\(--font-vazirmatn\)/);
+        assert.doesNotMatch(bazaarThemeStylesheet(null, { fonts: "__proto__" }), /undefined/);
+    });
+
+    it("renders a Composer theme the same way as the published branding", () => {
+        const theme = { brand_color: "#0f766e", neutral: "warm", corners: "round", fonts: "kufi" };
+        assert.equal(
+            bazaarThemeFromSettings(theme),
+            bazaarThemeStylesheet({ accent: "#0f766e" }, { neutral: "warm", corners: "round", fonts: "kufi" }),
+        );
+    });
+
+    it("keeps accent text readable on the soft fill and every layer of every neutral ramp", () => {
+        for (const mode of ["tinted", "pure", "warm"] as const) {
+            for (const brand of Object.values(BRANDS)) {
+                const { accentSoft, accentInk } = bazaarAccentTextRoles(brand, mode);
+                assert.ok(contrast(accentInk, accentSoft) >= AA, mode);
+                for (const layer of ["surface", "muted"]) assert.ok(contrast(accentInk, neutrals(brand.h, mode)[layer]!) >= AA);
+            }
+        }
     });
 });

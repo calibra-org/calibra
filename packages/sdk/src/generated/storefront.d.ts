@@ -3427,7 +3427,7 @@ export interface components {
              */
             tagline: string;
             /**
-             * @description Font-family key the storefront maps to a loaded font.
+             * @description Font key the storefront maps to loaded families: a Composer font pairing (`vazirmatn`, `lalezar`, `plex`, `kufi`, `baloo`) or `inter`. A template that does not know a key renders its default font.
              * @example vazirmatn
              */
             font: string;
@@ -3438,6 +3438,16 @@ export interface components {
             logoUrl: string | null;
             /** @description Absolute favicon URL, or null. */
             faviconUrl: string | null;
+            /**
+             * @description Corner style of the published Composer theme (templates map it onto their radius tokens). Absent on payloads cached before the Composer shipped: read as `soft`.
+             * @enum {string}
+             */
+            corners?: "sharp" | "soft" | "round";
+            /**
+             * @description Neutral ramp flavour of the published Composer theme (`tinted` = lightly tinted with the brand hue). Absent on older cached payloads: read as `tinted`.
+             * @enum {string}
+             */
+            neutral?: "tinted" | "pure" | "warm";
             /** @description OKLCH color tokens overriding the storefront's `@theme` defaults. */
             palette: {
                 /** @example oklch(99% 0.005 230) */
@@ -3450,7 +3460,10 @@ export interface components {
                 mutedForeground: string;
                 /** @example oklch(90% 0.012 230) */
                 border: string;
-                /** @example oklch(60% 0.16 230) */
+                /**
+                 * @description The brand accent, `oklch(L C H)` or `#rrggbb` (a Composer custom colour).
+                 * @example oklch(60% 0.16 230)
+                 */
                 accent: string;
                 /** @example oklch(99% 0 0) */
                 accentForeground: string;

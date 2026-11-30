@@ -10,8 +10,13 @@ import {
     neutrals,
     type Oklch,
     oklchHue,
+    parseBrandColor,
+    parseHex,
     parseOklch,
+    readAccent,
+    readNeutral,
     themeStylesheet,
+    WARM_HUE,
 } from "#/lib/tenant/branding";
 
 const BRANDS: Record<string, Oklch> = {
@@ -107,5 +112,44 @@ describe("brandMonogram", () => {
     it("takes the first grapheme", () => {
         assert.equal(brandMonogram(" aurora"), "A");
         assert.equal(brandMonogram("مهر"), "م");
+    });
+});
+
+describe("Composer theme inputs", () => {
+    it("reads a custom hex brand colour as OKLCH", () => {
+        const teal = parseHex("#0f766e")!;
+        assert.ok(Math.abs(teal.l - 0.511) < 0.01, String(teal.l));
+        assert.ok(Math.abs(teal.h - 186) < 2, String(teal.h));
+        assert.deepEqual(parseBrandColor("oklch(60% 0.16 230)"), { l: 0.6, c: 0.16, h: 230 });
+        assert.equal(parseHex("#fff"), null);
+        assert.equal(parseHex("#ff00zz"), null);
+        assert.equal(readAccent({ accent: "#0f766e" }).h, teal.h);
+    });
+
+    it("pure neutrals carry no chroma, warm ones a fixed warm hue", () => {
+        for (const value of Object.values(neutrals(250, "pure"))) assert.equal(value.c, 0);
+        for (const value of Object.values(neutrals(250, "warm"))) assert.equal(value.h, WARM_HUE);
+        assert.deepEqual(neutrals(250), neutrals(250, "tinted"));
+    });
+
+    for (const mode of ["tinted", "pure", "warm"] as const) {
+        it(`${mode}: accent text and secondary text stay AA`, () => {
+            for (const brand of Object.values(BRANDS)) {
+                const family = accentFamily(brand, mode);
+                const ramp = neutrals(brand.h, mode);
+                assert.ok(contrast(family.accent, family.accentForeground) >= AA);
+                for (const layer of ["background", "surface", "muted"]) {
+                    assert.ok(contrast(family.accentInk, ramp[layer]!) >= AA, `${mode} ${layer}`);
+                    assert.ok(contrast(ramp["muted-foreground"]!, ramp[layer]!) >= AA, `${mode} ${layer}`);
+                }
+            }
+        });
+    }
+
+    it("treats an unknown neutral mode as tinted", () => {
+        assert.equal(readNeutral("neon"), "tinted");
+        assert.equal(readNeutral(undefined), "tinted");
+        assert.equal(readNeutral("warm"), "warm");
+        assert.equal(themeStylesheet({ accent: "oklch(60% 0.16 230)" }, { neutral: "pure" }).includes("0.004"), false);
     });
 });

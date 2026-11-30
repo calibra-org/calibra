@@ -72,7 +72,7 @@ export function SectionHeader({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Heading
                         className={cn(
-                            "text-title-sm font-bold lg:text-title",
+                            "font-heading text-title-sm font-bold lg:text-title",
                             onDeal ? "text-deal-foreground" : "text-foreground",
                         )}
                     >

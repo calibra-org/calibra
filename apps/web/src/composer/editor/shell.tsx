@@ -19,11 +19,12 @@ import { LockBanner, LockLostDialog, Notices } from "./lock-ui/lock-ui";
 import { OutlinePanel, OutlineSheet } from "./outline/outline";
 import { EditorUiProvider, useEditorUi } from "./panels/editor-ui";
 import { SettingsPanel } from "./panels/settings-panel";
+import { ThemeLiveSync } from "./panels/theme";
 import { useMediaQuery } from "./panels/use-media-query";
 import { EDITOR_SENTINEL } from "./protocol";
 import { PublishDialog } from "./publish-ui/publish-dialog";
 import { SaveStatus } from "./publish-ui/save-status";
-import { type PanelDefinition, registeredPanels } from "./registries";
+import { registeredPanels } from "./registries";
 import { ShortcutsDialog, useShortcuts } from "./shortcuts/shortcuts";
 import { createEditorApi } from "./state/api";
 import { EditorProvider, useEditor, useEditorStore } from "./state/context";
@@ -37,11 +38,9 @@ import {
     FOCUS_RING,
     iconButtonClasses,
     Select,
-    Sheet,
     Spinner,
     ToastProvider,
     Tooltip,
-    useOverlay,
 } from "./ui";
 import { VersionsSheet } from "./versions-ui/versions-sheet";
 
@@ -179,6 +178,7 @@ function Layout({ shopName }: ShellProps) {
 
     return (
         <div data-editor={EDITOR_SENTINEL} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+            <ThemeLiveSync />
             <TopBar shopName={shopName} contentLocale={contentLocale} onContentLocale={setContentLocale} />
             <LockBanner />
             <Notices />
@@ -188,6 +188,7 @@ function Layout({ shopName }: ShellProps) {
                     <Canvas src={src} onFrameKeyDown={onFrameKeyDown} />
                 </main>
                 <SettingsPanel />
+                <RegisteredPanel />
             </div>
             <OutlineSheet />
             <Gallery />
@@ -197,6 +198,22 @@ function Layout({ shopName }: ShellProps) {
             <ShortcutsDialog />
             <Tour />
         </div>
+    );
+}
+
+/**
+ * The open top-bar panel (theme, …): a column docked at the inline end next to the canvas on a wide
+ * editor, so its live preview stays visible; an overlay on narrower screens. The panel draws its own
+ * header and close button.
+ */
+function RegisteredPanel() {
+    const ui = useEditorUi();
+    const Component = registeredPanels().find((definition) => definition.key === ui.panel)?.Component ?? null;
+    if (!Component) return null;
+    return (
+        <aside className="cmp-dock flex w-[22.5rem] shrink-0 flex-col border-s border-border bg-surface max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-overlay max-lg:w-full max-lg:max-w-sm max-lg:shadow-popover">
+            <Component onClose={ui.closePanel} />
+        </aside>
     );
 }
 
@@ -218,7 +235,6 @@ function TopBar({
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const publishing = useEditor((s) => s.publishing);
     const canPublish = useEditor((s) => s.hasUnpublished || s.saveState !== "saved");
-    const panel = useOverlay<PanelDefinition>();
     const [discardOpen, setDiscardOpen] = useState(false);
     const panels = registeredPanels();
 
@@ -300,8 +316,13 @@ function TopBar({
                         <button
                             type="button"
                             aria-label={label(definition.label)}
-                            onClick={() => panel.open(definition)}
-                            className={iconButtonClasses({ size: "sm" })}
+                            aria-pressed={ui.panel === definition.key}
+                            onClick={() => ui.togglePanel(definition.key)}
+                            data-testid={`composer-panel-${definition.key}`}
+                            className={iconButtonClasses({
+                                size: "sm",
+                                className: cn(ui.panel === definition.key && "bg-accent-soft text-accent-ink"),
+                            })}
                         >
                             <definition.icon className="size-4" />
                         </button>
@@ -364,11 +385,6 @@ function TopBar({
                     {publishing ? t("publishing") : t("publish")}
                 </Button>
             </div>
-            {panel.payload !== null ? (
-                <Sheet {...panel.props} title={label(panel.payload.label)} side="end" scrollArea>
-                    <panel.payload.Component key={panel.session} onClose={panel.close} />
-                </Sheet>
-            ) : null}
             <DiscardDialog open={discardOpen} onOpenChange={setDiscardOpen} />
         </header>
     );

@@ -21,6 +21,10 @@ export interface EditorUi {
     settings: SettingsTarget | null;
     openSettings(target: SettingsTarget): void;
     closeSettings(): void;
+    /** The open top-bar panel (`registerPanel` key); it and the settings sheet share the inline-end dock. */
+    panel: string | null;
+    togglePanel(key: string): void;
+    closePanel(): void;
     gallery: OverlayController<InsertionPoint>;
     publishOpen: boolean;
     setPublishOpen(open: boolean): void;
@@ -41,6 +45,7 @@ const UiContext = createContext<EditorUi | null>(null);
 
 export function EditorUiProvider({ children }: { children: ReactNode }) {
     const [settings, setSettings] = useState<SettingsTarget | null>(null);
+    const [panel, setPanel] = useState<string | null>(null);
     const gallery = useOverlay<InsertionPoint>();
     const [publishOpen, setPublishOpen] = useState(false);
     const [versionsOpen, setVersionsOpen] = useState(false);
@@ -51,8 +56,17 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
     const value = useMemo<EditorUi>(
         () => ({
             settings,
-            openSettings: setSettings,
+            openSettings: (target) => {
+                setSettings(target);
+                setPanel(null);
+            },
             closeSettings: () => setSettings(null),
+            panel,
+            togglePanel: (key) => {
+                setPanel((open) => (open === key ? null : key));
+                setSettings(null);
+            },
+            closePanel: () => setPanel(null),
             gallery,
             publishOpen,
             setPublishOpen,
@@ -67,7 +81,7 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             dragging,
             setDragging,
         }),
-        [settings, gallery, publishOpen, versionsOpen, shortcutsOpen, outlineOpen, tourOpen, dragging],
+        [settings, panel, gallery, publishOpen, versionsOpen, shortcutsOpen, outlineOpen, tourOpen, dragging],
     );
     return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }

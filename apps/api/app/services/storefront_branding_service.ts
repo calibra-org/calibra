@@ -23,12 +23,24 @@ export interface ResolvedBranding {
     font: string;
     logoUrl: string | null;
     faviconUrl: string | null;
+    /** Composer theme corner style (`soft` when never published). */
+    corners: "sharp" | "soft" | "round";
+    /** Composer theme neutral ramp (`tinted` when never published). */
+    neutral: "tinted" | "pure" | "warm";
     palette: BrandingPalette;
+}
+
+const CORNERS = ["sharp", "soft", "round"] as const;
+const NEUTRALS = ["tinted", "pure", "warm"] as const;
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+    return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
 /**
  * Settings group that stores branding. The storefront consumes it through
- * `GET /api/v1/storefront/tenant`; the admin branding editor (Phase 5 control plane) writes it.
+ * `GET /api/v1/storefront/tenant`; a Composer publish writes it (`theme_projection.ts`), plus
+ * provisioning and the dev seeders. The admin branding PATCH is retired.
  */
 export const BRANDING_GROUP = "branding";
 
@@ -125,6 +137,8 @@ export async function loadTenantBranding(tenantName: string): Promise<ResolvedBr
         font: str(group.font, DEFAULT_FONT),
         logoUrl,
         faviconUrl,
+        corners: oneOf(group.corners, CORNERS, "soft"),
+        neutral: oneOf(group.neutral, NEUTRALS, "tinted"),
         palette: {
             background: str(group.palette_background, DEFAULT_PALETTE.background),
             foreground: str(group.palette_foreground, DEFAULT_PALETTE.foreground),

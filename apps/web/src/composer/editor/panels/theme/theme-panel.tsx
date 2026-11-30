@@ -1,0 +1,437 @@
+"use client";
+
+import type { ConstraintReason, ThemeSettings } from "@calibra/composer";
+import { Info, Lightbulb, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+
+import { useEditor, useEditorStore } from "../../state/context";
+import { cn, fieldClasses, IconButton, ScrollArea, Toggle, ToggleGroup } from "../../ui";
+
+import { ChoiceGrid } from "./choice-grid";
+import { ImageField } from "./image-field";
+import { contrastNote, cornerRadius, cssColor, hexFor, pairingFonts, sameColor } from "./model";
+
+/**
+ * The Composer's theme panel (top bar → "پوسته"): identity (name, tagline, logo, favicon), 6
+ * ready-made themes, the brand colour (16 vetted swatches or a custom colour, with the engine's
+ * live contrast feedback), the neutral ramp, corner style and the vetted font pairings. Every
+ * change is ONE undoable command on the draft (`{ op: "theme" }` / `{ op: "theme_preset" }`),
+ * validated by the package, autosaved, and previewed in the canvas instantly by `ThemeLiveSync`.
+ * There is no free CSS, size or colour input beyond the brand colour.
+ */
+export function ThemePanel({ onClose }: { onClose: () => void }) {
+    const t = useTranslations("composer.theme");
+    const store = useEditorStore();
+    const theme = useEditor((s) => s.doc.theme);
+    const definition = useEditor((s) => s.manifest.theme);
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const disabled = !writable;
+
+    /** A manual change leaves any preset (the preset is informational: the values are the truth). */
+    const update = (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string): ConstraintReason | null =>
+        store.dispatch({ op: "theme", patch: { preset: null, ...patch } }, label, { coalesceKey });
+
+    return (
+        <section
+            aria-labelledby="composer-theme-title"
+            className="flex h-full min-h-0 flex-col"
+            data-testid="composer-theme-panel"
+        >
+            <header className="flex items-start gap-2 border-b border-border px-4 py-3">
+                <div className="min-w-0 flex-1">
+                    <h2 id="composer-theme-title" className="text-title-sm font-bold">
+                        {t("panel.title")}
+                    </h2>
+                    <p className="text-body-sm text-muted-foreground">{t("panel.subtitle")}</p>
+                </div>
+                <IconButton label={t("panel.close")} size="sm" onClick={onClose}>
+                    <X className="size-4" />
+                </IconButton>
+            </header>
+            {disabled ? (
+                <p aria-live="polite" className="border-b border-border bg-muted px-4 py-2 text-body-sm text-muted-foreground">
+                    {t("panel.readOnly")}
+                </p>
+            ) : null}
+            <ScrollArea className="min-h-0 flex-1" label={t("panel.title")}>
+                <div className="flex flex-col gap-6 px-4 py-4">
+                    <Group title={t("sections.identity")}>
+                        <Identity theme={theme} disabled={disabled} update={update} />
+                    </Group>
+
+                    <Group title={t("sections.presets")} help={t("presets.hint")}>
+                        <ChoiceGrid
+                            label={t("sections.presets")}
+                            look="card"
+                            className="grid grid-cols-2 gap-2"
+                            testId="composer-theme-presets"
+                            value={theme.preset}
+                            disabled={disabled}
+                            onChange={(key) => store.dispatch({ op: "theme_preset", preset: key }, t(`presets.${key}`))}
+                            choices={definition.presets.map((preset) => ({
+                                value: preset.key,
+                                label: t(`presets.${preset.key}`),
+                                content: (
+                                    <>
+                                        <PresetPreview values={preset.values} />
+                                        <span className="truncate text-body-sm font-medium">{t(`presets.${preset.key}`)}</span>
+                                    </>
+                                ),
+                            }))}
+                        />
+                    </Group>
+
+                    <Group title={t("sections.brand")}>
+                        <BrandColor
+                            color={theme.brand_color}
+                            neutral={theme.neutral}
+                            swatches={definition.swatches}
+                            disabled={disabled}
+                            onChange={(color) => update({ brand_color: color }, t("sections.brand"), "theme.brand_color")}
+                        />
+                    </Group>
+
+                    <Group title={t("sections.neutral")} help={t("neutral.help")}>
+                        <ToggleGroup
+                            label={t("neutral.label")}
+                            value={theme.neutral}
+                            disabled={disabled}
+                            className="w-full rounded-control bg-muted p-1"
+                            onValueChange={(next) => {
+                                if (next) update({ neutral: next }, t("sections.neutral"));
+                            }}
+                        >
+                            {definition.neutrals.map((mode) => (
+                                <Toggle key={mode} value={mode} label={t(`neutral.${mode}`)} className="h-8 flex-1 text-body-sm">
+                                    {t(`neutral.${mode}`)}
+                                </Toggle>
+                            ))}
+                        </ToggleGroup>
+                    </Group>
+
+                    <Group title={t("sections.corners")}>
+                        <ChoiceGrid
+                            label={t("sections.corners")}
+                            look="card"
+                            className="grid grid-cols-3 gap-2"
+                            testId="composer-theme-corners"
+                            value={theme.corners}
+                            disabled={disabled}
+                            onChange={(style) => update({ corners: style as ThemeSettings["corners"] }, t("sections.corners"))}
+                            choices={definition.corners.map((style) => ({
+                                value: style,
+                                label: t(`corners.${style}`),
+                                content: (
+                                    <>
+                                        <span
+                                            aria-hidden="true"
+                                            className="flex h-12 items-end gap-1 bg-muted p-1.5"
+                                            style={{ borderRadius: cornerRadius(style) }}
+                                        >
+                                            <span
+                                                className="h-4 flex-1 bg-accent"
+                                                style={{ borderRadius: cornerRadius(style) }}
+                                            />
+                                            <span
+                                                className="h-6 flex-1 border border-border bg-surface"
+                                                style={{ borderRadius: cornerRadius(style) }}
+                                            />
+                                        </span>
+                                        <span className="text-center text-body-sm font-medium">{t(`corners.${style}`)}</span>
+                                    </>
+                                ),
+                            }))}
+                        />
+                    </Group>
+
+                    <Group title={t("sections.fonts")}>
+                        <ChoiceGrid
+                            label={t("sections.fonts")}
+                            look="card"
+                            className="flex flex-col gap-2"
+                            testId="composer-theme-fonts"
+                            value={theme.fonts}
+                            disabled={disabled}
+                            onChange={(key) => update({ fonts: key }, t("sections.fonts"))}
+                            choices={definition.fonts.map((font) => {
+                                const stacks = pairingFonts(font.key);
+                                return {
+                                    value: font.key,
+                                    label: t(`fonts.${font.key}`),
+                                    content: (
+                                        <>
+                                            <span className="text-caption text-muted-foreground">{t(`fonts.${font.key}`)}</span>
+                                            <span className="text-title-sm font-bold" style={{ fontFamily: stacks.heading }}>
+                                                {t("fonts.sampleHeading")}
+                                            </span>
+                                            <span className="text-body-sm" style={{ fontFamily: stacks.body }}>
+                                                {t("fonts.sampleBody")}
+                                            </span>
+                                        </>
+                                    ),
+                                };
+                            })}
+                        />
+                    </Group>
+                </div>
+            </ScrollArea>
+        </section>
+    );
+}
+
+function Group({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
+    return (
+        <section className="flex flex-col gap-2">
+            <h3 className="text-body font-bold text-foreground">{title}</h3>
+            {help ? <p className="-mt-1 text-body-sm text-muted-foreground">{help}</p> : null}
+            {children}
+        </section>
+    );
+}
+
+/** A preset card's miniature: brand fill, its corner style and the heading face. */
+function PresetPreview({ values }: { values: { brand_color: string; corners: string; fonts: string } }) {
+    const radius = cornerRadius(values.corners);
+    return (
+        <span
+            aria-hidden="true"
+            className="flex h-14 items-center gap-2 border border-border bg-background p-2"
+            style={{ borderRadius: radius }}
+        >
+            <span
+                className="size-7 shrink-0"
+                style={{ background: cssColor(values.brand_color) ?? undefined, borderRadius: radius }}
+            />
+            <span className="min-w-0 truncate text-title-sm font-bold" style={{ fontFamily: pairingFonts(values.fonts).heading }}>
+                آ ب پ
+            </span>
+        </span>
+    );
+}
+
+/** The package's plain-text canonical form (trimmed, single spaces) for comparing typed text with the document. */
+function canonical(text: string): string {
+    return text.replace(/ {2,}/g, " ").trim();
+}
+
+/** Text fields keep their own draft so a refused keystroke (HTML) is explained, not silently dropped. */
+function TextField({
+    label,
+    value,
+    maxLength,
+    placeholder,
+    disabled,
+    onCommit,
+    testId,
+}: {
+    label: string;
+    value: string;
+    maxLength: number;
+    placeholder?: string;
+    disabled: boolean;
+    onCommit: (value: string) => ConstraintReason | null;
+    testId: string;
+}) {
+    const t = useTranslations("composer.theme.identity");
+    const id = useId();
+    const [text, setText] = useState(value);
+    const [rejected, setRejected] = useState(false);
+    const typed = useRef(value);
+    /**
+     * Adopt the document's value only when it changed elsewhere (undo, reload): the document holds
+     * the canonical text (trimmed, single spaces), which must not fight the merchant's typing.
+     */
+    useEffect(() => {
+        if (value === canonical(typed.current)) return;
+        typed.current = value;
+        setText(value);
+        setRejected(false);
+    }, [value]);
+    return (
+        <div className="flex flex-col gap-1">
+            <label htmlFor={id} className="text-body-sm font-medium text-foreground">
+                {label}
+            </label>
+            <input
+                id={id}
+                type="text"
+                value={text}
+                maxLength={maxLength}
+                placeholder={placeholder}
+                disabled={disabled}
+                autoComplete="off"
+                enterKeyHint="done"
+                aria-invalid={rejected || undefined}
+                data-testid={testId}
+                className={fieldClasses({ invalid: rejected, className: "h-10" })}
+                onChange={(event) => {
+                    const next = event.target.value;
+                    typed.current = next;
+                    setText(next);
+                    setRejected(onCommit(next) !== null);
+                }}
+            />
+            {rejected ? (
+                <p role="alert" className="text-caption text-danger-ink">
+                    {t("rejected")}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function Identity({
+    theme,
+    disabled,
+    update,
+}: {
+    theme: ThemeSettings;
+    disabled: boolean;
+    update: (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string) => ConstraintReason | null;
+}) {
+    const t = useTranslations("composer.theme.identity");
+    const identity = theme.identity;
+    const set = (patch: Partial<ThemeSettings["identity"]>, label: string, key?: string) =>
+        update({ preset: theme.preset, identity: { ...identity, ...patch } }, label, key);
+    return (
+        <div className="flex flex-col gap-3">
+            <TextField
+                label={t("name")}
+                value={identity.name}
+                maxLength={120}
+                disabled={disabled}
+                testId="composer-theme-name"
+                onCommit={(name) => set({ name }, t("name"), "theme.identity.name")}
+            />
+            <TextField
+                label={t("tagline")}
+                value={identity.tagline}
+                maxLength={240}
+                placeholder={t("taglinePlaceholder")}
+                disabled={disabled}
+                testId="composer-theme-tagline"
+                onCommit={(tagline) => set({ tagline }, t("tagline"), "theme.identity.tagline")}
+            />
+            <ImageField
+                label={t("logo")}
+                help={t("logoHelp")}
+                value={identity.logo}
+                shape="wide"
+                disabled={disabled}
+                testId="composer-theme-logo"
+                onChange={(logo) => set({ logo }, t("logo"))}
+            />
+            {identity.logo ? null : <Hint icon="tip">{t("noLogo")}</Hint>}
+            <ImageField
+                label={t("favicon")}
+                help={t("faviconHelp")}
+                value={identity.favicon}
+                shape="square"
+                disabled={disabled}
+                testId="composer-theme-favicon"
+                onChange={(favicon) => set({ favicon }, t("favicon"))}
+            />
+        </div>
+    );
+}
+
+function Hint({ icon, children }: { icon: "tip" | "info"; children: ReactNode }) {
+    const Icon = icon === "tip" ? Lightbulb : Info;
+    return (
+        <p className="flex items-start gap-2 rounded-control bg-muted px-2.5 py-2 text-body-sm text-muted-foreground">
+            <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-ink" />
+            <span>{children}</span>
+        </p>
+    );
+}
+
+function BrandColor({
+    color,
+    neutral,
+    swatches,
+    disabled,
+    onChange,
+}: {
+    color: string;
+    neutral: string;
+    swatches: string[];
+    disabled: boolean;
+    onChange: (color: string) => void;
+}) {
+    const t = useTranslations("composer.theme.brand");
+    const customId = useId();
+    const note = contrastNote(color, neutral);
+    const selected = swatches.find((swatch) => sameColor(swatch, color)) ?? null;
+    const custom = selected === null;
+    return (
+        <div className="flex flex-col gap-3">
+            <ChoiceGrid
+                label={t("swatches")}
+                look="swatch"
+                className="grid grid-cols-8 justify-items-center gap-y-2"
+                testId="composer-theme-swatches"
+                value={selected}
+                disabled={disabled}
+                onChange={onChange}
+                choices={swatches.map((swatch, index) => ({
+                    value: swatch,
+                    label: t("swatch", { index: index + 1 }),
+                    content: (
+                        <span
+                            aria-hidden="true"
+                            className="size-7 rounded-full border border-foreground/10"
+                            style={{ background: cssColor(swatch) ?? undefined }}
+                        />
+                    ),
+                }))}
+            />
+            <label
+                htmlFor={customId}
+                aria-label={t("custom")}
+                className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-tile border p-2",
+                    custom ? "border-accent-ink bg-accent-soft/40" : "border-border",
+                    disabled && "cursor-not-allowed opacity-60",
+                )}
+            >
+                <span className="relative size-8 shrink-0 overflow-hidden rounded-full border border-foreground/10">
+                    <input
+                        id={customId}
+                        type="color"
+                        value={hexFor(color)}
+                        disabled={disabled}
+                        data-testid="composer-theme-custom-color"
+                        className="absolute -inset-2 size-12 cursor-pointer border-0 p-0"
+                        onChange={(event) => onChange(event.target.value)}
+                    />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                    <span className="text-body-sm font-medium">{t("custom")}</span>
+                    <span className="text-caption text-muted-foreground">{t("customHelp")}</span>
+                </span>
+            </label>
+            <div
+                className="flex flex-col gap-2 rounded-tile border border-border bg-background p-3"
+                data-testid="composer-theme-contrast"
+            >
+                <span className="text-caption text-muted-foreground">{t("preview")}</span>
+                <div className="flex flex-wrap items-center gap-3">
+                    <span
+                        className="inline-flex h-9 items-center rounded-control px-4 text-body-sm font-bold"
+                        style={{ background: note.accent, color: note.onAccent }}
+                    >
+                        {t("sampleButton")}
+                    </span>
+                    <span className="text-body-sm font-bold" style={{ color: note.ink }}>
+                        {t("sampleLink")}
+                    </span>
+                </div>
+                <p className="flex items-start gap-2 text-body-sm text-muted-foreground" data-contrast={note.key}>
+                    <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    <span>{t(note.key, { ratio: note.ratio })}</span>
+                </p>
+            </div>
+        </div>
+    );
+}

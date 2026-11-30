@@ -18,7 +18,10 @@ properties:
         examples: ["روشنایی برای هر روز"]
     font:
         type: string
-        description: Font-family key the storefront maps to a loaded font.
+        description: >
+            Font key the storefront maps to loaded families: a Composer font pairing (`vazirmatn`,
+            `lalezar`, `plex`, `kufi`, `baloo`) or `inter`. A template that does not know a key renders
+            its default font.
         examples: ["vazirmatn"]
     logoUrl:
         type: [string, "null"]
@@ -27,6 +30,18 @@ properties:
     faviconUrl:
         type: [string, "null"]
         description: Absolute favicon URL, or null.
+    corners:
+        type: string
+        enum: [sharp, soft, round]
+        description: >
+            Corner style of the published Composer theme (templates map it onto their radius
+            tokens). Absent on payloads cached before the Composer shipped: read as `soft`.
+    neutral:
+        type: string
+        enum: [tinted, pure, warm]
+        description: >
+            Neutral ramp flavour of the published Composer theme (`tinted` = lightly tinted with the
+            brand hue). Absent on older cached payloads: read as `tinted`.
     palette:
         type: object
         description: OKLCH color tokens overriding the storefront's `@theme` defaults.
@@ -49,6 +64,7 @@ properties:
                 examples: ["oklch(90% 0.012 230)"]
             accent:
                 type: string
+                description: The brand accent, `oklch(L C H)` or `#rrggbb` (a Composer custom colour).
                 examples: ["oklch(60% 0.16 230)"]
             accentForeground:
                 type: string

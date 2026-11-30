@@ -1479,7 +1479,7 @@ export interface paths {
         };
         /**
          * Get Branding settings (admin)
-         * @description Returns the storefront-facing branding config the shop's staff self-serve: name, tagline, font, logo + favicon (resolved to `{ id, url }`), and the OKLCH palette the storefront renders. The admin chrome itself is not themed by this (RULE C) — this edits the storefront's look.
+         * @description Returns the shop's PUBLISHED branding, read-only: name, tagline, font, logo + favicon (resolved to `{ id, url }`), and the palette the storefront renders. It is written only by publishing the storefront Composer's theme (the old PATCH is retired). The admin chrome itself is not themed by this (RULE C); the order print views read the logo and name from here.
          */
         get: operations["adminSettingsBrandingShow"];
         put?: never;
@@ -1506,8 +1506,9 @@ export interface paths {
             };
         };
         /**
-         * Update Branding settings (admin)
-         * @description Partial update of the storefront-facing branding. Only changed keys are written (same-value writes are no-ops — no audit row), and a real change busts the storefront's tenant cache so the new branding is live immediately. Palette tokens are validated as OKLCH. Returns the fresh settings.
+         * Update Branding settings (admin) — retired
+         * @deprecated
+         * @description Retired. The shop's look (name, tagline, logo, favicon, brand colour, neutrals, corners, fonts) is edited in the storefront Composer's theme panel ("Customize shop"), which saves a private draft and writes the branding on publish, with versions and rollback. This endpoint writes nothing and always answers 410 `E_MOVED_TO_COMPOSER`, so nothing bypasses draft and publish.
          */
         patch: operations["adminSettingsBrandingUpdate"];
         trace?: never;
@@ -6891,35 +6892,6 @@ export interface components {
             };
         };
         /**
-         * AdminBrandingSettingsUpdate
-         * @description Partial update for the Branding screen. Every field is optional — the server writes only what changed (same-value writes are no-ops, no audit row) and busts the storefront's tenant cache so the change is live immediately. `logo_media_id` / `favicon_media_id` reference a row in the tenant's `media` table, or `null` to clear. Palette tokens must be valid OKLCH strings.
-         */
-        AdminBrandingSettingsUpdate: {
-            name?: string;
-            tagline?: string;
-            /** @enum {string} */
-            font?: "vazirmatn" | "inter";
-            logo_media_id?: number | null;
-            favicon_media_id?: number | null;
-            /** @description Any subset of the palette tokens; each value is an OKLCH string. */
-            palette?: {
-                /** @example oklch(99% 0 0) */
-                background?: string;
-                /** @example oklch(15% 0 0) */
-                foreground?: string;
-                /** @example oklch(96% 0 0) */
-                muted?: string;
-                /** @example oklch(45% 0 0) */
-                muted_foreground?: string;
-                /** @example oklch(90% 0 0) */
-                border?: string;
-                /** @example oklch(60% 0.18 250) */
-                accent?: string;
-                /** @example oklch(99% 0 0) */
-                accent_foreground?: string;
-            };
-        };
-        /**
          * AdminSmsProviderOption
          * @description A gateway a shop can connect its own account to.
          */
@@ -11922,26 +11894,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBrandingSettingsUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Updated Branding settings. */
-            200: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Branding moved to the storefront Composer (`E_MOVED_TO_COMPOSER`). */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminBrandingSettings"];
+                        errors: components["schemas"]["BasicMessage"][];
                     };
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
         };
     };
     adminSettingsSmsShow: {
