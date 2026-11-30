@@ -97,6 +97,17 @@
             }
         },
         {
+            "files": [
+                "apps/web/src/app/bazaar/**",
+                "apps/web/src/templates/bazaar/**",
+                "apps/web/src/composer/runtime/**",
+                "apps/web/src/lib/page-models/**"
+            ],
+            "rules": {
+                "calibra/no-render-clock": "error"
+            }
+        },
+        {
             "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
             "rules": {
                 "calibra/bazaar-shop-link": "error"

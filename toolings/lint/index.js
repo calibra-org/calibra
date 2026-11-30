@@ -7,6 +7,7 @@ import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
+import noRenderClock from "./rules/no-render-clock.js";
 import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
 import publicLoaderShape from "./rules/public-loader-shape.js";
@@ -42,6 +43,8 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   for everyone.
  * - `public-loader-shape` — the public data layer imports nothing that reads the request, and every
  *   cached loader takes the tenant first, so the shop is part of every cache key.
+ * - `no-render-clock` — the bazaar's server render code reads no clock or random value outside a
+ *   `'use cache'` scope: in a cached page shell it is a runtime 500 the build cannot catch.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -59,6 +62,7 @@ const plugin = {
         "bazaar-shop-link": bazaarShopLink,
         "no-request-api-in-cache": noRequestApiInCache,
         "public-loader-shape": publicLoaderShape,
+        "no-render-clock": noRenderClock,
     },
 };
 

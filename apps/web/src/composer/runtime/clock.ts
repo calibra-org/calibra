@@ -7,5 +7,6 @@ import type { EditState } from "./types";
  * applies the published schedules, and every countdown runs on the browser's clock.
  */
 export function draftClock(edit: EditState | null): number | undefined {
+    // oxlint-disable-next-line calibra/no-render-clock -- editor-canvas renders only: they run in Draft Mode and are never cached
     return edit ? Date.now() : undefined;
 }
