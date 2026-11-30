@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import {
     COMPOSER_FRAME_HEADER,
     COMPOSER_VERSION_HEADER,
+    DRAFT_MODE_COOKIE,
     editorTokenFrom,
     FRAME_PARAM,
     FRAME_VERSION_PARAM,
@@ -113,7 +114,16 @@ function withPreviewCookie(response: NextResponse, change: string | null): NextR
  */
 export default async function proxy(request: NextRequest) {
     const editor = editorTokenFrom((name) => request.cookies.get(name)?.value) !== null;
-    return withComposerHeaders(await route(request, editor), editor);
+    /**
+     * Draft Mode (the cache bypass) is honoured only next to an editor cookie: without one the cookie
+     * is dropped from the forwarded request (every rewrite below copies `request.headers`, which
+     * `cookies.delete` rewrites) and cleared in the browser, so the render is the cached shopper one.
+     */
+    const strayDraft = !editor && request.cookies.has(DRAFT_MODE_COOKIE);
+    if (strayDraft) request.cookies.delete(DRAFT_MODE_COOKIE);
+    const response = withComposerHeaders(await route(request, editor), editor);
+    if (strayDraft) response.cookies.delete(DRAFT_MODE_COOKIE);
+    return response;
 }
 
 async function route(request: NextRequest, editor: boolean): Promise<NextResponse> {
@@ -196,12 +206,13 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
 
 export const config = {
     /**
-     * Every route request except Next internals, route handlers under `/api`, the platform state
+     * Every route request except Next internals, route handlers under `/api`, the revalidation webhook
+     * (`/internal/*`: internal network only, Caddy answers 404 for it on every public host), the platform state
      * pages, the Composer editor (`/__editor`: its own route tree, tenant from the Host), and static files. Only known static extensions are excluded, so a product slug that
      * happens to contain a dot still reaches the shop. Template trees (`/bazaar`) are deliberately
      * NOT excluded: the proxy is what keeps them unaddressable from outside.
      */
     matcher: [
-        "/((?!api|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
+        "/((?!api|internal/|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
     ],
 };
