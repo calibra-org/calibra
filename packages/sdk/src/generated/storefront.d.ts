@@ -2835,10 +2835,10 @@ export interface components {
             height: number;
         };
         /**
-         * BannerImage
-         * @description Banner artwork: the ORIGINAL object URL (the storefront resizes it through its image optimizer) and its pixel size (`null` for vector artwork).
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
          */
-        BannerImage: {
+        SourceImage: {
             url: string;
             width: number | null;
             height: number | null;
@@ -2856,8 +2856,8 @@ export interface components {
             title: string | null;
             subtitle: string | null;
             cta_label: string | null;
-            image: components["schemas"]["BannerImage"];
-            mobile_image: components["schemas"]["BannerImage"] | null;
+            image: components["schemas"]["SourceImage"];
+            mobile_image: components["schemas"]["SourceImage"] | null;
         };
         /**
          * StorefrontPlacement
@@ -2953,15 +2953,6 @@ export interface components {
                 bank_name: string | null;
                 notes: string | null;
             };
-        };
-        /**
-         * SourceImage
-         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
-         */
-        SourceImage: {
-            url: string;
-            width: number | null;
-            height: number | null;
         };
         /**
          * Product

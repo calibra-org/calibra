@@ -11,8 +11,8 @@ properties:
     title: { type: [string, "null"] }
     subtitle: { type: [string, "null"] }
     cta_label: { type: [string, "null"] }
-    image: { $ref: "./BannerImage.yaml" }
+    image: { $ref: "./SourceImage.yaml" }
     mobile_image:
         oneOf:
-            - $ref: "./BannerImage.yaml"
+            - $ref: "./SourceImage.yaml"
             - type: "null"
