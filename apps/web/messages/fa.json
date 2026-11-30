@@ -943,6 +943,7 @@
         "badLink": "این پیوند معتبر نیست."
     },
     "addresses": {
+        "details": "مشخصات آدرس",
         "labelTitle": "عنوان آدرس",
         "labels": {
             "home": "خانه",

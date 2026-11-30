@@ -11,9 +11,16 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { useEnterAnimatedOpen, useFrozenWhileClosing } from "#/templates/bazaar/lib/overlay";
 import { useMediaQuery } from "#/templates/bazaar/lib/use-media-query";
 
+import { ScrollArea } from "./scroll-area";
 import { iconButtonClasses } from "./styles";
 
 export type SheetSide = "bottom" | "end" | "full";
+
+/**
+ * How wide a `bottom` sheet is once it becomes a centred dialog (from `md`): `md` 32rem for pickers
+ * and confirmations, `lg` 42rem with roomier 24px gutters for forms (the address editor).
+ */
+export type SheetSize = "md" | "lg";
 
 /** A bottom sheet's detent: half the screen or (nearly) all of it. */
 export type SheetDetent = "half" | "full";
@@ -51,6 +58,14 @@ export interface SheetProps {
      * from `md`, where the sheet is a centred dialog.
      */
     detent?: SheetDetent;
+    /** Width and gutters of a `bottom` sheet as a centred dialog (from `md`). Ignored on phones. */
+    size?: SheetSize;
+    /**
+     * Scroll the body in the template's `ScrollArea` (thin overlay thumb, no native scrollbar with
+     * arrow buttons on desktop) instead of a plain `overflow-y-auto` box. `bodyClassName` then styles
+     * the scrolled content.
+     */
+    scrollArea?: boolean;
     /** Sticky footer (actions), safe-area padded. */
     footer?: ReactNode;
     /** Extra content in the header row, before the close button. */
@@ -65,11 +80,13 @@ function Header({
     hideTitle,
     description,
     headerEnd,
+    gutter,
     Title,
     Description,
     Close,
 }: {
     title: ReactNode;
+    gutter: string;
     hideTitle?: boolean;
     description?: ReactNode;
     headerEnd?: ReactNode;
@@ -79,7 +96,9 @@ function Header({
 }) {
     const t = useTranslations("bazaar.common");
     return (
-        <div className={cn("flex shrink-0 items-center gap-2 px-4", hideTitle ? "sr-only" : "min-h-14 border-b border-divider")}>
+        <div
+            className={cn("flex shrink-0 items-center gap-2", gutter, hideTitle ? "sr-only" : "min-h-14 border-b border-divider")}
+        >
             <div className="min-w-0 flex-1">
                 <Title className="truncate text-title-sm font-bold text-foreground">{title}</Title>
                 {description ? <Description className="text-body-sm text-muted-foreground">{description}</Description> : null}
@@ -92,10 +111,15 @@ function Header({
     );
 }
 
-function Footer({ footer }: { footer?: ReactNode }) {
+function Footer({ footer, roomy }: { footer?: ReactNode; roomy?: boolean }) {
     if (!footer) return null;
     return (
-        <div className="shrink-0 border-t border-divider bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-bar">
+        <div
+            className={cn(
+                "shrink-0 border-t border-divider bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-bar",
+                roomy && "md:rounded-b-sheet md:px-6 md:py-4 md:shadow-none",
+            )}
+        >
             {footer}
         </div>
     );
@@ -138,6 +162,8 @@ export function Sheet({
     description,
     side = "bottom",
     detent,
+    size = "md",
+    scrollArea = false,
     footer,
     headerEnd,
     children,
@@ -148,8 +174,12 @@ export function Sheet({
     const handleChange = (next: boolean) => onOpenChange?.(next);
     const shownOpen = useEnterAnimatedOpen(open);
     const content = useFrozenWhileClosing({ title, description, footer, headerEnd, children }, shownOpen !== false);
+    /** A `lg` dialog keeps the 16px phone gutters and widens them to 24px from `md`. */
+    const roomy = side === "bottom" && size === "lg";
+    const gutter = roomy ? "px-4 md:px-6" : "px-4";
     const header = (Parts: Pick<Parameters<typeof Header>[0], "Title" | "Description" | "Close">) => (
         <Header
+            gutter={cn(gutter, roomy && "md:min-h-16 md:pe-4")}
             title={content.title}
             hideTitle={hideTitle}
             description={content.description}
@@ -157,8 +187,14 @@ export function Sheet({
             {...Parts}
         />
     );
-    const body = (
-        <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4", bodyClassName)}>{content.children}</div>
+    const body = scrollArea ? (
+        <ScrollArea className="flex-1" contentClassName={cn(gutter, "py-4", roomy && "md:py-5", bodyClassName)}>
+            {content.children}
+        </ScrollArea>
+    ) : (
+        <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain py-4", gutter, bodyClassName)}>
+            {content.children}
+        </div>
     );
     const isDialog = useMediaQuery(DIALOG_QUERY);
     const detents = side === "bottom" && detent !== undefined && !isDialog;
@@ -225,7 +261,8 @@ export function Sheet({
                                 isEnd
                                     ? "h-full w-[min(26rem,calc(100vw-2.5rem))] motion-sheet-end"
                                     : cn(
-                                          "w-full rounded-t-sheet px-safe motion-sheet-bottom md:max-h-[80dvh] md:max-w-lg md:rounded-sheet md:px-0",
+                                          "w-full rounded-t-sheet px-safe motion-sheet-bottom md:rounded-sheet md:px-0",
+                                          roomy ? "md:max-h-[min(88dvh,52rem)] md:max-w-2xl" : "md:max-h-[80dvh] md:max-w-lg",
                                           detents ? "sheet-detents" : "max-h-[88dvh]",
                                       ),
                                 className,
@@ -240,7 +277,7 @@ export function Sheet({
                             <Drawer.Content className="flex min-h-0 flex-1 flex-col">
                                 {header({ Title: Drawer.Title, Description: Drawer.Description, Close: Drawer.Close })}
                                 {body}
-                                <Footer footer={content.footer} />
+                                <Footer footer={content.footer} roomy={roomy} />
                             </Drawer.Content>
                         </Drawer.Popup>
                     </Drawer.Viewport>

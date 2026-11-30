@@ -943,6 +943,7 @@
         "badLink": "This link isn't valid."
     },
     "addresses": {
+        "details": "Address details",
         "labelTitle": "Address label",
         "labels": {
             "home": "Home",

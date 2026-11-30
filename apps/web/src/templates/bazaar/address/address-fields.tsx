@@ -2,7 +2,7 @@
 
 import { Briefcase, ChevronDown, House, MapPin, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentProps, useEffect } from "react";
+import { type ComponentProps, type ReactNode, useEffect } from "react";
 
 import {
     type AddressDraft,
@@ -23,6 +23,13 @@ import { Field, Input, Textarea } from "../ui/field";
 import { chipClasses, fieldClasses } from "../ui/styles";
 
 const LABEL_ICONS: Record<AddressLabelKind, typeof House> = { home: House, work: Briefcase, other: MapPin };
+
+/**
+ * A section subhead (address / recipient). Floated, so a `<legend>` sits inside its fieldset like any
+ * other heading instead of on the fieldset's border line; `clear-both` on what follows.
+ */
+const SUBHEAD_CLASS = "float-start mb-3 flex w-full items-center gap-2 text-body font-bold text-foreground";
+const SUBHEAD_ICON_CLASS = "size-4.5 shrink-0 text-muted-foreground";
 
 /** A native select styled as a bazaar field: the platform picker is the best long-list UI on phones. */
 function NativeSelect({ invalid, className, children, ...rest }: { invalid?: boolean } & ComponentProps<"select">) {
@@ -49,10 +56,18 @@ function NativeSelect({ invalid, className, children, ...rest }: { invalid?: boo
  * work / other), province → city (the API's city list; a province without one takes a typed
  * city), street, optional plaque and unit, postal code, and the recipient.
  *
+ * Layout: one grid on a 12 / 16 / 24px rhythm. Province + city share a row, the street spans it, and
+ * plaque + unit + postal code share the last row (postal code twice as wide), so every label sits on
+ * the same baseline and each hint or error stays under its own field. `sectioned` (the editor dialog)
+ * adds an "address details" subhead; checkout already titles its card.
+ *
  * Recipient: with a signed-in `owner`, "I'm the recipient" (ticked by default) replaces the name and
  * phone fields with a one-line summary of the account's details; a profile without a name asks for
  * it once inline (the API stores it on the profile). Unticked, the other person's name and mobile
  * are required. Errors come as `addresses.errors.*` keys, or as already-translated API `messages`.
+ *
+ * Map seam: `locationSlot` renders above the street field (a future map picker that fills
+ * `latitude` / `longitude`, which pass through the draft untouched).
  */
 export function AddressFields({
     idPrefix,
@@ -64,6 +79,8 @@ export function AddressFields({
     regions,
     owner,
     showDefault,
+    sectioned = false,
+    locationSlot,
 }: {
     idPrefix: string;
     value: AddressDraft;
@@ -74,6 +91,8 @@ export function AddressFields({
     regions: Region[];
     owner?: AddressOwner | null;
     showDefault?: boolean;
+    sectioned?: boolean;
+    locationSlot?: ReactNode;
 }) {
     const t = useTranslations("addresses");
     const tc = useTranslations("common");
@@ -100,11 +119,11 @@ export function AddressFields({
     });
     const optional = tc("optional");
 
-    return (
-        <div className="space-y-5">
+    const addressFields = (
+        <>
             <fieldset>
-                <legend className="mb-2 text-body-sm font-bold text-foreground">{t("labelTitle")}</legend>
-                <div className="flex flex-wrap gap-2">
+                <legend className="float-start mb-2 w-full text-body-sm font-bold text-foreground">{t("labelTitle")}</legend>
+                <div className="clear-both flex flex-wrap gap-2">
                     {(["home", "work", "other"] as const).map((kind) => {
                         const Icon = LABEL_ICONS[kind];
                         const active = value.labelKind === kind;
@@ -132,7 +151,7 @@ export function AddressFields({
                     })}
                 </div>
                 {value.labelKind === "other" ? (
-                    <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-3">
+                    <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-4">
                         <Input
                             id={id("label")}
                             enterKeyHint="next"
@@ -146,8 +165,8 @@ export function AddressFields({
                 ) : null}
             </fieldset>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("province")} htmlFor={id("regionId")} error={error("regionId")}>
+            <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-4">
+                <Field label={t("province")} htmlFor={id("regionId")} error={error("regionId")} className="col-span-2">
                     <NativeSelect
                         id={id("regionId")}
                         value={value.regionId ?? ""}
@@ -167,7 +186,7 @@ export function AddressFields({
                         ))}
                     </NativeSelect>
                 </Field>
-                <Field label={t("city")} htmlFor={id("city")} error={error("city")}>
+                <Field label={t("city")} htmlFor={id("city")} error={error("city")} className="col-span-2">
                     {value.regionId && (cities.length > 0 || loading) ? (
                         <NativeSelect
                             id={id("city")}
@@ -203,43 +222,48 @@ export function AddressFields({
                         />
                     )}
                 </Field>
-                <Field label={t("street")} htmlFor={id("addressLine1")} error={error("addressLine1")} className="sm:col-span-2">
+                {locationSlot ? <div className="col-span-full">{locationSlot}</div> : null}
+                <Field label={t("street")} htmlFor={id("addressLine1")} error={error("addressLine1")} className="col-span-full">
                     <Textarea
                         id={id("addressLine1")}
                         rows={2}
                         maxLength={255}
                         autoComplete="street-address"
                         placeholder={t("streetPlaceholder")}
-                        className="min-h-20"
+                        className="min-h-22"
                         value={value.addressLine1}
                         onChange={(event) => set("addressLine1", event.target.value)}
                         {...aria("addressLine1")}
                     />
                 </Field>
-                <div className="grid grid-cols-2 gap-4">
-                    <Field label={t("plaque")} htmlFor={id("plaque")} error={error("plaque")} optional={optional}>
-                        <Input
-                            id={id("plaque")}
-                            enterKeyHint="next"
-                            inputMode="numeric"
-                            maxLength={12}
-                            value={value.plaque}
-                            onChange={(event) => set("plaque", event.target.value)}
-                            {...aria("plaque")}
-                        />
-                    </Field>
-                    <Field label={t("unit")} htmlFor={id("unit")} optional={optional}>
-                        <Input
-                            id={id("unit")}
-                            enterKeyHint="next"
-                            inputMode="numeric"
-                            maxLength={12}
-                            value={value.unit}
-                            onChange={(event) => set("unit", event.target.value)}
-                        />
-                    </Field>
-                </div>
-                <Field label={t("postcode")} htmlFor={id("postcode")} error={error("postcode")} hint={t("postcodeHint")}>
+                <Field label={t("plaque")} htmlFor={id("plaque")} error={error("plaque")} optional={optional}>
+                    <Input
+                        id={id("plaque")}
+                        enterKeyHint="next"
+                        inputMode="numeric"
+                        maxLength={12}
+                        value={value.plaque}
+                        onChange={(event) => set("plaque", event.target.value)}
+                        {...aria("plaque")}
+                    />
+                </Field>
+                <Field label={t("unit")} htmlFor={id("unit")} optional={optional}>
+                    <Input
+                        id={id("unit")}
+                        enterKeyHint="next"
+                        inputMode="numeric"
+                        maxLength={12}
+                        value={value.unit}
+                        onChange={(event) => set("unit", event.target.value)}
+                    />
+                </Field>
+                <Field
+                    label={t("postcode")}
+                    htmlFor={id("postcode")}
+                    error={error("postcode")}
+                    hint={t("postcodeHint")}
+                    className="col-span-2"
+                >
                     <Input
                         id={id("postcode")}
                         enterKeyHint="next"
@@ -255,116 +279,155 @@ export function AddressFields({
                     />
                 </Field>
             </div>
+        </>
+    );
 
-            <fieldset className="space-y-3 rounded-tile border border-divider p-4">
-                <legend className="flex items-center gap-1.5 px-1 text-body-sm font-bold text-foreground">
-                    <UserRound aria-hidden="true" className="size-4 text-muted-foreground" />
+    return (
+        <div className="divide-y divide-divider [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+            {sectioned ? (
+                <section aria-labelledby={id("details-heading")}>
+                    <h3 id={id("details-heading")} className={SUBHEAD_CLASS}>
+                        <MapPin aria-hidden="true" className={SUBHEAD_ICON_CLASS} />
+                        {t("details")}
+                    </h3>
+                    <div className="clear-both">{addressFields}</div>
+                </section>
+            ) : (
+                <div>{addressFields}</div>
+            )}
+
+            <fieldset>
+                <legend className={SUBHEAD_CLASS}>
+                    <UserRound aria-hidden="true" className={SUBHEAD_ICON_CLASS} />
                     {t("recipient")}
                 </legend>
-                {owner ? (
-                    <Checkbox
-                        label={t("iAmRecipient")}
-                        checked={self}
-                        onCheckedChange={(checked) => {
-                            if (checked) {
-                                onChange({
-                                    ...value,
-                                    recipientIsSelf: true,
-                                    firstName: ownerHasName(owner) ? owner.firstName : "",
-                                    lastName: ownerHasName(owner) ? owner.lastName : "",
-                                    phone: owner.phone,
-                                });
-                            } else {
-                                onChange({ ...value, recipientIsSelf: false, firstName: "", lastName: "", phone: "" });
-                            }
-                        }}
-                    />
-                ) : null}
-                {self && !askName && !askPhone ? (
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-muted-foreground">
-                        <span>
-                            {t("recipientSelf")}{" "}
-                            <span className="font-bold text-foreground">
-                                {owner!.firstName} {owner!.lastName}
-                            </span>{" "}
-                            · <bdi dir="ltr">{localDigits(owner!.phone, locale)}</bdi>
-                        </span>
-                        <Link href="/account/profile" className="font-bold text-accent-ink underline-offset-4 hover:underline">
-                            {t("editPersonalInfo")}
-                        </Link>
-                    </p>
-                ) : (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {askName ? (
-                            <>
-                                <Field
-                                    label={self ? t("yourFirstName") : t("firstName")}
-                                    htmlFor={id("firstName")}
-                                    error={error("firstName")}
-                                    hint={self ? t("yourNameHint") : undefined}
-                                >
-                                    <Input
-                                        id={id("firstName")}
-                                        enterKeyHint="next"
-                                        maxLength={80}
-                                        autoComplete="given-name"
-                                        value={value.firstName}
-                                        onChange={(event) => set("firstName", event.target.value)}
-                                        {...aria("firstName")}
-                                        aria-describedby={error("firstName") || self ? `${id("firstName")}-message` : undefined}
-                                    />
-                                </Field>
-                                <Field
-                                    label={self ? t("yourLastName") : t("lastName")}
-                                    htmlFor={id("lastName")}
-                                    error={error("lastName")}
-                                >
-                                    <Input
-                                        id={id("lastName")}
-                                        enterKeyHint="next"
-                                        maxLength={80}
-                                        autoComplete="family-name"
-                                        value={value.lastName}
-                                        onChange={(event) => set("lastName", event.target.value)}
-                                        {...aria("lastName")}
-                                    />
-                                </Field>
-                            </>
-                        ) : null}
-                        {askPhone ? (
-                            <Field
-                                label={t("phone")}
-                                htmlFor={id("phone")}
-                                error={error("phone")}
-                                hint={t("phoneHint")}
-                                className="sm:col-span-2"
+                <div className="clear-both space-y-3">
+                    {owner ? (
+                        <Checkbox
+                            label={t("iAmRecipient")}
+                            className="-mt-1.5"
+                            checked={self}
+                            onCheckedChange={(checked) => {
+                                if (checked) {
+                                    onChange({
+                                        ...value,
+                                        recipientIsSelf: true,
+                                        firstName: ownerHasName(owner) ? owner.firstName : "",
+                                        lastName: ownerHasName(owner) ? owner.lastName : "",
+                                        phone: owner.phone,
+                                    });
+                                } else {
+                                    onChange({ ...value, recipientIsSelf: false, firstName: "", lastName: "", phone: "" });
+                                }
+                            }}
+                        />
+                    ) : null}
+                    {self && !askName && !askPhone ? (
+                        <div className="flex items-center gap-3 rounded-tile bg-muted px-3 py-2.5">
+                            <span
+                                aria-hidden="true"
+                                className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-muted-foreground"
                             >
-                                <Input
-                                    id={id("phone")}
-                                    enterKeyHint="done"
-                                    type="tel"
-                                    inputMode="tel"
-                                    dir="ltr"
-                                    autoComplete="tel"
-                                    placeholder={ta("phonePlaceholder")}
-                                    className="text-start"
-                                    value={value.phone}
-                                    onChange={(event) => set("phone", event.target.value)}
-                                    {...aria("phone")}
-                                    aria-describedby={`${id("phone")}-message`}
-                                />
-                            </Field>
-                        ) : (
-                            <p className="text-body-sm text-muted-foreground sm:col-span-2">
-                                {t("phone")}: <bdi dir="ltr">{localDigits(owner!.phone, locale)}</bdi>
+                                <UserRound className="size-4.5" />
+                            </span>
+                            <p className="min-w-0 flex-1">
+                                <span className="sr-only">{t("recipientSelf")} </span>
+                                <span className="block truncate text-body font-bold text-foreground">
+                                    {owner!.firstName} {owner!.lastName}
+                                </span>
+                                <bdi dir="ltr" className="block text-body-sm text-muted-foreground">
+                                    {localDigits(owner!.phone, locale)}
+                                </bdi>
                             </p>
-                        )}
-                    </div>
-                )}
+                            <Link
+                                href="/account/profile"
+                                className="shrink-0 rounded-control px-1 py-1 text-body-sm font-bold text-accent-ink underline-offset-4 hover:underline"
+                            >
+                                {t("editPersonalInfo")}
+                            </Link>
+                        </div>
+                    ) : (
+                        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+                            {askName ? (
+                                <>
+                                    <Field
+                                        label={self ? t("yourFirstName") : t("firstName")}
+                                        htmlFor={id("firstName")}
+                                        error={error("firstName")}
+                                        hint={self ? t("yourNameHint") : undefined}
+                                    >
+                                        <Input
+                                            id={id("firstName")}
+                                            enterKeyHint="next"
+                                            maxLength={80}
+                                            autoComplete="given-name"
+                                            value={value.firstName}
+                                            onChange={(event) => set("firstName", event.target.value)}
+                                            {...aria("firstName")}
+                                            aria-describedby={
+                                                error("firstName") || self ? `${id("firstName")}-message` : undefined
+                                            }
+                                        />
+                                    </Field>
+                                    <Field
+                                        label={self ? t("yourLastName") : t("lastName")}
+                                        htmlFor={id("lastName")}
+                                        error={error("lastName")}
+                                    >
+                                        <Input
+                                            id={id("lastName")}
+                                            enterKeyHint="next"
+                                            maxLength={80}
+                                            autoComplete="family-name"
+                                            value={value.lastName}
+                                            onChange={(event) => set("lastName", event.target.value)}
+                                            {...aria("lastName")}
+                                        />
+                                    </Field>
+                                </>
+                            ) : null}
+                            {askPhone ? (
+                                <Field
+                                    label={t("phone")}
+                                    htmlFor={id("phone")}
+                                    error={error("phone")}
+                                    hint={t("phoneHint")}
+                                    className="sm:col-span-2"
+                                >
+                                    <Input
+                                        id={id("phone")}
+                                        enterKeyHint="done"
+                                        type="tel"
+                                        inputMode="tel"
+                                        dir="ltr"
+                                        autoComplete="tel"
+                                        placeholder={ta("phonePlaceholder")}
+                                        className="text-start"
+                                        value={value.phone}
+                                        onChange={(event) => set("phone", event.target.value)}
+                                        {...aria("phone")}
+                                        aria-describedby={`${id("phone")}-message`}
+                                    />
+                                </Field>
+                            ) : (
+                                <p className="text-body-sm text-muted-foreground sm:col-span-2">
+                                    {t("phone")}: <bdi dir="ltr">{localDigits(owner!.phone, locale)}</bdi>
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </div>
             </fieldset>
 
             {showDefault ? (
-                <Checkbox label={t("makeDefault")} checked={value.isDefault} onCheckedChange={(next) => set("isDefault", next)} />
+                <div>
+                    <Checkbox
+                        label={t("makeDefault")}
+                        className="-my-1.5"
+                        checked={value.isDefault}
+                        onCheckedChange={(next) => set("isDefault", next)}
+                    />
+                </div>
             ) : null}
         </div>
     );
