@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { BAZAAR_MANIFEST } from "../templates/bazaar/index";
 
@@ -171,5 +171,16 @@ describe("normalizeDesign (read path)", () => {
         expect(normalizeDesign({ schema: 1, template: "bazaar", pages: {} }, manifest).pages.listing!.zones.landing).toHaveLength(
             7,
         );
+    });
+
+    it("reads no clock, so a cached page shell can normalize (scheduled slides included)", () => {
+        const doc = fresh();
+        const clock = vi.spyOn(Date, "now");
+        try {
+            normalizeDesign(doc, manifest);
+            expect(clock).not.toHaveBeenCalled();
+        } finally {
+            clock.mockRestore();
+        }
     });
 });

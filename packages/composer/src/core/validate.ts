@@ -269,7 +269,11 @@ export async function validateDesign(
 /**
  * Read-path normalization: whatever is stored (or sent by an older client), returns a document this
  * template can render. Never throws, never reports errors.
+ *
+ * It reads no clock: the time only counts live slides for write-time warnings, which this path
+ * drops, so a renderer may normalize inside a cached, prerendered page (where reading the clock is
+ * an error) and get the same document at any moment.
  */
 export function normalizeDesign(input: unknown, manifest: TemplateManifest): DesignDocument {
-    return walk(input, manifest, "read", {}).document;
+    return walk(input, manifest, "read", { now: 0 }).document;
 }
