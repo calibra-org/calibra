@@ -32,17 +32,7 @@ import { EditorProvider, useEditor, useEditorStore } from "./state/context";
 import { FrameBridge } from "./state/frame-bridge";
 import { createEditorStore, type DraftPayload, type EditorStore } from "./state/store";
 import { Tour, useFirstRunTour } from "./tour/tour";
-import {
-    Button,
-    cn,
-    Dialog,
-    FOCUS_RING,
-    iconButtonClasses,
-    Select,
-    Spinner,
-    ToastProvider,
-    Tooltip,
-} from "./ui";
+import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Select, Spinner, ToastProvider, Tooltip } from "./ui";
 import { VersionsSheet } from "./versions-ui/versions-sheet";
 
 export { EDITOR_SENTINEL };
