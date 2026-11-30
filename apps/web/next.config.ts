@@ -61,9 +61,10 @@ const nextConfig: NextConfig = {
         /**
          * The widths the shop actually renders (phone → 1920 hero; 48–384px thumbnails and cards).
          * A fixed `sizes="64px"` lists EVERY configured width in `srcSet`, so the defaults (up to
-         * 3840) bloated a card-heavy home page's HTML by hundreds of KB.
+         * 3840) bloated a card-heavy home page's HTML by hundreds of KB. 2048 serves the full-width
+         * hero on retina laptops (originals are capped at 2000px, so nothing larger exists).
          */
-        deviceSizes: [640, 828, 1080, 1280, 1920],
+        deviceSizes: [640, 828, 1080, 1280, 1920, 2048],
         imageSizes: [48, 64, 96, 128, 160, 256, 384],
         /** 75 is the default; 90 is for product photos, whose fine print the default smears. */
         qualities: [75, 90],

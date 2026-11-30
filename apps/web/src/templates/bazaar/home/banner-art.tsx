@@ -26,6 +26,12 @@ export const BANNER_BOX_CLASS = "aspect-(--banner-mobile) md:aspect-(--banner-de
  * image below it (or the desktop one when the merchant gave none), both resized by the image
  * optimizer from the ORIGINAL upload. The image covers its box, so the box sets the ratio.
  */
+/**
+ * Optimizer quality for banner artwork: large flat gradients and glossy renders band and smear at
+ * the default 75. Must be listed in `images.qualities` (next.config).
+ */
+const BANNER_QUALITY = 90;
+
 export function BannerPicture({
     banner,
     desktop,
@@ -51,6 +57,7 @@ export function BannerPicture({
         width: banner.image.width ?? desktop.width,
         height: banner.image.height ?? desktop.height,
         sizes,
+        quality: BANNER_QUALITY,
     }).props;
     const phone = banner.mobile_image ?? banner.image;
     const { srcSet: phoneSrcSet, ...img } = getImageProps({
@@ -59,6 +66,7 @@ export function BannerPicture({
         width: phone.width ?? mobile.width,
         height: phone.height ?? mobile.height,
         sizes: mobileSizes,
+        quality: BANNER_QUALITY,
         loading: priority ? "eager" : "lazy",
         fetchPriority: priority ? "high" : undefined,
     }).props;

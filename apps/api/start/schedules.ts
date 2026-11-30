@@ -58,6 +58,19 @@ if (isWorker && !app.inTest) {
     heartbeat.unref();
     app.terminating(() => clearInterval(heartbeat));
 
+    /**
+     * Re-assert the schedules every 15 minutes too, not only at boot: registration upserts by id,
+     * so repeating it is free, and a schedules table emptied under a running worker (a database
+     * reset, a restore) heals on its own instead of silently stopping every cron job until the
+     * next deploy.
+     */
+    const reassert = setInterval(
+        () => void register().catch((err) => logger.error({ err }, "schedules: re-registration failed")),
+        15 * 60_000,
+    );
+    reassert.unref();
+    app.terminating(() => clearInterval(reassert));
+
     app.ready(() => {
         register().catch((err) => logger.error({ err }, "schedules: registration failed"));
         void beat();

@@ -113,7 +113,8 @@ export default class DemoTenantsSeeder extends DevOnlySeeder {
                       await provisioning.provision({
                           slug: tenant.slug,
                           name: tenant.name,
-                          planKey: "starter",
+                          /** Demo shops carry big catalogs and staff lists: on Starter they read as over-limit (unhealthy). */
+                          planKey: "scale",
                           currencyCode: "IRR",
                           ownerEmail: tenant.ownerEmail,
                           ownerPassword: "Passw0rd1!",

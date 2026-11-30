@@ -29,7 +29,7 @@ import type { VariantSpec } from "#transformers/media_settings_transformer";
  * is written with `Cache-Control: public, max-age=31536000, immutable`.
  *
  * **Compression** — raster images are auto-oriented from EXIF (`rotate()`), capped at
- * {@link MAX_ORIGINAL_EDGE}px on the longest edge, re-encoded to WebP at {@link WEBP_QUALITY} and
+ * {@link MAX_ORIGINAL_EDGE}px on the longest edge, re-encoded to WebP at {@link ORIGINAL_WEBP_QUALITY} and
  * stripped of all metadata (EXIF/GPS/XMP — sharp drops it unless asked to keep it). The configured
  * variants are generated from the same decoded source, also as WebP. GIF, animated rasters and
  * non-images are stored byte-for-byte with their own MIME type and no variants.
@@ -63,7 +63,15 @@ export const MEDIA_DISK = "media";
 /** Longest-edge cap for stored originals. Anything larger is downscaled before encoding. */
 export const MAX_ORIGINAL_EDGE = 2000;
 
-/** WebP quality for originals + variants. ~80 is visually lossless for product photography. */
+/**
+ * WebP quality for the stored original. It is the master every storefront rendition is re-encoded
+ * from (the image optimizer resizes and compresses it again per screen), so it stays near-lossless:
+ * a second lossy pass on a q80 master shows as banding and smear on gradients and glossy products.
+ * Shoppers never download it directly, so this costs storage, not bandwidth.
+ */
+export const ORIGINAL_WEBP_QUALITY = 90;
+
+/** WebP quality for the pre-sized variants served as-is (admin thumbnails, small cells). */
 export const WEBP_QUALITY = 80;
 
 /** Keys are immutable (random id per upload), so caches may hold objects forever. */
@@ -244,7 +252,7 @@ export async function processMedia(
         const original = await source
             .clone()
             .resize({ width: MAX_ORIGINAL_EDGE, height: MAX_ORIGINAL_EDGE, fit: "inside", withoutEnlargement: true })
-            .webp({ quality: WEBP_QUALITY })
+            .webp({ quality: ORIGINAL_WEBP_QUALITY })
             .toBuffer({ resolveWithObject: true });
 
         const renditions: ProcessedMedia["variants"] = [];

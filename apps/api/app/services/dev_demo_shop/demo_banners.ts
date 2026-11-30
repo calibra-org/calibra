@@ -260,12 +260,22 @@ async function readArtworkPack(slug: string): Promise<{ dir: string; pack: Artwo
 }
 
 /**
- * Fit a pack image to a placement size. Hero art keeps its subject on the physical left (the copy
- * sits on the right in RTL), so the narrower mobile crop is anchored left; the rest crop centred.
+ * Crop a pack image to a placement's ratio at the source's full resolution (never downscaled here:
+ * the media pipeline caps the stored original and the storefront optimizer sizes it per screen, so
+ * every pixel the artist made stays available to retina screens). Hero art keeps its subject on the
+ * physical left (the copy sits on the right in RTL), so the narrower mobile crop is anchored left;
+ * the rest crop centred.
  */
 async function fitPackImage(file: string, [width, height]: readonly [number, number], anchorLeft = false): Promise<Buffer> {
+    const meta = await sharp(file).metadata();
+    const sourceWidth = meta.width ?? width;
+    const sourceHeight = meta.height ?? height;
+    const scale = Math.min(sourceWidth / width, sourceHeight / height);
     return sharp(file)
-        .resize(width, height, { fit: "cover", position: anchorLeft ? "left" : "centre" })
+        .resize(Math.round(width * scale), Math.round(height * scale), {
+            fit: "cover",
+            position: anchorLeft ? "left" : "centre",
+        })
         .png()
         .toBuffer();
 }
