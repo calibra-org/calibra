@@ -126,5 +126,34 @@ export function matchCategories(tree: readonly CategoryNode[], query: string, li
     return out;
 }
 
+/**
+ * The search panel's category rows: the categories the server's search matched (`ids`, best first,
+ * typo-tolerant), then local substring matches over the tree, without duplicates, at most `limit`.
+ * Server ids missing from the tree (a hidden branch) are skipped.
+ */
+export function searchCategories(
+    tree: readonly CategoryNode[],
+    ids: readonly number[],
+    query: string,
+    limit = 3,
+): CategoryNode[] {
+    const byId = new Map<number, CategoryNode>();
+    const queue: CategoryNode[] = [...tree];
+    while (queue.length > 0) {
+        const node = queue.shift()!;
+        byId.set(node.id, node);
+        queue.push(...node.children);
+    }
+    const out: CategoryNode[] = [];
+    const seen = new Set<number>();
+    for (const node of [...ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])), ...matchCategories(tree, query, limit)]) {
+        if (seen.has(node.id)) continue;
+        seen.add(node.id);
+        out.push(node);
+        if (out.length >= limit) break;
+    }
+    return out;
+}
+
 /** Lower-case, trim, and fold the Arabic yeh/kaf to Persian (shared with `/api/suggest`). */
 export { foldText };

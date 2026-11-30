@@ -8,7 +8,7 @@ import { type Suggestion, useSuggest } from "#/lib/client/use-suggest";
 import { useRouter } from "#/lib/i18n/navigation";
 import type { SearchBrand } from "#/lib/search-text";
 
-import { type CategoryNode, matchCategories } from "../lib/category-tree";
+import { type CategoryNode, searchCategories } from "../lib/category-tree";
 
 /** One keyboard-navigable row of the search results. */
 export type SearchRow =
@@ -32,7 +32,7 @@ export function searchHref(query: string): string {
 
 /**
  * The model behind both search surfaces (desktop panel, mobile overlay): the query, debounced
- * product suggestions, category matches over the shop's tree, recent searches, and ↑/↓/Enter/Esc
+ * product suggestions, category matches (the server's typo-tolerant hits, then the tree), recent searches, and ↑/↓/Enter/Esc
  * keyboard handling over one flat list of rows. `onDone` closes the surface after navigating.
  */
 export function useSearchController({
@@ -49,10 +49,10 @@ export function useSearchController({
     const [query, setQueryState] = useState(initialQuery);
     const [active, setActive] = useState(-1);
     const recents = useRecentSearches();
-    const { data: suggestions, brands: brandMatches, isFetching } = useSuggest(query);
+    const { data: suggestions, brands: brandMatches, categoryIds, isFetching } = useSuggest(query);
     const trimmed = query.trim();
 
-    const categories = useMemo(() => matchCategories(tree, trimmed, 3), [tree, trimmed]);
+    const categories = useMemo(() => searchCategories(tree, categoryIds, trimmed, 3), [tree, categoryIds, trimmed]);
     const rows = useMemo<SearchRow[]>(() => {
         if (trimmed.length < 2) return [];
         return [
