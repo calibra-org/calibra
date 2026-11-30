@@ -1,0 +1,29 @@
+operationId: adminShippingCalendarUpdate
+summary: Save the shop's dispatch calendar
+description: >
+    Replaces the working weekdays and holidays. A save that changes nothing writes nothing (no audit
+    row, cached rates kept), so the admin can persist weekday toggles with settle-then-persist.
+tags: [Admin / Store Config / Shipping]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminShippingCalendar.yaml" }
+
+responses:
+    "200":
+        description: Saved calendar.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminShippingCalendar.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

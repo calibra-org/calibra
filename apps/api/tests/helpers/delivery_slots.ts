@@ -1,8 +1,10 @@
+import cache from "@adonisjs/cache/services/main";
 import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import DeliverySlotConfig from "#models/delivery_slot_config";
 import DeliverySlotWindow from "#models/delivery_slot_window";
+import ShippingMethod from "#models/shipping_method";
 import ShippingZoneMethod from "#models/shipping_zone_method";
 import { deliverySlotClock } from "#services/delivery_slots/delivery_slot_service";
 
@@ -65,6 +67,9 @@ export async function configureSlotsForRate(
 ): Promise<SlotFixture> {
     const rate = await ShippingZoneMethod.findOrFail(rateId);
     const methodId = Number(rate.methodId);
+    /** Only `scheduled` methods offer time slots. */
+    await ShippingMethod.query().where("id", methodId).update({ deliveryMode: "scheduled" });
+    await cache.clear();
     const config = await DeliverySlotConfig.create({
         shippingMethodId: methodId,
         enabled: true,

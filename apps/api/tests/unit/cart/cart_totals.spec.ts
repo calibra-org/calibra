@@ -2,7 +2,21 @@ import { test } from "@japa/runner";
 
 import type { Discounter, DiscounterResult } from "#contracts/discounter";
 import { type CartTotalsInput, type CartTotalsItem, calculateCartTotals } from "#services/cart_totals_service";
+import type { ShippingRateOption } from "#services/shipping_rate_service";
 import type { TaxRateInput } from "#services/tax_calculator";
+
+/** The delivery fields a rate carries that the totals never read. */
+const RATE_DEFAULTS: Omit<ShippingRateOption, "id" | "methodCode" | "methodId" | "title" | "cost" | "taxable" | "zoneId"> = {
+    titles: {},
+    descriptions: {},
+    deliveryMode: "carrier",
+    carrierCode: null,
+    carrierName: null,
+    handlingDays: 0,
+    dispatchCutoff: null,
+    transitMinDays: null,
+    transitMaxDays: null,
+};
 
 const STANDARD_VAT: TaxRateInput = {
     id: 1,
@@ -117,7 +131,16 @@ test.group("cart_totals_service", () => {
             inputFactory({
                 items: [itemFactory({ priceSnapshot: 5_500_000, quantity: 2 })],
                 shippingOptions: [
-                    { id: 99, methodCode: "post_pishtaz", methodId: 1, title: "post", cost: 500_000, taxable: true, zoneId: 1 },
+                    {
+                        ...RATE_DEFAULTS,
+                        id: 99,
+                        methodCode: "post_pishtaz",
+                        methodId: 1,
+                        title: "post",
+                        cost: 500_000,
+                        taxable: true,
+                        zoneId: 1,
+                    },
                 ],
                 selectedRateId: 99,
                 pricesIncludeTax: true,
@@ -178,7 +201,16 @@ test.group("cart_totals_service", () => {
             inputFactory({
                 items: [itemFactory({ priceSnapshot: 0, quantity: 0, taxStatus: "none" })],
                 shippingOptions: [
-                    { id: 7, methodCode: "tipax", methodId: 2, title: "tipax", cost: 1_050_000, taxable: true, zoneId: 1 },
+                    {
+                        ...RATE_DEFAULTS,
+                        id: 7,
+                        methodCode: "tipax",
+                        methodId: 2,
+                        title: "tipax",
+                        cost: 1_050_000,
+                        taxable: true,
+                        zoneId: 1,
+                    },
                 ],
                 selectedRateId: 7,
                 shippingTaxRates: [shippingRate],

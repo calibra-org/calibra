@@ -13,11 +13,26 @@ properties:
         type: array
         items:
             type: object
-            required: [id, method_code, title, cost, has_delivery_slots, earliest_slot]
+            required:
+                [id, method_code, title, description, delivery_mode, carrier, dispatch_date, estimated_delivery, cost, has_delivery_slots, earliest_slot]
             properties:
                 id: { type: integer, description: "`shipping_zone_methods.id`." }
                 method_code: { type: string }
-                title: { type: string }
+                title: { type: string, description: "Checkout title in the request locale — merchant-edited, never the raw method type." }
+                description: { type: [string, "null"], description: Optional short line under the title. }
+                delivery_mode: { $ref: "../../../common/components/schemas/DeliveryMode.yaml" }
+                carrier:
+                    anyOf:
+                        - $ref: "../../../common/components/schemas/ShippingCarrier.yaml"
+                        - type: "null"
+                dispatch_date:
+                    type: [string, "null"]
+                    format: date
+                    description: "Day the order leaves the shop (ready-for-pickup day for `pickup`); null for `scheduled` methods."
+                estimated_delivery:
+                    anyOf:
+                        - $ref: "../../../common/components/schemas/DeliveryEstimateRange.yaml"
+                        - type: "null"
                 cost: { type: integer }
                 has_delivery_slots: { type: boolean }
                 earliest_slot:

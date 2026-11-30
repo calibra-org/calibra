@@ -789,6 +789,21 @@ paths:
         delete:
             $ref: "./admin/paths/store-config/tax-rates-id.delete.yaml"
 
+    /api/v1/admin/shipping-carriers:
+        get:
+            $ref: "./admin/paths/store-config/shipping-carriers.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/shipping-calendar:
+        get:
+            $ref: "./admin/paths/store-config/shipping-calendar.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        put:
+            $ref: "./admin/paths/store-config/shipping-calendar.put.yaml"
+    /api/v1/admin/shipping-methods/estimate-preview:
+        post:
+            $ref: "./admin/paths/store-config/shipping-methods-estimate-preview.post.yaml"
     /api/v1/admin/shipping-methods:
         get:
             $ref: "./admin/paths/store-config/shipping-methods.get.yaml"

@@ -1,9 +1,30 @@
 title: AdminShippingMethodInput
 description: >
     Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on
-    create only; use `free_shipping` for a threshold-based free option.
+    create only and derived from the carrier / mode when omitted; use `free_shipping` for a
+    threshold-based free option. `translations` upsert per locale; missing titles on create fall back
+    to the registry default for the mode / carrier. `carrier_name` is required for `carrier_code: other`.
 type: object
 properties:
     code: { type: string, maxLength: 64, pattern: "^[a-z0-9]+(?:_[a-z0-9]+)*$" }
     title_default: { type: string, minLength: 1, maxLength: 200 }
     description_default: { type: [string, "null"], maxLength: 500 }
+    delivery_mode: { $ref: "../../../common/components/schemas/DeliveryMode.yaml" }
+    carrier_code:
+        type: [string, "null"]
+        enum: [tipax, post_pishtaz, post_sefareshi, chapar, amadast, mahex, alopeyk, snappbox, miare, other, null]
+    carrier_name: { type: [string, "null"], maxLength: 100 }
+    handling_days: { type: integer, minimum: 0, maximum: 60 }
+    dispatch_cutoff: { type: [string, "null"], pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+    transit_min_days: { type: [integer, "null"], minimum: 0, maximum: 60 }
+    transit_max_days: { type: [integer, "null"], minimum: 0, maximum: 60 }
+    translations:
+        type: array
+        maxItems: 2
+        items:
+            type: object
+            required: [locale, title]
+            properties:
+                locale: { type: string, enum: [fa, en] }
+                title: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: [string, "null"], maxLength: 500 }

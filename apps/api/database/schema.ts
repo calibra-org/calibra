@@ -3153,15 +3153,46 @@ export class SettingSchema extends BaseModel {
   declare value: any
 }
 
+export class ShippingMethodTranslationSchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'id', 'locale', 'shippingMethodId', 'tenantId', 'title', 'updatedAt'] as const
+  $columns = ShippingMethodTranslationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare locale: string
+  @column()
+  declare shippingMethodId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ShippingMethodSchema extends BaseModel {
-  static $columns = ['code', 'createdAt', 'descriptionDefault', 'id', 'settingsSchema', 'tenantId', 'titleDefault', 'updatedAt'] as const
+  static $columns = ['carrierCode', 'carrierName', 'code', 'createdAt', 'deliveryMode', 'descriptionDefault', 'dispatchCutoff', 'handlingDays', 'id', 'settingsSchema', 'tenantId', 'titleDefault', 'transitMaxDays', 'transitMinDays', 'updatedAt'] as const
   $columns = ShippingMethodSchema.$columns
+  @column()
+  declare carrierCode: string | null
+  @column()
+  declare carrierName: string | null
   @column()
   declare code: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
+  declare deliveryMode: string
+  @column()
   declare descriptionDefault: string | null
+  @column()
+  declare dispatchCutoff: string | null
+  @column()
+  declare handlingDays: number
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
@@ -3170,6 +3201,10 @@ export class ShippingMethodSchema extends BaseModel {
   declare tenantId: bigint | number
   @column()
   declare titleDefault: string
+  @column()
+  declare transitMaxDays: number | null
+  @column()
+  declare transitMinDays: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -3194,7 +3229,7 @@ export class ShippingZoneLocationSchema extends BaseModel {
 }
 
 export class ShippingZoneMethodSchema extends BaseModel {
-  static $columns = ['createdAt', 'enabled', 'id', 'methodId', 'ordering', 'settings', 'tenantId', 'titleOverride', 'updatedAt', 'zoneId'] as const
+  static $columns = ['createdAt', 'enabled', 'id', 'methodId', 'ordering', 'settings', 'tenantId', 'titleOverride', 'transitMaxDays', 'transitMinDays', 'updatedAt', 'zoneId'] as const
   $columns = ShippingZoneMethodSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3212,6 +3247,10 @@ export class ShippingZoneMethodSchema extends BaseModel {
   declare tenantId: bigint | number
   @column()
   declare titleOverride: string | null
+  @column()
+  declare transitMaxDays: number | null
+  @column()
+  declare transitMinDays: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()

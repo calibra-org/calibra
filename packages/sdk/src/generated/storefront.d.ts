@@ -2814,6 +2814,32 @@ export interface components {
             name: string;
         };
         /**
+         * DeliveryMode
+         * @description How a shipping method reaches the shopper: `scheduled` — the shop's own fleet or courier, the shopper books a delivery day + time window; `carrier` — handed to a carrier (Tipax, Iran Post, …), the shopper sees an estimated delivery range; `pickup` — collected at the shop.
+         * @enum {string}
+         */
+        DeliveryMode: "scheduled" | "carrier" | "pickup";
+        /**
+         * ShippingCarrier
+         * @description Who delivers a shipping rate. `code` is the stable carrier key (`tipax`, `post_pishtaz`, `post_sefareshi`, `chapar`, `amadast`, `mahex`, `alopeyk`, `snappbox`, `miare`, or `other` for a merchant-named carrier) — clients map it to the carrier's official logo; `name` is the display name in the request locale.
+         */
+        ShippingCarrier: {
+            /** @example tipax */
+            code: string;
+            /** @example تیپاکس */
+            name: string;
+        };
+        /**
+         * DeliveryEstimateRange
+         * @description Estimated delivery range as Tehran calendar days (`YYYY-MM-DD`), computed by the API from the method's handling time, dispatch cutoff and transit days against the shop's working days and holidays. Clients only format it (Jalali in Persian).
+         */
+        DeliveryEstimateRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /**
          * ShippingEstimate
          * @description What delivery to a province costs (`GET /storefront/shipping-estimate`), for the deliver-to picker and the product page. Costs are Rial minor units for an order of the asked `amount`.
          */
@@ -2826,7 +2852,18 @@ export interface components {
                 /** @description `shipping_zone_methods.id`. */
                 id: number;
                 method_code: string;
+                /** @description Checkout title in the request locale — merchant-edited, never the raw method type. */
                 title: string;
+                /** @description Optional short line under the title. */
+                description: string | null;
+                delivery_mode: components["schemas"]["DeliveryMode"];
+                carrier: components["schemas"]["ShippingCarrier"] | null;
+                /**
+                 * Format: date
+                 * @description Day the order leaves the shop (ready-for-pickup day for `pickup`); null for `scheduled` methods.
+                 */
+                dispatch_date: string | null;
+                estimated_delivery: components["schemas"]["DeliveryEstimateRange"] | null;
                 cost: number;
                 has_delivery_slots: boolean;
                 earliest_slot: {
@@ -3268,7 +3305,18 @@ export interface components {
             shipping_rates: {
                 id: number;
                 method_code: string;
+                /** @description Checkout title in the request locale — merchant-edited, never the raw method type. */
                 title: string;
+                /** @description Optional short line under the title. */
+                description: string | null;
+                delivery_mode: components["schemas"]["DeliveryMode"];
+                carrier: components["schemas"]["ShippingCarrier"] | null;
+                /**
+                 * Format: date
+                 * @description Day the order leaves the shop (ready-for-pickup day for `pickup`); null for `scheduled` methods.
+                 */
+                dispatch_date: string | null;
+                estimated_delivery: components["schemas"]["DeliveryEstimateRange"] | null;
                 /** @description Shipping cost in Rial minor units. */
                 total: number;
                 /** @description Tax on shipping in Rial minor units (currently always 0). */

@@ -1,0 +1,10 @@
+title: AdminShippingEstimatePreview
+description: What a shopper ordering now would be told, for the given method settings.
+type: object
+required: [dispatch_date, estimated_delivery]
+properties:
+    dispatch_date: { type: [string, "null"], format: date }
+    estimated_delivery:
+        anyOf:
+            - $ref: "../../../common/components/schemas/DeliveryEstimateRange.yaml"
+            - type: "null"

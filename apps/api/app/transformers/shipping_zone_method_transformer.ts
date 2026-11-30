@@ -2,6 +2,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type ShippingMethod from "#models/shipping_method";
 import type ShippingZoneMethod from "#models/shipping_zone_method";
+import { methodTitle, modeOf } from "#transformers/shipping_method_transformer";
 
 function asRecord(raw: unknown): Record<string, unknown> {
     if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
@@ -36,10 +37,18 @@ export function readZoneMethodSettings(raw: unknown): { cost: number | null; min
 
 /**
  * `/api/v1/admin/shipping-zones/:zone_id/methods/*` — a method instance inside a zone. `title` is the
- * checkout-visible title (`title_override` falling back to the method's default), matching the
- * storefront rate enumerator.
+ * checkout-visible title in the request locale (`title_override` falling back to the method's
+ * translated title), matching the storefront rate enumerator. `transit_*_days` are this zone's
+ * override of the method's transit range (`null` = the method default, echoed in `method_transit_*`).
  */
 export default class ShippingZoneMethodTransformer extends BaseTransformer<ShippingZoneMethod> {
+    constructor(
+        resource: ShippingZoneMethod,
+        protected locale: string = "fa",
+    ) {
+        super(resource);
+    }
+
     toObject() {
         return this.forAdmin();
     }
@@ -52,8 +61,14 @@ export default class ShippingZoneMethodTransformer extends BaseTransformer<Shipp
             zone_id: Number(zm.zoneId),
             method_id: Number(zm.methodId),
             method_code: method?.code ?? "",
-            title: zm.titleOverride ?? method?.titleDefault ?? "",
+            title: zm.titleOverride ?? (method ? methodTitle(method, this.locale) : ""),
             title_override: zm.titleOverride ?? null,
+            delivery_mode: method ? modeOf(method) : "carrier",
+            carrier_code: method?.carrierCode ?? null,
+            transit_min_days: zm.transitMinDays ?? null,
+            transit_max_days: zm.transitMaxDays ?? null,
+            method_transit_min_days: method?.transitMinDays ?? null,
+            method_transit_max_days: method?.transitMaxDays ?? null,
             enabled: zm.enabled,
             ordering: zm.ordering,
             settings: readZoneMethodSettings(zm.settings),

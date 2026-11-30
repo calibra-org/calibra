@@ -43,11 +43,25 @@ properties:
         description: "Eligible shipping rates given the cart address; the selected rate is flagged via `selected: true`."
         items:
             type: object
-            required: [id, method_code, title, total, total_tax, selected]
+            required: [id, method_code, title, description, delivery_mode, carrier, dispatch_date, estimated_delivery, total, total_tax, selected]
             properties:
                 id: { type: integer }
                 method_code: { type: string }
-                title: { type: string }
+                title: { type: string, description: "Checkout title in the request locale — merchant-edited, never the raw method type." }
+                description: { type: [string, "null"], description: Optional short line under the title. }
+                delivery_mode: { $ref: "../../../common/components/schemas/DeliveryMode.yaml" }
+                carrier:
+                    anyOf:
+                        - $ref: "../../../common/components/schemas/ShippingCarrier.yaml"
+                        - type: "null"
+                dispatch_date:
+                    type: [string, "null"]
+                    format: date
+                    description: "Day the order leaves the shop (ready-for-pickup day for `pickup`); null for `scheduled` methods."
+                estimated_delivery:
+                    anyOf:
+                        - $ref: "../../../common/components/schemas/DeliveryEstimateRange.yaml"
+                        - type: "null"
                 total: { type: integer, description: "Shipping cost in Rial minor units." }
                 total_tax: { type: integer, description: "Tax on shipping in Rial minor units (currently always 0)." }
                 selected: { type: boolean }

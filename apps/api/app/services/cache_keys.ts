@@ -153,7 +153,7 @@ export const CacheKeys = {
             const country = params.country.toUpperCase();
             const region = params.regionId === null ? "-" : String(params.regionId);
             const postcode = params.postcode === null || params.postcode === "" ? "-" : params.postcode;
-            return `${tenantSegment(tenantId)}:shipping:rates:${country}:${region}:${postcode}:${params.itemsTotalBucket}:v2`;
+            return `${tenantSegment(tenantId)}:shipping:rates:${country}:${region}:${postcode}:${params.itemsTotalBucket}:v3`;
         },
     },
     settings: {

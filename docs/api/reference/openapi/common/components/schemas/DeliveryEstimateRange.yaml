@@ -1,0 +1,10 @@
+title: DeliveryEstimateRange
+description: >
+    Estimated delivery range as Tehran calendar days (`YYYY-MM-DD`), computed by the API from the
+    method's handling time, dispatch cutoff and transit days against the shop's working days and
+    holidays. Clients only format it (Jalali in Persian).
+type: object
+required: [from, to]
+properties:
+    from: { type: string, format: date }
+    to: { type: string, format: date }
