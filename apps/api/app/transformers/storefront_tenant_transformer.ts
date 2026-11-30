@@ -20,6 +20,8 @@ export function toStorefrontTenant(tenant: ResolvedTenant, branding: ResolvedBra
             font: branding.font,
             logoUrl: branding.logoUrl,
             faviconUrl: branding.faviconUrl,
+            corners: branding.corners,
+            neutral: branding.neutral,
             palette: {
                 background: branding.palette.background,
                 foreground: branding.palette.foreground,
