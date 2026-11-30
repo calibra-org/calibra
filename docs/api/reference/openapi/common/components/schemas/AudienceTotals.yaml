@@ -1,0 +1,40 @@
+title: AudienceTotals
+description: >
+    Audience headline numbers for a window. `visitors` is the exact count of distinct visitors
+    (shop-domain cookie) whose visits started in the window; `sessions` are visits (30 minutes of
+    inactivity closes one). Shares and rates are fractions `0..1` of `sessions`. `orders` /
+    `revenue` are the orders placed in those visits (linked through the checkout success page);
+    `conversion_rate` = orders ÷ sessions, `checkout_rate` = visits that reached checkout ÷ sessions.
+type: object
+required:
+    - visitors
+    - sessions
+    - pageviews
+    - bounce_rate
+    - pages_per_session
+    - mobile_share
+    - tablet_share
+    - desktop_share
+    - member_share
+    - new_visitor_share
+    - checkout_rate
+    - conversion_rate
+    - orders
+    - revenue
+    - avg_order_value
+properties:
+    visitors: { type: integer, minimum: 0 }
+    sessions: { type: integer, minimum: 0 }
+    pageviews: { type: integer, minimum: 0 }
+    bounce_rate: { type: number, minimum: 0, maximum: 1 }
+    pages_per_session: { type: number, minimum: 0 }
+    mobile_share: { type: number, minimum: 0, maximum: 1 }
+    tablet_share: { type: number, minimum: 0, maximum: 1 }
+    desktop_share: { type: number, minimum: 0, maximum: 1 }
+    member_share: { type: number, minimum: 0, maximum: 1 }
+    new_visitor_share: { type: number, minimum: 0, maximum: 1 }
+    checkout_rate: { type: number, minimum: 0, maximum: 1 }
+    conversion_rate: { type: number, minimum: 0, maximum: 1 }
+    orders: { type: integer, minimum: 0 }
+    revenue: { $ref: "./Money.yaml" }
+    avg_order_value: { $ref: "./Money.yaml" }

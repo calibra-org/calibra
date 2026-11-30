@@ -1,0 +1,20 @@
+title: AudienceBreakdownRow
+description: >
+    One value of an Audience dimension (a device type, OS, browser, screen bucket, language,
+    source category, new / returning, guest / member) over the window. `share` is this value's
+    fraction of the window's visits; rates are fractions of this value's own visits. Closed
+    dimensions list every value (zeros included) in a fixed order; open ones rank by visits.
+type: object
+required:
+    [key, sessions, share, pageviews, bounce_rate, checkout_sessions, orders, conversion_rate, revenue, avg_order_value]
+properties:
+    key: { type: string }
+    sessions: { type: integer, minimum: 0 }
+    share: { type: number, minimum: 0, maximum: 1 }
+    pageviews: { type: integer, minimum: 0 }
+    bounce_rate: { type: number, minimum: 0, maximum: 1 }
+    checkout_sessions: { type: integer, minimum: 0 }
+    orders: { type: integer, minimum: 0 }
+    conversion_rate: { type: number, minimum: 0, maximum: 1 }
+    revenue: { $ref: "./Money.yaml" }
+    avg_order_value: { $ref: "./Money.yaml" }

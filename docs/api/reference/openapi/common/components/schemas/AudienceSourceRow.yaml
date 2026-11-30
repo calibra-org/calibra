@@ -1,0 +1,15 @@
+title: AudienceSourceRow
+description: >
+    One traffic source over the window: its category (`source`) and short name (`instagram`,
+    `torob`, `google`, `sms`, a referring host; `null` for direct), with visits, share, bounce
+    and conversion of the visits it started.
+allOf:
+    - $ref: "./AudienceBreakdownRow.yaml"
+    - type: object
+      required: [source, name]
+      properties:
+          source: { type: string, enum: [direct, search, social, marketplace, campaign, referral] }
+          name:
+              oneOf:
+                  - type: "null"
+                  - type: string

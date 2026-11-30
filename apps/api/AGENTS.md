@@ -391,6 +391,35 @@ interface SmsProvider {
 - **Simulate any message**: `node ace messages:simulate --tenant=aurora --type=order_shipped --to=09121234567 [--email=a@b.c] [--locale=en]` — prints each delivery's status and the inbox / Mailpit URLs. Under `QUEUE_DRIVER=database` the worker must run with the `messages` queue (`node ace queue:work --queue=imports,exports,messages`, the spin does this).
 - **Admin**: Settings → Notifications (SMS tab: order toggles, quiet hours, SMS account + test send; Email tab: email toggles) and Settings → Sent messages (`GET /api/v1/admin/messages`, masked log, "held until" for quiet-hours holds).
 
+## Audience analytics (first-party visits)
+
+Analytics → Audience in the admin (`/api/v1/admin/reports/audience`, `…/audience/sources`, `…/audience/pages`) answers "who visits the shop": visitors, visits, device / OS / browser / screen / language, guest vs member, new vs returning, traffic source, landing pages and conversion per slice. Collection is first-party end to end — no third-party script, tracker or service ever sees a visit.
+
+**Pipeline.** A tiny client beacon in each storefront template's root layout (`apps/web/src/lib/audience/beacon.tsx`) posts `{ path+query, referrer (full loads only), screen width, touch points, navigator.webdriver }` with `navigator.sendBeacon` on load and on every client route change, after idle and only once a prerendered page is shown. The shop's own route handler `POST /api/visit` (`apps/web/src/app/api/visit/route.ts`, same-origin JSON only) classifies it with the in-house classifiers in `apps/web/src/lib/audience/` (Client Hints first, then UA: device / OS / browser; referrer + UTM + click ids: traffic source, tuned for Iran — Instagram, Telegram, WhatsApp, Aparat, Eitaa, Torob, Emalls, Digikala, Google, Bing, Yandex, Zarebin, our own `utm_medium=sms|email` links), drops prefetch / prerender (`Sec-Purpose`, `Purpose`, `Next-Router-Prefetch`), bots, headless browsers and automation, and forwards it to `POST /api/v1/storefront/visits` with the shopper's bearer when signed in (the only member link). The API (`VisitsController` → `#services/audience/visit_ingest`) re-checks the UA for bots, sessionizes and writes inside the request transaction (RLS).
+
+**Privacy model.**
+- **No IP is stored or forwarded** — the BFF never passes it to the API, and nothing derives from it (no geolocation).
+- **Visitor id = a random 128-bit value in a first-party, httpOnly, host-only cookie `calibra_vid`** (13 months), minted by the shop's own domain. A long-lived id was chosen over a rotating daily salt because "new vs returning" — one of the owner's questions — is impossible with a salt that rotates; the id carries nothing about the person, is never readable by page scripts, never leaves the shop's domain and is never stored raw: the API keeps `HMAC-SHA256(APP_KEY, "<tenant>:<cookie>")` truncated to 128 bits (`visitorHash`), so the database cannot be joined back to the cookie and two shops never share a visitor. Browsers sending `Sec-GPC: 1` or `DNT: 1` get a **session-only** cookie: counted, but never recognised as returning across browser sessions.
+- **No raw User-Agent, referrer URL or query string is stored.** The UA is reduced to device / OS / browser families; the referrer to a category + short name (`instagram`, `torob`, or a referring host); the path keeps no query or fragment, folds `/en` into the Persian path and collapses numeric segments to `:id`. Only `utm_campaign` survives from the query, and `order_key` is used once on the checkout success page to link the order, then discarded.
+- **Members are linked by `customer_id` only** (from the forwarded bearer), solely for the guest / member split; `ON DELETE SET NULL` removes the link when a customer is erased.
+
+**Schema** (migration `1750013000000`, every table `tenant_id` + FORCE RLS): `analytics_sessions` (one row per visit; entry dimensions, `pageviews`, `reached_checkout`, `order_id` / `order_total`, `synthetic` for dev backfill rows), `analytics_events` (one row per pageview: session + time + path; BRIN on `occurred_at`), `analytics_daily` (the rollup reports read: `(tenant, Tehran day, dimension, key)` → visits, distinct visitors, pageviews, bounces, checkout visits, orders, revenue).
+
+**Sessionization** happens at ingest: a pageview extends the visitor's session when its last pageview was < 30 minutes ago (one indexed lookup under a per-visitor `pg_advisory_xact_lock`, so two tabs never split a visit), else opens a new one carrying the entry dimensions; a session is "new" when the shop has never seen that visitor hash. Conversion = the visit reached `/checkout/success` with an `order_key` of this shop's order (each order linked to at most one visit).
+
+**Rollups + retention.** `audience-rollup` (every 15 min, `AudienceRollupJob`, locked) rebuilds yesterday + today for every shop in one transaction on `postgres_admin` — a `DELETE` of the day range plus two grouped `INSERT … SELECT`s (sessions fanned out to every dimension with `LATERAL VALUES`; pageviews for the `page` dimension) — then busts `CacheTags.adminAudience` for each shop it touched (the report cache's real invalidation; TTL 2 min is only a backstop). Rollups never reach past the raw retention, so an old day's rows can't be erased. `audience-prune` (04:10 Tehran) deletes pageviews > 90 days and sessions > 13 months; rollups are aggregates and are kept. Reports read only `analytics_daily`, except the exact unique-visitor counts, which are `COUNT(DISTINCT visitor_hash)` over the window's sessions (uniques don't add up across days).
+
+**Scaling.** Ingest is ~5 indexed statements on the request transaction; the BFF answers the browser `204` regardless and never blocks render. When volume outgrows that, the seam is `recordVisit`: buffer visits in Redis and flush in batches from the worker (sessionization keys stay the same). The rollup cost is proportional to the last two days' visits, not history; the window reads are a few `GROUP BY`s over at most `days × dimensions` rollup rows.
+
+```sh
+node ace audience:rollup                            # yesterday + today (the schedule's job)
+node ace audience:rollup --days=60 --tenant=electro # rebuild a range for one shop
+node ace audience:rollup --prune                    # apply retention first
+node ace dev:audience-backfill --days=60            # LOCAL DEV ONLY: synthetic traffic for the demo shops
+```
+
+`dev:audience-backfill` (`#services/dev_demo_audience/backfill`) writes Iranian-realistic synthetic visits for the demo shops (~80% mobile, mostly Android; Instagram / Telegram / Torob / Google; Persian browsers; a busier Thursday / Friday and one SMS-campaign spike), links each of the shop's demo orders in the window to the visit that placed it (so conversion and AOV are the real orders'), marks every row `synthetic` and replaces only synthetic rows on a re-run. It refuses to run in production and is never wired into seeders, spin, CI or deploys.
+
 ## API spec drift
 
 Two complementary mechanisms keep the hand-authored OpenAPI documentation honest with the code:

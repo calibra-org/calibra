@@ -3,6 +3,7 @@ import router from "@adonisjs/core/services/router";
 import { middleware } from "#start/kernel";
 
 const AdminReportsController = () => import("#controllers/admin/reports_controller");
+const AudienceReportController = () => import("#controllers/admin/audience_report_controller");
 
 router
     .group(() => {
@@ -17,6 +18,9 @@ router
         router.get("/coupons", [AdminReportsController, "couponsTable"]).as("admin.reports.coupons");
         router.get("/taxes", [AdminReportsController, "taxesTable"]).as("admin.reports.taxes");
         router.get("/stock", [AdminReportsController, "stockReport"]).as("admin.reports.stock");
+        router.get("/audience", [AudienceReportController, "overview"]).as("admin.reports.audience");
+        router.get("/audience/sources", [AudienceReportController, "sources"]).as("admin.reports.audience.sources");
+        router.get("/audience/pages", [AudienceReportController, "pages"]).as("admin.reports.audience.pages");
     })
     .prefix("/api/v1/admin/reports")
     .use(middleware.auth({ guards: ["api"] }))

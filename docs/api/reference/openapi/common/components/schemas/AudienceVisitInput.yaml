@@ -1,0 +1,26 @@
+title: AudienceVisitInput
+description: >
+    One pageview as classified by the storefront BFF. `visitor_id` is the shop-domain visitor
+    cookie (hashed with the app key before it is stored); `path` may carry a query string, which is
+    dropped. `user_agent` is only re-checked for bots and never stored.
+type: object
+required: [visitor_id, path, source, device, os, browser]
+properties:
+    visitor_id: { type: string, pattern: "^[A-Za-z0-9_-]{16,64}$" }
+    path: { type: string, minLength: 1, maxLength: 2048 }
+    source:
+        type: string
+        enum: [direct, search, social, marketplace, campaign, referral]
+    source_name:
+        type: string
+        maxLength: 64
+        pattern: "^[a-z0-9._-]+$"
+        description: Short source name (`google`, `instagram`, `torob`, `sms`, or a referring host).
+    utm_campaign: { type: string, maxLength: 100 }
+    device: { type: string, enum: [mobile, tablet, desktop] }
+    os: { type: string, enum: [android, ios, windows, macos, linux, other] }
+    browser: { type: string, enum: [chrome, safari, firefox, edge, samsung, opera, other] }
+    screen_width: { type: integer, minimum: 1, maximum: 20000, description: Device screen width in CSS px. }
+    language: { type: string, maxLength: 35, description: "`Accept-Language` (only the primary subtag is kept)." }
+    order_key: { type: string, pattern: "^[A-Za-z0-9]{8,64}$", description: The success page's order key. }
+    user_agent: { type: string, maxLength: 1024 }

@@ -1,0 +1,57 @@
+operationId: adminReportsAudiencePages
+summary: Audience pages table (admin)
+description: >
+    Storefront pages over the window: `kind=landing` (default) lists where visits started, with
+    bounce and conversion of those visits; `kind=page` lists every page viewed with its pageviews.
+    `format=csv` downloads every row.
+tags: [Admin / Reports]
+
+parameters:
+    - name: date_from
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - name: date_to
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - name: kind
+      in: query
+      schema: { type: string, enum: [landing, page], default: landing }
+    - name: order_by
+      in: query
+      schema: { type: string, enum: [sessions, orders, conversion_rate, pageviews] }
+    - name: order_dir
+      in: query
+      schema: { type: string, enum: [asc, desc] }
+    - name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    - name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 25 }
+    - name: format
+      in: query
+      schema: { type: string, enum: [csv] }
+
+responses:
+    "200":
+        description: Paginated page rows.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/AudiencePageRow.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+            text/csv:
+                schema: { type: string }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

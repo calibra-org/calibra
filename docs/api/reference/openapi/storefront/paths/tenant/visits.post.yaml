@@ -1,0 +1,25 @@
+operationId: storefrontVisitsStore
+summary: Record a pageview (storefront BFF only)
+description: >
+    First-party audience analytics. The storefront's own server (`/api/visit`) calls this once per
+    pageview after classifying the visit — the browser never does. The visit is sessionized (30
+    minutes of inactivity closes a session), linked to the signed-in shopper when a bearer is sent
+    (the guest / member split), and to the order when the path is the checkout success page and
+    `order_key` names one of this shop's orders. Stored per shop under RLS: a keyed hash of
+    `visitor_id` (never the value), the classified dimensions and the query-less path — no IP,
+    no User-Agent, no referrer URL. Bots (by `user_agent`) and requests without a shop are dropped
+    silently; every accepted or dropped visit answers `204`.
+tags: [Tenant]
+security: []
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../../common/components/schemas/AudienceVisitInput.yaml" }
+
+responses:
+    "204":
+        description: Recorded, or dropped as a bot.
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"
