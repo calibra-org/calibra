@@ -60,7 +60,7 @@ describe("Customize shop", () => {
 
     it("is shown to a granted staff member", () => {
         render(<CustomizeShopButton />, { isShopOwner: false, permissions: ["design_storefront"] });
-        expect(container.querySelector("[data-testid=topbar-customize-shop]")?.textContent).toContain("Customize shop");
+        expect(container.querySelector("[data-testid=topbar-customize-shop]")?.textContent).toContain("Edit shop design");
     });
 
     it("posts to the launch route in a new tab with the page and the CSRF value set at submit", () => {

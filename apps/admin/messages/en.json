@@ -5647,7 +5647,7 @@
         }
     },
     "Composer": {
-        "customize": "Customize shop",
+        "customize": "Edit shop design",
         "customizeHint": "Opens the shop in edit mode in a new tab",
         "pages": {
             "home": "Home page",
@@ -5659,9 +5659,9 @@
             "subtitle": "Edit the shop's layout, banners and look on the shop itself",
             "intro": "The editor opens your shop the way shoppers see it: drag sections around, swap banners right on their section and set colours and logo in the Theme panel. Changes save to a private draft; shoppers see nothing until you press Publish.",
             "startOn": "Start on",
-            "open": "Open the editor",
+            "open": "Edit shop design",
             "opensInNewTab": "Opens in a new tab",
-            "noPermission": "Designing the shop needs the “Design storefront” permission. Ask the shop owner to grant it under Staff.",
+            "noPermission": "Designing the shop needs the “Shop design” permission. Ask the shop owner to grant it under Staff.",
             "notComposable": "This shop's current template doesn't support the editor yet.",
             "liveTitle": "Published version",
             "neverPublished": "Nothing published yet; the shop shows its default layout.",
@@ -5678,7 +5678,7 @@
         "staff": {
             "title": "Staff",
             "subtitle": "The shop's admins and what they may do",
-            "permission": "Design storefront",
+            "permission": "Shop design",
             "permissionHint": "Open the shop editor, save drafts and publish",
             "owner": "Owner",
             "ownerAlways": "The owner always has every permission",
