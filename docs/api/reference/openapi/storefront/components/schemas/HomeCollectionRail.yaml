@@ -1,0 +1,9 @@
+title: HomeCollectionRail
+description: One collection shown as a home rail, with its first products in the collection's order.
+type: object
+properties:
+    collection: { $ref: "./StorefrontCollection.yaml" }
+    products:
+        type: array
+        items: { $ref: "./Product.yaml" }
+required: [collection, products]

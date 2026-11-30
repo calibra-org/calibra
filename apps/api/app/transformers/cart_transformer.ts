@@ -115,6 +115,7 @@ export default class CartTransformer extends BaseTransformer<CartView> {
                 max_quantity: live ? live.maxQuantity : null,
                 current_price: live ? live.currentPrice : Number(item.priceSnapshot),
                 purchasable: live?.purchasable ?? true,
+                deal_limit: live?.dealLimit ?? null,
             };
         });
     }

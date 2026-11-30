@@ -58,6 +58,10 @@ allOf:
                       sku: { type: [string, "null"] }
                       regular_price: { type: [integer, "null"] }
                       sale_price: { type: [integer, "null"] }
+                      deal:
+                          oneOf:
+                              - $ref: "./ProductDeal.yaml"
+                              - type: "null"
                       effective_price: { type: [integer, "null"] }
                       on_sale: { type: boolean }
                       manage_stock_mode: { type: string }

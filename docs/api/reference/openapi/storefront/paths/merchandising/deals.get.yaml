@@ -1,0 +1,31 @@
+operationId: storefrontDealsShow
+summary: Deals block (public)
+description: >
+    The home deals rail and the `/deals` header: curated live deals in the shop's order; when none is
+    live and the shop keeps the fallback on, today's on-sale products; else nothing (`source: none`).
+    `categories` feeds the `/deals` category tabs. Cached for a minute; every deal write and every
+    order that moves a deal counter refreshes it.
+tags: [Catalog]
+security: []
+
+parameters:
+    - name: category
+      in: query
+      description: Root category id to narrow the products (the counts in `categories` stay shop-wide).
+      schema: { type: integer, minimum: 1 }
+    - name: limit
+      in: query
+      description: Products to return (default 20, at most 50).
+      schema: { type: integer, minimum: 1, maximum: 50 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: The deals block.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StorefrontDeals.yaml" }

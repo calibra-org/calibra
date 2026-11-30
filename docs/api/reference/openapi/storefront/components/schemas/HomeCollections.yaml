@@ -1,0 +1,12 @@
+title: HomeCollections
+description: >
+    The collections the shop shows as home rails (public, "show on home", non-empty), in the shop's
+    collection order. `fallback_enabled` tells the storefront to keep its automatic picks rail when
+    `rails` is empty.
+type: object
+properties:
+    fallback_enabled: { type: boolean }
+    rails:
+        type: array
+        items: { $ref: "./HomeCollectionRail.yaml" }
+required: [fallback_enabled, rails]

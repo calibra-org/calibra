@@ -21,6 +21,7 @@ import { backfillCustomerProfile } from "#services/customer_profile_backfill";
 import { slotDateOf } from "#services/delivery_slots/cart_slot";
 import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
 import { checkEligibility, countRedemptions, loadSnapshotForUpdate } from "#services/discounter_service";
+import { stampOrderDeals } from "#services/merchandising/deal_service";
 import { recordOrderFinalized } from "#services/metrics/domain_metrics";
 import { OrderFactory } from "#services/order_factory";
 import { orderStateMachine } from "#services/order_state_machine";
@@ -114,6 +115,21 @@ export class OrderFinalizer {
                     cause: drift as unknown as Error,
                 });
             }
+
+            /**
+             * Lines priced by a live deal remember it, so the `draft → pending` reservation below
+             * counts them against the deal's cap (and refuses the order if the cap or the per-order
+             * limit no longer allows the quantity).
+             */
+            await stampOrderDeals(
+                draft,
+                current.map((line) => ({
+                    productId: line.productId,
+                    variationId: line.variationId,
+                    dealId: line.dealId ?? null,
+                })),
+                trx,
+            );
 
             await this.assertDeliverySlot(draft, trx);
 

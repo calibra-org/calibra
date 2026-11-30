@@ -6,7 +6,7 @@ description: >
     `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`,
     `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>`
     toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender
-    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`.
+    line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `merchandising`: `deals_fallback`, `collections_fallback`.
 properties:
     low_stock_threshold_default:
         type: integer
@@ -112,3 +112,9 @@ properties:
         minimum: 0
         maximum: 365
         description: Days after delivery during which a return can be requested. Default 7.
+    deals_fallback:
+        type: boolean
+        description: With no live curated deal, the deals rail and `/deals` show today's on-sale products. Default on.
+    collections_fallback:
+        type: boolean
+        description: With no live home collection, the home keeps its automatic picks rail. Default on.

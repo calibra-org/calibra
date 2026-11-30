@@ -1,0 +1,15 @@
+title: AdminDealBulkRow
+description: >
+    One product of a bulk add: the computed `deal_price`, and whether a deal was `created`, only
+    previewed (`dry_run`), or `skipped` with its rule code in `reason`.
+type: object
+properties:
+    product_id: { type: integer }
+    name: { type: [string, "null"] }
+    regular_price: { type: [integer, "null"] }
+    deal_price: { type: [integer, "null"] }
+    discount_percent: { type: integer }
+    status: { type: string, enum: [created, preview, skipped] }
+    reason: { type: [string, "null"] }
+    deal_id: { type: [integer, "null"] }
+required: [product_id, name, regular_price, deal_price, discount_percent, status, reason, deal_id]

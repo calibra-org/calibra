@@ -3,6 +3,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 import type InventoryItem from "#models/inventory_item";
 import type Product from "#models/product";
 import { pickVariantUrl, readMediaVariants } from "#services/media_variants";
+import { dealPayload } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
@@ -41,11 +42,13 @@ export default class ProductTransformer extends BaseTransformer<Product> {
     toObject() {
         const p = this.resource;
         const translation = pickTranslation(p.translations, this.locale);
+        /** `deals` is the preloaded live set (`preloadDeals`); unloaded means "no deal". */
         const price = resolvePrice({
             regularPrice: p.regularPrice,
             salePrice: p.salePrice,
             saleStartsAt: p.saleStartsAt,
             saleEndsAt: p.saleEndsAt,
+            deals: p.deals,
         });
 
         const sortedImages = (p.images ?? []).slice().sort((a, b) => a.position - b.position);
@@ -64,6 +67,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             sale_price: p.salePrice === null ? null : Number(p.salePrice),
             effective_price: price.effectivePrice === null ? null : Number(price.effectivePrice),
             on_sale: price.onSale,
+            deal: dealPayload(price.deal),
             sale_starts_at: p.saleStartsAt?.toISO() ?? null,
             sale_ends_at: p.saleEndsAt?.toISO() ?? null,
             tax_class_id: p.taxClassId === null ? null : Number(p.taxClassId),
@@ -109,7 +113,13 @@ export default class ProductTransformer extends BaseTransformer<Product> {
 
         const variations = (p.variations ?? []).map((v) => {
             const variationPrice = resolvePrice(
-                { regularPrice: p.regularPrice, salePrice: p.salePrice, saleStartsAt: p.saleStartsAt, saleEndsAt: p.saleEndsAt },
+                {
+                    regularPrice: p.regularPrice,
+                    salePrice: p.salePrice,
+                    saleStartsAt: p.saleStartsAt,
+                    saleEndsAt: p.saleEndsAt,
+                    deals: p.deals,
+                },
                 v,
             );
             return {
@@ -120,6 +130,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 sale_price: v.salePrice === null ? null : Number(v.salePrice),
                 effective_price: variationPrice.effectivePrice === null ? null : Number(variationPrice.effectivePrice),
                 on_sale: variationPrice.onSale,
+                deal: dealPayload(variationPrice.deal),
                 manage_stock_mode: v.manageStockMode,
                 status: v.status,
                 stock_status:

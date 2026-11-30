@@ -1616,6 +1616,262 @@ export interface paths {
         patch: operations["adminSettingsGroupUpdate"];
         trace?: never;
     };
+    "/api/v1/admin/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List deals
+         * @description Every deal in its drag-and-drop display order (or only one `status`), with per-status counts.
+         */
+        get: operations["adminDealsIndex"];
+        put?: never;
+        /**
+         * Create a deal
+         * @description Adds a deal at the end of the list. Audited as `deals.create`. Rule codes: `deal.price_not_below_regular`, `deal.invalid_window`, `deal.overlap`, `deal.product_not_found`, `deal.variation_not_found`.
+         */
+        post: operations["adminDealsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add deals in bulk
+         * @description One product-wide deal per product with a shared window and price rule. Products that cannot take it are `skipped` with their rule code; `dry_run` previews the computed prices only.
+         */
+        post: operations["adminDealsBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder deals
+         * @description Sets the display order by drag and drop. `ids` must list every deal exactly once (422 `reorder.mismatch` otherwise). An unchanged order writes nothing.
+         */
+        post: operations["adminDealsReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/deals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a deal
+         * @description One deal.
+         */
+        get: operations["adminDealsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a deal
+         * @description Removes the deal; placed orders keep their captured price. Audited as `deals.delete`.
+         */
+        delete: operations["adminDealsDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a deal
+         * @description Partial update. Repeating the stored values writes nothing and records no audit row (the active switch writes through settle-then-persist). `deal.cap_below_sold` refuses a cap below what is sold.
+         */
+        patch: operations["adminDealsUpdate"];
+        trace?: never;
+    };
+    "/api/v1/admin/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List collections
+         * @description Every collection in its drag-and-drop display order, with how many products each holds now.
+         */
+        get: operations["adminCollectionsIndex"];
+        put?: never;
+        /**
+         * Create a collection
+         * @description Adds a collection at the end of the list. Audited as `collections.create`. Rule codes: `collection.invalid_slug`, `collection.slug_taken`, `collection.title_required`, `collection.product_not_found`.
+         */
+        post: operations["adminCollectionsStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder collections
+         * @description Sets the display order (and the home rail order) by drag and drop. `ids` must list every collection exactly once.
+         */
+        post: operations["adminCollectionsReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a rule
+         * @description How many published products a rule set matches right now, and the first 12 in its order.
+         */
+        post: operations["adminCollectionsPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a collection
+         * @description One collection.
+         */
+        get: operations["adminCollectionsShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a collection
+         * @description Removes the collection and its item list (the products stay). Audited as `collections.delete`.
+         */
+        delete: operations["adminCollectionsDestroy"];
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Update a collection
+         * @description Partial update; `product_ids` replaces the hand-picked items in their new order. Repeating the stored values writes nothing and records no audit row.
+         */
+        patch: operations["adminCollectionsUpdate"];
+        trace?: never;
+    };
     "/api/v1/admin/customers": {
         parameters: {
             query?: never;
@@ -6280,7 +6536,7 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `merchandising`: `deals_fallback`, `collections_fallback`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -6345,6 +6601,10 @@ export interface components {
             enabled?: boolean;
             /** @description Days after delivery during which a return can be requested. Default 7. */
             window_days?: number;
+            /** @description With no live curated deal, the deals rail and `/deals` show today's on-sale products. Default on. */
+            deals_fallback?: boolean;
+            /** @description With no live home collection, the home keeps its automatic picks rail. Default on. */
+            collections_fallback?: boolean;
         };
         /**
          * AdminSettingsGroup
@@ -6352,8 +6612,333 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "advanced" | "notifications" | "returns";
+            group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
             values: components["schemas"]["AdminSettingsGroupValues"];
+        };
+        /**
+         * AdminDealStatus
+         * @description Where a deal stands now: `inactive` (switched off), `ended` (window over), `sold_out` (cap reached — the product is back at its normal price), `scheduled` (not started), `live`.
+         * @enum {string}
+         */
+        AdminDealStatus: "live" | "scheduled" | "sold_out" | "ended" | "inactive";
+        /**
+         * AdminDeal
+         * @description One curated deal (Marketing → Deals). Money in Rial minor units. `normal_price` is what the item costs without the deal (live sale, else regular); `discount_percent` is against `regular_price`.
+         */
+        AdminDeal: {
+            id: number;
+            product: {
+                id: number;
+                name: string | null;
+                sku: string | null;
+                type: string;
+                image_url: string | null;
+            };
+            variation: {
+                id: number;
+                sku: string | null;
+                /** @description Its attribute terms joined with a middle dot. */
+                label: string | null;
+            } | null;
+            deal_price: number;
+            regular_price: number | null;
+            normal_price: number | null;
+            discount_percent: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            quantity_cap: number | null;
+            quantity_sold: number;
+            sold_percent: number | null;
+            remaining: number | null;
+            per_order_limit: number | null;
+            is_active: boolean;
+            position: number;
+            status: components["schemas"]["AdminDealStatus"];
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminDealCounts
+         * @description How many deals are in each status (the filter tabs).
+         */
+        AdminDealCounts: {
+            all: number;
+            live: number;
+            scheduled: number;
+            sold_out: number;
+            ended: number;
+            inactive: number;
+        };
+        /**
+         * AdminDealList
+         * @description The deals in display order, with the per-status counts.
+         */
+        AdminDealList: {
+            data: components["schemas"]["AdminDeal"][];
+            meta: {
+                counts: components["schemas"]["AdminDealCounts"];
+            };
+        };
+        /**
+         * AdminDealCreate
+         * @description A new deal. `deal_price` (Rial minor units) must be below the target's regular price; the window must not overlap another switched-on deal on the same product + variation.
+         */
+        AdminDealCreate: {
+            product_id: number;
+            /** @description `null` = every variation without its own deal. */
+            variation_id?: number | null;
+            deal_price: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            quantity_cap?: number | null;
+            per_order_limit?: number | null;
+            is_active?: boolean;
+        };
+        /**
+         * AdminDealBulkRequest
+         * @description Several products with one shared window and price rule: a fixed `deal_price` (`mode: fixed`, `value` in Rial minor units) or a whole percent off each regular price (`mode: percent_off`, rounded down to a printable price). `dry_run` only previews.
+         */
+        AdminDealBulkRequest: {
+            product_ids: number[];
+            pricing: {
+                /** @enum {string} */
+                mode: "fixed" | "percent_off";
+                value: number;
+            };
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            quantity_cap?: number | null;
+            per_order_limit?: number | null;
+            dry_run?: boolean;
+        };
+        /**
+         * AdminDealBulkRow
+         * @description One product of a bulk add: the computed `deal_price`, and whether a deal was `created`, only previewed (`dry_run`), or `skipped` with its rule code in `reason`.
+         */
+        AdminDealBulkRow: {
+            product_id: number;
+            name: string | null;
+            regular_price: number | null;
+            deal_price: number | null;
+            discount_percent: number;
+            /** @enum {string} */
+            status: "created" | "preview" | "skipped";
+            reason: string | null;
+            deal_id: number | null;
+        };
+        /** AdminDealReorderRequest */
+        AdminDealReorderRequest: {
+            /** @description Every deal id exactly once, in the new display order. */
+            ids: number[];
+        };
+        /**
+         * AdminDealUpdate
+         * @description Partial deal update. The product and variation are fixed. Repeating the stored values is a no-op.
+         */
+        AdminDealUpdate: {
+            deal_price?: number;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** @description Never below `quantity_sold`. */
+            quantity_cap?: number | null;
+            per_order_limit?: number | null;
+            is_active?: boolean;
+        };
+        /** AdminCollectionTranslation */
+        AdminCollectionTranslation: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            title: string;
+            description?: string | null;
+        };
+        /**
+         * CollectionRules
+         * @description A rule collection's filters, evaluated by the same SQL as the product listing. Money bounds in Rial minor units; `min_discount` is a whole percent off the regular price (deal or sale).
+         */
+        CollectionRules: {
+            category_ids?: number[];
+            brand_ids?: number[];
+            tag_ids?: number[];
+            attribute_term_ids?: number[];
+            min_price?: number | null;
+            max_price?: number | null;
+            min_discount?: number | null;
+            featured?: boolean;
+            in_stock?: boolean;
+            on_deal?: boolean;
+            on_sale?: boolean;
+            /** @enum {string} */
+            sort?: "featured" | "newest" | "price_asc" | "price_desc" | "popularity" | "discount" | "deal_ending";
+            limit?: number;
+        };
+        /**
+         * AdminCollection
+         * @description A collection (Marketing → Collections): hand-picked products in order (`manual`, `product_ids`) or a filter rule (`rule`, `rules`). `product_count` is what it holds right now (published hand-picked items, or the rule's matches up to its limit).
+         */
+        AdminCollection: {
+            id: number;
+            slug: string;
+            /** @enum {string} */
+            type: "manual" | "rule";
+            title: string;
+            description: string | null;
+            translations: components["schemas"]["AdminCollectionTranslation"][];
+            image: {
+                id: number;
+                url: string | null;
+                thumbnail_url: string | null;
+                medium_url: string | null;
+            } | null;
+            is_public: boolean;
+            show_on_home: boolean;
+            position: number;
+            rules: components["schemas"]["CollectionRules"];
+            product_ids: number[];
+            product_count: number;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * AdminCollectionCreate
+         * @description A new collection; needs a Persian title. The slug is the public address `/collections/<slug>`.
+         */
+        AdminCollectionCreate: {
+            slug: string;
+            /** @enum {string} */
+            type: "manual" | "rule";
+            rules?: components["schemas"]["CollectionRules"];
+            image_media_id?: number | null;
+            is_public?: boolean;
+            show_on_home?: boolean;
+            translations?: components["schemas"]["AdminCollectionTranslation"][];
+            /** @description The hand-picked products in display order (replaces the current items). */
+            product_ids?: number[];
+        };
+        /** AdminCollectionReorderRequest */
+        AdminCollectionReorderRequest: {
+            /** @description Every collection id exactly once, in the new display order. */
+            ids: number[];
+        };
+        /** AdminCollectionPreviewRequest */
+        AdminCollectionPreviewRequest: {
+            rules: components["schemas"]["CollectionRules"];
+        };
+        /**
+         * ProductDeal
+         * @description The live curated deal pricing a product or variation («پیشنهاد شگفت‌انگیز»), `null` when none is live. While it is live its `price` is the `effective_price` (it beats the sale price) and `on_sale` is true. A capped deal reports how much of its allocation is sold and how many units remain at the deal price; the deal ends early when they run out. `per_order_limit` caps the quantity one order may hold at the deal price.
+         */
+        ProductDeal: {
+            id: number;
+            /** @description The variation the deal is for; `null` = every variation without its own deal. */
+            variation_id: number | null;
+            /** @description Deal price in Rial minor units. */
+            price: number;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end — the countdown target.
+             */
+            ends_at: string;
+            /** @description Units allocated to the deal; `null` = uncapped. */
+            quantity_cap: number | null;
+            /** @description Whole percent of the cap sold. */
+            sold_percent: number | null;
+            /** @description Units left at the deal price; `null` = uncapped. */
+            remaining: number | null;
+            per_order_limit: number | null;
+        };
+        /**
+         * Product
+         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
+         */
+        Product: {
+            id: number;
+            /** @enum {string} */
+            type: "simple" | "variable" | "virtual" | "downloadable" | "external";
+            sku?: string | null;
+            /**
+             * @description Lifecycle stage.
+             * @enum {string}
+             */
+            status: "draft" | "publish" | "archived";
+            /** @enum {string} */
+            catalog_visibility: "catalog" | "search" | "hidden" | "both" | "visible";
+            featured: boolean;
+            virtual: boolean;
+            downloadable: boolean;
+            regular_price?: number | null;
+            sale_price?: number | null;
+            effective_price?: number | null;
+            on_sale: boolean;
+            /** @description The live deal (product-wide, else the cheapest variation deal); `null` when none. */
+            deal?: components["schemas"]["ProductDeal"] | null;
+            /** Format: date-time */
+            sale_starts_at?: string | null;
+            /** Format: date-time */
+            sale_ends_at?: string | null;
+            tax_class_id?: number | null;
+            /** @enum {string} */
+            tax_status: "taxable" | "shipping" | "none";
+            shipping_class_id?: number | null;
+            weight_grams?: number | null;
+            length_mm?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            sold_individually: boolean;
+            reviews_allowed: boolean;
+            external_url?: string | null;
+            menu_order: number;
+            /** @description Resolved from the active locale. */
+            name?: string | null;
+            slug?: string | null;
+            short_description?: string | null;
+            locale: string;
+            featured_image_url?: string | null;
+            /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
+            gallery_image_urls?: string[];
+            /**
+             * @description Purchasable state collapsed from the product's inventory rows (any in-stock row wins, then backorder). A product with no inventory row is unmanaged and reported `in_stock`. `null` only when the endpoint did not load inventory.
+             * @enum {string|null}
+             */
+            stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+        };
+        /**
+         * AdminCollectionPreview
+         * @description What a rule set selects right now — `matched` before its limit, `count` after, and the first products.
+         */
+        AdminCollectionPreview: {
+            matched: number;
+            count: number;
+            products: components["schemas"]["Product"][];
+        };
+        /**
+         * AdminCollectionUpdate
+         * @description Partial collection update; repeating the stored values is a no-op.
+         */
+        AdminCollectionUpdate: {
+            slug?: string;
+            /** @enum {string} */
+            type?: "manual" | "rule";
+            rules?: components["schemas"]["CollectionRules"];
+            image_media_id?: number | null;
+            is_public?: boolean;
+            show_on_home?: boolean;
+            translations?: components["schemas"]["AdminCollectionTranslation"][];
+            /** @description The hand-picked products in display order (replaces the current items). */
+            product_ids?: number[];
         };
         /**
          * CustomerBase
@@ -7051,6 +7636,7 @@ export interface components {
             sale_price?: number | null;
             effective_price?: number | null;
             on_sale?: boolean;
+            deal?: components["schemas"]["ProductDeal"] | null;
             /** Format: date-time */
             sale_starts_at?: string | null;
             /** Format: date-time */
@@ -7179,6 +7765,7 @@ export interface components {
                 sale_price?: number | null;
                 effective_price?: number | null;
                 on_sale: boolean;
+                deal?: components["schemas"]["ProductDeal"] | null;
                 manage_stock_mode: string;
                 /** @enum {string} */
                 status: "draft" | "active" | "inactive" | "archived";
@@ -7467,6 +8054,7 @@ export interface components {
             sale_ends_at?: string | null;
             effective_price?: number | null;
             on_sale: boolean;
+            deal?: components["schemas"]["ProductDeal"] | null;
             weight_grams?: number | null;
             length_mm?: number | null;
             width_mm?: number | null;
@@ -10579,7 +11167,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
             };
             cookie?: never;
         };
@@ -10609,7 +11197,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
             };
             cookie?: never;
         };
@@ -10629,6 +11217,433 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AdminSettingsGroup"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsIndex: {
+        parameters: {
+            query?: {
+                status?: "all" | "live" | "scheduled" | "sold_out" | "ended" | "inactive";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deals in display order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDealList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealCreate"];
+            };
+        };
+        responses: {
+            /** @description The new deal. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsBulk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description One row per product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDealBulkRow"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The deals in display order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDealList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminDealsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDealsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDealsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDealUpdate"];
+            };
+        };
+        responses: {
+            /** @description The deal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDeal"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminCollectionsStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionCreate"];
+            };
+        };
+        responses: {
+            /** @description The new collection. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsReorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The collections in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsPreview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The preview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollectionPreview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminCollectionsShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminCollectionsDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminCollectionsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCollectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description The collection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminCollection"];
                     };
                 };
             };

@@ -1,0 +1,19 @@
+title: CollectionRules
+description: >
+    A rule collection's filters, evaluated by the same SQL as the product listing. Money bounds in
+    Rial minor units; `min_discount` is a whole percent off the regular price (deal or sale).
+type: object
+properties:
+    category_ids: { type: array, items: { type: integer } }
+    brand_ids: { type: array, items: { type: integer } }
+    tag_ids: { type: array, items: { type: integer } }
+    attribute_term_ids: { type: array, items: { type: integer } }
+    min_price: { type: [integer, "null"], minimum: 0 }
+    max_price: { type: [integer, "null"], minimum: 0 }
+    min_discount: { type: [integer, "null"], minimum: 1, maximum: 99 }
+    featured: { type: boolean }
+    in_stock: { type: boolean }
+    on_deal: { type: boolean }
+    on_sale: { type: boolean }
+    sort: { type: string, enum: [featured, newest, price_asc, price_desc, popularity, discount, deal_ending] }
+    limit: { type: integer, minimum: 1, maximum: 200 }

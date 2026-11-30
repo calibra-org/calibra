@@ -14,6 +14,10 @@ properties:
     sale_ends_at: { type: [string, "null"], format: date-time }
     effective_price: { type: [integer, "null"] }
     on_sale: { type: boolean }
+    deal:
+        oneOf:
+            - $ref: "../../../storefront/components/schemas/ProductDeal.yaml"
+            - type: "null"
     weight_grams: { type: [integer, "null"] }
     length_mm: { type: [integer, "null"] }
     width_mm: { type: [integer, "null"] }
