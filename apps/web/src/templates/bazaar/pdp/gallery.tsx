@@ -13,6 +13,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { ProductImage } from "../product/product-image";
 import { ChevronBack, ChevronForward } from "../ui/layout";
+import { type OverlayController, useOverlay } from "../ui/overlay";
 import { Sheet } from "../ui/sheet";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 
@@ -60,7 +61,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
     const focusMediaId = useVariationImage();
     const mobile = useCarousel();
     const [active, setActive] = useState(0);
-    const [viewer, setViewer] = useState<number | null>(null);
+    const viewer = useOverlay<number>();
     const [seenFocus, setSeenFocus] = useState<number | null>(null);
     const focusIndex = focusMediaId === null ? -1 : images.findIndex((img) => img.mediaId === focusMediaId);
 
@@ -101,7 +102,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                             >
                                 <button
                                     type="button"
-                                    onClick={() => setViewer(i)}
+                                    onClick={() => viewer.open(i)}
                                     aria-label={tp("zoomImage", { index: i + 1, name: img.alt || name })}
                                     className={cn(
                                         "relative block aspect-square w-full overflow-hidden rounded-tile bg-surface",
@@ -151,7 +152,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                     <button
                         type="button"
-                        onClick={() => setViewer(active)}
+                        onClick={() => viewer.open(active)}
                         aria-label={tp("zoomImage", { index: active + 1, name: stage.alt || name })}
                         className={cn(
                             "group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-tile bg-surface",
@@ -182,7 +183,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                                     <li key={img.mediaId}>
                                         <button
                                             type="button"
-                                            onClick={() => (last ? setViewer(i) : setActive(i))}
+                                            onClick={() => (last ? viewer.open(i) : setActive(i))}
                                             onMouseEnter={() => (last ? undefined : setActive(i))}
                                             aria-label={
                                                 last ? tp("moreImages", { count: more + 1 }) : t("showImage", { index: i + 1 })
@@ -217,7 +218,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                 </div>
             </div>
 
-            <ZoomViewer images={images} name={name} start={viewer} onClose={() => setViewer(null)} />
+            <ZoomViewer images={images} name={name} viewer={viewer} />
         </section>
     );
 }
@@ -226,28 +227,11 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
  * The full-screen image viewer: a swipeable carousel of the full-size images; tap/click zooms 2.25×
  * around the pointer (tap again to zoom out), arrows on desktop, thumbnails underneath, Esc closes.
  */
-function ZoomViewer({
-    images,
-    name,
-    start,
-    onClose,
-}: {
-    images: GalleryImage[];
-    name: string;
-    start: number | null;
-    onClose: () => void;
-}) {
+function ZoomViewer({ images, name, viewer }: { images: GalleryImage[]; name: string; viewer: OverlayController<number> }) {
+    if (viewer.payload === null) return null;
     return (
-        <Sheet
-            open={start !== null}
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
-            side="full"
-            title={<bdi>{name}</bdi>}
-            bodyClassName="flex flex-col p-0"
-        >
-            {start !== null ? <ZoomCarousel images={images} name={name} start={start} /> : null}
+        <Sheet {...viewer.props} side="full" title={<bdi>{name}</bdi>} bodyClassName="flex flex-col p-0">
+            <ZoomCarousel key={viewer.session} images={images} name={name} start={viewer.payload} />
         </Sheet>
     );
 }

@@ -9,14 +9,15 @@
  * - Exit is faster than enter (`--duration-fast` vs `--duration-quick`): dismissals should get out of
  *   the way.
  * - `data-[instant]` (Base UI sets it for keyboard-driven / grouped opens and for sibling hand-offs)
- *   and `prefers-reduced-motion` both drop the transition entirely.
+ *   drops the transition entirely; `prefers-reduced-motion` keeps the fade and drops the scale.
  */
 export const FLOATING_MOTION_CLASS = [
     "origin-(--transform-origin)",
     "transition-[opacity,scale] duration-(--duration-quick) ease-out",
     "data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
     "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:duration-(--duration-fast)",
-    "data-[instant]:transition-none motion-reduce:transition-none",
+    "data-[instant]:transition-none",
+    "motion-reduce:transition-opacity motion-reduce:data-[starting-style]:scale-none motion-reduce:data-[ending-style]:scale-none",
 ].join(" ");
 
 /**

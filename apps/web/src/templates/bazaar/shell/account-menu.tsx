@@ -30,10 +30,7 @@ export function SignedInAccountMenu({ session }: { session: ShopSession }) {
                 </button>
             }
             header={
-                <Link
-                    href="/account"
-                    className="mb-1 flex flex-col rounded-control border-b border-divider px-3 py-2.5 hover:bg-muted"
-                >
+                <Link href="/account" className="flex flex-col rounded-control px-3 py-2.5 hover:bg-muted">
                     <span className="truncate text-body font-bold">{session.name ?? tn("guestName")}</span>
                     {session.phone ? (
                         <span dir="ltr" className="text-start text-body-sm text-muted-foreground tabular-nums">
