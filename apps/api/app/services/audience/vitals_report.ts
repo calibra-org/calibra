@@ -3,7 +3,6 @@ import { DateTime } from "luxon";
 
 import type { DayRange } from "#services/audience/report";
 import { AUDIENCE_TZ, VITALS_RETENTION_DAYS } from "#services/audience/rollup";
-import { sampleRateFor } from "#services/audience/vitals_ingest";
 import {
     PAGE_TYPES,
     pageTypeOf,
@@ -14,6 +13,7 @@ import {
     type VitalRating,
     type VitalThreshold,
 } from "#services/audience/vitals";
+import { sampleRateFor } from "#services/audience/vitals_ingest";
 
 /**
  * Web Vitals report reads: the admin Audience report's Speed card
@@ -296,7 +296,9 @@ export async function computeVitalsReport(
             poor_share: corePoorShare(cells),
             metrics: cells,
         }))
-        .filter((row) => row.metrics.filter((c) => CORE.includes(c.metric)).reduce((s, c) => s + c.samples, 0) >= MIN_PAGE_SAMPLES)
+        .filter(
+            (row) => row.metrics.filter((c) => CORE.includes(c.metric)).reduce((s, c) => s + c.samples, 0) >= MIN_PAGE_SAMPLES,
+        )
         .sort((a, b) => b.poor_share - a.poor_share || b.views - a.views || a.path.localeCompare(b.path))
         .slice(0, WORST_PAGES);
 
@@ -332,7 +334,13 @@ export async function computeFleetVitals(client: Client, days: number, now: Date
     const current: DayRange = { from: today.minus({ days: days - 1 }).toISODate()!, to: today.toISODate()! };
     const previous = previousRange(current);
     const result = await client.rawQuery<{
-        rows: Array<{ tenant_id: string | number; metric: VitalMetric; period: "current" | "previous"; samples: string; p75: string | null }>;
+        rows: Array<{
+            tenant_id: string | number;
+            metric: VitalMetric;
+            period: "current" | "previous";
+            samples: string;
+            p75: string | null;
+        }>;
     }>(
         `SELECT tenant_id, metric,
                 CASE WHEN day >= :currentFrom THEN 'current' ELSE 'previous' END AS period,

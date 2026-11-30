@@ -3,8 +3,8 @@ import { DateTime } from "luxon";
 import { createHash } from "node:crypto";
 
 import { AUDIENCE_TZ, rollupAudience, VITALS_RETENTION_DAYS } from "#services/audience/rollup";
-import { pageTypeOf, rateVital, type VitalMetric } from "#services/audience/vitals";
 import { normalizePath } from "#services/audience/visit_ingest";
+import { pageTypeOf, rateVital, type VitalMetric } from "#services/audience/vitals";
 
 /**
  * LOCAL DEV ONLY — synthetic Audience traffic for the demo shops (`dev:audience-backfill`), so the

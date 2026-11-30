@@ -1,17 +1,10 @@
 import type { QueryClientContract, TransactionClientContract } from "@adonisjs/lucid/types/database";
-import { createHash } from "node:crypto";
 import { DateTime } from "luxon";
+import { createHash } from "node:crypto";
 
 import { AUDIENCE_TZ } from "#services/audience/rollup";
 import { isBotUserAgent, normalizePath, SESSION_TIMEOUT_MINUTES, visitorHash } from "#services/audience/visit_ingest";
-import {
-    keepSample,
-    pageTypeOf,
-    rateVital,
-    type VitalMetric,
-    VITAL_MAX,
-    vitalsSampleRate,
-} from "#services/audience/vitals";
+import { keepSample, pageTypeOf, rateVital, type VitalMetric, VITAL_MAX, vitalsSampleRate } from "#services/audience/vitals";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**

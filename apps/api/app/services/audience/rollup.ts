@@ -143,14 +143,12 @@ export async function rollupAudience(
         return Number(visits.rowCount ?? 0) + Number(pages.rowCount ?? 0) + vitals;
     });
 
-    const touched = await db
-        .connection("postgres_admin")
-        .rawQuery<{ rows: Array<{ tenant_id: string | number }> }>(
-            `SELECT tenant_id FROM analytics_daily WHERE day BETWEEN :fromDay AND :toDay ${tenantFilter}
+    const touched = await db.connection("postgres_admin").rawQuery<{ rows: Array<{ tenant_id: string | number }> }>(
+        `SELECT tenant_id FROM analytics_daily WHERE day BETWEEN :fromDay AND :toDay ${tenantFilter}
              UNION
              SELECT tenant_id FROM analytics_vitals_daily WHERE day BETWEEN :fromDay AND :toDay ${tenantFilter}`,
-            params,
-        );
+        params,
+    );
     const tenants = touched.rows.map((row) => Number(row.tenant_id));
     if (options.tenantId !== undefined && !tenants.includes(options.tenantId)) tenants.push(options.tenantId);
     if (tenants.length > 0) {

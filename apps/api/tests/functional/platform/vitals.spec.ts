@@ -28,9 +28,9 @@ test.group("Platform: real-user speed", (group) => {
             404,
         );
         const shop = await provisionShop(client, pat, uid());
-        (await client.get(`/api/v1/platform/tenants/${shop.id}/vitals?range=1y`).header("Authorization", `Bearer ${pat}`)).assertStatus(
-            422,
-        );
+        (
+            await client.get(`/api/v1/platform/tenants/${shop.id}/vitals?range=1y`).header("Authorization", `Bearer ${pat}`)
+        ).assertStatus(422);
     });
 
     test("one shop's Speed tab reads only that shop's samples", async ({ client, assert }) => {
@@ -44,7 +44,9 @@ test.group("Platform: real-user speed", (group) => {
         ]);
         await rollupAudience(tehran().minus({ days: 3 }).toISODate()!, tehran().toISODate()!);
 
-        const res = await client.get(`/api/v1/platform/tenants/${fast.id}/vitals?range=7d`).header("Authorization", `Bearer ${pat}`);
+        const res = await client
+            .get(`/api/v1/platform/tenants/${fast.id}/vitals?range=7d`)
+            .header("Authorization", `Bearer ${pat}`);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
         const data = res.body().data;

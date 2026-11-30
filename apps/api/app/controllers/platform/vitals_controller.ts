@@ -32,7 +32,9 @@ export default class PlatformVitalsController {
         const { range } = await tenantValidator.validate(request.qs());
         const id = Number(params.id);
         const admin = db.connection("postgres_admin");
-        const exists = Number.isSafeInteger(id) ? await admin.from("tenants").where("id", id).whereNull("deleted_at").first() : null;
+        const exists = Number.isSafeInteger(id)
+            ? await admin.from("tenants").where("id", id).whereNull("deleted_at").first()
+            : null;
         if (!exists) {
             return response.status(404).send({ errors: [{ message: "Tenant not found", code: "E_TENANT_NOT_FOUND" }] });
         }

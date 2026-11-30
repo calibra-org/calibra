@@ -3,9 +3,9 @@ import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
 import { AUDIENCE_TZ } from "#services/audience/rollup";
+import { visitorHash } from "#services/audience/visit_ingest";
 import { keepSample } from "#services/audience/vitals";
 import { resetVitalsRateCache, sampleDraw } from "#services/audience/vitals_ingest";
-import { visitorHash } from "#services/audience/visit_ingest";
 import { clearAudience, seedVisits } from "#tests/helpers/audience";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -20,7 +20,14 @@ function batch(overrides: Record<string, unknown> = {}, metrics?: Array<Record<s
         connection: "4g",
         user_agent: ANDROID,
         metrics: metrics ?? [
-            { name: "LCP", value: 2700.4, id: "v6-1-lcp", path: "/en/product/gooshi?utm_source=x", nav: "navigate", target: "main>img.hero" },
+            {
+                name: "LCP",
+                value: 2700.4,
+                id: "v6-1-lcp",
+                path: "/en/product/gooshi?utm_source=x",
+                nav: "navigate",
+                target: "main>img.hero",
+            },
             { name: "CLS", value: 0.0312345, id: "v6-1-cls", path: "/en/product/gooshi?utm_source=x", nav: "navigate" },
             { name: "TTFB", value: 310, id: "v6-1-ttfb", path: "/en/product/gooshi?utm_source=x", nav: "navigate" },
         ],
@@ -81,7 +88,9 @@ test.group("POST /api/v1/storefront/vitals — ingestion", (group) => {
     });
 
     test("bots and out-of-range values are dropped with a 204", async ({ client, assert }) => {
-        (await client.post(ENDPOINT).json(batch({ user_agent: "Googlebot/2.1 (+http://www.google.com/bot.html)" }))).assertStatus(204);
+        (await client.post(ENDPOINT).json(batch({ user_agent: "Googlebot/2.1 (+http://www.google.com/bot.html)" }))).assertStatus(
+            204,
+        );
         (await client.post(ENDPOINT).json(batch({}, [{ name: "CLS", value: 80, id: "v6-4-cls", path: "/" }]))).assertStatus(204);
         assert.lengthOf(await rows(), 0);
     });

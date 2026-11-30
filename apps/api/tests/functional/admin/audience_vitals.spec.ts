@@ -38,11 +38,51 @@ async function seedShop() {
         { metric: "LCP", value: 2000, rating: "good", occurredAt: noon(0) },
         { metric: "LCP", value: 3000, rating: "ni", occurredAt: noon(1) },
         { metric: "LCP", value: 4000, rating: "ni", occurredAt: noon(1) },
-        { metric: "LCP", value: 5200, rating: "poor", path: "/product/x", pageType: "product", device: "desktop", occurredAt: noon(0) },
-        { metric: "LCP", value: 6000, rating: "poor", path: "/product/x", pageType: "product", device: "desktop", occurredAt: noon(0) },
-        { metric: "CLS", value: 0.3, rating: "poor", path: "/product/x", pageType: "product", device: "desktop", occurredAt: noon(0) },
-        { metric: "CLS", value: 0.3, rating: "poor", path: "/product/x", pageType: "product", device: "desktop", occurredAt: noon(0) },
-        { metric: "INP", value: 600, rating: "poor", path: "/product/x", pageType: "product", device: "desktop", occurredAt: noon(0) },
+        {
+            metric: "LCP",
+            value: 5200,
+            rating: "poor",
+            path: "/product/x",
+            pageType: "product",
+            device: "desktop",
+            occurredAt: noon(0),
+        },
+        {
+            metric: "LCP",
+            value: 6000,
+            rating: "poor",
+            path: "/product/x",
+            pageType: "product",
+            device: "desktop",
+            occurredAt: noon(0),
+        },
+        {
+            metric: "CLS",
+            value: 0.3,
+            rating: "poor",
+            path: "/product/x",
+            pageType: "product",
+            device: "desktop",
+            occurredAt: noon(0),
+        },
+        {
+            metric: "CLS",
+            value: 0.3,
+            rating: "poor",
+            path: "/product/x",
+            pageType: "product",
+            device: "desktop",
+            occurredAt: noon(0),
+        },
+        {
+            metric: "INP",
+            value: 600,
+            rating: "poor",
+            path: "/product/x",
+            pageType: "product",
+            device: "desktop",
+            occurredAt: noon(0),
+        },
         { metric: "INP", value: 100, rating: "good", occurredAt: noon(0) },
         { metric: "LCP", value: 1500, rating: "good", occurredAt: noon(8) },
     ];
@@ -132,19 +172,31 @@ test.group("GET /api/v1/admin/reports/audience/vitals", (group) => {
 
     test("an old window falls back to the daily rollup and says so", async ({ client, assert }) => {
         const old = DateTime.now().setZone(AUDIENCE_TZ).minus({ days: 40 }).toISODate()!;
-        await db.connection("postgres_admin").table("analytics_vitals_daily").insert([
-            { tenant_id: TEST_TENANT_ID, day: old, metric: "LCP", dimension: "total", key: "", samples: 3, p75: 1000, good: 3 },
-            {
-                tenant_id: TEST_TENANT_ID,
-                day: DateTime.fromISO(old).plus({ days: 1 }).toISODate()!,
-                metric: "LCP",
-                dimension: "total",
-                key: "",
-                samples: 1,
-                p75: 3000,
-                ni: 1,
-            },
-        ]);
+        await db
+            .connection("postgres_admin")
+            .table("analytics_vitals_daily")
+            .insert([
+                {
+                    tenant_id: TEST_TENANT_ID,
+                    day: old,
+                    metric: "LCP",
+                    dimension: "total",
+                    key: "",
+                    samples: 3,
+                    p75: 1000,
+                    good: 3,
+                },
+                {
+                    tenant_id: TEST_TENANT_ID,
+                    day: DateTime.fromISO(old).plus({ days: 1 }).toISODate()!,
+                    metric: "LCP",
+                    dimension: "total",
+                    key: "",
+                    samples: 1,
+                    p75: 3000,
+                    ni: 1,
+                },
+            ]);
         const admin = await adminUser();
         const response = await client
             .get(ENDPOINT)
@@ -212,7 +264,15 @@ test.group("Web Vitals retention", (group) => {
         const admin = db.connection("postgres_admin");
         await admin
             .table("analytics_vitals_daily")
-            .insert({ tenant_id: TEST_TENANT_ID, day: daysAgo(45), metric: "LCP", dimension: "total", key: "", samples: 9, p75: 2 });
+            .insert({
+                tenant_id: TEST_TENANT_ID,
+                day: daysAgo(45),
+                metric: "LCP",
+                dimension: "total",
+                key: "",
+                samples: 9,
+                p75: 2,
+            });
         await rollupAudience(daysAgo(60), today());
         assert.lengthOf(await admin.from("analytics_vitals_daily").where("day", daysAgo(45)), 1);
     });
