@@ -6,6 +6,7 @@ import type { Cart } from "#/lib/data";
 
 import { type CartTab, CartView } from "../cart/cart-view";
 import { ProductRail } from "../product/product-rail";
+import { ShellHide } from "../shell/shell-hide";
 import { Skeleton } from "../ui/feedback";
 import { Container } from "../ui/layout";
 
@@ -38,7 +39,12 @@ export function CartPageView({ data }: { data: CartViewData }) {
         </>
     );
     const hasRails = data.complete.length + data.popular.length + data.recent.length > 0;
-    return <CartView initial={data.cart} initialTab={data.initialTab} rails={hasRails ? rails : undefined} />;
+    return (
+        <>
+            <ShellHide parts={["mobile-footer"]} />
+            <CartView initial={data.cart} initialTab={data.initialTab} rails={hasRails ? rails : undefined} />
+        </>
+    );
 }
 
 /** The cart's loading state: the tab row, three line rows and the summary card in their final geometry. */

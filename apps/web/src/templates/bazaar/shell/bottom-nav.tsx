@@ -24,9 +24,9 @@ function under(pathname: string, base: string): boolean {
 }
 
 /**
- * The floating mobile bottom nav: a centred pill 16px above the bottom edge with five icon items
- * (home, categories, cart with its live count, lists, account — "sign in" for guests). The active
- * item sits in an accent-soft disc; tapping it again scrolls to the top. Hidden from `lg`, and on
+ * The mobile bottom nav: a full-width bar fixed to the bottom edge (above the safe-area inset) with
+ * five labelled items (home, categories, cart with its live count, lists, account — "sign in" for
+ * guests). The active item's icon sits in an accent-soft pill; tapping it again scrolls to the top. Hidden from `lg`, and on
  * pages that render `<ShellHide parts={["bottom-nav"]}/>` (a sticky action bar owns the bottom).
  */
 export function BottomNav() {
@@ -64,18 +64,19 @@ export function BottomNav() {
         <nav
             data-shell="bottom-nav"
             aria-label={t("bottomNav")}
-            className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-bottom-nav mx-auto flex h-14 w-[min(21rem,calc(100%-2rem))] items-center justify-around rounded-pill border border-divider bg-surface/95 px-1 shadow-float backdrop-blur lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-bottom-nav border-t border-divider bg-surface pb-[env(safe-area-inset-bottom,0px)] shadow-bar lg:hidden"
         >
+            <ul className="flex h-15 items-stretch">
             {items.map((item) => {
                 const active = item.match(pathname);
                 const Icon = item.icon;
                 const label = item.key === "account" && !signedIn ? t("signIn") : t(`nav.${item.key}`);
                 return (
+                    <li key={item.key} className="flex flex-1">
                     <Link
-                        key={item.key}
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        aria-label={item.key === "cart" && count > 0 ? t("cartWithCount", { count }) : label}
+                        aria-label={item.key === "cart" && count > 0 ? t("cartWithCount", { count }) : undefined}
                         onClick={(event) => {
                             if (active && item.match(pathname) && item.href === pathname) {
                                 event.preventDefault();
@@ -86,23 +87,33 @@ export function BottomNav() {
                             }
                         }}
                         className={cn(
-                            "relative grid size-11 place-items-center rounded-full transition-colors",
+                            "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-control transition-colors",
                             FOCUS_RING,
-                            active ? "bg-accent-soft text-accent-ink" : "text-muted-foreground",
+                            active ? "text-accent-ink" : "text-muted-foreground",
                         )}
                     >
-                        <Icon aria-hidden="true" className={cn("size-5.5", active && "stroke-[2.25]")} />
-                        {item.key === "cart" && badge ? (
-                            <span
-                                aria-hidden="true"
-                                className="absolute end-0.5 top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-accent px-1 text-[0.625rem] leading-none font-bold text-accent-foreground ring-2 ring-surface tabular-nums"
-                            >
-                                {badge}
-                            </span>
-                        ) : null}
+                        <span
+                            className={cn(
+                                "relative grid h-7 w-12 place-items-center rounded-pill transition-colors",
+                                active && "bg-accent-soft",
+                            )}
+                        >
+                            <Icon aria-hidden="true" className={cn("size-5.5", active && "stroke-[2.25]")} />
+                            {item.key === "cart" && badge ? (
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute end-1 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-accent px-1 text-[0.625rem] leading-none font-bold text-accent-foreground ring-2 ring-surface tabular-nums"
+                                >
+                                    {badge}
+                                </span>
+                            ) : null}
+                        </span>
+                        <span className={cn("text-caption leading-4", active ? "font-bold" : "font-medium")}>{label}</span>
                     </Link>
+                    </li>
                 );
             })}
+            </ul>
         </nav>
     );
 }

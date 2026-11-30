@@ -6,6 +6,7 @@ import { Link } from "#/lib/i18n/navigation";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { CategoryBrowser } from "../shell/category-browser";
+import { ShellHide } from "../shell/shell-hide";
 import { EmptyState } from "../ui/feedback";
 import { Breadcrumbs, ChevronForward, Container } from "../ui/layout";
 
@@ -28,6 +29,7 @@ export function CategoriesView({ tree }: { tree: CategoryNode[] }) {
                 <Breadcrumbs items={[{ label: t("categories") }]} />
                 <h1 className="text-headline font-black text-foreground">{t("categories")}</h1>
             </Container>
+            <ShellHide parts={["mobile-footer"]} />
             <h1 className="sr-only lg:hidden">{t("categories")}</h1>
             <CategoryBrowser tree={tree} className="h-[calc(100dvh-var(--header-h)-var(--bottom-nav-space))] lg:hidden" />
             <Container className="hidden grid-cols-3 items-start gap-4 py-4 lg:grid xl:grid-cols-4">

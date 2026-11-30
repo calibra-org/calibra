@@ -148,7 +148,7 @@
 
 /* Sticky geometry, read by sticky sidebars/tabs (`top-(--sticky-top)`) and page bottoms. */
 :root {
-    --header-h: 3.5rem;
+    --header-h: 3.8125rem;
     --nav-h: 0rem;
     --sticky-top: calc(var(--header-h) + var(--nav-h));
     --bottom-nav-space: 0rem;
@@ -163,17 +163,18 @@
 
 /*
  * Page-controlled shell parts (`<ShellHide parts={[…]} />`): pure CSS via `:has()`, so the server
- * HTML is already right. The floating bottom nav reserves `--bottom-nav-space` below `lg`.
+ * HTML is already right. The bottom nav bar reserves `--bottom-nav-space` below `lg`.
  */
 @media (width < 64rem) {
     :root {
-        --bottom-nav-space: 5.5rem;
+        --bottom-nav-space: 3.75rem;
     }
     :root:has([data-shell-hide~="bottom-nav"]) {
         --bottom-nav-space: 0rem;
     }
     body:has([data-shell-hide~="mobile-header"]) [data-shell="mobile-header"],
-    body:has([data-shell-hide~="bottom-nav"]) [data-shell="bottom-nav"] {
+    body:has([data-shell-hide~="bottom-nav"]) [data-shell="bottom-nav"],
+    body:has([data-shell-hide~="mobile-footer"]) [data-shell="footer"] {
         display: none;
     }
 }

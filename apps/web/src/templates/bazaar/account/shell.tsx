@@ -21,7 +21,7 @@ export interface AccountIdentityData {
 export function AccountShell({ identity, children }: { identity: AccountIdentityData; children: ReactNode }) {
     return (
         <>
-            <ShellHide parts={["mobile-header"]} />
+            <ShellHide parts={["mobile-header", "mobile-footer"]} />
             <Container className="max-lg:px-0 lg:py-6">
                 <div className="grid lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:items-start lg:gap-6">
                     <aside
