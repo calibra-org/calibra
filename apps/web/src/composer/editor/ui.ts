@@ -4,6 +4,9 @@
  * place.
  */
 export { Button, IconButton } from "#/templates/bazaar/ui/button";
+export { Switch, RadioGroup } from "#/templates/bazaar/ui/controls";
+export { Field, Input } from "#/templates/bazaar/ui/field";
+export { Skeleton } from "#/templates/bazaar/ui/feedback";
 export { Dialog } from "#/templates/bazaar/ui/dialog";
 export { Menu } from "#/templates/bazaar/ui/menu";
 export { Popover } from "#/templates/bazaar/ui/popover";
@@ -14,6 +17,6 @@ export { Spinner } from "#/templates/bazaar/ui/spinner";
 export { ToastProvider, useToast } from "#/templates/bazaar/ui/toast";
 export { Toggle, ToggleGroup } from "#/templates/bazaar/ui/toggle";
 export { Tooltip } from "#/templates/bazaar/ui/tooltip";
-export { useOverlay } from "#/templates/bazaar/ui/overlay";
-export { buttonClasses, iconButtonClasses, chipClasses, fieldClasses } from "#/templates/bazaar/ui/styles";
+export { type OverlayController, useOverlay } from "#/templates/bazaar/ui/overlay";
+export { buttonClasses, iconButtonClasses, chipClasses, fieldClasses, FOCUS_RING } from "#/templates/bazaar/ui/styles";
 export { cn } from "#/templates/bazaar/lib/cn";

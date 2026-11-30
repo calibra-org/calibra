@@ -1,0 +1,274 @@
+"use client";
+
+import { findSection } from "@calibra/composer";
+import type { FieldDefinition, SectionInstance } from "@calibra/composer";
+import { CloudCheck, Info, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { createElement, type ReactNode, useEffect, useRef, useState } from "react";
+
+import { useLabel, useReasonText, useSectionName } from "../a11y/labels";
+import { SectionIcon } from "../gallery/section-icon";
+import { HintList } from "../hints-ui/hint-list";
+import { useHints } from "../hints-ui/use-hints";
+import { fieldControl } from "../registries";
+import { useEditor } from "../state/context";
+import { useSectionCommands } from "../toolbar/use-section-commands";
+import { cn, FOCUS_RING, ScrollArea, Sheet, Switch } from "../ui";
+
+import { type SettingsTarget, useEditorUi } from "./editor-ui";
+import { useMediaQuery } from "./use-media-query";
+
+/**
+ * Section (or page) settings, rendered from the schema: one column, "Content" then "Appearance",
+ * every control from the field registry, live preview through autosave, no Save button. On a wide
+ * editor it is a sheet docked at the inline end, next to the canvas (not modal: the page stays
+ * clickable); on a phone-sized editor it is a half-height bottom sheet.
+ */
+export function SettingsPanel() {
+    const t = useTranslations("composer.editor.settings");
+    const ui = useEditorUi();
+    const wide = useMediaQuery("(min-width: 48rem)");
+    const target = ui.settings;
+    const titleText = useTitle(target);
+
+    if (!wide) {
+        return (
+            <Sheet
+                open={target !== null}
+                onOpenChange={(open) => !open && ui.closeSettings()}
+                title={titleText}
+                detent="half"
+                scrollArea
+            >
+                {target ? <SettingsBody key={targetKey(target)} target={target} /> : null}
+            </Sheet>
+        );
+    }
+    if (!target) return null;
+    return (
+        <aside
+            aria-label={titleText}
+            data-testid="composer-settings"
+            className="cmp-dock flex w-[22rem] shrink-0 flex-col border-s border-border bg-surface"
+        >
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-divider ps-3 pe-1.5">
+                <TargetIcon target={target} />
+                <h2 className="min-w-0 flex-1 truncate text-body font-bold">{titleText}</h2>
+                <button
+                    type="button"
+                    aria-label={t("close")}
+                    title={t("close")}
+                    onClick={ui.closeSettings}
+                    className={cn("grid size-8 place-items-center rounded-full hover:bg-muted", FOCUS_RING)}
+                    data-testid="composer-settings-close"
+                >
+                    <X aria-hidden="true" className="size-4" />
+                </button>
+            </div>
+            <ScrollArea className="flex-1" label={titleText}>
+                <SettingsBody key={targetKey(target)} target={target} />
+            </ScrollArea>
+            <p className="flex shrink-0 items-center gap-1.5 border-t border-divider px-3 py-2 text-caption text-muted-foreground">
+                <CloudCheck aria-hidden="true" className="size-3.5" />
+                {t("autosave")}
+            </p>
+        </aside>
+    );
+}
+
+const NO_SETTINGS: Record<string, unknown> = {};
+
+const targetKey = (target: SettingsTarget) => (target.kind === "page" ? "page" : target.id);
+
+function useTitle(target: SettingsTarget | null): string {
+    const t = useTranslations("composer.editor.settings");
+    const nameOf = useSectionName();
+    const section = useEditor((s) =>
+        target?.kind === "section" ? (findSection(s.doc, s.page, target.id)?.section ?? null) : null,
+    );
+    if (!target) return "";
+    if (target.kind === "page") return t("pageTitle");
+    return t("title", { name: section ? nameOf(section) : "" });
+}
+
+function TargetIcon({ target }: { target: SettingsTarget }) {
+    const icon = useEditor((s) =>
+        target.kind === "section"
+            ? s.manifest.sections[findSection(s.doc, s.page, target.id)?.section.type ?? ""]?.icon
+            : undefined,
+    );
+    return (
+        <span className="grid size-7 shrink-0 place-items-center rounded-control bg-accent-soft text-accent-ink">
+            <SectionIcon name={icon} className="size-4" />
+        </span>
+    );
+}
+
+/** Fields shown for these settings: not bookkeeping, and their `visibleWhen` condition holds. */
+function visibleFields(fields: readonly FieldDefinition[], settings: Record<string, unknown>): FieldDefinition[] {
+    return fields.filter(
+        (field) =>
+            !field.hidden &&
+            field.kind !== "legacy_source" &&
+            (!field.visibleWhen || settings[field.visibleWhen.field] === field.visibleWhen.equals),
+    );
+}
+
+function SettingsBody({ target }: { target: SettingsTarget }) {
+    const t = useTranslations("composer.editor.settings");
+    const manifest = useEditor((s) => s.manifest);
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    /** Stable references only (the section instance, the page's settings object), or the store loops. */
+    const section = useEditor((s) =>
+        target.kind === "section" ? (findSection(s.doc, s.page, target.id)?.section ?? null) : null,
+    );
+    const pageSettings = useEditor((s) => s.doc.pages[s.page]?.settings ?? NO_SETTINGS);
+    const pageKey = useEditor((s) => s.page);
+    const { forSection } = useHints();
+    const bodyRef = useRef<HTMLDivElement | null>(null);
+    const focusField = target.kind === "section" ? target.focusField : undefined;
+
+    useEffect(() => {
+        if (!focusField) return;
+        const row = bodyRef.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"]`);
+        row?.scrollIntoView({ block: "center" });
+        row?.querySelector<HTMLElement>("input, textarea, button, [tabindex]")?.focus();
+    }, [focusField]);
+
+    if (target.kind === "section" && !section) {
+        return null;
+    }
+
+    const definition = section ? manifest.sections[section.type] : undefined;
+    const fields = target.kind === "page" ? (manifest.pages[pageKey]?.settings ?? []) : (definition?.settings ?? []);
+    const values = section ? section.settings : pageSettings;
+    const shown = visibleFields(fields, values);
+    const content = shown.filter((field) => (field.group ?? "content") === "content");
+    const appearance = shown.filter((field) => field.group === "appearance");
+    const hints = section ? forSection(section.id) : [];
+
+    return (
+        <div ref={bodyRef} className="flex flex-col gap-5 p-3 pb-6" data-testid="composer-settings-body">
+            {!writable ? (
+                <p className="flex items-center gap-2 rounded-control bg-muted px-3 py-2 text-body-sm text-muted-foreground">
+                    <Info aria-hidden="true" className="size-4 shrink-0" />
+                    {t("readOnly")}
+                </p>
+            ) : null}
+            {hints.length > 0 && section ? <HintList sectionId={section.id} hints={hints} /> : null}
+            {content.length > 0 ? (
+                <Group title={t("content")}>
+                    {content.map((field) => (
+                        <FieldRow
+                            key={field.key}
+                            field={field}
+                            section={section}
+                            value={values[field.key]}
+                            disabled={!writable}
+                        />
+                    ))}
+                </Group>
+            ) : null}
+            {content.length === 0 && section ? (
+                <p className="rounded-control bg-muted px-3 py-2.5 text-body-sm leading-6 text-muted-foreground">
+                    {appearance.length === 0 ? t("noSettings") : t("managed")}
+                </p>
+            ) : null}
+            {appearance.length > 0 || (section && definition?.deviceVisibility) ? (
+                <Group title={t("appearance")}>
+                    {appearance.map((field) => (
+                        <FieldRow
+                            key={field.key}
+                            field={field}
+                            section={section}
+                            value={values[field.key]}
+                            disabled={!writable}
+                        />
+                    ))}
+                    {section && definition?.deviceVisibility ? <Visibility section={section} disabled={!writable} /> : null}
+                </Group>
+            ) : null}
+        </div>
+    );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section className="flex flex-col gap-4">
+            <h3 className="text-caption font-bold tracking-wide text-muted-foreground uppercase">{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+function Visibility({ section, disabled }: { section: SectionInstance; disabled: boolean }) {
+    const t = useTranslations("composer.editor");
+    const commands = useSectionCommands();
+    return (
+        <div className="flex flex-col" data-field="visibility">
+            <span className="pb-1 text-body-sm font-bold">{t("settings.visibility")}</span>
+            <Switch
+                checked={section.hidden?.mobile !== true}
+                onCheckedChange={(next) => commands.setHidden(section.id, "mobile", !next)}
+                label={t("toolbar.showOnMobile")}
+                disabled={disabled}
+                className="min-h-10 py-1"
+            />
+            <Switch
+                checked={section.hidden?.desktop !== true}
+                onCheckedChange={(next) => commands.setHidden(section.id, "desktop", !next)}
+                label={t("toolbar.showOnDesktop")}
+                disabled={disabled}
+                className="min-h-10 py-1"
+            />
+        </div>
+    );
+}
+
+function FieldRow({
+    field,
+    section,
+    value,
+    disabled,
+}: {
+    field: FieldDefinition;
+    section: SectionInstance | null;
+    value: unknown;
+    disabled: boolean;
+}) {
+    const t = useTranslations("composer.editor");
+    const label = useLabel();
+    const nameOf = useSectionName();
+    const reasonText = useReasonText();
+    const commands = useSectionCommands();
+    const [error, setError] = useState<string | null>(null);
+    const Control = fieldControl(field.kind);
+
+    if (!Control) {
+        return (
+            <div className="flex flex-col gap-1" data-field={field.key}>
+                <span className="text-body-sm font-bold">{label(field.label)}</span>
+                <p className="text-body-sm text-muted-foreground">{t("fields.unsupported")}</p>
+            </div>
+        );
+    }
+
+    const onChange = (next: unknown) => {
+        const fieldName = label(field.label);
+        const reason = section
+            ? commands.setting(section.id, field.key, next, t("history.setting", { field: fieldName, name: nameOf(section) }))
+            : commands.pageSetting(field.key, next, t("history.pageSetting", { field: fieldName }));
+        setError(reason ? reasonText(reason) : null);
+    };
+
+    return (
+        <div>
+            {createElement(Control, { field, value, onChange, sectionId: section?.id ?? null, disabled })}
+            {error ? (
+                <p role="alert" className="pt-1 text-body-sm text-danger-ink">
+                    {error}
+                </p>
+            ) : null}
+        </div>
+    );
+}

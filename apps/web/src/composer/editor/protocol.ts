@@ -17,10 +17,25 @@ export interface SectionRect {
     height: number;
 }
 
+/** A locked area of the page (the shop header / footer), so the shell can badge it with a lock. */
+export interface LockedRect {
+    zone: "header" | "footer";
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+}
+
+/** One inline-editable text the shell allows (`<section id>:<field>`) and its limits. */
+export interface TextRule {
+    key: string;
+    maxLength: number;
+}
+
 /** Frame → shell. */
 export type FrameMessage =
-    | { kind: "ready"; page: string; locale: string; sections: SectionRect[] }
-    | { kind: "rects"; sections: SectionRect[] }
+    | { kind: "ready"; page: string; locale: string; sections: SectionRect[]; locked?: LockedRect[] }
+    | { kind: "rects"; sections: SectionRect[]; locked?: LockedRect[] }
     | { kind: "hover"; id: string | null }
     | { kind: "select"; id: string }
     | { kind: "text-commit"; id: string; field: string; locale: string; value: string }
@@ -34,7 +49,8 @@ export type ShellMessage =
     | { kind: "theme"; css: string }
     | { kind: "scroll-to"; id: string }
     | { kind: "refresh" }
-    | { kind: "device"; device: "mobile" | "desktop" };
+    | { kind: "device"; device: "mobile" | "desktop" }
+    | { kind: "text-rules"; rules: TextRule[] };
 
 const CHANNEL = "calibra-composer";
 
@@ -46,12 +62,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const isString = (value: unknown): value is string => typeof value === "string";
 
-function isRect(value: unknown): value is SectionRect {
+const BOX_KEYS = ["top", "left", "width", "height"];
+
+function isLocked(value: unknown): value is LockedRect {
     return (
         isRecord(value) &&
-        isString(value.id) &&
-        isString(value.zone) &&
-        ["top", "left", "width", "height"].every((key) => typeof value[key] === "number")
+        (value.zone === "header" || value.zone === "footer") &&
+        BOX_KEYS.every((key) => typeof value[key] === "number")
+    );
+}
+
+const lockedOk = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(isLocked));
+
+function isTextRule(value: unknown): value is TextRule {
+    return isRecord(value) && isString(value.key) && typeof value.maxLength === "number" && value.maxLength > 0;
+}
+
+function isRect(value: unknown): value is SectionRect {
+    return (
+        isRecord(value) && isString(value.id) && isString(value.zone) && BOX_KEYS.every((key) => typeof value[key] === "number")
     );
 }
 
@@ -61,11 +90,15 @@ export function parseFrameMessage(data: unknown): FrameMessage | null {
     const m = data.message;
     switch (m.kind) {
         case "ready":
-            return isString(m.page) && isString(m.locale) && Array.isArray(m.sections) && m.sections.every(isRect)
+            return isString(m.page) &&
+                isString(m.locale) &&
+                Array.isArray(m.sections) &&
+                m.sections.every(isRect) &&
+                lockedOk(m.locked)
                 ? (m as FrameMessage)
                 : null;
         case "rects":
-            return Array.isArray(m.sections) && m.sections.every(isRect) ? (m as FrameMessage) : null;
+            return Array.isArray(m.sections) && m.sections.every(isRect) && lockedOk(m.locked) ? (m as FrameMessage) : null;
         case "hover":
             return m.id === null || isString(m.id) ? (m as FrameMessage) : null;
         case "select":
@@ -102,6 +135,8 @@ export function parseShellMessage(data: unknown): ShellMessage | null {
             return m as ShellMessage;
         case "device":
             return m.device === "mobile" || m.device === "desktop" ? (m as ShellMessage) : null;
+        case "text-rules":
+            return Array.isArray(m.rules) && m.rules.every(isTextRule) ? (m as ShellMessage) : null;
         default:
             return null;
     }

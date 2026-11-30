@@ -1,28 +1,60 @@
 "use client";
 
-import type { Command, SectionInstance, ZoneDefinition } from "@calibra/composer";
+import { DirectionProvider } from "@base-ui/react/direction-provider";
+import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { manifestFor } from "@calibra/composer/registry";
-import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, LogOut, Monitor, Redo2, Smartphone, Undo2 } from "lucide-react";
+import { CircleHelp, ExternalLink, History, Keyboard, ListTree, LogOut, MoreHorizontal, Rocket, Undo } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import { Announcer } from "./a11y/announcer";
+import { useLabel } from "./a11y/labels";
+import { Canvas } from "./canvas/canvas";
+import { DeviceToggle } from "./device/device-toggle";
+import { registerGenericFields } from "./fields";
+import { Gallery } from "./gallery/gallery";
+import { HintsProvider } from "./hints-ui/use-hints";
+import { HistoryButtons } from "./history-ui/history-buttons";
+import { LockBanner, LockLostDialog, Notices } from "./lock-ui/lock-ui";
+import { OutlinePanel, OutlineSheet } from "./outline/outline";
+import { EditorUiProvider, useEditorUi } from "./panels/editor-ui";
+import { SettingsPanel } from "./panels/settings-panel";
+import { useMediaQuery } from "./panels/use-media-query";
 import { EDITOR_SENTINEL } from "./protocol";
-import { registeredPanels } from "./registries";
+import { PublishDialog } from "./publish-ui/publish-dialog";
+import { SaveStatus } from "./publish-ui/save-status";
+import { type PanelDefinition, registeredPanels } from "./registries";
+import { ShortcutsDialog, useShortcuts } from "./shortcuts/shortcuts";
 import { createEditorApi } from "./state/api";
 import { EditorProvider, useEditor, useEditorStore } from "./state/context";
 import { FrameBridge } from "./state/frame-bridge";
 import { createEditorStore, type DraftPayload, type EditorStore } from "./state/store";
-import { Button, cn, IconButton, Spinner } from "./ui";
+import { Tour, useFirstRunTour } from "./tour/tour";
+import {
+    Button,
+    cn,
+    Dialog,
+    FOCUS_RING,
+    iconButtonClasses,
+    Select,
+    Sheet,
+    Spinner,
+    ToastProvider,
+    Tooltip,
+    useOverlay,
+} from "./ui";
+import { VersionsSheet } from "./versions-ui/versions-sheet";
 
 export { EDITOR_SENTINEL };
 
+registerGenericFields();
+
 /**
  * The Composer editor shell (lazy: loaded only by `/__editor` through `mounts/shell-mount.tsx`, so
- * shoppers never download it). Foundation's skeleton: top bar (page, save status, undo / redo,
- * device, Publish, Exit), the outline (zones in render order, locked ones with a lock; select, move
- * up / down, hide), the read-only banner with take-over, and the canvas: the real page in a
- * same-origin iframe (`?_cmp=frame`). The editor-UX builder restyles it and adds the on-canvas
- * chrome, drag and drop, the gallery and the settings panels on the same store.
+ * shoppers never download it). Top bar (page, autosave, device, undo / redo, versions, panels,
+ * publish), the outline at the inline start, the canvas (the real page in a same-origin iframe with
+ * the shell's chrome drawn over it), the settings sheet docked at the inline end, and the overlays
+ * (gallery, publish, versions, lock, tour, shortcuts). Everything edits through one store.
  */
 export interface ShellProps {
     page: string;
@@ -64,358 +96,315 @@ export default function EditorShell(props: ShellProps) {
         };
     }, [props.locale, props.page]);
 
+    const direction = props.locale === "en" ? "ltr" : "rtl";
+    let body: ReactNode;
     if (failed) {
-        return (
+        body = (
             <div data-editor={EDITOR_SENTINEL} className="grid min-h-dvh place-items-center p-4 text-body text-muted-foreground">
                 {t("stale")}
             </div>
         );
-    }
-    if (!store) {
-        return (
-            <div
-                data-editor={EDITOR_SENTINEL}
-                className="grid min-h-dvh place-items-center gap-3 p-4 text-body text-muted-foreground"
-            >
-                <Spinner className="size-6" />
-                <span>{t("loading")}</span>
+    } else if (!store) {
+        body = (
+            <div data-editor={EDITOR_SENTINEL} className="grid min-h-dvh place-items-center p-4 text-body text-muted-foreground">
+                <span className="flex flex-col items-center gap-3">
+                    <Spinner className="size-6" />
+                    <span>{t("loading")}</span>
+                </span>
             </div>
+        );
+    } else {
+        body = (
+            <EditorProvider store={store}>
+                <EditorUiProvider>
+                    <HintsProvider>
+                        <Layout {...props} />
+                    </HintsProvider>
+                </EditorUiProvider>
+            </EditorProvider>
         );
     }
     return (
-        <EditorProvider store={store}>
-            <Layout {...props} />
-        </EditorProvider>
+        <DirectionProvider direction={direction}>
+            <ToastProvider>
+                <Announcer>{body}</Announcer>
+            </ToastProvider>
+        </DirectionProvider>
     );
 }
 
-/** `composer.*` message keys from the package, with a readable fallback when one is missing. */
-function useLabel() {
-    const t = useTranslations();
-    return useCallback(
-        (key: string, params?: Record<string, string | number>) =>
-            t.has(key) ? t(key, params) : (key.split(".").slice(-2, -1)[0] ?? key),
-        [t],
-    );
+interface Samples {
+    product: { slug: string } | null;
+    category: { slug: string } | null;
 }
 
-function Layout({ shopName, locale }: ShellProps) {
-    const t = useTranslations("composer.shell");
+function Layout({ shopName }: ShellProps) {
     const store = useEditorStore();
+    const ui = useEditorUi();
     const page = useEditor((s) => s.page);
-    const device = useEditor((s) => s.device);
-    const [samples, setSamples] = useState<{ product: { slug: string } | null; category: { slug: string } | null } | null>(null);
-    const frameRef = useRef<HTMLIFrameElement | null>(null);
+    const selection = useEditor((s) => s.selection);
+    const [samples, setSamples] = useState<Samples | null>(null);
+    const [contentLocale, setContentLocale] = useState<"fa" | "en">("fa");
+    const onFrameKeyDown = useShortcuts();
+    useFirstRunTour();
+
+    /** A phone-sized editor always previews the phone layout (the device toggle is hidden there). */
+    const wide = useMediaQuery("(min-width: 48rem)");
+    useEffect(() => {
+        if (!wide && store.getState().device !== "mobile") store.setDevice("mobile");
+    }, [wide, store]);
 
     useEffect(() => {
-        void store.api.request<typeof samples>("GET", "samples").then((res) => {
+        void store.api.request<Samples>("GET", "samples").then((res) => {
             if (res.ok) setSamples(res.data);
         });
     }, [store]);
 
+    /** The settings sheet follows the selection; deselecting closes it. */
+    const { settings, openSettings, closeSettings } = ui;
     useEffect(() => {
-        const offSelect = store.frame.on("select", (message) => store.select(message.id));
-        const offHover = store.frame.on("hover", (message) => store.hover(message.id));
-        return () => {
-            offSelect();
-            offHover();
-        };
-    }, [store]);
+        if (settings?.kind !== "section") return;
+        if (selection === null) closeSettings();
+        else if (selection !== settings.id) openSettings({ kind: "section", id: selection });
+    }, [selection, settings, openSettings, closeSettings]);
 
     const src = useMemo(() => {
-        const prefix = locale === "en" ? "/en" : "";
+        const prefix = contentLocale === "en" ? "/en" : "";
         if (page === "product" && samples?.product)
             return `${prefix}/product/${encodeURIComponent(samples.product.slug)}?_cmp=frame`;
         if (page === "listing" && samples?.category)
             return `${prefix}/category/${encodeURIComponent(samples.category.slug)}?_cmp=frame`;
         return `${prefix}/?_cmp=frame`;
-    }, [page, samples, locale]);
+    }, [page, samples, contentLocale]);
 
     return (
-        <div data-editor={EDITOR_SENTINEL} className="flex h-dvh flex-col bg-background text-foreground">
-            <TopBar shopName={shopName} />
+        <div data-editor={EDITOR_SENTINEL} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+            <TopBar shopName={shopName} contentLocale={contentLocale} onContentLocale={setContentLocale} />
             <LockBanner />
+            <Notices />
             <div className="flex min-h-0 flex-1">
-                <Outline />
-                <main className="flex min-w-0 flex-1 justify-center overflow-hidden bg-muted p-3">
-                    <iframe
-                        ref={(node) => {
-                            frameRef.current = node;
-                            store.frame.attach(node);
-                        }}
-                        key={src}
-                        src={src}
-                        title={t("canvas")}
-                        data-testid="composer-canvas"
-                        className={cn(
-                            "h-full rounded-card border border-border bg-surface shadow-card-hover",
-                            device === "mobile" ? "w-[390px]" : "w-full",
-                        )}
-                    />
+                <OutlinePanel />
+                <main className="flex min-w-0 flex-1 flex-col">
+                    <Canvas src={src} onFrameKeyDown={onFrameKeyDown} />
                 </main>
+                <SettingsPanel />
             </div>
+            <OutlineSheet />
+            <Gallery />
+            <PublishDialog />
+            <VersionsSheet />
+            <LockLostDialog />
+            <ShortcutsDialog />
+            <Tour />
         </div>
     );
 }
 
-/** The save pill's message: what the merchant should know right now. */
-function statusKey(saveState: string, hasUnpublished: boolean): string {
-    if (saveState === "saving" || saveState === "dirty") return "saving";
-    if (saveState === "error") return "saveFailed";
-    if (hasUnpublished) return "unsaved";
-    return "noChanges";
-}
-
-function SaveStatus() {
-    const t = useTranslations("composer.shell");
-    const saveState = useEditor((s) => s.saveState);
-    const hasUnpublished = useEditor((s) => s.hasUnpublished);
-    const text = t(statusKey(saveState, hasUnpublished));
-    return (
-        <span
-            role="status"
-            aria-live="polite"
-            data-testid="composer-save-status"
-            data-state={saveState}
-            className="text-body-sm text-muted-foreground"
-        >
-            {text}
-        </span>
-    );
-}
-
-function TopBar({ shopName }: { shopName: string }) {
-    const t = useTranslations("composer.shell");
+function TopBar({
+    shopName,
+    contentLocale,
+    onContentLocale,
+}: {
+    shopName: string;
+    contentLocale: "fa" | "en";
+    onContentLocale: (locale: "fa" | "en") => void;
+}) {
+    const t = useTranslations("composer.editor.topbar");
     const label = useLabel();
     const store = useEditorStore();
+    const ui = useEditorUi();
     const manifest = useEditor((s) => s.manifest);
     const page = useEditor((s) => s.page);
-    const device = useEditor((s) => s.device);
-    const canUndo = useEditor((s) => s.history.past.length > 0 && s.lock.held);
-    const canRedo = useEditor((s) => s.history.future.length > 0 && s.lock.held);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const publishing = useEditor((s) => s.publishing);
     const canPublish = useEditor((s) => s.hasUnpublished || s.saveState !== "saved");
+    const panel = useOverlay<PanelDefinition>();
+    const [discardOpen, setDiscardOpen] = useState(false);
     const panels = registeredPanels();
 
     const exit = async () => {
+        await store.flush();
         store.dispose();
         await store.api.request("DELETE", "session");
         window.location.assign("/");
     };
 
+    const menuItem =
+        "flex h-10 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted data-disabled:opacity-50";
+
     return (
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
-            <span className="truncate text-title-sm font-bold">{shopName}</span>
-            <label className="flex items-center gap-2 text-body-sm">
-                <span className="text-muted-foreground">{t("page")}</span>
-                <select
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 sm:px-3">
+            <button
+                type="button"
+                aria-label={t("outline")}
+                onClick={() => ui.setOutlineOpen(true)}
+                className={iconButtonClasses({ size: "sm", className: "md:hidden" })}
+            >
+                <ListTree aria-hidden="true" className="size-4" />
+            </button>
+            <span className="hidden max-w-40 truncate text-body font-bold lg:inline">{shopName}</span>
+            <span aria-hidden="true" className="hidden h-6 w-px bg-divider lg:inline" />
+            <div className="w-36 sm:w-44">
+                <Select
                     value={page}
-                    onChange={(event) => store.setPage(event.target.value)}
-                    className="h-9 rounded-control border border-border bg-field px-2 text-body-sm"
-                >
-                    {Object.values(manifest.pages).map((definition) => (
-                        <option key={definition.key} value={definition.key}>
-                            {label(definition.label)}
-                        </option>
+                    onValueChange={(next) => {
+                        if (!next || next === page) return;
+                        ui.closeSettings();
+                        store.setPage(next);
+                    }}
+                    options={Object.values(manifest.pages).map((definition) => ({
+                        value: definition.key,
+                        label: label(definition.label),
+                    }))}
+                    className="h-9"
+                />
+            </div>
+            <div className="hidden min-w-0 sm:block">
+                <SaveStatus />
+            </div>
+            <div className="ms-auto flex items-center gap-1 sm:gap-1.5">
+                <DeviceToggle />
+                <fieldset className="hidden items-center rounded-control bg-muted p-0.5 lg:flex">
+                    <legend className="sr-only">{t("contentLocale")}</legend>
+                    {(["fa", "en"] as const).map((locale) => (
+                        <button
+                            key={locale}
+                            type="button"
+                            aria-pressed={contentLocale === locale}
+                            onClick={() => onContentLocale(locale)}
+                            className={cn(
+                                "h-7 rounded-control px-2 text-caption font-bold text-muted-foreground transition-colors",
+                                contentLocale === locale && "bg-surface text-foreground shadow-xs",
+                                FOCUS_RING,
+                            )}
+                        >
+                            {locale === "fa" ? "فا" : "EN"}
+                        </button>
                     ))}
-                </select>
-            </label>
-            <SaveStatus />
-            <div className="ms-auto flex items-center gap-1">
-                <IconButton label={t("undo")} size="sm" disabled={!canUndo} onClick={() => store.undo()}>
-                    <Undo2 className="size-4 rtl:-scale-x-100" />
-                </IconButton>
-                <IconButton label={t("redo")} size="sm" disabled={!canRedo} onClick={() => store.redo()}>
-                    <Redo2 className="size-4 rtl:-scale-x-100" />
-                </IconButton>
-                <IconButton
-                    label={device === "mobile" ? t("desktop") : t("mobile")}
-                    size="sm"
-                    onClick={() => store.setDevice(device === "mobile" ? "desktop" : "mobile")}
-                >
-                    {device === "mobile" ? <Monitor className="size-4" /> : <Smartphone className="size-4" />}
-                </IconButton>
-                {panels.map((panel) => (
-                    <IconButton key={panel.key} label={label(panel.label)} size="sm">
-                        <panel.icon className="size-4" />
-                    </IconButton>
+                </fieldset>
+                <span aria-hidden="true" className="hidden h-6 w-px bg-divider md:inline" />
+                <HistoryButtons />
+                <Tooltip content={t("versions")} side="bottom">
+                    <button
+                        type="button"
+                        aria-label={t("versions")}
+                        onClick={() => ui.setVersionsOpen(true)}
+                        className={iconButtonClasses({ size: "sm", className: "hidden sm:inline-grid" })}
+                        data-testid="composer-versions-open"
+                    >
+                        <History aria-hidden="true" className="size-4" />
+                    </button>
+                </Tooltip>
+                {panels.map((definition) => (
+                    <Tooltip key={definition.key} content={label(definition.label)} side="bottom">
+                        <button
+                            type="button"
+                            aria-label={label(definition.label)}
+                            onClick={() => panel.open(definition)}
+                            className={iconButtonClasses({ size: "sm" })}
+                        >
+                            <definition.icon className="size-4" />
+                        </button>
+                    </Tooltip>
                 ))}
+                <BaseMenu.Root>
+                    <BaseMenu.Trigger
+                        aria-label={t("more")}
+                        className={iconButtonClasses({ size: "sm" })}
+                        data-testid="composer-more"
+                    >
+                        <MoreHorizontal aria-hidden="true" className="size-4" />
+                    </BaseMenu.Trigger>
+                    <BaseMenu.Portal>
+                        <BaseMenu.Positioner side="bottom" align="end" sideOffset={8} className="z-overlay">
+                            <BaseMenu.Popup className="min-w-56 rounded-tile border border-divider bg-surface p-1.5 shadow-popover outline-none motion-popover">
+                                <BaseMenu.Item className={cn(menuItem, "sm:hidden")} onClick={() => ui.setVersionsOpen(true)}>
+                                    <History aria-hidden="true" className="size-4" />
+                                    {t("versions")}
+                                </BaseMenu.Item>
+                                <BaseMenu.Item className={menuItem} onClick={() => ui.setTourOpen(true)}>
+                                    <CircleHelp aria-hidden="true" className="size-4" />
+                                    {t("tour")}
+                                </BaseMenu.Item>
+                                <BaseMenu.Item className={menuItem} onClick={() => ui.setShortcutsOpen(true)}>
+                                    <Keyboard aria-hidden="true" className="size-4" />
+                                    {t("shortcuts")}
+                                </BaseMenu.Item>
+                                <BaseMenu.Item className={menuItem} onClick={() => window.open("/", "_blank", "noopener")}>
+                                    <ExternalLink aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                                    {t("viewShop")}
+                                </BaseMenu.Item>
+                                <BaseMenu.Separator className="my-1 h-px bg-divider" />
+                                <BaseMenu.Item
+                                    className={cn(menuItem, "text-danger-ink")}
+                                    disabled={!writable}
+                                    onClick={() => setDiscardOpen(true)}
+                                >
+                                    <Undo aria-hidden="true" className="size-4" />
+                                    {t("discard")}
+                                </BaseMenu.Item>
+                                <BaseMenu.Item className={menuItem} onClick={() => void exit()} data-testid="composer-exit">
+                                    <LogOut aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                                    {t("exit")}
+                                </BaseMenu.Item>
+                            </BaseMenu.Popup>
+                        </BaseMenu.Positioner>
+                    </BaseMenu.Portal>
+                </BaseMenu.Root>
                 <Button
                     size="sm"
                     loading={publishing}
                     disabled={!writable || !canPublish}
-                    onClick={() => void store.publish()}
+                    iconStart={<Rocket aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
+                    onClick={() => ui.setPublishOpen(true)}
                     data-testid="composer-publish"
+                    data-tour="publish"
+                    className="px-3"
                 >
                     {publishing ? t("publishing") : t("publish")}
                 </Button>
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    iconStart={<LogOut className="size-4 rtl:-scale-x-100" />}
-                    onClick={() => void exit()}
-                >
-                    {t("exit")}
-                </Button>
             </div>
+            {panel.payload !== null ? (
+                <Sheet {...panel.props} title={label(panel.payload.label)} side="end" scrollArea>
+                    <panel.payload.Component key={panel.session} onClose={panel.close} />
+                </Sheet>
+            ) : null}
+            <DiscardDialog open={discardOpen} onOpenChange={setDiscardOpen} />
         </header>
     );
 }
 
-function LockBanner() {
-    const t = useTranslations("composer.shell");
+function DiscardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+    const t = useTranslations("composer.editor.discard");
     const store = useEditorStore();
-    const lock = useEditor((s) => s.lock);
-    const notice = useEditor((s) => s.notice);
-    const holder = lock.holder?.name ?? "";
-    let text: string | null = null;
-    if (lock.lost) text = t("lockLost", { name: holder });
-    else if (!lock.held && lock.holder) text = t("readOnly", { name: holder });
-    else if (notice?.kind === "stale") text = t("stale");
-    else if (notice?.kind === "published")
-        text = `${t("published")} · ${t("versionLabel", { number: notice.params?.number ?? 0 })}`;
-    if (!text) return null;
-    const readOnly = !lock.held;
+    const [busy, setBusy] = useState(false);
     return (
-        <div
-            role="status"
-            className="flex items-center gap-3 border-b border-border bg-accent-soft px-3 py-2 text-body-sm text-accent-ink"
+        <Dialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t("title")}
+            size="sm"
+            footer={
+                <div className="flex justify-end gap-2">
+                    <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                        {t("cancel")}
+                    </Button>
+                    <Button
+                        variant="danger"
+                        loading={busy}
+                        onClick={async () => {
+                            setBusy(true);
+                            await store.discard();
+                            setBusy(false);
+                            onOpenChange(false);
+                        }}
+                    >
+                        {t("confirm")}
+                    </Button>
+                </div>
+            }
         >
-            <span>{text}</span>
-            {readOnly ? (
-                <Button size="sm" variant="secondary" onClick={() => void store.takeOver()}>
-                    {t("takeOver")}
-                </Button>
-            ) : (
-                <button type="button" className="ms-auto text-caption underline" onClick={() => store.clearNotice()}>
-                    ×
-                </button>
-            )}
-        </div>
-    );
-}
-
-function Outline() {
-    const t = useTranslations("composer.shell");
-    const label = useLabel();
-    const manifest = useEditor((s) => s.manifest);
-    const page = useEditor((s) => s.page);
-    const doc = useEditor((s) => s.doc);
-    const definition = manifest.pages[page];
-    if (!definition) return null;
-    return (
-        <aside
-            aria-label={t("outline")}
-            className="flex w-72 shrink-0 flex-col overflow-y-auto border-e border-border bg-surface"
-        >
-            <h2 className="px-3 pt-3 pb-1 text-caption font-bold text-muted-foreground">{t("outline")}</h2>
-            {definition.zones.map((zone) => (
-                <ZoneRows
-                    key={zone.key}
-                    zone={zone}
-                    sections={doc.pages[page]?.zones[zone.key] ?? []}
-                    title={label(zone.label)}
-                />
-            ))}
-        </aside>
-    );
-}
-
-function ZoneRows({ zone, sections, title }: { zone: ZoneDefinition; sections: SectionInstance[]; title: string }) {
-    const t = useTranslations("composer.shell");
-    if (zone.locked) {
-        return (
-            <div className="mx-2 my-1 flex items-center gap-2 rounded-control bg-muted px-2 py-2 text-body-sm text-muted-foreground">
-                <Lock aria-hidden="true" className="size-4" />
-                <span>{title}</span>
-                <span className="sr-only">{t("locked")}</span>
-            </div>
-        );
-    }
-    return (
-        <section className="px-2 py-1">
-            <h3 className="px-1 py-1 text-caption text-muted-foreground">{title}</h3>
-            <ol className="flex flex-col gap-0.5" data-testid={`composer-outline-${zone.key}`}>
-                {sections.map((section, index) => (
-                    <SectionRow key={section.id} section={section} zone={zone.key} index={index} />
-                ))}
-            </ol>
-        </section>
-    );
-}
-
-function SectionRow({ section, zone, index }: { section: SectionInstance; zone: string; index: number }) {
-    const t = useTranslations("composer.shell");
-    const label = useLabel();
-    const store = useEditorStore();
-    const page = useEditor((s) => s.page);
-    const selected = useEditor((s) => s.selection === section.id);
-    const hovered = useEditor((s) => s.hover === section.id);
-    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
-    const manifest = useEditor((s) => s.manifest);
-    const name = label(manifest.sections[section.type]?.label ?? section.type);
-    const hidden = section.hidden?.mobile && section.hidden?.desktop;
-
-    const run = (command: Command, text: string) => {
-        const reason = store.dispatch(command, text);
-        if (!reason) store.select(section.id);
-    };
-    const up: Command = { op: "move", page, id: section.id, zone, index: index - 1 };
-    const down: Command = { op: "move", page, id: section.id, zone, index: index + 1 };
-    const canUp = writable && index > 0 && store.can(up).ok;
-    const canDown = writable && store.can(down).ok;
-
-    return (
-        <li
-            data-testid="composer-outline-row"
-            data-section-id={section.id}
-            className={cn(
-                "flex items-center gap-1 rounded-control px-1 py-0.5",
-                selected ? "bg-accent-soft text-accent-ink" : hovered ? "bg-muted" : "",
-            )}
-            onMouseEnter={() => store.hover(section.id)}
-            onMouseLeave={() => store.hover(null)}
-        >
-            <button
-                type="button"
-                className={cn(
-                    "min-w-0 flex-1 truncate py-1.5 text-start text-body-sm",
-                    hidden && "text-muted-foreground line-through",
-                )}
-                aria-current={selected || undefined}
-                onClick={() => store.select(section.id)}
-            >
-                {name}
-            </button>
-            <IconButton
-                label={t("moveUp")}
-                size="sm"
-                disabled={!canUp}
-                onClick={() => run(up, t("moveUp"))}
-                data-testid="composer-move-up"
-            >
-                <ChevronUp className="size-4" />
-            </IconButton>
-            <IconButton
-                label={t("moveDown")}
-                size="sm"
-                disabled={!canDown}
-                onClick={() => run(down, t("moveDown"))}
-                data-testid="composer-move-down"
-            >
-                <ChevronDown className="size-4" />
-            </IconButton>
-            <IconButton
-                label={hidden ? t("show") : t("hide")}
-                size="sm"
-                disabled={!writable}
-                onClick={() =>
-                    run({ op: "hide", page, id: section.id, device: "both", hidden: !hidden }, hidden ? t("show") : t("hide"))
-                }
-            >
-                {hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </IconButton>
-        </li>
+            <p className="p-4 text-body leading-7">{t("body")}</p>
+        </Dialog>
     );
 }
