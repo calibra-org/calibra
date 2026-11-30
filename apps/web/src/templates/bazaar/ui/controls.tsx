@@ -17,6 +17,11 @@ import { FOCUS_RING } from "./styles";
  * grey knob at the start; on: an accent pill with a larger white knob at the end — the knob slides
  * and grows in one eased motion (reduced motion: instant). With `label`, the whole row is the hit
  * target (filter rows: "only available items", "only discounted").
+ *
+ * The knob is laid out, not positioned: one fixed 18px circle centred by flexbox inside a 3px-padded
+ * track, sliding with `translate` and drawn smaller when off with `scale` (around its own centre).
+ * An absolutely positioned knob that changed size would round differently from the track on 1x
+ * screens and sit a pixel off-centre.
  */
 export function Switch({
     checked,
@@ -39,16 +44,16 @@ export function Switch({
             onCheckedChange={(next) => onCheckedChange(next)}
             disabled={disabled}
             className={cn(
-                "group/switch relative inline-block h-6 w-11 shrink-0 rounded-pill bg-surface ring-[1.5px] ring-control-border/55 transition-[background-color,box-shadow] duration-200 ring-inset",
+                "group/switch relative inline-flex h-6 w-11 shrink-0 items-center rounded-pill bg-surface p-[3px] ring-[1.5px] ring-control-border/55 transition-[background-color,box-shadow] duration-200 ring-inset",
                 "hover:ring-control-border data-checked:bg-accent data-checked:ring-accent data-disabled:opacity-50",
                 FOCUS_RING,
             )}
         >
             <BaseSwitch.Thumb
                 className={cn(
-                    "absolute inset-y-0 start-[5px] my-auto size-3.5 rounded-full bg-control-border/75 transition-[translate,width,height,background-color] duration-200 ease-(--ease-out-expo)",
+                    "block size-4.5 scale-[0.78] rounded-full bg-control-border/75 transition-[translate,scale,background-color] duration-200 ease-(--ease-out-expo)",
                     "group-hover/switch:bg-control-border",
-                    "data-checked:size-4.5 data-checked:translate-x-[18px] data-checked:bg-accent-foreground data-checked:shadow-xs rtl:data-checked:-translate-x-[18px]",
+                    "data-checked:translate-x-5 data-checked:scale-100 data-checked:bg-accent-foreground data-checked:shadow-xs rtl:data-checked:-translate-x-5",
                 )}
             />
         </BaseSwitch.Root>
