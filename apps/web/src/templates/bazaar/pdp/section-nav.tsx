@@ -52,7 +52,7 @@ export function SectionNav({ items, className }: { items: SectionNavItem[]; clas
                 className,
             )}
         >
-            <ul className="flex gap-1 overflow-x-auto scrollbar-none">
+            <ul data-drag-scroll="" className="flex gap-1 overflow-x-auto scrollbar-none">
                 {items.map((item) => {
                     const current = item.id === active;
                     return (

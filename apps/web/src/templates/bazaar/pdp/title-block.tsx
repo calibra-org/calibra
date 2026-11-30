@@ -71,7 +71,7 @@ export function TitleBlock({
                 <bdi>{name}</bdi>
             </h1>
             {stats.count > 0 && averageText ? (
-                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:px-0">
+                <div data-drag-scroll="" className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:px-0">
                     <a href={`#${PDP_SECTIONS.reviews}`} className={chipClasses({ className: "gap-1" })}>
                         <Star aria-hidden="true" className="size-3.5 fill-star text-star" />
                         <span className="font-bold">{averageText}</span>
@@ -158,7 +158,10 @@ export function KeyFeatures({ features, summary, hasSpecs }: { features: string[
             <h2 id="bz-key-features" className="text-body font-bold text-foreground">
                 {tp("keyFeatures")}
             </h2>
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:grid lg:grid-cols-2 lg:px-0">
+            <ul
+                data-drag-scroll=""
+                className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:grid lg:grid-cols-2 lg:px-0"
+            >
                 {features.slice(0, 8).map((feature) => {
                     const { label, value } = splitFeature(feature);
                     return (

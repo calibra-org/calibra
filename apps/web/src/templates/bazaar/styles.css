@@ -317,6 +317,20 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     z-index: 60;
 }
 
+/**
+ * Mouse drag-to-scroll strips (`data-drag-scroll`, driven by `useDragScrollDelegation`): a grab
+ * cursor for a mouse, grabbing and no text selection while a drag is in flight.
+ */
+@media (pointer: fine) {
+    [data-drag-scroll] {
+        cursor: grab;
+    }
+}
+[data-drag-scroll][data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+}
+
 @utility scrollbar-none {
     scrollbar-width: none;
     &::-webkit-scrollbar {

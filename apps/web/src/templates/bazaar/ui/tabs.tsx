@@ -59,6 +59,7 @@ export function Tabs({
             className={className}
         >
             <BaseTabs.List
+                data-drag-scroll=""
                 className={cn(
                     "relative flex overflow-x-auto scrollbar-none",
                     variant === "underline" ? "gap-1 border-b border-divider bg-surface" : "gap-2",

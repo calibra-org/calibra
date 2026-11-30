@@ -57,6 +57,7 @@ export function SlotPicker({
                 value={active?.date ?? null}
                 onValueChange={(next) => setActiveDate(String(next))}
                 aria-label={t("chooseDay")}
+                data-drag-scroll=""
                 className="-mx-4 flex gap-2 overflow-x-auto scrollbar-none px-4 pt-0.5 pb-1 lg:mx-0 lg:px-0.5"
             >
                 {days.map((day) => {

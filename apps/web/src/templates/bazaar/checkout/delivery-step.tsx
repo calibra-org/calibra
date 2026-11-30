@@ -258,6 +258,7 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
             }
         >
             <ul
+                data-drag-scroll=""
                 className="relative -mx-4 mb-3 flex gap-2 overflow-x-auto scrollbar-none px-4 pt-0.5 pb-1.5 lg:mx-0 lg:px-0.5"
                 aria-label={tb("orderItems")}
             >

@@ -209,7 +209,7 @@ function SortableReviews({
     useScrollToReview(target, targetIndex >= 0);
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+            <div data-drag-scroll="" className="flex items-center gap-2 overflow-x-auto scrollbar-none">
                 <span className="shrink-0 text-body-sm font-bold text-foreground">{tp("sortBy")}</span>
                 {SORTS.map((value) => (
                     <Chip

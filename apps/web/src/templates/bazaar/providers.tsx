@@ -10,6 +10,7 @@ import type { MoneyFormatConfig } from "#/lib/format";
 
 import { useNativeFeel } from "./lib/use-native-feel";
 import { ToastProvider } from "./ui/toast";
+import { useDragScrollDelegation } from "./ui/use-drag-scroll";
 
 /**
  * Every client provider the bazaar tree needs, outer → inner: Base UI's direction (RTL for Persian,
@@ -30,6 +31,7 @@ export function BazaarProviders({
     children: ReactNode;
 }) {
     useNativeFeel();
+    useDragScrollDelegation();
     return (
         <DirectionProvider direction={direction}>
             <QueryProvider seed={seed}>

@@ -165,6 +165,7 @@ export function CategoryListingView({
                 children.length > 0 ? (
                     <nav
                         aria-label={t("subcategories")}
+                        data-drag-scroll=""
                         className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0"
                     >
                         {children.map((child) => (

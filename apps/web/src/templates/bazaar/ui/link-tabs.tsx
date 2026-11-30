@@ -36,7 +36,7 @@ export function LinkTabs({
 }) {
     const locale = useLocale();
     return (
-        <nav aria-label={label} className={cn("-mx-4 overflow-x-auto scrollbar-none lg:mx-0", className)}>
+        <nav aria-label={label} data-drag-scroll="" className={cn("-mx-4 overflow-x-auto scrollbar-none lg:mx-0", className)}>
             <ul className="flex min-w-max gap-1 border-b border-divider px-4 lg:px-0">
                 {tabs.map((tab) => {
                     const isActive = tab.value === active;
