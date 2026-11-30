@@ -19,6 +19,8 @@ import {
 import { collectionProductIds } from "#services/merchandising/collection_rules";
 import { findPublicCollection } from "#services/merchandising/collection_service";
 import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rules";
+import { searchProductIds } from "#services/search/product_search";
+import { searchQuery } from "#services/search/text";
 import { currentTenantId, currentTrx, ensureTenantTrx } from "#services/tenant_context";
 import { collection, paginated, resource } from "#transformers/api_envelope";
 import ProductTransformer from "#transformers/product_transformer";
@@ -46,7 +48,7 @@ function parseIdList(raw: unknown): number[] | null {
 }
 
 /** Reads one storefront listing parameter: the request's query for `index`, one batch entry for `batch`. */
-type ListingInput = (key: string, fallback?: unknown) => unknown;
+export type ListingInput = (key: string, fallback?: unknown) => unknown;
 
 /** At most this many lists per `GET /products/batch` call (a home page's rails, a landing's tiles). */
 const BATCH_MAX_QUERIES = 16;
@@ -88,7 +90,7 @@ async function applyListingFilters(
     filters: ListingFilters,
     search: string | null,
     locale: string,
-): Promise<{ collectionOrder: number[] | null } | null> {
+): Promise<{ collectionOrder: number[] | null; relevanceOrder: number[] | null } | null> {
     /**
      * `collection=<slug>`: the public collection's products. With no explicit sort they keep the
      * collection's own order (hand-picked order, or the rule's sort).
@@ -169,11 +171,36 @@ async function applyListingFilters(
     if (filters.include !== null) {
         query.whereIn("products.id", filters.include);
     }
+    /**
+     * `search`: the shop's Meilisearch index (typo-tolerant, relevance-ranked) narrows the list to its
+     * matches and hands back their relevance order; when it cannot answer, Postgres `ILIKE` over the
+     * name, slug and sku does (no ranking).
+     */
+    let relevanceOrder: number[] | null = null;
     if (search) {
-        const needle = `%${search}%`;
-        query.whereIn("products.id", (sub) => sub.select("product_id").from("product_translations").whereILike("name", needle));
+        const folded = searchQuery(search);
+        const hits = folded === "" ? null : await searchProductIds(currentTenantId(), folded);
+        if (hits !== null) {
+            if (hits.length === 0) return null;
+            relevanceOrder = hits;
+            query.whereIn("products.id", hits);
+        } else {
+            const needles = [...new Set([search, folded].filter((value) => value.trim() !== ""))].map((value) => `%${value}%`);
+            query.where((outer) => {
+                outer
+                    .whereIn("products.id", (sub) => {
+                        sub.select("product_id").from("product_translations");
+                        sub.where((inner) => {
+                            for (const needle of needles) inner.orWhereILike("name", needle).orWhereILike("slug", needle);
+                        });
+                    })
+                    .orWhere((inner) => {
+                        for (const needle of needles) inner.orWhereILike("products.sku", needle);
+                    });
+            });
+        }
     }
-    return { collectionOrder };
+    return { collectionOrder, relevanceOrder };
 }
 
 /** The locales a translation fallback can land on (`pickTranslation`: requested → fa → en). */
@@ -185,7 +212,7 @@ function fallbackLocales(locale: string): string[] {
  * One storefront product list for the given parameters (see `ProductsController.index`): cached under
  * the same key whichever endpoint asked, so a batch entry and the equivalent single call share it.
  */
-async function listProducts(input: ListingInput, locale: string) {
+export async function listProducts(input: ListingInput, locale: string) {
     const page = Math.max(1, Number(input("page", 1)) || 1);
     const limit = Math.min(100, Math.max(1, Number(input("limit", 20)) || 20));
     const orderby = String(input("orderby", "menu_order"));
@@ -226,6 +253,8 @@ async function listProducts(input: ListingInput, locale: string) {
 
         if (isStorefrontSort(filters.sort)) {
             applyStorefrontSort(query, filters.sort);
+        } else if (applied.relevanceOrder !== null && input("orderby") === undefined) {
+            query.orderByRaw("array_position(?::bigint[], products.id::bigint)", [applied.relevanceOrder]);
         } else if (applied.collectionOrder !== null) {
             query.orderByRaw("array_position(?::bigint[], products.id::bigint)", [applied.collectionOrder]);
         } else if (listing.deal === "live") {

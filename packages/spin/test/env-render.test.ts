@@ -5,7 +5,9 @@ import {
     renderApiEnv,
     renderCaddyfile,
     renderPlatformEnv,
+    renderWebEnv,
     SPIN_ENV_HEADER_MARKER,
+    storefrontRevalidateSecret,
 } from "../src/core/env-render";
 import type { SpinMeta } from "../src/core/meta";
 import { layoutFromBase } from "../src/core/ports";
@@ -93,6 +95,19 @@ describe("renderApiEnv", () => {
         delete (meta.ports as Record<string, unknown>).caddyHttp;
         const out = renderApiEnv(meta);
         expect(out).toContain(`ADMIN_URL_TEMPLATE=http://{slug}.admin.localhost:${meta.ports.admin}`);
+    });
+});
+
+describe("storefront revalidation env", () => {
+    it("points the api at the spin's web port and gives api and web the same derived secret", () => {
+        const meta = makeMeta();
+        const secret = storefrontRevalidateSecret(meta);
+        expect(secret).toMatch(/^[0-9a-f]{64}$/);
+        expect(secret).not.toContain(meta.appKey);
+        const api = renderApiEnv(meta);
+        expect(api).toContain(`STOREFRONT_INTERNAL_URL=http://localhost:${meta.ports.web}`);
+        expect(api).toContain(`STOREFRONT_REVALIDATE_SECRET=${secret}`);
+        expect(renderWebEnv(meta)).toContain(`STOREFRONT_REVALIDATE_SECRET=${secret}`);
     });
 });
 

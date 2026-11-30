@@ -154,6 +154,40 @@ function normalizeTag(rawTag: string): DerivedCacheTag {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Storefront revalidation webhook + storefront search.                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Outcome of one storefront revalidation POST: `sent` (2xx), `retry` (network / 5xx / 408 / 429,
+ * handed to the retry job), `rejected` (other 4xx: a secret or contract mismatch, never retried),
+ * `gave_up` (retries exhausted), `skipped` (webhook not configured, or no slug for the tenant).
+ */
+export type StorefrontRevalidateResult = "sent" | "retry" | "rejected" | "gave_up" | "skipped";
+
+const storefrontRevalidateTotal = metricsRegistry.counter({
+    name: "calibra_storefront_revalidate_total",
+    help: "Storefront cache revalidation webhook deliveries by result.",
+    labelNames: ["result"],
+});
+
+export function recordStorefrontRevalidate(result: StorefrontRevalidateResult): void {
+    storefrontRevalidateTotal.inc({ result });
+}
+
+/** Which engine answered a storefront search (`fallback` = Postgres because Meilisearch could not). */
+export type SearchEngineOutcome = "meilisearch" | "fallback";
+
+const storefrontSearchTotal = metricsRegistry.counter({
+    name: "calibra_storefront_search_total",
+    help: "Storefront searches and suggestions by the engine that answered them.",
+    labelNames: ["engine", "kind"],
+});
+
+export function recordStorefrontSearch(engine: SearchEngineOutcome, kind: "search" | "suggest"): void {
+    storefrontSearchTotal.inc({ engine, kind });
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Queue jobs — gauge for current backlog, counter for completed/failed.      */
 /*  The duration histogram tracks how long each job took (wall-clock, including */
 /*  retries).                                                                    */

@@ -78,6 +78,11 @@ x-api-env: &api-env
     MEDIA_S3_SUPPORTS_ACL: ${MEDIA_S3_SUPPORTS_ACL:-}
     MEILISEARCH_HOST: ${MEILISEARCH_HOST:-}
     MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-}
+    MEILISEARCH_INDEX_PREFIX: ${MEILISEARCH_INDEX_PREFIX:-}
+    # API → storefront cache revalidation (apps/web/docs/performance.md §3.4): the web app's receiver on
+    # the edge network, signed with the secret the web service shares. Unset secret → no webhook.
+    STOREFRONT_INTERNAL_URL: ${STOREFRONT_INTERNAL_URL:-http://web:3000}
+    STOREFRONT_REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:-}
     GLITCHTIP_DSN: ${GLITCHTIP_DSN:-}
     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     PAYMENT_WEBHOOK_SECRET_ZARINPAL: ${PAYMENT_WEBHOOK_SECRET_ZARINPAL:-}

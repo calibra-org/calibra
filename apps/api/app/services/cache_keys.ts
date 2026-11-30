@@ -244,6 +244,13 @@ export const CacheKeys = {
         regionalProvinceDetail: (tenantId: TenantId, code: string, filters: Record<string, unknown>, locale: string): string =>
             `${tenantSegment(tenantId)}:admin:insights:regional:province:${code}:${hashFilters(filters)}:${locale}`,
     },
+    search: {
+        /**
+         * Generation (ms epoch) of the tenant's last complete search reindex; absent → the tenant's
+         * Meilisearch indexes are not trusted yet and Postgres answers its searches. No TTL.
+         */
+        ready: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:search:ready`,
+    },
     merchandising: {
         /** The storefront deals block; `params` carries category, limit and the fallback flag. */
         deals: (tenantId: TenantId, params: Record<string, unknown>, locale: string): string =>

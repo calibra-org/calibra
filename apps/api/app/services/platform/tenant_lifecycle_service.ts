@@ -3,6 +3,7 @@ import db from "@adonisjs/lucid/services/db";
 import { DateTime } from "luxon";
 
 import { PlatformError } from "#exceptions/platform_error";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { InvoiceService } from "#services/platform/invoice_service";
 import { PlatformAudit } from "#services/platform/platform_audit";
 import { SubscriptionService } from "#services/platform/subscription_service";
@@ -168,5 +169,7 @@ export class TenantLifecycleService {
             );
         });
         await invalidateTenantResolution();
+        /** Suspended, archived or restored: no cached storefront page may outlive the status change. */
+        await CacheInvalidation.tenantChanged(tenantId);
     }
 }

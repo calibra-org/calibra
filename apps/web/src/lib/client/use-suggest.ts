@@ -22,23 +22,26 @@ export const SUGGEST_MIN_LENGTH = 2;
 /** Typing pause before a request goes out. */
 export const SUGGEST_DEBOUNCE_MS = 200;
 
-/** What `GET /api/suggest` answers: product hits and the brands whose name matches. */
+/** What `GET /api/suggest` answers: product hits, the brands and the category ids that match. */
 interface SuggestResponse {
     data: Suggestion[];
     brands: SearchBrand[];
+    /** Matching category ids, best first (typo-tolerant on the server; the panel maps them onto its tree). */
+    categories: number[];
 }
 
-const NO_HITS: SuggestResponse = { data: [], brands: [] };
+const NO_HITS: SuggestResponse = { data: [], brands: [], categories: [] };
 
 /**
- * Product and brand suggestions for a search box: debounced, cached per (locale, query), and the
- * previous hits stay on screen while the next ones load, so the list never flashes empty mid-word.
- * Disabled below {@link SUGGEST_MIN_LENGTH} characters. Brands are matched on the server, so no
- * page ships the shop's whole brand list for the search.
+ * Product, brand and category suggestions for a search box: debounced, cached per (locale, query),
+ * and the previous hits stay on screen while the next ones load, so the list never flashes empty
+ * mid-word. Disabled below {@link SUGGEST_MIN_LENGTH} characters. Matching happens on the server
+ * (the shop's typo-tolerant search index), so no page ships the shop's whole brand list for it.
  */
 export function useSuggest(query: string): {
     data: Suggestion[];
     brands: SearchBrand[];
+    categoryIds: number[];
     isFetching: boolean;
     enabled: boolean;
 } {
@@ -51,12 +54,12 @@ export function useSuggest(query: string): {
             const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}&locale=${locale}`, { signal });
             if (!res.ok) return NO_HITS;
             const body = (await res.json()) as Partial<SuggestResponse>;
-            return { data: body.data ?? [], brands: body.brands ?? [] };
+            return { data: body.data ?? [], brands: body.brands ?? [], categories: body.categories ?? [] };
         },
         enabled,
         placeholderData: keepPreviousData,
         staleTime: 60_000,
     });
     const hits = enabled ? (data ?? NO_HITS) : NO_HITS;
-    return { data: hits.data, brands: hits.brands, isFetching, enabled };
+    return { data: hits.data, brands: hits.brands, categoryIds: hits.categories, isFetching, enabled };
 }

@@ -2,7 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 import { DateTime } from "luxon";
 
 import Setting, { type SettingValueType } from "#models/setting";
-import { afterCommit } from "#services/cache_invalidation";
+import { afterCommit, CacheInvalidation } from "#services/cache_invalidation";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { currentTenantId, maybeTenantContext, maybeTenantId } from "#services/tenant_context";
 
@@ -97,6 +97,7 @@ export default class SettingsService {
         await afterCommit(async () => {
             await cache.delete({ key });
         });
+        await CacheInvalidation.settingsChanged(maybeTenantId(), group);
     }
 
     /** Drop every settings cache entry. Used by tests that need a fully cold cache. */
