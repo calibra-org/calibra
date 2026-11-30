@@ -6,15 +6,15 @@ import { DateTime } from "luxon";
 import Banner from "#models/banner";
 import BannerTranslation from "#models/banner_translation";
 import type Media from "#models/media";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import {
     OTHER_TENANT_SLUG,
-    createBannerAdmin,
     createImage,
     createOtherTenantBanner,
     dropOtherTenant,
     ensureOtherTenant,
 } from "#tests/helpers/banners";
-import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
+import { TEST_TENANT_ID, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 interface PlacementBody {
     key: string;
@@ -159,8 +159,7 @@ test.group("/api/v1/storefront/placements", (group) => {
         assert.lengthOf(placement(later.body(), "home_hero").banners, 0);
     });
 
-    test("cache: cold miss populates, warm hit skips the query, an admin write invalidates", async ({ client, assert }) => {
-        const admin = await createBannerAdmin();
+    test("cache: cold miss populates, warm hit skips the query, the banners tag invalidates", async ({ client, assert }) => {
         const image = await createImage("c");
         const banner = await makeBanner(image, {}, [{ locale: "fa", alt: "قدیم" }]);
 
@@ -174,13 +173,9 @@ test.group("/api/v1/storefront/placements", (group) => {
         warm.assertAgainstApiSpec();
         assert.equal(placement(warm.body(), "home_hero").banners[0]!.alt, "قدیم");
 
-        /** An admin write busts the tag. */
-        const patch = await client
-            .patch(`/api/v1/admin/banners/${banner.id}`)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ translations: [{ locale: "fa", alt: "جدید" }] });
-        patch.assertStatus(200);
+        /** A banner write (today only seeders and adoption cleanups write them) busts the tag. */
+        await BannerTranslation.query().where("banner_id", String(banner.id)).update({ alt: "جدید" });
+        await CacheInvalidation.bannersChanged(TEST_TENANT_ID);
         const fresh = await client.get(URL);
         fresh.assertAgainstApiSpec();
         assert.equal(placement(fresh.body(), "home_hero").banners[0]!.alt, "جدید");

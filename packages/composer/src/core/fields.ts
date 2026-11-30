@@ -215,6 +215,7 @@ const slideShape = z.object({
     cta: localizedShape.nullable().optional(),
     starts_at: z.string().nullable().optional(),
     ends_at: z.string().nullable().optional(),
+    active: z.boolean().optional(),
 });
 const iconItemShape = z.object({ icon: z.string(), title: localizedShape, body: localizedShape.nullable().optional() });
 
@@ -419,6 +420,8 @@ export function checkField(
                     const text = checkLocalized(slide[key], [...at, key], max, {}, errors);
                     if (text) out[key] = text;
                 }
+                const shown = slide.active !== false;
+                if (!shown) out.active = false;
                 if (field.fields.includes("schedule")) {
                     const start = isoOrNull(slide.starts_at);
                     const end = isoOrNull(slide.ends_at);
@@ -427,9 +430,9 @@ export function checkField(
                     } else {
                         if (start !== null) out.starts_at = new Date(start).toISOString();
                         if (end !== null) out.ends_at = new Date(end).toISOString();
-                        if ((start === null || start <= now) && (end === null || end > now)) live += 1;
+                        if (shown && (start === null || start <= now) && (end === null || end > now)) live += 1;
                     }
-                } else {
+                } else if (shown) {
                     live += 1;
                 }
                 return out;

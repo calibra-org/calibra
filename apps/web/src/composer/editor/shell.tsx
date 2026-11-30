@@ -12,6 +12,7 @@ import { useLabel } from "./a11y/labels";
 import { Canvas } from "./canvas/canvas";
 import { DeviceToggle } from "./device/device-toggle";
 import { registerGenericFields } from "./fields";
+import { CanvasImageDrop } from "./fields/slides";
 import { Gallery } from "./gallery/gallery";
 import { HintsProvider } from "./hints-ui/use-hints";
 import { HistoryButtons } from "./history-ui/history-buttons";
@@ -190,6 +191,7 @@ function Layout({ shopName }: ShellProps) {
                 <SettingsPanel />
                 <RegisteredPanel />
             </div>
+            <CanvasImageDrop />
             <OutlineSheet />
             <Gallery />
             <PublishDialog />

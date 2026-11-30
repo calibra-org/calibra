@@ -1,0 +1,28 @@
+operationId: composerLegacySlides
+summary: Legacy banners as slides
+description: >
+    The shop's banners from the retired Banners settings, converted to Composer slides so the editor
+    can adopt them into a banner section of the DRAFT as an ordinary, undoable change (nothing is
+    written here; shoppers keep seeing the legacy banners until the draft is published). Texts and
+    links already pass the design validator; a missing Persian alt borrows the next best text, else
+    the shop's name.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerLegacySlides.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

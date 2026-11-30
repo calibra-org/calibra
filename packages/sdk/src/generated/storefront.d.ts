@@ -772,6 +772,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/composer/legacy-slides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Legacy banners as slides
+         * @description The shop's banners from the retired Banners settings, converted to Composer slides so the editor can adopt them into a banner section of the DRAFT as an ordinary, undoable change (nothing is written here; shoppers keep seeing the legacy banners until the draft is published). Texts and links already pass the design validator; a missing Persian alt borrows the next best text, else the shop's name.
+         */
+        get: operations["composerLegacySlides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/composer/media": {
         parameters: {
             query?: never;
@@ -3825,6 +3863,53 @@ export interface components {
             };
         };
         /**
+         * ComposerLocalizedText
+         * @description Plain text per storefront locale; `fa` is primary and `en` falls back to it.
+         */
+        ComposerLocalizedText: {
+            fa: string;
+            en?: string;
+        };
+        /**
+         * ComposerSlide
+         * @description One banner slide of a banner section (`slides` field): desktop artwork (required), optional phone artwork, link (a shop path or an absolute http(s) URL), alt text and optional overlay copy per locale, an optional window (`ends_at` exclusive) and an on/off switch (absent = on).
+         */
+        ComposerSlide: {
+            id: string;
+            image: components["schemas"]["ComposerMediaRef"];
+            mobile_image?: null | components["schemas"]["ComposerMediaRef"];
+            link: string | null;
+            alt: components["schemas"]["ComposerLocalizedText"];
+            title?: components["schemas"]["ComposerLocalizedText"];
+            subtitle?: components["schemas"]["ComposerLocalizedText"];
+            cta?: components["schemas"]["ComposerLocalizedText"];
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            active?: boolean;
+        };
+        /**
+         * ComposerLegacySlides
+         * @description The shop's legacy banner placements as slides, ready to adopt into the draft: every banner with artwork that has not ended (switched-off ones as `active: false`), in display order, plus their artwork resolved for thumbnails.
+         */
+        ComposerLegacySlides: {
+            /** @description Keyed by legacy placement (`home_hero`, `home_promo`, `home_duo_1`, `home_duo_2`). */
+            placements: {
+                [key: string]: components["schemas"]["ComposerSlide"][];
+            };
+            refs: {
+                media: {
+                    [key: string]: {
+                        url: string;
+                        width: number | null;
+                        height: number | null;
+                        mime: string | null;
+                    };
+                };
+            };
+        };
+        /**
          * AdminMediaVariant
          * @description A generated resized rendition of an uploaded image (thumbnail / medium / large). Produced on upload by the resize pipeline from the Media settings presets; absent for non-image uploads, SVG/GIF, and legacy rows uploaded before the pipeline existed.
          */
@@ -6560,6 +6645,34 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    composerLegacySlides: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerLegacySlides"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
         };
     };
     composerMediaIndex: {

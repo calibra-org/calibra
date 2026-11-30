@@ -15,6 +15,7 @@ const DesignController = () => import("#controllers/composer/design_controller")
 const VersionsController = () => import("#controllers/composer/versions_controller");
 const LockController = () => import("#controllers/composer/lock_controller");
 const LibraryController = () => import("#controllers/composer/library_controller");
+const LegacyBannersController = () => import("#controllers/composer/legacy_banners_controller");
 const StorefrontDesignController = () => import("#controllers/storefront/design_controller");
 const AdminComposerController = () => import("#controllers/admin/composer_controller");
 const AdminStaffController = () => import("#controllers/admin/staff_controller");
@@ -67,6 +68,7 @@ router
                 router.get("/pickers/collections", [LibraryController, "collections"]).as("composer.pickers.collections");
                 router.get("/pickers/categories", [LibraryController, "categories"]).as("composer.pickers.categories");
                 router.get("/samples", [LibraryController, "samples"]).as("composer.samples");
+                router.get("/legacy-slides", [LegacyBannersController, "index"]).as("composer.legacy_slides");
                 router.get("/media", [LibraryController, "media"]).as("composer.media.index");
                 router.post("/media", [LibraryController, "upload"]).as("composer.media.store").use(composerWriteLimiter);
             })

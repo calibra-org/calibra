@@ -46,6 +46,8 @@ export interface Slide {
     starts_at?: string | null;
     /** ISO instant; the slide shows until here (exclusive). */
     ends_at?: string | null;
+    /** `false` keeps the slide in the design but never shows it (absent = shown). */
+    active?: boolean;
 }
 
 /** One promise of an `icon_items` field ("fast delivery", "original goods"). */

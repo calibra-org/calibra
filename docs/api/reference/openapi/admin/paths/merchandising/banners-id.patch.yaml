@@ -1,32 +1,16 @@
 operationId: adminBannersUpdate
-summary: Update a banner
+summary: Update a banner (retired)
+deprecated: true
 description: >
-    Partial update with the same rules as create. Translations are upserted per locale. A PATCH
-    that repeats the stored values writes nothing and records no audit row (settle-then-persist
-    toggles rely on this).
+    Retired with the admin Banners tab: banners are edited on their section in the storefront
+    Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
 tags: [Admin / Merchandising]
 
 parameters:
     - { name: id, in: path, required: true, schema: { type: integer } }
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
-requestBody:
-    required: true
-    content:
-        application/json:
-            schema: { $ref: "../../components/schemas/AdminBannerUpdate.yaml" }
-
 responses:
-    "200":
-        description: The updated banner.
-        content:
-            application/json:
-                schema:
-                    type: object
-                    required: [data]
-                    properties:
-                        data: { $ref: "../../components/schemas/AdminBanner.yaml" }
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
-    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "410": { $ref: "../../../common/components/responses/MovedToComposer.yaml" }

@@ -1,0 +1,28 @@
+title: ComposerLegacySlides
+type: object
+description: >
+    The shop's legacy banner placements as slides, ready to adopt into the draft: every banner with
+    artwork that has not ended (switched-off ones as `active: false`), in display order, plus their
+    artwork resolved for thumbnails.
+required: [placements, refs]
+properties:
+    placements:
+        type: object
+        description: Keyed by legacy placement (`home_hero`, `home_promo`, `home_duo_1`, `home_duo_2`).
+        additionalProperties:
+            type: array
+            items: { $ref: "./ComposerSlide.yaml" }
+    refs:
+        type: object
+        required: [media]
+        properties:
+            media:
+                type: object
+                additionalProperties:
+                    type: object
+                    required: [url, width, height, mime]
+                    properties:
+                        url: { type: string }
+                        width: { type: [integer, "null"] }
+                        height: { type: [integer, "null"] }
+                        mime: { type: [string, "null"] }

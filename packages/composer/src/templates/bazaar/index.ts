@@ -20,7 +20,19 @@ export const BAZAAR_MANIFEST: TemplateManifest = {
     limits: { maxSectionsPerPage: 25, maxDocumentBytes: 262_144 },
 };
 
-export { BANNER_PAIR, BANNER_SECTIONS, HERO, LEGACY_PLACEMENTS, PROMO_TILES } from "./banners";
+export {
+    BANNER_PAIR,
+    BANNER_SECTIONS,
+    HERO,
+    IMAGE_BANNER,
+    LEGACY_PLACEMENTS,
+    liveSlides,
+    PROMO_TILES,
+    readsOwnSlides,
+    type SlideStatus,
+    slideStatus,
+    slidesFieldOf,
+} from "./banners";
 export {
     COLLECTION_RAIL,
     HOME_CLASSIC_SECTIONS,

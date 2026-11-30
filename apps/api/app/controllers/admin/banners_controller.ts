@@ -1,33 +1,17 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
-import { ResourceNotFoundException } from "#exceptions/domain_exceptions";
-import Banner from "#models/banner";
-import { recordAudit } from "#services/admin_audit_log_service";
-import { CacheInvalidation } from "#services/cache_invalidation";
-import {
-    applyBannerWrite,
-    assertCapacity,
-    findBanner,
-    listBanners,
-    placementCounts,
-} from "#services/merchandising/banner_service";
-import { PLACEMENTS, bannerStatus, placementFor } from "#services/merchandising/placements";
-import { reorderSiblings, withReorderErrors } from "#services/reorder_service";
-import { currentTenantId } from "#services/tenant_context";
+import { ComposerRuleException, ResourceNotFoundException } from "#exceptions/domain_exceptions";
+import type Banner from "#models/banner";
+import { findBanner, listBanners, placementCounts } from "#services/merchandising/banner_service";
+import { PLACEMENTS, bannerStatus } from "#services/merchandising/placements";
 import BannerTransformer from "#transformers/banner_transformer";
-import {
-    adminBannerCreateValidator,
-    adminBannerListValidator,
-    adminBannerReorderValidator,
-    adminBannerUpdateValidator,
-} from "#validators/admin/banner_validator";
+import { adminBannerListValidator } from "#validators/admin/banner_validator";
 
 /**
- * Admin CRUD over the shop's merchandising banners (Storefront → Banners). A placement's banners
- * are one small ordered set (capped by the placement's `maxBanners`), so the list is the whole set
- * in display order — no pagination — and the order is set by drag and drop through `reorder`.
- * Every effective write is audited and busts the storefront's cached placements; a write that
- * changes nothing does neither.
+ * The shop's legacy merchandising banners (the retired Storefront → Banners tab). Banners are now
+ * edited on their section in the storefront Composer (draft → publish → versions), which adopts
+ * these rows into the design the first time a banner section is opened. The reads stay for that
+ * adoption and for support; every write answers `410 E_MOVED_TO_COMPOSER` and changes nothing.
  */
 export default class AdminBannersController {
     /** `GET /api/v1/admin/banner-placements` — the placement registry with each placement's counts. */
@@ -75,77 +59,17 @@ export default class AdminBannersController {
         return { data: new BannerTransformer(row).forAdmin(new Date()) };
     }
 
-    /** New banners join the end of their placement. */
-    async store(ctx: HttpContext) {
-        const payload = await ctx.request.validateUsing(adminBannerCreateValidator);
-        await assertCapacity(ctx, placementFor(payload.placement));
-        const banner = new Banner();
-        await applyBannerWrite(ctx, banner, payload);
-        await recordAudit({
-            ctx,
-            action: "banners.create",
-            entityKind: "banner",
-            entityId: banner.id,
-            payload: { placement: payload.placement },
-        });
-        await CacheInvalidation.bannersChanged(currentTenantId());
-        const fresh = (await findBanner(Number(banner.id)))!;
-        ctx.response.status(201);
-        return { data: new BannerTransformer(fresh).forAdmin(new Date()) };
-    }
-
-    /** Partial update; repeating the stored values writes nothing and records no audit row. */
-    async update(ctx: HttpContext) {
-        const banner = await this.findOrFail(ctx);
-        const payload = await ctx.request.validateUsing(adminBannerUpdateValidator);
-        const changed = await applyBannerWrite(ctx, banner, payload);
-        if (changed) {
-            await recordAudit({
-                ctx,
-                action: "banners.update",
-                entityKind: "banner",
-                entityId: banner.id,
-                payload: { fields: Object.keys(payload) },
-            });
-            await CacheInvalidation.bannersChanged(currentTenantId());
-        }
-        const fresh = (await findBanner(Number(banner.id)))!;
-        return { data: new BannerTransformer(fresh).forAdmin(new Date()) };
-    }
-
-    async destroy(ctx: HttpContext) {
-        const banner = await this.findOrFail(ctx);
-        const placement = banner.placement;
-        await banner.delete();
-        await recordAudit({ ctx, action: "banners.delete", entityKind: "banner", entityId: banner.id, payload: { placement } });
-        await CacheInvalidation.bannersChanged(currentTenantId());
-        return ctx.response.status(204);
-    }
-
-    /** `POST /api/v1/admin/banners/reorder` — every banner of one placement, in its new order. */
-    async reorder(ctx: HttpContext) {
-        const { placement, ids } = await ctx.request.validateUsing(adminBannerReorderValidator);
-        const { changed } = await withReorderErrors(ctx, () =>
-            reorderSiblings({
-                model: Banner,
-                attribute: "position",
-                ids,
-                scope: (query) => query.where("placement", placement),
-            }),
+    /** `POST /banners`, `PATCH|DELETE /banners/:id`, `POST /banners/reorder` — retired. */
+    async moved(ctx: HttpContext): Promise<never> {
+        throw new ComposerRuleException(
+            "E_MOVED_TO_COMPOSER",
+            ctx.i18n.t(
+                "messages.errors.banners.moved_to_composer",
+                {},
+                "Banners are now edited on the shop itself: open Customize shop.",
+            ),
+            410,
         );
-        if (changed) {
-            await recordAudit({
-                ctx,
-                action: "banners.reorder",
-                entityKind: "banner",
-                entityId: null,
-                payload: { placement, ids },
-            });
-            await CacheInvalidation.bannersChanged(currentTenantId());
-        }
-        const now = new Date();
-        const rows = await listBanners(placement);
-        return { data: rows.map((row) => new BannerTransformer(row).forAdmin(now)) };
     }
 
     private async findOrFail(ctx: HttpContext): Promise<Banner> {

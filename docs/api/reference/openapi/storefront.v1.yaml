@@ -191,6 +191,11 @@ paths:
             $ref: "./storefront/paths/composer/samples.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/composer/legacy-slides:
+        get:
+            $ref: "./storefront/paths/composer/legacy-slides.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/composer/media:
         get:
             $ref: "./storefront/paths/composer/media.get.yaml"
