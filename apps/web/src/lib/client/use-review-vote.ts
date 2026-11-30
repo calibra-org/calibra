@@ -83,17 +83,17 @@ export function useReviewVote({ productId, reviewId, initial, signedIn, own }: U
         [productId, reviewId, run],
     );
 
-    const press = useCallback(
-        async (value: 1 | -1) => {
+    /** Make `desired` the vote (a toggle group reports the outcome itself: `null` = released). */
+    const choose = useCallback(
+        async (desired: ReviewVote) => {
             if (own) return;
             if (!signedIn) {
-                await rememberPendingReviewVote(productId, reviewId, value);
+                if (desired === null) return;
+                await rememberPendingReviewVote(productId, reviewId, desired);
                 const next = `${pathname}#${reviewAnchor(reviewId)}`;
                 router.push(`/login?next=${encodeURIComponent(next)}`);
                 return;
             }
-            const current = pendingRef.current === undefined ? committedRef.current.mine : pendingRef.current;
-            const desired = pressVote(current, value);
             presses.current += 1;
             pendingRef.current = desired;
             setPending(desired);
@@ -104,6 +104,15 @@ export function useReviewVote({ productId, reviewId, initial, signedIn, own }: U
         [own, pathname, persist, productId, reviewId, router, signedIn],
     );
 
+    /** Press a thumb: the same thumb again takes the vote back, the other one switches. */
+    const press = useCallback(
+        (value: 1 | -1) => {
+            const current = pendingRef.current === undefined ? committedRef.current.mine : pendingRef.current;
+            return choose(pressVote(current, value));
+        },
+        [choose],
+    );
+
     const shown = pending === undefined ? committed : projectVote(committed, pending);
-    return { ...shown, press, error, busy: saving || pending !== undefined };
+    return { ...shown, press, choose, error, busy: saving || pending !== undefined };
 }
