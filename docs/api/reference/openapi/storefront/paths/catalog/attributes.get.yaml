@@ -2,12 +2,18 @@ operationId: catalogAttributesIndex
 summary: List product attributes (storefront)
 description: >
     Returns every product attribute (color, size, material, …) with localised `name`. Terms
-    for an attribute are served separately via `/attributes/{id}/terms`.
+    for an attribute are served via `/attributes/{id}/terms`, or embedded in every attribute
+    (`terms`) with `include=terms`, so a catalog filter reads every facet in one call.
 tags: [Catalog]
 security: []
 
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: include
+      in: query
+      description: >-
+          `terms` embeds each attribute's terms (in the shop's order) as `terms`.
+      schema: { type: string, enum: [terms] }
 
 responses:
     "200":

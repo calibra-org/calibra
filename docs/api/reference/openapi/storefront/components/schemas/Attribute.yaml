@@ -11,6 +11,10 @@ properties:
     has_archives: { type: boolean }
     name: { type: string }
     locale: { type: string }
+    terms:
+        description: The attribute's terms in the shop's order; present only with `include=terms`.
+        type: array
+        items: { $ref: "./AttributeTerm.yaml" }
 required:
     - id
     - code
