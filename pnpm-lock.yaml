@@ -123,6 +123,9 @@ catalogs:
     ink:
       specifier: ^8.0.0
       version: 8.0.0
+    ioredis:
+      specifier: 5.11.1
+      version: 5.11.1
     isomorphic-dompurify:
       specifier: ^4.9.0
       version: 4.9.0
@@ -713,6 +716,9 @@ importers:
       embla-carousel-react:
         specifier: 'catalog:'
         version: 8.6.0(react@19.3.1)
+      ioredis:
+        specifier: 'catalog:'
+        version: 5.11.1
       lucide-react:
         specifier: 'catalog:'
         version: 1.84.0(@types/react@19.3.3)(react@19.3.1)

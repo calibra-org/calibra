@@ -22,6 +22,7 @@
         "@tanstack/react-query": "catalog:",
         "embla-carousel-autoplay": "catalog:",
         "embla-carousel-react": "catalog:",
+        "ioredis": "catalog:",
         "lucide-react": "catalog:",
         "next": "catalog:",
         "next-intl": "catalog:",

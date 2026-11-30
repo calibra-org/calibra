@@ -68,6 +68,7 @@ catalogs:
         "@tiptap/extension-link": ^3.35.1
         "@tiptap/extension-placeholder": ^3.35.1
         "isomorphic-dompurify": ^4.9.0
+        ioredis: 5.11.1
         shiki: ^4.6.0
         zod: ^4.6.7
         "start-server-and-test": ^3.0.13
