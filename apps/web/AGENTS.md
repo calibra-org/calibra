@@ -26,7 +26,7 @@ src/
 │   │   ├── login/            # phone OTP
 │   │   └── account/          # overview+profile, orders, orders/[id], addresses, downloads (auth-gated layout)
 │   ├── platform/             # shop not found / closed / misrouted (no tenant, bilingual)
-│   └── api/                  # route handlers: health, search suggestions, products (client listing reads), visit (Audience beacon → API; see apps/api AGENTS.md "Audience analytics")
+│   └── api/                  # route handlers: health, search suggestions, products (client listing reads), visit (Audience beacon → API: pageviews and Web Vitals batches `k: "v"`; see apps/api AGENTS.md "Audience analytics")
 ├── actions/                  # server actions — the ONLY write path (cart, checkout, auth, account)
 ├── components/               # default template presentation: layout/ product/ catalog/ cart/ checkout/ account/ auth/ ui/ money.tsx
 ├── templates/bazaar/         # bazaar template presentation (styles.css, ui/, product/, shell/, views/, lib/)
