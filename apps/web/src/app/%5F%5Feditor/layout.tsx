@@ -10,6 +10,9 @@ import { themeFontVariables } from "#/lib/theme-fonts";
 
 import "../../composer/editor/editor.css";
 
+/** The editor is per session and reads its cookies outside `<Suspense>`: never instant, never cached. */
+export const instant = false;
+
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 

@@ -34,6 +34,22 @@ const nextConfig: NextConfig = {
      */
     output: "standalone",
     reactStrictMode: true,
+    /**
+     * Cache Components: `'use cache'` / `'use cache: remote'` loaders (`lib/data/public/*`) keyed by
+     * an explicit tenant + locale. Every root layout still opts out of instant rendering
+     * (`instant = false`) until the cached-shell phase (docs/performance.md §8.2, §8.10 P2).
+     */
+    cacheComponents: true,
+    /**
+     * Owner decision: instant tag busts from the API after every write, plus a 5-minute safety TTL
+     * (`revalidate`). `stale` is how long the client router reuses an entry. `catalog` lists are
+     * capped further to the next sale / deal boundary (`boundaryLife`).
+     */
+    cacheLife: {
+        shop: { stale: 300, revalidate: 300, expire: 3600 },
+        catalog: { stale: 60, revalidate: 300, expire: 3600 },
+        reference: { stale: 3600, revalidate: 86400, expire: 604800 },
+    },
     /** `@calibra/shared` ships as raw TS source — Next compiles it like a local file (the SDK ships a built `dist`). */
     transpilePackages: ["@calibra/shared"],
     /**

@@ -22,6 +22,17 @@ import { requireTenant } from "#/lib/tenant/current-tenant";
 
 import "../../styles/globals.css";
 
+/**
+ * Cache Components foundation (docs/performance.md §8.2): this tree still reads cookies and headers
+ * outside `<Suspense>`, so every segment below may block. The cached-shell phase removes it.
+ */
+export const instant = false;
+
+/** A root param needs at least one build-time value under Cache Components; other values render on demand. */
+export function generateStaticParams(): { locale: string }[] {
+    return routing.locales.map((locale) => ({ locale }));
+}
+
 export async function generateMetadata(): Promise<Metadata> {
     const tenant = await requireTenant();
     const brand = tenant.branding;
