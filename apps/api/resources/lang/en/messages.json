@@ -96,7 +96,9 @@
             "min_amount_step": "The free-shipping minimum must be a multiple of {step} units.",
             "fallback_required": "Make another zone the fallback first.",
             "fallback_delete": "The fallback zone can't be deleted; make another zone the fallback first.",
-            "location_invalid": "Location “{code}” is not valid."
+            "location_invalid": "Location “{code}” is not valid.",
+            "carrier_name_required": "Name the carrier.",
+            "transit_range": "The fastest transit time cannot exceed the slowest."
         },
         "settings": {
             "unknown_group": "Unknown settings group."
