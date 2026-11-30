@@ -1,0 +1,10 @@
+title: SearchSuggestionTerm
+description: A category or brand a search suggestion offers, named in the request locale (falling back to fa, then en).
+type: object
+required: [id, name, slug]
+properties:
+    id: { type: integer }
+    name: { type: string }
+    slug:
+        type: string
+        description: The URL value of the term (`/category/<slug>`, `?brand=<slug>`).

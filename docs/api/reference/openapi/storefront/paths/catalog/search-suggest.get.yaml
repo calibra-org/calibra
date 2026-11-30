@@ -1,0 +1,34 @@
+operationId: catalogSearchSuggest
+summary: Search suggestions
+description: >
+    Search-as-you-type for the shop's search box. Matches the query typo-tolerantly (Persian and
+    English, Arabic keyboard letters, half-spaces and Persian digits folded) against the shop's own
+    search index and returns up to `limit` product cards, three categories and two brands, best
+    first. When the search engine is unavailable, or the shop's index is still being built, the same
+    shape comes from a plain substring match (`engine: database`). Queries shorter than two
+    characters return empty lists. Not cached: the product cards come from the cached catalog.
+tags: [Catalog]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: q
+      in: query
+      description: What the shopper has typed so far (at most 120 characters are used).
+      schema: { type: string, maxLength: 200 }
+    - name: limit
+      in: query
+      description: Most product cards to return.
+      schema: { type: integer, minimum: 1, maximum: 10, default: 6 }
+
+responses:
+    "200":
+        description: The suggestions.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/SearchSuggestions.yaml"

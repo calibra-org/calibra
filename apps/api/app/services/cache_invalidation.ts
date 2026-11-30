@@ -4,6 +4,8 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import { CacheTags } from "#services/cache_keys";
 import { recordCacheInvalidate } from "#services/metrics/domain_metrics";
+import { notifyStorefront, notifyStorefrontKinds, purgeStorefront } from "#services/storefront_revalidate/notifier";
+import type { StorefrontTagKind } from "#services/storefront_revalidate/tags";
 import { maybeTenantContext } from "#services/tenant_context";
 
 /**
@@ -57,7 +59,10 @@ export async function bustAfterCommit(tags: readonly string[], trx?: Transaction
     if (tags.length === 0) return;
     const owner = owningTransaction(trx);
     await deleteNow(tags);
-    if (!owner) return;
+    if (!owner) {
+        notifyStorefront(tags);
+        return;
+    }
     let queued = pending.get(owner);
     if (!queued) {
         const fresh = new Set<string>();
@@ -66,6 +71,7 @@ export async function bustAfterCommit(tags: readonly string[], trx?: Transaction
         owner.after("commit", async () => {
             pending.delete(owner);
             await deleteNow([...fresh]);
+            notifyStorefront(fresh);
         });
         owner.after("rollback", async () => {
             pending.delete(owner);
@@ -90,6 +96,49 @@ export async function afterCommit(work: () => Promise<void>, trx?: TransactionCl
     const owner = owningTransaction(trx);
     await guarded();
     if (owner) owner.after("commit", guarded);
+}
+
+/**
+ * Run `work` once the owning transaction commits (at once when there is none); skipped on rollback.
+ * For side effects that must never see uncommitted rows or fire for a rolled-back write: the
+ * storefront webhook and the search index sync. Errors are logged, never thrown.
+ */
+export function onCommit(work: () => void | Promise<void>, trx?: TransactionClientContract | null): void {
+    const guarded = async () => {
+        try {
+            await work();
+        } catch (error) {
+            logger.error({ err: error }, "after-commit work failed");
+        }
+    };
+    const owner = owningTransaction(trx);
+    if (owner) owner.after("commit", guarded);
+    else void guarded();
+}
+
+/**
+ * Settings groups whose values change what a shopper sees on a cached storefront page, and the
+ * storefront kinds each one feeds. The API keys these reads by value (the merchandising flags are
+ * part of the deals / home-collections cache keys), so only the web needs telling.
+ */
+const STOREFRONT_SETTINGS_KINDS: Record<string, StorefrontTagKind[]> = {
+    /** `deals_fallback` / `collections_fallback`: the deals band and the home's automatic rails. */
+    merchandising: ["deals", "collections"],
+};
+
+/** Search index sync, loaded lazily so a command that never writes products does not import Meilisearch. */
+function syncSearch(
+    tenantId: TenantId,
+    scope: { productIds?: ReadonlyArray<ProductId>; taxonomy?: boolean },
+    trx?: TransactionClientContract | null,
+): void {
+    onCommit(async () => {
+        const { queueSearchSync } = await import("#services/search/sync");
+        queueSearchSync(tenantId, {
+            productIds: scope.productIds ? scope.productIds.map(Number) : [],
+            taxonomy: scope.taxonomy ?? false,
+        });
+    }, trx);
 }
 
 /** Every per-tenant tag a storefront response can carry: the "purge this shop" set. */
@@ -132,6 +181,7 @@ export const CacheInvalidation = {
      */
     productChanged: async (tenantId: TenantId, productId: ProductId, trx?: TransactionClientContract | null): Promise<void> => {
         await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId])], trx);
+        syncSearch(tenantId, { productIds: [productId] }, trx);
     },
 
     /** Batch product write (bulk edit, import, import rollback) — the list tag once + each per-id tag. */
@@ -141,6 +191,7 @@ export const CacheInvalidation = {
         trx?: TransactionClientContract | null,
     ): Promise<void> => {
         await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, productIds)], trx);
+        syncSearch(tenantId, { productIds }, trx);
     },
 
     /**
@@ -157,6 +208,8 @@ export const CacheInvalidation = {
     ): Promise<void> => {
         if (change.statusFlipped) {
             await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId])], trx);
+            /** The search ranks in-stock products first. */
+            syncSearch(tenantId, { productIds: [productId] }, trx);
         } else if (change.lowStockVisible) {
             await bustAfterCommit(productTags(tenantId, [productId]), trx);
         }
@@ -176,6 +229,8 @@ export const CacheInvalidation = {
         const tags = [CacheTags.catalogReviews(tenantId, Number(productId))];
         if (aggregate) tags.push(CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId]));
         await bustAfterCommit(tags, trx);
+        /** Review count is a search ranking signal. */
+        if (aggregate) syncSearch(tenantId, { productIds: [productId] }, trx);
     },
 
     /**
@@ -226,6 +281,8 @@ export const CacheInvalidation = {
             CacheTags.catalogProducts(tenantId),
             CacheTags.storefrontDesign(tenantId),
         ]);
+        /** Product search documents embed category, brand and tag names; suggestions list them. */
+        syncSearch(tenantId, { taxonomy: true });
     },
 
     /** Customer write (admin CRUD, order state transitions, refunds). */
@@ -271,6 +328,19 @@ export const CacheInvalidation = {
      */
     tenantChanged: async (tenantId: TenantId): Promise<void> => {
         await bustAfterCommit(everyStorefrontTag(tenantId));
+        /** One bare `t:{slug}` purge instead of every kind (it also covers kinds the API has no tag for). */
+        onCommit(() => purgeStorefront(tenantId));
+    },
+
+    /**
+     * A settings group was written. Only groups a cached storefront page reads reach the web
+     * ({@link STOREFRONT_SETTINGS_KINDS}); the API's own settings cache is dropped by
+     * `SettingsService.invalidate`.
+     */
+    settingsChanged: async (tenantId: TenantId | null, group: string): Promise<void> => {
+        const kinds = STOREFRONT_SETTINGS_KINDS[group];
+        if (tenantId === null || !kinds) return;
+        onCommit(() => notifyStorefrontKinds(tenantId, kinds));
     },
 
     /** Shipping zone / method / rate write. */

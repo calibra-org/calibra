@@ -21,7 +21,11 @@ parameters:
       schema: { type: string, enum: [card] }
     - name: search
       in: query
-      description: Free-text search across product name, slug, and sku.
+      description: >
+          Free-text search. Matched typo-tolerantly against the shop's search index (names, brands,
+          categories, tags, sku); with no `sort` and no `orderby` the results come most relevant first
+          (at most the 1000 best matches). When the search engine is unavailable it falls back to a
+          substring match over name, slug and sku in the default order.
       schema: { type: string }
     - name: category
       in: query

@@ -287,6 +287,11 @@ paths:
             $ref: "./storefront/paths/catalog/products-id-reviews-review_id-vote.put.yaml"
         delete:
             $ref: "./storefront/paths/catalog/products-id-reviews-review_id-vote.delete.yaml"
+    /api/v1/search/suggest:
+        get:
+            $ref: "./storefront/paths/catalog/search-suggest.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/categories:
         get:
             $ref: "./storefront/paths/catalog/categories.get.yaml"

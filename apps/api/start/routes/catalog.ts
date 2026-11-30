@@ -5,6 +5,7 @@ import BrandsController from "#controllers/catalog/brands_controller";
 import CategoriesController from "#controllers/catalog/categories_controller";
 import ProductsController from "#controllers/catalog/products_controller";
 import ReviewsController from "#controllers/catalog/reviews_controller";
+import SearchController from "#controllers/catalog/search_controller";
 import TagsController from "#controllers/catalog/tags_controller";
 import { middleware } from "#start/kernel";
 import { reviewVoteLimiter } from "#start/limiter";
@@ -27,6 +28,8 @@ router
             .delete("/products/:id/reviews/:review_id/vote", [ReviewsController, "unvote"])
             .as("catalog.reviews.unvote")
             .use([middleware.auth({ guards: ["api"] }), reviewVoteLimiter]);
+
+        router.get("/search/suggest", [SearchController, "suggest"]).as("catalog.search.suggest");
 
         router.get("/categories", [CategoriesController, "index"]).as("catalog.categories.index");
         router.get("/categories/:slug", [CategoriesController, "show"]).as("catalog.categories.show");
