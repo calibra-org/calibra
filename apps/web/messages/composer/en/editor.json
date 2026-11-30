@@ -79,8 +79,12 @@
             "trust": "Trust",
             "content": "Content"
         },
-        "add": "Add",
-        "unavailable": "Unavailable"
+        "back": "Back to page sections",
+        "where": "The new section goes where the preview shows the marker",
+        "marker": "New section goes here",
+        "keys": "↑ ↓ to move, Enter to add, Esc to go back",
+        "notHere": "Not available here",
+        "notHereCount": "{count, plural, one {# section} other {# sections}}"
     },
     "outline": {
         "title": "Page sections",
@@ -199,7 +203,7 @@
         "text_required": "This text is required",
         "link_invalid": "That link is not valid; start with / or https://",
         "setting_invalid": "That value is not allowed",
-        "picker_empty": "This section is empty: choose one",
+        "picker_empty": "Pick one to show this section",
         "slides_below_recommended": "Add at least {min, number} banners for a carousel",
         "slides_all_expired": "No banner is live right now",
         "media_not_found": "This image is no longer in the library",
@@ -217,7 +221,11 @@
             "move_first": "Move to the top",
             "open_field": "Set it up",
             "show_on": "Show on phones"
-        }
+        },
+        "setupTitle": "Set up this section",
+        "attentionTitle": "One step before it shows",
+        "setupBadge": "Set up",
+        "focusField": "Go to “{field}”"
     },
     "publish": {
         "title": "Publish changes",

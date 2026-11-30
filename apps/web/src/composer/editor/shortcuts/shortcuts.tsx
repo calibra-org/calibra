@@ -3,13 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef } from "react";
 
+import { restoreFocusTo } from "../a11y/focus";
 import { useHistoryActions } from "../history-ui/history-buttons";
 import { useEditorUi } from "../panels/editor-ui";
 import { useEditorStore } from "../state/context";
 import { useSectionCommands } from "../toolbar/use-section-commands";
 import { Dialog } from "../ui";
 
-import { isTypingTarget, shortcutFor } from "./keys";
+import { isGalleryTarget, isTypingTarget, shortcutFor } from "./keys";
 
 /**
  * Installs the editor's global shortcuts on the shell window and returns the same handler for the
@@ -36,6 +37,7 @@ export function useShortcuts(): (event: KeyboardEvent) => void {
                 shiftKey: event.shiftKey,
                 altKey: event.altKey,
                 typing: isTypingTarget(event.target),
+                inGallery: isGalleryTarget(event.target),
             });
             if (!command) return;
             const { ui: chrome, history: steps, commands: run } = latest.current;
@@ -58,7 +60,10 @@ export function useShortcuts(): (event: KeyboardEvent) => void {
                     chrome.setShortcutsOpen(true);
                     return;
                 case "escape":
-                    if (chrome.settings) chrome.closeSettings();
+                    if (chrome.gallery.isOpen) {
+                        chrome.closeGallery();
+                        restoreFocusTo(selection);
+                    } else if (chrome.settings) chrome.closeSettings();
                     else if (selection) store.select(null, { scroll: false });
                     return;
                 case "move-up":

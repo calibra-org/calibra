@@ -90,6 +90,18 @@ export function filterGallery(
         .filter((group) => group.entries.length > 0);
 }
 
+/**
+ * The gallery as the sidebar lists it: the groups of what can be added right here, and, apart, the
+ * types that cannot (each with its reason), for the collapsed "Not available here" group at the end.
+ */
+export function splitGallery(groups: GalleryGroup[]): { available: GalleryGroup[]; unavailable: GalleryEntry[] } {
+    const available = groups
+        .map((group) => ({ ...group, entries: group.entries.filter((entry) => entry.reason === null) }))
+        .filter((group) => group.entries.length > 0);
+    const unavailable = groups.flatMap((group) => group.entries.filter((entry) => entry.reason !== null));
+    return { available, unavailable };
+}
+
 /** The first entry that can actually be added (the gallery's initial focus). */
 export function firstAvailable(groups: GalleryGroup[]): GalleryEntry | null {
     for (const group of groups) {

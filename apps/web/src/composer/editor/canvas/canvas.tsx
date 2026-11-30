@@ -378,6 +378,32 @@ export function Canvas({
         const span = spanOf(boxes);
         return y === null || !span ? null : { y: y * scale, left: span.left * scale, width: span.width * scale };
     })();
+    /** While the gallery is open: the marker where the new section will land (the gallery sits beside the canvas). */
+    const galleryPoint = ui.gallery.isOpen ? ui.gallery.payload : null;
+    const insertMarker = (() => {
+        if (!galleryPoint || stale) return null;
+        const boxes = zoneBoxes(galleryPoint.zone);
+        const y = seamAt(boxes, galleryPoint.index);
+        const span = spanOf(boxes);
+        return y === null || !span ? null : { frameY: y, y: y * scale, left: span.left * scale, width: span.width * scale };
+    })();
+    /** Once per opening: bring the marker into view when it is off screen (e.g. "add to the end" from the outline). */
+    const markerShown = useRef(0);
+    const markerY = insertMarker?.frameY ?? null;
+    useEffect(() => {
+        if (!galleryPoint || markerY === null || markerShown.current === ui.gallery.session) return;
+        markerShown.current = ui.gallery.session;
+        const top = (markerY - scroll.get().y) * scale;
+        /** A phone-sized editor's gallery is a bottom sheet over the lower half: the marker must sit above it. */
+        const bottom = narrow ? stage.height * 0.45 : stage.height - 24;
+        if (top >= 24 && top <= bottom) return;
+        const list = composition?.zones[galleryPoint.zone] ?? [];
+        const next = list[galleryPoint.index];
+        const previous = list[galleryPoint.index - 1];
+        if (next) store.frame.send({ kind: "scroll-to", id: next.id, seam: "before" });
+        else if (previous) store.frame.send({ kind: "scroll-to", id: previous.id, seam: "after" });
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per gallery opening, when the marker is first known
+    }, [galleryPoint, markerY, ui.gallery.session]);
     const dimmedId = drag?.id ?? outlineDrop?.id ?? null;
     const dimmedBox = dimmedId ? layerBox(dimmedId) : null;
 
@@ -395,11 +421,12 @@ export function Canvas({
             return y === null ? [] : [{ key: `${located.zone}:${index}`, zone: located.zone, index, y, span }];
         });
     };
-    const slots = drag
-        ? []
-        : [...slotsFor(selection), ...slotsFor(hoverId)].filter(
-              (slot, index, all) => all.findIndex((other) => other.key === slot.key) === index,
-          );
+    const slots =
+        drag || galleryPoint
+            ? []
+            : [...slotsFor(selection), ...slotsFor(hoverId)].filter(
+                  (slot, index, all) => all.findIndex((other) => other.key === slot.key) === index,
+              );
 
     const veils = [...sections.values()].flatMap(({ section }) => {
         const hiddenHere = section.hidden?.[device] === true;
@@ -560,9 +587,25 @@ export function Canvas({
                                     label={t("slot.addHere")}
                                     onEnter={() => setOverlayHover(hoverId)}
                                     onLeave={() => setOverlayHover(null)}
-                                    onClick={() => ui.gallery.open({ zone: slot.zone, index: slot.index })}
+                                    onClick={() => ui.openGallery({ zone: slot.zone, index: slot.index })}
                                 />
                             ))}
+                            {insertMarker ? (
+                                <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute z-10 motion-popover"
+                                    style={{ top: insertMarker.y - 1.5, left: insertMarker.left, width: insertMarker.width }}
+                                    data-testid="composer-insert-marker"
+                                >
+                                    <div className="h-[3px] rounded-pill bg-accent ring-4 ring-accent/20" />
+                                    <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
+                                        <span className="flex items-center gap-1 rounded-pill bg-accent px-2.5 py-1 text-caption font-bold whitespace-nowrap text-accent-foreground shadow-popover">
+                                            <Plus aria-hidden="true" className="size-3.5" />
+                                            {t("gallery.marker")}
+                                        </span>
+                                    </div>
+                                </div>
+                            ) : null}
                             {outlineLine ? (
                                 <div
                                     className="absolute top-0 h-1 rounded-pill bg-accent transition-transform duration-100 ease-out"

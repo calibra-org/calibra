@@ -164,13 +164,10 @@
             "shortcuts_top": "Shortcuts are most useful near the top",
             "deals_top": "Deals catch more eyes near the top of the page",
             "trust_last": "The trust strip reads best at the end of the page",
-            "pick_collection": "This section is empty: pick a collection",
             "collection_empty": "This collection has no products, so shoppers won't see the rail",
             "same_collection": "This collection already appears higher on the page",
-            "pick_category": "This section is empty: pick a category",
             "same_category": "This category already appears higher on the page",
             "spotlight_back_to_back": "Two spotlights in a row read as one; put something between them",
-            "badges_empty": "You haven't added any promises yet",
             "badges_few": "At least {min} promises look complete",
             "pick_image": "Pick an image for this section",
             "story_title": "Write a short title",
@@ -184,13 +181,13 @@
             "few_brands": "At least three brands are needed",
             "few_rated": "Not enough rated products yet",
             "recently_viewed": "Each shopper sees the products they viewed recently here",
-            "pick_collection": "Pick a collection",
+            "pick_collection": "Pick a collection to show this section",
             "collection_missing": "This collection was not found or is not public",
             "collection_empty": "This collection has no products",
-            "pick_category": "Pick a category",
+            "pick_category": "Pick a category to show this section",
             "category_empty": "This category has no products",
-            "story_empty": "Add an image and some text",
-            "badges_empty": "Add your promises"
+            "story_empty": "Add an image and a few words to show this section",
+            "badges_empty": "Add a few promises to show this strip"
         }
     }
 }

@@ -660,6 +660,30 @@ try {
         ),
     );
 
+    /** Insert from the gallery (outline "add" → first addable type), then undo it again. */
+    push(
+        await measure(
+            editor,
+            cdp,
+            "gallery-insert",
+            async () => {
+                await editor.locator("[data-testid^=composer-outline-add-]").first().click();
+                await editor.waitForSelector("[data-testid=composer-gallery-item]");
+                await editor.waitForTimeout(300);
+                await editor.locator("[data-testid=composer-gallery-item]:not([disabled])").first().click();
+                await saved(editor);
+                await editor.waitForTimeout(1500);
+            },
+            { settle: 1500 },
+        ),
+    );
+    if (!only || only.has("gallery-insert")) {
+        await editor.locator("[data-testid=composer-undo]").click();
+        await saved(editor);
+        await editor.waitForTimeout(1500);
+        await editor.click("[data-testid=composer-settings-close]", { timeout: 2000 }).catch(() => undefined);
+    }
+
     await editor.screenshot({ path: path.join(OUT, `${args.label}-end.png`) });
 
     /** The delete confirmation (when the build has one): screenshot, then cancel with Escape. */
@@ -739,6 +763,8 @@ try {
     await editor.locator("[data-testid=composer-gallery-item]:not([disabled])").first().click();
     await saved(editor);
     await editor.waitForTimeout(4000);
+    /** An insert opens the new section's settings in the sidebar (when the build does): back to the outline to read it. */
+    await editor.click("[data-testid=composer-settings-close]", { timeout: 2000 }).catch(() => undefined);
     const inserted = await rows.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-section-id")));
     const added = inserted.find((id) => !ids.includes(id));
     const shown = await frameOf(editor)

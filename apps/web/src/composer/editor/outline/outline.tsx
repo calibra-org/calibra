@@ -24,6 +24,7 @@ import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "
 
 import { useLabel, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
+import { type HintTone, sectionHintView, type ShownHint } from "../hints-ui/collect";
 import { HintDot, HintList } from "../hints-ui/hint-list";
 import { useHints, useSectionHints } from "../hints-ui/use-hints";
 import { useEditorUi } from "../panels/editor-ui";
@@ -185,7 +186,7 @@ const Zone = memo(function Zone({ zone, title, sections }: { zone: ZoneDefinitio
             {canAdd ? (
                 <button
                     type="button"
-                    onClick={() => ui.gallery.open({ zone: zone.key, index: sections.length })}
+                    onClick={() => ui.openGallery({ zone: zone.key, index: sections.length })}
                     data-testid={`composer-outline-add-${zone.key}`}
                     data-tour="insert"
                     className={cn(
@@ -318,7 +319,6 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
     });
     const mainRef = useRef<HTMLButtonElement | null>(null);
     const roving = useEditor((s) => rovingId(s) === section.id);
-    const label = useLabel();
     const name = nameOf(section);
     const definition = manifest.sections[section.type];
     const hiddenHere = section.hidden?.[device] === true;
@@ -420,20 +420,7 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
                         <span className="sr-only">{t(`canvas.hiddenOn.${hiddenBoth ? "both" : device}`)}</span>
                     </span>
                 ) : null}
-                {hints.length > 0 ? (
-                    <span
-                        className={cn(
-                            "shrink-0 rounded-pill px-1.5 text-caption font-bold tabular-nums",
-                            hints.some((hint) => hint.level === "warning")
-                                ? "bg-warning-soft text-warning-ink"
-                                : "bg-accent-soft text-accent-ink",
-                        )}
-                        title={hints.map((hint) => label(hint.message, hint.params)).join("\n")}
-                    >
-                        {hints.length}
-                        <span className="sr-only"> {t("outline.hints", { count: hints.length })}</span>
-                    </span>
-                ) : null}
+                {hints.length > 0 ? <HintBadge hints={hints} /> : null}
             </button>
             <button
                 type="button"
@@ -456,3 +443,34 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
         </li>
     );
 });
+
+const BADGE_TONE: Record<HintTone, string> = {
+    warning: "bg-warning-soft text-warning-ink",
+    setup: "bg-muted text-muted-foreground ring-1 ring-border",
+    tip: "bg-accent-soft text-accent-ink",
+};
+
+/**
+ * A row's hint badge: the section's state in the voice of its one main hint (the same sentence the
+ * settings summary and the canvas placeholder show, as its tooltip). A section not set up yet reads
+ * "Set up", neutral; otherwise the number of hints, amber for a warning, accent for tips.
+ */
+function HintBadge({ hints }: { hints: ShownHint[] }) {
+    const t = useTranslations("composer.editor");
+    const label = useLabel();
+    const view = sectionHintView(hints);
+    const tone = view.tone ?? "tip";
+    const lead = view.primary ?? hints[0];
+    const sentence = lead ? label(lead.message, lead.params) : "";
+    return (
+        <span
+            className={cn("shrink-0 rounded-pill px-1.5 text-caption font-bold tabular-nums", BADGE_TONE[tone])}
+            title={sentence}
+            data-testid="composer-outline-hint"
+            data-tone={tone}
+        >
+            {tone === "setup" ? t("hints.setupBadge") : hints.length}
+            <span className="sr-only"> {tone === "setup" ? sentence : t("outline.hints", { count: hints.length })}</span>
+        </span>
+    );
+}

@@ -13,7 +13,7 @@ import { Canvas } from "./canvas/canvas";
 import { DeviceToggle } from "./device/device-toggle";
 import { registerGenericFields } from "./fields";
 import { CanvasImageDrop } from "./fields/slides";
-import { Gallery } from "./gallery/gallery";
+import { GalleryPanel, GallerySheet } from "./gallery/gallery";
 import { HintsProvider } from "./hints-ui/use-hints";
 import { HistoryButtons } from "./history-ui/history-buttons";
 import { LockBanner, LockLostDialog, Notices } from "./lock-ui/lock-ui";
@@ -44,9 +44,10 @@ registerGenericFields();
 /**
  * The Composer editor shell (lazy: loaded only by `/__editor` through `mounts/shell-mount.tsx`, so
  * shoppers never download it). Top bar (page, autosave, device, undo / redo, versions, panels,
- * publish), the outline at the inline start, the canvas (the real page in a same-origin iframe with
- * the shell's chrome drawn over it), the settings sheet docked at the inline end, and the overlays
- * (gallery, publish, versions, lock, tour, shortcuts). Everything edits through one store.
+ * publish), the sidebar at the inline start (outline, or drilled in: the "add a section" gallery, a
+ * section's settings, a top-bar panel), the canvas (the real page in a same-origin iframe with the
+ * shell's chrome drawn over it), and the overlays (publish, versions, lock, tour, shortcuts; on a
+ * phone-sized editor the gallery and settings are bottom sheets). Everything edits through one store.
  */
 export interface ShellProps {
     page: string;
@@ -222,7 +223,7 @@ function Layout({ shopName, locale }: ShellProps) {
             <NarrowPanel />
             <CanvasImageDrop />
             <OutlineSheet />
-            <Gallery />
+            <GallerySheet />
             <PublishDialog />
             <VersionsSheet />
             <LockLostDialog />
@@ -255,10 +256,10 @@ function SkipLink() {
 }
 
 /**
- * The editor's single sidebar (wide editor), at the inline start: the outline, or, drilled in, a
- * section's settings (back arrow → outline) or the open top-bar panel (theme, …; its close button →
- * outline). One fixed width whatever it shows, so the canvas never jumps or rescales when settings
- * open or close.
+ * The editor's single sidebar (wide editor), at the inline start: the outline, or, drilled in, the
+ * "add a section" gallery or a section's settings (back arrow → outline) or the open top-bar panel
+ * (theme, …; its close button → outline). One fixed width whatever it shows, so the canvas never
+ * jumps or rescales when settings or the gallery open or close.
  */
 function Sidebar() {
     const t = useTranslations("composer.editor");
@@ -267,7 +268,8 @@ function Sidebar() {
     const Panel = registeredPanels().find((definition) => definition.key === ui.panel)?.Component ?? null;
     if (!wide) return null;
     let content: ReactNode;
-    if (ui.settings) content = <SettingsDrill key="settings" target={ui.settings} />;
+    if (ui.gallery.isOpen) content = <GalleryPanel key="gallery" />;
+    else if (ui.settings) content = <SettingsDrill key="settings" target={ui.settings} />;
     else if (Panel)
         content = (
             <div key={`panel-${ui.panel}`} className="cmp-dock flex min-h-0 flex-1 flex-col">

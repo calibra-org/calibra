@@ -494,7 +494,10 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     const box = element ? boxOf(element) : null;
                     if (!box) break;
                     const fits = box.height < window.innerHeight * 0.8;
-                    const top = fits ? box.top - (window.innerHeight - box.height) / 2 : box.top - 80;
+                    let top = fits ? box.top - (window.innerHeight - box.height) / 2 : box.top - 80;
+                    /** An insertion seam: the section's top or bottom edge at 40% of the viewport. */
+                    if (message.seam)
+                        top = (message.seam === "before" ? box.top : box.top + box.height) - window.innerHeight * 0.4;
                     window.scrollTo({
                         top: Math.max(0, top),
                         behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",

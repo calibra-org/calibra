@@ -267,6 +267,19 @@ describe("home hints", () => {
         expect(hintIds(doc, section.id)).not.toContain("duplicate_collection");
     });
 
+    it("an empty picker speaks with the canvas placeholder's sentence and points at its field", () => {
+        const { doc, section } = insert(CATEGORY_RAIL.type);
+        const hints = runHints(doc, manifest, "home").sections.find((s) => s.sectionId === section.id)?.hints ?? [];
+        expect(hints).toEqual([
+            {
+                id: "empty_category",
+                level: "warning",
+                message: "composer.sections.kit.empty.pick_category",
+                action: { kind: "open_field", field: "category" },
+            },
+        ]);
+    });
+
     it("the trust strip prefers the end and the deals band the top", () => {
         const moved = apply(fresh(), { op: "move", page: "home", id: "d_trust_strip", zone: "main", index: 3 });
         expect(hintIds(moved, "d_trust_strip")).toContain("prefer_last");
@@ -285,8 +298,11 @@ describe("home hints", () => {
 
     it("story: needs an image and a title; a button needs a link", () => {
         const { doc, section } = insert(STORY.type);
-        expect(hintIds(doc, section.id)).toEqual(["empty_image", "story_title"]);
+        expect(hintIds(doc, section.id)).toEqual(["story_empty"]);
         const story = main(doc).at(-1)!;
+        story.settings.body = { fa: "از ما" };
+        expect(hintIds(doc, section.id)).toEqual(["empty_image"]);
+        story.settings.body = null;
         story.settings.image = { media_id: 1 };
         story.settings.title = { fa: "داستان ما" };
         story.settings.cta = { fa: "بیشتر" };
