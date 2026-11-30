@@ -205,7 +205,15 @@ export function Sheet({
             onOpenChange={handleChange}
             onOpenChangeComplete={onOpenChangeComplete}
             swipeDirection={isEnd ? (rtl ? "left" : "right") : "down"}
-            {...(detents ? { snapPoints: SNAP_POINTS, snapPoint, onSnapPointChange: setSnapPoint } : {})}
+            /**
+             * The snap point is controlled for the sheet's whole life, even while detents are off:
+             * `detents` flips after hydration (the dialog media query is only known on the client),
+             * and toggling `snapPoint` between set and unset would switch Base UI's Drawer between
+             * controlled and uncontrolled. Only `snapPoints` follows `detents`.
+             */
+            snapPoints={detents ? SNAP_POINTS : undefined}
+            snapPoint={detents ? snapPoint : null}
+            onSnapPointChange={setSnapPoint}
         >
             {trigger ? <Drawer.Trigger render={trigger} /> : null}
             <Drawer.VirtualKeyboardProvider>
