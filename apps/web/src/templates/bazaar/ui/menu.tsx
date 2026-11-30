@@ -30,7 +30,7 @@ export function Menu({
 }: {
     trigger: ReactElement;
     entries: MenuEntry[];
-    /** Content above the items (e.g. the shopper's name). */
+    /** Content above the items (e.g. the shopper's name); the menu draws a straight divider under it. */
     header?: ReactNode;
     align?: "start" | "center" | "end";
     openOnHover?: boolean;
@@ -48,7 +48,12 @@ export function Menu({
                             className,
                         )}
                     >
-                        {header}
+                        {header ? (
+                            <>
+                                {header}
+                                <BaseMenu.Separator className="my-1 h-px bg-divider" />
+                            </>
+                        ) : null}
                         {entries.map((entry, index) => {
                             if (entry.kind === "separator")
                                 return <BaseMenu.Separator key={index} className="my-1 h-px bg-divider" />;
