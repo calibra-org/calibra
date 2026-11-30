@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "#/components/PageHeader";
+import { CheckoutSettings } from "#/views/settings/checkout/checkout-settings";
 import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
 import { MediaSettings } from "#/views/settings/media/media-settings";
@@ -18,7 +19,7 @@ interface PageProps {
  * Groups reachable under `/settings/*`. `products` / `advanced` render the registry-driven
  * {@link GenericSettingsView}; the tax group's options live in the Tax section (`/tax/options`).
  */
-const GROUPS = ["general", "datetime", "media", "products", "advanced", "notifications", "returns"] as const;
+const GROUPS = ["general", "datetime", "media", "products", "checkout", "advanced", "notifications", "returns"] as const;
 type PageGroup = (typeof GROUPS)[number];
 
 function isPageGroup(value: string): value is PageGroup {
@@ -26,12 +27,15 @@ function isPageGroup(value: string): value is PageGroup {
 }
 
 /** Groups with a bespoke client view that fetches its own data + owns its saving. */
-function isDedicatedView(group: PageGroup): group is "general" | "datetime" | "media" | "notifications" {
-    return group === "general" || group === "datetime" || group === "media" || group === "notifications";
+type DedicatedGroup = "general" | "datetime" | "media" | "notifications" | "checkout";
+
+function isDedicatedView(group: PageGroup): group is DedicatedGroup {
+    return group === "general" || group === "datetime" || group === "media" || group === "notifications" || group === "checkout";
 }
 
-function DedicatedView({ group }: { group: "general" | "datetime" | "media" | "notifications" }) {
+function DedicatedView({ group }: { group: DedicatedGroup }) {
     if (group === "general") return <GeneralSettings />;
+    if (group === "checkout") return <CheckoutSettings />;
     if (group === "datetime") return <DateTimeSettings />;
     if (group === "media") return <MediaSettings />;
     return <NotificationsSettings />;
