@@ -1,0 +1,36 @@
+/*
+ * Fill-height list pages — the Tailwind variants behind `<FillPage>` (see `./index.tsx`).
+ *
+ * A list page marks its root with `data-fill-page`. On a viewport that is at least `md` wide and
+ * 40rem (640px) tall, the page shell around it stops scrolling and hands the page exactly the height
+ * that is left; the page's one growing child (the table card) takes the rest and scrolls inside.
+ * Below that size the variants don't match, and the page falls back to normal page scroll.
+ *
+ * Both operator panels import this file from their `globals.css`, right after `tailwindcss`.
+ * Keep the media query in sync with `FILL_PAGE_MEDIA` in `./index.tsx`.
+ */
+
+/* The shell element that holds a fill page somewhere inside it (`<main>`, the app frame). */
+@custom-variant fill-host {
+    @media (min-width: 48rem) and (min-height: 40rem) {
+        &:has([data-fill-page]) {
+            @slot;
+        }
+    }
+}
+
+/* The fill page itself and anything inside it, while fill mode is active. */
+@custom-variant fill-page {
+    @media (min-width: 48rem) and (min-height: 40rem) {
+        &:where([data-fill-page], [data-fill-page] *) {
+            @slot;
+        }
+    }
+}
+
+/* Inside a fill page at any size — e.g. to drop a viewport-guessing height cap the page no longer needs. */
+@custom-variant in-fill-page {
+    &:where([data-fill-page] *) {
+        @slot;
+    }
+}
