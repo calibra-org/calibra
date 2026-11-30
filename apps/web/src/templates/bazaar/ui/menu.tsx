@@ -3,8 +3,8 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import type { ReactElement, ReactNode } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 /** One row of a {@link Menu}: a link (`href`) or an action (`onSelect`). */
 export type MenuEntry =
@@ -17,7 +17,7 @@ const ITEM =
 
 /**
  * A dropdown menu on Base UI Menu (roving focus, typeahead, Esc). Entries are links (client-side
- * navigation through the locale-aware `Link`) or actions. Used by the header account menu and
+ * navigation through `ShopLink`) or actions. Used by the header account menu and
  * overflow (⋮) buttons.
  */
 export function Menu({
@@ -59,7 +59,7 @@ export function Menu({
                             const tone = entry.tone === "danger" ? "text-danger-ink" : undefined;
                             if ("href" in entry) {
                                 return (
-                                    <BaseMenu.Item key={index} className={cn(ITEM, tone)} render={<Link href={entry.href} />}>
+                                    <BaseMenu.Item key={index} className={cn(ITEM, tone)} render={<ShopLink href={entry.href} />}>
                                         {entry.icon}
                                         {entry.label}
                                     </BaseMenu.Item>

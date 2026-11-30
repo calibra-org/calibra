@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -9,7 +10,6 @@ import {
     applyCoupon,
     type CartResult,
     moveSavedToCart,
-    reloadCart,
     removeCartLine,
     removeCoupon,
     removeSaved,
@@ -23,24 +23,29 @@ import { cartItemCount, clampToLimit, type LineStateLike } from "#/lib/cart";
 import type { Cart } from "#/lib/data";
 import { useActionRunner } from "#/lib/use-action";
 
+import { bffUrl, fetchBff } from "./bff";
 import { keys } from "./keys";
 
 /** How long a quantity stepper waits for the shopper to stop tapping before it saves. */
 export const QUANTITY_SETTLE_MS = 450;
 
+/** The cart as the storefront's GET route handler reads it (`null`: this browser has none yet). */
+export function fetchCart(locale: string, signal?: AbortSignal): Promise<Cart | null> {
+    return fetchBff<Cart | null>(bffUrl("/api/cart", locale), signal);
+}
+
 /**
- * The shopper's cart. Seeded from the layout's `getCart()` (no request on load) and replaced by every
- * cart mutation's result, so every badge, mini-cart and summary on the page agrees. `refetch()`
- * re-reads it through the `reloadCart` action (the "try again" after a failed sync).
+ * The shopper's cart. Seeded once by `SessionSeed` from the layout's `getCart()` (no request on
+ * load) and replaced by every cart mutation's result, so every badge, mini-cart and summary on the
+ * page agrees without a server re-render. Never refetched on its own, except after the tab was
+ * hidden for a while (`QueryProvider`: another tab may have changed it). `refetch()` re-reads it
+ * through `GET /api/cart` (the "try again" after a failed sync).
  */
 export function useCart(): { cart: Cart | null; count: number; refetch: () => Promise<unknown>; isFetching: boolean } {
+    const locale = useLocale();
     const { data, refetch, isFetching } = useQuery<Cart | null>({
         queryKey: keys.cart(),
-        queryFn: async () => {
-            const result = await reloadCart();
-            if (!result.ok) throw new Error(result.error);
-            return result.data;
-        },
+        queryFn: ({ signal }) => fetchCart(locale, signal),
         staleTime: Number.POSITIVE_INFINITY,
         refetchOnMount: false,
     });

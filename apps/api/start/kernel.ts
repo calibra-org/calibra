@@ -11,6 +11,8 @@ server.errorHandler(() => import("#exceptions/handler"));
 
 server.use([
     () => import("#middleware/request_id_middleware"),
+    /** One access-log line + `X-Calibra-Cache` / `Server-Timing` per request; wraps the tenant commit. */
+    () => import("#middleware/access_log_middleware"),
     () => import("#middleware/container_bindings_middleware"),
     () => import("#middleware/force_json_response_middleware"),
     () => import("#middleware/detect_user_locale_middleware"),

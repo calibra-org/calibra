@@ -41,6 +41,8 @@ if (isWorker && !app.inTest) {
         const { default: AudiencePruneJob } = await import("#jobs/audience_prune_job");
         await AudienceRollupJob.schedule({}).id("audience-rollup").cron("*/15 * * * *").timezone("Asia/Tehran").run();
         await AudiencePruneJob.schedule({}).id("audience-prune").cron("10 4 * * *").timezone("Asia/Tehran").run();
+        const { default: ListingPricesJob } = await import("#jobs/listing_prices_job");
+        await ListingPricesJob.schedule({}).id("listing-prices").cron("* * * * *").timezone("Asia/Tehran").run();
     };
 
     /**

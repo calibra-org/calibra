@@ -16,7 +16,6 @@ export interface CartViewData {
     complete: CardProduct[];
     popular: CardProduct[];
     recent: CardProduct[];
-    now: number;
 }
 
 /**
@@ -27,15 +26,9 @@ export function CartPageView({ data }: { data: CartViewData }) {
     const t = useTranslations("bazaar.cart");
     const rails = (
         <>
-            <ProductRail title={t("completeCart")} icon={Sparkles} products={data.complete} now={data.now} />
-            <ProductRail
-                title={t("popular")}
-                icon={Flame}
-                products={data.popular}
-                href="/products?sort=popularity"
-                now={data.now}
-            />
-            <ProductRail title={t("recent")} icon={Eye} products={data.recent} href="/account/recently-viewed" now={data.now} />
+            <ProductRail title={t("completeCart")} icon={Sparkles} products={data.complete} />
+            <ProductRail title={t("popular")} icon={Flame} products={data.popular} href="/products?sort=popularity" />
+            <ProductRail title={t("recent")} icon={Eye} products={data.recent} href="/account/recently-viewed" />
         </>
     );
     const hasRails = data.complete.length + data.popular.length + data.recent.length > 0;

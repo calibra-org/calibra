@@ -217,7 +217,8 @@ export async function loadStorefrontCollection(slug: string, locale: string) {
     return cache.getOrSet({
         key: CacheKeys.merchandising.collection(tenantId, slug.trim().toLowerCase(), locale),
         ttl: "5m",
-        tags: [CacheTags.merchandisingCollections(tenantId)],
+        /** The header carries `product_count`, which every product write can move. */
+        tags: [CacheTags.merchandisingCollections(tenantId), CacheTags.catalogProducts(tenantId)],
         factory: async () => {
             const found = await findPublicCollection(slug);
             if (!found) return null;

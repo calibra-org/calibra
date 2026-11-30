@@ -1,18 +1,56 @@
 import "server-only";
-import type { StorefrontOperations, StorefrontSchemas } from "@calibra/sdk";
+import type { StorefrontSchemas } from "@calibra/sdk";
+import { isLocale, type Locale } from "@calibra/shared/i18n";
 import { getLocale } from "next-intl/server";
 import { cache } from "react";
 
-import { apiEditor, apiServer } from "#/lib/api";
+import { apiEditor, apiServer, hostTenantRef } from "#/lib/api";
+import {
+    productFacets,
+    type ProductListPage,
+    type ProductListQuery,
+    productListLive,
+    productListPage,
+} from "#/lib/data/public/catalog";
+import { type TenantKey, tenantKeyOf } from "#/lib/data/public/client";
+import { canonicalKey, isCacheableList } from "#/lib/data/public/keys";
+import { productBySlug, productReviews, variationImages } from "#/lib/data/public/product";
+import {
+    cities as cachedCities,
+    collectionBySlug,
+    currencyDisplay,
+    deals as cachedDeals,
+    homeCollections,
+    placements as cachedPlacements,
+    publishedDesign,
+    regions as cachedRegions,
+} from "#/lib/data/public/shop";
+import {
+    attributesWithTerms,
+    brands as cachedBrands,
+    categories as cachedCategories,
+    categoryBySlug,
+} from "#/lib/data/public/taxonomy";
 import { isNotFound, isUnauthorized } from "#/lib/errors";
 import { fallbackMoneyConfig, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
 import { cartToken, editorToken, sessionToken } from "#/lib/session";
+import { currentTenant } from "#/lib/tenant/current-tenant";
+import { tenantSlugForRef } from "#/lib/tenant/tenant-by-ref";
 
 /**
- * The storefront's read layer. Every loader goes through {@link apiServer} (locale + tenant + session
- * forwarded) and is wrapped in React `cache()` so a page that renders the same data in several
- * components (layout header + page body) asks the API once per request. Writes live in
- * `src/actions/*`.
+ * The storefront's read layer, in two halves:
+ *
+ * - **Public reads** (catalog, taxonomy, deals, collections, design, currency, regions) are served
+ *   by the cached, cookie-free loaders in `lib/data/public/*` (`'use cache: remote'`, tagged per
+ *   shop, busted by the API's revalidation webhook). The functions below bind them to this request's
+ *   shop and locale ({@link publicScope}) and keep the old failure behaviour: a cached loader throws
+ *   on an outage (an error is never cached), and the wrapper turns that into the empty fallback the
+ *   page expects. The cached-shell phase calls the explicit `(tenant, locale, …)` loaders directly.
+ * - **Personal reads** (cart, account, favourites, alerts, recently viewed, the editor) go through
+ *   {@link apiServer} (locale + tenant + session forwarded) and are never shared.
+ *
+ * Every function is wrapped in React `cache()` so a page that renders the same data in several
+ * components asks once per request. Writes live in `src/actions/*`.
  */
 
 type Schemas = StorefrontSchemas["schemas"];
@@ -45,11 +83,26 @@ export type RecentlyViewedProduct = Schemas["RecentlyViewedProduct"];
 export type ProductAlert = Schemas["ProductAlert"];
 export type StorefrontPlacement = Schemas["StorefrontPlacement"];
 export type StorefrontBanner = Schemas["StorefrontBanner"];
-export type ProductListQuery = NonNullable<StorefrontOperations["catalogProductsIndex"]["parameters"]["query"]> & {
-    attribute?: string;
-    attribute_term?: string;
-    featured?: boolean;
-};
+export type { ProductListPage, ProductListQuery };
+
+/**
+ * This request's shop and locale: the explicit arguments of every cached public loader. A render
+ * reads the shop the proxy validated (`x-calibra-tenant-data`); a route handler or editor route
+ * (outside the proxy) resolves it from the Host. `null` when the request names no active shop.
+ */
+const publicScope = cache(async (): Promise<{ tenant: TenantKey; locale: Locale } | null> => {
+    const [tenant, active] = await Promise.all([currentTenant(), getLocale()]);
+    const slug = tenant?.slug ?? (await tenantSlugForRef(await hostTenantRef()));
+    if (!slug) return null;
+    return { tenant: tenantKeyOf(slug), locale: isLocale(active) ? active : "fa" };
+});
+
+/** {@link publicScope}, or a throw for a request with no shop (callers' fallbacks catch it). */
+async function requireScope(): Promise<{ tenant: TenantKey; locale: Locale }> {
+    const scope = await publicScope();
+    if (!scope) throw new Error("no shop on this request");
+    return scope;
+}
 
 /**
  * The shop's display-currency formatter config for the active locale (the label is "Toman" in
@@ -58,9 +111,9 @@ export type ProductListQuery = NonNullable<StorefrontOperations["catalogProducts
 export const getMoneyConfig = cache(async (): Promise<MoneyFormatConfig> => {
     const locale = await getLocale();
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/currency");
-        return data ? toMoneyConfig(data.data.display, locale) : fallbackMoneyConfig(locale);
+        const { tenant } = await requireScope();
+        const display = await currencyDisplay(tenant, isLocale(locale) ? locale : "fa");
+        return display ? toMoneyConfig(display, locale) : fallbackMoneyConfig(locale);
     } catch {
         return fallbackMoneyConfig(locale);
     }
@@ -69,9 +122,8 @@ export const getMoneyConfig = cache(async (): Promise<MoneyFormatConfig> => {
 /** Every category (flat, `parent_id` links them), in the shop's menu order. */
 export const getCategories = cache(async (): Promise<Category[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/categories");
-        return (data?.data ?? []).slice().sort((a, b) => a.menu_order - b.menu_order);
+        const { tenant, locale } = await requireScope();
+        return await cachedCategories(tenant, locale);
     } catch {
         return [];
     }
@@ -79,43 +131,49 @@ export const getCategories = cache(async (): Promise<Category[]> => {
 
 /** A category by its localized slug, or `null`. */
 export const getCategory = cache(async (slug: string): Promise<Category | null> => {
-    try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/categories/{slug}", { params: { path: { slug } } });
-        return data?.data ?? null;
-    } catch (error) {
-        if (isNotFound(error)) return null;
-        throw error;
-    }
+    const { tenant, locale } = await requireScope();
+    return categoryBySlug(tenant, locale, slug);
 });
 
 export const getBrands = cache(async (): Promise<Brand[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/brands");
-        return data?.data ?? [];
+        const { tenant, locale } = await requireScope();
+        return await cachedBrands(tenant, locale);
     } catch {
         return [];
     }
 });
 
-/** Attributes with their terms — the attribute facets of the catalog filter and the PDP picker labels. */
+/**
+ * Attributes with their terms — the attribute facets of the catalog filter and the PDP picker
+ * labels. One call (`include=terms`), not one per attribute.
+ */
 export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attribute; terms: AttributeTerm[] }[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/attributes");
-        const attributes = data?.data ?? [];
-        return await Promise.all(
-            attributes.map(async (attribute) => {
-                const res = await api.storefront.GET("/api/v1/attributes/{id}/terms", { params: { path: { id: attribute.id } } });
-                const terms = (res.data?.data ?? []).slice().sort((a, b) => a.menu_order - b.menu_order);
-                return { attribute, terms };
-            }),
-        );
+        const { tenant, locale } = await requireScope();
+        return await attributesWithTerms(tenant, locale);
     } catch {
         return [];
     }
 });
+
+export type ProductFacets = Schemas["ProductFacets"];
+
+/** Request-memoized by the query's VALUE, like {@link listProducts}. */
+const productFacetsByKey = cache(async (key: string): Promise<ProductFacets | null> => {
+    const { tenant, locale } = await requireScope();
+    return productFacets(tenant, locale, key);
+});
+
+/**
+ * A listing's facets in one cached call: the match count and the price span (minor units) over the
+ * query's filters (its `min_price` / `max_price`, page, limit and sort are ignored).
+ */
+export function getProductFacets(query: ProductListQuery): Promise<ProductFacets | null> {
+    const rest: Record<string, unknown> = { ...query };
+    for (const key of ["min_price", "max_price", "page", "limit", "sort", "fields"]) delete rest[key];
+    return productFacetsByKey(canonicalKey(rest as Parameters<typeof canonicalKey>[0]));
+}
 
 /**
  * The shop's merchandising placements (home hero carousel, promo tiles, …) with the banners live
@@ -124,31 +182,28 @@ export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attri
  */
 export const getPlacements = cache(async (): Promise<StorefrontPlacement[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/storefront/placements");
-        return data?.data ?? [];
+        const { tenant, locale } = await requireScope();
+        return await cachedPlacements(tenant, locale);
     } catch {
         return [];
     }
 });
 
-/** Request-memoized by the query's VALUE (React `cache` compares object arguments by identity). */
-const listProductsByKey = cache(async (key: string): Promise<{ data: Product[]; meta: PaginationMeta }> => {
+/** Request-memoized by the canonical query key. */
+const listProductsByKey = cache(async (key: string): Promise<ProductListPage> => {
+    const { tenant, locale } = await requireScope();
     const query = JSON.parse(key) as ProductListQuery;
-    const api = await apiServer();
-    const { data } = await api.storefront.GET("/api/v1/products", { params: { query } });
-    return data ?? { data: [], meta: { page: 1, limit: query.limit ?? 20, total: 0, lastPage: 0 } };
+    return isCacheableList(query) ? productListPage(tenant, locale, key) : productListLive(tenant, locale, query);
 });
 
 /**
- * One page of the catalog. Identical queries in one render share a single request, however each
- * caller spelled the object (key order and `undefined` fields don't matter).
+ * One page of the catalog. Identical queries in one render share one read, however each caller
+ * spelled the object (key order and `undefined` fields don't matter). Cacheable lists come from the
+ * shared cache (and their misses ride one batched API round trip per moment); search, price ranges
+ * and deep pages go to the API live.
  */
-export function listProducts(query: ProductListQuery): Promise<{ data: Product[]; meta: PaginationMeta }> {
-    const entries = Object.entries(query)
-        .filter(([, value]) => value !== undefined)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return listProductsByKey(JSON.stringify(Object.fromEntries(entries)));
+export function listProducts(query: ProductListQuery): Promise<ProductListPage> {
+    return listProductsByKey(canonicalKey(query as Parameters<typeof canonicalKey>[0]));
 }
 
 /** A product rail (home / related). Failures render an empty rail instead of breaking the page. */
@@ -162,33 +217,33 @@ export async function productRail(query: ProductListQuery): Promise<Product[]> {
 
 /** A product by its localized slug, or `null` when it does not exist in this locale. */
 export const getProduct = cache(async (slug: string): Promise<ProductDetail | null> => {
-    try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/products/{slug}", { params: { path: { slug } } });
-        return data?.data ?? null;
-    } catch (error) {
-        if (isNotFound(error)) return null;
-        throw error;
-    }
+    const { tenant, locale } = await requireScope();
+    return productBySlug(tenant, locale, slug);
 });
 
 /** Variation rows with their `image_media_id` (the detail payload omits it). */
 export const getVariationImages = cache(async (productId: number): Promise<Record<number, number | null>> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/products/{id}/variations", { params: { path: { id: productId } } });
-        return Object.fromEntries((data?.data ?? []).map((row) => [row.id, row.image_media_id ?? null]));
+        const { tenant, locale } = await requireScope();
+        return await variationImages(tenant, locale, productId);
     } catch {
         return {};
     }
 });
 
-/** Approved reviews of a product, newest first. */
+/**
+ * Approved reviews of a product, newest first. A signed-in shopper's list carries their own votes
+ * (`my_vote`), so it is read live with their session; guests share the cached list.
+ */
 export const getReviews = cache(async (productId: number): Promise<Review[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/products/{id}/reviews", { params: { path: { id: productId } } });
-        return data?.data ?? [];
+        if (await sessionToken()) {
+            const api = await apiServer();
+            const { data } = await api.storefront.GET("/api/v1/products/{id}/reviews", { params: { path: { id: productId } } });
+            return data?.data ?? [];
+        }
+        const { tenant, locale } = await requireScope();
+        return await productReviews(tenant, locale, productId);
     } catch {
         return [];
     }
@@ -235,9 +290,8 @@ export const getMe = cache(async (): Promise<{ user: AuthUser; customer: Custome
 
 export const getRegions = cache(async (): Promise<Region[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/storefront/regions", { params: { query: { country: "IR" } } });
-        return data?.data ?? [];
+        const { tenant, locale } = await requireScope();
+        return await cachedRegions(tenant, locale);
     } catch {
         return [];
     }
@@ -246,11 +300,8 @@ export const getRegions = cache(async (): Promise<Region[]> => {
 /** The cities of a province (Persian names; the dataset has no English ones), sorted by name. */
 export const getCities = cache(async (regionId: number): Promise<Region[]> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/storefront/regions/{id}/cities", {
-            params: { path: { id: regionId } },
-        });
-        return data?.data ?? [];
+        const { tenant, locale } = await requireScope();
+        return await cachedCities(tenant, locale, regionId);
     } catch {
         return [];
     }
@@ -433,39 +484,29 @@ export type HomeCollections = Schemas["HomeCollections"];
  */
 export const getDeals = cache(async (category: number | null = null, limit = 20): Promise<StorefrontDeals> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/storefront/deals", {
-            params: { query: { limit, ...(category ? { category } : {}) } },
-        });
-        if (data) return data.data;
+        const { tenant, locale } = await requireScope();
+        return await cachedDeals(tenant, locale, category, limit);
     } catch {
         /** An outage hides the deals block instead of breaking the page. */
+        return { source: "none", ends_at: null, total: 0, fallback_enabled: true, categories: [], products: [] };
     }
-    return { source: "none", ends_at: null, total: 0, fallback_enabled: true, categories: [], products: [] };
 });
 
 /** A public collection's header by slug, or `null` when it is missing or private. */
 export const getCollection = cache(async (slug: string): Promise<StorefrontCollection | null> => {
-    try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/collections/{slug}", { params: { path: { slug } } });
-        return data?.data ?? null;
-    } catch (error) {
-        if (isNotFound(error)) return null;
-        throw error;
-    }
+    const { tenant, locale } = await requireScope();
+    return collectionBySlug(tenant, locale, slug);
 });
 
 /** The collections shown as home rails; an outage keeps the home's automatic rails. */
 export const getHomeCollections = cache(async (): Promise<HomeCollections> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/storefront/home-collections", { params: { query: { limit: 12 } } });
-        if (data) return data.data;
+        const { tenant, locale } = await requireScope();
+        return await homeCollections(tenant, locale, 12);
     } catch {
         /** Fall through to "no curated rails, keep the automatic picks". */
+        return { fallback_enabled: true, rails: [] };
     }
-    return { fallback_enabled: true, rails: [] };
 });
 
 /** The signed-in shopper's active alerts on one product (to show "we'll let you know"). */
@@ -494,9 +535,8 @@ export type DesignVersionDetail = Schemas["DesignVersionDetail"];
  */
 export const getPublishedDesign = cache(async (template: string): Promise<PublishedDesign | null> => {
     try {
-        const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/storefront/design", { params: { query: { template } } });
-        return data?.data ?? null;
+        const { tenant, locale } = await requireScope();
+        return await publishedDesign(tenant, locale, template);
     } catch {
         return null;
     }

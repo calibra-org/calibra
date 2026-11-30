@@ -13,7 +13,8 @@
  * navigation tour through the routes with client-side clicks and back/forward: time to the new URL's
  * content, requests issued per navigation (RSC payloads separately), and whether a route-level
  * skeleton (`[aria-busy=true]`) or any shimmer (`.animate-shimmer`) was painted. `--api-log` points at
- * an ndjson file the server appends `{t, ms, url}` lines to (see docs/performance.md, "Measuring");
+ * an ndjson file the server appends `{t, ms, url}` lines to (see docs/performance.md, "Measuring"); the
+ * API writes exactly that shape (plus `cache`, `trx`, `route`, `status`) to `API_ACCESS_LOG_FILE`;
  * the report then counts API calls and their time per page load.
  *
  * `@playwright/test` resolves from the repo root, like `native-feel.mjs`. Exit code 0 on success.
@@ -87,6 +88,9 @@ function readApiLog(file, from, to) {
         calls: rows.length,
         totalMs: rows.reduce((sum, row) => sum + row.ms, 0),
         slowestMs: rows.reduce((max, row) => Math.max(max, row.ms), 0),
+        /** The API's own access log (`API_ACCESS_LOG_FILE`) adds the cache outcome and whether a DB transaction ran. */
+        cacheHits: rows.filter((row) => row.cache === "hit").length,
+        dbTransactions: rows.filter((row) => row.trx === true).length,
         byPath,
     };
 }

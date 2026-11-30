@@ -15,9 +15,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { BrandTileData } from "../lib/brands";
 import type { CategoryNode } from "../lib/category-tree";
@@ -53,7 +53,7 @@ export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount:
     const locale = useLocale();
     if (dealCount === 0) return null;
     return (
-        <Link
+        <ShopLink
             href="/deals"
             className={cn("group flex h-11 items-center gap-3 rounded-pill ps-4 pe-2 lg:h-12", look.bar, FOCUS_RING)}
         >
@@ -70,7 +70,7 @@ export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount:
                 {t("cta")}
                 <ChevronForward className="size-3.5" />
             </span>
-        </Link>
+        </ShopLink>
     );
 }
 
@@ -110,7 +110,7 @@ export function Shortcuts({ accountLinks = true }: { accountLinks?: boolean }) {
             >
                 {items.map(({ key, href, icon: Icon, tone }) => (
                     <li key={key} className="w-[4.75rem] shrink-0 md:w-auto">
-                        <Link
+                        <ShopLink
                             href={href}
                             className={cn(
                                 "group flex flex-col items-center gap-1.5 rounded-tile px-1 py-1.5 text-center",
@@ -128,7 +128,7 @@ export function Shortcuts({ accountLinks = true }: { accountLinks?: boolean }) {
                             <span className="line-clamp-2 text-caption leading-4 font-medium text-foreground lg:text-body-sm">
                                 {t(key)}
                             </span>
-                        </Link>
+                        </ShopLink>
                     </li>
                 ))}
             </ul>
@@ -159,7 +159,10 @@ export function OfferGrids({ grids }: { grids: readonly CategoryProducts[] }) {
                         <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tile bg-divider">
                             {onSaleFirst(products).map((product) => (
                                 <li key={product.id} className="bg-surface">
-                                    <Link href={productHref(product)} className={cn("relative block aspect-square", FOCUS_RING)}>
+                                    <ShopLink
+                                        href={productHref(product)}
+                                        className={cn("relative block aspect-square", FOCUS_RING)}
+                                    >
                                         <ProductImage
                                             src={productImageSrc(product)}
                                             alt={product.name ?? ""}
@@ -169,17 +172,17 @@ export function OfferGrids({ grids }: { grids: readonly CategoryProducts[] }) {
                                             percent={saleDiscount(product)}
                                             className="absolute start-1.5 bottom-1.5"
                                         />
-                                    </Link>
+                                    </ShopLink>
                                 </li>
                             ))}
                         </ul>
-                        <Link
+                        <ShopLink
                             href={href}
                             className={buttonClasses({ variant: "outline", size: "sm", block: true, className: "mt-auto" })}
                         >
                             {t("cta")}
                             <ChevronForward className="size-3.5" />
-                        </Link>
+                        </ShopLink>
                     </section>
                 );
             })}
@@ -209,7 +212,7 @@ export function PromoBanners({ banners }: { banners: readonly PromoBanner[] }) {
                     const onGradient = index % BANNER_TONES.length === 0;
                     return (
                         <li key={banner.category.id}>
-                            <Link
+                            <ShopLink
                                 href={banner.href}
                                 className={cn(
                                     "group relative flex aspect-[16/10] overflow-hidden rounded-banner sm:aspect-[2.4/1] lg:aspect-[3/1]",
@@ -256,7 +259,7 @@ export function PromoBanners({ banners }: { banners: readonly PromoBanner[] }) {
                                         </span>
                                     ))}
                                 </span>
-                            </Link>
+                            </ShopLink>
                         </li>
                     );
                 })}
@@ -303,7 +306,7 @@ export function CategoryTiles({
                     const image = categoryTileImage(node, byId.get(node.id) ?? [], used);
                     return (
                         <li key={node.id}>
-                            <Link
+                            <ShopLink
                                 href={node.href}
                                 className={cn("group flex flex-col items-center gap-2 rounded-tile text-center", FOCUS_RING)}
                             >
@@ -322,7 +325,7 @@ export function CategoryTiles({
                                 <span className="line-clamp-2 text-caption leading-5 font-medium text-foreground lg:text-body-sm">
                                     {node.name}
                                 </span>
-                            </Link>
+                            </ShopLink>
                         </li>
                     );
                 })}

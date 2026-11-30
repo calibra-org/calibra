@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import ProductImport from "#models/product_import";
 import ProductImportChange from "#models/product_import_change";
 import ProductImportError from "#models/product_import_error";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { resolveCurrencyConfig } from "#services/currency_config_service";
 import { recordImportRows } from "#services/metrics/domain_metrics";
 import { parseFile } from "#services/product_import/csv_parser";
@@ -15,7 +16,7 @@ import { type ColumnMapping, type ProjectionError, projectRow } from "#services/
 import { type ImportSnapshot, importsLocalPath, snapshotKey, writeSnapshot } from "#services/product_import/storage";
 import { newCounters } from "#services/product_import/taxonomy_resolver";
 import { notifyImportTerminal } from "#services/product_io_notifier";
-import { currentTrx, withTenantTransaction } from "#services/tenant_context";
+import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 
 /**
  * `runImport` — the real run. Streams progress through the in-memory event bus on every chunk,
@@ -51,6 +52,8 @@ export async function runImport(opts: RunOptions): Promise<void> {
     }
 
     const runStartedAt = Date.now();
+    /** Every product a row created or updated; their caches are busted once, after the run commits. */
+    const touched = new Set<number>();
     try {
         importRow.status = "validating";
         importRow.startedAt = DateTime.utc();
@@ -116,6 +119,7 @@ export async function runImport(opts: RunOptions): Promise<void> {
                 updateExisting: importRow.updateExisting,
                 locale: opts.locale,
                 counters,
+                touched,
                 baseRatio,
                 skipNew: opts.skipNew === true,
                 skipUpdates: opts.skipUpdates === true,
@@ -188,6 +192,8 @@ export async function runImport(opts: RunOptions): Promise<void> {
             durationMs: Date.now() - runStartedAt,
             failureMessage: message,
         });
+    } finally {
+        if (touched.size > 0) await CacheInvalidation.productsChanged(currentTenantId(), [...touched]);
     }
 }
 
@@ -199,6 +205,8 @@ interface ChunkContext {
     updateExisting: boolean;
     locale: string;
     counters: ReturnType<typeof newCounters>;
+    /** Collects the id of every product a row wrote (cache invalidation after the run). */
+    touched: Set<number>;
     /** Store display-currency base_ratio — converts `*_major` CSV values to BASE minor units. */
     baseRatio: number;
     /** Filters from the review step. The chunk loop checks these per row before committing. */
@@ -295,6 +303,7 @@ async function runChunk(ctx: ChunkContext): Promise<ChunkResult> {
                     }
                     const outcome = await applyUpdate(trx, existing, projection.dto, ctx.locale, counters, ctx.baseRatio);
                     queuedImageCount += outcome.queuedImageCount;
+                    ctx.touched.add(Number(outcome.productId));
                     await recordChanges(trx, ctx.importId, outcome.productId, sku, "update", rowNumber, outcome.changes);
                     updated++;
                 } else {
@@ -312,6 +321,7 @@ async function runChunk(ctx: ChunkContext): Promise<ChunkResult> {
                     }
                     const outcome = await applyCreate(trx, projection.dto, ctx.locale, counters, ctx.baseRatio);
                     queuedImageCount += outcome.queuedImageCount;
+                    ctx.touched.add(Number(outcome.productId));
                     await recordChanges(
                         trx,
                         ctx.importId,

@@ -3,8 +3,8 @@ import type { LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { FOCUS_RING } from "./styles";
 
@@ -85,7 +85,7 @@ export function SectionHeader({
                 ) : null}
             </div>
             {href ? (
-                <Link
+                <ShopLink
                     href={href}
                     className={cn(
                         "inline-flex shrink-0 items-center gap-0.5 rounded-control px-1 py-1 text-body-sm font-bold",
@@ -95,7 +95,7 @@ export function SectionHeader({
                 >
                     {linkLabel ?? t("seeAll")}
                     <ChevronForward className="size-3.5" />
-                </Link>
+                </ShopLink>
             ) : null}
         </div>
     );
@@ -131,9 +131,13 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
                     return (
                         <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
                             {crumb.href && !last ? (
-                                <Link href={crumb.href} className="rounded-control px-0.5 hover:text-accent-ink">
+                                <ShopLink
+                                    href={crumb.href}
+                                    prefetch="viewport"
+                                    className="rounded-control px-0.5 hover:text-accent-ink"
+                                >
                                     {crumb.label}
-                                </Link>
+                                </ShopLink>
                             ) : (
                                 <span
                                     aria-current={last ? "page" : undefined}

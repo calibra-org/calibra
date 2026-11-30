@@ -1,7 +1,10 @@
 import cache from "@adonisjs/cache/services/main";
+import logger from "@adonisjs/core/services/logger";
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import { CacheTags } from "#services/cache_keys";
 import { recordCacheInvalidate } from "#services/metrics/domain_metrics";
+import { maybeTenantContext } from "#services/tenant_context";
 
 /**
  * Acting tenant id, required on every invalidation. The tags it deletes are tenant-namespaced
@@ -10,79 +13,219 @@ import { recordCacheInvalidate } from "#services/metrics/domain_metrics";
  * under `tenant_context_middleware`, so callers pass `currentTenantId()`.
  */
 type TenantId = number | string | bigint;
+type ProductId = bigint | number;
+
+/** Tags queued on a still-open transaction, flushed once when it commits (dropped on rollback). */
+const pending = new WeakMap<TransactionClientContract, Set<string>>();
+
+async function deleteNow(tags: readonly string[]): Promise<void> {
+    if (tags.length === 0) return;
+    try {
+        await cache.deleteByTag({ tags: [...tags] });
+        recordCacheInvalidate(tags);
+    } catch (error) {
+        logger.error({ err: error, tags }, "cache invalidation failed");
+    }
+}
 
 /**
- * Thin wrappers around `cache.deleteByTag` named for the *intent* of the write. Centralising
- * here keeps every controller's mental model "I wrote a product, so I invalidate the product
- * cache" without each controller needing to remember which tags it owns. Update the mapping in
- * one place and every caller catches up.
+ * The transaction a bust must wait for: the active tenant context's (request or job), else the one
+ * the writer passed, else none (a global path that already committed, a command, a test).
+ */
+function owningTransaction(trx?: TransactionClientContract | null): TransactionClientContract | null {
+    const store = maybeTenantContext();
+    if (store?.isOpen && !store.trx.isCompleted) return store.trx;
+    if (trx && !trx.isCompleted) return trx;
+    return null;
+}
+
+/**
+ * Delete `tags` **after the owning transaction commits**. Busting only inside the transaction let a
+ * concurrent cache miss refill the entry from pre-commit rows and serve it for the full TTL; now the
+ * authoritative delete runs in the transaction's `after("commit")` hook (awaited by `commit()`, so
+ * the response still leaves after the bust), and every bust of one transaction is coalesced into a
+ * single `deleteByTag`. An immediate delete still runs too, so a read later in the same request
+ * (which sees its own uncommitted rows) is not served the old entry; whatever that read or a
+ * concurrent one stores before the commit is dropped by the after-commit delete. With no open
+ * transaction it runs once, at once. Failures are logged, never thrown: the write already committed
+ * and the TTL is the safety net.
  *
- * Each call also ticks the `calibra_cache_operations_total{outcome="invalidate"}` counter so
- * the cache-and-queue dashboard panels reflect write-driven evictions. We do this here rather
- * than at the Bentocache-event layer because `cache:deleted` fires per-key (after fan-out from
- * a tag delete), which would over-count by 10–100× per write.
+ * This is also the single seam the storefront revalidation webhook hooks into (one dispatch per
+ * commit).
+ */
+export async function bustAfterCommit(tags: readonly string[], trx?: TransactionClientContract | null): Promise<void> {
+    if (tags.length === 0) return;
+    const owner = owningTransaction(trx);
+    await deleteNow(tags);
+    if (!owner) return;
+    let queued = pending.get(owner);
+    if (!queued) {
+        const fresh = new Set<string>();
+        queued = fresh;
+        pending.set(owner, fresh);
+        owner.after("commit", async () => {
+            pending.delete(owner);
+            await deleteNow([...fresh]);
+        });
+        owner.after("rollback", async () => {
+            pending.delete(owner);
+        });
+    }
+    for (const tag of tags) queued.add(tag);
+}
+
+/**
+ * Run an idempotent cache delete now and again after the owning transaction commits (see
+ * {@link bustAfterCommit}). For deletes that are not tag deletes (`SettingsService` drops a single
+ * key). Errors are logged, never thrown.
+ */
+export async function afterCommit(work: () => Promise<void>, trx?: TransactionClientContract | null): Promise<void> {
+    const guarded = async () => {
+        try {
+            await work();
+        } catch (error) {
+            logger.error({ err: error }, "after-commit cache work failed");
+        }
+    };
+    const owner = owningTransaction(trx);
+    await guarded();
+    if (owner) owner.after("commit", guarded);
+}
+
+/** Every per-tenant tag a storefront response can carry: the "purge this shop" set. */
+function everyStorefrontTag(tenantId: TenantId): string[] {
+    return [
+        CacheTags.catalogProducts(tenantId),
+        CacheTags.catalogCategories(tenantId),
+        CacheTags.catalogTaxonomy(tenantId),
+        CacheTags.shippingZones(tenantId),
+        CacheTags.currency(tenantId),
+        CacheTags.storefrontTenant(tenantId),
+        CacheTags.storefrontBanners(tenantId),
+        CacheTags.storefrontDesign(tenantId),
+        CacheTags.merchandisingCollections(tenantId),
+        CacheTags.merchandisingDeals(tenantId),
+    ];
+}
+
+function productTags(tenantId: TenantId, productIds: ReadonlyArray<ProductId>): string[] {
+    return [...new Set(productIds.map(Number))].map((id) => CacheTags.catalogProduct(tenantId, id));
+}
+
+/**
+ * Thin wrappers named for the *intent* of the write. Centralising here keeps every controller's
+ * mental model "I wrote a product, so I invalidate the product cache" without each controller needing
+ * to remember which tags it owns. Update the mapping in one place and every caller catches up.
+ *
+ * Every method defers to {@link bustAfterCommit}: callers keep `await`ing them, and the delete lands
+ * after their transaction commits. Each delete also ticks
+ * `calibra_cache_operations_total{outcome="invalidate"}`.
  *
  * Listed alphabetically by domain to make grep-driven audits ("which tags fire when X changes?")
  * a one-look exercise.
  */
 export const CacheInvalidation = {
     /**
-     * Catalog write touched one product (admin product CRUD, variation CRUD). Invalidates both
-     * the broad list tag (every paginated product list response) and the per-id tag (product
-     * detail + variations endpoints).
+     * Catalog write touched one product (admin product CRUD, variation CRUD, stock editor). Invalidates
+     * the broad list tag (every list, rail, count, collection header and detail) and the per-id tag
+     * (detail + variations).
      */
-    productChanged: async (tenantId: TenantId, productId: bigint | number): Promise<void> => {
-        const tags = [CacheTags.catalogProducts(tenantId), CacheTags.catalogProduct(tenantId, Number(productId))];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+    productChanged: async (tenantId: TenantId, productId: ProductId, trx?: TransactionClientContract | null): Promise<void> => {
+        await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId])], trx);
     },
 
-    /** Batch product write — invalidate the list once + each per-id tag. */
-    productsChanged: async (tenantId: TenantId, productIds: ReadonlyArray<bigint | number>): Promise<void> => {
-        const tags = [
-            CacheTags.catalogProducts(tenantId),
-            ...productIds.map((id) => CacheTags.catalogProduct(tenantId, Number(id))),
-        ];
-        if (tags.length === 0) return;
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+    /** Batch product write (bulk edit, import, import rollback) — the list tag once + each per-id tag. */
+    productsChanged: async (
+        tenantId: TenantId,
+        productIds: ReadonlyArray<ProductId>,
+        trx?: TransactionClientContract | null,
+    ): Promise<void> => {
+        await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, productIds)], trx);
     },
 
     /**
-     * Taxonomy write (category, tag, brand, attribute, attribute term). The blast radius is fine
-     * here — these change rarely, hitting every cached taxonomy response on a single write is
-     * cheaper than maintaining per-resource keys.
+     * A stock movement (order, refund, return, admin adjustment). Storefront payloads show only the
+     * stock *status* and the "only N left" count below the public threshold, so a quantity-only change
+     * above it busts nothing. `listed` (a status flip) also busts every list: cards show "sold out" and
+     * the `stock_status` filter moves the product between lists.
      */
-    /** A deal was written: the deals block and every product payload that may carry it. */
-    dealsChanged: async (tenantId: TenantId, productIds: ReadonlyArray<bigint | number>): Promise<void> => {
-        const tags = [
-            CacheTags.merchandisingDeals(tenantId),
+    stockChanged: async (
+        tenantId: TenantId,
+        productId: ProductId,
+        change: { statusFlipped: boolean; lowStockVisible: boolean },
+        trx?: TransactionClientContract | null,
+    ): Promise<void> => {
+        if (change.statusFlipped) {
+            await bustAfterCommit([CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId])], trx);
+        } else if (change.lowStockVisible) {
+            await bustAfterCommit(productTags(tenantId, [productId]), trx);
+        }
+    },
+
+    /**
+     * A review was created, moderated, edited, replied to or deleted. When the product's approved set
+     * changed (`aggregate`), the rating and review count on its cards and detail and the `popularity`
+     * sort move too.
+     */
+    reviewsChanged: async (
+        tenantId: TenantId,
+        productId: ProductId,
+        aggregate: boolean,
+        trx?: TransactionClientContract | null,
+    ): Promise<void> => {
+        const tags = [CacheTags.catalogReviews(tenantId, Number(productId))];
+        if (aggregate) tags.push(CacheTags.catalogProducts(tenantId), ...productTags(tenantId, [productId]));
+        await bustAfterCommit(tags, trx);
+    },
+
+    /**
+     * A media row was edited (alt text) or deleted. Its URL and alt are embedded in product payloads,
+     * category and brand images, banners and the published design's resolved refs.
+     */
+    mediaChanged: async (tenantId: TenantId, productIds: ReadonlyArray<ProductId>): Promise<void> => {
+        await bustAfterCommit([
             CacheTags.catalogProducts(tenantId),
-            ...[...new Set(productIds.map(Number))].map((id) => CacheTags.catalogProduct(tenantId, id)),
-        ];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+            ...productTags(tenantId, productIds),
+            CacheTags.catalogCategories(tenantId),
+            CacheTags.catalogTaxonomy(tenantId),
+            CacheTags.storefrontBanners(tenantId),
+            CacheTags.storefrontDesign(tenantId),
+        ]);
+    },
+
+    /** A deal was written: the deals block and every product payload that may carry it. */
+    dealsChanged: async (
+        tenantId: TenantId,
+        productIds: ReadonlyArray<ProductId>,
+        trx?: TransactionClientContract | null,
+    ): Promise<void> => {
+        await bustAfterCommit(
+            [CacheTags.merchandisingDeals(tenantId), CacheTags.catalogProducts(tenantId), ...productTags(tenantId, productIds)],
+            trx,
+        );
     },
 
     /** A collection was written: collection pages, home rails and `?collection=` listings. */
     collectionsChanged: async (tenantId: TenantId): Promise<void> => {
-        const tags = [
+        await bustAfterCommit([
             CacheTags.merchandisingCollections(tenantId),
             CacheTags.catalogProducts(tenantId),
             CacheTags.storefrontDesign(tenantId),
-        ];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+        ]);
     },
 
+    /**
+     * Taxonomy write (category, tag, brand, attribute, attribute term). The blast radius is fine
+     * here — these change rarely. Product payloads embed category / brand / tag names and slugs, so
+     * the product lists and details go too.
+     */
     taxonomyChanged: async (tenantId: TenantId): Promise<void> => {
-        const tags = [
+        await bustAfterCommit([
             CacheTags.catalogTaxonomy(tenantId),
             CacheTags.catalogCategories(tenantId),
+            CacheTags.catalogProducts(tenantId),
             CacheTags.storefrontDesign(tenantId),
-        ];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+        ]);
     },
 
     /** Customer write (admin CRUD, order state transitions, refunds). */
@@ -95,31 +238,43 @@ export const CacheInvalidation = {
         if (customerId !== null && customerId !== undefined) {
             tags.push(CacheTags.adminCustomer(tenantId, Number(customerId)));
         }
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+        await bustAfterCommit(tags);
     },
 
     /**
-     * A Composer design was published or restored: the published design and the tenant profile
-     * (publish projects the theme into the public branding).
+     * A Composer design was published or restored: the published design, the tenant profile (publish
+     * projects the theme into the public branding) and the banner placements (slides live in the
+     * design now).
      */
     designPublished: async (tenantId: TenantId): Promise<void> => {
-        const tags = [CacheTags.storefrontDesign(tenantId), CacheTags.storefrontTenant(tenantId)];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+        await bustAfterCommit([
+            CacheTags.storefrontDesign(tenantId),
+            CacheTags.storefrontTenant(tenantId),
+            CacheTags.storefrontBanners(tenantId),
+        ]);
     },
 
     /** Merchandising banner write (create, edit, toggle, reorder, delete). */
     bannersChanged: async (tenantId: TenantId): Promise<void> => {
-        const tags = [CacheTags.storefrontBanners(tenantId)];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+        await bustAfterCommit([CacheTags.storefrontBanners(tenantId)]);
+    },
+
+    /** The shop's display-currency settings changed (General settings → currency / price format). */
+    currencyChanged: async (tenantId: TenantId): Promise<void> => {
+        await bustAfterCommit([CacheTags.currency(tenantId), CacheTags.storefrontTenant(tenantId)]);
+    },
+
+    /**
+     * A control-plane change to the shop itself (template, status, domain, plan, currency_code): every
+     * storefront entry of that tenant. The control-plane resolution tag is busted separately
+     * (`invalidateTenantResolution`).
+     */
+    tenantChanged: async (tenantId: TenantId): Promise<void> => {
+        await bustAfterCommit(everyStorefrontTag(tenantId));
     },
 
     /** Shipping zone / method / rate write. */
     shippingZonesChanged: async (tenantId: TenantId): Promise<void> => {
-        const tags = [CacheTags.shippingZones(tenantId)];
-        await cache.deleteByTag({ tags });
-        recordCacheInvalidate(tags);
+        await bustAfterCommit([CacheTags.shippingZones(tenantId)]);
     },
 } as const;

@@ -12,6 +12,8 @@ import { reviewVoteLimiter } from "#start/limiter";
 router
     .group(() => {
         router.get("/products", [ProductsController, "index"]).as("catalog.products.index");
+        router.get("/products/facets", [ProductsController, "facets"]).as("catalog.products.facets");
+        router.get("/products/batch", [ProductsController, "batch"]).as("catalog.products.batch");
         router.get("/products/:slug", [ProductsController, "show"]).as("catalog.products.show");
         router.get("/products/:id/variations", [ProductsController, "variations"]).as("catalog.products.variations");
         router.get("/products/:id/reviews", [ReviewsController, "index"]).as("catalog.reviews.index");

@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { type ReactElement, useState } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { CategoryIcon } from "../ui/category-icon";
@@ -15,7 +15,7 @@ import { FOCUS_RING } from "../ui/styles";
 
 function Tile({ node, onNavigate }: { node: CategoryNode; onNavigate?: () => void }) {
     return (
-        <Link
+        <ShopLink
             href={node.href}
             onClick={onNavigate}
             className={cn("flex flex-col items-center gap-1.5 rounded-tile p-1 text-center", FOCUS_RING)}
@@ -28,7 +28,7 @@ function Tile({ node, onNavigate }: { node: CategoryNode; onNavigate?: () => voi
                 )}
             </span>
             <span className="line-clamp-2 text-caption leading-5 font-medium text-foreground">{node.name}</span>
-        </Link>
+        </ShopLink>
     );
 }
 
@@ -92,7 +92,7 @@ export function CategoryBrowser({
                 })}
             </ul>
             <div role="tabpanel" aria-label={active.name} className="min-w-0 flex-1 overflow-y-auto px-3 py-3">
-                <Link
+                <ShopLink
                     href={active.href}
                     onClick={onNavigate}
                     className={cn(
@@ -102,7 +102,7 @@ export function CategoryBrowser({
                 >
                     {t("allOf", { name: active.name })}
                     <ChevronForward className="size-3.5" />
-                </Link>
+                </ShopLink>
                 <div className="flex flex-col gap-5">
                     {leaves.length > 0 ? (
                         <div className="grid grid-cols-3 gap-x-2 gap-y-3">
@@ -113,7 +113,7 @@ export function CategoryBrowser({
                     ) : null}
                     {branches.map((group) => (
                         <section key={group.id} aria-label={group.name}>
-                            <Link
+                            <ShopLink
                                 href={group.href}
                                 onClick={onNavigate}
                                 className={cn(
@@ -123,7 +123,7 @@ export function CategoryBrowser({
                             >
                                 {group.name}
                                 <ChevronForward className="size-3.5 text-muted-foreground" />
-                            </Link>
+                            </ShopLink>
                             <div className="grid grid-cols-3 gap-x-2 gap-y-3">
                                 {group.children.map((leaf) => (
                                     <Tile key={leaf.id} node={leaf} onNavigate={onNavigate} />

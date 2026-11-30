@@ -9,8 +9,8 @@ import { type LineIssue, lineIssues, lineLimit, snapshotLabels } from "#/lib/car
 import { useCartActions, useLineQuantity } from "#/lib/client/use-cart";
 import type { CartLine as CartLineData } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { ProductImage } from "../product/product-image";
 import { Amount } from "../ui/amount";
@@ -218,7 +218,7 @@ export function CartLine({
         >
             <div className="flex gap-3 lg:gap-5">
                 <div className="flex w-26 shrink-0 flex-col items-center gap-3 lg:w-32">
-                    <Link
+                    <ShopLink
                         href={href}
                         tabIndex={-1}
                         aria-hidden="true"
@@ -228,7 +228,7 @@ export function CartLine({
                         )}
                     >
                         <ProductImage src={line.image} alt={name} sizes="(min-width: 1024px) 128px, 104px" priority={priority} />
-                    </Link>
+                    </ShopLink>
                     {blocked ? null : (
                         <QuantityStepper
                             value={quantity.value}
@@ -243,7 +243,7 @@ export function CartLine({
                     )}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <Link
+                    <ShopLink
                         href={href}
                         className={cn(
                             "line-clamp-2 text-body leading-7 font-medium text-foreground hover:text-accent-ink",
@@ -251,7 +251,7 @@ export function CartLine({
                         )}
                     >
                         {name}
-                    </Link>
+                    </ShopLink>
                     {labels.length > 0 ? (
                         <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-body-sm text-muted-foreground">
                             {labels.map((label) => (

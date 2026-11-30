@@ -121,12 +121,11 @@ export function ListingView({
                                 clearHref={filtered ? catalogHref(pathname, params, draftChanges({}, fixed)) : undefined}
                                 categories={noResultsCategories}
                                 popular={model.fallback}
-                                now={model.now}
                                 title={filtered ? undefined : emptyCopy?.title}
                                 body={filtered ? undefined : emptyCopy?.body}
                             />
                         ) : (
-                            <ResultsGrid key={model.page.meta.page} initial={model.page} now={model.now} />
+                            <ResultsGrid key={model.page.meta.page} initial={model.page} />
                         )}
                     </div>
                 </div>

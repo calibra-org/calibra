@@ -1,0 +1,128 @@
+import "server-only";
+import type { StorefrontSchemas } from "@calibra/sdk";
+import type { Locale } from "@calibra/shared/i18n";
+import { cacheLife, cacheTag } from "next/cache";
+
+import { isNotFound } from "#/lib/errors";
+import type { CurrencyDisplay } from "#/lib/format";
+
+import { publicApi, type TenantKey } from "./client";
+import { boundaryLife } from "./life";
+import { tagsFor, tenantTag } from "./tags";
+
+type Schemas = StorefrontSchemas["schemas"];
+export type StorefrontPlacement = Schemas["StorefrontPlacement"];
+export type StorefrontDeals = Schemas["StorefrontDeals"];
+export type StorefrontCollection = Schemas["StorefrontCollection"];
+export type HomeCollections = Schemas["HomeCollections"];
+export type PublishedDesign = Schemas["PublishedDesign"];
+export type Region = Schemas["Region"];
+
+/** The shop's display-currency settings (`GET /currency`), or `null` when the API has none. */
+export async function currencyDisplay(tenant: TenantKey, locale: Locale): Promise<CurrencyDisplay | null> {
+    "use cache: remote";
+    cacheLife("shop");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "tenant")));
+    try {
+        const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/currency");
+        return data?.data.display ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+}
+
+/**
+ * The shop's PUBLISHED Composer design for a template, or `null` when nothing was published. Never
+ * the draft: drafts and version previews are read through the editor client (`apiEditor`) only, and
+ * in the editor's browser Draft Mode makes this function re-run and store nothing.
+ */
+export async function publishedDesign(tenant: TenantKey, locale: Locale, template: string): Promise<PublishedDesign | null> {
+    "use cache: remote";
+    cacheLife("shop");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "design")));
+    try {
+        const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/design", {
+            params: { query: { template } },
+        });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+}
+
+/**
+ * The merchandising placements with the banners live right now, in the merchant's order. A banner's
+ * own schedule is not in the payload, so the profile's 5-minute revalidate bounds a scheduled flip.
+ */
+export async function placements(tenant: TenantKey, locale: Locale): Promise<StorefrontPlacement[]> {
+    "use cache: remote";
+    cacheLife("shop");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "banners")));
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/placements");
+    return data?.data ?? [];
+}
+
+/** The deals block (curated, else automatic, else `source: "none"`), optionally for one category. */
+export async function deals(tenant: TenantKey, locale: Locale, category: number | null, limit: number): Promise<StorefrontDeals> {
+    "use cache: remote";
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "deals"), tenantTag(tenant.slug, "catalog")));
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/deals", {
+        params: { query: { limit, ...(category ? { category } : {}) } },
+    });
+    const block = data?.data ?? { source: "none", ends_at: null, total: 0, fallback_enabled: true, categories: [], products: [] };
+    const capped = boundaryLife([...block.products, { sale_ends_at: block.ends_at }], Date.now());
+    if (capped) cacheLife(capped);
+    else cacheLife("catalog");
+    return block;
+}
+
+/** A public collection's header by slug, or `null` when it is missing or private. */
+export async function collectionBySlug(tenant: TenantKey, locale: Locale, slug: string): Promise<StorefrontCollection | null> {
+    "use cache: remote";
+    cacheLife("shop");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "collections")));
+    try {
+        const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/collections/{slug}", {
+            params: { path: { slug } },
+        });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+}
+
+/** The collections shown as home rails (with their products). */
+export async function homeCollections(tenant: TenantKey, locale: Locale, limit: number): Promise<HomeCollections> {
+    "use cache: remote";
+    cacheLife("catalog");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "collections"), tenantTag(tenant.slug, "catalog")));
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/home-collections", {
+        params: { query: { limit } },
+    });
+    return data?.data ?? { fallback_enabled: true, rails: [] };
+}
+
+/** The provinces a shopper can deliver to (platform reference data). */
+export async function regions(tenant: TenantKey, locale: Locale): Promise<Region[]> {
+    "use cache: remote";
+    cacheLife("reference");
+    cacheTag(...tagsFor(tenant.slug));
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/regions", {
+        params: { query: { country: "IR" } },
+    });
+    return data?.data ?? [];
+}
+
+/** A province's cities (platform reference data). */
+export async function cities(tenant: TenantKey, locale: Locale, regionId: number): Promise<Region[]> {
+    "use cache: remote";
+    cacheLife("reference");
+    cacheTag(...tagsFor(tenant.slug));
+    const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/regions/{id}/cities", {
+        params: { path: { id: regionId } },
+    });
+    return data?.data ?? [];
+}

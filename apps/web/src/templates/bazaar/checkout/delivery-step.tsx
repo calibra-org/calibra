@@ -9,8 +9,8 @@ import type { CheckoutController } from "#/lib/client/use-checkout";
 import type { Region } from "#/lib/data";
 import type { SlotDay } from "#/lib/delivery-slots";
 import { formatNumber, localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { AddressCard } from "../address/address-card";
 import { AddressFields } from "../address/address-fields";
@@ -69,7 +69,7 @@ export function DeliveryStep({
                     <p className="min-w-0 flex-1 text-body-sm text-foreground">
                         {checkout.verifiesPhone ? tv("guestPrompt") : tb("guestPrompt")}
                     </p>
-                    <Link
+                    <ShopLink
                         href="/login?next=/checkout"
                         className={cn(
                             "shrink-0 rounded-control px-2 py-1 text-body-sm font-bold text-accent-ink hover:underline",
@@ -77,7 +77,7 @@ export function DeliveryStep({
                         )}
                     >
                         {t("signInToTrack")}
-                    </Link>
+                    </ShopLink>
                 </div>
             ) : null}
 

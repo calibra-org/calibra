@@ -2,6 +2,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type InventoryItem from "#models/inventory_item";
 import type Product from "#models/product";
+import { lowStockRemaining } from "#services/catalog/public_stock";
 import { pickVariantUrl, readMediaVariants, sourceImage } from "#services/media_variants";
 import { dealPayload } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
@@ -92,7 +93,61 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 .filter((url): url is string => typeof url === "string"),
             is_favorite: this.options.favoriteProductIds?.has(Number(p.id)) ?? false,
             stock_status: summarizeStockStatus(p.inventoryItems),
+            ...this.reviewSummary(),
         };
+    }
+
+    /**
+     * The slim listing card (`GET /products?fields=card`, rails, deals, collections): only what a
+     * product card renders — no sku / gtin, dimensions, tax or shipping class, description or gallery.
+     * Every field it keeps has the same value as in {@link toObject}, so it satisfies the same schema.
+     */
+    forCard() {
+        const p = this.resource;
+        const translation = pickTranslation(p.translations, this.locale);
+        const price = resolvePrice({
+            regularPrice: p.regularPrice,
+            salePrice: p.salePrice,
+            saleStartsAt: p.saleStartsAt,
+            saleEndsAt: p.saleEndsAt,
+            deals: p.deals,
+        });
+        const firstImage = (p.images ?? []).slice().sort((a, b) => a.position - b.position)[0];
+        return {
+            id: Number(p.id),
+            type: p.type,
+            status: p.status,
+            catalog_visibility: p.catalogVisibility,
+            featured: p.featured,
+            virtual: p.virtual,
+            downloadable: p.downloadable,
+            regular_price: p.regularPrice === null ? null : Number(p.regularPrice),
+            sale_price: p.salePrice === null ? null : Number(p.salePrice),
+            effective_price: price.effectivePrice === null ? null : Number(price.effectivePrice),
+            on_sale: price.onSale,
+            deal: dealPayload(price.deal),
+            sale_starts_at: p.saleStartsAt?.toISO() ?? null,
+            sale_ends_at: p.saleEndsAt?.toISO() ?? null,
+            tax_status: p.taxStatus,
+            sold_individually: p.soldIndividually,
+            reviews_allowed: p.reviewsAllowed,
+            menu_order: p.menuOrder,
+            name: translation?.name ?? null,
+            slug: translation?.slug ?? null,
+            locale: translation?.locale ?? this.locale,
+            featured_image_url: pickVariantUrl(firstImage?.media, "thumbnail"),
+            featured_image: sourceImage(firstImage?.media),
+            stock_status: summarizeStockStatus(p.inventoryItems),
+            ...this.reviewSummary(),
+        };
+    }
+
+    /** Approved-review count and average rating, denormalized on the product row (kept by a trigger). */
+    private reviewSummary() {
+        const p = this.resource as Product & { reviewCount?: number | null; ratingAverage?: number | string | null };
+        const count = Number(p.reviewCount ?? 0);
+        const average = p.ratingAverage === null || p.ratingAverage === undefined ? null : Number(p.ratingAverage);
+        return { review_count: count, rating_average: count > 0 && average !== null ? Math.round(average * 100) / 100 : null };
     }
 
     forDetail() {
@@ -138,6 +193,9 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                     p.inventoryItems === undefined
                         ? null
                         : summarizeStockStatus(p.inventoryItems.filter((item) => Number(item.variationId) === Number(v.id))),
+                low_stock_remaining: lowStockRemaining(
+                    p.inventoryItems?.filter((item) => Number(item.variationId) === Number(v.id)),
+                ),
                 attribute_pins: (v.attributePins ?? []).map((pin) => ({
                     attribute_id: Number(pin.attributeId),
                     term_id: Number(pin.termId),
@@ -222,7 +280,12 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             categories,
             tags,
             brands,
-            inventory: this.buildInventoryAggregate(p.inventoryItems ?? []),
+            low_stock_remaining:
+                p.type === "variable"
+                    ? null
+                    : lowStockRemaining(
+                          p.inventoryItems?.filter((item) => item.variationId === null || item.variationId === undefined),
+                      ),
         };
     }
 
@@ -255,6 +318,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             }));
         return {
             ...detail,
+            inventory: this.buildInventoryAggregate(p.inventoryItems ?? []),
             global_unique_id: p.globalUniqueId,
             attributes: p.attributes ?? {},
             pos_available: (p as unknown as { posAvailable?: boolean }).posAvailable ?? true,

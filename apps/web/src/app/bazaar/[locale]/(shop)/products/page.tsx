@@ -27,7 +27,17 @@ export default async function ProductsPage({
     const [{ locale }, raw] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
     const catalog = readCatalogParams(raw);
-    const { defaultSort, cardStyle } = listingDesign(await resolveDesign("bazaar"));
-    const [model, shell] = await Promise.all([loadListing(withDefaultSort(catalog, defaultSort)), getBazaarShell()]);
+    /**
+     * The design's default sort matters only when the URL names none: with a sort in the URL the
+     * listing starts at once, beside the design and the shell, instead of after the design.
+     */
+    const designPromise = resolveDesign("bazaar");
+    const shellPromise = getBazaarShell();
+    const listingPromise =
+        catalog.sort !== undefined
+            ? loadListing(catalog)
+            : designPromise.then((design) => loadListing(withDefaultSort(catalog, listingDesign(design).defaultSort)));
+    const [design, model, shell] = await Promise.all([designPromise, listingPromise, shellPromise]);
+    const { defaultSort, cardStyle } = listingDesign(design);
     return <ProductsView params={catalog} model={model} tree={shell.tree} defaultSort={defaultSort} cardStyle={cardStyle} />;
 }

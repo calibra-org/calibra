@@ -29,11 +29,14 @@ export default async function DealsPage({
     setRequestLocale(locale);
     const catalog = readCatalogParams(raw);
     delete catalog.deal;
+    /** The shell and the design load while the deals block decides what the listing filters on. */
+    const shellPromise = getBazaarShell();
+    const designPromise = resolveDesign("bazaar");
     const deals = await getDeals(null, 1);
     const [model, shell, design] = await Promise.all([
         loadListing(catalog, dealsFixed(deals.source)),
-        getBazaarShell(),
-        resolveDesign("bazaar"),
+        shellPromise,
+        designPromise,
     ]);
     return (
         <DealsView params={catalog} model={model} tree={shell.tree} deals={deals} cardStyle={listingDesign(design).cardStyle} />

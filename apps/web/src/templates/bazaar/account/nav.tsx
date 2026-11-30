@@ -5,8 +5,9 @@ import { useTranslations } from "next-intl";
 
 import { logout } from "#/actions/auth";
 import { ACCOUNT_NAV, activeNavItem } from "#/lib/account-nav";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { CartLink } from "../shell/header-parts";
 import { IconLink } from "../ui/button";
@@ -34,7 +35,7 @@ export function AccountNavList({ variant = "sidebar", className }: { variant?: "
                     const Icon = item.icon;
                     return (
                         <li key={item.key}>
-                            <Link
+                            <ShopLink
                                 href={item.href}
                                 aria-current={isActive ? "page" : undefined}
                                 className={cn(
@@ -62,7 +63,7 @@ export function AccountNavList({ variant = "sidebar", className }: { variant?: "
                                 )}
                                 <span className="flex-1">{t(item.key)}</span>
                                 {list ? <ChevronForward className="text-muted-foreground" /> : null}
-                            </Link>
+                            </ShopLink>
                         </li>
                     );
                 })}

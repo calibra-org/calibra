@@ -6,8 +6,8 @@ import { snapshotLabels } from "#/lib/cart";
 import type { OrderHistoryEntry, OrderNoteEntry, PaymentMethod, Region } from "#/lib/data";
 import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { OrderActions, RetryPayment } from "../account/order-actions";
 import { AccountPage, ItemThumb, OrderStatusBadge, Panel, PaymentStatusBadge, ReturnStatusBadge } from "../account/parts";
@@ -176,12 +176,12 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
                                         <ItemThumb src={line.image_url ?? null} alt={name} size={72} />
                                         <div className="min-w-0 flex-1">
                                             {line.product_id ? (
-                                                <Link
+                                                <ShopLink
                                                     href={`/product/${line.product_id}`}
                                                     className="line-clamp-2 text-body font-medium text-foreground hover:text-accent-ink"
                                                 >
                                                     {name}
-                                                </Link>
+                                                </ShopLink>
                                             ) : (
                                                 <p className="line-clamp-2 text-body font-medium text-foreground">{name}</p>
                                             )}
@@ -261,7 +261,7 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
                             <ul className="divide-y divide-divider">
                                 {order.returns.map((row) => (
                                     <li key={row.id}>
-                                        <Link
+                                        <ShopLink
                                             href={`/account/returns/${row.id}`}
                                             className={cn(
                                                 "flex min-h-13 flex-wrap items-center gap-2 py-2 text-body",
@@ -276,7 +276,7 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
                                                 {formatDate(row.requested_at, locale)}
                                             </span>
                                             <ChevronForward className="text-muted-foreground" />
-                                        </Link>
+                                        </ShopLink>
                                     </li>
                                 ))}
                             </ul>

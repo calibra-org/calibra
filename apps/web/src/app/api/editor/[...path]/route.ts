@@ -1,3 +1,4 @@
+import { draftMode } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
@@ -93,6 +94,8 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ path
     const { name, ...attributes } = editorCookie(secure);
     if (upstream.status === 401 || (matched.route.endsSession && upstream.ok)) {
         response.cookies.set(name, "", { ...attributes, maxAge: 0 });
+        /** The session is over: this browser reads the shared cache again. */
+        (await draftMode()).disable();
     } else if (upstream.ok) {
         response.cookies.set(name, token, attributes);
     }

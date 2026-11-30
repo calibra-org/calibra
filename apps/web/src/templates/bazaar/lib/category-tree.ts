@@ -2,6 +2,7 @@ import { defaultCategoryIcon } from "@calibra/shared/category-icons";
 import type { LucideIconNode } from "lucide-react";
 
 import { taxonomyImageSrc } from "#/lib/product-image";
+import { foldText } from "#/lib/search-text";
 
 /**
  * The shop's category tree, built once on the server from the flat `GET /categories` list (linked
@@ -125,7 +126,5 @@ export function matchCategories(tree: readonly CategoryNode[], query: string, li
     return out;
 }
 
-/** Lower-case, trim, and fold the Arabic yeh/kaf to Persian so "كتاب" matches "کتاب". */
-export function foldText(text: string): string {
-    return text.trim().toLocaleLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ");
-}
+/** Lower-case, trim, and fold the Arabic yeh/kaf to Persian (shared with `/api/suggest`). */
+export { foldText };

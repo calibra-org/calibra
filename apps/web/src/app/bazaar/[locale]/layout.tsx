@@ -2,7 +2,7 @@ import type { ThemeSettings } from "@calibra/composer";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -11,6 +11,8 @@ import { editorContext } from "#/composer/runtime/resolve-design";
 import { AudienceBeacon } from "#/lib/audience/beacon";
 import { toShopSession } from "#/lib/client/session";
 import { getCart, getDraftDesign, getEditorSession, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
+import { BAZAAR_CLIENT_MESSAGES } from "#/lib/i18n/client-namespaces";
+import { type MessageTree, pickMessages } from "#/lib/i18n/pick-messages";
 import { routing } from "#/lib/i18n/routing";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 import { themeFontVariables } from "#/lib/theme-fonts";
@@ -19,6 +21,17 @@ import { bazaarThemeFromSettings, bazaarThemeStylesheet } from "#/templates/baza
 import { BazaarProviders } from "#/templates/bazaar/providers";
 
 import "../../../templates/bazaar/styles.css";
+
+/**
+ * Cache Components foundation (docs/performance.md §8.2): this tree still reads cookies and headers
+ * outside `<Suspense>`, so every segment below may block. The cached-shell phase removes it.
+ */
+export const instant = false;
+
+/** A root param needs at least one build-time value under Cache Components; other values render on demand. */
+export function generateStaticParams(): { locale: string }[] {
+    return routing.locales.map((locale) => ({ locale }));
+}
 
 export async function generateMetadata(): Promise<Metadata> {
     const tenant = await requireTenant();
@@ -67,13 +80,14 @@ export default async function BazaarLayout({ children, params }: { children: Rea
     if (!hasLocale(routing.locales, locale)) notFound();
     setRequestLocale(locale);
 
-    const [tenant, money, cart, me, favorites, t] = await Promise.all([
+    const [tenant, money, cart, me, favorites, t, messages] = await Promise.all([
         requireTenant(),
         getMoneyConfig(),
         getCart(),
         getMe(),
         getFavoriteIds(),
         getTranslations("bazaar.common"),
+        getMessages(),
     ]);
     const direction = directionFor(locale as Locale);
     /** Edit mode: the API accepted the editor session for this canvas-frame render. Shoppers skip it (no header). */
@@ -99,7 +113,14 @@ export default async function BazaarLayout({ children, params }: { children: Rea
                 />
             </head>
             <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">
-                <NextIntlClientProvider>
+                {/*
+                 * Only what every page's client parts read; each route segment adds its own namespaces
+                 * (`ClientMessages` in the segment layouts). The Composer's copy is in the catalog only
+                 * in the editor's canvas frame, and then it ships too.
+                 */}
+                <NextIntlClientProvider
+                    messages={pickMessages(messages as MessageTree, [...BAZAAR_CLIENT_MESSAGES.root, "composer"])}
+                >
                     <BazaarProviders
                         direction={direction}
                         money={money}

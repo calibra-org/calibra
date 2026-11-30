@@ -1,0 +1,40 @@
+operationId: catalogProductsBatch
+summary: Several product lists in one call
+description: >
+    Runs up to 16 product lists in one round trip, so a page that shows several rails (a home's
+    category blocks, a category landing's sub-category tiles, a listing's price-span probes) pays
+    one request instead of one per list. Each `q` is a URL-encoded `GET /products` query string with
+    the same parameters and the same caching; `search` is ignored (search results are never batched).
+    The response keeps the request's order: one `{ data, meta }` per `q`.
+tags: [Catalog]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: q
+      in: query
+      required: true
+      description: A `GET /products` query string (URL-encoded), repeated once per list (1–16).
+      style: form
+      explode: true
+      schema:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: { type: string, example: "category=12&sort=popularity&limit=12" }
+
+responses:
+    "200":
+        description: The lists, in request order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items:
+                                $ref: "../../components/schemas/ProductList.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

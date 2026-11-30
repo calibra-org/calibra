@@ -1,3 +1,4 @@
+import { draftMode } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { clientIpOf } from "#/composer/runtime/bff";
@@ -59,6 +60,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
     if (!exchanged) return respond(handoffFailed(), 410);
 
+    /**
+     * Draft Mode for this shop host: in the editor's browser every cached loader re-runs and stores
+     * nothing, so the canvas frame, version previews and the editor's own browsing never read a
+     * shopper's cache entry and never write one (the proxy honours it only next to the editor cookie).
+     */
+    (await draftMode()).enable();
     const page = PAGES.has(exchanged.page) ? exchanged.page : "home";
     const response = respond(continueTo(`/__editor?page=${page}`));
     const secure = isSecureRequest(request.headers.get("x-forwarded-proto"));

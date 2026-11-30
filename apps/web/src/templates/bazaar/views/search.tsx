@@ -84,7 +84,7 @@ export function SearchResultsView({
  * `/search` with no query (the bottom nav's search, a cleared box): recent searches, the shop's
  * top categories and a best-sellers grid, so the page is a starting point rather than a blank.
  */
-export function SearchLandingView({ tree, popular, now }: { tree: CategoryNode[]; popular: CardProduct[]; now: number }) {
+export function SearchLandingView({ tree, popular }: { tree: CategoryNode[]; popular: CardProduct[] }) {
     const t = useTranslations("bazaar.catalog");
     const ts = useTranslations("bazaar.shell");
     return (
@@ -113,13 +113,7 @@ export function SearchLandingView({ tree, popular, now }: { tree: CategoryNode[]
                         <ul className="-me-px -mb-px grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 [&>*]:border-e [&>*]:border-b [&>*]:border-divider">
                             {popular.map((product, index) => (
                                 <li key={product.id}>
-                                    <ProductCard
-                                        product={product}
-                                        variant="grid"
-                                        now={now}
-                                        priority={index < 2}
-                                        className="h-full"
-                                    />
+                                    <ProductCard product={product} variant="grid" priority={index < 2} className="h-full" />
                                 </li>
                             ))}
                         </ul>

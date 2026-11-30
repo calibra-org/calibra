@@ -1214,6 +1214,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listing facets
+         * @description The facets of a product listing in one cached call: how many published products match and the price span (lowest / highest current price) the price filter slides over. Takes the same filters as `GET /products`; `min_price` / `max_price` are ignored so the span always covers the whole filtered listing. The span uses the listing's price column (live deal → live sale → regular, re-stamped at most a minute after a sale or deal window opens or closes).
+         */
+        get: operations["catalogProductsFacets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Several product lists in one call
+         * @description Runs up to 16 product lists in one round trip, so a page that shows several rails (a home's category blocks, a category landing's sub-category tiles, a listing's price-span probes) pays one request instead of one per list. Each `q` is a URL-encoded `GET /products` query string with the same parameters and the same caching; `search` is ignored (search results are never batched). The response keeps the request's order: one `{ data, meta }` per `q`.
+         */
+        get: operations["catalogProductsBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{slug}": {
         parameters: {
             query?: never;
@@ -1441,7 +1517,7 @@ export interface paths {
         };
         /**
          * List product attributes (storefront)
-         * @description Returns every product attribute (color, size, material, …) with localised `name`. Terms for an attribute are served separately via `/attributes/{id}/terms`.
+         * @description Returns every product attribute (color, size, material, …) with localised `name`. With `include=terms` each attribute carries its terms, so the catalog facets need one call; without it, terms are served per attribute via `/attributes/{id}/terms`.
          */
         get: operations["catalogAttributesIndex"];
         put?: never;
@@ -4210,7 +4286,7 @@ export interface components {
         };
         /**
          * Product
-         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
+         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly (with `fields=card`, `ProductTransformer.forCard()`: the same values without sku / gtin, tax and shipping class, dimensions, external URL, short description and gallery). Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
         Product: {
             id: number;
@@ -4264,6 +4340,10 @@ export interface components {
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+            /** @description Approved reviews of the product (the `popularity` sort key). */
+            review_count?: number;
+            /** @description Average star rating of the approved reviews, two decimals; `null` without reviews. */
+            rating_average?: number | null;
         };
         /**
          * StorefrontDeals
@@ -4311,8 +4391,29 @@ export interface components {
             rails: components["schemas"]["HomeCollectionRail"][];
         };
         /**
+         * ProductFacets
+         * @description Facets of a filtered product listing (`GET /products/facets`).
+         */
+        ProductFacets: {
+            /** @description Published products matching the filters. */
+            total: number;
+            /** @description Lowest and highest current price (Rial minor units) of the matches; `null` when nothing matches. */
+            price: {
+                min: number;
+                max: number;
+            } | null;
+        };
+        /**
+         * ProductList
+         * @description One page of a storefront product list (the `GET /products` envelope), as one entry of a batch.
+         */
+        ProductList: {
+            data: components["schemas"]["Product"][];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /**
          * ProductDetail
-         * @description Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly: the base `Product` shape extended with `description`, `purchase_note`, the full `images` gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs to. All translatable fields are resolved from `Accept-Language`.
+         * @description Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly (exact stock quantities are not part of it: only `stock_status` and `low_stock_remaining`): the base `Product` shape extended with `description`, `purchase_note`, the full `images` gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs to. All translatable fields are resolved from `Accept-Language`.
          */
         ProductDetail: components["schemas"]["Product"] & {
             /** @description Long-form description resolved from the active locale. */
@@ -4356,6 +4457,8 @@ export interface components {
                  * @enum {string|null}
                  */
                 stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+                /** @description The "only N left" count for this variation at or below the public threshold (5), else `null`. */
+                low_stock_remaining?: number | null;
                 attribute_pins: {
                     attribute_id: number;
                     term_id: number;
@@ -4396,6 +4499,8 @@ export interface components {
                 name?: string | null;
                 slug?: string | null;
             }[];
+            /** @description "Only N left": the units left of a simple product once its managed stock is at or below the public threshold (5); `null` when there is plenty, it is sold out or unmanaged, and always for a variable product (see each variation). Exact quantities are never public. */
+            low_stock_remaining?: number | null;
         };
         /**
          * ProductVariationStorefront
@@ -4498,18 +4603,6 @@ export interface components {
             locale: string;
         };
         /**
-         * Attribute
-         * @description Localised product attribute (color, size, …). `code` is the stable internal handle; `name` is resolved from the active locale. Attribute terms (the actual values like "red", "small") are served separately under `/attributes/{id}/terms`.
-         */
-        Attribute: {
-            id: number;
-            code: string;
-            order_by: string;
-            has_archives: boolean;
-            name: string;
-            locale: string;
-        };
-        /**
          * AttributeTerm
          * @description Localised value of a product attribute (e.g. "red" under the `color` attribute). Returned by `/attributes/{id}/terms`.
          */
@@ -4523,6 +4616,20 @@ export interface components {
             locale: string;
             /** @description Swatch colour (`#rrggbb`) for terms of a `color_swatch` attribute; `null` when unset. */
             color_hex?: string | null;
+        };
+        /**
+         * Attribute
+         * @description Localised product attribute (color, size, …). `code` is the stable internal handle; `name` is resolved from the active locale. Attribute terms (the actual values like "red", "small") come with `GET /attributes?include=terms`, or one attribute at a time under `/attributes/{id}/terms`.
+         */
+        Attribute: {
+            id: number;
+            code: string;
+            order_by: string;
+            has_archives: boolean;
+            name: string;
+            locale: string;
+            /** @description The attribute's terms in `menu_order`; present only with `include=terms`. */
+            terms?: components["schemas"]["AttributeTerm"][];
         };
         /**
          * Brand
@@ -7081,6 +7188,8 @@ export interface operations {
                 page?: components["parameters"]["PageQuery"];
                 /** @description Items per page. Capped at 100. Defaults to 20. */
                 limit?: components["parameters"]["Limit"];
+                /** @description `card` returns the slim card projection: only what a product card renders (no sku / gtin, dimensions, tax or shipping class, external URL, short description or gallery), with the translation loaded for the request locale only. Omitted → the full `Product` payload. */
+                fields?: "card";
                 /** @description Free-text search across product name, slug, and sku. */
                 search?: string;
                 /** @description Filter by category id or slug (in the active locale). */
@@ -7141,6 +7250,87 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["Product"][];
                         meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    catalogProductsFacets: {
+        parameters: {
+            query?: {
+                /** @description Free-text search across product name, slug, and sku. */
+                search?: string;
+                /** @description Filter by category id or slug (in the active locale). */
+                category?: string;
+                /** @description Filter by tag id or slug. */
+                tag?: string;
+                /** @description Filter by brand id or slug. */
+                brand?: string;
+                /** @description Attribute `code` (e.g. `color`). Applies only together with `attribute_term`. */
+                attribute?: string;
+                /** @description Attribute-term slug under `attribute` (e.g. `color-red`). */
+                attribute_term?: string;
+                /** @description Limit to products the shop marked as featured. */
+                featured?: boolean;
+                /** @description Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`. */
+                include?: string;
+                /** @description Limit to products currently on sale — a live deal, or a sale price inside its sale window (a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
+                on_sale?: boolean;
+                /** @description `live` limits to products a curated deal prices right now (product-wide or any variation). With no `sort` they come in the shop's drag-and-drop deal order. */
+                deal?: "live";
+                /** @description Slug of a public collection. Limits to its products; with no `sort` they keep the collection's own order (hand-picked order, or its rule's sort). Unknown or private → empty. */
+                collection?: string;
+                /** @description Minimum whole-percent discount of the current price (deal or sale) against the regular price. */
+                min_discount?: number;
+                /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */
+                stock_status?: "in_stock" | "out_of_stock" | "on_backorder";
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The listing's facets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductFacets"];
+                    };
+                };
+            };
+        };
+    };
+    catalogProductsBatch: {
+        parameters: {
+            query: {
+                /** @description A `GET /products` query string (URL-encoded), repeated once per list (1–16). */
+                q: string[];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lists, in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductList"][];
                     };
                 };
             };
@@ -7401,7 +7591,10 @@ export interface operations {
     };
     catalogAttributesIndex: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Pass `terms` to embed every attribute's terms (`terms` on each item). */
+                include?: "terms";
+            };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];

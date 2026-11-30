@@ -1,9 +1,9 @@
 import type Product from "#models/product";
 import {
-    CURRENT_PRICE_SQL,
+    LISTED_PRICE_SQL,
     DEAL_ENDS_AT_SQL,
     DEAL_POSITION_SQL,
-    DISCOUNT_PERCENT_SQL,
+    LISTED_DISCOUNT_PERCENT_SQL,
 } from "#services/merchandising/catalog_sql";
 
 /**
@@ -91,19 +91,18 @@ export function applyStorefrontSort(query: ProductQuery, sort: StorefrontSort): 
     switch (sort) {
         case "price_asc":
         case "price_desc":
-            query.orderByRaw(`${CURRENT_PRICE_SQL} ${sort === "price_asc" ? "asc" : "desc"} nulls last`);
+            query.orderByRaw(`${LISTED_PRICE_SQL} ${sort === "price_asc" ? "asc" : "desc"} nulls last`);
             return;
         case "newest":
         case "oldest":
             query.orderBy("created_at", sort === "newest" ? "desc" : "asc");
             return;
         case "popularity":
-            query.orderByRaw(
-                "(select count(*) from product_reviews where product_reviews.product_id = products.id and product_reviews.status = 'approved') desc",
-            );
+            /** Approved-review count, denormalized on the row by a trigger (migration `1750015000000`). */
+            query.orderBy("products.review_count", "desc");
             return;
         case "discount":
-            query.orderByRaw(`${DISCOUNT_PERCENT_SQL} desc nulls last`);
+            query.orderByRaw(`${LISTED_DISCOUNT_PERCENT_SQL} desc nulls last`);
             return;
         case "deal":
             query.orderByRaw(`${DEAL_POSITION_SQL} asc nulls last`).orderByRaw(`${DEAL_ENDS_AT_SQL} asc nulls last`);

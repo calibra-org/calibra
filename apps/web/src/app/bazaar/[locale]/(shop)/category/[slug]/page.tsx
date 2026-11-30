@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { LocaleAlternate } from "#/components/layout/locale-alternate";
+import { draftClock } from "#/composer/runtime/clock";
 import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { redirect } from "#/lib/i18n/navigation";
@@ -75,9 +76,8 @@ export default async function CategoryPage({
     const catalog = readCatalogParams(raw);
     const landing = children.length > 0 && Object.keys(catalog).length === 0;
 
-    /** One clock reading per request (the landing's countdowns and the composed sections share it). */
-    // oxlint-disable-next-line react/purity -- a server component renders once per request; countdowns need the server's time to render without a placeholder
-    const now = Date.now();
+    /** No clock for shoppers (countdowns tick on the browser's clock); the editor's draft render gets one. */
+    const now = draftClock(design.edit);
     const context = (total: number, landingModel: ListingContext["shell"]["landing"]): ListingContext => ({
         page: "listing",
         locale,

@@ -1,0 +1,11 @@
+title: ProductList
+description: One page of a storefront product list (the `GET /products` envelope), as one entry of a batch.
+type: object
+required: [data, meta]
+properties:
+    data:
+        type: array
+        items:
+            $ref: "./Product.yaml"
+    meta:
+        $ref: "../../../common/components/schemas/PaginationMeta.yaml"

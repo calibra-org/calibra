@@ -1,8 +1,8 @@
 import { MessageSquareOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { ReviewForm } from "../pdp/review-form";
 import { ProductImage } from "../product/product-image";
@@ -33,7 +33,7 @@ export function ProductReviewView({ data }: { data: ProductReviewData }) {
         <Container as="section" className="max-w-2xl py-4 lg:py-8">
             <ShellHide parts={["bottom-nav"]} />
             <h1 className="mb-4 text-title font-bold text-foreground">{t("write")}</h1>
-            <Link
+            <ShopLink
                 href={data.href}
                 className={cn("mb-5 flex items-center gap-3 rounded-tile border border-divider p-3 hover:bg-muted", FOCUS_RING)}
             >
@@ -43,7 +43,7 @@ export function ProductReviewView({ data }: { data: ProductReviewData }) {
                 <span className="line-clamp-2 text-body font-medium text-foreground">
                     <bdi>{data.name}</bdi>
                 </span>
-            </Link>
+            </ShopLink>
             {data.allowed ? (
                 <ReviewForm
                     productId={data.productId}

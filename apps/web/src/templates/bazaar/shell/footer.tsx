@@ -2,7 +2,7 @@ import { BadgeCheck, CreditCard, Headset, RotateCcw, Truck, type LucideIcon } fr
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { cn } from "../lib/cn";
@@ -95,7 +95,7 @@ export function Footer({ brand, tree }: { brand: ShopBrand; tree: CategoryNode[]
                             <ul className="flex flex-col gap-2.5">
                                 {group.links.map((link) => (
                                     <li key={link.href}>
-                                        <Link
+                                        <ShopLink
                                             href={link.href}
                                             className={cn(
                                                 "rounded-control text-body text-muted-foreground hover:text-accent-ink",
@@ -103,7 +103,7 @@ export function Footer({ brand, tree }: { brand: ShopBrand; tree: CategoryNode[]
                                             )}
                                         >
                                             {link.label}
-                                        </Link>
+                                        </ShopLink>
                                     </li>
                                 ))}
                             </ul>

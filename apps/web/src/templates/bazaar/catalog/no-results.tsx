@@ -19,7 +19,6 @@ export function NoResults({
     clearHref,
     categories,
     popular,
-    now,
     title,
     body: bodyOverride,
 }: {
@@ -29,7 +28,6 @@ export function NoResults({
     clearHref?: string;
     categories: CategoryNode[];
     popular: CardProduct[];
-    now: number;
     /** Overrides the heading (e.g. the deals page's "no offers right now"). */
     title?: string;
     /** Overrides the explanation line. */
@@ -81,7 +79,7 @@ export function NoResults({
                     </nav>
                 ) : null}
             </div>
-            <ProductRail title={t("popularNow")} icon={Flame} products={popular} href="/products?sort=popularity" now={now} />
+            <ProductRail title={t("popularNow")} icon={Flame} products={popular} href="/products?sort=popularity" />
         </div>
     );
 }

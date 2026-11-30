@@ -27,7 +27,6 @@ export function ProductRail({
     icon,
     subtitle,
     variant = "plain",
-    now,
     priority = false,
     titleAttrs,
     subtitleAttrs,
@@ -39,7 +38,6 @@ export function ProductRail({
     icon?: LucideIcon;
     subtitle?: string;
     variant?: "plain" | "boxed";
-    now?: number;
     /** Eager-load the first two images (an above-the-fold rail). */
     priority?: boolean;
     /** Spread on the title text (the Composer marks it editable in place). */
@@ -65,13 +63,7 @@ export function ProductRail({
             />
             <Rail label={title} itemClassName="w-38 lg:w-42">
                 {products.map((product, index) => (
-                    <ProductCard
-                        key={product.id}
-                        product={product}
-                        variant="compact"
-                        now={now}
-                        priority={priority && index < 2}
-                    />
+                    <ProductCard key={product.id} product={product} variant="compact" priority={priority && index < 2} />
                 ))}
             </Rail>
         </section>
@@ -88,7 +80,6 @@ export function DealsRail({
     products,
     endsAt,
     href,
-    now,
     titleAttrs,
     className,
 }: {
@@ -97,7 +88,6 @@ export function DealsRail({
     /** The soonest live `sale_ends_at` (`soonestSaleEnd()`); omit to hide the countdown. */
     endsAt?: string | null;
     href?: string;
-    now?: number;
     /** Spread on the title text (the Composer marks it editable in place). */
     titleAttrs?: TitleAttrs;
     className?: string;
@@ -119,7 +109,7 @@ export function DealsRail({
                     <h2 className="text-title-sm leading-6 font-black" {...titleAttrs}>
                         {title}
                     </h2>
-                    {endsAt ? <Countdown endsAt={endsAt} serverNow={now ?? null} tone="onDeal" size="sm" /> : null}
+                    {endsAt ? <Countdown endsAt={endsAt} tone="onDeal" size="sm" /> : null}
                     {href ? (
                         <ButtonLink href={href} variant="on-deal" size="sm" iconEnd={<ChevronForward className="size-3.5" />}>
                             {t("seeAll")}
@@ -133,7 +123,6 @@ export function DealsRail({
                                 key={product.id}
                                 product={product}
                                 variant="compact"
-                                now={now}
                                 showCountdown={false}
                                 className="rounded-tile"
                             />

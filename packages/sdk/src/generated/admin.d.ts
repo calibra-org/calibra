@@ -7326,7 +7326,7 @@ export interface components {
         };
         /**
          * Product
-         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
+         * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly (with `fields=card`, `ProductTransformer.forCard()`: the same values without sku / gtin, tax and shipping class, dimensions, external URL, short description and gallery). Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
         Product: {
             id: number;
@@ -7380,6 +7380,10 @@ export interface components {
              * @enum {string|null}
              */
             stock_status?: "in_stock" | "out_of_stock" | "on_backorder" | null;
+            /** @description Approved reviews of the product (the `popularity` sort key). */
+            review_count?: number;
+            /** @description Average star rating of the approved reviews, two decimals; `null` without reviews. */
+            rating_average?: number | null;
         };
         /**
          * AdminCollectionPreview

@@ -9,10 +9,11 @@ import { cancelAlert } from "#/actions/alerts";
 import { clearRecentlyViewed } from "#/actions/recently-viewed";
 import type { ProductAlert } from "#/lib/data";
 import { formatDate } from "#/lib/format";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { useRouter } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { ProductImage } from "../product/product-image";
 import { Amount } from "../ui/amount";
@@ -47,7 +48,7 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
     const name = product?.name ?? t("unavailableProduct");
     return (
         <li className="flex flex-wrap items-center gap-3 p-4" data-testid="alert-row">
-            <Link
+            <ShopLink
                 href={`/product/${alert.product_id}`}
                 className={cn(
                     "relative size-16 shrink-0 overflow-hidden rounded-card border border-divider bg-surface",
@@ -55,14 +56,14 @@ function AlertRow({ alert }: { alert: ProductAlert }) {
                 )}
             >
                 <ProductImage src={productImageSrc(product)} alt={name} sizes="64px" />
-            </Link>
+            </ShopLink>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Link
+                <ShopLink
                     href={`/product/${alert.product_id}`}
                     className="line-clamp-2 text-body font-medium text-foreground hover:text-accent-ink"
                 >
                     {name}
-                </Link>
+                </ShopLink>
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                         <Icon aria-hidden="true" className="size-3.5" />
