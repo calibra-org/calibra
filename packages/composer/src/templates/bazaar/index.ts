@@ -21,7 +21,16 @@ export const BAZAAR_MANIFEST: TemplateManifest = {
 };
 
 export { BANNER_PAIR, BANNER_SECTIONS, HERO, LEGACY_PLACEMENTS, PROMO_TILES } from "./banners";
-export { HOME_PAGE, HOME_SECTIONS } from "./home";
+export {
+    COLLECTION_RAIL,
+    HOME_CLASSIC_SECTIONS,
+    HOME_NEW_SECTIONS,
+    HOME_PAGE,
+    HOME_SECTIONS,
+    SERVICE_BADGE_ICONS,
+    SERVICE_BADGE_PRESETS,
+    SERVICE_BADGES,
+} from "./home";
 export { LISTING_PAGE, LISTING_SECTIONS, LISTING_SORTS } from "./listing";
 export { PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
 export { bazaarType, defineSection, dividerFields, instance } from "./shared";
