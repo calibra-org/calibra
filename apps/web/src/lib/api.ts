@@ -83,3 +83,31 @@ export async function apiServer(options: { locale?: string; tenantFromHost?: boo
         fetch: trackingFetch,
     });
 }
+
+/** The API origin the server talks to (an internal URL when `API_BASE_URL` is set). */
+export function apiOrigin(): string {
+    return (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, "");
+}
+
+/**
+ * The tenant ref for an editor request: the Host only. Editor routes (`/__editor/*`, `/api/editor/*`)
+ * sit outside the proxy, and the canvas frame's render must not trust a forwarded header either.
+ */
+export async function hostTenantRef(): Promise<string | null> {
+    return tenantRef(true);
+}
+
+/**
+ * Server-only SDK client for the Composer editor surface (`/api/v1/composer/*`): the editor session
+ * token (`X-Calibra-Editor`, from the shop's httpOnly editor cookie), the shop from the Host, the
+ * locale. It never forwards the shopper's bearer or cart cookie, and never caches. The editor BFF
+ * route handler forwards raw requests with {@link apiOrigin} + the same headers instead.
+ */
+export async function apiEditor(token: string, options: { locale?: string } = {}): Promise<ApiClient> {
+    const [activeLocale, tenant] = await Promise.all([getLocale(), hostTenantRef()]);
+    const headers: Record<string, string> = { "x-calibra-editor": token };
+    if (tenant) headers[TENANT_HEADER] = tenant;
+    const noStore: typeof fetch = (input, init) =>
+        fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+    return createApiClient({ baseUrl: apiOrigin(), locale: options.locale ?? activeLocale, headers, fetch: noStore });
+}

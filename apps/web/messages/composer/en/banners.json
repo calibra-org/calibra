@@ -1,0 +1,14 @@
+{
+    "hero": {
+        "label": "Hero banner",
+        "description": "The large slider at the top"
+    },
+    "promo_tiles": {
+        "label": "Promo tiles",
+        "description": "Small banners side by side"
+    },
+    "banner_pair": {
+        "label": "Banner pair",
+        "description": "Two wide banners side by side"
+    }
+}

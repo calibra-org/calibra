@@ -1,0 +1,54 @@
+{
+    "promo_strip": {
+        "label": "Offers strip",
+        "description": "A quick way into today's offers"
+    },
+    "shortcuts": {
+        "label": "Shortcuts",
+        "description": "Quick-access buttons"
+    },
+    "deals_rail": {
+        "label": "Amazing deals",
+        "description": "Discounted products with a countdown"
+    },
+    "offer_grids": {
+        "label": "Category offers",
+        "description": "An offer grid per category"
+    },
+    "category_tiles": {
+        "label": "Shop by category",
+        "description": "Category tiles"
+    },
+    "best_sellers": {
+        "label": "Best sellers",
+        "description": "A ranked list of best sellers"
+    },
+    "category_rails": {
+        "label": "Category rails",
+        "description": "A product rail per category"
+    },
+    "home_collections": {
+        "label": "Home collections",
+        "description": "Curated collections or the shop's picks"
+    },
+    "top_rated": {
+        "label": "Top rated",
+        "description": "The best-rated products"
+    },
+    "brands": {
+        "label": "Brands",
+        "description": "The shop's brands"
+    },
+    "newest_rail": {
+        "label": "Newest",
+        "description": "The newest products"
+    },
+    "recently_viewed": {
+        "label": "Recently viewed",
+        "description": "What the shopper looked at recently"
+    },
+    "trust_strip": {
+        "label": "Trust strip",
+        "description": "What the shop really has"
+    }
+}

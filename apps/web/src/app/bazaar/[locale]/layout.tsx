@@ -1,3 +1,4 @@
+import type { ThemeSettings } from "@calibra/composer";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -5,9 +6,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { FrameAgentMount } from "#/composer/editor/mounts/frame-agent-mount";
+import { editorContext } from "#/composer/runtime/resolve-design";
 import { AudienceBeacon } from "#/lib/audience/beacon";
 import { toShopSession } from "#/lib/client/session";
-import { getCart, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
+import { getCart, getDraftDesign, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
 import { fontVariables } from "#/lib/fonts";
 import { routing } from "#/lib/i18n/routing";
 import { requireTenant } from "#/lib/tenant/current-tenant";
@@ -26,6 +29,15 @@ export async function generateMetadata(): Promise<Metadata> {
         icons: brand.faviconUrl ? { icon: brand.faviconUrl } : undefined,
         openGraph: { siteName: brand.name, type: "website" },
     };
+}
+
+/**
+ * The theme stylesheet of this render: the shop's published branding, or, in the Composer's canvas
+ * frame, the DRAFT theme (the theme panel's live edits). The single call site of the bazaar theme for
+ * the theme builder to extend (corners, neutrals, fonts).
+ */
+function themeCss(palette: Parameters<typeof bazaarThemeStylesheet>[0], draft: ThemeSettings | null): string {
+    return bazaarThemeStylesheet(draft && palette ? { ...palette, accent: draft.brand_color } : palette);
 }
 
 export const viewport: Viewport = {
@@ -56,6 +68,9 @@ export default async function BazaarLayout({ children, params }: { children: Rea
         getTranslations("bazaar.common"),
     ]);
     const direction = directionFor(locale as Locale);
+    /** Edit mode: the API accepted the editor session for this canvas-frame render. Shoppers skip it (no header). */
+    const edit = await editorContext("bazaar");
+    const draft = edit ? await getDraftDesign() : null;
 
     return (
         <html
@@ -68,7 +83,10 @@ export default async function BazaarLayout({ children, params }: { children: Rea
         >
             <head>
                 {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; values are pattern-checked in readAccent() */}
-                <style id="shop-theme" dangerouslySetInnerHTML={{ __html: bazaarThemeStylesheet(tenant.branding?.palette) }} />
+                <style
+                    id="shop-theme"
+                    dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding?.palette, draft?.document.theme ?? null) }}
+                />
             </head>
             <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">
                 <NextIntlClientProvider>
@@ -86,7 +104,7 @@ export default async function BazaarLayout({ children, params }: { children: Rea
                         {children}
                     </BazaarProviders>
                 </NextIntlClientProvider>
-                <AudienceBeacon />
+                {edit ? <FrameAgentMount page="" locale={locale} /> : <AudienceBeacon />}
             </body>
         </html>
     );

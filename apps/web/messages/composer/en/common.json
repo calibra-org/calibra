@@ -1,0 +1,111 @@
+{
+    "pages": {
+        "home": "Home",
+        "product": "Product page",
+        "listing": "Listing & category"
+    },
+    "zones": {
+        "header": "Header",
+        "footer": "Footer",
+        "main": "Page content",
+        "buy_box": "Buy box",
+        "details": "Product details",
+        "rails": "Bottom rails",
+        "landing": "Category landing",
+        "above_grid": "Above the grid",
+        "grid": "Product grid"
+    },
+    "fields": {
+        "divider_before": "Band above",
+        "divider_after": "Band below",
+        "source": "Source",
+        "slides": "Banners",
+        "hero_fallback": "When there are no banners",
+        "pair_fallback": "When there are no banners",
+        "default_sort": "Default sort",
+        "card_style": "Product card style"
+    },
+    "options": {
+        "divider": {
+            "none": "No band",
+            "band": "Band"
+        },
+        "hero_fallback": {
+            "products": "Show products",
+            "none": "Hide"
+        },
+        "pair_fallback": {
+            "automatic": "Automatic banners",
+            "none": "Hide"
+        },
+        "sort": {
+            "default": "Shop order",
+            "popularity": "Most popular",
+            "newest": "Newest",
+            "price_asc": "Cheapest",
+            "price_desc": "Most expensive",
+            "discount": "Biggest discount"
+        },
+        "card_style": {
+            "standard": "Standard",
+            "dense": "Dense",
+            "list": "List"
+        }
+    },
+    "reasons": {
+        "locked_zone": "This area is locked",
+        "unknown_zone": "This area doesn't exist",
+        "unknown_page": "This page doesn't exist",
+        "unknown_section": "Section not found",
+        "not_allowed_here": "This section isn't allowed here",
+        "unique": "Only once per page",
+        "max_per_page": "At most {max} per page",
+        "page_full": "The page is full (at most {max} sections)",
+        "zone_full": "This area is full",
+        "zone_min": "This area can't be empty",
+        "required": "This section can't be removed; you can hide it",
+        "not_duplicable": "This section can't be duplicated",
+        "not_hideable": "This section can't be hidden",
+        "unknown_setting": "Unknown setting",
+        "invalid_value": "This value isn't allowed",
+        "no_change": "Nothing moved",
+        "unknown_preset": "Preset not found"
+    },
+    "hints": {
+        "hidden_everywhere": "Nobody sees this section",
+        "hero_first": "The hero works best at the top",
+        "page_too_long": "A very long page tires shoppers"
+    },
+    "shell": {
+        "title": "Shop editor",
+        "page": "Page",
+        "outline": "Page sections",
+        "locked": "Locked",
+        "publish": "Publish",
+        "publishing": "Publishing…",
+        "published": "Published",
+        "exit": "Exit",
+        "undo": "Undo",
+        "redo": "Redo",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "hide": "Hide",
+        "show": "Show",
+        "hiddenOn": "Hidden on {device}",
+        "mobile": "phone",
+        "desktop": "desktop",
+        "saved": "Saved",
+        "saving": "Saving…",
+        "unsaved": "Unpublished changes",
+        "saveFailed": "Not saved; retrying",
+        "noChanges": "Everything is published",
+        "readOnly": "{name} is editing",
+        "takeOver": "Take over editing",
+        "lockLost": "{name} took over editing. Your unsaved step was kept in your history.",
+        "stale": "This design was changed somewhere else. The latest version was loaded.",
+        "sectionFailed": "This section failed to render ({type})",
+        "loading": "Loading the editor…",
+        "canvas": "Page preview",
+        "versionLabel": "Version {number}"
+    }
+}

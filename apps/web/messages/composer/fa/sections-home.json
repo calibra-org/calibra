@@ -1,0 +1,54 @@
+{
+    "promo_strip": {
+        "label": "نوار پیشنهادها",
+        "description": "دسترسی سریع به تخفیف‌های امروز"
+    },
+    "shortcuts": {
+        "label": "میان‌برها",
+        "description": "دکمه‌های دسترسی سریع"
+    },
+    "deals_rail": {
+        "label": "پیشنهاد شگفت‌انگیز",
+        "description": "کالاهای تخفیف‌دار با شمارش معکوس"
+    },
+    "offer_grids": {
+        "label": "پیشنهادهای دسته‌ها",
+        "description": "شبکهٔ پیشنهاد هر دسته"
+    },
+    "category_tiles": {
+        "label": "خرید بر اساس دسته",
+        "description": "کاشی دسته‌بندی‌ها"
+    },
+    "best_sellers": {
+        "label": "پرفروش‌ترین‌ها",
+        "description": "فهرست رتبه‌بندی‌شدهٔ پرفروش‌ها"
+    },
+    "category_rails": {
+        "label": "ردیف دسته‌ها",
+        "description": "یک ردیف کالا برای هر دسته"
+    },
+    "home_collections": {
+        "label": "مجموعه‌های صفحهٔ اصلی",
+        "description": "مجموعه‌های منتخب یا پیشنهاد فروشگاه"
+    },
+    "top_rated": {
+        "label": "محبوب‌ترین‌ها",
+        "description": "کالاهای با بهترین امتیاز"
+    },
+    "brands": {
+        "label": "برندها",
+        "description": "ردیف برندهای فروشگاه"
+    },
+    "newest_rail": {
+        "label": "تازه‌ترین‌ها",
+        "description": "جدیدترین کالاها"
+    },
+    "recently_viewed": {
+        "label": "بازدیدهای اخیر",
+        "description": "کالاهایی که خریدار اخیراً دیده"
+    },
+    "trust_strip": {
+        "label": "نوار اعتماد",
+        "description": "آنچه فروشگاه واقعاً دارد"
+    }
+}

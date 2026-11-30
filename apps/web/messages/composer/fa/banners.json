@@ -1,0 +1,14 @@
+{
+    "hero": {
+        "label": "بنر اصلی",
+        "description": "اسلایدر بزرگ بالای صفحه"
+    },
+    "promo_tiles": {
+        "label": "کاشی‌های تبلیغاتی",
+        "description": "چند بنر کوچک کنار هم"
+    },
+    "banner_pair": {
+        "label": "بنر دوتایی",
+        "description": "دو بنر پهن کنار هم"
+    }
+}

@@ -1,0 +1,26 @@
+{
+    "pdp_description": {
+        "label": "Description",
+        "description": "The product description"
+    },
+    "pdp_specs": {
+        "label": "Specifications",
+        "description": "The specification table"
+    },
+    "pdp_reviews": {
+        "label": "Reviews",
+        "description": "Ratings and reviews"
+    },
+    "pdp_related": {
+        "label": "Related products",
+        "description": "Related suggestions"
+    },
+    "pdp_more_from_brand": {
+        "label": "More from the brand",
+        "description": "Other products of the brand"
+    },
+    "pdp_recently_viewed": {
+        "label": "Recently viewed",
+        "description": "What the shopper looked at recently"
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "cat_subcategories": {
+        "label": "Sub-categories",
+        "description": "Sub-category tiles"
+    },
+    "cat_deals": {
+        "label": "Category deals",
+        "description": "This category's deals"
+    },
+    "cat_price_tiles": {
+        "label": "Shop by price",
+        "description": "Price range shortcuts"
+    },
+    "cat_ranked": {
+        "label": "Category best sellers",
+        "description": "Ranked best sellers"
+    },
+    "cat_newest": {
+        "label": "Category newest",
+        "description": "The category's newest"
+    },
+    "cat_featured": {
+        "label": "Category picks",
+        "description": "The category's picks"
+    },
+    "cat_see_all": {
+        "label": "See all products",
+        "description": "The button to the full listing"
+    }
+}

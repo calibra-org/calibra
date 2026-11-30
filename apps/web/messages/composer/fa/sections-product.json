@@ -1,0 +1,26 @@
+{
+    "pdp_description": {
+        "label": "معرفی",
+        "description": "توضیحات کالا"
+    },
+    "pdp_specs": {
+        "label": "مشخصات",
+        "description": "جدول مشخصات فنی"
+    },
+    "pdp_reviews": {
+        "label": "دیدگاه‌ها",
+        "description": "امتیاز و دیدگاه خریداران"
+    },
+    "pdp_related": {
+        "label": "کالاهای مرتبط",
+        "description": "پیشنهادهای مرتبط"
+    },
+    "pdp_more_from_brand": {
+        "label": "بیشتر از این برند",
+        "description": "کالاهای دیگر همین برند"
+    },
+    "pdp_recently_viewed": {
+        "label": "بازدیدهای اخیر",
+        "description": "کالاهایی که خریدار اخیراً دیده"
+    }
+}

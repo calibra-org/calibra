@@ -1,0 +1,30 @@
+{
+    "cat_subcategories": {
+        "label": "زیردسته‌ها",
+        "description": "کاشی زیردسته‌ها"
+    },
+    "cat_deals": {
+        "label": "پیشنهادهای دسته",
+        "description": "تخفیف‌های این دسته"
+    },
+    "cat_price_tiles": {
+        "label": "خرید بر اساس قیمت",
+        "description": "میان‌بر بازه‌های قیمت"
+    },
+    "cat_ranked": {
+        "label": "پرفروش‌های دسته",
+        "description": "رتبه‌بندی پرفروش‌ها"
+    },
+    "cat_newest": {
+        "label": "تازه‌های دسته",
+        "description": "جدیدترین کالاهای دسته"
+    },
+    "cat_featured": {
+        "label": "منتخب دسته",
+        "description": "کالاهای منتخب دسته"
+    },
+    "cat_see_all": {
+        "label": "دیدن همهٔ کالاها",
+        "description": "دکمهٔ رفتن به فهرست کامل"
+    }
+}

@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { COMPOSER_FRAME_HEADER, editorTokenFrom, FRAME_PARAM } from "#/composer/runtime/editor-cookie";
 import { routing } from "#/lib/i18n/routing";
 import {
     allowedTemplates,
@@ -71,6 +72,21 @@ function renderHeaders(request: NextRequest, intl: NextResponse, extra: Record<s
     return headers;
 }
 
+/**
+ * Composer response headers. Every shop response may only be framed by the shop itself (the editor's
+ * canvas is a same-origin iframe; nobody else frames a shop). A browser holding an editor cookie gets
+ * private, uncacheable, unindexed responses: a draft must never land in a shared cache.
+ */
+function withComposerHeaders(response: NextResponse, editor: boolean): NextResponse {
+    response.headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    if (editor) {
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Vary", "Cookie");
+        response.headers.set("X-Robots-Tag", "noindex");
+    }
+    return response;
+}
+
 /** Apply a `?template=` preview change to the response cookie (dev only; `null` leaves it alone). */
 function withPreviewCookie(response: NextResponse, change: string | null): NextResponse {
     if (change === null) return response;
@@ -90,6 +106,11 @@ function withPreviewCookie(response: NextResponse, change: string | null): NextR
  * `x-calibra-template`). Tenant, template and locale are independent axes.
  */
 export default async function proxy(request: NextRequest) {
+    const editor = editorTokenFrom((name) => request.cookies.get(name)?.value) !== null;
+    return withComposerHeaders(await route(request, editor), editor);
+}
+
+async function route(request: NextRequest, editor: boolean): Promise<NextResponse> {
     const ref = tenantRefFor(resolveHost(request.headers.get("host"), SHOPS_ROOT));
     if (ref === null) return platformRewrite(request, "not-found");
 
@@ -114,6 +135,12 @@ export default async function proxy(request: NextRequest) {
         [TENANT_HEADER]: ref,
         [TENANT_DATA_HEADER]: encodeURIComponent(JSON.stringify(outcome.tenant)),
         [TEMPLATE_HEADER]: template.key,
+        /**
+         * The editor's canvas frame (`?_cmp=frame`) — honoured only with an editor cookie, and always
+         * overwritten so a browser can never send its own. The render still validates the session
+         * with the API before it shows a draft.
+         */
+        [COMPOSER_FRAME_HEADER]: editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame" ? "frame" : "",
     };
 
     /** A prefixed template (or a reserved path) renders from another internal path than next-intl's. */
@@ -158,11 +185,11 @@ export default async function proxy(request: NextRequest) {
 export const config = {
     /**
      * Every route request except Next internals, route handlers under `/api`, the platform state
-     * pages, and static files. Only known static extensions are excluded, so a product slug that
+     * pages, the Composer editor (`/__editor`: its own route tree, tenant from the Host), and static files. Only known static extensions are excluded, so a product slug that
      * happens to contain a dot still reaches the shop. Template trees (`/bazaar`) are deliberately
      * NOT excluded: the proxy is what keeps them unaddressable from outside.
      */
     matcher: [
-        "/((?!api|platform|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
+        "/((?!api|platform|__editor|_next|_vercel|.*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|txt|xml|webmanifest|js|css|map|woff2?)$).*)",
     ],
 };

@@ -163,10 +163,38 @@ Rules:
 | `useRecentlyViewed(initial, excludeId?)` / `useRecordView(id, signedIn)` | recently viewed cards: the server list for signed-in shoppers, else this browser's list loaded after hydration (`RecentlyViewedRail` renders it) |
 | `toCardProduct()`, `cardRating()`, `soonestSaleEnd()`, `remainingTime()`, `keys` | pure helpers (tested) |
 
+## Composer (on-site storefront customizer)
+
+A shop admin opens the live shop in edit mode and arranges it in place: draft → publish → versions, curated sections and theme only. Spec + ownership: [`docs/composer.md`](docs/composer.md). The rules live in [`@calibra/composer`](../../packages/composer) (types, manifests, validator, commands, hints); this app renders compositions and hosts the lazy editor.
+
+```
+src/composer/
+├── runtime/      # template-agnostic, server-side (plus pure helpers): resolve-design, render-zone (Zone, SectionFrame, editable), plan, types, bff (editor allowlist + checks), editor-cookie, interstitial, section-boundary
+└── editor/       # LAZY ONLY (never imported statically outside this folder; lint-enforced)
+    ├── mounts/   # the two entries: shell-mount (/__editor) + frame-agent-mount (canvas frame) — `next/dynamic` only
+    ├── shell.tsx # editor shell skeleton (top bar, outline, lock banner, canvas iframe)
+    ├── frame-agent/  # runs inside the canvas frame: rects, hover/select, optimistic order, refresh
+    ├── state/    # store (dispatch/undo/redo/autosave/lock/publish), history, api (BFF client), frame-bridge, context hooks
+    ├── protocol.ts   # shell ↔ frame messages (validated both ways) + EDITOR_SENTINEL
+    ├── registries.ts # registerField(kind, Control), registerPanel({ key, label, icon, Component })
+    ├── ui.ts     # the bazaar primitives the editor builds with
+    └── editor.css
+src/app/%5F%5Feditor/        # `/__editor` (own root layout, outside the proxy): start/route.ts (handoff), page.tsx (shell)
+src/app/api/editor/[...path]/ # the editor BFF → `/api/v1/composer/*`
+src/templates/bazaar/composer/  # bazaar renderers (registry.ts, home/, banners/), kit.tsx (classes the runtime needs)
+messages/composer/{fa,en}/*.json  # `composer.*` copy: common (pages, zones, fields, options, reasons, hints, shell), editor, theme, sections-*, banners
+```
+
+- **Rendering.** A composed page calls `resolveDesign(template)` (draft in the editor's canvas frame, else the published design from `GET /storefront/design`, else the manifest's default composition = the classic layout) and renders a zone with `<Zone page zone design context renderers={BAZAAR_RENDERERS} kit={BAZAAR_KIT} eager={n}/>`. Every section's `load()` starts at once (memoize with React `cache`), the first `eager` visible sections are awaited, the rest stream behind their own `Skeleton`; unknown types and sections hidden on both devices are skipped; each section is wrapped in `SectionFrame` (`contents`, per-device hiding, divider bands, `data-cmp-*` in edit mode) and an error boundary. A section renderer is `{ Component, load?, Skeleton? }` (`SectionRenderer`), receiving `{ section, settings, context, data, ordinal, zone }`; `context` is `PageContext` (page, locale, now, refs, edit, shell). Mark inline-editable text with `{...editable(context, section.id, "title")}`; in edit mode an empty section renders `EmptySectionPlaceholder` (`templates/bazaar/composer/kit.tsx`). A new renderer goes in `templates/<key>/composer/<family>/` + `registry.ts` + `registry-pages.ts`; `registry.test.ts` checks renderer ↔ manifest parity for the pages in `RENDERED_PAGES`.
+- **Edit mode.** The canvas is the real page in a same-origin iframe with `?_cmp=frame`. The proxy marks the render (`x-calibra-composer: frame`, always overwritten) only when an editor cookie is present; `editorContext()` then validates the session with the API before a draft is shown. In edit mode the bazaar layout renders the draft theme (`themeCss()`), mounts the frame agent and loads `composer.*` messages; shoppers get none of it. Responses to a browser with an editor cookie are `private, no-store`, `Vary: Cookie`, `noindex`; every shop response carries `frame-ancestors 'self'`.
+- **Entry + session.** Admin "Customize shop" → `apps/admin` `POST /api/composer/launch` (form: `csrf`, `page`) → API mints a 60 s one-time token → 303 to `<shop>/__editor/start?t=…` → the route exchanges it server-side and sets `__Host-calibra_editor` (httpOnly, Secure, SameSite=Strict, host-only; `calibra_editor` without `Secure` on plain-HTTP dev) → a same-origin interstitial navigates to `/__editor`. The browser editor only calls `/api/editor/*` (allowlisted routes; writes need `Sec-Fetch-Site: same-origin`, an exact `Origin`, `x-composer: 1`, the right content type and size).
+- **Editor extension points.** `useEditor(selector)` / `useEditorStore()` (`state/context.tsx`): `dispatch(command, label, { coalesceKey })` (returns the `ConstraintReason` when refused), `can(command)`, `undo()` / `redo()`, `select()` / `hover()`, `setPage()`, `setDevice()`, `flush()`, `publish(note)`, `acquireLock()` / `takeOver()`, `dispose()`, `api` (the BFF client, e.g. `api.request("GET", "versions")`), `frame` (`frame.on(kind, handler)`, `frame.send(message)`, `frame.rects()`). State: `doc`, `refs`, `revision`, `page`, `device`, `selection`, `hover`, `history`, `saveState`, `warnings`, `lock`, `hasUnpublished`, `publishedVersion`, `notice`. Field controls: `registerField(kind, Control)`; top-bar panels: `registerPanel(...)`.
+- **Lazy boundary (lint).** `calibra/composer-lazy-boundary`: outside `src/composer/editor/**` nothing statically imports editor code or `@dnd-kit/*` (only the mounts). `calibra/composer-client-import`: no `"use client"` module outside the editor imports `@calibra/composer`. Verify with `node apps/web/scripts/composer-bundle-check.mjs --shop <url> [--admin <url> --email … --password …]` against `next build && next start`.
+- **Scripts (dev, need a running stack).** `composer-parity.mjs capture|compare` (the home must look identical before / after a change to the default composition; captures masked countdowns, fake clock), `composer-flow.mjs` (admin → Customize → move → autosave → publish → shopper sees it), `composer-bundle-check.mjs`.
+
 ## Known API gaps (not faked in the UI)
 
-- Merchandising is banners only: `getPlacements()` (`GET /storefront/placements`) feeds the bazaar hero (`home_hero`, `home/banner-carousel.tsx`) and promo tiles (`home_promo`, `home/promo-tiles.tsx`); a shop without live hero banners gets the generated product hero (`home/hero.tsx`). No home section order or shop pages (about/contact) yet; the footer has no contact block.
-- No home layout composer or shop pages (about/contact) yet — section order is fixed in `views/home.tsx`; the footer has no contact block. Deals (`/storefront/deals`) and collections (`/collections/{slug}`, `/storefront/home-collections`) are served.
+- Merchandising banners: `getPlacements()` (`GET /storefront/placements`) still feeds the bazaar banner sections whose `source` names a legacy placement (`home_hero`, `home_promo`, `home_duo_*`); a shop without live hero banners gets the generated product hero (`home/hero.tsx`). The bazaar home's order comes from the Composer (see **Composer**); the product and listing pages are not composed yet. No shop pages (about/contact) yet; the footer has no contact block. Deals (`/storefront/deals`) and collections (`/collections/{slug}`, `/storefront/home-collections`) are served.
 - The product page's related rail uses the payload's `related_product_ids` (published cross-sells then upsells, fetched with `GET /products?include=…`) and falls back to same-category products when a product has none.
 - No guest order lookup by `order_key` — the success page shows order details only to signed-in shoppers; guests see the number.
 - Cart/order lines expose net `subtotal` / `total` (ex-VAT when prices include tax) but no gross line total, so lines show the unit price; the summary shows the API's totals.

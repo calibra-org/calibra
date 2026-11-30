@@ -1,0 +1,7 @@
+/*
+ * The Composer editor's stylesheet (imported only by `app/%5F%5Feditor/layout.tsx`). The editor is a
+ * storefront-side surface built on the bazaar's primitives and tokens, so it reuses the bazaar
+ * stylesheet and additionally scans the editor's own folder.
+ */
+@import "../../templates/bazaar/styles.css";
+@source ".";
