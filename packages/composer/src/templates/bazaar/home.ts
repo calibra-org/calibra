@@ -1,7 +1,7 @@
 import { pageTooLong } from "../../core/hints";
 import type { PageDefinition, SectionDefinition } from "../../core/manifest";
 
-import { BANNER_PAIR, HERO, PROMO_TILES } from "./banners";
+import { BANNER_PAIR, BANNER_SECTIONS, HERO, PROMO_TILES } from "./banners";
 import { defineSection, instance } from "./shared";
 
 /**
@@ -57,7 +57,7 @@ export const HOME_PAGE: PageDefinition = {
             key: "main",
             label: "composer.zones.main",
             locked: false,
-            accepts: [HERO, PROMO_TILES, BANNER_PAIR, ...HOME_SECTIONS].map((section) => section.type),
+            accepts: [...BANNER_SECTIONS, ...HOME_SECTIONS].map((section) => section.type),
             max: 25,
         },
         { key: "footer", label: "composer.zones.footer", locked: true, accepts: [] },
