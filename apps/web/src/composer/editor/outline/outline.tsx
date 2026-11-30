@@ -398,7 +398,7 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
                 aria-current={selected || undefined}
                 tabIndex={roving ? 0 : -1}
                 aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown S H Delete Control+D"
-                onClick={() => store.select(section.id)}
+                onClick={() => store.select(selected ? null : section.id)}
                 onKeyDown={onKeyDown}
                 data-testid="composer-outline-select"
                 className={cn(

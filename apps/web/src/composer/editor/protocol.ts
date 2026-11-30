@@ -59,7 +59,8 @@ export type FrameMessage =
     /** A patch asked for something the page cannot show without a server render (a new section, an empty text). */
     | { kind: "stale" }
     | { kind: "hover"; id: string | null }
-    | { kind: "select"; id: string }
+    /** `id: null` = the merchant clicked empty space or pressed Esc in the frame: clear the selection. */
+    | { kind: "select"; id: string | null }
     | { kind: "text-commit"; id: string; field: string; locale: string; value: string }
     | { kind: "navigate-blocked"; href: string };
 
@@ -157,7 +158,7 @@ export function parseFrameMessage(data: unknown): FrameMessage | null {
         case "hover":
             return m.id === null || isString(m.id) ? (m as FrameMessage) : null;
         case "select":
-            return isString(m.id) ? (m as FrameMessage) : null;
+            return m.id === null || isString(m.id) ? (m as FrameMessage) : null;
         case "text-commit":
             return isString(m.id) && isString(m.field) && isString(m.locale) && isString(m.value) ? (m as FrameMessage) : null;
         case "navigate-blocked":

@@ -199,12 +199,20 @@ function agentCss(
     editable: Iterable<string>,
     selected: string | null,
     removed: Iterable<string>,
+    orders: Iterable<readonly string[]> = [],
 ): string {
     const sel = (id: string) => `[${ATTR}="${CSS.escape(id)}"] > *`;
-    const out = [
+    const out: string[] = [];
+    /**
+     * Reordered sections take their position from rules here, never from inline styles: the section
+     * elements are React's (often still hydrating or streaming in), and an attribute written onto them
+     * before hydration is a hydration mismatch React refuses to patch.
+     */
+    for (const ids of orders) ids.forEach((id, index) => out.push(`${sel(id)}{order:${index}}`));
+    out.push(
         `@media ${PHONE_MEDIA}{[data-cmp-hidden~="mobile"] > *{${COLLAPSED}}}`,
         `@media ${DESKTOP_QUERY}{[data-cmp-hidden~="desktop"] > *{${COLLAPSED}}}`,
-    ];
+    );
     for (const [id, devices] of hidden) {
         if (devices.mobile !== undefined) out.push(`@media ${PHONE_MEDIA}{${sel(id)}{${devices.mobile ? COLLAPSED : EXPANDED}}}`);
         if (devices.desktop !== undefined) {
@@ -287,7 +295,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             if (styleFrame) return;
             styleFrame = requestAnimationFrame(() => {
                 styleFrame = 0;
-                style.textContent = agentCss(hiddenOverride, rules.keys(), selected, removed);
+                style.textContent = agentCss(hiddenOverride, rules.keys(), selected, removed, orders.values());
                 report();
             });
         };
@@ -304,17 +312,8 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         const reapply = (): boolean => {
             let complete = true;
             for (const ids of orders.values()) {
-                ids.forEach((id, index) => {
-                    const element = find(id);
-                    if (!element) {
-                        complete = false;
-                        return;
-                    }
-                    for (const child of element.children) {
-                        const box = child as HTMLElement;
-                        if (box.style.order !== String(index)) box.style.order = String(index);
-                    }
-                });
+                /** The order itself lives in the agent stylesheet (`agentCss`); here only check every section is on the page. */
+                for (const id of ids) if (!find(id)) complete = false;
             }
             for (const [key, value] of texts) {
                 const text = shownText(value, locale);
@@ -421,7 +420,11 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                 post({ kind: "navigate-blocked", href: link.getAttribute("href") ?? "" });
             }
             const section = sectionAt(event.target);
-            if (!section) return;
+            if (!section) {
+                /** A click on empty space (outside every section) clears the selection. */
+                if (selected) post({ kind: "select", id: null });
+                return;
+            }
             event.preventDefault();
             const id = section.getAttribute(ATTR)!;
             const text = event.target instanceof Element ? event.target.closest(`[${TEXT_ATTR}]`) : null;
@@ -429,6 +432,11 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             post({ kind: "select", id });
         };
         const onKeyDown = (event: KeyboardEvent) => {
+            /** Esc with focus inside the frame (and no text being edited) clears the selection, like Esc in the shell. */
+            if (!editing && event.key === "Escape" && selected) {
+                post({ kind: "select", id: null });
+                return;
+            }
             if (!editing || event.isComposing) return;
             if (event.key === "Enter") {
                 event.preventDefault();
@@ -545,7 +553,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         document.addEventListener("focusout", onFocusOut, true);
         window.addEventListener("message", onMessage);
         window.addEventListener("resize", onResize);
-        style.textContent = agentCss(hiddenOverride, rules.keys(), selected, removed);
+        style.textContent = agentCss(hiddenOverride, rules.keys(), selected, removed, orders.values());
         const first = sections();
         const firstLocked = locked();
         lastSections = fingerprint(first);
