@@ -214,6 +214,30 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 }
 
 /*
+ * Edge fades for a `ScrollArea` viewport: the content dissolves over the last 1.5rem toward an edge
+ * only while there is more to scroll that way. Base UI writes the remaining distance to
+ * `--scroll-area-overflow-*` on the viewport, so a flush edge stays crisp. No scroll listener.
+ */
+@utility scroll-fade-y {
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        black min(1.5rem, var(--scroll-area-overflow-y-start, 0px)),
+        black calc(100% - min(1.5rem, var(--scroll-area-overflow-y-end, 0px))),
+        transparent
+    );
+}
+@utility scroll-fade-x {
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        black min(1.5rem, var(--scroll-area-overflow-x-start, 0px)),
+        black calc(100% - min(1.5rem, var(--scroll-area-overflow-x-end, 0px))),
+        transparent
+    );
+}
+
+/*
  * Edge shadows on a vertical scroller that appear only while there is more content that way: two
  * surface-coloured covers scroll with the content (`local`) and hide two soft shadows pinned to the
  * box (`scroll`) whenever the content sits flush with that edge. Pure CSS, no scroll listener. The

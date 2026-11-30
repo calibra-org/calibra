@@ -132,3 +132,48 @@ export function localizedCountLabel(count: number | null | undefined, locale: st
     if (text === null) return null;
     return text.endsWith("+") ? `${formatNumber(Number(text.slice(0, -1)), locale)}+` : formatNumber(Number(text), locale);
 }
+
+export type ScrollAreaOrientation = "vertical" | "horizontal";
+export type ScrollbarSize = "sm" | "md";
+
+/** Edge fades (`scroll-fade-*` in `styles.css`): content dissolves toward an edge only while more lies that way. */
+const SCROLL_FADE: Record<ScrollAreaOrientation, string> = {
+    vertical: "scroll-fade-y",
+    horizontal: "scroll-fade-x",
+};
+
+/** Classes for a `ScrollArea` viewport: the element that scrolls (Base UI hides its native bar). */
+export function scrollViewportClasses(
+    options: { orientation?: ScrollAreaOrientation; fade?: boolean; className?: string } = {},
+): string {
+    const { orientation = "vertical", fade = false, className } = options;
+    return cn(
+        "size-full overscroll-contain rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        orientation === "vertical" ? "overflow-x-hidden!" : "overflow-y-hidden!",
+        fade && SCROLL_FADE[orientation],
+        className,
+    );
+}
+
+const SCROLLBAR_SIZE: Record<ScrollbarSize, Record<ScrollAreaOrientation, string>> = {
+    sm: { vertical: "w-2 py-1", horizontal: "h-2 px-1" },
+    md: { vertical: "w-2.5 py-1.5", horizontal: "h-2.5 px-1.5" },
+};
+
+/**
+ * Classes for a `ScrollArea` scrollbar track: an overlay that takes no layout width, invisible until
+ * the pointer is over the area or it scrolls, then fading out again after a beat.
+ */
+export function scrollbarClasses(options: { orientation?: ScrollAreaOrientation; size?: ScrollbarSize } = {}): string {
+    const { orientation = "vertical", size = "sm" } = options;
+    return cn(
+        "z-[1] flex touch-none p-0.5 opacity-0 transition-opacity delay-500 duration-200 select-none",
+        "data-hovering:opacity-100 data-hovering:delay-0 data-scrolling:opacity-100 data-scrolling:delay-0 data-scrolling:duration-75",
+        orientation === "vertical" ? "justify-center" : "flex-col justify-center",
+        SCROLLBAR_SIZE[size][orientation],
+    );
+}
+
+/** The scrollbar thumb: a token-coloured pill that darkens while hovered or dragged. */
+export const SCROLL_THUMB_CLASS =
+    "rounded-pill bg-border-strong transition-colors duration-150 hover:bg-control-border active:bg-control-border data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full";
