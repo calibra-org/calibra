@@ -97,13 +97,14 @@ export function categoryTileImage(
  * Split the loaded top categories into the home's two category blocks without repeating a
  * product: up to `grids` "top offers in ‹category›" 2×2 grids (categories with at least 4 products,
  * on-sale first), and up to `rails` category rails from the categories not used by a grid (or,
- * when the shop has too few categories, from the grid categories' remaining products).
+ * when the shop has too few categories, from the grid categories' remaining products). Rails carry
+ * at most `railSize` cards: the home is long, and every card is HTML + payload on the first load.
  */
 export function planCategorySections(
     lists: readonly CategoryProducts[],
-    options: { grids?: number; rails?: number; gridSize?: number; minRail?: number } = {},
+    options: { grids?: number; rails?: number; gridSize?: number; minRail?: number; railSize?: number } = {},
 ): { grids: CategoryProducts[]; rails: CategoryProducts[] } {
-    const { grids: gridCount = 4, rails: railCount = 3, gridSize = 4, minRail = 4 } = options;
+    const { grids: gridCount = 4, rails: railCount = 3, gridSize = 4, minRail = 4, railSize = 8 } = options;
     const grids: CategoryProducts[] = [];
     const used = new Set<number>();
     for (const list of lists) {
@@ -116,14 +117,14 @@ export function planCategorySections(
     for (const list of lists) {
         if (rails.length >= railCount) break;
         if (used.has(list.node.id) || list.products.length < minRail) continue;
-        rails.push(list);
+        rails.push({ node: list.node, products: list.products.slice(0, railSize) });
     }
     for (const grid of grids) {
         if (rails.length >= railCount) break;
         const shown = new Set(grid.products.map((p) => p.id));
         const source = lists.find((list) => list.node.id === grid.node.id)!;
         const rest = source.products.filter((p) => !shown.has(p.id));
-        if (rest.length >= minRail) rails.push({ node: grid.node, products: rest });
+        if (rest.length >= minRail) rails.push({ node: grid.node, products: rest.slice(0, railSize) });
     }
     return { grids, rails };
 }
