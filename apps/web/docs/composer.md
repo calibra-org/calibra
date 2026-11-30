@@ -953,3 +953,11 @@ Where the shipped Foundation differs from, or makes precise, the plan above:
 - **Edit mode** requires `?_cmp=frame` AND a valid editor session; an editor browsing the shop normally sees the published shop.
 - **Published design payload** is `{ version, document, refs }` with `refs` resolved per locale (media url/size, collection / category slug + title); the draft GET carries the same `refs` plus `legacy.placements`.
 - **Not in Foundation (open):** the prune job (§3.2 retention), log redaction of the `t` parameter, the Docker image check for `@calibra/composer` (`pnpm deploy`), the retired-endpoint 410s (D and E own those controllers), and the product / listing pages rendering from their compositions (C).
+
+## 17. Integration notes (builders A–E merged)
+
+- **Top-bar panels dock beside the canvas.** A registered panel (the theme) opens in the inline-end dock the settings sheet uses (`useEditorUi().panel` / `togglePanel` / `closePanel`); opening one closes the other, and below `lg` the panel is a fixed overlay. The panel draws its own header, so it is not wrapped in a `Sheet`.
+- **Slides live in the settings sheet.** E's `slides` control renders through A's schema-driven settings sheet like every other field; `<CanvasImageDrop/>` stays mounted in the shell.
+- **Retired admin tabs redirect.** `/banners` and `/branding` both redirect to `/design`; the admin `Branding` message namespace is gone. `PATCH /admin/settings/branding` and the banner writes answer 410 `E_MOVED_TO_COMPOSER`; the GETs stay (order print views read branding).
+- **Theme fonts.** The `readex` pairing became `baloo` (Baloo Bhaijaan 2): Readex Pro has no Persian letters or digits. `font-heading` applies to `SectionHeader` only.
+- **Section types not yet unified.** The product and listing blocks keep their own types (`pdp_badges`, `pdp_note`, `pdp_collection`, `cat_collection`, `cat_text`, `cat_banners`, `cat_banner`) next to the home's shared `service_badges` / `collection_rail` and E's `image_banner`; merging them is follow-up work with a document migration.
