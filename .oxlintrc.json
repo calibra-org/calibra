@@ -78,6 +78,20 @@
             }
         },
         {
+            "files": ["apps/web/src/**"],
+            "rules": {
+                "calibra/composer-lazy-boundary": "error",
+                "calibra/composer-client-import": "error"
+            }
+        },
+        {
+            "files": ["apps/web/src/composer/editor/**"],
+            "rules": {
+                "calibra/composer-lazy-boundary": "off",
+                "calibra/composer-client-import": "off"
+            }
+        },
+        {
             "files": ["apps/web/src/components/**", "apps/web/src/app/[[]locale]/**"],
             "rules": {
                 "eslint/no-restricted-imports": [
