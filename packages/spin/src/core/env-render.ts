@@ -67,6 +67,20 @@ function adminUrlTemplate(meta: SpinMeta): string {
     return `http://{slug}.admin.localhost:${meta.ports.admin}`;
 }
 
+/**
+ * The storefront origin template (`{slug}` substituted by the API's `shopUrlFor`), e.g. where the
+ * admin's "Customize shop" sends the one-time editor handoff. Without it the API falls back to the
+ * production shop domain, which a local spin can't reach.
+ */
+function shopUrlTemplate(meta: SpinMeta): string {
+    const httpsPort = effectivePort(meta, "caddyHttps");
+    if (httpsPort !== null && meta.tls) {
+        return `https://{slug}.web.${spinDomain(meta)}:${httpsPort}`;
+    }
+    /** Direct-port fallback for metas without an edge layer (the storefront resolves `<slug>.shops.localhost`). */
+    return `http://{slug}.shops.localhost:${meta.ports.web}`;
+}
+
 /** Where "exit impersonation" returns the platform operator (the control-plane console). */
 function consoleUrl(meta: SpinMeta): string {
     const platformPort = effectivePort(meta, "platform");
@@ -123,6 +137,7 @@ export function renderApiEnv(meta: SpinMeta): string {
         "SMS_DRIVER=mock",
         `ALLOWED_ORIGINS=${allowedOrigins}`,
         `ADMIN_URL_TEMPLATE=${adminUrlTemplate(meta)}`,
+        `SHOP_URL_TEMPLATE=${shopUrlTemplate(meta)}`,
         "MAIL_FROM_ADDRESS=ops@calibra.local",
         "MAIL_FROM_NAME=Calibra",
         "MAIL_NOTIFICATIONS_ENABLED=true",
