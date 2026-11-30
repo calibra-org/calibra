@@ -1,0 +1,18 @@
+title: VitalCell
+description: >
+    One Web Vitals metric over a slice: the 75th percentile (`p75`, milliseconds; CLS a unitless
+    score; `null` without samples), its rating against the metric's thresholds, and how many samples
+    were good, needed improvement (`ni`) or were poor.
+type: object
+required: [metric, p75, rating, samples, good, ni, poor]
+properties:
+    metric: { type: string, enum: [LCP, INP, CLS, FCP, TTFB] }
+    p75:
+        oneOf:
+            - type: "null"
+            - type: number
+    rating: { type: [string, "null"], enum: [good, ni, poor, null] }
+    samples: { type: integer, minimum: 0 }
+    good: { type: integer, minimum: 0 }
+    ni: { type: integer, minimum: 0 }
+    poor: { type: integer, minimum: 0 }

@@ -24,6 +24,13 @@ export type AudienceIntervalPoint = S["AudienceIntervalPoint"];
 export type AudienceSourceRow = S["AudienceSourceRow"];
 export type AudiencePageRow = S["AudiencePageRow"];
 export type PaginationMeta = S["PaginationMeta"];
+export type AudienceVitalsReport = S["AudienceVitalsReport"];
+export type VitalCell = S["VitalCell"];
+export type VitalSummary = S["VitalSummary"];
+export type VitalGroupRow = S["VitalGroupRow"];
+export type VitalPageRow = S["VitalPageRow"];
+export type VitalIntervalPoint = S["VitalIntervalPoint"];
+export type VitalThreshold = S["VitalThreshold"];
 
 export interface AudienceTable<T> {
     data: T[];
@@ -117,6 +124,19 @@ export function useAudiencePages(win: ReportWindow, kind: "landing" | "page", pa
             apiGet<AudienceTable<AudiencePageRow>>("reports/audience/pages", {
                 locale,
                 query: { ...tableQuery(win, params), kind },
+            }),
+    });
+}
+
+/** The Audience report's Speed card: real-user Web Vitals for the window (p75, ratings, slices, worst pages, trend). */
+export function useAudienceVitals(win: Pick<ReportWindow, "from" | "to">) {
+    const locale = useLocale() as Locale;
+    return useListQuery({
+        queryKey: ["analytics", "audience", "vitals", { locale, from: win.from, to: win.to }],
+        queryFn: () =>
+            apiGet<AudienceVitalsReport>("reports/audience/vitals", {
+                locale,
+                query: { date_from: win.from, date_to: win.to },
             }),
     });
 }

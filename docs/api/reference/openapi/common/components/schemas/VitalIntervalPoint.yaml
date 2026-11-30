@@ -1,0 +1,12 @@
+title: VitalIntervalPoint
+description: One Tehran day of the trend — each metric's p75 that day (`null` without samples) and the page views measured.
+type: object
+required: [date, samples, LCP, INP, CLS, FCP, TTFB]
+properties:
+    date: { type: string, format: date }
+    samples: { type: integer, minimum: 0 }
+    LCP: { oneOf: [{ type: "null" }, { type: number }] }
+    INP: { oneOf: [{ type: "null" }, { type: number }] }
+    CLS: { oneOf: [{ type: "null" }, { type: number }] }
+    FCP: { oneOf: [{ type: "null" }, { type: number }] }
+    TTFB: { oneOf: [{ type: "null" }, { type: number }] }

@@ -6,15 +6,17 @@ import { useMemo } from "react";
 import { levelOf } from "#/components/charts/severity";
 import { SeverityMarker } from "#/components/charts/SeverityMarker";
 import { Panel } from "#/components/Panel";
+import { RatedVital } from "#/components/shop/vitals-parts";
 import { Sparkline } from "#/components/Sparkline";
 import { StatGrid, StatTile } from "#/components/StatTile";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Activity, Database, HardDrive, TriangleAlert } from "#/icons";
 import { formatBytes, formatCount, formatDateTime, formatMoneyCompact, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
-import { useInfraTenants } from "#/lib/queries";
+import { useFleetVitals, useInfraTenants } from "#/lib/queries";
 import type { InfraTenantUsage, InfraThreshold } from "#/lib/types";
 import { cn } from "#/lib/utils";
+import { vitalChangePct } from "#/lib/vitals";
 
 import { formatMs, formatPercent } from "./format";
 import { SortableTable, Unavailable, useInfraLive } from "./primitives";
@@ -100,7 +102,8 @@ function ShareBar({
 /**
  * Infrastructure → Shops: which shop is using the box. A sortable table of every shop with its
  * request volume (sparkline over the range), 5xx rate and mean latency graded by the API's bands,
- * DB-size estimate, media storage, recent jobs / messages / gateway payments and business counts;
+ * real-user speed (LCP p75 over the last 7 days, graded, with the week-over-week change), DB-size
+ * estimate, media storage, recent jobs / messages / gateway payments and business counts;
  * above it, share-of-platform bars for DB, media and requests. Each row opens that shop's Usage tab.
  */
 export function ShopsTab() {
@@ -109,6 +112,16 @@ export function ShopsTab() {
     const { paused, range } = useInfraLive();
     const query = useInfraTenants(range, paused);
     const data = query.data;
+    const vitals = useFleetVitals();
+    const lcpByShop = useMemo(() => {
+        const map = new Map<number, { p75: number | null; rating: string | null; change: number | null }>();
+        for (const row of vitals.data?.items ?? []) {
+            const lcp = row.metrics.find((m) => m.metric === "LCP");
+            if (lcp)
+                map.set(row.tenant_id, { p75: lcp.p75, rating: lcp.rating, change: vitalChangePct(lcp.p75, lcp.previous_p75) });
+        }
+        return map;
+    }, [vitals.data]);
     const errorBand = data?.thresholds.find((b) => b.key === "tenant.error_rate");
     const latencyBand = data?.thresholds.find((b) => b.key === "tenant.latency_ms");
 
@@ -298,6 +311,33 @@ export function ShopsTab() {
                             ),
                         },
                         {
+                            key: "speed",
+                            header: t("shops.speed"),
+                            numeric: true,
+                            sortValue: (r) => lcpByShop.get(r.tenant_id)?.p75 ?? null,
+                            cell: (r) => {
+                                const lcp = lcpByShop.get(r.tenant_id);
+                                if (!lcp || lcp.p75 === null) return <span className="text-muted-foreground">—</span>;
+                                return (
+                                    <span className="inline-flex flex-col items-end">
+                                        <RatedVital metric="LCP" value={lcp.p75} rating={lcp.rating} />
+                                        {lcp.change !== null && lcp.change !== 0 ? (
+                                            <span
+                                                className={cn(
+                                                    "text-xs",
+                                                    lcp.change > 0 ? "text-danger" : "text-muted-foreground",
+                                                )}
+                                            >
+                                                {t(lcp.change > 0 ? "shops.speedSlower" : "shops.speedFaster", {
+                                                    percent: formatPercent(Math.abs(lcp.change) / 100, locale),
+                                                })}
+                                            </span>
+                                        ) : null}
+                                    </span>
+                                );
+                            },
+                        },
+                        {
                             key: "db",
                             header: t("shops.dbShort"),
                             numeric: true,
@@ -379,6 +419,7 @@ export function ShopsTab() {
                         <li>{t("shops.methodTraffic", { minutes: formatNumber(data.method.traffic_window_minutes, locale) })}</li>
                         <li>{t("shops.methodRate", { n: formatNumber(data.method.min_requests_for_rate, locale) })}</li>
                         <li>{t("shops.methodRecent", { hours: formatNumber(data.method.recent_hours, locale) })}</li>
+                        <li>{t("shops.methodSpeed")}</li>
                     </ul>
                 </details>
             </Panel>

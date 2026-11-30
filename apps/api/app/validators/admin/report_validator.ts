@@ -84,3 +84,11 @@ export const adminAudienceTableValidator = vine.compile(
         format: vine.enum(["csv"]).optional(),
     }),
 );
+
+/** Audience Speed card (`…/reports/audience/vitals`): just the report window. */
+export const adminAudienceVitalsValidator = vine.compile(
+    vine.object({
+        date_from: vine.string().trim().maxLength(40),
+        date_to: vine.string().trim().maxLength(40),
+    }),
+);

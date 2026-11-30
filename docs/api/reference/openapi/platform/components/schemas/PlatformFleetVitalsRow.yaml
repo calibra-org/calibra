@@ -1,0 +1,11 @@
+title: PlatformFleetVitalsRow
+description: One shop's Core Web Vitals over the fleet window; `views` is the page views measured.
+type: object
+required: [tenant_id, views, metrics]
+properties:
+    tenant_id: { type: integer }
+    views: { type: integer, minimum: 0 }
+    metrics:
+        type: array
+        items:
+            $ref: "./PlatformFleetVitalCell.yaml"

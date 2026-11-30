@@ -50,7 +50,7 @@ export default class DevAudienceBackfill extends BaseCommand {
         for (const tenant of tenants) {
             const result = await backfillShop(Number(tenant.id), { days, dailyVisits: this.visits });
             this.logger.success(
-                `${tenant.slug}: ${result.sessions} visits, ${result.pageviews} pageviews, ${result.orders} orders linked over ${days} days.`,
+                `${tenant.slug}: ${result.sessions} visits, ${result.pageviews} pageviews, ${result.vitals} vitals samples, ${result.orders} orders linked over ${days} days.`,
             );
         }
     }

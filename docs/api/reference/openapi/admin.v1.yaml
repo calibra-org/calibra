@@ -646,6 +646,11 @@ paths:
             $ref: "./admin/paths/reports/audience-pages.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/reports/audience/vitals:
+        get:
+            $ref: "./admin/paths/reports/audience-vitals.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
 
     /api/v1/admin/products:
         get:

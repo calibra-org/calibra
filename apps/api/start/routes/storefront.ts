@@ -4,6 +4,7 @@ const StorefrontTenantController = () => import("#controllers/storefront/tenant_
 const CheckoutOptionsController = () => import("#controllers/storefront/checkout_options_controller");
 const StorefrontPlacementsController = () => import("#controllers/storefront/placements_controller");
 const VisitsController = () => import("#controllers/storefront/visits_controller");
+const VitalsController = () => import("#controllers/storefront/vitals_controller");
 
 router
     .group(() => {
@@ -15,5 +16,6 @@ router
         router.get("/payment-methods", [CheckoutOptionsController, "paymentMethods"]).as("storefront.payment_methods.index");
         router.get("/checkout-settings", [CheckoutOptionsController, "settings"]).as("storefront.checkout_settings.show");
         router.post("/visits", [VisitsController, "store"]).as("storefront.visits.store");
+        router.post("/vitals", [VitalsController, "store"]).as("storefront.vitals.store");
     })
     .prefix("/api/v1/storefront");

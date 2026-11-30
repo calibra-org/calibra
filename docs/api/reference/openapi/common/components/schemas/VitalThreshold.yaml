@@ -1,0 +1,9 @@
+title: VitalThreshold
+description: "A metric's rating bands (web.dev): at or below `good` is good, above `poor` is poor, between needs improvement."
+type: object
+required: [metric, good, poor, unit]
+properties:
+    metric: { type: string, enum: [LCP, INP, CLS, FCP, TTFB] }
+    good: { type: number }
+    poor: { type: number }
+    unit: { type: string, enum: [ms, score] }

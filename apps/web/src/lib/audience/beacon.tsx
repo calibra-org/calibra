@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { startVitals } from "#/lib/audience/vitals";
+
 /** The shop's own collector (`app/api/visit/route.ts`); same origin, so no third party ever sees a visit. */
 const ENDPOINT = "/api/visit";
 
@@ -42,7 +44,8 @@ function whenSeen(run: () => void): void {
  * pageview on the first load and on every client route change (a query-only change — filters,
  * sorting — is not a new page). Renders nothing, blocks nothing, and has no dependency beyond the
  * browser. The referrer is only sent with the full page load: later client navigations are
- * internal hops.
+ * internal hops. After the first pageview it also starts real-user Web Vitals measurement
+ * (`lib/audience/vitals.ts`), loaded only once the page is idle.
  */
 export function AudienceBeacon() {
     const pathname = usePathname();
@@ -53,7 +56,10 @@ export function AudienceBeacon() {
         if (lastSent.current === pathname) return;
         const fullLoad = lastSent.current === null;
         lastSent.current = pathname;
-        whenSeen(() => send(fullLoad));
+        whenSeen(() => {
+            send(fullLoad);
+            if (fullLoad) startVitals(ENDPOINT);
+        });
     }, [pathname]);
 
     return null;

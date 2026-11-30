@@ -1,0 +1,14 @@
+title: VitalGroupRow
+description: >
+    Web Vitals for one slice (a device — `mobile`, `desktop`, `tablet` — or a page type — `home`,
+    `product`, `listing`, `search`, `cart`, `checkout`, `account`, `other`). `views` is the number
+    of page views measured (the largest sample count among its metrics); `metrics` lists every
+    metric in the fixed order LCP, INP, CLS, FCP, TTFB.
+type: object
+required: [key, views, metrics]
+properties:
+    key: { type: string }
+    views: { type: integer, minimum: 0 }
+    metrics:
+        type: array
+        items: { $ref: "./VitalCell.yaml" }

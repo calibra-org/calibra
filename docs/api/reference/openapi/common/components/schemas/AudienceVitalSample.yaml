@@ -1,0 +1,19 @@
+title: AudienceVitalSample
+description: >
+    One metric of one page view. `id` is `web-vitals`' per-view metric id: re-sending it (CLS and
+    INP grow until the page is hidden) replaces the stored value. Values are milliseconds, CLS a
+    unitless score; the rating is derived on the server.
+type: object
+required: [name, value, id, path]
+properties:
+    name: { type: string, enum: [LCP, INP, CLS, FCP, TTFB] }
+    value: { type: number, minimum: 0 }
+    id: { type: string, pattern: "^[A-Za-z0-9._-]{1,64}$" }
+    path: { type: string, minLength: 1, maxLength: 2048 }
+    nav:
+        type: string
+        enum: [navigate, reload, back-forward, back-forward-cache, prerender, restore, soft-navigation]
+    target:
+        type: string
+        maxLength: 512
+        description: CSS selector of the element behind the value (LCP element, INP target, CLS shift source); cut to 160 chars.

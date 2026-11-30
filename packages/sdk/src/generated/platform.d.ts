@@ -556,6 +556,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shop's real-user speed (Web Vitals)
+         * @description The shop's Speed report over the last `range` Tehran days (default 28): the same figures as the shop's own Audience Speed card — p75 per metric with ratings and rating counts, per device and page type, the worst pages and the daily p75 trend.
+         */
+        get: operations["platformTenantsVitals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/health": {
         parameters: {
             query?: never;
@@ -1340,6 +1378,44 @@ export interface paths {
          * @description Every time a health check changed level (ok → warning → critical → ok), folded into incidents with their start, end, duration, peak and steps. Memoised 15s.
          */
         get: operations["platformInfrastructureEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/infrastructure/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fleet real-user speed (Core Web Vitals per shop)
+         * @description Every shop's LCP / INP / CLS p75 over the last `days` Tehran days (default 7) against the `days` before, for the Shops table's speed column and week-over-week regressions.
+         */
+        get: operations["platformInfrastructureVitals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2178,6 +2254,100 @@ export interface components {
             };
             series: components["schemas"]["PlatformInfraSeries"][];
             thresholds: components["schemas"]["PlatformInfraThreshold"][];
+        };
+        /**
+         * VitalCell
+         * @description One Web Vitals metric over a slice: the 75th percentile (`p75`, milliseconds; CLS a unitless score; `null` without samples), its rating against the metric's thresholds, and how many samples were good, needed improvement (`ni`) or were poor.
+         */
+        VitalCell: {
+            /** @enum {string} */
+            metric: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+            p75: null | number;
+            /** @enum {string|null} */
+            rating: "good" | "ni" | "poor" | null;
+            samples: number;
+            good: number;
+            ni: number;
+            poor: number;
+        };
+        /**
+         * VitalSummary
+         * @description A metric over the whole window, with the p75 of the equally long window just before it.
+         */
+        VitalSummary: components["schemas"]["VitalCell"] & {
+            previous_p75: null | number;
+        };
+        /**
+         * VitalGroupRow
+         * @description Web Vitals for one slice (a device — `mobile`, `desktop`, `tablet` — or a page type — `home`, `product`, `listing`, `search`, `cart`, `checkout`, `account`, `other`). `views` is the number of page views measured (the largest sample count among its metrics); `metrics` lists every metric in the fixed order LCP, INP, CLS, FCP, TTFB.
+         */
+        VitalGroupRow: {
+            key: string;
+            views: number;
+            metrics: components["schemas"]["VitalCell"][];
+        };
+        /**
+         * VitalPageRow
+         * @description One storefront path (normalized like the Audience pages: no query, `/en` folded, numeric segments as `:id`) with its page type and `poor_share`, the share (`0..1`) of its Core Web Vitals samples (LCP, INP, CLS) rated poor. Worst pages rank by `poor_share`, then views.
+         */
+        VitalPageRow: components["schemas"]["VitalGroupRow"] & {
+            path: string;
+            /** @enum {string} */
+            page_type: "home" | "product" | "listing" | "search" | "cart" | "checkout" | "account" | "other";
+            poor_share: number;
+        };
+        /**
+         * VitalIntervalPoint
+         * @description One Tehran day of the trend — each metric's p75 that day (`null` without samples) and the page views measured.
+         */
+        VitalIntervalPoint: {
+            /** Format: date */
+            date: string;
+            samples: number;
+            LCP: null | number;
+            INP: null | number;
+            CLS: null | number;
+            FCP: null | number;
+            TTFB: null | number;
+        };
+        /**
+         * VitalThreshold
+         * @description A metric's rating bands (web.dev): at or below `good` is good, above `poor` is poor, between needs improvement.
+         */
+        VitalThreshold: {
+            /** @enum {string} */
+            metric: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+            good: number;
+            poor: number;
+            /** @enum {string} */
+            unit: "ms" | "score";
+        };
+        /**
+         * AudienceVitalsReport
+         * @description Real-user Web Vitals for one shop over a window of Tehran days: per metric the p75 with its rating, the previous window's p75 and the rating counts; the same per device and per page type; the ten worst pages (at least 5 Core Web Vitals samples); one p75 per metric per day; and the thresholds. `exact` is true when the window lies inside the 30-day raw retention (p75 computed from every sample); older windows use the sample-weighted mean of daily p75s. `rolled_up_at` is when the window's newest daily rollup row was computed.
+         */
+        AudienceVitalsReport: {
+            metrics: components["schemas"]["VitalSummary"][];
+            devices: components["schemas"]["VitalGroupRow"][];
+            page_types: components["schemas"]["VitalGroupRow"][];
+            pages: components["schemas"]["VitalPageRow"][];
+            intervals: components["schemas"]["VitalIntervalPoint"][];
+            thresholds: components["schemas"]["VitalThreshold"][];
+            exact: boolean;
+            has_data: boolean;
+            rolled_up_at: null | string;
+            /** @description Share of visitors measured right now (1, or 0.25 above 10,000 pageviews a day). */
+            sample_rate: number;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /**
+         * PlatformTenantVitals
+         * @description One shop's Speed report for the console, with the window it covers.
+         */
+        PlatformTenantVitals: components["schemas"]["AudienceVitalsReport"] & {
+            /** @enum {string} */
+            range: "7d" | "28d" | "90d";
         };
         /**
          * PlatformHealthSignal
@@ -3244,6 +3414,35 @@ export interface components {
             incidents: components["schemas"]["PlatformInfraIncident"][];
         };
         /**
+         * PlatformFleetVitalCell
+         * @description A Core Web Vital's p75 this window (with its rating) and the window before (`null` without samples).
+         */
+        PlatformFleetVitalCell: {
+            /** @enum {string} */
+            metric: "LCP" | "INP" | "CLS";
+            p75: null | number;
+            /** @enum {string|null} */
+            rating: "good" | "ni" | "poor" | null;
+            previous_p75: null | number;
+        };
+        /**
+         * PlatformFleetVitalsRow
+         * @description One shop's Core Web Vitals over the fleet window; `views` is the page views measured.
+         */
+        PlatformFleetVitalsRow: {
+            tenant_id: number;
+            views: number;
+            metrics: components["schemas"]["PlatformFleetVitalCell"][];
+        };
+        /**
+         * PlatformFleetVitals
+         * @description Every shop with real-user samples in the last `days` Tehran days and its Core Web Vitals p75 (LCP, INP, CLS) against the `days` before — week over week by default. From the daily rollup (sample-weighted mean of daily p75s); shops without samples are absent.
+         */
+        PlatformFleetVitals: {
+            days: number;
+            items: components["schemas"]["PlatformFleetVitalsRow"][];
+        };
+        /**
          * PlatformInfraTenants
          * @description Every live shop with its resource attribution over `range` (Infrastructure → Shops by resource usage).
          */
@@ -4149,6 +4348,35 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformTenantUsage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsVitals: {
+        parameters: {
+            query?: {
+                range?: "7d" | "28d" | "90d";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shop speed report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantVitals"];
                     };
                 };
             };
@@ -5156,6 +5384,32 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PlatformInfraEvents"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformInfrastructureVitals: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fleet speed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformFleetVitals"];
                     };
                 };
             };

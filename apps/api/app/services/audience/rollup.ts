@@ -1,5 +1,6 @@
 import cache from "@adonisjs/cache/services/main";
 import db from "@adonisjs/lucid/services/db";
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import { CacheTags } from "#services/cache_keys";
@@ -15,6 +16,18 @@ export const EVENTS_RETENTION_DAYS = 90;
  * only a keyed visitor hash, and they make the window's exact unique-visitor count possible.
  */
 export const SESSIONS_RETENTION_DAYS = 395;
+
+/** Raw Web Vitals samples (`analytics_vitals`) are kept this long (owner decision: 30 days). */
+export const VITALS_RETENTION_DAYS = 30;
+
+/** Daily Web Vitals rollups (`analytics_vitals_daily`) are kept as long as sessions (13 months). */
+export const VITALS_DAILY_RETENTION_DAYS = 395;
+
+/**
+ * Dimensions of `analytics_vitals_daily`: `total` (key `''`), `device`, `page_type`, `page` (the
+ * normalized path) and `device_page_type` (`<device>:<page type>`).
+ */
+export const VITALS_DIMENSIONS = ["total", "device", "page_type", "page", "device_page_type"] as const;
 
 /**
  * Every dimension the rollup writes, one `(dimension, key)` row per value per day. `total` (key
@@ -126,21 +139,75 @@ export async function rollupAudience(
              GROUP BY 1, 2, 4`,
             params,
         );
-        return Number(visits.rowCount ?? 0) + Number(pages.rowCount ?? 0);
+        const vitals = await rollupVitalsDays(trx, today, from, to, options.tenantId);
+        return Number(visits.rowCount ?? 0) + Number(pages.rowCount ?? 0) + vitals;
     });
 
-    const touched = await db
-        .connection("postgres_admin")
-        .from("analytics_daily")
-        .whereBetween("day", [bounds.fromDay, bounds.toDay])
-        .if(options.tenantId !== undefined, (q) => q.where("tenant_id", options.tenantId!))
-        .distinct("tenant_id");
-    const tenants = touched.map((row: { tenant_id: string | number }) => Number(row.tenant_id));
+    const touched = await db.connection("postgres_admin").rawQuery<{ rows: Array<{ tenant_id: string | number }> }>(
+        `SELECT tenant_id FROM analytics_daily WHERE day BETWEEN :fromDay AND :toDay ${tenantFilter}
+             UNION
+             SELECT tenant_id FROM analytics_vitals_daily WHERE day BETWEEN :fromDay AND :toDay ${tenantFilter}`,
+        params,
+    );
+    const tenants = touched.rows.map((row) => Number(row.tenant_id));
     if (options.tenantId !== undefined && !tenants.includes(options.tenantId)) tenants.push(options.tenantId);
     if (tenants.length > 0) {
         await cache.deleteByTag({ tags: tenants.map((id) => CacheTags.adminAudience(id)) });
     }
     return { from: bounds.fromDay, to: bounds.toDay, rows, tenants };
+}
+
+/**
+ * Rebuild `analytics_vitals_daily` for `[from, to]` (clamped to the 30-day raw window, so an old
+ * day's rollup is never erased by a rebuild) inside the Audience rollup's transaction: delete the
+ * range, then one grouped `INSERT … SELECT` fanning each sample out to every dimension with a
+ * `LATERAL VALUES`, computing the p75 (`percentile_cont(0.75)`) and the rating counts per group.
+ */
+async function rollupVitalsDays(
+    trx: TransactionClientContract,
+    today: DateTime,
+    fromDay: DateTime,
+    to: DateTime,
+    tenantId: number | undefined,
+): Promise<number> {
+    const floor = today.minus({ days: VITALS_RETENTION_DAYS - 1 });
+    const from = fromDay < floor ? floor : fromDay;
+    if (from > to) return 0;
+    const params: Record<string, string | number> = {
+        fromDay: from.toISODate()!,
+        toDay: to.toISODate()!,
+        fromTs: from.toUTC().toISO()!,
+        toTs: to.plus({ days: 1 }).toUTC().toISO()!,
+        tz: AUDIENCE_TZ,
+    };
+    if (tenantId !== undefined) params.tenantId = tenantId;
+    const tenantFilter = tenantId === undefined ? "" : "AND tenant_id = :tenantId";
+    await trx.rawQuery(`DELETE FROM analytics_vitals_daily WHERE day BETWEEN :fromDay AND :toDay ${tenantFilter}`, params);
+    const inserted = await trx.rawQuery(
+        `INSERT INTO analytics_vitals_daily
+            (tenant_id, day, metric, dimension, key, samples, p75, good, ni, poor, computed_at)
+         SELECT v.tenant_id, v.day, v.metric, d.dimension, d.key, COUNT(*),
+                percentile_cont(0.75) WITHIN GROUP (ORDER BY v.value),
+                COUNT(*) FILTER (WHERE v.rating = 'good'),
+                COUNT(*) FILTER (WHERE v.rating = 'ni'),
+                COUNT(*) FILTER (WHERE v.rating = 'poor'),
+                now()
+         FROM (
+             SELECT *, (occurred_at AT TIME ZONE :tz)::date AS day
+             FROM analytics_vitals
+             WHERE occurred_at >= :fromTs AND occurred_at < :toTs ${tenantFilter}
+         ) v
+         CROSS JOIN LATERAL (VALUES
+             ('total', ''),
+             ('device', v.device),
+             ('page_type', v.page_type),
+             ('page', v.path),
+             ('device_page_type', v.device || ':' || v.page_type)
+         ) AS d(dimension, key)
+         GROUP BY v.tenant_id, v.day, v.metric, d.dimension, d.key`,
+        params,
+    );
+    return Number(inserted.rowCount ?? 0);
 }
 
 /** The scheduled rollup: yesterday and today so far (late pageviews of last night's visits land). */
@@ -154,11 +221,24 @@ export function rollupRecentAudience(now: Date = new Date()) {
  * {@link SESSIONS_RETENTION_DAYS} (their pageviews go with them). Both deletes are range scans on
  * the BRIN-indexed timestamps. Rollups (`analytics_daily`, aggregates only) are kept.
  */
-export async function pruneAudience(now: Date = new Date()): Promise<{ events: number; sessions: number }> {
+export async function pruneAudience(
+    now: Date = new Date(),
+): Promise<{ events: number; sessions: number; vitals: number; vitalsDaily: number }> {
     const admin = db.connection("postgres_admin");
     const eventsCutoff = new Date(now.getTime() - EVENTS_RETENTION_DAYS * 86_400_000);
     const sessionsCutoff = new Date(now.getTime() - SESSIONS_RETENTION_DAYS * 86_400_000);
+    const vitalsCutoff = new Date(now.getTime() - VITALS_RETENTION_DAYS * 86_400_000);
+    const vitalsDailyCutoff = DateTime.fromJSDate(now, { zone: AUDIENCE_TZ })
+        .minus({ days: VITALS_DAILY_RETENTION_DAYS })
+        .toISODate()!;
     const events = await admin.rawQuery("DELETE FROM analytics_events WHERE occurred_at < ?", [eventsCutoff]);
+    const vitals = await admin.rawQuery("DELETE FROM analytics_vitals WHERE occurred_at < ?", [vitalsCutoff]);
     const sessions = await admin.rawQuery("DELETE FROM analytics_sessions WHERE started_at < ?", [sessionsCutoff]);
-    return { events: Number(events.rowCount ?? 0), sessions: Number(sessions.rowCount ?? 0) };
+    const vitalsDaily = await admin.rawQuery("DELETE FROM analytics_vitals_daily WHERE day < ?", [vitalsDailyCutoff]);
+    return {
+        events: Number(events.rowCount ?? 0),
+        sessions: Number(sessions.rowCount ?? 0),
+        vitals: Number(vitals.rowCount ?? 0),
+        vitalsDaily: Number(vitalsDaily.rowCount ?? 0),
+    };
 }
