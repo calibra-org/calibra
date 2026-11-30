@@ -24,8 +24,9 @@ import { useSession } from "./use-session";
  * /api/recently-viewed`, a plain request that never queues behind or ahead of server actions), in
  * this browser for a guest (merged into the account on sign-in). Best effort, never throws.
  */
-export function useRecordView(productId: number, signedIn: boolean): void {
+export function useRecordView(productId: number, signedIn: boolean, known = true): void {
     useEffect(() => {
+        if (!known) return;
         if (signedIn) {
             void fetch("/api/recently-viewed", {
                 method: "POST",
@@ -36,7 +37,7 @@ export function useRecordView(productId: number, signedIn: boolean): void {
             return;
         }
         writeRecent(pushRecent(readRecent(), productId, new Date()));
-    }, [productId, signedIn]);
+    }, [productId, signedIn, known]);
 }
 
 /** Re-read the guest list when another tab changes it. */
@@ -71,9 +72,10 @@ export function useRecentlyViewed(
     excludeId: number | null = null,
 ): CardProduct[] {
     const locale = useLocale();
-    const { signedIn } = useSession();
+    const { signedIn, known } = useSession();
     const fromAccount = initial === undefined && signedIn;
-    const fromBrowser = initial === null || (initial === undefined && !signedIn);
+    /** Without a server list, wait until the session hole says "guest" before reading this browser's list. */
+    const fromBrowser = initial === null || (initial === undefined && known && !signedIn);
     const raw = useSyncExternalStore(subscribe, storedList, () => null);
     const ids = fromBrowser ? recentIds(parseRecent(raw), excludeId) : [];
 

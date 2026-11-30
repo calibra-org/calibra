@@ -6,6 +6,8 @@ import {
     getAttributesWithTerms,
     getCategories,
     getMe,
+    getPublicReviews,
+    getShopProfile,
     getProduct,
     getReviews,
     getVariationImages,
@@ -19,7 +21,6 @@ import type { AlertType } from "#/lib/product-alerts";
 import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
 import { productImageSrc } from "#/lib/product-image";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
-import { requireTenant } from "#/lib/tenant/current-tenant";
 import { type AttributeLinkLike, type PricedVariation, variationAxes } from "#/lib/variations";
 
 /** One choosable value of a variant axis. */
@@ -127,16 +128,25 @@ export interface ProductViewer {
     customerId: number | null;
     /** Their live stock / price alerts on this product. */
     activeAlerts: { type: AlertType; variation_id: number | null }[];
+    /** Their votes on this product's reviews (review id → 1 / -1), when asked for. */
+    myVotes: Record<number, 1 | -1>;
 }
 
 /**
  * PERSONAL: who is looking at the product page and which alerts they already set on it. Kept out of
  * {@link loadProductPage} so the public model can be cached per shop; a guest costs no API call.
+ * `votes: true` also reads the shopper's own review votes (the bazaar page renders the shared guest
+ * review list, so their votes come from here).
  */
-export async function loadProductViewer(productId: number): Promise<ProductViewer> {
+export async function loadProductViewer(productId: number, options: { votes?: boolean } = {}): Promise<ProductViewer> {
     const me = await getMe();
-    const activeAlerts = me ? await getActiveAlertsFor(productId) : [];
+    const [activeAlerts, reviews] = me
+        ? await Promise.all([getActiveAlertsFor(productId), options.votes ? getReviews(productId) : Promise.resolve([])])
+        : [[], []];
+    const myVotes: Record<number, 1 | -1> = {};
+    for (const review of reviews) if (review.my_vote === 1 || review.my_vote === -1) myVotes[review.id] = review.my_vote;
     return {
+        myVotes,
         signedIn: me !== null,
         customerId: me?.customer?.id ? Number(me.customer.id) : null,
         email: me?.user.email ?? null,
@@ -152,7 +162,10 @@ export async function loadProductViewer(productId: number): Promise<ProductViewe
  * viewer is {@link loadProductViewer}. Specification rows merge visible attributes, custom
  * attributes (grouped) and the physical facts, labelled from the shared `product` namespace.
  */
-export async function loadProductPage(product: ProductDetail): Promise<ProductPageModel> {
+export async function loadProductPage(
+    product: ProductDetail,
+    options: { reviews?: "viewer" | "public" } = {},
+): Promise<ProductPageModel> {
     const categoriesPromise = getCategories();
     const relatedIds = product.related_product_ids ?? [];
     const brand = product.brands?.[0];
@@ -166,9 +179,9 @@ export async function loadProductPage(product: ProductDetail): Promise<ProductPa
     const [t, locale, tenant, allCategories, reviews, attributes, variationImages, related, brandRail] = await Promise.all([
         getTranslations("product"),
         getLocale(),
-        requireTenant(),
+        getShopProfile(),
         categoriesPromise,
-        getReviews(product.id),
+        options.reviews === "public" ? getPublicReviews(product.id) : getReviews(product.id),
         getAttributesWithTerms(),
         product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
         relatedPromise,

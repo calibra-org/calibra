@@ -66,13 +66,20 @@ describe("templatePathname", () => {
     });
 
     it("prefixes a template's tree", () => {
-        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa", "fa"), "/bazaar/fa");
-        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/product/x", "fa"), "/bazaar/fa/product/x");
-        assert.equal(templatePathname(TEMPLATES.bazaar, "/", "fa"), "/bazaar");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa", "fa", "electro"), "/bazaar/electro/fa");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/product/x", "fa", "electro"), "/bazaar/electro/fa/product/x");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/", "fa", "electro"), "/bazaar/electro");
+    });
+
+    it("puts the shop slug into a per-tenant tree, and never an invalid one", () => {
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/en/cart", "en", "aurora"), "/bazaar/aurora/en/cart");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/cart", "fa", null), "/bazaar/_reserved/fa/cart");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/cart", "fa", "../aurora"), "/bazaar/_reserved/fa/cart");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/cart", "fa", "__shell__"), "/bazaar/_reserved/fa/cart");
     });
 
     it("never lets a public path address an internal tree", () => {
-        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/bazaar/fa/cart", "fa"), "/bazaar/fa/_reserved");
+        assert.equal(templatePathname(TEMPLATES.bazaar, "/fa/bazaar/fa/cart", "fa", "electro"), "/bazaar/electro/fa/_reserved");
         assert.equal(templatePathname(TEMPLATES.default, "/en/bazaar/en", "en"), "/en/_reserved");
     });
 });
@@ -108,8 +115,9 @@ describe("buildTemplateRewrite", () => {
                 requestUrl: "https://shop.test/product/x?ref=1",
                 intlRewrite: "https://shop.test/fa/product/x?ref=1",
                 template: TEMPLATES.bazaar,
+                tenantSlug: "electro",
             }),
-            "https://shop.test/bazaar/fa/product/x?ref=1",
+            "https://shop.test/bazaar/electro/fa/product/x?ref=1",
         );
     });
 
@@ -120,12 +128,19 @@ describe("buildTemplateRewrite", () => {
                 requestUrl: "https://shop.test/en/cart",
                 intlRewrite: null,
                 template: TEMPLATES.bazaar,
+                tenantSlug: "electro",
             }),
-            "https://shop.test/bazaar/en/cart",
+            "https://shop.test/bazaar/electro/en/cart",
         );
         assert.equal(
-            buildTemplateRewrite({ ...base, requestUrl: "https://shop.test/", intlRewrite: "/fa", template: TEMPLATES.bazaar }),
-            "https://shop.test/bazaar/fa",
+            buildTemplateRewrite({
+                ...base,
+                requestUrl: "https://shop.test/",
+                intlRewrite: "/fa",
+                template: TEMPLATES.bazaar,
+                tenantSlug: "electro",
+            }),
+            "https://shop.test/bazaar/electro/fa",
         );
     });
 
@@ -136,8 +151,9 @@ describe("buildTemplateRewrite", () => {
                 requestUrl: "https://shop.test/bazaar/fa/cart",
                 intlRewrite: "https://shop.test/fa/bazaar/fa/cart",
                 template: TEMPLATES.bazaar,
+                tenantSlug: "electro",
             }),
-            "https://shop.test/bazaar/fa/_reserved",
+            "https://shop.test/bazaar/electro/fa/_reserved",
         );
         assert.equal(
             buildTemplateRewrite({

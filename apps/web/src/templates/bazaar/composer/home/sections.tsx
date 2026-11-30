@@ -230,7 +230,12 @@ function NewestSection({ data, settings, section, context }: SectionArgs<HomeRai
     );
 }
 
-function RecentSection({ data, settings, section, context }: SectionArgs<CardProduct[] | null>) {
+/**
+ * Shoppers get no server data here (the home is cached per shop): the rail reads the account's list
+ * or this browser's list itself once the session hole lands. Only the editor's canvas loads the list
+ * on the server, to show the empty placeholder.
+ */
+function RecentSection({ data, settings, section, context }: SectionArgs<CardProduct[] | null | undefined>) {
     const t = useTranslations("bazaar.home");
     /** The editor is not a shopper: it has no browsing history to show, so it sees what the block is. */
     if (context.edit && !data?.length) return <Empty context={context} section={section} reason="recently_viewed" />;
@@ -388,7 +393,10 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
     "bazaar.top_rated": { ...rails, Component: render(TopRatedSection) },
     "bazaar.brands": { ...rails, Component: render(BrandsSection) },
     "bazaar.newest_rail": { ...rails, Component: render(NewestSection) },
-    "bazaar.recently_viewed": { load: () => homeRecent(), Component: render(RecentSection) },
+    "bazaar.recently_viewed": {
+        load: (ctx: HomeContext) => (ctx.edit ? homeRecent() : Promise.resolve(undefined)),
+        Component: render(RecentSection),
+    },
     "bazaar.trust_strip": {
         load: async (ctx) => ({ top: await homeTop(), rails: await homeRails(), categories: countNodes(ctx.shell.tree) }),
         Component: ({ data, settings, context }) => {

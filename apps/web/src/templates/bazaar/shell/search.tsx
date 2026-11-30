@@ -3,12 +3,11 @@
 import { ArrowRight, Clock, Search, Tags, TrendingUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useMoney } from "#/components/money";
+import { useCurrentQuery as useSharedCurrentQuery } from "#/lib/client/current-query";
 import { useProductList } from "#/lib/client/use-infinite-products";
-import { usePathname } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
@@ -261,11 +260,9 @@ export function SearchInput({
     );
 }
 
-/** The query the current page searched for (`/search?q=…`), so the box shows it. */
+/** The query the current page searched for (`/search?q=…`), so the box shows it (`lib/client/current-query.ts`). */
 export function useCurrentQuery(): string {
-    const pathname = usePathname();
-    const params = useSearchParams();
-    return pathname === "/search" ? (params.get("q") ?? "") : "";
+    return useSharedCurrentQuery();
 }
 
 /**

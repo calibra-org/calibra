@@ -2,9 +2,8 @@ import "server-only";
 import { cache } from "react";
 
 import { editorContext } from "#/composer/runtime/resolve-design";
-import { getCategories, getDraftDesign } from "#/lib/data";
+import { getCategories, getDraftDesign, getShopProfile } from "#/lib/data";
 import { loadDeliverTo } from "#/lib/page-models/deliver-to";
-import { requireTenant } from "#/lib/tenant/current-tenant";
 
 import { withCategoryIconNodes } from "../lib/category-icon-nodes";
 import { buildCategoryTree, type CategoryNode } from "../lib/category-tree";
@@ -43,7 +42,7 @@ async function draftBrand(fallbackName: string): Promise<ShopBrand | null> {
  * types, not with every page.
  */
 export const getBazaarShell = cache(async (): Promise<ShellData> => {
-    const [tenant, categories] = await Promise.all([requireTenant(), getCategories()]);
+    const [tenant, categories] = await Promise.all([getShopProfile(), getCategories()]);
     const branding = tenant.branding;
     const tree = await withCategoryIconNodes(buildCategoryTree(categories));
     const published: ShopBrand = {

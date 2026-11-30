@@ -4,6 +4,7 @@ import { MessageSquarePlus, MessagesSquare, PenLine } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
 import type { Review } from "#/lib/data";
 import { formatDecimal, formatNumber } from "#/lib/format";
 import { type ReviewSort, type ReviewStats, sortReviews } from "#/lib/product-detail";
@@ -41,6 +42,18 @@ export interface ReviewAuthor {
     signedIn: boolean;
     /** The viewer's customer id — their own review's thumbs are disabled. */
     customerId: number | null;
+}
+
+/**
+ * The author info with the shopper's own part filled in from the page's viewer hole (the cached page
+ * renders it as a guest; name, email and sign-in state stream in after).
+ */
+function useAuthor(author: ReviewAuthor): ReviewAuthor {
+    const viewer = usePdpViewer(author.productId);
+    return useMemo(
+        () => ({ ...author, name: viewer.name, email: viewer.email, signedIn: viewer.signedIn, customerId: viewer.customerId }),
+        [author, viewer],
+    );
 }
 
 /** The vote context every review card needs, from the page's author info. */
@@ -87,8 +100,17 @@ function useScrollToReview(target: number | null, rendered: boolean) {
  * "Write a review": on phones a link to the full-page form (`/product/<slug>/review`), on desktop a
  * dialog with the same form. Hidden (with a note) when the shop closed reviews for the product.
  */
-export function WriteReview({ author, block = false, className }: { author: ReviewAuthor; block?: boolean; className?: string }) {
+export function WriteReview({
+    author: given,
+    block = false,
+    className,
+}: {
+    author: ReviewAuthor;
+    block?: boolean;
+    className?: string;
+}) {
     const t = useTranslations("reviews");
+    const author = useAuthor(given);
     const [open, setOpen] = useState(false);
     if (!author.allowed) return <p className={cn("text-body-sm text-muted-foreground", className)}>{t("disabled")}</p>;
     const icon = <PenLine aria-hidden="true" className="size-4.5" />;
@@ -250,8 +272,9 @@ function SortableReviews({
  * sheet with the sortable list. **Desktop:** the sortable list inline. Without reviews: an
  * invitation to write the first one.
  */
-export function ReviewList({ reviews, stats, author }: { reviews: Review[]; stats: ReviewStats; author: ReviewAuthor }) {
+export function ReviewList({ reviews, stats, author: given }: { reviews: Review[]; stats: ReviewStats; author: ReviewAuthor }) {
     const t = useTranslations("reviews");
+    const author = useAuthor(given);
     const tp = useTranslations("bazaar.pdp");
     const locale = useLocale();
     const [all, setAll] = useState(false);

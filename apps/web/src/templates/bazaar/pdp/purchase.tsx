@@ -5,6 +5,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { addToCart } from "#/actions/cart";
 import type { CardProduct } from "#/lib/client/card-product";
 import { useCartAction, useCartLineFor } from "#/lib/client/use-cart";
+import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
 import type { PurchaseVariation, VariantAxis } from "#/lib/page-models/product";
 import type { AlertType, AlertViewer } from "#/lib/product-alerts";
 import {
@@ -34,8 +35,6 @@ export interface PurchaseInput {
     product: PurchaseProduct;
     axes: VariantAxis[];
     variations: PurchaseVariation[];
-    viewer: AlertViewer;
-    activeAlerts: { type: AlertType; variation_id: number | null }[];
     /** "Only N left" urgency (simple products), or `null`. */
     lowStockCount: number | null;
     /** Cards for the "added to cart" sheet. */
@@ -43,6 +42,10 @@ export interface PurchaseInput {
 }
 
 interface PurchaseContextValue extends PurchaseInput {
+    /** The shopper (from the page's viewer hole; a guest until it streams in). */
+    viewer: AlertViewer;
+    /** Their live alerts on this product (from the viewer hole). */
+    activeAlerts: { type: AlertType; variation_id: number | null }[];
     selection: Selection;
     choose: (attributeId: number, termId: number | undefined) => void;
     state: PurchaseState<PurchaseVariation>;
@@ -76,7 +79,10 @@ const PurchaseContext = createContext<PurchaseContextValue | null>(null);
  * Server-rendered sections pass through as `children`.
  */
 export function PurchaseProvider({ value, children }: { value: PurchaseInput; children: ReactNode }) {
-    const { product, axes, variations, activeAlerts } = value;
+    const { product, axes, variations } = value;
+    const pdpViewer = usePdpViewer(product.id);
+    const activeAlerts = pdpViewer.activeAlerts;
+    const viewer = useMemo<AlertViewer>(() => ({ signedIn: pdpViewer.signedIn, email: pdpViewer.email }), [pdpViewer]);
     const [selection, setSelection] = useState<Selection>(() => initialSelection(axes));
     const [error, setError] = useState<string | null>(null);
     const [addedOpen, setAddedOpen] = useState(false);
@@ -124,6 +130,8 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
     const context = useMemo<PurchaseContextValue>(
         () => ({
             ...value,
+            viewer,
+            activeAlerts,
             selection,
             choose,
             state,
@@ -143,6 +151,8 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
         }),
         [
             value,
+            viewer,
+            activeAlerts,
             selection,
             choose,
             state,

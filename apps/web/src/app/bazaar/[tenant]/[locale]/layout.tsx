@@ -3,38 +3,42 @@ import { directionFor, type Locale } from "@calibra/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { FrameAgentMount } from "#/composer/editor/mounts/frame-agent-mount";
 import { editorContext } from "#/composer/runtime/resolve-design";
 import { AudienceBeacon } from "#/lib/audience/beacon";
-import { toShopSession } from "#/lib/client/session";
-import { getCart, getDraftDesign, getEditorSession, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
+import { CurrentQuerySync } from "#/lib/client/current-query";
+import { getDraftDesign, getEditorSession, getMoneyConfig, getShopProfile } from "#/lib/data";
+import { SHELL_TENANT } from "#/lib/data/public/client";
+import { isTenantSlug } from "#/lib/data/public/tags";
 import { BAZAAR_CLIENT_MESSAGES } from "#/lib/i18n/client-namespaces";
 import { type MessageTree, pickMessages } from "#/lib/i18n/pick-messages";
 import { routing } from "#/lib/i18n/routing";
-import { requireTenant } from "#/lib/tenant/current-tenant";
+import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 import { themeFontVariables } from "#/lib/theme-fonts";
 import { EditingBar } from "#/templates/bazaar/composer/editing-bar";
 import { bazaarThemeFromSettings, bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
 import { BazaarProviders } from "#/templates/bazaar/providers";
+import { SessionSeedHole } from "#/templates/bazaar/session-seed";
 
-import "../../../templates/bazaar/styles.css";
+import "../../../../templates/bazaar/styles.css";
 
 /**
- * Cache Components foundation (docs/performance.md §8.2): this tree still reads cookies and headers
- * outside `<Suspense>`, so every segment below may block. The cached-shell phase removes it.
+ * The bazaar tree is cached per shop and locale (docs/performance.md §8): the proxy rewrites a shop's
+ * request to `/bazaar/{slug}/{locale}/…`, so the shop is a route param, every public read is keyed by
+ * it, and each URL's prerendered shell is stored once and served to every shopper. Build time needs
+ * one value per root param; the placeholder shop answers with empty fixtures, never the API. Every
+ * real shop's shell renders on its first request and is then reused until a tag bust or the TTL.
  */
-export const instant = false;
-
-/** A root param needs at least one build-time value under Cache Components; other values render on demand. */
-export function generateStaticParams(): { locale: string }[] {
-    return routing.locales.map((locale) => ({ locale }));
+export function generateStaticParams(): { tenant: string; locale: string }[] {
+    return routing.locales.map((locale) => ({ tenant: SHELL_TENANT.slug, locale }));
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-    const tenant = await requireTenant();
+    const tenant = await getShopProfile();
     const brand = tenant.branding;
     return {
         title: { default: brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name, template: `%s | ${brand.name}` },
@@ -45,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
-type Branding = Awaited<ReturnType<typeof requireTenant>>["branding"] | undefined;
+type Branding = StorefrontTenant["branding"] | undefined;
 
 /**
  * The theme stylesheet of this render: the shop's PUBLISHED theme (the `branding` a Composer publish
@@ -69,32 +73,56 @@ export const viewport: Viewport = {
 };
 
 /**
- * The bazaar template's root layout (its own `<html>`: the proxy rewrites a bazaar shop's requests
- * into `app/bazaar/[locale]`, so this never shares a document with the default template). It injects
- * the shop theme before first paint (light only), wires the client providers with the server's
- * cart / favourites / session as the query cache seed, and leaves the chrome to the route groups:
- * `(shop)` renders the full header/footer/bottom nav, `(focus)` the minimal checkout/login header.
+ * Editor-only state of this render. Shoppers are never in Draft Mode (the proxy drops its cookie
+ * without an editor cookie), so for them this reads no request API and the layout stays part of the
+ * cached shell. In the editor's browser every cached function re-runs and stores nothing.
  */
-export default async function BazaarLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
-    const { locale } = await params;
-    if (!hasLocale(routing.locales, locale)) notFound();
-    setRequestLocale(locale);
-
-    const [tenant, money, cart, me, favorites, t, messages] = await Promise.all([
-        requireTenant(),
-        getMoneyConfig(),
-        getCart(),
-        getMe(),
-        getFavoriteIds(),
-        getTranslations("bazaar.common"),
-        getMessages(),
-    ]);
-    const direction = directionFor(locale as Locale);
-    /** Edit mode: the API accepted the editor session for this canvas-frame render. Shoppers skip it (no header). */
+async function editorState(): Promise<{
+    edit: Awaited<ReturnType<typeof editorContext>>;
+    draftTheme: ThemeSettings | null;
+    editing: { shopName: string } | null;
+}> {
+    if (!(await draftMode()).isEnabled) return { edit: null, draftTheme: null, editing: null };
     const edit = await editorContext("bazaar");
     const draft = edit ? await getDraftDesign() : null;
-    /** Outside the canvas, a browser holding a live editor session gets the "you are editing" bar (no cookie: no call). */
-    const editing = edit ? null : await getEditorSession();
+    /** Outside the canvas, a browser holding a live editor session gets the "you are editing" bar. */
+    const session = edit ? null : await getEditorSession();
+    return {
+        edit,
+        draftTheme: draft?.document.theme ?? null,
+        editing: session ? { shopName: session.shop_name } : null,
+    };
+}
+
+/**
+ * The bazaar template's root layout (its own `<html>`). It injects the shop theme before first paint
+ * (light only) and wires the client providers; the route groups add the chrome: `(shop)` the full
+ * header/footer/bottom nav, `(focus)` the minimal checkout/login header.
+ *
+ * Everything here is public and cached with the page shell. The shopper's own state (cart,
+ * favourites, session) is the `SessionSeedHole`: a `<Suspense>` hole that streams in after the
+ * shell and seeds the query cache every badge, heart and account menu reads.
+ */
+export default async function BazaarLayout({
+    children,
+    params,
+}: {
+    children: ReactNode;
+    params: Promise<{ tenant: string; locale: string }>;
+}) {
+    const { tenant: slug, locale } = await params;
+    if (!hasLocale(routing.locales, locale) || !isTenantSlug(slug)) notFound();
+    setRequestLocale(locale);
+
+    const [tenant, money, t, messages, editor] = await Promise.all([
+        getShopProfile(),
+        getMoneyConfig(),
+        getTranslations("bazaar.common"),
+        getMessages(),
+        editorState(),
+    ]);
+    const direction = directionFor(locale as Locale);
+    const clientNamespaces = editor.edit ? [...BAZAAR_CLIENT_MESSAGES.root, "composer"] : BAZAAR_CLIENT_MESSAGES.root;
 
     return (
         <html
@@ -107,36 +135,33 @@ export default async function BazaarLayout({ children, params }: { children: Rea
         >
             <head>
                 {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; the accent is pattern-checked in readAccent(), every other value comes from a lookup table */}
-                <style
-                    id="shop-theme"
-                    dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, draft?.document.theme ?? null) }}
-                />
+                <style id="shop-theme" dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, editor.draftTheme) }} />
             </head>
             <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">
                 {/*
                  * Only what every page's client parts read; each route segment adds its own namespaces
-                 * (`ClientMessages` in the segment layouts). The Composer's copy is in the catalog only
-                 * in the editor's canvas frame, and then it ships too.
+                 * (`ClientMessages` in the segment layouts). The Composer's copy ships only in the
+                 * editor's canvas frame.
                  */}
-                <NextIntlClientProvider
-                    messages={pickMessages(messages as MessageTree, [...BAZAAR_CLIENT_MESSAGES.root, "composer"])}
-                >
-                    <BazaarProviders
-                        direction={direction}
-                        money={money}
-                        seed={{ cart, favorites: me ? (favorites ?? []) : null, session: toShopSession(me) }}
-                    >
+                <NextIntlClientProvider messages={pickMessages(messages as MessageTree, clientNamespaces)}>
+                    <BazaarProviders direction={direction} money={money}>
                         <a
                             href="#main"
                             className="sr-only z-toast rounded-control bg-accent px-4 py-2 text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
                         >
                             {t("skipToContent")}
                         </a>
-                        {editing ? <EditingBar locale={locale} shopName={editing.shop_name} /> : null}
+                        {editor.editing ? <EditingBar locale={locale} shopName={editor.editing.shopName} /> : null}
                         {children}
+                        <Suspense fallback={null}>
+                            <SessionSeedHole />
+                        </Suspense>
+                        <Suspense fallback={null}>
+                            <CurrentQuerySync />
+                        </Suspense>
                     </BazaarProviders>
                 </NextIntlClientProvider>
-                {edit ? <FrameAgentMount page="" locale={locale} /> : <AudienceBeacon />}
+                {editor.edit ? <FrameAgentMount page="" locale={locale} /> : <AudienceBeacon />}
             </body>
         </html>
     );

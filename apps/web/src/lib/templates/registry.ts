@@ -4,7 +4,8 @@
  * request into the tree of the shop's template. The visitor's URL never changes.
  *
  * - `default` lives at `app/[locale]/**` (route prefix `""`).
- * - `bazaar` lives at `app/bazaar/[locale]/**` (route prefix `/bazaar`).
+ * - `bazaar` lives at `app/bazaar/[tenant]/[locale]/**` (route prefix `/bazaar`, plus the shop slug
+ *   as a route param: its pages are cached per shop as prerendered shells, docs/performance.md §8.2).
  *
  * Adding a template is a new route tree + one line here. Pure module: imported by the proxy and by
  * tests, so it must not touch `next/headers` or the network.
@@ -12,8 +13,8 @@
 
 /** Every template this app implements, keyed by the API's `template_key`. */
 export const TEMPLATES = {
-    default: { key: "default", routePrefix: "" },
-    bazaar: { key: "bazaar", routePrefix: "/bazaar" },
+    default: { key: "default", routePrefix: "", tenantSegment: false },
+    bazaar: { key: "bazaar", routePrefix: "/bazaar", tenantSegment: true },
 } as const;
 
 export type TemplateKey = keyof typeof TEMPLATES;
@@ -87,24 +88,37 @@ export function selectTemplate(input: {
     return own && input.allowed.has(own.key) ? own : null;
 }
 
+/** The folder (under `app/`) a template's `[locale]` tree lives in: `bazaar/[tenant]` for bazaar. */
+export function templateTreeDir(template: Template): string {
+    const base = template.routePrefix.replace(/^\//, "");
+    return template.tenantSegment ? `${base}/[tenant]` : base;
+}
+
+/** A shop slug as it may appear as the `[tenant]` route param (a DNS label, never the build placeholder). */
+const TENANT_SEGMENT_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+
 /**
  * The internal pathname a request renders from. `localized` is the locale-prefixed path next-intl
- * resolved (`/fa/product/x`); the template's prefix goes in front of it (`/bazaar/fa/product/x`). The
- * default template's prefix is empty, so its paths pass through unchanged.
+ * resolved (`/fa/product/x`); the template's prefix goes in front of it, followed by the shop slug
+ * for a per-tenant tree (`/bazaar/electro/fa/product/x`). The default template's prefix is empty, so
+ * its paths pass through unchanged. A per-tenant tree without a valid slug renders the template's
+ * not-found page, never another shop's entry.
  *
  * A path whose first segment after the locale is reserved (`/bazaar/...`) goes to a path no route
  * matches, so it renders the template's not-found page: an internal tree can never be addressed
  * directly (`/bazaar/fa/cart` must not double as `/cart`).
  */
-export function templatePathname(template: Template, localized: string, locale: string): string {
+export function templatePathname(template: Template, localized: string, locale: string, tenantSlug?: string | null): string {
     const path = localized.startsWith("/") ? localized : `/${localized}`;
     const segments = path.split("/").filter(Boolean);
     const afterLocale = segments[0] === locale ? segments.slice(1) : segments;
+    const slug = tenantSlug && TENANT_SEGMENT_RE.test(tenantSlug) ? tenantSlug : RESERVED_NOT_FOUND_SEGMENT;
+    const prefix = template.tenantSegment ? `${template.routePrefix}/${slug}` : template.routePrefix;
     if (afterLocale[0] !== undefined && RESERVED_SEGMENTS.has(afterLocale[0])) {
-        return `${template.routePrefix}/${locale}/${RESERVED_NOT_FOUND_SEGMENT}`;
+        return `${prefix}/${locale}/${RESERVED_NOT_FOUND_SEGMENT}`;
     }
-    if (template.routePrefix === "") return path;
-    return `${template.routePrefix}${path === "/" ? "" : path}`;
+    if (prefix === "") return path;
+    return `${prefix}${path === "/" ? "" : path}`;
 }
 
 /**

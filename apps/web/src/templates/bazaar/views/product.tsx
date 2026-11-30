@@ -5,8 +5,7 @@ import { Zone } from "#/composer/runtime/render-zone";
 import { pageSetting } from "#/composer/runtime/resolve-design";
 import type { ResolvedDesign } from "#/composer/runtime/types";
 import type { CardProduct } from "#/lib/client/card-product";
-import type { ProductPageModel, ProductViewer } from "#/lib/page-models/product";
-import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
+import type { ProductPageModel } from "#/lib/page-models/product";
 import { productImageSrc } from "#/lib/product-image";
 
 import { BAZAAR_KIT } from "../composer/kit";
@@ -29,23 +28,22 @@ import { DealStrip, KeyFeatures, TitleBlock } from "../pdp/title-block";
 import { VariantPicker } from "../pdp/variant-picker";
 import { HeartButton } from "../product/heart-button";
 import { RecordView } from "../product/recently-viewed-rail";
-import type { DeliverToData } from "../shell/deliver-to";
 import { Breadcrumbs, Container, Separator } from "../ui/layout";
 
-/** Everything the product page renders (loaded by the route in one pass). */
+/**
+ * Everything the product page renders. PUBLIC only: the page is cached per shop and served to every
+ * shopper. The shopper's own parts are holes and client state: the viewer (signed in, their alerts,
+ * the review form's prefill) is seeded into the query cache by the page's viewer hole
+ * (`usePdpViewer`), the shipping row streams in (`ServiceRows`), and the recently viewed rail loads
+ * in the browser (`useRecentlyViewed` with no server list).
+ */
 export interface ProductViewData {
-    /** PUBLIC: the product and everything around it, the same for every shopper. */
     model: ProductPageModel;
     tree: CategoryNode[];
-    /** PERSONAL: who is looking (alerts, review author, recently viewed recording). */
-    viewer: ProductViewer;
-    /** PERSONAL: the shopper's deliver-to choice (the shipping row). */
-    deliverTo: DeliverToData;
-    estimate: ShippingEstimateModel | null;
     related: CardProduct[];
     moreFromBrand: CardProduct[];
-    /** A signed-in shopper's recently viewed list; `null` for guests (their list is in the browser). */
-    recent: CardProduct[] | null;
+    /** Always `undefined` here: the rail reads the account list or this browser's list itself. */
+    recent?: undefined;
 }
 
 /**
@@ -83,17 +81,16 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const category = model.categoryTrail.at(-1) ?? null;
     const image = model.gallery[0]?.url ?? productImageSrc(product);
     const digital = Boolean(product.downloadable || product.virtual);
-    const services = (
-        <ServiceRows warranty={product.warranty} digital={digital} estimate={data.estimate} deliverTo={data.deliverTo} />
-    );
+    const services = <ServiceRows warranty={product.warranty} digital={digital} price={product.effective_price ?? 0} />;
+    /** The shopper's part (name, email, signed in) is filled in on the client from the viewer hole. */
     const author: ReviewAuthor = {
         productId: product.id,
         href,
-        name: data.viewer.name,
-        email: data.viewer.email,
+        name: null,
+        email: null,
         allowed: product.reviews_allowed,
-        signedIn: data.viewer.signedIn,
-        customerId: data.viewer.customerId,
+        signedIn: false,
+        customerId: null,
     };
     const actions = (
         <>
@@ -136,8 +133,6 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 },
                 axes: model.axes,
                 variations: model.variations,
-                viewer: { signedIn: data.viewer.signedIn, email: data.viewer.email },
-                activeAlerts: data.viewer.activeAlerts,
                 lowStockCount: model.lowStockCount,
                 suggestions: data.related.slice(0, 4),
             }}
@@ -219,7 +214,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 </div>
 
                 <div className="flex flex-col gap-6 lg:mt-10 lg:gap-10">
-                    <RecordView productId={product.id} signedIn={data.viewer.signedIn} />
+                    <RecordView productId={product.id} />
                     <Zone
                         page="product"
                         zone="rails"

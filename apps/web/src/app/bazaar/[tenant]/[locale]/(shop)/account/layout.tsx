@@ -8,6 +8,12 @@ import { redirect } from "#/lib/i18n/navigation";
 import { AccountShell } from "#/templates/bazaar/account/shell";
 
 /**
+ * Personal and per request (it reads the shopper's cookies): never part of the cached shell, so this
+ * segment may block while it renders. The chrome around it still comes from the cached layouts.
+ */
+export const instant = false;
+
+/**
  * The account area's auth gate (same rule as the default template): signed-in only, otherwise to
  * the OTP sign-in, coming back to the account. Signed in, every page sits in the account shell
  * (desktop sidebar with the shopper's identity; phones get per-page toolbars).

@@ -18,6 +18,27 @@ export type HomeCollections = Schemas["HomeCollections"];
 export type PublishedDesign = Schemas["PublishedDesign"];
 export type Region = Schemas["Region"];
 
+export type StorefrontTenant = Schemas["StorefrontTenant"];
+
+/**
+ * The shop's public profile and branding (`GET /storefront/tenant`), or `null` when the slug names no
+ * shop. The proxy already validated the shop for this request; this is the cached copy the shell
+ * renders from (name, logo, palette, fonts), busted by `t:{slug}:tenant` (branding, theme publish)
+ * and `t:{slug}` (status, template, domain). A suspended shop's 503 throws: never cached.
+ */
+export async function shopProfile(tenant: TenantKey, locale: Locale): Promise<StorefrontTenant | null> {
+    "use cache: remote";
+    cacheLife("shop");
+    cacheTag(...tagsFor(tenant.slug, tenantTag(tenant.slug, "tenant")));
+    try {
+        const { data } = await publicApi(tenant, locale).storefront.GET("/api/v1/storefront/tenant");
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+}
+
 /** The shop's display-currency settings (`GET /currency`), or `null` when the API has none. */
 export async function currencyDisplay(tenant: TenantKey, locale: Locale): Promise<CurrencyDisplay | null> {
     "use cache: remote";

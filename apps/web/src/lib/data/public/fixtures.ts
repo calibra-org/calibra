@@ -7,6 +7,31 @@
 
 const EMPTY_PAGE = { data: [], meta: { page: 1, limit: 20, total: 0, lastPage: 0 } };
 
+/** The placeholder shop's profile: an active bazaar shop with a neutral palette and no media. */
+const SHELL_TENANT_PROFILE = {
+    slug: "__shell__",
+    name: "Shop",
+    template_key: "bazaar",
+    status: "active",
+    currency: "IRR",
+    branding: {
+        name: "Shop",
+        tagline: "",
+        font: "vazirmatn",
+        logoUrl: null,
+        faviconUrl: null,
+        palette: {
+            background: "oklch(99% 0.005 230)",
+            foreground: "oklch(20% 0.03 250)",
+            muted: "oklch(96% 0.01 230)",
+            mutedForeground: "oklch(50% 0.02 250)",
+            border: "oklch(90% 0.012 230)",
+            accent: "oklch(52% 0.19 264)",
+            accentForeground: "oklch(99% 0 0)",
+        },
+    },
+};
+
 /**
  * The fixture body for an API URL (`…/api/v1/...`), or `null` for "not found" (a detail read by slug
  * or id: the placeholder has no rows).
@@ -22,6 +47,8 @@ export function shellFixture(url: URL): unknown {
             return { data: { total: 0, price: null } };
         case "/currency":
             return null;
+        case "/storefront/tenant":
+            return { data: SHELL_TENANT_PROFILE };
         case "/storefront/deals":
             return { data: { source: "none", ends_at: null, total: 0, fallback_enabled: true, categories: [], products: [] } };
         case "/storefront/home-collections":

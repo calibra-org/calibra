@@ -2,6 +2,7 @@ import "server-only";
 import type { StorefrontSchemas } from "@calibra/sdk";
 import { isLocale, type Locale } from "@calibra/shared/i18n";
 import { getLocale } from "next-intl/server";
+import { locale as rootLocale, tenant as rootTenant } from "next/root-params";
 import { cache } from "react";
 
 import { apiEditor, apiServer, hostTenantRef } from "#/lib/api";
@@ -24,6 +25,8 @@ import {
     placements as cachedPlacements,
     publishedDesign,
     regions as cachedRegions,
+    shopProfile,
+    type StorefrontTenant,
 } from "#/lib/data/public/shop";
 import {
     attributesWithTerms,
@@ -86,11 +89,30 @@ export type StorefrontBanner = Schemas["StorefrontBanner"];
 export type { ProductListPage, ProductListQuery };
 
 /**
- * This request's shop and locale: the explicit arguments of every cached public loader. A render
- * reads the shop the proxy validated (`x-calibra-tenant-data`); a route handler or editor route
- * (outside the proxy) resolves it from the Host. `null` when the request names no active shop.
+ * The shop and locale of a per-tenant route tree (bazaar: `app/bazaar/[tenant]/[locale]`), read from
+ * the root params. Reading them is not a request API, so a cached page shell can call every public
+ * loader below. `null` in the default tree (no `[tenant]` param) and where root params are not
+ * available (route handlers, server actions).
+ */
+async function routeScope(): Promise<{ tenant: TenantKey; locale: Locale } | null> {
+    try {
+        const [slug, active] = (await Promise.all([rootTenant(), rootLocale()])) as [unknown, unknown];
+        if (typeof slug !== "string" || typeof active !== "string" || !isLocale(active)) return null;
+        return { tenant: tenantKeyOf(slug), locale: active };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * This request's shop and locale: the explicit arguments of every cached public loader. A bazaar
+ * render reads its route params; a default-template render reads the shop the proxy validated
+ * (`x-calibra-tenant-data`); a route handler or editor route (outside the proxy) resolves it from the
+ * Host. `null` when the request names no active shop.
  */
 const publicScope = cache(async (): Promise<{ tenant: TenantKey; locale: Locale } | null> => {
+    const routed = await routeScope();
+    if (routed) return routed;
     const [tenant, active] = await Promise.all([currentTenant(), getLocale()]);
     const slug = tenant?.slug ?? (await tenantSlugForRef(await hostTenantRef()));
     if (!slug) return null;
@@ -109,14 +131,32 @@ async function requireScope(): Promise<{ tenant: TenantKey; locale: Locale }> {
  * English, "تومان" in Persian), falling back to Toman when the API is unreachable.
  */
 export const getMoneyConfig = cache(async (): Promise<MoneyFormatConfig> => {
-    const locale = await getLocale();
+    const scope = await publicScope();
+    const locale = scope?.locale ?? (await getLocale());
     try {
-        const { tenant } = await requireScope();
-        const display = await currencyDisplay(tenant, isLocale(locale) ? locale : "fa");
+        if (!scope) throw new Error("no shop on this request");
+        const display = await currencyDisplay(scope.tenant, scope.locale);
         return display ? toMoneyConfig(display, locale) : fallbackMoneyConfig(locale);
     } catch {
         return fallbackMoneyConfig(locale);
     }
+});
+
+/**
+ * The shop's public profile and branding for this request: the cached copy in a bazaar render (no
+ * request API), the proxy's header copy elsewhere. Throws when there is no shop (a bug upstream: the
+ * proxy never routes a request without one).
+ */
+export const getShopProfile = cache(async (): Promise<StorefrontTenant> => {
+    const routed = await routeScope();
+    if (routed) {
+        const profile = await shopProfile(routed.tenant, routed.locale);
+        if (!profile) throw new Error(`getShopProfile(): no shop "${routed.tenant.slug}"`);
+        return profile;
+    }
+    const tenant = await currentTenant();
+    if (!tenant) throw new Error("getShopProfile(): no tenant on the request");
+    return tenant;
 });
 
 /** Every category (flat, `parent_id` links them), in the shop's menu order. */
@@ -242,6 +282,18 @@ export const getReviews = cache(async (productId: number): Promise<Review[]> => 
             const { data } = await api.storefront.GET("/api/v1/products/{id}/reviews", { params: { path: { id: productId } } });
             return data?.data ?? [];
         }
+        return await getPublicReviews(productId);
+    } catch {
+        return [];
+    }
+});
+
+/**
+ * Approved reviews of a product as every guest sees them (cached per shop, no `my_vote`). A cached
+ * page renders these; the shopper's own votes come from the page's viewer hole.
+ */
+export const getPublicReviews = cache(async (productId: number): Promise<Review[]> => {
+    try {
         const { tenant, locale } = await requireScope();
         return await productReviews(tenant, locale, productId);
     } catch {

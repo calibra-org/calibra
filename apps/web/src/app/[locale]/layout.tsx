@@ -70,8 +70,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         getTranslations("common"),
         getMessages(),
     ]);
-    /** The bazaar template's copy (`bazaar.*`) is never used here: keep it out of every page's payload. */
-    const { bazaar: _bazaar, ...clientMessages } = messages as Record<string, unknown>;
+    /** The bazaar template's and the Composer's copy are never used here: keep them out of every page's payload. */
+    const { bazaar: _bazaar, composer: _composer, ...clientMessages } = messages as Record<string, unknown>;
 
     return (
         <html

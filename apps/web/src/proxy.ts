@@ -21,10 +21,11 @@ import { buildTemplateRewrite } from "#/lib/templates/rewrite";
 import { SHOPS_ROOT, TENANT_DATA_HEADER, TENANT_HEADER } from "#/lib/tenant/constants";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
 import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
+import { cachedTenant, rememberTenant, type TenantOutcome } from "#/lib/tenant/tenant-lookup";
 
 const handleI18n = createMiddleware(routing);
 
-type Outcome = { status: "ok"; tenant: StorefrontTenant } | { status: "not-found" } | { status: "unavailable" };
+type Outcome = TenantOutcome;
 
 /** Whether `?template=` previews are honoured (never in production unless explicitly enabled). */
 const PREVIEW_ENABLED = process.env.NODE_ENV !== "production" || process.env.TEMPLATE_PREVIEW === "1";
@@ -40,9 +41,19 @@ const ALLOWED_TEMPLATES = allowedTemplates(process.env.TEMPLATE_KEYS);
  * Validate a tenant ref against the API's public tenant endpoint. The API answers 404 for an
  * unknown ref and 503 for a suspended/archived shop, so the status maps straight onto a routing
  * outcome. A transport error is treated as not-found — fail closed, never render an unscoped shop.
- * The endpoint is cached server-side, so this stays cheap per request.
+ * Answers are reused in-process for a short while (`lib/tenant/tenant-lookup.ts`); a transport
+ * error is never remembered.
  */
-async function fetchTenant(ref: string): Promise<Outcome> {
+async function lookupTenant(ref: string): Promise<Outcome> {
+    const cached = cachedTenant(ref);
+    if (cached) return cached;
+    const fetched = await fetchTenant(ref);
+    if (fetched !== null) rememberTenant(ref, fetched);
+    return fetched ?? { status: "not-found" };
+}
+
+/** The API's answer for a ref, or `null` on a transport error (not cached, fail closed). */
+async function fetchTenant(ref: string): Promise<Outcome | null> {
     const base = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL)?.replace(/\/+$/, "");
     if (!base) return { status: "not-found" };
     try {
@@ -51,11 +62,12 @@ async function fetchTenant(ref: string): Promise<Outcome> {
             cache: "no-store",
         });
         if (res.status === 503) return { status: "unavailable" };
-        if (!res.ok) return { status: "not-found" };
+        if (res.status === 404) return { status: "not-found" };
+        if (!res.ok) return null;
         const body = (await res.json()) as { data: StorefrontTenant };
         return { status: "ok", tenant: body.data };
     } catch {
-        return { status: "not-found" };
+        return null;
     }
 }
 
@@ -130,7 +142,7 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
     const ref = tenantRefFor(resolveHost(request.headers.get("host"), SHOPS_ROOT));
     if (ref === null) return platformRewrite(request, "not-found");
 
-    const outcome = await fetchTenant(ref);
+    const outcome = await lookupTenant(ref);
     if (outcome.status === "unavailable") return platformRewrite(request, "unavailable");
     if (outcome.status !== "ok") return platformRewrite(request, "not-found");
 
@@ -170,6 +182,7 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         requestUrl: request.url,
         intlRewrite: intl.headers.get("x-middleware-rewrite"),
         template,
+        tenantSlug: outcome.tenant.slug,
         locales: routing.locales,
         defaultLocale: routing.defaultLocale,
     });

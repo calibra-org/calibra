@@ -10,6 +10,7 @@ import { usePathname, useRouter } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
+import { IconLink } from "../ui/button";
 import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
 
 import { LazyAccountMenu } from "./desktop-lazy";
@@ -157,6 +158,21 @@ export function AccountMenu() {
     }
 
     return <LazyAccountMenu session={session} />;
+}
+
+/**
+ * The phone home header's account button: the account area for a signed-in shopper, sign-in for a
+ * guest. Reads the session from the query cache (seeded after the cached shell streams), so the
+ * header itself stays the same for every shopper.
+ */
+export function MobileAccountLink() {
+    const t = useTranslations("bazaar.shell");
+    const { signedIn } = useSession();
+    return (
+        <IconLink href={signedIn ? "/account" : "/login"} label={signedIn ? t("nav.account") : t("signIn")} size="lg">
+            <UserRound aria-hidden="true" className="size-6" />
+        </IconLink>
+    );
 }
 
 /** The mobile inner-page back button: history back when there is history, else home. */

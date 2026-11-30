@@ -1,18 +1,17 @@
-import { Percent, UserRound } from "lucide-react";
+import { Percent } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { cn } from "../lib/cn";
-import { IconLink } from "../ui/button";
 import { Container } from "../ui/layout";
 import { FOCUS_RING } from "../ui/styles";
 
 import { BrandLink, BrandMark, type ShopBrand } from "./brand";
-import { DeliverTo, type DeliverToData } from "./deliver-to";
 import { LazyMegaMenu } from "./desktop-lazy";
-import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch } from "./header-parts";
+import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch, MobileAccountLink } from "./header-parts";
 import { SearchOverlay, SearchPanel } from "./search";
 
 /** How many root categories the desktop nav row lists as quick links after the mega menu trigger. */
@@ -32,17 +31,22 @@ const navLink = cn(
  * - **Desktop:** main row (logo, the wide search with its dropdown panel, account menu, cart) and a
  *   nav row (the category mega menu, quick links to top categories and deals, deliver-to) that
  *   tucks away while scrolling down.
+ *
+ * It is the same for every shopper of the shop (cached with the page shell): the account button,
+ * the cart badge and the account menu read the session from the query cache, and the two deliver-to
+ * controls are holes the layout passes in (`deliverTo`: the desktop chip, `deliverToLine`: the phone
+ * line under the home search).
  */
 export function Header({
     brand,
     tree,
     deliverTo,
-    signedIn,
+    deliverToLine,
 }: {
     brand: ShopBrand;
     tree: CategoryNode[];
-    deliverTo: DeliverToData;
-    signedIn: boolean;
+    deliverTo: ReactNode;
+    deliverToLine: ReactNode;
 }) {
     const t = useTranslations("bazaar.shell");
     return (
@@ -57,15 +61,9 @@ export function Header({
                                     variant="home"
                                     brandSlot={<BrandMark brand={brand} size="sm" className="max-w-32" />}
                                 />
-                                <IconLink
-                                    href={signedIn ? "/account" : "/login"}
-                                    label={signedIn ? t("nav.account") : t("signIn")}
-                                    size="lg"
-                                >
-                                    <UserRound aria-hidden="true" className="size-6" />
-                                </IconLink>
+                                <MobileAccountLink />
                             </div>
-                            <DeliverTo data={deliverTo} variant="line" />
+                            {deliverToLine}
                         </div>
                     }
                     inner={
@@ -110,7 +108,7 @@ export function Header({
                             </li>
                         ))}
                     </ul>
-                    <DeliverTo data={deliverTo} className="ms-auto max-w-72 shrink-0" />
+                    {deliverTo}
                 </Container>
             </HeaderNavRow>
         </HeaderFrame>
