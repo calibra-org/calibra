@@ -602,7 +602,7 @@ export const HOME_PAGE: PageDefinition = {
         { key: "footer", label: "composer.zones.footer", locked: true, accepts: [] },
     ],
     settings: [],
-    hints: [pageTooLong(15)],
+    hints: [pageTooLong(20)],
     defaultComposition: () => ({
         zones: {
             main: [

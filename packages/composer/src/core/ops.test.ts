@@ -88,6 +88,24 @@ describe("hints", () => {
         const byId = Object.fromEntries(hints.sections.map((s) => [s.sectionId, s.hints.map((h) => h.id)]));
         expect(byId.d_hero).toContain("prefer_first");
         expect(byId.d_brands).toContain("hidden_everywhere");
-        expect(hints.page.map((h) => h.id)).toContain("page_too_long");
+        expect(hints.page.map((h) => h.id)).not.toContain("page_too_long");
+    });
+
+    it("never flags the untouched default pages as too long, only pages grown past the limit", () => {
+        for (const page of ["home", "product", "listing"]) {
+            expect(runHints(fresh(), manifest, page).page.map((h) => h.id)).not.toContain("page_too_long");
+        }
+        let doc = fresh();
+        for (let i = 0; i < 4; i += 1) {
+            doc = apply(doc, {
+                op: "insert",
+                page: "home",
+                zone: "main",
+                index: 0,
+                type: "bazaar.image_banner",
+                id: `banner_${i}x`,
+            });
+        }
+        expect(runHints(doc, manifest, "home").page.map((h) => h.id)).toContain("page_too_long");
     });
 });
