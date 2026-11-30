@@ -1,0 +1,7 @@
+title: ComposerPickerCollection
+type: object
+required: [id, slug, title]
+properties:
+    id: { type: integer }
+    slug: { type: string }
+    title: { type: string }

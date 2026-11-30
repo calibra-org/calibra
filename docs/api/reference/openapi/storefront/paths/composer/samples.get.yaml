@@ -1,0 +1,23 @@
+operationId: composerSamples
+summary: Sample pages for the canvas
+description: >
+    A product and a top category with sub-categories the product / listing canvas opens.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerSamples.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

@@ -52,6 +52,11 @@ export const CacheTags = {
     storefrontTenant: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:tenant`,
     /** Merchandising banners (`GET /api/v1/storefront/placements`). Busted by every admin banner write. */
     storefrontBanners: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:banners`,
+    /**
+     * The published Composer design (`GET /api/v1/storefront/design`). Busted by publish / restore and
+     * by writes that change a referenced entity's public face (collections, categories).
+     */
+    storefrontDesign: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:design`,
     adminReports: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:reports`,
     /**
      * Audience report reads (`/api/v1/admin/reports/audience*`). Busted by the `audience-rollup`
@@ -188,6 +193,9 @@ export const CacheKeys = {
          * serves a banner past its `ends_at`.
          */
         banners: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:storefront:banners:${locale}`,
+        /** The published Composer design of a template with its references resolved, per locale. */
+        design: (tenantId: TenantId, template: string, locale: string): string =>
+            `${tenantSegment(tenantId)}:storefront:design:${template}:${locale}`,
     },
     admin: {
         topProducts: (tenantId: TenantId, days: number, limit: number, locale: string): string =>

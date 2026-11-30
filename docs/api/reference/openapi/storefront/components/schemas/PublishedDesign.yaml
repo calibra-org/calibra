@@ -1,0 +1,8 @@
+title: PublishedDesign
+type: object
+description: The live (published) design with its references resolved for the request locale.
+required: [version, document, refs]
+properties:
+    version: { $ref: "./PublishedVersionSummary.yaml" }
+    document: { $ref: "./DesignDocument.yaml" }
+    refs: { $ref: "./ComposerResolvedRefs.yaml" }

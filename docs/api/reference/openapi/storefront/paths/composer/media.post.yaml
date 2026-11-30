@@ -1,0 +1,36 @@
+operationId: composerMediaUpload
+summary: Upload artwork
+description: >
+    Multipart (`file`), through the same pipeline as the admin library: rotated, capped at 2000px,
+    WebP, metadata stripped, SVG sanitized, stored in object storage.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        multipart/form-data:
+            schema:
+                type: object
+                required: [file]
+                properties:
+                    file: { type: string, format: binary }
+
+responses:
+    "201":
+        description: Uploaded.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../admin/components/schemas/AdminMedia.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

@@ -1,0 +1,7 @@
+title: ComposerRestoreResult
+type: object
+required: [version, document, revision]
+properties:
+    version: { $ref: "./PublishedVersionSummary.yaml" }
+    document: { $ref: "./DesignDocument.yaml" }
+    revision: { type: integer }

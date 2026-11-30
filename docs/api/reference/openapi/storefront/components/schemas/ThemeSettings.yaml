@@ -1,0 +1,28 @@
+title: ThemeSettings
+type: object
+description: >
+    The curated theme: the only styling a merchant controls. Sections pick a tone from it; there are
+    no free colours, sizes or CSS anywhere.
+required: [preset, brand_color, neutral, corners, fonts, identity]
+properties:
+    preset: { type: [string, "null"] }
+    brand_color:
+        type: string
+        description: The brand accent as `oklch(L% C H)` or `#rrggbb`; AA-safe roles are derived from it.
+    neutral: { type: string, enum: [tinted, pure, warm] }
+    corners: { type: string, enum: [sharp, soft, round] }
+    fonts: { type: string, description: A font pairing key from the template's vetted list. }
+    identity:
+        type: object
+        required: [name, tagline, logo, favicon]
+        properties:
+            name: { type: string, maxLength: 120 }
+            tagline: { type: string, maxLength: 240 }
+            logo:
+                anyOf:
+                    - type: "null"
+                    - $ref: "./ComposerMediaRef.yaml"
+            favicon:
+                anyOf:
+                    - type: "null"
+                    - $ref: "./ComposerMediaRef.yaml"

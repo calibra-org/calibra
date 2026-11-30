@@ -1,0 +1,27 @@
+operationId: composerDesignShow
+summary: Load the private draft
+description: >
+    The draft design (materialized on first use from the template's default composition and the
+    shop's current branding, so it starts identical to what shoppers see), its revision, the
+    published version, whether they differ, the references resolved for display and the legacy
+    banner placements. Only editors ever see a draft; responses are `no-store`.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerDraft.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }

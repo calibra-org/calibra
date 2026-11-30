@@ -1,0 +1,7 @@
+title: PublishedVersionSummary
+type: object
+required: [id, number, published_at]
+properties:
+    id: { type: integer }
+    number: { type: integer, description: "Numbered 1, 2, 3… per shop and template." }
+    published_at: { type: string, format: date-time }

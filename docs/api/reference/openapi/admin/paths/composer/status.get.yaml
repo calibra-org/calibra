@@ -1,0 +1,24 @@
+operationId: adminComposerStatus
+summary: Storefront design status
+description: >
+    Whether the shop's template is composable, whether the caller may design it, the live version
+    (number, time, who) and whether the draft has unpublished changes.
+tags: [Admin / Composer]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerStatus.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

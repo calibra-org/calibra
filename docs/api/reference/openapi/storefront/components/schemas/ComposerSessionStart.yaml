@@ -1,0 +1,10 @@
+title: ComposerSessionStart
+type: object
+description: A new editor session. `session_token` is shown once; the shop stores it in its editor cookie.
+required: [session_token, expires_at, page, template, user]
+properties:
+    session_token: { type: string }
+    expires_at: { type: string, format: date-time }
+    page: { type: string, enum: [home, product, listing] }
+    template: { type: string }
+    user: { $ref: "./ComposerUser.yaml" }

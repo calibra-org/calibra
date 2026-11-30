@@ -5,6 +5,8 @@ description: >
     hydrate the auth context on page load. `customer` is `null` for shop-staff (admin) users, who have
     no commerce profile. `impersonated_by` is the platform-operator id when the session is an
     impersonation, else `null` — the admin panel renders the "you are impersonating" banner from it.
+    `is_shop_owner` and `permissions` describe shop-staff access (the owner holds every permission;
+    customers hold none): the admin shows "Customize shop" only with `design_storefront`.
 tags: [Auth]
 security:
     - BearerAuth: []
@@ -16,7 +18,7 @@ responses:
             application/json:
                 schema:
                     type: object
-                    required: [user, customer, impersonated_by]
+                    required: [user, customer, impersonated_by, is_shop_owner, permissions]
                     properties:
                         user: { $ref: "../../components/schemas/AuthUser.yaml" }
                         customer:
@@ -26,6 +28,12 @@ responses:
                         impersonated_by:
                             type: [integer, "null"]
                             description: Platform-operator id when impersonating, else null.
+                        is_shop_owner:
+                            type: boolean
+                            description: The shop's owner (holds every staff permission).
+                        permissions:
+                            type: array
+                            items: { $ref: "../../../common/components/schemas/StaffPermission.yaml" }
     "401":
         $ref: "../../../common/components/responses/Unauthorized.yaml"
     "404":

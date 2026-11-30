@@ -1,0 +1,20 @@
+title: ComposerIssue
+type: object
+description: >
+    One validation finding: a stable `code` (e.g. `section_not_allowed_in_zone`, `text_html`,
+    `link_invalid`, `media_not_found`, `max_per_page`) and the JSON path of the offending value.
+required: [code, path]
+properties:
+    code: { type: string }
+    path:
+        type: array
+        items:
+            anyOf:
+                - type: string
+                - type: integer
+    params:
+        type: object
+        additionalProperties:
+            anyOf:
+                - type: string
+                - type: number

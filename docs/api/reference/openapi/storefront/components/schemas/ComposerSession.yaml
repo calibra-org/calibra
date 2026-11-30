@@ -1,0 +1,8 @@
+title: ComposerSession
+type: object
+required: [expires_at, template, shop_name, user]
+properties:
+    expires_at: { type: string, format: date-time, description: The earlier of the idle and the absolute expiry. }
+    template: { type: string }
+    shop_name: { type: string }
+    user: { $ref: "./ComposerUser.yaml" }

@@ -1,0 +1,7 @@
+title: ComposerLockHolder
+type: object
+required: [user_id, name, since]
+properties:
+    user_id: { type: integer }
+    name: { type: string }
+    since: { type: string, format: date-time }

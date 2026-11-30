@@ -1,0 +1,66 @@
+operationId: composerDesignUpdate
+summary: Autosave the draft
+description: >
+    Replaces the draft with `document`, validated in full against the template registry (known
+    section types, zones and pages, locked zones, unique / max / required counts, 25 sections a
+    page, settings by field kind, plain text only, links, media / collections / categories of THIS
+    shop). Needs the edit lock (409 `E_COMPOSER_LOCK_LOST` after a takeover, 423
+    `E_COMPOSER_NO_LOCK`) and the current `base_revision` (409 `E_COMPOSER_STALE`). The same
+    canonical document again is a no-op: 200, revision unchanged, no audit row.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/ComposerTabHeader.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [base_revision, document]
+                properties:
+                    base_revision: { type: integer, minimum: 0 }
+                    document: { $ref: "../../components/schemas/DesignDocument.yaml" }
+
+responses:
+    "200":
+        description: Saved (or unchanged).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerSaveResult.yaml" }
+    "400": { $ref: "../../../common/components/responses/BadRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "413":
+        description: The design is larger than 256 KB.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "423":
+        description: Locked — another editor holds the edit lock, or this tab holds none.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

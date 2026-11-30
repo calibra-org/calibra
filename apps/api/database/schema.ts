@@ -449,6 +449,83 @@ export class CollectionSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ComposerHandoffTokenSchema extends BaseModel {
+  static $columns = ['consumedAt', 'consumedIp', 'createdAt', 'expiresAt', 'id', 'page', 'tenantId', 'tokenHash', 'userId'] as const
+  $columns = ComposerHandoffTokenSchema.$columns
+  @column.dateTime()
+  declare consumedAt: DateTime | null
+  @column()
+  declare consumedIp: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare page: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+  @column()
+  declare userId: bigint | number
+}
+
+export class ComposerLockSchema extends BaseModel {
+  static $columns = ['acquiredAt', 'heartbeatAt', 'id', 'sessionId', 'tabId', 'takenOverAt', 'takenOverFromUserId', 'templateKey', 'tenantId', 'userId'] as const
+  $columns = ComposerLockSchema.$columns
+  @column.dateTime()
+  declare acquiredAt: DateTime
+  @column.dateTime()
+  declare heartbeatAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare sessionId: bigint | number
+  @column()
+  declare tabId: string
+  @column.dateTime()
+  declare takenOverAt: DateTime | null
+  @column()
+  declare takenOverFromUserId: bigint | number | null
+  @column()
+  declare templateKey: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare userId: bigint | number
+}
+
+export class ComposerSessionSchema extends BaseModel {
+  static $columns = ['absoluteExpiresAt', 'createdAt', 'id', 'idleExpiresAt', 'lastSeenAt', 'revokedAt', 'revokedReason', 'templateKey', 'tenantId', 'tokenHash', 'userAgentHash', 'userId'] as const
+  $columns = ComposerSessionSchema.$columns
+  @column.dateTime()
+  declare absoluteExpiresAt: DateTime
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column.dateTime()
+  declare idleExpiresAt: DateTime
+  @column.dateTime()
+  declare lastSeenAt: DateTime
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare revokedReason: string | null
+  @column()
+  declare templateKey: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare tokenHash: string
+  @column()
+  declare userAgentHash: string | null
+  @column()
+  declare userId: bigint | number
+}
+
 export class CouponBrandConstraintSchema extends BaseModel {
   static $columns = ['brandId', 'couponId', 'createdAt', 'id', 'mode', 'tenantId', 'updatedAt'] as const
   $columns = CouponBrandConstraintSchema.$columns
@@ -3534,6 +3611,60 @@ export class ShippingZoneSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class StorefrontDesignVersionSchema extends BaseModel {
+  static $columns = ['createdAt', 'document', 'documentHash', 'id', 'note', 'number', 'publishedBy', 'restoredFromId', 'source', 'templateKey', 'tenantId'] as const
+  $columns = StorefrontDesignVersionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare document: any
+  @column()
+  declare documentHash: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare note: string | null
+  @column()
+  declare number: number
+  @column()
+  declare publishedBy: bigint | number | null
+  @column()
+  declare restoredFromId: bigint | number | null
+  @column()
+  declare source: string
+  @column()
+  declare templateKey: string
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class StorefrontDesignSchema extends BaseModel {
+  static $columns = ['createdAt', 'draft', 'draftHash', 'draftRevision', 'draftUpdatedAt', 'draftUpdatedBy', 'id', 'publishedVersionId', 'templateKey', 'tenantId', 'updatedAt'] as const
+  $columns = StorefrontDesignSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare draft: any
+  @column()
+  declare draftHash: string
+  @column()
+  declare draftRevision: number
+  @column.dateTime()
+  declare draftUpdatedAt: DateTime
+  @column()
+  declare draftUpdatedBy: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare publishedVersionId: bigint | number | null
+  @column()
+  declare templateKey: string
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class SubscriptionEventSchema extends BaseModel {
   static $columns = ['actorPlatformUserId', 'from', 'id', 'kind', 'note', 'occurredAt', 'subscriptionId', 'tenantId', 'to'] as const
   $columns = SubscriptionEventSchema.$columns
@@ -3886,8 +4017,25 @@ export class TenantSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class UserPermissionSchema extends BaseModel {
+  static $columns = ['createdAt', 'grantedBy', 'id', 'permission', 'tenantId', 'userId'] as const
+  $columns = UserPermissionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare grantedBy: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare permission: string
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare userId: bigint | number
+}
+
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'isShopOwner', 'lastLoginAt', 'locale', 'passwordHash', 'phone', 'role', 'tenantId', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3901,6 +4049,8 @@ export class UserSchema extends BaseModel {
   declare emailVerifiedAt: DateTime | null
   @column({ isPrimary: true })
   declare id: bigint | number
+  @column()
+  declare isShopOwner: boolean
   @column.dateTime()
   declare lastLoginAt: DateTime | null
   @column()

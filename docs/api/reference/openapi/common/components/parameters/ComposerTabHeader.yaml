@@ -1,0 +1,7 @@
+name: X-Composer-Tab
+in: header
+required: true
+description: The editor tab's id (a UUID per browser tab). One tab holds the edit lock at a time.
+schema:
+    type: string
+    format: uuid

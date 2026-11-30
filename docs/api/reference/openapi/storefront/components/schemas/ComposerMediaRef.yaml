@@ -1,0 +1,6 @@
+title: ComposerMediaRef
+type: object
+description: A reference to an image in the shop's media library.
+required: [media_id]
+properties:
+    media_id: { type: integer }

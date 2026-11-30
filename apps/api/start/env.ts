@@ -105,6 +105,13 @@ export default await Env.create(new URL("../", import.meta.url), {
     ADMIN_URL_TEMPLATE: Env.schema.string.optional(),
 
     /**
+     * Per-tenant storefront URL template for the Composer handoff ("Customize shop" opens
+     * `<shop>/__editor/start?t=…`). `{slug}` is substituted. Unset → `https://{slug}.<SHOP_DOMAIN_SUFFIX>`;
+     * the spin writes the local shop host (`https://{slug}.web.local.calibra.localhost:<port>`).
+     */
+    SHOP_URL_TEMPLATE: Env.schema.string.optional(),
+
+    /**
      * Tenant hostname suffixes: a shop's storefront is `<slug>.<SHOP_DOMAIN_SUFFIX>` and its admin
      * `<slug>.<ADMIN_DOMAIN_SUFFIX>`. Unset → `shops.calibra.app` / `admin.calibra.app`. Must match
      * the frontends' `NEXT_PUBLIC_SHOPS_ROOT` / `NEXT_PUBLIC_ADMIN_ROOT` (see `deploy/`).

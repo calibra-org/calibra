@@ -1,0 +1,13 @@
+title: PageComposition
+type: object
+description: One page's dynamic zones (ordered section lists) and page-level settings. Locked zones never appear.
+required: [zones, settings]
+properties:
+    zones:
+        type: object
+        additionalProperties:
+            type: array
+            items: { $ref: "./SectionInstance.yaml" }
+    settings:
+        type: object
+        additionalProperties: true

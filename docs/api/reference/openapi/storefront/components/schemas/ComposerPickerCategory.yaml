@@ -1,0 +1,8 @@
+title: ComposerPickerCategory
+type: object
+required: [id, parent_id, slug, name]
+properties:
+    id: { type: integer }
+    parent_id: { type: [integer, "null"] }
+    slug: { type: string }
+    name: { type: string }

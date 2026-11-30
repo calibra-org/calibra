@@ -1,0 +1,7 @@
+title: DesignVersionDetail
+allOf:
+    - $ref: "./DesignVersion.yaml"
+    - type: object
+      required: [document]
+      properties:
+          document: { $ref: "./DesignDocument.yaml" }
