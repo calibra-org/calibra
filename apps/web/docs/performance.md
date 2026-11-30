@@ -1,6 +1,6 @@
 # Storefront performance: baseline, audit and plan
 
-Status: **plan**. Nothing here is implemented yet. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`.
+Status: **plan**. Nothing here is implemented yet. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged.
 
 The owner's goal is a fast bazaar storefront that caches smartly and never asks for the same thing twice. Four decisions are already made and this plan builds on them:
 
@@ -131,7 +131,7 @@ What this shows:
 
 ## 2. Audit
 
-Ranked by impact. Each finding cites file:line on `integration/composer`. API paths are relative to `apps/api`, web paths to `apps/web/src`.
+Ranked by impact. Each finding cites file:line on `integration/dashboard` (`fcd503bd`). API paths are relative to `apps/api`, web paths to `apps/web/src`.
 
 ### Top 10
 
@@ -143,7 +143,7 @@ Ranked by impact. Each finding cites file:line on `integration/composer`. API pa
 - Result: the build marks all 60 bazaar routes `ƒ`, and each request re-runs every loader.
 
 **F-2. `cache: "no-store"` on every server fetch.**
-- `lib/api.ts:72` forces `no-store` (and `proxy.ts:42` for the tenant lookup).
+- `lib/api.ts:72` forces `no-store` (and `proxy.ts:50` for the tenant lookup).
 - With no data cache, two shoppers loading the same home ask the API for the same 20 resources.
 - The API's own Redis cache softens the blow (12–40 ms per call), but each call still costs a hop, a pooled DB transaction (F-11) and 5–65 KB of JSON parsing.
 
@@ -178,7 +178,7 @@ Ranked by impact. Each finding cites file:line on `integration/composer`. API pa
 **F-8. HTML and RSC payload weight.**
 - Home is 1.07 MB raw / 166 KB gzipped HTML, and mobile cold transfer is 2.3 MB.
 - **Message catalog.** `NextIntlClientProvider` with no `messages` prop (`app/bazaar/[locale]/layout.tsx:102`) forwards the entire catalog to the client: the default template's `fa.json` plus every bazaar area, about 87 KB of JSON, on every page and every navigation.
-- **`srcSet` text.** It is 260 KB of the HTML: 116 images, each listing every configured width, even though `deviceSizes`/`imageSizes` are already trimmed (`next.config.ts:283-284`).
+- **`srcSet` text.** It is 260 KB of the HTML: 116 images, each listing every configured width, even though `deviceSizes`/`imageSizes` are already trimmed (`next.config.ts:67-68`).
 - **Below-the-fold rails.** Every rail (8 category blocks × 12 cards) is rendered into the first response.
 
 **F-9. Personal data is mixed into public loaders,** so caching would leak or stay dynamic:
@@ -372,9 +372,10 @@ Composer edit mode and drafts must **never** be cached, at any layer:
 
 1. **Draft Mode.** `/__editor/start` already exchanges the editor token. It additionally enables Next's `draftMode()` for the shop origin (the `__prerender_bypass` cookie). Per the docs, in draft mode every `use cache` function **re-executes and stores nothing**. That is the built-in guarantee that a draft render never writes into a shared entry and never reads a shopper entry. The frame render reads the draft only when `draftMode().isEnabled` **and** the API validates the editor session (today's `editorContext`, `composer/runtime/resolve-design.ts:19-25`).
 2. **`resolveDesign` split.** `publishedDesign(tenant, template)` is `use cache: remote` with tags `t{id}:design` and `t{id}:page:*`. The draft path (`getDraftDesign`, `apiEditor`) stays uncached and is reachable only under draft mode.
-3. **HTTP layer.** The proxy keeps `Cache-Control: private, no-store`, `Vary: Cookie` and `noindex` for any request with an editor cookie (`proxy.ts:78-86`). With a CDN (§3.10), requests carrying the editor or draft cookie must bypass the CDN.
+3. **HTTP layer.** The proxy keeps `Cache-Control: private, no-store`, `Vary: Cookie` and `noindex` for any request with an editor cookie (`proxy.ts:86-94`). Next replaces any `Vary` a page sets, so Caddy appends `Vary: Cookie` for editor cookies at the edge (`deploy/caddy/Caddyfile`, `@composer_editor`). With a CDN (§3.10), requests carrying the editor or draft cookie must bypass the CDN.
 4. **Messages.** `i18n/request.ts` stops reading `headers()`. The Composer catalog is loaded by the frame-agent mount instead (it is already lazy), so the shopper layout no longer depends on the frame header.
-5. **Test.** A Japa/Playwright check publishes nothing, opens the frame with a draft change, then loads the same URL as a shopper and asserts the draft is absent. It also asserts the shopper response is a cache hit afterwards (check the `x-nextjs-cache` / `x-nextjs-stale-time` headers).
+5. **Version preview.** The editor's read-only preview of a published version (`?_cmp=frame&_cmpv=<id>` → `x-calibra-composer-version`, `getDesignVersion()` in `lib/data.ts`) is another editor-only render and follows the same rule: draft mode only, never cached.
+6. **Test.** A Japa/Playwright check publishes nothing, opens the frame with a draft change, then loads the same URL as a shopper and asserts the draft is absent. It also asserts the shopper response is a cache hit afterwards (check the `x-nextjs-cache` / `x-nextjs-stale-time` headers).
 
 ### 3.6 Personal holes (components to split)
 
