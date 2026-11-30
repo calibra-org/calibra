@@ -1062,6 +1062,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record real-user Web Vitals (storefront BFF only)
+         * @description First-party speed measurement for the Audience report. The storefront's own server (`/api/visit`, beacon kind `v`) forwards each page hide's batch of LCP / INP / CLS / FCP / TTFB values — the browser never calls this. Stored per shop under RLS for 30 days, rolled up daily (p75 + good / needs-improvement / poor counts). A shop above 10,000 pageviews a day keeps one visitor in four (decided per visitor and day). Bots, sampled-out visitors and requests without a shop are dropped silently; every accepted or dropped batch answers `204`.
+         */
+        post: operations["storefrontVitalsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/deals": {
         parameters: {
             query?: never;
@@ -4247,6 +4267,37 @@ export interface components {
             user_agent?: string;
         };
         /**
+         * AudienceVitalSample
+         * @description One metric of one page view. `id` is `web-vitals`' per-view metric id: re-sending it (CLS and INP grow until the page is hidden) replaces the stored value. Values are milliseconds, CLS a unitless score; the rating is derived on the server.
+         */
+        AudienceVitalSample: {
+            /** @enum {string} */
+            name: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+            value: number;
+            id: string;
+            path: string;
+            /** @enum {string} */
+            nav?: "navigate" | "reload" | "back-forward" | "back-forward-cache" | "prerender" | "restore" | "soft-navigation";
+            /** @description CSS selector of the element behind the value (LCP element, INP target, CLS shift source); cut to 160 chars. */
+            target?: string;
+        };
+        /**
+         * AudienceVitalsInput
+         * @description One batch of real-user Web Vitals for one visitor, measured in the browser by `web-vitals` and forwarded by the storefront BFF. `visitor_id` is the shop-domain visitor cookie (hashed before use, never stored); each metric carries the path of the page view it measured (its query string is dropped). `user_agent` is only re-checked for bots and never stored.
+         */
+        AudienceVitalsInput: {
+            visitor_id: string;
+            /** @enum {string} */
+            device: "mobile" | "tablet" | "desktop";
+            /**
+             * @description The browser's effective connection type (`navigator.connection.effectiveType`).
+             * @enum {string}
+             */
+            connection?: "slow-2g" | "2g" | "3g" | "4g";
+            user_agent?: string;
+            metrics: components["schemas"]["AudienceVitalSample"][];
+        };
+        /**
          * DealCategory
          * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
          */
@@ -7086,6 +7137,29 @@ export interface operations {
         };
         responses: {
             /** @description Recorded, or dropped as a bot. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    storefrontVitalsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AudienceVitalsInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded, sampled out, or dropped as a bot. */
             204: {
                 headers: {
                     [name: string]: unknown;
