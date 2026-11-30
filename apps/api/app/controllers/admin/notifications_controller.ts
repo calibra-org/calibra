@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import { ResourceNotFoundException } from "#exceptions/domain_exceptions";
 import AdminNotification from "#models/admin_notification";
 import { notificationChannel, type NotificationPushEvent } from "#services/notifications/admin_notifier";
+import { orderCustomerLabels } from "#services/notifications/order_customer_label";
 import { currentTenantId } from "#services/tenant_context";
 import { adminNotificationsView } from "#table_views/admin/notifications";
 import AdminNotificationTransformer, { type NotificationTranslator } from "#transformers/admin_notification_transformer";
@@ -26,6 +27,7 @@ export default class AdminNotificationsController {
         const parsed = await listValidator.validate(ctx.request.qs());
         const builder = AdminNotification.query().where("user_id", Number(user.id));
         const { data: rows, meta } = await adminNotificationsView.run<AdminNotification>(builder, parsed);
+        await this.resolveBlankCustomers(rows);
         const translate = this.translator(ctx);
         const { data } = await collection<unknown>(
             AdminNotificationTransformer.transform(rows, translate) as Parameters<typeof collection>[0],
@@ -61,6 +63,7 @@ export default class AdminNotificationsController {
             await row.save();
             await this.pushRead(Number(user.id));
         }
+        await this.resolveBlankCustomers([row]);
         return resource(AdminNotificationTransformer.transform(row, this.translator(ctx)) as Parameters<typeof resource>[0]);
     }
 
@@ -74,6 +77,23 @@ export default class AdminNotificationsController {
         const count = Array.isArray(updated) ? Number(updated[0] ?? 0) : Number(updated);
         if (count > 0) await this.pushRead(Number(user.id));
         return { data: { updated: count } };
+    }
+
+    /**
+     * Order notifications written before the "placed by" label was resolved stored the billing
+     * email, which is blank for phone-only and guest checkouts. Fill those in memory (never saved)
+     * from the order itself, in one batch; a still-blank label renders as "Guest".
+     */
+    private async resolveBlankCustomers(rows: AdminNotification[]): Promise<void> {
+        const blank = rows.filter(
+            (row) => row.type === "order.placed" && row.entityId !== null && String(row.params?.customer ?? "").trim() === "",
+        );
+        if (blank.length === 0) return;
+        const labels = await orderCustomerLabels(blank.map((row) => Number(row.entityId)));
+        for (const row of blank) {
+            const label = labels.get(Number(row.entityId));
+            if (label) row.params = { ...row.params, customer: label };
+        }
     }
 
     private async unreadCount(userId: number): Promise<number> {

@@ -273,7 +273,8 @@
     "notifications": {
         "order_placed": {
             "title": "New order #{number}",
-            "body": "Placed by {customer}."
+            "body": "Placed by {customer}.",
+            "guest": "a guest"
         },
         "low_stock": {
             "title": "Low stock: {product}",
