@@ -129,6 +129,10 @@ export interface AdminReview {
     productId: number;
     productName: LocalizedString;
     productSlug: LocalizedString;
+    /** The product's featured image, when the lookup has one. */
+    productImage: string | null;
+    /** The shopper's customer account; `null` for a guest review. */
+    customerId: number | null;
     reviewerName: string;
     reviewerEmail: string;
     rating: 1 | 2 | 3 | 4 | 5;
@@ -136,6 +140,8 @@ export interface AdminReview {
     status: ReviewStatus;
     verified: boolean;
     createdAt: string;
+    /** Last change to the review (a moderation action, an edit); `null` when the API omits it. */
+    updatedAt: string | null;
     /**
      * Optional admin reply persisted client-side. The API does not yet expose a reply field on
      * the review row; once it does, this becomes the canonical source.

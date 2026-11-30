@@ -1,3 +1,4 @@
+import { FillPage } from "@calibra/panel-kit";
 import type { ReactNode } from "react";
 
 import type { LucideIcon } from "#/icons";
@@ -10,7 +11,12 @@ import { cn } from "#/lib/utils";
  *  - `SectionHeader` titles a group that isn't itself a panel (a table under its heading);
  *  - `InlineEmpty` is the one-line empty state inside a panel (a full `EmptyState` is for pages).
  */
-export function Page({ children, className }: { children: ReactNode; className?: string }) {
+export function Page({ children, className, fill = false }: { children: ReactNode; className?: string; fill?: boolean }) {
+    /**
+     * `fill` makes it a list page (`FillPage`): on a tall-enough screen the shell stops scrolling and
+     * the list frame takes the height left under the header and filters, scrolling inside its panel.
+     */
+    if (fill) return <FillPage className={cn("gap-5", className)}>{children}</FillPage>;
     return <div className={cn("flex flex-col gap-5", className)}>{children}</div>;
 }
 

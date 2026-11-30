@@ -1,4 +1,4 @@
-import { pageHeightEstimate, useStableHeight } from "@calibra/panel-kit";
+import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@calibra/panel-kit";
 import type { ReactNode } from "react";
 
 import {
@@ -61,7 +61,7 @@ interface DataTableProps<T> {
 }
 
 /** Approximate height of one body row (`py-3` + `text-sm`) and of the header band: the page floor's estimate until a full page is measured. */
-const ROW_HEIGHT = 45;
+const ROW_HEIGHT = 56;
 const HEADER_HEIGHT = 41;
 
 /**
@@ -70,7 +70,7 @@ const HEADER_HEIGHT = 41;
  * row tint over it, so the fade's solid edge matches the pinned cell and a covered header reads as scrolled.
  */
 const PINNED_HEAD =
-    "sticky end-0 z-10 bg-card bg-linear-to-b from-muted/40 to-muted/40 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r after:pointer-events-none after:absolute after:inset-y-0 after:-start-4 after:w-4 after:bg-linear-to-l after:from-muted/40 after:to-transparent rtl:after:bg-linear-to-r";
+    "sticky end-0 z-20 bg-card bg-linear-to-b from-muted/40 to-muted/40 before:pointer-events-none before:absolute before:inset-y-0 before:-start-4 before:w-4 before:bg-linear-to-l before:from-card before:to-transparent rtl:before:bg-linear-to-r after:pointer-events-none after:absolute after:inset-y-0 after:-start-4 after:w-4 after:bg-linear-to-l after:from-muted/40 after:to-transparent rtl:after:bg-linear-to-r";
 
 /** Pinned body cell: opaque card surface that picks up the row hover tint, plus a fade over content scrolling beneath it. */
 const PINNED_CELL =
@@ -106,7 +106,7 @@ export function DataTable<T>({
     });
 
     return (
-        <div ref={ref} data-slot="data-table-frame" className="flex flex-col">
+        <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
             {rows.length === 0 ? (
                 <div className="flex flex-1 items-center justify-center rounded-lg border border-border border-dashed bg-card p-12 text-center text-muted-foreground text-sm">
                     {emptyState}
@@ -138,11 +138,12 @@ function DataTableRows<T>({
     const rowKey = (row: T, index: number) => getRowKey?.(row, index) ?? index;
     const renderCells = (row: T, index: number) =>
         columns.map((column) => (
-            <td key={column.id} className={cn("px-4 py-3", column.pinned === "end" && PINNED_CELL, column.className)}>
-                {column.cell(row, index)}
+            <td key={column.id} className={cn("px-4 py-2", column.pinned === "end" && PINNED_CELL, column.className)}>
+                {/** Clamped to the 40px content box so every row is exactly `h-14`; long text truncates. */}
+                <div className="max-h-10 overflow-clip [overflow-clip-margin:4px]">{column.cell(row, index)}</div>
             </td>
         ));
-    const rowClassName = "group border-border border-b transition last:border-b-0 hover:bg-muted/40";
+    const rowClassName = "group h-14 border-border border-b transition last:border-b-0 hover:bg-muted/40";
 
     let stacked: ReactNode = null;
     if (stackOnMobile && sortable !== undefined) {
@@ -165,19 +166,23 @@ function DataTableRows<T>({
                 aria-busy={isRefetching || undefined}
                 className={cn(
                     "relative overflow-x-auto rounded-lg border border-border bg-card transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                    /** Fill mode (`<FillPage>`): the card takes the frame's height and scrolls both ways under a sticky header. */
+                    "custom-scrollbar fill-page:min-h-0 fill-page:flex-1 fill-page:overflow-auto",
                     stackOnMobile && "hidden sm:block",
                     isRefetching && "opacity-60 delay-150",
                 )}
             >
                 <table className="w-full text-sm">
                     <thead>
-                        <tr className="border-border border-b bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-                            {sortable === undefined ? null : <SortableHeaderCell />}
+                        <tr className="border-border border-b text-muted-foreground text-xs uppercase tracking-wide">
+                            {sortable === undefined ? null : (
+                                <SortableHeaderCell className="sticky top-0 z-[11] bg-card bg-linear-to-b from-muted/40 to-muted/40" />
+                            )}
                             {columns.map((column) => (
                                 <th
                                     key={column.id}
                                     className={cn(
-                                        "whitespace-nowrap px-4 py-3 text-start font-medium",
+                                        "sticky top-0 z-[11] whitespace-nowrap bg-card bg-linear-to-b from-muted/40 to-muted/40 px-4 py-3 text-start font-medium",
                                         column.pinned === "end" && PINNED_HEAD,
                                         column.className,
                                     )}

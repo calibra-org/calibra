@@ -20,6 +20,7 @@ export * from "./dialog";
 export * from "./direction-provider";
 export * from "./dropdown-menu";
 export * from "./empty-state";
+export * from "./fill-page";
 export * from "./helper-tooltip";
 export * from "./hover-card";
 export * from "./input";

@@ -17,6 +17,7 @@ function clampRating(n: number): 1 | 2 | 3 | 4 | 5 {
 export interface ProductLookupEntry {
     name: LocalizedString;
     slug: LocalizedString;
+    image?: string | null;
 }
 
 export interface AdapterContext {
@@ -36,6 +37,8 @@ export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): Admi
         productId: r.product_id,
         productName: product?.name ?? dup(""),
         productSlug: product?.slug ?? dup(""),
+        productImage: product?.image ?? null,
+        customerId: r.customer_id ?? null,
         reviewerName: r.reviewer_name,
         reviewerEmail: r.reviewer_email ?? "",
         rating: clampRating(r.rating),
@@ -43,6 +46,7 @@ export function toAdminReview(r: SdkAdminReview, ctx: AdapterContext = {}): Admi
         status,
         verified: Boolean(r.verified),
         createdAt: r.created_at ?? new Date().toISOString(),
+        updatedAt: r.updated_at ?? null,
         reply: r.reply?.body ?? null,
         repliedAt: r.reply?.replied_at ?? null,
         title: r.title ?? null,

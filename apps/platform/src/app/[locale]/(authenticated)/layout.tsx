@@ -1,3 +1,4 @@
+import { fillHostClass } from "@calibra/panel-kit/fill-page";
 import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
@@ -27,11 +28,21 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
         <NuqsAdapter>
             <QueryProvider>
                 <CommandProvider userId={session.userId}>
-                    <div className="flex min-h-dvh">
+                    {/**
+                     * Document pages scroll the window. A list page (`<FillPage>` from panel-kit) pins the
+                     * shell to one viewport instead (`fill-host:` matches through `:has([data-fill-page])`),
+                     * makes `<main>` the scroll container and hands the page exactly the height left under
+                     * the top bar, so its table scrolls inside its panel and the pager stays in view.
+                     */}
+                    <div className="flex min-h-dvh fill-host:h-dvh fill-host:overflow-hidden">
                         <Sidebar />
-                        <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex min-w-0 flex-1 flex-col fill-host:min-h-0">
                             <Topbar name={session.name} email={session.email} />
-                            <main className="min-w-0 flex-1 overflow-x-hidden px-4 pt-5 pb-10 md:px-6">{children}</main>
+                            <main
+                                className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 pb-10 md:px-6 fill-host:min-h-0 fill-host:overflow-y-auto ${fillHostClass}`}
+                            >
+                                {children}
+                            </main>
                         </div>
                     </div>
                 </CommandProvider>

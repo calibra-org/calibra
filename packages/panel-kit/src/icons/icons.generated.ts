@@ -179,6 +179,8 @@ export {
     Tag,
     Tags,
     Target,
+    ThumbsDown,
+    ThumbsUp,
     Timer,
     Trash2,
     TrendingDown,

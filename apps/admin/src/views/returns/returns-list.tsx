@@ -1,5 +1,6 @@
 "use client";
 
+import { FillPage } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
@@ -34,7 +35,7 @@ export function ReturnsList() {
     const meta = list.data?.meta;
 
     return (
-        <div className="flex flex-col gap-6">
+        <FillPage className="gap-6">
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <CountTabs
@@ -128,6 +129,6 @@ export function ReturnsList() {
                     </Button>
                 </div>
             ) : null}
-        </div>
+        </FillPage>
     );
 }

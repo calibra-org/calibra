@@ -61,7 +61,7 @@ export function DataTableBulkBar({ children, selectedCount, onClear, label, clea
         <div
             aria-hidden={!open}
             inert={!open}
-            className="pointer-events-none fixed inset-x-0 bottom-6 z-(--z-sticky) flex justify-center px-4"
+            className="pointer-events-none fixed inset-x-0 bottom-6 z-(--z-sticky) flex justify-center px-4 fill-page:absolute fill-page:bottom-16"
         >
             <div
                 data-state={visible ? "open" : "closed"}

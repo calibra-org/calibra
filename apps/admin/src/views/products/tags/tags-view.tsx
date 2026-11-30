@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
+import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -270,7 +270,7 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
     }, []);
 
     return (
-        <section className="flex flex-col gap-5">
+        <FillPage className="gap-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
@@ -349,7 +349,7 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                 onCancel={() => setPendingBulkDelete(false)}
                 onConfirm={confirmBulkDelete}
             />
-        </section>
+        </FillPage>
     );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { fillGrowClass } from "@calibra/panel-kit";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";
@@ -50,7 +51,7 @@ export function InvoicesTab() {
     const onSearch = useCallback((q: string) => void setUrl({ iq: q || null, ipage: null }), [setUrl]);
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className={`flex flex-col gap-4 ${fillGrowClass}`}>
             <div className="mission-panel flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
                 <dl className="flex flex-wrap gap-x-8 gap-y-3">
                     <Field label={t("totalOpen")}>

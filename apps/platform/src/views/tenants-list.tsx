@@ -216,7 +216,7 @@ export function TenantsListView() {
     }, [selected]);
 
     return (
-        <Page>
+        <Page fill>
             <PageHeader
                 title={t("title")}
                 description={t("subtitle")}

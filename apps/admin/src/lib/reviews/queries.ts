@@ -5,14 +5,21 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
+import type { ProductLookupEntry } from "#/lib/adapters/reviews";
 import { apiGet } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
-import type { AdminReview, LocalizedString, Paginated, ReviewStatus } from "#/lib/types";
+import type { AdminReview, Paginated, ReviewStatus } from "#/lib/types";
 
 interface ProductRowEnvelope {
-    data: { id: number; name: string; slug: string; translations?: { locale: string; name?: string; slug?: string }[] }[];
+    data: {
+        id: number;
+        name: string;
+        slug: string;
+        featured_image_url?: string | null;
+        translations?: { locale: string; name?: string; slug?: string }[];
+    }[];
 }
 
 /**
@@ -47,9 +54,9 @@ export function useReviewProductLookup() {
     const locale = useLocale() as Locale;
     return useQuery({
         queryKey: ["admin", "reviews", "product-lookup", { locale }],
-        queryFn: async (): Promise<Map<number, { name: LocalizedString; slug: LocalizedString }>> => {
+        queryFn: async (): Promise<Map<number, ProductLookupEntry>> => {
             const payload = await apiGet<ProductRowEnvelope>("products", { locale, query: { limit: 500 } });
-            const out = new Map<number, { name: LocalizedString; slug: LocalizedString }>();
+            const out = new Map<number, ProductLookupEntry>();
             for (const row of payload.data) {
                 const fa = row.translations?.find((t) => t.locale === "fa") ??
                     row.translations?.[0] ?? { name: row.name, slug: row.slug };
@@ -57,6 +64,7 @@ export function useReviewProductLookup() {
                 out.set(row.id, {
                     name: { fa: fa?.name ?? row.name, en: en?.name ?? row.name },
                     slug: { fa: fa?.slug ?? row.slug, en: en?.slug ?? row.slug },
+                    image: row.featured_image_url ?? null,
                 });
             }
             return out;
