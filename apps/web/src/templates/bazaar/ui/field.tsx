@@ -61,6 +61,51 @@ export function Input({ invalid, className, ...rest }: { invalid?: boolean } & C
     );
 }
 
+/**
+ * A text input with inline adornments — a leading word or icon (`start`) and a trailing unit
+ * (`end`, e.g. the currency) — laid out in one bordered row, so the value gets exactly the space
+ * the adornments leave (no absolutely-placed suffix overlapping long numbers). The row is a
+ * `<label>`: clicking an adornment focuses the input. Name the input with `aria-label` (or
+ * `aria-labelledby`) when the adornments alone are not a full label.
+ */
+export function AdornedInput({
+    start,
+    end,
+    invalid,
+    className,
+    inputClassName,
+    ...rest
+}: {
+    start?: ReactNode;
+    end?: ReactNode;
+    invalid?: boolean;
+    className?: string;
+    inputClassName?: string;
+} & Omit<ComponentProps<"input">, "className">) {
+    return (
+        <label
+            className={cn(
+                "flex h-11 w-full cursor-text items-center gap-2 rounded-control border bg-field px-3 text-body-sm text-muted-foreground transition-[border-color,box-shadow]",
+                "focus-within:border-accent-ink focus-within:ring-2 focus-within:ring-ring",
+                "has-disabled:cursor-not-allowed has-disabled:bg-muted has-disabled:opacity-70",
+                invalid ? "border-danger" : "border-border-strong hover:border-control-border",
+                className,
+            )}
+        >
+            {start ? <span className="shrink-0">{start}</span> : null}
+            <input
+                aria-invalid={invalid || undefined}
+                className={cn(
+                    "h-full min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground",
+                    inputClassName,
+                )}
+                {...rest}
+            />
+            {end ? <span className="shrink-0">{end}</span> : null}
+        </label>
+    );
+}
+
 /** A multi-line text field (min 6rem, grows with `rows`). */
 export function Textarea({ invalid, className, ...rest }: { invalid?: boolean } & ComponentProps<"textarea">) {
     return (

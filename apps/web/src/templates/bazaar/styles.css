@@ -207,6 +207,29 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     }
 }
 
+/* A slim, quiet scrollbar for panels that scroll on their own (the filter sidebar). */
+@utility scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/*
+ * Edge shadows on a vertical scroller that appear only while there is more content that way: two
+ * surface-coloured covers scroll with the content (`local`) and hide two soft shadows pinned to the
+ * box (`scroll`) whenever the content sits flush with that edge. Pure CSS, no scroll listener. The
+ * scroller's own background is the surface, so children must stay transparent.
+ */
+@utility scroll-shadow-y {
+    background:
+        linear-gradient(var(--color-surface) 40%, transparent) top / 100% 2rem no-repeat local,
+        linear-gradient(transparent, var(--color-surface) 60%) bottom / 100% 2rem no-repeat local,
+        radial-gradient(farthest-side at 50% 0, color-mix(in oklch, var(--color-foreground) 14%, transparent), transparent) top /
+            100% 0.625rem no-repeat scroll,
+        radial-gradient(farthest-side at 50% 100%, color-mix(in oklch, var(--color-foreground) 14%, transparent), transparent)
+            bottom / 100% 0.625rem no-repeat scroll,
+        var(--color-surface);
+}
+
 /* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */
 @utility edge-fade {
     mask-image: linear-gradient(to right, transparent, black 1rem, black calc(100% - 1rem), transparent);

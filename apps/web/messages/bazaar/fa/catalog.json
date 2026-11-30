@@ -48,6 +48,8 @@
     "brand": "برند",
     "brandSearch": "جستجوی برند",
     "brandNone": "برندی با این نام پیدا نشد",
+    "optionsMore": "نمایش {formatted} مورد دیگر",
+    "optionsLess": "نمایش کمتر",
     "any": "همه",
     "showResults": "مشاهده {formatted} کالا",
     "showResultsPending": "مشاهده نتایج",
