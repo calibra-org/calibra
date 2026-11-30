@@ -18,13 +18,15 @@ function isSwitchingWindow(query: Query): boolean {
  * The global date / compare / interval toolbar, sticky while the report scrolls. Each windowed
  * report renders it right under its title row, so the page leads with its title like every other
  * admin page. The Stock report (a current snapshot) leaves it out and renders its own status filter.
+ *
+ * It sits inside `<main>`, the scroll container, which has `p-6`: a sticky box stops at the
+ * scroller's padding edge, so `top-0` left a 24px gap above it that cards scrolled through. `-top-6`
+ * pins it flush under the app header (mirroring the `-mx-6` that cancels the side padding), and the
+ * background is opaque so nothing reads through it.
  */
 export function AnalyticsToolbarBar() {
     return (
-        <div
-            data-analytics-toolbar=""
-            className="sticky top-0 z-10 -mx-6 border-border border-y bg-background/85 px-6 py-3 backdrop-blur"
-        >
+        <div data-analytics-toolbar="" className="sticky -top-6 z-10 -mx-6 border-border border-y bg-background px-6 py-3">
             <AnalyticsToolbar />
         </div>
     );
