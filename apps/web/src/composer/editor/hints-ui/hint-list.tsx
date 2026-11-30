@@ -9,7 +9,7 @@ import { useEditorUi } from "../panels/editor-ui";
 import { useSectionCommands } from "../toolbar/use-section-commands";
 import { cn } from "../ui";
 
-import { useHints } from "./use-hints";
+import { useDismissHint } from "./use-hints";
 
 /**
  * Hints as friendly inline rows: a tip (lightbulb) or a warning (amber triangle), the sentence, a
@@ -18,7 +18,7 @@ import { useHints } from "./use-hints";
 export function HintList({ sectionId, hints, compact = false }: { sectionId: string | null; hints: Hint[]; compact?: boolean }) {
     const t = useTranslations("composer.editor.hints");
     const label = useLabel();
-    const { dismiss } = useHints();
+    const dismiss = useDismissHint();
     const commands = useSectionCommands();
     const ui = useEditorUi();
     if (hints.length === 0) return null;

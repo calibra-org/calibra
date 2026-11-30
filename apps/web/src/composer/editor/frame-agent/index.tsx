@@ -3,7 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { EDITOR_SENTINEL, envelope, type FrameMessage, type LockedRect, parseShellMessage, type SectionRect } from "../protocol";
+import {
+    EDITOR_SENTINEL,
+    envelope,
+    type FrameMessage,
+    type FramePatch,
+    type LockedRect,
+    parseShellMessage,
+    type PatchText,
+    type SectionRect,
+} from "../protocol";
 
 import { applyTextLimit } from "./text-limit";
 
@@ -13,10 +22,18 @@ export { EDITOR_SENTINEL };
  * The small agent that runs INSIDE the canvas frame (the real shop page rendered from the draft,
  * `?_cmp=frame`). It reports where every section (and the locked header / footer) is, turns hovers
  * and clicks into hover / select messages (links never navigate while editing), edits marked text
- * in place, and applies the shell's instant feedback: optimistic order (CSS `order`), collapsed
- * hidden-on-this-device sections, theme swap, scroll, and a server refresh after each save. All
- * editor chrome (outlines, toolbar, insertion slots) is drawn by the shell over the frame, so the
- * page's own layout is never touched.
+ * in place, and applies the shell's patches without a server round trip: order (CSS `order`),
+ * removed and hidden-on-this-device sections (its own stylesheet), inline texts (in the text node
+ * React rendered, so React keeps owning it), the theme (one swap per animation frame). What it cannot
+ * show (a section it never rendered, a text that falls back to the template's copy, an order its
+ * layout cannot express) it reports as `stale`, and the shell re-renders the page once the change is
+ * saved. Every patch stays applied across such a server render (re-applied after each DOM change), so
+ * a render that lands while the merchant keeps editing never rolls the canvas back. All editor chrome
+ * (outlines, toolbar, insertion slots) is drawn by the shell over the frame, so the page's own layout
+ * is never touched.
+ *
+ * Measuring is cheap: boxes are in document coordinates, so scrolling never re-measures, and a
+ * report is sent only when it differs from the last one.
  */
 
 const ATTR = "data-cmp-id";
@@ -74,21 +91,114 @@ function find(id: string): Element | null {
     return document.querySelector(`[${ATTR}="${CSS.escape(id)}"]`);
 }
 
+/** What the shop shows for a localized text (the bazaar's `settingText`): English falls back to Persian. */
+function shownText(value: PatchText["value"], locale: string): string | null {
+    const pick = (raw: string | undefined) => (raw && raw.trim() !== "" ? raw.trim() : null);
+    if (!value) return null;
+    return locale === "en" ? (pick(value.en) ?? pick(value.fa)) : pick(value.fa);
+}
+
+/**
+ * What React last rendered into each text node a patch wrote to, and what the patch wrote. React
+ * only touches a text node when ITS value changes, so when a patch is dropped (the text now falls
+ * back to the template's copy) the node must get React's value back, or a server render that
+ * renders that same value again would leave the patched text on screen.
+ */
+const rendered = new WeakMap<Text, string>();
+const written = new WeakMap<Text, string>();
+
+const textNodes = (element: Element): Text[] =>
+    [...element.childNodes].filter((node): node is Text => node.nodeType === Node.TEXT_NODE);
+
+/** Remembers what React rendered into `element`'s text nodes (before a patch or inline typing changes them). */
+function noteRenderedText(element: Element): void {
+    for (const node of textNodes(element)) if (!rendered.has(node)) rendered.set(node, node.data);
+}
+
+/**
+ * Puts `text` into the text node React rendered (never a new node: React keeps updating its own node
+ * on the next server render). False when the element holds no text node to reuse.
+ */
+function setText(element: Element, text: string): boolean {
+    const nodes = textNodes(element);
+    const node = nodes.find((candidate) => candidate.data.trim() !== "") ?? nodes[0];
+    if (!node) return element.textContent === text;
+    if (node.data === text) return true;
+    noteRenderedText(element);
+    node.data = text;
+    written.set(node, text);
+    return true;
+}
+
+/** Hands `element`'s text nodes back to what React rendered (the patch for them was dropped). */
+function restoreText(element: Element): void {
+    for (const node of textNodes(element)) {
+        const value = rendered.get(node);
+        if (value !== undefined && node.data !== value) node.data = value;
+        rendered.delete(node);
+        written.delete(node);
+    }
+}
+
+/** A text node changed by someone else than a patch (a server render landed): that is React's value now. */
+function noteRenderChange(node: Node): void {
+    if (node.nodeType !== Node.TEXT_NODE) return;
+    const text = node as Text;
+    if (rendered.has(text) && text.data !== written.get(text)) rendered.set(text, text.data);
+}
+
+/** A section's boxes lay out in a flex / grid container, so CSS `order` can move it. */
+function orderable(element: Element): boolean {
+    const box = element.parentElement;
+    if (!box) return false;
+    const display = getComputedStyle(box).display;
+    return display.includes("flex") || display.includes("grid");
+}
+
+/** A fingerprint of reported boxes (whole pixels), so a report is sent only when something moved. */
+function fingerprint(boxes: readonly (Box & { id?: string; zone?: string })[]): string {
+    return boxes
+        .map(
+            (box) =>
+                `${box.id ?? box.zone}:${Math.round(box.top)},${Math.round(box.left)},${Math.round(box.width)},${Math.round(box.height)}`,
+        )
+        .join("|");
+}
+
+/**
+ * Link prefetching in the canvas: every product link scrolled into view (or hovered) would ask the
+ * server to render that page, uncached in edit mode, for a navigation the editor blocks anyway.
+ * While the agent runs, the router's prefetch requests never leave the frame: they stay pending, so
+ * the router keeps them queued instead of retrying. Navigation and refresh requests pass through.
+ */
+function blockPrefetch(): () => void {
+    const native = window.fetch;
+    const isPrefetch = (input: RequestInfo | URL, init?: RequestInit) =>
+        new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).has("next-router-prefetch");
+    const patched: typeof window.fetch = (input, init) =>
+        isPrefetch(input, init) ? new Promise<Response>(() => undefined) : native.call(window, input, init);
+    window.fetch = patched;
+    return () => {
+        if (window.fetch === patched) window.fetch = native;
+    };
+}
+
 const PHONE_MEDIA = "(max-width: 63.99rem)";
 const COLLAPSED = "max-height:4.5rem!important;overflow:hidden!important;opacity:.4";
 const EXPANDED = "max-height:none!important;overflow:visible!important;opacity:1";
 
 /**
- * The agent's own stylesheet, rebuilt from state; the page's DOM is never mutated (a section that
- * is still streaming in would otherwise fail hydration). A section hidden on the device the frame
- * shows is collapsed (the shell stripes it and labels it "hidden on phone", so it stays selectable
- * but takes little room), the shell's optimistic visibility wins until the server render catches
- * up, and inline-editable texts get a quiet hover ring.
+ * The agent's own stylesheet, rebuilt from state; the page's DOM is never restructured (a section
+ * that is still streaming in would otherwise fail hydration). A section hidden on the device the
+ * frame shows is collapsed (the shell stripes it and labels it "hidden on phone", so it stays
+ * selectable but takes little room), the shell's optimistic visibility wins until the server render
+ * catches up, a removed section is gone, and inline-editable texts get a quiet hover ring.
  */
 function agentCss(
     hidden: ReadonlyMap<string, { mobile?: boolean; desktop?: boolean }>,
     editable: Iterable<string>,
-    selected: string | null = null,
+    selected: string | null,
+    removed: Iterable<string>,
 ): string {
     const sel = (id: string) => `[${ATTR}="${CSS.escape(id)}"] > *`;
     const out = [
@@ -101,6 +211,8 @@ function agentCss(
             out.push(`@media ${DESKTOP_QUERY}{${sel(id)}{${devices.desktop ? COLLAPSED : EXPANDED}}}`);
         }
     }
+    const gone = [...removed].map(sel);
+    if (gone.length > 0) out.push(`${gone.join(",")}{display:none!important}`);
     const editableKeys = [...editable];
     const keys = editableKeys.map((key) => `[${ATTR}] [${TEXT_ATTR}="${CSS.escape(key)}"]`);
     /** The selected section's editable texts carry a quiet dashed underline: "you can type here". */
@@ -132,39 +244,143 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
     useEffect(() => {
         let hover: string | null = null;
         let selected: string | null = null;
-        let frame = 0;
-        let refreshing = false;
         let rules = new Map<string, number>();
-        /** Optimistic per-device visibility from the shell, until the server render catches up. */
+        /** The shell's optimistic view (see `FramePatch`), kept and re-applied after every DOM change. */
         const hiddenOverride = new Map<string, { mobile?: boolean; desktop?: boolean }>();
-        let editing: { element: HTMLElement; key: string; original: string } | null = null;
+        const orders = new Map<string, string[]>();
+        const removed = new Set<string>();
+        const texts = new Map<string, PatchText["value"]>();
+        let editing: { element: HTMLElement; key: string; original: string; nodes: ChildNode[] } | null = null;
 
+        /**
+         * Measuring, at most once per animation frame, and posted only when a box moved. Scrolling
+         * never measures: boxes are in document coordinates, and the shell reads the frame's scroll
+         * offset (and the sticky header) itself.
+         */
+        let measureFrame = 0;
+        let lastSections = "";
+        let lastLocked = "";
+        const flushMeasure = () => {
+            measureFrame = 0;
+            const lockedBoxes = locked();
+            const lockedKey = fingerprint(lockedBoxes);
+            const boxes = sections();
+            const key = fingerprint(boxes);
+            if (key !== lastSections) {
+                lastSections = key;
+                lastLocked = lockedKey;
+                post({ kind: "rects", sections: boxes, locked: lockedBoxes });
+            } else if (lockedKey !== lastLocked) {
+                lastLocked = lockedKey;
+                post({ kind: "locked", locked: lockedBoxes });
+            }
+        };
         const report = () => {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(() => post({ kind: "rects", sections: sections(), locked: locked() }));
+            if (!measureFrame) measureFrame = requestAnimationFrame(flushMeasure);
         };
 
         const style = document.createElement("style");
         style.setAttribute("data-cmp-agent", "");
         document.head.appendChild(style);
+        let styleFrame = 0;
         const restyle = () => {
-            style.textContent = agentCss(hiddenOverride, rules.keys(), selected);
-            report();
+            if (styleFrame) return;
+            styleFrame = requestAnimationFrame(() => {
+                styleFrame = 0;
+                style.textContent = agentCss(hiddenOverride, rules.keys(), selected, removed);
+                report();
+            });
+        };
+
+        let themeFrame = 0;
+        let themeCss: string | null = null;
+        const applyTheme = () => {
+            themeFrame = 0;
+            const sheet = document.getElementById("shop-theme");
+            if (sheet && themeCss !== null && sheet.textContent !== themeCss) sheet.textContent = themeCss;
+        };
+
+        /** Applies the kept orders and texts to the DOM (writing only what differs); false when something is missing. */
+        const reapply = (): boolean => {
+            let complete = true;
+            for (const ids of orders.values()) {
+                ids.forEach((id, index) => {
+                    const element = find(id);
+                    if (!element) {
+                        complete = false;
+                        return;
+                    }
+                    for (const child of element.children) {
+                        const box = child as HTMLElement;
+                        if (box.style.order !== String(index)) box.style.order = String(index);
+                    }
+                });
+            }
+            for (const [key, value] of texts) {
+                const text = shownText(value, locale);
+                const elements = document.querySelectorAll(`[${ATTR}] [${TEXT_ATTR}="${CSS.escape(key)}"]`);
+                if (text === null || elements.length === 0) {
+                    complete = false;
+                    continue;
+                }
+                for (const element of elements) {
+                    if (editing?.element !== element && !setText(element, text)) complete = false;
+                }
+            }
+            return complete;
+        };
+
+        const applyPatch = (patch: FramePatch) => {
+            let complete = true;
+            for (const { zone, ids } of patch.orders ?? []) {
+                const before =
+                    orders.get(zone) ??
+                    [...document.querySelectorAll(`[${ATTR}][data-cmp-zone="${CSS.escape(zone)}"]`)].map((element) =>
+                        element.getAttribute(ATTR)!,
+                    );
+                for (const id of before) if (!ids.includes(id)) removed.add(id);
+                for (const id of ids) removed.delete(id);
+                orders.set(zone, ids);
+                const first = ids.map(find).find((element) => element !== null);
+                if (first && ids.length > 1 && !orderable(first)) complete = false;
+            }
+            for (const entry of patch.hidden ?? [])
+                hiddenOverride.set(entry.id, { mobile: entry.mobile, desktop: entry.desktop });
+            for (const entry of patch.texts ?? []) {
+                if (shownText(entry.value, locale) === null) {
+                    texts.delete(entry.key);
+                    for (const element of document.querySelectorAll(`[${ATTR}] [${TEXT_ATTR}="${CSS.escape(entry.key)}"]`)) {
+                        if (editing?.element !== element) restoreText(element);
+                    }
+                    complete = false;
+                } else texts.set(entry.key, entry.value);
+            }
+            if (!reapply()) complete = false;
+            if (patch.orders || patch.hidden) restyle();
+            else report();
+            if (!complete) post({ kind: "stale" });
         };
 
         const sectionAt = (target: EventTarget | null) => (target instanceof Element ? target.closest(`[${ATTR}]`) : null);
 
         const finishEditing = (commit: boolean) => {
             if (!editing) return;
-            const { element, key, original } = editing;
+            const { element, key, original, nodes } = editing;
             editing = null;
             element.removeAttribute("contenteditable");
             element.removeAttribute("spellcheck");
             const value = (element.textContent ?? "").replace(/\s+/g, " ").trim();
-            if (!commit || value === original) {
-                element.textContent = original;
+            /** The typing was the merchant's, not a render: drop its pending mutation records. */
+            for (const record of observer.takeRecords()) {
+                if (record.type === "characterData" && !element.contains(record.target)) noteRenderChange(record.target);
+            }
+            /** React's own nodes go back (typing may have replaced them); the result is shown in them. */
+            element.replaceChildren(...nodes);
+            if (!commit || value === original.trim()) {
+                setText(element, original);
                 return;
             }
+            setText(element, value);
             const [id, field] = key.split(":");
             if (id && field) post({ kind: "text-commit", id, field, locale, value });
         };
@@ -172,7 +388,8 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         const startEditing = (element: HTMLElement) => {
             const key = element.getAttribute(TEXT_ATTR) ?? "";
             if (!rules.has(key)) return false;
-            editing = { element, key, original: element.textContent ?? "" };
+            noteRenderedText(element);
+            editing = { element, key, original: element.textContent ?? "", nodes: [...element.childNodes] };
             element.setAttribute("contenteditable", "plaintext-only");
             element.setAttribute("spellcheck", "false");
             element.focus();
@@ -256,25 +473,13 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     if (changed) restyle();
                     break;
                 }
-                case "order":
-                    message.ids.forEach((id, index) => {
-                        const element = find(id);
-                        if (!element) return;
-                        for (const child of element.children) (child as HTMLElement).style.order = String(index);
-                    });
-                    report();
+                case "patch":
+                    applyPatch(message.patch);
                     break;
-                case "hidden": {
-                    const current = hiddenOverride.get(message.id) ?? {};
-                    hiddenOverride.set(message.id, { ...current, [message.device]: message.hidden });
-                    restyle();
+                case "theme":
+                    themeCss = message.css;
+                    if (!themeFrame) themeFrame = requestAnimationFrame(applyTheme);
                     break;
-                }
-                case "theme": {
-                    const style = document.getElementById("shop-theme");
-                    if (style) style.textContent = message.css;
-                    break;
-                }
                 case "scroll-to": {
                     /** The wrapper is `display: contents` (no box to scroll to): centre the union of its children. */
                     const element = find(message.id);
@@ -297,7 +502,6 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                     break;
                 }
                 case "refresh":
-                    refreshing = true;
                     router.refresh();
                     break;
                 case "device":
@@ -309,21 +513,29 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             }
         };
 
-        /** After a server refresh the DOM order and visibility are the truth again: drop the optimistic ones. */
-        const observer = new MutationObserver(() => {
-            if (refreshing) {
-                refreshing = false;
-                hiddenOverride.clear();
-                for (const element of document.querySelectorAll(`[${ATTR}] > *`)) (element as HTMLElement).style.order = "";
-                restyle();
-                return;
+        /**
+         * Any DOM change (a streamed section, a server render landing, a countdown tick): keep the
+         * shell's view applied and re-measure, once per animation frame.
+         */
+        let mutationFrame = 0;
+        const observer = new MutationObserver((records) => {
+            for (const record of records) {
+                /** The merchant's own typing is not a render. */
+                if (record.type === "characterData" && !editing?.element.contains(record.target)) noteRenderChange(record.target);
             }
-            report();
+            if (mutationFrame) return;
+            mutationFrame = requestAnimationFrame(() => {
+                mutationFrame = 0;
+                reapply();
+                report();
+            });
         });
         observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
-        const resize = new ResizeObserver(report);
+        const resize = new ResizeObserver(() => report());
         resize.observe(document.body);
+        const onResize = () => report();
+        const unblock = blockPrefetch();
 
         document.addEventListener("pointermove", onMove, { passive: true });
         document.documentElement.addEventListener("pointerleave", onLeave);
@@ -332,15 +544,22 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         document.addEventListener("beforeinput", onBeforeInput as EventListener, true);
         document.addEventListener("focusout", onFocusOut, true);
         window.addEventListener("message", onMessage);
-        window.addEventListener("scroll", report, { passive: true });
-        window.addEventListener("resize", report);
-        restyle();
-        post({ kind: "ready", page, locale, sections: sections(), locked: locked() });
+        window.addEventListener("resize", onResize);
+        style.textContent = agentCss(hiddenOverride, rules.keys(), selected, removed);
+        const first = sections();
+        const firstLocked = locked();
+        lastSections = fingerprint(first);
+        lastLocked = fingerprint(firstLocked);
+        post({ kind: "ready", page, locale, sections: first, locked: firstLocked });
 
         return () => {
             observer.disconnect();
             resize.disconnect();
-            cancelAnimationFrame(frame);
+            unblock();
+            cancelAnimationFrame(measureFrame);
+            cancelAnimationFrame(styleFrame);
+            cancelAnimationFrame(themeFrame);
+            cancelAnimationFrame(mutationFrame);
             style.remove();
             document.removeEventListener("pointermove", onMove);
             document.documentElement.removeEventListener("pointerleave", onLeave);
@@ -349,8 +568,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             document.removeEventListener("beforeinput", onBeforeInput as EventListener, true);
             document.removeEventListener("focusout", onFocusOut, true);
             window.removeEventListener("message", onMessage);
-            window.removeEventListener("scroll", report);
-            window.removeEventListener("resize", report);
+            window.removeEventListener("resize", onResize);
         };
     }, [router, page, locale]);
 

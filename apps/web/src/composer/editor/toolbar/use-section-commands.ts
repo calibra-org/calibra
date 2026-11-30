@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { useAnnounce } from "../a11y/announcer";
 import { restoreFocusTo } from "../a11y/focus";
 import { useReasonText, useSectionName } from "../a11y/labels";
-import { useEditorStore } from "../state/context";
+import { useEditorDerived, useEditorStore } from "../state/context";
 import type { Device } from "../state/store";
 import { useToast } from "../ui";
 
@@ -180,3 +180,13 @@ export function useSectionCommands() {
 }
 
 export type SectionCommands = ReturnType<typeof useSectionCommands>;
+
+/** A section's action availability, recomputed only when the document, page or lock changes (a stable object). */
+export function useSectionAvailability(id: string): SectionAvailability | null {
+    const commands = useSectionCommands();
+    return useEditorDerived(
+        (s) => [s.doc, s.page, s.lock],
+        () => commands.availability(id),
+        [id, commands],
+    );
+}

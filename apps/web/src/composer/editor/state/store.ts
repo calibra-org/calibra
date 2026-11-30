@@ -11,6 +11,7 @@ import {
 import type { ResolvedRefs } from "#/composer/runtime/types";
 
 import type { EditorApi, EditorError } from "./api";
+import { frameDelta, fullPatch, isEmptyPatch, share } from "./delta";
 import type { FrameBridge } from "./frame-bridge";
 import { emptyHistory, type History, record, redo as redoStep, undo as undoStep } from "./history";
 
@@ -18,8 +19,11 @@ import { emptyHistory, type History, record, redo as redoStep, undo as undoStep 
  * The editor's single store (no state library: `useSyncExternalStore` over a tiny emitter). Every
  * change goes through {@link EditorStore.dispatch} → the package's command → a new immutable document
  * + an undo snapshot → settle-then-persist autosave (300 ms after structural changes, 800 ms after
- * settings; one request in flight, later changes coalesce) → the canvas refreshes from the server.
- * It also owns the soft lock (acquire, 20 s heartbeat, takeover, release on page hide) and publish.
+ * settings; one request in flight, later changes coalesce). The canvas follows each change at once
+ * from a patch ({@link frameDelta}: order, visibility, texts); only a change the page cannot show
+ * without the server (a new section, a data setting) re-renders the frame, once that change is
+ * saved. It also owns the soft lock (acquire, 20 s heartbeat, takeover, release on page hide) and
+ * publish.
  */
 
 export type SaveState = "saved" | "dirty" | "saving" | "error";
@@ -147,6 +151,8 @@ export function createEditorStore(options: {
     let inFlight: Promise<void> | null = null;
     let pending = false;
     let retryDelay = 1000;
+    /** A change the frame cannot show from a patch is waiting for its save, then a server render. */
+    let renderPending = false;
 
     const set = (patch: Partial<EditorState>) => {
         state = { ...state, ...patch };
@@ -155,9 +161,24 @@ export function createEditorStore(options: {
 
     const writable = () => state.lock.held && !state.lock.lost;
 
+    /** Shows a document change on the canvas: a patch now, a server render after the save when needed. */
+    function showOnCanvas(previous: DesignDocument, next: DesignDocument) {
+        const delta = frameDelta(previous, next, state.page, manifest);
+        if (!isEmptyPatch(delta.patch)) frame.send({ kind: "patch", patch: delta.patch });
+        if (delta.render) renderPending = true;
+    }
+
+    /** Re-renders the frame from the server (only once the draft there is current). */
+    function renderFrame() {
+        renderPending = false;
+        frame.send({ kind: "refresh" });
+    }
+
     /** One PUT of the current document; adopts the server's canonical document when nothing changed meanwhile. */
     async function saveOnce(): Promise<void> {
         const sent = state.doc;
+        const wantsRender = renderPending;
+        renderPending = false;
         set({ saveState: "saving" });
         const res = await api.request<{
             document: DesignDocument;
@@ -168,17 +189,23 @@ export function createEditorStore(options: {
         if (res.ok) {
             retryDelay = 1000;
             const adopt = state.doc === sent;
-            const changed = res.data.revision !== state.revision;
+            /** The server's canonical copy, sharing every part it did not change (no needless re-render). */
+            const canonical = adopt ? share(state.doc, res.data.document) : state.doc;
+            if (canonical !== state.doc) showOnCanvas(state.doc, canonical);
             set({
                 revision: res.data.revision,
-                doc: adopt ? res.data.document : state.doc,
-                warnings: res.data.warnings,
+                doc: canonical,
+                warnings: share(state.warnings, res.data.warnings),
                 hasUnpublished: res.data.has_unpublished_changes,
                 saveState: adopt && !pending ? "saved" : "dirty",
             });
-            if (changed) frame.send({ kind: "refresh" });
+            if (wantsRender || renderPending) {
+                if (state.saveState === "saved") renderFrame();
+                else renderPending = true;
+            }
             return;
         }
+        renderPending = renderPending || wantsRender;
         await handleWriteError(res.error, res.status);
     }
 
@@ -252,7 +279,7 @@ export function createEditorStore(options: {
             publishedVersion: res.data.published_version,
             saveState: "saved",
         });
-        frame.send({ kind: "refresh" });
+        renderFrame();
     }
 
     function stopHeartbeat() {
@@ -294,17 +321,22 @@ export function createEditorStore(options: {
         }
     }
 
-    /** Sends the frame the optimistic order of a zone (instant), before the server render catches up. */
-    function sendOrder(doc: DesignDocument) {
-        const zones = doc.pages[state.page]?.zones ?? {};
-        for (const [zone, sections] of Object.entries(zones)) frame.send({ kind: "order", zone, ids: sections.map((s) => s.id) });
-    }
-
     function restore(entry: { doc: DesignDocument; selection: string | null }, history: History) {
+        showOnCanvas(state.doc, entry.doc);
         set({ doc: entry.doc, selection: entry.selection, history, saveState: "dirty" });
-        sendOrder(entry.doc);
         schedule(STRUCTURAL_DELAY);
     }
+
+    /**
+     * A freshly loaded frame rendered the last SAVED draft: give it the whole current view. A patch
+     * it could not apply (a section it never rendered, an empty text) re-renders it, right away when
+     * everything is saved, else after the save.
+     */
+    const offReady = frame.on("ready", () => frame.send({ kind: "patch", patch: fullPatch(state.doc, state.page, manifest) }));
+    const offStale = frame.on("stale", () => {
+        renderPending = true;
+        if (state.saveState === "saved" && !inFlight && !saveTimer) renderFrame();
+    });
 
     return {
         api,
@@ -325,9 +357,8 @@ export function createEditorStore(options: {
                 Date.now(),
                 opts.coalesceKey,
             );
+            showOnCanvas(state.doc, result.doc);
             set({ doc: result.doc, history, saveState: "dirty" });
-            if (command.op === "move" || command.op === "remove" || command.op === "insert" || command.op === "duplicate")
-                sendOrder(result.doc);
             const structural =
                 command.op === "move" ||
                 command.op === "remove" ||
@@ -415,7 +446,7 @@ export function createEditorStore(options: {
                 selection: null,
                 notice: { kind: "published", params: { number: res.data.version?.number ?? 0 } },
             });
-            frame.send({ kind: "refresh" });
+            renderFrame();
             return true;
         },
         async discard() {
@@ -441,7 +472,7 @@ export function createEditorStore(options: {
                 saveState: "saved",
                 selection: null,
             });
-            frame.send({ kind: "refresh" });
+            renderFrame();
             return true;
         },
         reload,
@@ -461,6 +492,8 @@ export function createEditorStore(options: {
         },
         dispose({ release = true } = {}) {
             if (saveTimer) clearTimeout(saveTimer);
+            offReady();
+            offStale();
             stopHeartbeat();
             if (release && state.lock.held) api.beacon("DELETE", "lock");
         },

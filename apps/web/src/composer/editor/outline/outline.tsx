@@ -20,14 +20,16 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { createContext, type KeyboardEvent, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { useLabel, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
 import { HintDot, HintList } from "../hints-ui/hint-list";
-import { useHints } from "../hints-ui/use-hints";
+import { useHints, useSectionHints } from "../hints-ui/use-hints";
 import { useEditorUi } from "../panels/editor-ui";
+import { setOutlineDrop } from "../panels/outline-drop";
 import { useEditor, useEditorStore } from "../state/context";
+import type { EditorState } from "../state/store";
 import { useSectionCommands } from "../toolbar/use-section-commands";
 import { cn, FOCUS_RING, ScrollArea, Sheet } from "../ui";
 
@@ -44,7 +46,18 @@ import { useFlip } from "./use-flip";
  */
 
 /** The one row of the outline that is in the tab order (the selected one, else the first). */
-const RovingContext = createContext<string | null>(null);
+function rovingId(state: EditorState): string | null {
+    const zones = state.doc.pages[state.page]?.zones ?? {};
+    let first: string | null = null;
+    for (const zone of state.manifest.pages[state.page]?.zones ?? []) {
+        if (zone.locked) continue;
+        for (const section of zones[zone.key] ?? []) {
+            if (section.id === state.selection) return section.id;
+            first ??= section.id;
+        }
+    }
+    return first;
+}
 
 const ROW_SELECTOR = '[data-testid="composer-outline-select"]';
 
@@ -84,20 +97,18 @@ export function OutlineSheet() {
     );
 }
 
+const NO_SECTIONS: SectionInstance[] = [];
+
 function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
     const t = useTranslations("composer.editor");
     const label = useLabel();
     const manifest = useEditor((s) => s.manifest);
     const page = useEditor((s) => s.page);
-    const doc = useEditor((s) => s.doc);
+    const composition = useEditor((s) => s.doc.pages[s.page]);
     const ui = useEditorUi();
     const hints = useHints();
-    const selection = useEditor((s) => s.selection);
     const definition = manifest.pages[page];
-    const zones = doc.pages[page]?.zones ?? {};
-    const firstId =
-        definition?.zones.flatMap((zone) => (zone.locked ? [] : (zones[zone.key] ?? []).map((section) => section.id)))[0] ?? null;
-    const roving = selection && Object.values(zones).some((list) => list.some((s) => s.id === selection)) ? selection : firstId;
+    const zones = composition?.zones ?? {};
     if (!definition) return null;
     const total = Object.values(zones).reduce((sum, list) => sum + list.length, 0);
 
@@ -123,14 +134,14 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
                 </button>
             ) : null}
             {definition.zones.map((zone) => (
-                <Zone key={zone.key} zone={zone} title={label(zone.label)} sections={doc.pages[page]?.zones[zone.key] ?? []} />
+                <Zone key={zone.key} zone={zone} title={label(zone.label)} sections={zones[zone.key] ?? NO_SECTIONS} />
             ))}
         </div>
     );
 
-    if (inSheet) return <RovingContext.Provider value={roving}>{content}</RovingContext.Provider>;
+    if (inSheet) return content;
     return (
-        <RovingContext.Provider value={roving}>
+        <>
             <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-divider px-3">
                 <h2 className="text-body font-bold">{t("outline.title")}</h2>
                 <span className="text-caption text-muted-foreground tabular-nums">{t("outline.count", { count: total })}</span>
@@ -138,11 +149,12 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
             <ScrollArea className="flex-1" label={t("outline.title")}>
                 {content}
             </ScrollArea>
-        </RovingContext.Provider>
+        </>
     );
 }
 
-function Zone({ zone, title, sections }: { zone: ZoneDefinition; title: string; sections: SectionInstance[] }) {
+/** Memoized: a change elsewhere in the document (another zone, a setting of another section) leaves it alone. */
+const Zone = memo(function Zone({ zone, title, sections }: { zone: ZoneDefinition; title: string; sections: SectionInstance[] }) {
     const t = useTranslations("composer.editor");
     const ui = useEditorUi();
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
@@ -187,11 +199,10 @@ function Zone({ zone, title, sections }: { zone: ZoneDefinition; title: string; 
             ) : null}
         </section>
     );
-}
+});
 
 function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: SectionInstance[] }) {
     const t = useTranslations("composer.editor.dnd");
-    const ui = useEditorUi();
     const commands = useSectionCommands();
     const [active, setActive] = useState<string | null>(null);
     const nameOf = useSectionName();
@@ -225,15 +236,15 @@ function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: Sect
     const onDragStart = ({ active: picked }: DragStartEvent) => {
         const id = String(picked.id);
         setActive(id);
-        ui.setOutlineDrop({ id, zone: zone.key, index: ids.indexOf(id) });
+        setOutlineDrop({ id, zone: zone.key, index: ids.indexOf(id) });
     };
     const onDragOver = ({ active: moving, over }: DragOverEvent) => {
         if (!over) return;
-        ui.setOutlineDrop({ id: String(moving.id), zone: zone.key, index: ids.indexOf(String(over.id)) });
+        setOutlineDrop({ id: String(moving.id), zone: zone.key, index: ids.indexOf(String(over.id)) });
     };
     const settle = () => {
         setActive(null);
-        ui.setOutlineDrop(null);
+        setOutlineDrop(null);
     };
     const onDragEnd = ({ active, over }: DragEndEvent) => {
         settle();
@@ -285,13 +296,17 @@ function LiftedRow({ section }: { section: SectionInstance | null }) {
     );
 }
 
-function Row({ section }: { section: SectionInstance }) {
+/**
+ * One outline row. Memoized on its section instance (the document shares every section a change did
+ * not touch), so typing in one section's settings re-renders one row, not the list.
+ */
+const Row = memo(function Row({ section }: { section: SectionInstance }) {
     const t = useTranslations("composer.editor");
     const store = useEditorStore();
     const ui = useEditorUi();
     const commands = useSectionCommands();
     const nameOf = useSectionName();
-    const { forSection } = useHints();
+    const hints = useSectionHints(section.id);
     const manifest = useEditor((s) => s.manifest);
     const device = useEditor((s) => s.device);
     const selected = useEditor((s) => s.selection === section.id);
@@ -302,11 +317,10 @@ function Row({ section }: { section: SectionInstance }) {
         disabled: !writable,
     });
     const mainRef = useRef<HTMLButtonElement | null>(null);
-    const roving = useContext(RovingContext);
+    const roving = useEditor((s) => rovingId(s) === section.id);
     const label = useLabel();
     const name = nameOf(section);
     const definition = manifest.sections[section.type];
-    const hints = forSection(section.id);
     const hiddenHere = section.hidden?.[device] === true;
     const hiddenBoth = section.hidden?.mobile === true && section.hidden?.desktop === true;
 
@@ -382,7 +396,7 @@ function Row({ section }: { section: SectionInstance }) {
                 ref={mainRef}
                 type="button"
                 aria-current={selected || undefined}
-                tabIndex={roving === section.id ? 0 : -1}
+                tabIndex={roving ? 0 : -1}
                 aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown S H Delete Control+D"
                 onClick={() => store.select(section.id)}
                 onKeyDown={onKeyDown}
@@ -441,4 +455,4 @@ function Row({ section }: { section: SectionInstance }) {
             </button>
         </li>
     );
-}
+});

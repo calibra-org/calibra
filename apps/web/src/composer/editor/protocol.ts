@@ -32,10 +32,32 @@ export interface TextRule {
     maxLength: number;
 }
 
+/** A localized text as a patch carries it (`null`: cleared, the template's own copy renders). */
+export interface PatchText {
+    key: string;
+    value: { fa?: string; en?: string } | null;
+}
+
+/**
+ * The shell's optimistic view of the page, applied by the frame without a server render: a zone's
+ * section order (sections missing from it are removed), per-device visibility, and inline texts
+ * (`<section id>:<field>`). Each part is the full current value of what it names, so applying a
+ * patch twice is harmless and the frame can re-apply it after a server render lands.
+ */
+export interface FramePatch {
+    orders?: { zone: string; ids: string[] }[];
+    hidden?: { id: string; mobile: boolean; desktop: boolean }[];
+    texts?: PatchText[];
+}
+
 /** Frame → shell. */
 export type FrameMessage =
     | { kind: "ready"; page: string; locale: string; sections: SectionRect[]; locked?: LockedRect[] }
     | { kind: "rects"; sections: SectionRect[]; locked?: LockedRect[] }
+    /** Only the locked areas moved (the sticky header while the page scrolls). */
+    | { kind: "locked"; locked: LockedRect[] }
+    /** A patch asked for something the page cannot show without a server render (a new section, an empty text). */
+    | { kind: "stale" }
     | { kind: "hover"; id: string | null }
     | { kind: "select"; id: string }
     | { kind: "text-commit"; id: string; field: string; locale: string; value: string }
@@ -44,8 +66,7 @@ export type FrameMessage =
 /** Shell → frame. */
 export type ShellMessage =
     | { kind: "highlight"; hover: string | null; selected: string | null }
-    | { kind: "order"; zone: string; ids: string[] }
-    | { kind: "hidden"; id: string; device: "mobile" | "desktop"; hidden: boolean }
+    | { kind: "patch"; patch: FramePatch }
     | { kind: "theme"; css: string }
     | { kind: "scroll-to"; id: string }
     | { kind: "slide"; id: string; index: number }
@@ -79,6 +100,35 @@ function isTextRule(value: unknown): value is TextRule {
     return isRecord(value) && isString(value.key) && typeof value.maxLength === "number" && value.maxLength > 0;
 }
 
+const isIds = (value: unknown): value is string[] => Array.isArray(value) && value.every(isString);
+
+function isPatchText(value: unknown): value is PatchText {
+    if (!isRecord(value) || !isString(value.key)) return false;
+    const text = value.value;
+    if (text === null) return true;
+    return isRecord(text) && (text.fa === undefined || isString(text.fa)) && (text.en === undefined || isString(text.en));
+}
+
+function isPatch(value: unknown): value is FramePatch {
+    if (!isRecord(value)) return false;
+    const { orders, hidden, texts } = value;
+    const ordersOk =
+        orders === undefined ||
+        (Array.isArray(orders) && orders.every((order) => isRecord(order) && isString(order.zone) && isIds(order.ids)));
+    const hiddenOk =
+        hidden === undefined ||
+        (Array.isArray(hidden) &&
+            hidden.every(
+                (entry) =>
+                    isRecord(entry) &&
+                    isString(entry.id) &&
+                    typeof entry.mobile === "boolean" &&
+                    typeof entry.desktop === "boolean",
+            ));
+    const textsOk = texts === undefined || (Array.isArray(texts) && texts.every(isPatchText));
+    return ordersOk && hiddenOk && textsOk;
+}
+
 function isRect(value: unknown): value is SectionRect {
     return (
         isRecord(value) && isString(value.id) && isString(value.zone) && BOX_KEYS.every((key) => typeof value[key] === "number")
@@ -100,6 +150,10 @@ export function parseFrameMessage(data: unknown): FrameMessage | null {
                 : null;
         case "rects":
             return Array.isArray(m.sections) && m.sections.every(isRect) && lockedOk(m.locked) ? (m as FrameMessage) : null;
+        case "locked":
+            return Array.isArray(m.locked) && m.locked.every(isLocked) ? (m as FrameMessage) : null;
+        case "stale":
+            return m as FrameMessage;
         case "hover":
             return m.id === null || isString(m.id) ? (m as FrameMessage) : null;
         case "select":
@@ -122,12 +176,8 @@ export function parseShellMessage(data: unknown): ShellMessage | null {
             return (m.hover === null || isString(m.hover)) && (m.selected === null || isString(m.selected))
                 ? (m as ShellMessage)
                 : null;
-        case "order":
-            return isString(m.zone) && Array.isArray(m.ids) && m.ids.every(isString) ? (m as ShellMessage) : null;
-        case "hidden":
-            return isString(m.id) && (m.device === "mobile" || m.device === "desktop") && typeof m.hidden === "boolean"
-                ? (m as ShellMessage)
-                : null;
+        case "patch":
+            return isPatch(m.patch) ? (m as ShellMessage) : null;
         case "theme":
             return isString(m.css) ? (m as ShellMessage) : null;
         case "scroll-to":
