@@ -2,19 +2,27 @@
 /// <reference path="./logo-assets.d.ts" />
 import type { LucideIcon } from "lucide-react";
 
-import { FileText, FlaskConical, HandCoins, Landmark, Mail, Server } from "../icons";
+import { FileText, FlaskConical, HandCoins, Landmark, Mail, Server, Store, Truck } from "../icons";
 
+import alopeyk from "./logos/alopeyk.logo.svg";
+import amadast from "./logos/amadast.logo.png";
+import chapar from "./logos/chapar.logo.svg";
 import ghasedak from "./logos/ghasedak.logo.png";
 import idpay from "./logos/idpay.logo.svg";
+import iranpost from "./logos/iranpost.logo.png";
 import kavenegar from "./logos/kavenegar.logo.svg";
+import mahex from "./logos/mahex.logo.png";
+import miare from "./logos/miare.logo.svg";
 import nextpay from "./logos/nextpay.logo.png";
 import payir from "./logos/payir.logo.svg";
 import smsir from "./logos/smsir.logo.svg";
+import snappbox from "./logos/snappbox.logo.svg";
+import tipax from "./logos/tipax.logo.svg";
 import zarinpal from "./logos/zarinpal.logo.svg";
 import zibal from "./logos/zibal.logo.svg";
 
 /** What a provider does for the shop. `internal` covers Calibra's own options (COD, the platform account, …). */
-export type ProviderKind = "payment" | "sms" | "email" | "internal";
+export type ProviderKind = "payment" | "sms" | "email" | "carrier" | "internal";
 
 /** A provider's brand name in both panel locales. */
 export interface ProviderName {
@@ -44,7 +52,7 @@ function assetUrl(asset: string | { src: string }): string {
 
 /**
  * Every provider a panel can name, keyed by the machine code the API uses (`gateway.code`, the SMS
- * driver id, a message delivery's `provider`). A new integration adds its logo file to `logos/`, a
+ * driver id, a message delivery's `provider`, a shipping method's `carrier_code`). A new integration adds its logo file to `logos/`, a
  * row in `logos/SOURCES.md`, and an entry here.
  */
 export const providerLogos: Readonly<Record<string, ProviderLogoEntry>> = {
@@ -56,6 +64,17 @@ export const providerLogos: Readonly<Record<string, ProviderLogoEntry>> = {
     kavenegar: { kind: "sms", name: { fa: "کاوه‌نگار", en: "Kavenegar" }, src: assetUrl(kavenegar) },
     smsir: { kind: "sms", name: { fa: "SMS.ir", en: "SMS.ir" }, src: assetUrl(smsir) },
     ghasedak: { kind: "sms", name: { fa: "قاصدک", en: "Ghasedak" }, src: assetUrl(ghasedak) },
+    tipax: { kind: "carrier", name: { fa: "تیپاکس", en: "Tipax" }, src: assetUrl(tipax) },
+    post_pishtaz: { kind: "carrier", name: { fa: "پست پیشتاز", en: "Iran Post — Pishtaz" }, src: assetUrl(iranpost) },
+    post_sefareshi: { kind: "carrier", name: { fa: "پست سفارشی", en: "Iran Post — Sefareshi" }, src: assetUrl(iranpost) },
+    chapar: { kind: "carrier", name: { fa: "چاپار", en: "Chapar" }, src: assetUrl(chapar) },
+    amadast: { kind: "carrier", name: { fa: "آمادست", en: "Amadast" }, src: assetUrl(amadast) },
+    mahex: { kind: "carrier", name: { fa: "ماهکس", en: "Mahex" }, src: assetUrl(mahex) },
+    alopeyk: { kind: "carrier", name: { fa: "الوپیک", en: "Alopeyk" }, src: assetUrl(alopeyk) },
+    snappbox: { kind: "carrier", name: { fa: "اسنپ‌باکس", en: "Snapp Box" }, src: assetUrl(snappbox) },
+    miare: { kind: "carrier", name: { fa: "میاره", en: "Miare" }, src: assetUrl(miare) },
+    own_courier: { kind: "internal", name: { fa: "پیک فروشگاه", en: "Shop courier" }, icon: Truck },
+    pickup: { kind: "internal", name: { fa: "تحویل حضوری", en: "In-store pickup" }, icon: Store },
     cod: { kind: "internal", name: { fa: "پرداخت در محل", en: "Cash on delivery" }, icon: HandCoins },
     bank_transfer: { kind: "internal", name: { fa: "انتقال بانکی", en: "Bank transfer" }, icon: Landmark },
     mock: { kind: "internal", name: { fa: "آزمایشی", en: "Test (mock)" }, icon: FlaskConical },
