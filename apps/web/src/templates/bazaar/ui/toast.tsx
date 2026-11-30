@@ -62,8 +62,7 @@ function ToastList() {
             swipeDirection={["down", "left", "right"]}
             className={cn(
                 "absolute inset-x-0 bottom-0 mx-auto flex w-full items-start gap-3 rounded-tile bg-toast px-4 py-3 text-toast-foreground shadow-float select-none",
-                "translate-x-(--toast-swipe-movement-x) translate-y-[calc(var(--toast-swipe-movement-y)-var(--toast-index)*0.5rem)] scale-[calc(1-var(--toast-index)*0.04)]",
-                "transition-[translate,opacity,scale] duration-350 ease-(--ease-out-expo) data-starting-style:translate-y-full data-starting-style:opacity-0 data-ending-style:opacity-0 data-limited:opacity-0",
+                "motion-toast",
             )}
         >
             {ICON[(toast.type as ToastTone | undefined) ?? "info"] ?? ICON.info}

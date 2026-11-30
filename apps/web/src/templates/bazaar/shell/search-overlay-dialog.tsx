@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId } from "react";
 
+import { useEnterAnimatedOpen } from "../lib/overlay";
 import { iconButtonClasses } from "../ui/styles";
 
 import { type SearchData, SearchInput, SearchResults, useCurrentQuery } from "./search";
@@ -25,15 +26,17 @@ export function SearchOverlayDialog({
     const current = useCurrentQuery();
     const controller = useSearchController({ tree, brands, initialQuery: current, onDone: () => onOpenChange(false) });
     const { setQuery } = controller;
+    /** Mounted by the first tap already open: defer one frame so the enter animation plays. */
+    const shownOpen = useEnterAnimatedOpen(open) ?? false;
 
     useEffect(() => {
         if (open) setQuery(current);
     }, [open, current, setQuery]);
 
     return (
-        <Dialog.Root open={open} onOpenChange={onOpenChange}>
+        <Dialog.Root open={shownOpen} onOpenChange={onOpenChange}>
             <Dialog.Portal>
-                <Dialog.Popup className="fixed inset-0 z-overlay flex flex-col bg-surface outline-none transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0">
+                <Dialog.Popup className="fixed inset-0 z-overlay flex flex-col bg-surface outline-none motion-layer">
                     <Dialog.Title className="sr-only">{t("search")}</Dialog.Title>
                     <div className="flex shrink-0 items-center gap-2 border-b border-divider px-2 py-2">
                         <Dialog.Close aria-label={t("closeSearch")} className={iconButtonClasses({ size: "lg" })}>

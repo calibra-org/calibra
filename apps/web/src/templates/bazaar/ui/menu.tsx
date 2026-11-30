@@ -43,8 +43,7 @@ export function Menu({
                 <BaseMenu.Positioner side="bottom" align={align} sideOffset={8} className="z-overlay">
                     <BaseMenu.Popup
                         className={cn(
-                            "min-w-56 origin-(--transform-origin) rounded-tile border border-divider bg-surface p-1.5 text-foreground shadow-popover outline-none",
-                            "transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
+                            "min-w-56 rounded-tile border border-divider bg-surface p-1.5 text-foreground shadow-popover outline-none motion-popover",
                             className,
                         )}
                     >
