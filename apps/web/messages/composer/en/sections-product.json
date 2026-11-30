@@ -1,26 +1,89 @@
 {
+    "pdp_common": {
+        "fields": {
+            "title": "Heading",
+            "title_help": "Leave empty to show the shop's default heading.",
+            "count": "Number of products",
+            "tone": "Background"
+        },
+        "no_data": "Nothing to show for this product; shoppers won't see it."
+    },
+    "pdp_page": {
+        "fields": {
+            "key_features": "Key features next to the title",
+            "key_features_help": "The short list of a product's key features, next to its title and before the buy button."
+        }
+    },
     "pdp_description": {
-        "label": "Description",
-        "description": "The product description"
+        "label": "Introduction",
+        "description": "The product description",
+        "fields": {
+            "collapsed_height": "Height before “Read more”"
+        },
+        "options": {
+            "short": "Short",
+            "medium": "Medium",
+            "tall": "Tall"
+        },
+        "hints": {
+            "first": "The introduction reads best at the top of the details"
+        }
     },
     "pdp_specs": {
         "label": "Specifications",
-        "description": "The specification table"
+        "description": "The technical specifications table"
     },
     "pdp_reviews": {
         "label": "Reviews",
-        "description": "Ratings and reviews"
+        "description": "Ratings and shopper reviews"
+    },
+    "pdp_trust": {
+        "label": "Trust badges",
+        "description": "Fast delivery, secure payment, returns and support"
+    },
+    "pdp_badges": {
+        "label": "Shop badges",
+        "description": "Up to four short promises with an icon",
+        "fields": {
+            "items": "Badges"
+        },
+        "hints": {
+            "empty": "This section is empty: add a badge",
+            "few": "Three or four badges look tidier side by side"
+        }
+    },
+    "pdp_note": {
+        "label": "Note",
+        "description": "A short text under the buy box: care, warranty terms, shipping time",
+        "fields": {
+            "title_placeholder": "e.g. Care tip",
+            "body": "Text"
+        },
+        "hints": {
+            "empty": "This section is empty: write the note"
+        }
     },
     "pdp_related": {
         "label": "Related products",
         "description": "Related suggestions"
     },
     "pdp_more_from_brand": {
-        "label": "More from the brand",
-        "description": "Other products of the brand"
+        "label": "More from this brand",
+        "description": "Other products of the same brand"
     },
     "pdp_recently_viewed": {
         "label": "Recently viewed",
         "description": "What the shopper looked at recently"
+    },
+    "pdp_collection": {
+        "label": "Collection rail",
+        "description": "Products of a collection you choose",
+        "fields": {
+            "collection": "Collection",
+            "title_help": "Leave empty to show the collection's name."
+        },
+        "hints": {
+            "empty": "This section is empty: pick a collection"
+        }
     }
 }

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { getDeals } from "#/lib/data";
 import { loadListing } from "#/lib/page-models/catalog";
+import { listingDesign } from "#/templates/bazaar/catalog/design-settings";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { DealsView, dealsFixed } from "#/templates/bazaar/views/listing";
 
@@ -28,6 +30,12 @@ export default async function DealsPage({
     const catalog = readCatalogParams(raw);
     delete catalog.deal;
     const deals = await getDeals(null, 1);
-    const [model, shell] = await Promise.all([loadListing(catalog, dealsFixed(deals.source)), getBazaarShell()]);
-    return <DealsView params={catalog} model={model} tree={shell.tree} deals={deals} />;
+    const [model, shell, design] = await Promise.all([
+        loadListing(catalog, dealsFixed(deals.source)),
+        getBazaarShell(),
+        resolveDesign("bazaar"),
+    ]);
+    return (
+        <DealsView params={catalog} model={model} tree={shell.tree} deals={deals} cardStyle={listingDesign(design).cardStyle} />
+    );
 }

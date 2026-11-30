@@ -1,13 +1,19 @@
-import { Layers, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LocaleAlternate } from "#/components/layout/locale-alternate";
+import { Zone } from "#/composer/runtime/render-zone";
+import { pageSetting } from "#/composer/runtime/resolve-design";
+import type { ResolvedDesign } from "#/composer/runtime/types";
 import type { CardProduct } from "#/lib/client/card-product";
-import { formatNumber } from "#/lib/format";
 import type { ProductPageModel } from "#/lib/page-models/product";
 import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
 import { productImageSrc } from "#/lib/product-image";
 
+import { BAZAAR_KIT } from "../composer/kit";
+import { leadingWithoutLoad } from "../composer/product/blocks";
+import type { ProductContext, ProductShell } from "../composer/product/context";
+import { pdpNavEntries } from "../composer/product/nav";
+import { PRODUCT_RENDERERS } from "../composer/product/sections";
 import type { CategoryNode } from "../lib/category-tree";
 import { PDP_SECTIONS } from "../lib/pdp";
 import { BuyBox, MiniBuyBox, PriceDropLink, StickyBuyBar, StockLine } from "../pdp/buy-box";
@@ -15,18 +21,15 @@ import { Gallery } from "../pdp/gallery";
 import { PdpToolbar } from "../pdp/pdp-toolbar";
 import { PurchaseProvider } from "../pdp/purchase";
 import { PurchaseSheets } from "../pdp/purchase-sheets";
-import { type ReviewAuthor, ReviewList, ReviewSummary } from "../pdp/reviews";
-import { SectionNav } from "../pdp/section-nav";
+import type { ReviewAuthor } from "../pdp/reviews";
+import { SectionNav, type SectionNavItem } from "../pdp/section-nav";
 import { ServiceRows } from "../pdp/service-rows";
 import { ShareButton } from "../pdp/share-button";
-import { SpecsTable } from "../pdp/specs-table";
 import { DealStrip, KeyFeatures, TitleBlock } from "../pdp/title-block";
 import { VariantPicker } from "../pdp/variant-picker";
 import { HeartButton } from "../product/heart-button";
-import { ProductRail } from "../product/product-rail";
-import { RecentlyViewedRail, RecordView } from "../product/recently-viewed-rail";
+import { RecordView } from "../product/recently-viewed-rail";
 import type { DeliverToData } from "../shell/deliver-to";
-import { Expandable } from "../ui/expandable";
 import { Breadcrumbs, Container, Separator } from "../ui/layout";
 
 /** Everything the product page renders (loaded by the route in one pass). */
@@ -55,12 +58,15 @@ export interface ProductViewData {
  * **Desktop:** three columns — gallery with action rail + thumbnails, info, sticky buy box — then a
  * sticky section nav over introduction / specifications / reviews with a sticky mini buy box beside
  * them, then the rails.
+ *
+ * **Composer:** everything above the band is the locked buy box (key features can be switched off
+ * with the page's `key_features` setting). The details column and the rails are the `details` and
+ * `rails` zones of the shop's design (the classic order by default); the sticky tabs follow the
+ * order of the details zone.
  */
-export function ProductView({ data }: { data: ProductViewData }) {
+export function ProductView({ data, design }: { data: ProductViewData; design: ResolvedDesign }) {
     const t = useTranslations("bazaar.pdp");
     const tp = useTranslations("product");
-    const tr = useTranslations("reviews");
-    const tRecent = useTranslations("recent");
     const locale = useLocale();
     const { model, now } = data;
     const { product, stats } = model;
@@ -93,11 +99,22 @@ export function ProductView({ data }: { data: ProductViewData }) {
             <ShareButton name={name} className="max-lg:hidden" />
         </>
     );
-    const sections = [
-        ...(model.descriptionHtml ? [{ id: PDP_SECTIONS.intro, label: t("introduction") }] : []),
-        ...(model.specCount > 0 ? [{ id: PDP_SECTIONS.specs, label: tp("specs") }] : []),
-        { id: PDP_SECTIONS.reviews, label: tp("reviews"), count: stats.count },
-    ];
+    const shell: ProductShell = { data, brand, category, author };
+    const context: ProductContext = { page: "product", locale, now, refs: design.refs, edit: design.edit, shell };
+    const page = design.document.pages.product;
+    const detailSections = page?.zones.details ?? [];
+    const railSections = page?.zones.rails ?? [];
+    const showKeyFeatures = pageSetting(design, "product", "key_features") !== false;
+    const navLabel = { intro: t("introduction"), specs: tp("specs"), reviews: tp("reviews") };
+    const sections: SectionNavItem[] = pdpNavEntries(detailSections, {
+        description: Boolean(model.descriptionHtml),
+        specs: model.specCount > 0,
+    }).map((entry) => ({
+        id: PDP_SECTIONS[entry.anchor],
+        label: navLabel[entry.anchor],
+        hideOn: entry.hideOn,
+        ...(entry.anchor === "reviews" ? { count: stats.count } : {}),
+    }));
     /** A live curated deal counts down to its own end (and shows its allocation); else the sale's end. */
     const dealEndsAt = product.deal?.ends_at ?? (product.on_sale && product.sale_ends_at ? product.sale_ends_at : null);
 
@@ -156,11 +173,13 @@ export function ProductView({ data }: { data: ProductViewData }) {
                             actions={<HeartButton productId={product.id} name={name} variant="icon" />}
                         />
                         <VariantPicker />
-                        <KeyFeatures
-                            features={product.key_features ?? []}
-                            summary={model.summary}
-                            hasSpecs={model.specCount > 0}
-                        />
+                        {showKeyFeatures ? (
+                            <KeyFeatures
+                                features={product.key_features ?? []}
+                                summary={model.summary}
+                                hasSpecs={model.specCount > 0}
+                            />
+                        ) : null}
                         <section
                             aria-label={t("services")}
                             className="flex flex-col gap-1 rounded-tile border border-divider px-4 pt-3 lg:hidden"
@@ -181,63 +200,15 @@ export function ProductView({ data }: { data: ProductViewData }) {
                 <div className="lg:mt-10 lg:grid lg:grid-cols-12 lg:gap-8">
                     <div className="flex min-w-0 flex-col gap-2 lg:col-span-9">
                         <SectionNav items={sections} />
-
-                        {model.descriptionHtml ? (
-                            <section id={PDP_SECTIONS.intro} aria-labelledby="bz-intro" className="scroll-mt-32 py-4 lg:py-6">
-                                <h2 id="bz-intro" className="mb-3 text-title-sm font-bold text-foreground lg:text-title">
-                                    {t("introduction")}
-                                </h2>
-                                <Expandable moreLabel={t("readMore")} lessLabel={t("readLess")} collapsedHeight="11rem">
-                                    {/* oxlint-disable-next-line react/no-danger -- operator HTML passed through the server-side allowlist sanitizer (lib/sanitize-html.ts) */}
-                                    <div className="bz-rich-text" dangerouslySetInnerHTML={{ __html: model.descriptionHtml }} />
-                                </Expandable>
-                            </section>
-                        ) : null}
-
-                        {model.specCount > 0 ? (
-                            <>
-                                <Separator variant="band" className="my-0" />
-                                <section
-                                    id={PDP_SECTIONS.specs}
-                                    aria-labelledby="bz-specs"
-                                    className="scroll-mt-32 py-4 lg:border-t lg:border-divider lg:py-6"
-                                >
-                                    <h2 id="bz-specs" className="mb-3 text-title-sm font-bold text-foreground lg:text-title">
-                                        {tp("specs")}
-                                    </h2>
-                                    <SpecsTable groups={model.specGroups} total={model.specCount} />
-                                </section>
-                            </>
-                        ) : null}
-
-                        <Separator variant="band" className="my-0" />
-                        <section
-                            id={PDP_SECTIONS.reviews}
-                            aria-labelledby="bz-reviews"
-                            className="scroll-mt-32 py-4 lg:border-t lg:border-divider lg:py-6"
-                        >
-                            <h2
-                                id="bz-reviews"
-                                className="mb-4 flex items-baseline gap-2 text-title-sm font-bold text-foreground lg:text-title"
-                            >
-                                {tr("title")}
-                                {stats.count > 0 ? (
-                                    <span className="text-body-sm font-medium text-muted-foreground">
-                                        {t("reviewsCount", { count: stats.count, formatted: formatNumber(stats.count, locale) })}
-                                    </span>
-                                ) : null}
-                            </h2>
-                            <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
-                                <ReviewSummary
-                                    stats={stats}
-                                    author={author}
-                                    className="lg:sticky lg:top-[calc(var(--sticky-top)+4rem)] lg:w-64 lg:shrink-0 lg:self-start"
-                                />
-                                <div className="min-w-0 flex-1">
-                                    <ReviewList reviews={model.reviews} stats={stats} author={author} />
-                                </div>
-                            </div>
-                        </section>
+                        <Zone
+                            page="product"
+                            zone="details"
+                            design={design}
+                            context={context}
+                            renderers={PRODUCT_RENDERERS}
+                            kit={BAZAAR_KIT}
+                            eager={leadingWithoutLoad(detailSections, PRODUCT_RENDERERS)}
+                        />
                     </div>
 
                     <aside className="hidden lg:col-span-3 lg:block" aria-label={t("buyBox")}>
@@ -246,39 +217,15 @@ export function ProductView({ data }: { data: ProductViewData }) {
                 </div>
 
                 <div className="flex flex-col gap-6 lg:mt-10 lg:gap-10">
-                    {data.related.length > 0 ? (
-                        <>
-                            <Separator variant="band" className="my-0" />
-                            <ProductRail
-                                title={tp("related")}
-                                icon={Sparkles}
-                                products={data.related}
-                                href={category?.href}
-                                now={now}
-                                variant="boxed"
-                            />
-                        </>
-                    ) : null}
-                    {brand && data.moreFromBrand.length > 0 ? (
-                        <>
-                            <Separator variant="band" className="my-0" />
-                            <ProductRail
-                                title={t("moreFromBrand", { brand: brand.name })}
-                                icon={Layers}
-                                products={data.moreFromBrand}
-                                href={brand.href}
-                                now={now}
-                                variant="boxed"
-                            />
-                        </>
-                    ) : null}
                     <RecordView productId={product.id} signedIn={model.viewer.signedIn} />
-                    <RecentlyViewedRail
-                        initial={data.recent}
-                        excludeId={product.id}
-                        title={tRecent("title")}
-                        href="/account/recently-viewed"
-                        now={now}
+                    <Zone
+                        page="product"
+                        zone="rails"
+                        design={design}
+                        context={context}
+                        renderers={PRODUCT_RENDERERS}
+                        kit={BAZAAR_KIT}
+                        eager={leadingWithoutLoad(railSections, PRODUCT_RENDERERS)}
                     />
                 </div>
             </Container>

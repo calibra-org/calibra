@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { getCollection } from "#/lib/data";
 import { loadListing } from "#/lib/page-models/catalog";
+import { listingDesign } from "#/templates/bazaar/catalog/design-settings";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { CollectionView } from "#/templates/bazaar/views/listing";
 
@@ -29,6 +31,18 @@ export default async function CollectionPage({
     if (!collection) notFound();
     const catalog = readCatalogParams(raw);
     delete catalog.collection;
-    const [model, shell] = await Promise.all([loadListing(catalog, { collection: collection.slug }), getBazaarShell()]);
-    return <CollectionView params={catalog} model={model} tree={shell.tree} collection={collection} />;
+    const [model, shell, design] = await Promise.all([
+        loadListing(catalog, { collection: collection.slug }),
+        getBazaarShell(),
+        resolveDesign("bazaar"),
+    ]);
+    return (
+        <CollectionView
+            params={catalog}
+            model={model}
+            tree={shell.tree}
+            collection={collection}
+            cardStyle={listingDesign(design).cardStyle}
+        />
+    );
 }

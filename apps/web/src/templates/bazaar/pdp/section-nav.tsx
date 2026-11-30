@@ -13,6 +13,8 @@ export interface SectionNavItem {
     id: string;
     label: string;
     count?: number;
+    /** The section is hidden on this device (Composer), so its tab is too. */
+    hideOn?: "mobile" | "desktop" | null;
 }
 
 /**
@@ -56,7 +58,14 @@ export function SectionNav({ items, className }: { items: SectionNavItem[]; clas
                 {items.map((item) => {
                     const current = item.id === active;
                     return (
-                        <li key={item.id} className="shrink-0">
+                        <li
+                            key={item.id}
+                            className={cn(
+                                "shrink-0",
+                                item.hideOn === "mobile" && "max-lg:hidden",
+                                item.hideOn === "desktop" && "lg:hidden",
+                            )}
+                        >
                             <a
                                 href={`#${item.id}`}
                                 aria-current={current ? "location" : undefined}

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { cardRail, loadListing } from "#/lib/page-models/catalog";
+import { listingDesign } from "#/templates/bazaar/catalog/design-settings";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { SearchLandingView, SearchResultsView } from "#/templates/bazaar/views/search";
 
@@ -36,6 +38,6 @@ export default async function SearchPage({
         const now = Date.now();
         return <SearchLandingView tree={shell.tree} popular={popular} now={now} />;
     }
-    const [model, shell] = await Promise.all([loadListing(catalog), getBazaarShell()]);
-    return <SearchResultsView params={catalog} model={model} tree={shell.tree} />;
+    const [model, shell, design] = await Promise.all([loadListing(catalog), getBazaarShell(), resolveDesign("bazaar")]);
+    return <SearchResultsView params={catalog} model={model} tree={shell.tree} cardStyle={listingDesign(design).cardStyle} />;
 }

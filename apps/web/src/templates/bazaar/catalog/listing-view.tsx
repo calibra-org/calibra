@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { type CatalogParams, catalogHref } from "#/lib/catalog-query";
+import { type CatalogParams, type CatalogSort, catalogHref } from "#/lib/catalog-query";
 import { formatNumber } from "#/lib/format";
 import type { ListingModel } from "#/lib/page-models/catalog";
 import { cn } from "#/templates/bazaar/lib/cn";
@@ -12,6 +12,7 @@ import { Breadcrumbs, type Crumb, Container } from "../ui/layout";
 
 import { ActiveFilters } from "./active-filters";
 import { ChipBar } from "./chip-bar";
+import type { CardStyle } from "./design-settings";
 import { FilterSidebar } from "./filter-panel";
 import { ListingProvider } from "./listing-context";
 import { NoResults } from "./no-results";
@@ -44,6 +45,8 @@ export function ListingView({
     above,
     noResultsCategories,
     emptyCopy,
+    defaultSort = null,
+    cardStyle = "standard",
 }: {
     kind: ListingContextKind;
     /** Locale-less page path the controls build URLs on. */
@@ -62,6 +65,10 @@ export function ListingView({
     noResultsCategories: CategoryNode[];
     /** Copy for an empty listing without filters (the deals page). */
     emptyCopy?: { title: string; body: string };
+    /** The merchant's default sort (Composer `default_sort`), used when the URL carries no `sort`. */
+    defaultSort?: CatalogSort | null;
+    /** How the result cards render (Composer `card_style`). */
+    cardStyle?: CardStyle;
 }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
@@ -78,6 +85,8 @@ export function ListingView({
             facets={facets}
             total={total}
             currency={model.money.symbol}
+            defaultSort={defaultSort}
+            cardStyle={cardStyle}
         >
             <Container className="flex flex-col gap-3 py-3 lg:gap-4 lg:py-5">
                 {crumbs ? <Breadcrumbs items={crumbs} /> : null}

@@ -1,4 +1,14 @@
 {
+    "cat_common": {
+        "fields": {
+            "title": "Heading",
+            "title_help": "Leave empty to show the default heading (e.g. “Best sellers in this category”).",
+            "tone": "Background",
+            "default_sort_help": "Only when the shopper hasn't picked another sort; shared links stay as they are."
+        },
+        "no_data": "Nothing to show for this category; shoppers won't see it.",
+        "above_grid_preview": "Above the product list: these blocks show on the category's listing (leaf categories, or with filters)."
+    },
     "cat_subcategories": {
         "label": "Sub-categories",
         "description": "Sub-category tiles"
@@ -25,6 +35,52 @@
     },
     "cat_see_all": {
         "label": "See all products",
-        "description": "The button to the full listing"
+        "description": "The button to the full listing",
+        "hints": {
+            "last": "“See all products” works best at the end of the page"
+        }
+    },
+    "cat_banner": {
+        "label": "Category intro",
+        "description": "The category's picture and a short text above the list",
+        "fields": {
+            "body": "Short text",
+            "body_help": "Leave empty to show the category's own description.",
+            "show_count": "Show the product count"
+        }
+    },
+    "cat_banners": {
+        "label": "Category banners",
+        "description": "One banner or a banner carousel",
+        "hints": {
+            "empty": "This section is empty: add a banner",
+            "carousel_min": "A carousel works best with at least 3 banners"
+        }
+    },
+    "cat_collection": {
+        "label": "Collection rail",
+        "description": "Products of a collection you choose",
+        "fields": {
+            "collection": "Collection",
+            "title_help": "Leave empty to show the collection's name.",
+            "count": "Number of products"
+        },
+        "hints": {
+            "empty": "This section is empty: pick a collection"
+        }
+    },
+    "cat_text": {
+        "label": "Text",
+        "description": "A heading, a paragraph and a link: buying advice, a seasonal message",
+        "fields": {
+            "title": "Heading",
+            "body": "Text",
+            "link": "Link",
+            "cta": "Button label"
+        },
+        "hints": {
+            "empty": "This section is empty: write a heading or text",
+            "cta": "You added a link; give it a button label so shoppers see it"
+        }
     }
 }
