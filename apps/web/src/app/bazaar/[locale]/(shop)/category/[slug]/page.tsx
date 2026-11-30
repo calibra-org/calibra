@@ -9,12 +9,7 @@ import { loadCategoryLanding, loadListing } from "#/lib/page-models/catalog";
 import { categoryPath, loadCategory } from "#/lib/page-models/category";
 import { htmlToText } from "#/lib/sanitize-html";
 import { withCategoryIconNodes } from "#/templates/bazaar/lib/category-icon-nodes";
-import {
-    type CategoryNode,
-    categoryHref,
-    categoryIcon,
-    categoryImage,
-} from "#/templates/bazaar/lib/category-tree";
+import { type CategoryNode, categoryHref, categoryIcon, categoryImage } from "#/templates/bazaar/lib/category-tree";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { CategoryLandingView, CategoryListingView, type CategoryViewData } from "#/templates/bazaar/views/category";
 

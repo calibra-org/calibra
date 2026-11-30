@@ -15,8 +15,24 @@
  * `@calibra/panel-kit/motion`. Both keep the payload until the exit animation has finished.
  *
  * Only a capitalized JSX element (a component) is checked; `<details open>` and other intrinsic
- * elements are HTML, not overlays.
+ * elements are HTML, not overlays. An element that also carries `inline` (Base UI's inline
+ * Autocomplete / Combobox list rendered inside some other popup) is not an overlay either: it has
+ * no exit animation of its own, so a permanent `open` is correct there.
  */
+
+/** True when the element carries a bare or truthy `inline` attribute. */
+function isInline(element) {
+    return element.attributes.some(
+        (attribute) =>
+            attribute.type === "JSXAttribute" &&
+            attribute.name.type === "JSXIdentifier" &&
+            attribute.name.name === "inline" &&
+            (attribute.value === null ||
+                (attribute.value.type === "JSXExpressionContainer" &&
+                    attribute.value.expression.type === "Literal" &&
+                    attribute.value.expression.value === true)),
+    );
+}
 
 /** A `<Foo>` or `<Foo.Bar>` element: a component, not an intrinsic HTML element. */
 function isComponent(name) {
@@ -59,7 +75,7 @@ export default {
             JSXAttribute(node) {
                 if (node.name.type !== "JSXIdentifier" || node.name.name !== "open") return;
                 const element = node.parent;
-                if (element?.type !== "JSXOpeningElement" || !isComponent(element.name)) return;
+                if (element?.type !== "JSXOpeningElement" || !isComponent(element.name) || isInline(element)) return;
                 if (node.value === null) {
                     context.report({ node, messageId: "alwaysOpen" });
                     return;

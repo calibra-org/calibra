@@ -6,7 +6,7 @@ import { isCurrentPath, LEAF_CAP, menuLayout, rootForPath } from "#/templates/ba
 
 let nextId = 1;
 function node(name: string, children: CategoryNode[] = [], slug = name.toLowerCase()): CategoryNode {
-    return { id: nextId++, name, href: `/category/${encodeURIComponent(slug)}`, image: null, children };
+    return { id: nextId++, name, href: `/category/${encodeURIComponent(slug)}`, image: null, icon: null, children };
 }
 function leaves(count: number, prefix = "leaf"): CategoryNode[] {
     return Array.from({ length: count }, (_, i) => node(`${prefix}-${i}`));

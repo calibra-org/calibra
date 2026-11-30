@@ -7,6 +7,8 @@ const fromPayload = [{ messageId: "fromPayload" }];
 
 ruleTester.run("overlay-open-state", rule, {
     valid: [
+        "<Autocomplete.Root open inline grid items={items} />",
+        "<Combobox.Root open inline={true} />",
         "<Sheet open={open} onOpenChange={setOpen} />",
         "<Sheet {...overlay.props} title={title} />",
         "<Dialog open={overlay.isOpen} />",
@@ -23,6 +25,7 @@ ruleTester.run("overlay-open-state", rule, {
         "<Sheet modal={x !== null} />",
     ],
     invalid: [
+        { code: "<Autocomplete.Root open inline={false} />", errors: [{ messageId: "alwaysOpen" }] },
         { code: "<Sheet open onOpenChange={close} />", errors: alwaysOpen },
         { code: "<Sheet open={true} />", errors: alwaysOpen },
         { code: "{editing ? <AddressEditor key={k} open /> : null}", errors: alwaysOpen },

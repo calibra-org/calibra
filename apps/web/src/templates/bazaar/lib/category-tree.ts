@@ -1,6 +1,7 @@
-import { taxonomyImageSrc } from "#/lib/product-image";
 import { defaultCategoryIcon } from "@calibra/shared/category-icons";
 import type { LucideIconNode } from "lucide-react";
+
+import { taxonomyImageSrc } from "#/lib/product-image";
 
 /**
  * The shop's category tree, built once on the server from the flat `GET /categories` list (linked
