@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { ProductCard } from "../product/product-card";
@@ -48,21 +48,21 @@ export function CategorySpotlight({
                 <h2 className="min-w-0 flex-1 truncate text-title-sm font-black lg:text-headline" {...titleAttrs}>
                     {heading}
                 </h2>
-                <Link
+                <ShopLink
                     href={category.href as never}
                     className={buttonClasses({ variant: "outline", size: "sm", className: "shrink-0" })}
                 >
                     {t("seeAll")}
                     <ChevronForward className="size-3.5" />
-                </Link>
+                </ShopLink>
             </div>
             {subcategories.length > 0 ? (
                 <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0">
                     {subcategories.map((child) => (
                         <li key={child.id}>
-                            <Link href={child.href as never} className={chipClasses({ className: "bg-surface" })}>
+                            <ShopLink href={child.href as never} className={chipClasses({ className: "bg-surface" })}>
                                 {child.name}
-                            </Link>
+                            </ShopLink>
                         </li>
                     ))}
                 </ul>

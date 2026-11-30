@@ -8,7 +8,6 @@ import {
     type KeyboardEvent as ReactKeyboardEvent,
     type ReactNode,
     use,
-    useCallback,
     useEffect,
     useId,
     useRef,
@@ -17,9 +16,10 @@ import {
 
 import type { CardProduct } from "#/lib/client/card-product";
 import { useProductList } from "#/lib/client/use-infinite-products";
-import { Link, usePathname, useRouter } from "#/lib/i18n/navigation";
+import { usePathname } from "#/lib/i18n/navigation";
 import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { isCurrentPath, type MenuLayout, type MenuSection, menuLayout, rootForPath } from "../lib/mega-menu";
@@ -77,42 +77,20 @@ function CategoryGlyph({ node, size = "sm" }: { node: CategoryNode; size?: "sm" 
 }
 
 /**
- * Prefetches a route once, on the shopper's intent (pointer over or focus on its link) rather than
- * the moment a menu full of links enters the viewport, so a click lands on an already-warm route
- * without the menu fetching dozens of pages nobody visits.
- */
-function useIntentPrefetch() {
-    const router = useRouter();
-    const done = useRef(new Set<string>());
-    return useCallback(
-        (href: string) => {
-            if (done.current.has(href)) return;
-            done.current.add(href);
-            router.prefetch(href);
-        },
-        [router],
-    );
-}
-
-type Prefetch = (href: string) => void;
-
-/**
  * The panel's key handler (the back arrow returns to the root rail), handed to every link inside
  * the panel so the keys are handled on the focused link itself.
  */
 const PanelKeysContext = createContext<((event: ReactKeyboardEvent<HTMLElement>) => void) | null>(null);
 
-/** A menu link: closes the menu on click (Base UI), prefetches on intent, marks the current page. */
+/** A menu link: closes the menu on click (Base UI), prefetches on intent (`ShopLink`), marks the current page. */
 function MenuLink({
     href,
-    prefetch,
     current = false,
     className,
     children,
     ...rest
 }: {
     href: string;
-    prefetch: Prefetch;
     current?: boolean;
     className?: string;
     children: ReactNode;
@@ -123,16 +101,8 @@ function MenuLink({
             closeOnClick
             onKeyDown={panelKeys ?? undefined}
             {...rest}
-            render={<Link href={href} prefetch={false} />}
+            render={<ShopLink href={href} />}
             aria-current={current ? "page" : undefined}
-            onPointerEnter={(event) => {
-                prefetch(href);
-                rest.onPointerEnter?.(event);
-            }}
-            onFocus={(event) => {
-                prefetch(href);
-                rest.onFocus?.(event);
-            }}
             className={cn("rounded-control", FOCUS_RING, className)}
         >
             {children}
@@ -141,12 +111,11 @@ function MenuLink({
 }
 
 /** The "all of ‹root›" link that heads a panel. */
-function AllOfLink({ root, prefetch }: { root: CategoryNode; prefetch: Prefetch }) {
+function AllOfLink({ root }: { root: CategoryNode }) {
     const t = useTranslations("bazaar.shell");
     return (
         <MenuLink
             href={root.href}
-            prefetch={prefetch}
             className="inline-flex items-center gap-1 text-body-sm font-bold text-accent-ink hover:underline"
         >
             {t("allOf", { name: root.name })}
@@ -156,14 +125,13 @@ function AllOfLink({ root, prefetch }: { root: CategoryNode; prefetch: Prefetch 
 }
 
 /** One level-2 heading (straight accent bar) with its capped level-3 links and "N more". */
-function Section({ section, pathname, prefetch }: { section: MenuSection; pathname: string; prefetch: Prefetch }) {
+function Section({ section, pathname }: { section: MenuSection; pathname: string }) {
     const t = useTranslations("bazaar.shell");
     const { node, links, hidden } = section;
     return (
         <section className="mb-6 break-inside-avoid">
             <MenuLink
                 href={node.href}
-                prefetch={prefetch}
                 current={isCurrentPath(node.href, pathname)}
                 className="flex items-center gap-1 text-body font-bold text-foreground before:me-1 before:h-4 before:w-0.5 before:shrink-0 before:bg-accent before:content-[''] hover:text-accent-ink aria-[current=page]:text-accent-ink"
             >
@@ -176,7 +144,6 @@ function Section({ section, pathname, prefetch }: { section: MenuSection; pathna
                         <li key={leaf.id}>
                             <MenuLink
                                 href={leaf.href}
-                                prefetch={prefetch}
                                 current={isCurrentPath(leaf.href, pathname)}
                                 className="block py-1.5 ps-2.5 text-body-sm text-muted-foreground transition-colors hover:text-accent-ink aria-[current=page]:font-bold aria-[current=page]:text-accent-ink"
                             >
@@ -188,7 +155,6 @@ function Section({ section, pathname, prefetch }: { section: MenuSection; pathna
                         <li>
                             <MenuLink
                                 href={node.href}
-                                prefetch={prefetch}
                                 className="inline-flex items-center gap-1 py-1.5 ps-2.5 text-body-sm font-medium text-accent-ink hover:underline"
                             >
                                 {t("moreCount", { count: hidden })}
@@ -203,12 +169,11 @@ function Section({ section, pathname, prefetch }: { section: MenuSection; pathna
 }
 
 /** A compact best-seller row: photo, two lines of name, price. */
-function ProductRow({ product, prefetch }: { product: CardProduct; prefetch: Prefetch }) {
+function ProductRow({ product }: { product: CardProduct }) {
     const soldOut = isSoldOut(product);
     return (
         <MenuLink
             href={productHref(product)}
-            prefetch={prefetch}
             className="group flex items-center gap-3 rounded-tile p-1.5 transition-colors hover:bg-muted"
         >
             <span
@@ -238,12 +203,11 @@ function ProductRow({ product, prefetch }: { product: CardProduct; prefetch: Pre
 }
 
 /** A best-seller card for a root without sub-categories: a larger photo, name, price. */
-function ProductTile({ product, prefetch }: { product: CardProduct; prefetch: Prefetch }) {
+function ProductTile({ product }: { product: CardProduct }) {
     const soldOut = isSoldOut(product);
     return (
         <MenuLink
             href={productHref(product)}
-            prefetch={prefetch}
             className="group flex h-full flex-col gap-2 rounded-tile border border-divider p-3 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-card-hover"
         >
             <span
@@ -278,7 +242,7 @@ function useBestSellers(root: CategoryNode, limit: number) {
  * The panel for a root without sub-categories: its best sellers as larger cards under a header
  * with a prominent "all of ‹root›" button (at the top, so it is never below the fold).
  */
-function ProductsPanel({ root, prefetch }: { root: CategoryNode; prefetch: Prefetch }) {
+function ProductsPanel({ root }: { root: CategoryNode }) {
     const t = useTranslations("bazaar.shell");
     const { products, isLoading } = useBestSellers(root, LEAF_PRODUCTS);
     return (
@@ -288,7 +252,6 @@ function ProductsPanel({ root, prefetch }: { root: CategoryNode; prefetch: Prefe
                     <h3 className="text-title-sm font-bold text-foreground">{t("bestSellersIn", { name: root.name })}</h3>
                     <MenuLink
                         href={root.href}
-                        prefetch={prefetch}
                         className={buttonClasses({ variant: "secondary", size: "sm", className: "gap-1" })}
                     >
                         {t("allOf", { name: root.name })}
@@ -296,7 +259,7 @@ function ProductsPanel({ root, prefetch }: { root: CategoryNode; prefetch: Prefe
                     </MenuLink>
                 </div>
                 {!isLoading && products.length === 0 ? (
-                    <EmptyBrowse root={root} prefetch={prefetch} />
+                    <EmptyBrowse root={root} />
                 ) : (
                     <ul className="grid grid-cols-4 gap-3">
                         {isLoading
@@ -307,7 +270,7 @@ function ProductsPanel({ root, prefetch }: { root: CategoryNode; prefetch: Prefe
                               ))
                             : products.map((product) => (
                                   <li key={product.id}>
-                                      <ProductTile product={product} prefetch={prefetch} />
+                                      <ProductTile product={product} />
                                   </li>
                               ))}
                     </ul>
@@ -318,17 +281,13 @@ function ProductsPanel({ root, prefetch }: { root: CategoryNode; prefetch: Prefe
 }
 
 /** What a best-seller slot shows when the root has no products of its own yet: a way in, not a blank. */
-function EmptyBrowse({ root, prefetch }: { root: CategoryNode; prefetch: Prefetch }) {
+function EmptyBrowse({ root }: { root: CategoryNode }) {
     const t = useTranslations("bazaar.shell");
     return (
         <div className="flex flex-col items-center gap-3 rounded-tile bg-background px-4 py-8 text-center">
             <PackageSearch aria-hidden="true" strokeWidth={1.5} className="size-8 text-muted-foreground" />
             <p className="text-body-sm text-muted-foreground">{t("browseHint", { name: root.name })}</p>
-            <MenuLink
-                href={root.href}
-                prefetch={prefetch}
-                className={buttonClasses({ variant: "outline", size: "sm", className: "gap-1" })}
-            >
+            <MenuLink href={root.href} className={buttonClasses({ variant: "outline", size: "sm", className: "gap-1" })}>
                 {t("browseCategory", { name: root.name })}
                 <ChevronForward className="size-3.5" />
             </MenuLink>
@@ -337,7 +296,7 @@ function EmptyBrowse({ root, prefetch }: { root: CategoryNode; prefetch: Prefetc
 }
 
 /** The best-seller column beside a sparse root's sub-categories. */
-function BestSellerAside({ root, prefetch }: { root: CategoryNode; prefetch: Prefetch }) {
+function BestSellerAside({ root }: { root: CategoryNode }) {
     const t = useTranslations("bazaar.shell");
     const { products, isLoading } = useBestSellers(root, ASIDE_PRODUCTS);
     return (
@@ -346,7 +305,7 @@ function BestSellerAside({ root, prefetch }: { root: CategoryNode; prefetch: Pre
                 <div className="flex flex-col gap-2 p-4">
                     <h3 className="px-1.5 text-body-sm font-bold text-muted-foreground">{t("bestSellers")}</h3>
                     {!isLoading && products.length === 0 ? (
-                        <EmptyBrowse root={root} prefetch={prefetch} />
+                        <EmptyBrowse root={root} />
                     ) : (
                         <ul className="flex flex-col gap-1">
                             {isLoading
@@ -361,7 +320,7 @@ function BestSellerAside({ root, prefetch }: { root: CategoryNode; prefetch: Pre
                                   ))
                                 : products.map((product) => (
                                       <li key={product.id}>
-                                          <ProductRow product={product} prefetch={prefetch} />
+                                          <ProductRow product={product} />
                                       </li>
                                   ))}
                         </ul>
@@ -373,31 +332,20 @@ function BestSellerAside({ root, prefetch }: { root: CategoryNode; prefetch: Pre
 }
 
 /** The content pane for one root, laid out by `menuLayout()`. */
-function RootPanel({
-    root,
-    layout,
-    pathname,
-    prefetch,
-}: {
-    root: CategoryNode;
-    layout: MenuLayout;
-    pathname: string;
-    prefetch: Prefetch;
-}) {
-    if (layout.kind === "products") return <ProductsPanel root={root} prefetch={prefetch} />;
+function RootPanel({ root, layout, pathname }: { root: CategoryNode; layout: MenuLayout; pathname: string }) {
+    if (layout.kind === "products") return <ProductsPanel root={root} />;
     const aside = layout.kind === "tiles" || layout.aside;
     return (
         <div className="flex h-full">
             <ScrollArea className="h-full min-w-0 flex-1" fade focusable={false} size="md">
                 <div className="flex flex-col gap-5 p-6">
-                    <AllOfLink root={root} prefetch={prefetch} />
+                    <AllOfLink root={root} />
                     {layout.kind === "tiles" ? (
                         <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
                             {layout.tiles.map((tile) => (
                                 <li key={tile.id}>
                                     <MenuLink
                                         href={tile.href}
-                                        prefetch={prefetch}
                                         current={isCurrentPath(tile.href, pathname)}
                                         className="group flex h-14 items-center gap-3 rounded-tile border border-divider px-3 transition-colors hover:border-border-strong hover:bg-muted aria-[current=page]:border-accent-ink/40 aria-[current=page]:bg-accent-soft"
                                     >
@@ -413,13 +361,13 @@ function RootPanel({
                     ) : (
                         <div className={cn(COLUMNS[layout.columns], "gap-8")}>
                             {layout.sections.map((section) => (
-                                <Section key={section.node.id} section={section} pathname={pathname} prefetch={prefetch} />
+                                <Section key={section.node.id} section={section} pathname={pathname} />
                             ))}
                         </div>
                     )}
                 </div>
             </ScrollArea>
-            {aside ? <BestSellerAside root={root} prefetch={prefetch} /> : null}
+            {aside ? <BestSellerAside root={root} /> : null}
         </div>
     );
 }
@@ -446,12 +394,11 @@ function focusFirstLink(container: HTMLElement | null) {
  *   (`motion-panel`) in step with the scrim (`motion-backdrop`). The content fades out on the
  *   exit timing so Base UI keeps it mounted until the panel has gone (otherwise the panel would
  *   collapse to nothing mid-fade). Root switches cross-fade in place.
- * - **Links** prefetch on intent, not on sight (`useIntentPrefetch`).
+ * - **Links** prefetch on intent, not on sight (`ShopLink`'s default policy).
  */
 export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
     const t = useTranslations("bazaar.shell");
     const pathname = usePathname();
-    const prefetch = useIntentPrefetch();
     const panelId = useId();
     const [value, setValue] = useState<string | null>(null);
     const [activeId, setActiveId] = useState<number | null>(tree[0]?.id ?? null);
@@ -561,7 +508,6 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
                                                         else rowRefs.current.delete(node.id);
                                                     }}
                                                     href={node.href}
-                                                    prefetch={prefetch}
                                                     current={isCurrentPath(node.href, pathname)}
                                                     tabIndex={isActive ? 0 : -1}
                                                     aria-controls={panelId}
@@ -611,7 +557,7 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
                         >
                             <PanelKeysContext value={onPanelKeyDown}>
                                 <div key={active.id} className="h-full motion-safe:animate-fade-in">
-                                    <RootPanel root={active} layout={layout} pathname={pathname} prefetch={prefetch} />
+                                    <RootPanel root={active} layout={layout} pathname={pathname} />
                                 </div>
                             </PanelKeysContext>
                         </section>

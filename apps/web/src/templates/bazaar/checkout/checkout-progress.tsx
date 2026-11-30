@@ -1,8 +1,8 @@
 import { Check, CreditCard, MapPin, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { FOCUS_RING } from "../ui/styles";
 
@@ -58,10 +58,13 @@ export function CheckoutProgress({ step, onDelivery }: { step: CheckoutStepKey; 
                     );
                     if (stop.key === "cart") {
                         body = (
-                            <Link href="/cart" className={cn("flex flex-col items-center gap-1.5 rounded-control", FOCUS_RING)}>
+                            <ShopLink
+                                href="/cart"
+                                className={cn("flex flex-col items-center gap-1.5 rounded-control", FOCUS_RING)}
+                            >
                                 {circle}
                                 {label}
-                            </Link>
+                            </ShopLink>
                         );
                     } else if (stop.key === "delivery" && stop.done && onDelivery) {
                         body = (

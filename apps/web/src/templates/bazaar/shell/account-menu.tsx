@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { logout } from "#/actions/auth";
 import type { ShopSession } from "#/lib/client/session";
 import { localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Menu } from "../ui/menu";
 
@@ -30,14 +30,14 @@ export function SignedInAccountMenu({ session }: { session: ShopSession }) {
                 </button>
             }
             header={
-                <Link href="/account" className="flex flex-col rounded-control px-3 py-2.5 hover:bg-muted">
+                <ShopLink href="/account" className="flex flex-col rounded-control px-3 py-2.5 hover:bg-muted">
                     <span className="truncate text-body font-bold">{session.name ?? tn("guestName")}</span>
                     {session.phone ? (
                         <span dir="ltr" className="text-start text-body-sm text-muted-foreground tabular-nums">
                             {localDigits(session.phone, locale)}
                         </span>
                     ) : null}
-                </Link>
+                </ShopLink>
             }
             entries={[
                 {

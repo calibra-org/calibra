@@ -3,9 +3,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { toCardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import type { AccountOverview } from "#/lib/page-models/account";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { AccountNavList } from "../account/nav";
 import { OrderCard, OrderCounters } from "../account/orders";
@@ -19,7 +19,7 @@ import { FOCUS_RING } from "../ui/styles";
 /** "See all ›" for a panel header. */
 function PanelLink({ href, children }: { href: string; children: string }) {
     return (
-        <Link
+        <ShopLink
             href={href}
             className={cn(
                 "inline-flex items-center gap-0.5 rounded-control px-1 py-1 text-body-sm font-bold text-accent-ink",
@@ -28,7 +28,7 @@ function PanelLink({ href, children }: { href: string; children: string }) {
         >
             {children}
             <ChevronForward className="size-3.5" />
-        </Link>
+        </ShopLink>
     );
 }
 
@@ -76,13 +76,13 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                     <ul className="flex gap-3 overflow-x-auto scrollbar-none">
                         {data.awaiting.slice(0, 10).map((row) => (
                             <li key={`${row.order_number}-${row.product.id}`} className="shrink-0">
-                                <Link
+                                <ShopLink
                                     href="/account/reviews"
                                     title={row.product.name}
                                     className={cn("block rounded-card", FOCUS_RING)}
                                 >
                                     <ItemThumb src={row.product.image_url} alt={row.product.name} size={76} />
-                                </Link>
+                                </ShopLink>
                             </li>
                         ))}
                     </ul>
@@ -115,7 +115,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
             </section>
 
             {favorites ? (
-                <Link
+                <ShopLink
                     href={`/account/lists/${favorites.id}`}
                     className={cn(
                         "flex items-center gap-3 rounded-tile border border-divider bg-surface p-4 hover:bg-muted max-lg:hidden",
@@ -135,7 +135,7 @@ export function AccountOverviewView({ data }: { data: AccountOverview }) {
                         </span>
                     </span>
                     <ChevronForward className="text-muted-foreground" />
-                </Link>
+                </ShopLink>
             ) : null}
 
             {recentlyViewed.length > 0 ? (

@@ -2,8 +2,8 @@ import { BellOff, MailCheck, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { UnsubscribeAction, VerifyEmailAction } from "../auth/confirm-actions";
 import { OtpLogin } from "../auth/otp-login";
@@ -91,9 +91,9 @@ export function UnsubscribeView({ token }: { token: string | null }) {
     return (
         <AuthCard mark={<IconMark icon={BellOff} />} title={t("unsubscribeTitle")} body={t("unsubscribeBody")}>
             {token ? <UnsubscribeAction token={token} /> : <Notice tone="danger">{t("badLink")}</Notice>}
-            <Link href="/" className="self-center text-body font-bold text-accent-ink hover:underline">
+            <ShopLink href="/" className="self-center text-body font-bold text-accent-ink hover:underline">
                 {tb("backToShop")}
-            </Link>
+            </ShopLink>
         </AuthCard>
     );
 }

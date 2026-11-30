@@ -5,8 +5,8 @@ import type { AccountOrderDetail, ReturnRequest } from "#/lib/account-data";
 import { snapshotLabels } from "#/lib/cart";
 import type { PaginationMeta } from "#/lib/data";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { AccountPage, ItemThumb, Panel, ReturnStatusBadge } from "../account/parts";
 import { CancelReturnButton, ReturnForm, ReturnSteps } from "../account/returns";
@@ -47,7 +47,7 @@ export function AccountReturnsView({
                 <ul className="flex flex-col gap-3">
                     {returns.data.map((row) => (
                         <li key={row.id}>
-                            <Link
+                            <ShopLink
                                 href={`/account/returns/${row.id}`}
                                 className={cn(
                                     "block rounded-tile border border-divider bg-surface p-4 transition-shadow hover:shadow-card-hover",
@@ -79,7 +79,7 @@ export function AccountReturnsView({
                                         </li>
                                     ))}
                                 </ul>
-                            </Link>
+                            </ShopLink>
                         </li>
                     ))}
                 </ul>
@@ -106,9 +106,9 @@ export function AccountReturnView({ row }: { row: ReturnRequest }) {
         <AccountPage
             title={title}
             subtitle={
-                <Link href={`/account/orders/${row.order_id}`} className="font-bold text-accent-ink hover:underline">
+                <ShopLink href={`/account/orders/${row.order_id}`} className="font-bold text-accent-ink hover:underline">
                     {t("forOrder", { number: localDigits(row.order_number ?? row.order_id, locale) })}
-                </Link>
+                </ShopLink>
             }
         >
             <Panel bodyClassName="flex flex-col gap-4">

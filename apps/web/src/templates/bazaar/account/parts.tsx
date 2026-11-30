@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 import { RETURN_STATUS_TONE, type ReturnStatus } from "#/lib/account-orders";
 import { localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Badge } from "../ui/badge";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
@@ -225,14 +225,14 @@ export function AccountIdentity({
                     </p>
                 ) : null}
             </div>
-            <Link
+            <ShopLink
                 href="/account/profile"
                 aria-label={t("editProfile")}
                 title={t("editProfile")}
                 className={cn(iconButtonClasses({ size: "md" }), "text-accent-ink hover:bg-accent-soft", FOCUS_RING)}
             >
                 <Pencil aria-hidden="true" className="size-4.5" />
-            </Link>
+            </ShopLink>
         </div>
     );
 }

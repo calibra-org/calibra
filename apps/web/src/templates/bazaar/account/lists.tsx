@@ -9,9 +9,10 @@ import { createList, deleteList, moveToList, removeFromList, renameList } from "
 import { keys } from "#/lib/client/keys";
 import type { Wishlist } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { useRouter } from "#/lib/i18n/navigation";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/field";
@@ -82,7 +83,7 @@ export function ListsManager({ lists }: { lists: Wishlist[] }) {
             <ul className="divide-y divide-divider rounded-tile border border-divider bg-surface">
                 {lists.map((list) => (
                     <li key={list.id} className="flex items-center gap-1 pe-2" data-testid="list-row">
-                        <Link
+                        <ShopLink
                             href={`/account/lists/${list.id}`}
                             className={cn("flex min-h-18 min-w-0 flex-1 items-center gap-3 px-4", FOCUS_RING)}
                         >
@@ -105,7 +106,7 @@ export function ListsManager({ lists }: { lists: Wishlist[] }) {
                                 </span>
                             </span>
                             {list.is_default ? <ChevronForward className="text-muted-foreground" /> : null}
-                        </Link>
+                        </ShopLink>
                         {list.is_default ? null : (
                             <Menu
                                 trigger={

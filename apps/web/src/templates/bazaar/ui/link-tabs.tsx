@@ -2,8 +2,8 @@ import { useLocale } from "next-intl";
 import type { ReactNode } from "react";
 
 import { formatNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { FOCUS_RING } from "./styles";
 
@@ -42,7 +42,7 @@ export function LinkTabs({
                     const isActive = tab.value === active;
                     return (
                         <li key={tab.value}>
-                            <Link
+                            <ShopLink
                                 href={tab.href}
                                 scroll={false}
                                 aria-current={isActive ? "page" : undefined}
@@ -70,7 +70,7 @@ export function LinkTabs({
                                         isActive ? "bg-accent" : "bg-transparent",
                                     )}
                                 />
-                            </Link>
+                            </ShopLink>
                         </li>
                     );
                 })}

@@ -1,8 +1,8 @@
 import { getImageProps } from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { type Aspect, aspectValue, type BannerLike, bannerTarget, hasOverlay } from "../lib/banners";
 import { ChevronForward } from "../ui/layout";
@@ -98,9 +98,9 @@ export function BannerLink({
     const classes = cn("relative block overflow-hidden", target && FOCUS_RING, className);
     if (target?.kind === "internal") {
         return (
-            <Link href={target.href as never} aria-label={label} className={classes}>
+            <ShopLink href={target.href as never} aria-label={label} className={classes}>
                 {children}
-            </Link>
+            </ShopLink>
         );
     }
     if (target?.kind === "external") {

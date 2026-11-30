@@ -4,8 +4,8 @@ import { useLocale, useTranslations } from "next-intl";
 import type { AccountOrder } from "#/lib/account-data";
 import { ORDER_TABS, type OrderTab, type OrderTabCounts } from "#/lib/account-orders";
 import { formatDate, formatNumber, localDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Amount } from "../ui/amount";
 import { ChevronForward } from "../ui/layout";
@@ -37,7 +37,7 @@ export function OrderCounters({ counts, className }: { counts: OrderTabCounts | 
                 const count = counts?.[tab];
                 return (
                     <li key={tab}>
-                        <Link
+                        <ShopLink
                             href={`/account/orders?tab=${tab}`}
                             className={cn(
                                 "flex flex-col items-center gap-1.5 rounded-control px-1 py-2 text-center lg:flex-row lg:gap-3 lg:px-4 lg:text-start",
@@ -54,7 +54,7 @@ export function OrderCounters({ counts, className }: { counts: OrderTabCounts | 
                                 </span>
                                 <span className="truncate text-body-sm text-muted-foreground">{t(`tabs.${tab}`)}</span>
                             </span>
-                        </Link>
+                        </ShopLink>
                     </li>
                 );
             })}
@@ -76,7 +76,7 @@ export function OrderCard({ order }: { order: AccountOrder }) {
     const more = order.items_preview.length - preview.length;
     return (
         <article className="rounded-tile border border-divider bg-surface transition-shadow hover:shadow-card-hover">
-            <Link href={`/account/orders/${order.id}`} className={cn("block rounded-tile", FOCUS_RING)}>
+            <ShopLink href={`/account/orders/${order.id}`} className={cn("block rounded-tile", FOCUS_RING)}>
                 <div className="flex flex-wrap items-center gap-2 border-b border-divider px-4 py-3">
                     <OrderStatusBadge status={order.status} />
                     <PaymentStatusBadge status={order.payment_status} />
@@ -139,7 +139,7 @@ export function OrderCard({ order }: { order: AccountOrder }) {
                         </p>
                     ) : null}
                 </div>
-            </Link>
+            </ShopLink>
         </article>
     );
 }

@@ -4,8 +4,8 @@ import { Clock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useRecentSearches } from "#/lib/client/use-recent-searches";
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { searchHref } from "../shell/use-search-controller";
 import { chipClasses, FOCUS_RING } from "../ui/styles";
@@ -38,9 +38,9 @@ export function RecentSearches({ className }: { className?: string }) {
             <ul className="flex flex-wrap gap-2">
                 {recents.items.map((item) => (
                     <li key={item} className={chipClasses({ className: "gap-0.5 pe-1" })}>
-                        <Link href={searchHref(item)} className={cn("rounded-control px-0.5", FOCUS_RING)}>
+                        <ShopLink href={searchHref(item)} className={cn("rounded-control px-0.5", FOCUS_RING)}>
                             <bdi>{item}</bdi>
-                        </Link>
+                        </ShopLink>
                         <button
                             type="button"
                             aria-label={tc("removeRecent", { q: item })}

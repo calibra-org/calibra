@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 
 import type { CardDeal } from "#/lib/client/card-product";
 import { formatDecimal, formatNumber, localizeTextDigits } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
 import type { CategoryCrumb } from "#/lib/page-models/product";
 import type { ReviewStats } from "#/lib/product-detail";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { PDP_SECTIONS, splitFeature } from "../lib/pdp";
 import { Countdown } from "../ui/countdown";
@@ -43,21 +43,21 @@ export function TitleBlock({
             <div className="flex min-h-10 items-center gap-2">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 text-body-sm">
                     {brand ? (
-                        <Link
+                        <ShopLink
                             href={brand.href}
                             className={cn("rounded-control font-bold text-accent-ink hover:underline", FOCUS_RING)}
                         >
                             {brand.name}
-                        </Link>
+                        </ShopLink>
                     ) : null}
                     {brand && category ? <ChevronForward className="size-3.5 text-border-strong" /> : null}
                     {category ? (
-                        <Link
+                        <ShopLink
                             href={category.href}
                             className={cn("rounded-control text-muted-foreground hover:text-accent-ink", FOCUS_RING)}
                         >
                             {category.name}
-                        </Link>
+                        </ShopLink>
                     ) : null}
                     {featured ? (
                         <span className="ms-2 rounded-pill bg-accent-soft px-2 py-0.5 text-caption font-bold text-accent-ink">

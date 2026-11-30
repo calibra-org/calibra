@@ -1,7 +1,7 @@
 import { Percent, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "#/lib/i18n/navigation";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { cn } from "../lib/cn";
@@ -102,16 +102,16 @@ export function Header({
                     <span aria-hidden="true" className="h-5 w-px bg-divider" />
                     <ul className="flex min-w-0 items-center gap-5 overflow-hidden">
                         <li>
-                            <Link href="/deals" className={navLink}>
+                            <ShopLink href="/deals" prefetch="eager" className={navLink}>
                                 <Percent aria-hidden="true" className="size-4" />
                                 {t("deals")}
-                            </Link>
+                            </ShopLink>
                         </li>
                         {tree.slice(0, NAV_LINKS).map((node) => (
                             <li key={node.id}>
-                                <Link href={node.href} className={navLink}>
+                                <ShopLink href={node.href} className={navLink}>
                                     {node.name}
-                                </Link>
+                                </ShopLink>
                             </li>
                         ))}
                     </ul>

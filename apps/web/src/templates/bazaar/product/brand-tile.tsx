@@ -1,5 +1,5 @@
-import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { type BrandTileData, brandListingHref } from "../lib/brands";
 import { FOCUS_RING } from "../ui/styles";
@@ -13,7 +13,7 @@ import { ProductImage } from "./product-image";
  */
 export function BrandTile({ brand, label, className }: { brand: BrandTileData; label: string; className?: string }) {
     return (
-        <Link
+        <ShopLink
             href={brandListingHref(brand)}
             aria-label={label}
             className={cn(
@@ -34,6 +34,6 @@ export function BrandTile({ brand, label, className }: { brand: BrandTileData; l
                     <bdi className="line-clamp-2 break-words">{brand.name}</bdi>
                 </span>
             )}
-        </Link>
+        </ShopLink>
     );
 }

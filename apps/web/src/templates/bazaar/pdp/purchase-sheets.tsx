@@ -6,9 +6,10 @@ import { type FormEvent, useState, useTransition } from "react";
 
 import { subscribeAlert } from "#/actions/alerts";
 import { useMoney } from "#/components/money";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { usePathname } from "#/lib/i18n/navigation";
 import { type AlertChannel, type AlertType, validateAlertForm } from "#/lib/product-alerts";
 import { useActionRunner } from "#/lib/use-action";
+import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
@@ -107,12 +108,12 @@ function AlertForm({ type }: { type: AlertType }) {
                     onCheckedChange={(on) => toggle("sms", on)}
                 />
                 {!viewer.signedIn ? (
-                    <Link
+                    <ShopLink
                         href={`/login?next=${encodeURIComponent(pathname)}`}
                         className="ms-7 text-body-sm font-bold text-accent-ink underline"
                     >
                         {t("signInForSms")}
-                    </Link>
+                    </ShopLink>
                 ) : null}
                 <Checkbox label={t("email")} checked={channels.includes("email")} onCheckedChange={(on) => toggle("email", on)} />
                 {error?.field === "channels" ? <p className="text-body-sm text-danger-ink">{error.text}</p> : null}
