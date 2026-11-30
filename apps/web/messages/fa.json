@@ -1026,6 +1026,22 @@
         "pdpFree": "ارسال رایگان به {place}",
         "pdpUnavailable": "فعلاً ارسال به {place} ممکن نیست.",
         "pdpEarliest": "زودترین زمان ارسال: {day}، {window}",
-        "orderSlot": "زمان ارسال: {day}، {window}"
+        "orderSlot": "زمان ارسال: {day}، {window}",
+        "promise": {
+            "range": "ارسال از {dispatch} · تحویل {range}",
+            "dispatch": "ارسال از {dispatch}",
+            "ready": "آماده‌ی تحویل از {dispatch}",
+            "scheduled": "تحویل در روز و ساعتی که خودتان انتخاب می‌کنید",
+            "rangeShort": "تحویل {range}"
+        },
+        "deliveredBy": "توسط {carrier}",
+        "ownCourier": "پیک فروشگاه",
+        "pickup": "تحویل حضوری",
+        "slotSurchargeNote": "هزینه‌ی اضافه‌ی بازه‌ی انتخابی به هزینه‌ی ارسال اضافه می‌شود.",
+        "pdpRates": "روش‌های ارسال",
+        "estimateHow": "این تاریخ چطور حساب می‌شود؟",
+        "estimateHowBody": "تخمینی است: زمان آماده‌سازی فروشگاه به‌اضافه‌ی زمان حمل شرکت پستی، بدون جمعه‌ها و تعطیلات رسمی.",
+        "pdpEstimate": "تحویل تقریبی {range}",
+        "pdpEstimateBy": "تحویل تقریبی {range} با {carrier}"
     }
 }

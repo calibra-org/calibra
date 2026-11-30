@@ -1,5 +1,7 @@
 "use client";
 
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,12 +11,17 @@ import { localDigits } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { Amount } from "../ui/amount";
+import { RadioGroup } from "../ui/controls";
+import { FOCUS_RING } from "../ui/styles";
 
 /**
- * The delivery-time picker: a scrolling row of day cards (weekday, date — Jalali in Persian — and
- * the day's "from" price on a soft chip), then the chosen day's time windows as radio rows. Closed,
- * full or too-late days and windows stay visible but disabled, with the reason. Prices are the API's:
- * the rate's price plus the surcharges it reports; the chosen slot's cost comes back in the totals.
+ * The delivery-time picker for scheduled (own-courier) methods: a scrolling row of day cards
+ * (weekday, date — Jalali in Persian — and the day's "from" price on a soft chip), then the chosen
+ * day's time windows as radio rows. Both are Base UI radio groups (arrow keys move the choice); the
+ * day cards use Base UI `Radio.Root` directly as the card surface because the bazaar `RadioGroup`
+ * lays options out as rows, not as a horizontal strip of tiles. Closed, full or too-late days and
+ * windows stay visible but disabled, with the reason. Each window shows its own surcharge as
+ * "+amount"; the chosen slot's cost comes back in the totals.
  */
 export function SlotPicker({
     days,
@@ -42,112 +49,98 @@ export function SlotPicker({
         return <p className="rounded-card bg-muted px-4 py-3 text-body-sm text-muted-foreground">{t("noDays")}</p>;
     }
 
+    const hasSurcharge = days.some((day) => day.windows.some((window) => window.available && window.total_surcharge > 0));
+
     return (
         <div className="space-y-3" data-testid="delivery-slots">
-            <fieldset className="-mx-4 min-w-0 lg:mx-0">
-                <legend className="sr-only">{t("chooseDay")}</legend>
-                <div className="relative flex gap-2 overflow-x-auto scrollbar-none px-4 pt-0.5 pb-1 lg:px-0.5">
-                    {days.map((day) => {
-                        const label = dayCardLabel(day.date, locale);
-                        const price = dayPrice(day, baseCost);
-                        const isActive = day.date === active?.date;
-                        const reason = t(`reasons.${reasonKey(day.reason)}`);
-                        return (
-                            <label
-                                key={day.date}
-                                data-testid="slot-day"
+            <BaseRadioGroup
+                value={active?.date ?? null}
+                onValueChange={(next) => setActiveDate(String(next))}
+                aria-label={t("chooseDay")}
+                className="-mx-4 flex gap-2 overflow-x-auto scrollbar-none px-4 pt-0.5 pb-1 lg:mx-0 lg:px-0.5"
+            >
+                {days.map((day) => {
+                    const label = dayCardLabel(day.date, locale);
+                    const price = dayPrice(day, baseCost);
+                    const reason = t(`reasons.${reasonKey(day.reason)}`);
+                    return (
+                        <Radio.Root
+                            key={day.date}
+                            value={day.date}
+                            disabled={disabled || !day.available}
+                            data-testid="slot-day"
+                            className={cn(
+                                "relative flex w-23 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-tile border border-border bg-surface px-1.5 pt-2.5 pb-1.5 text-center transition-colors hover:border-border-strong",
+                                "data-checked:border-foreground data-checked:ring-1 data-checked:ring-foreground",
+                                "data-disabled:cursor-not-allowed data-disabled:opacity-50",
+                                FOCUS_RING,
+                            )}
+                        >
+                            <span className="text-body-sm text-muted-foreground in-data-checked:font-bold in-data-checked:text-foreground">
+                                {label.weekday}
+                            </span>
+                            <span className="text-title-sm font-bold text-foreground">{label.dayMonth}</span>
+                            <span
                                 className={cn(
-                                    "relative flex w-23 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-tile border px-1.5 pt-2.5 pb-1.5 text-center transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
-                                    isActive
-                                        ? "border-foreground ring-1 ring-foreground"
-                                        : "border-border hover:border-border-strong",
-                                    !day.available && "cursor-not-allowed opacity-50",
+                                    "mt-0.5 flex min-h-7 w-full items-center justify-center rounded-card px-1",
+                                    price === null ? "bg-transparent" : "bg-muted",
                                 )}
                             >
-                                <input
-                                    type="radio"
-                                    name="bazaar-delivery-day"
-                                    className="sr-only"
-                                    checked={isActive}
-                                    disabled={disabled || !day.available}
-                                    onChange={() => setActiveDate(day.date)}
-                                />
-                                <span
-                                    className={cn(
-                                        "text-body-sm",
-                                        isActive ? "font-bold text-foreground" : "text-muted-foreground",
-                                    )}
-                                >
-                                    {label.weekday}
-                                </span>
-                                <span className="text-title-sm font-bold text-foreground">{label.dayMonth}</span>
-                                <span
-                                    className={cn(
-                                        "mt-0.5 flex min-h-7 w-full items-center justify-center rounded-card px-1",
-                                        price === null ? "bg-transparent" : "bg-muted",
-                                    )}
-                                >
-                                    {price === null ? (
-                                        <span className="text-caption text-muted-foreground">{reason}</span>
-                                    ) : price === 0 ? (
-                                        <span className="text-caption font-bold text-success-ink">{t("free")}</span>
-                                    ) : (
-                                        <Amount value={price} size="sm" className="text-caption text-foreground" />
-                                    )}
-                                </span>
-                            </label>
-                        );
-                    })}
-                </div>
-            </fieldset>
+                                {price === null ? (
+                                    <span className="text-caption text-muted-foreground">{reason}</span>
+                                ) : price === 0 ? (
+                                    <span className="text-caption font-bold text-success-ink">{t("free")}</span>
+                                ) : (
+                                    <Amount value={price} size="sm" className="text-caption text-foreground" />
+                                )}
+                            </span>
+                        </Radio.Root>
+                    );
+                })}
+            </BaseRadioGroup>
 
             {active ? (
-                <fieldset aria-describedby={error ? "bazaar-slot-error" : undefined} className="divide-y divide-divider">
-                    <legend className="mb-1 flex items-center gap-2 text-body-sm font-bold text-foreground">
+                <div aria-describedby={error ? "bazaar-slot-error" : undefined}>
+                    <p className="mb-1 flex items-center gap-2 text-body-sm font-bold text-foreground">
                         <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
                         {t("chooseWindow", { day: dayCardLabel(active.date, locale).full })}
-                    </legend>
-                    {active.windows.map((window) => {
-                        const checked = selected?.date === active.date && selected.window_id === window.id;
-                        return (
-                            <label
-                                key={window.id}
-                                data-testid="slot-window"
-                                className={cn(
-                                    "flex min-h-13 cursor-pointer items-center gap-3 py-2",
-                                    !window.available && "cursor-not-allowed opacity-55",
-                                )}
-                            >
-                                <input
-                                    type="radio"
-                                    name="bazaar-delivery-window"
-                                    checked={checked}
-                                    disabled={disabled || !window.available}
-                                    onChange={() => onSelect(active.date, window.id)}
-                                    className="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control-border bg-field transition-[border] checked:border-[6px] checked:border-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
-                                />
-                                <span className="flex-1 text-body text-foreground">
-                                    {windowLabel(window.starts_at, window.ends_at, locale)}
+                    </p>
+                    <RadioGroup
+                        key={active.date}
+                        label={t("chooseWindow", { day: dayCardLabel(active.date, locale).full })}
+                        name="bazaar-delivery-window"
+                        value={selected?.date === active.date ? String(selected.window_id) : null}
+                        onValueChange={(value) => onSelect(active.date, Number(value))}
+                        options={active.windows.map((window) => ({
+                            value: String(window.id),
+                            disabled: disabled || !window.available,
+                            label: <span data-testid="slot-window">{windowLabel(window.starts_at, window.ends_at, locale)}</span>,
+                            end: (
+                                <span className="flex items-center gap-2">
+                                    {!window.available ? (
+                                        <span className="text-body-sm text-muted-foreground">
+                                            {t(`reasons.${reasonKey(window.reason)}`)}
+                                        </span>
+                                    ) : window.remaining !== null && window.remaining <= 3 ? (
+                                        <span className="text-body-sm font-bold text-warning-ink">
+                                            {t("remaining", { count: localDigits(window.remaining, locale) })}
+                                        </span>
+                                    ) : null}
+                                    {window.available && window.total_surcharge > 0 ? (
+                                        <span
+                                            data-testid="slot-surcharge"
+                                            className="inline-flex items-baseline gap-0.5 rounded-pill bg-muted px-2 py-0.5 text-body-sm text-foreground"
+                                        >
+                                            +<Amount value={window.total_surcharge} size="sm" className="font-medium" />
+                                        </span>
+                                    ) : null}
                                 </span>
-                                {!window.available ? (
-                                    <span className="text-body-sm text-muted-foreground">
-                                        {t(`reasons.${reasonKey(window.reason)}`)}
-                                    </span>
-                                ) : window.remaining !== null && window.remaining <= 3 ? (
-                                    <span className="text-body-sm font-bold text-warning-ink">
-                                        {t("remaining", { count: localDigits(window.remaining, locale) })}
-                                    </span>
-                                ) : null}
-                                {window.available && window.total_surcharge > 0 ? (
-                                    <span className="inline-flex items-baseline gap-0.5 text-body-sm text-muted-foreground">
-                                        +<Amount value={window.total_surcharge} size="sm" className="font-medium" />
-                                    </span>
-                                ) : null}
-                            </label>
-                        );
-                    })}
-                </fieldset>
+                            ),
+                        }))}
+                    />
+                </div>
             ) : null}
+            {hasSurcharge ? <p className="text-caption text-muted-foreground">{t("slotSurchargeNote")}</p> : null}
             {error ? (
                 <p id="bazaar-slot-error" role="alert" className="text-body-sm text-danger-ink">
                     {error}

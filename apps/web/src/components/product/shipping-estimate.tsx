@@ -1,9 +1,11 @@
-import { CalendarClock, Truck } from "lucide-react";
+import { formatDeliveryRange } from "@calibra/shared/delivery-estimate";
+import { CalendarClock, PackageCheck, Truck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { DeliverTo } from "#/components/layout/deliver-to";
 import { preselectAddress } from "#/lib/address";
 import { type CustomerAddress, getAddresses, getMe, getMoneyConfig, getRegions, getShippingEstimate } from "#/lib/data";
+import { fastestEstimate } from "#/lib/delivery-estimate";
 import { dayCardLabel, windowLabel } from "#/lib/delivery-slots";
 import { formatPrice } from "#/lib/format";
 import { deliverTo } from "#/lib/session";
@@ -57,6 +59,7 @@ export async function ShippingEstimateLine({ amount }: { amount: number }) {
         .map((rate) => rate.earliest_slot)
         .filter((slot): slot is NonNullable<typeof slot> => slot !== null)
         .sort((a, b) => `${a.date}${a.starts_at}`.localeCompare(`${b.date}${b.starts_at}`))[0];
+    const fastest = fastestEstimate(estimate.rates);
     return (
         <div className="space-y-1.5 text-sm" data-testid="shipping-estimate">
             <p className="flex items-center gap-2 text-foreground">
@@ -65,6 +68,17 @@ export async function ShippingEstimateLine({ amount }: { amount: number }) {
                     ? t("pdpFree", { place })
                     : t("pdpFrom", { place, price: formatPrice(estimate.min_cost, money, locale) })}
             </p>
+            {fastest ? (
+                <p className="flex items-center gap-2 font-medium text-success-ink" data-testid="shipping-eta">
+                    <PackageCheck aria-hidden="true" className="size-4 shrink-0" />
+                    {fastest.carrier
+                        ? t("pdpEstimateBy", {
+                              range: formatDeliveryRange(fastest.from, fastest.to, locale),
+                              carrier: fastest.carrier.name,
+                          })
+                        : t("pdpEstimate", { range: formatDeliveryRange(fastest.from, fastest.to, locale) })}
+                </p>
+            ) : null}
             {earliest ? (
                 <p className="flex items-center gap-2 text-muted-foreground">
                     <CalendarClock aria-hidden="true" className="size-4 shrink-0" />

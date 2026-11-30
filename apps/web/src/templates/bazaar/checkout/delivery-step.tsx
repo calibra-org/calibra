@@ -15,9 +15,8 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { AddressCard } from "../address/address-card";
 import { AddressFields } from "../address/address-fields";
 import { ProductImage } from "../product/product-image";
-import { Amount } from "../ui/amount";
 import { Button } from "../ui/button";
-import { Checkbox, RadioGroup } from "../ui/controls";
+import { Checkbox } from "../ui/controls";
 import { Skeleton } from "../ui/feedback";
 import { Field, Input } from "../ui/field";
 import { ChevronForward } from "../ui/layout";
@@ -26,13 +25,15 @@ import { Spinner } from "../ui/spinner";
 import { FOCUS_RING } from "../ui/styles";
 
 import { CheckoutSection } from "./section";
+import { ShippingOptions } from "./shipping-options";
 import { SlotPicker } from "./slot-picker";
 
 /**
  * Step 1, "Address & delivery": the destination (the preselected saved address in an accent card
  * with "change", or the smart address form for guests and shoppers without addresses), then the
- * shipment — its items as thumbnails, the delivery methods for that province and, when the chosen
- * method books time slots, the day/window picker. Enter in the form continues to payment.
+ * shipment — its items as thumbnails, the delivery methods for that province as cards (carrier logo,
+ * title, price, delivery estimate) and, only when the chosen method is a scheduled courier, the
+ * day/window picker. Enter in the form continues to payment.
  */
 export function DeliveryStep({
     checkout,
@@ -231,22 +232,12 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
     } else {
         rates = (
             <div aria-busy={ratesPending || undefined}>
-                <RadioGroup
+                <ShippingOptions
                     label={t("shipping")}
-                    name="bazaar-shipping-rate"
-                    value={selectedRate ? String(selectedRate.id) : null}
-                    onValueChange={(value) => checkout.pickRate(Number(value))}
-                    options={cart.shipping_rates.map((rate) => ({
-                        value: String(rate.id),
-                        label: <span className="font-medium">{rate.title}</span>,
-                        disabled: ratesPending,
-                        end:
-                            rate.total === 0 ? (
-                                <span className="text-body-sm font-bold text-success-ink">{t("free")}</span>
-                            ) : (
-                                <Amount value={rate.total} size="sm" className="text-foreground" />
-                            ),
-                    }))}
+                    options={cart.shipping_rates}
+                    selectedId={selectedRate?.id ?? null}
+                    onSelect={checkout.pickRate}
+                    disabled={ratesPending}
                 />
             </div>
         );
