@@ -25,6 +25,7 @@ import { useActionRunner } from "#/lib/use-action";
 
 import { bffUrl, fetchBff } from "./bff";
 import { keys } from "./keys";
+import { cartQueryEnabled } from "./query-policy";
 
 /** How long a quantity stepper waits for the shopper to stop tapping before it saves. */
 export const QUANTITY_SETTLE_MS = 450;
@@ -39,15 +40,19 @@ export function fetchCart(locale: string, signal?: AbortSignal): Promise<Cart | 
  * load) and replaced by every cart mutation's result, so every badge, mini-cart and summary on the
  * page agrees without a server re-render. Never refetched on its own, except after the tab was
  * hidden for a while (`QueryProvider`: another tab may have changed it). `refetch()` re-reads it
- * through `GET /api/cart` (the "try again" after a failed sync).
+ * through `GET /api/cart` (the "try again" after a failed sync). Until the seed hole lands the
+ * query stays idle (`cartQueryEnabled`): the shell's badge mounts first and must not fetch what the
+ * hole is already streaming.
  */
 export function useCart(): { cart: Cart | null; count: number; refetch: () => Promise<unknown>; isFetching: boolean } {
     const locale = useLocale();
+    const client = useQueryClient();
     const { data, refetch, isFetching } = useQuery<Cart | null>({
         queryKey: keys.cart(),
         queryFn: ({ signal }) => fetchCart(locale, signal),
         staleTime: Number.POSITIVE_INFINITY,
         refetchOnMount: false,
+        enabled: cartQueryEnabled(client.getQueryState(keys.cart())?.dataUpdatedAt),
     });
     const cart = data ?? null;
     return { cart, count: cartItemCount(cart), refetch, isFetching };

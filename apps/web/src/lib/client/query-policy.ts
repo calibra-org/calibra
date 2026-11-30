@@ -46,3 +46,13 @@ export function changedSeedParts(previous: SeedPrints | null, next: SeedPrints):
     if (previous === null) return parts;
     return parts.filter((part) => previous[part] !== next[part]);
 }
+
+/**
+ * Whether the cart query may fetch on its own: only once a value has landed in the cache (the
+ * session seed hole, or a mutation's result). The seed streams in after the cached shell, so the
+ * header badge mounts first; fetching then would read the cart a second time (`GET /api/cart`)
+ * while the hole is already bringing it. An explicit `refetch()` (the "try again") always runs.
+ */
+export function cartQueryEnabled(dataUpdatedAt: number | undefined): boolean {
+    return (dataUpdatedAt ?? 0) > 0;
+}

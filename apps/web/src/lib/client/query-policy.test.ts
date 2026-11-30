@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { needsServerRefresh } from "#/actions/render-policy";
 import { bffUrl } from "#/lib/client/bff-url";
 import {
+    cartQueryEnabled,
     changedSeedParts,
     DEFAULT_GC_MS,
     DEFAULT_STALE_MS,
@@ -79,5 +80,13 @@ describe("route handler URLs", () => {
 
     it("never let a param override the locale", () => {
         assert.equal(bffUrl("/api/cart", "fa", { locale: "en" }), "/api/cart?locale=fa");
+    });
+});
+
+describe("cart query before the session seed lands", () => {
+    it("stays idle until a value is in the cache", () => {
+        assert.equal(cartQueryEnabled(undefined), false);
+        assert.equal(cartQueryEnabled(0), false);
+        assert.equal(cartQueryEnabled(NOW), true);
     });
 });
