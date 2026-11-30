@@ -135,7 +135,7 @@ export function BulkDealSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                     <ScheduleField id="bulk-start" label={t("startsAt")} value={start} onChange={setStart} />
                     <ScheduleField id="bulk-end" label={t("endsAt")} value={end} invalid={inverted} onChange={setEnd} />
                     {inverted ? <p className="text-destructive text-xs">{t("invertedWindow")}</p> : null}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                         <div className="grid gap-1.5">
                             <Label htmlFor="bulk-cap">{t("cap")}</Label>
                             <NumberField

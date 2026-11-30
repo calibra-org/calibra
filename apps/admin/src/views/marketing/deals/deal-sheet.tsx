@@ -64,7 +64,7 @@ export function DealSheet({ open, deal, onClose }: { open: boolean; deal: AdminD
                 if (!next) onClose();
             }}
         >
-            <SheetContent side="end" className="sm:max-w-md">
+            <SheetContent side="end" className="sm:max-w-xl">
                 <SheetHeader>
                     <SheetTitle>{t("editTitle")}</SheetTitle>
                     <SheetDescription>{deal.product.name ?? `#${deal.product.id}`}</SheetDescription>
@@ -91,7 +91,7 @@ export function DealSheet({ open, deal, onClose }: { open: boolean; deal: AdminD
                     <ScheduleField id="deal-start" label={t("startsAt")} value={start} onChange={setStart} />
                     <ScheduleField id="deal-end" label={t("endsAt")} value={end} invalid={inverted} onChange={setEnd} />
                     {inverted ? <p className="text-destructive text-xs">{t("invertedWindow")}</p> : null}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
                         <div className="grid gap-1.5">
                             <Label htmlFor="deal-cap">{t("cap")}</Label>
                             <NumberField

@@ -124,7 +124,7 @@ export function DealsView() {
                         header: t("columns.product"),
                         card: "title",
                         cell: (row) => (
-                            <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex w-64 min-w-0 items-center gap-3 sm:w-72">
                                 <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted">
                                     {row.product.image_url ? (
                                         // oxlint-disable-next-line nextjs/no-img-element -- media-bucket thumbnail; next/image remote patterns differ per tenant bucket
@@ -134,7 +134,9 @@ export function DealsView() {
                                     )}
                                 </div>
                                 <div className="flex min-w-0 flex-col">
-                                    <span className="truncate font-medium">{row.product.name ?? `#${row.product.id}`}</span>
+                                    <span className="line-clamp-2 whitespace-normal font-medium">
+                                        {row.product.name ?? `#${row.product.id}`}
+                                    </span>
                                     <span className="truncate text-muted-foreground text-xs">
                                         {row.variation?.label ?? row.variation?.sku ?? row.product.sku ?? ""}
                                     </span>
@@ -152,7 +154,7 @@ export function DealsView() {
                                     {row.regular_price !== null ? (
                                         <span className="line-through">{money.format(row.regular_price)}</span>
                                     ) : null}
-                                    <span className="rounded bg-destructive/10 px-1 font-medium text-destructive">
+                                    <span className="whitespace-nowrap rounded bg-destructive/10 px-1 font-medium text-destructive">
                                         {t("percentOff", { percent: formatNumber(row.discount_percent, locale) })}
                                     </span>
                                 </span>
@@ -163,7 +165,7 @@ export function DealsView() {
                         id: "window",
                         header: t("columns.window"),
                         cell: (row) => (
-                            <div className="flex flex-col text-xs tabular-nums">
+                            <div className="flex flex-col whitespace-nowrap text-xs tabular-nums">
                                 <span>{formatDateTime(row.starts_at, locale)}</span>
                                 <span className="text-muted-foreground">{formatDateTime(row.ends_at, locale)}</span>
                             </div>
