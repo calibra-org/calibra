@@ -17,6 +17,8 @@ import env from "#start/env";
  */
 const LIVE_HOST = process.env.MEILISEARCH_LIVE_HOST;
 const LIVE_KEY = process.env.MEILISEARCH_LIVE_KEY;
+const SKIP = !LIVE_HOST || !LIVE_KEY;
+const SKIP_REASON = "set MEILISEARCH_LIVE_HOST + MEILISEARCH_LIVE_KEY to run against a real Meilisearch";
 
 const TENANT_A = 990_001n;
 const TENANT_B = 990_002n;
@@ -80,10 +82,6 @@ test.group("Search engine — live Meilisearch (opt-in)", (group) => {
         };
     });
 
-    group.each.setup(($test) => {
-        if (!LIVE_HOST || !LIVE_KEY) $test.skip(true, "MEILISEARCH_LIVE_HOST / MEILISEARCH_LIVE_KEY not set");
-    });
-
     test("per-tenant indexes, typo tolerance, ranking and isolation", async ({ assert }) => {
         await engine.ensureIndexes(TENANT_A);
         await engine.ensureIndexes(TENANT_B);
@@ -118,7 +116,7 @@ test.group("Search engine — live Meilisearch (opt-in)", (group) => {
         assert.deepEqual(hits.categories, [10]);
         assert.deepEqual(hits.brands, []);
         assert.deepEqual((await engine.suggest(TENANT_A, "sony", { products: 5, categories: 3, brands: 2 })).brands, [11]);
-    });
+    }).skip(SKIP, SKIP_REASON);
 
     test("prune drops documents of older generations; delete removes ids", async ({ assert }) => {
         await engine.upsertProducts(TENANT_A, [product(20, "fresh lamp", { generation: 5 })], true);
@@ -127,12 +125,12 @@ test.group("Search engine — live Meilisearch (opt-in)", (group) => {
         assert.deepEqual(await engine.searchProductIds(TENANT_A, "headphones", 10), [], "generation 1 documents pruned");
         await engine.deleteProducts(TENANT_A, [20], true);
         assert.deepEqual(await engine.searchProductIds(TENANT_A, "lamp", 10), []);
-    });
+    }).skip(SKIP, SKIP_REASON);
 
     test("a missing index is reported as such, not as an outage", async ({ assert }) => {
         const missing = 990_009n;
         assert.isNotNull(getMeilisearch());
         await assert.rejects(() => engine.searchProductIds(missing, "x", 5), SearchIndexMissingError as never);
         assert.match(productIndexName(missing), /^japa_[0-9a-f]{8}_t990009_products$/);
-    });
+    }).skip(SKIP, SKIP_REASON);
 });
