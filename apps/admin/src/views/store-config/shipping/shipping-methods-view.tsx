@@ -1,6 +1,7 @@
 "use client";
 
 import { OverlayTarget } from "@calibra/panel-kit";
+import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -75,7 +76,11 @@ export function ShippingMethodsView() {
             else parts.push(t("transitSummary", { min: n(min), max: n(max) }));
         }
         parts.push(row.handling_days === 0 ? t("handlingNone") : t("handlingSummary", { days: n(row.handling_days) }));
-        if (row.dispatch_cutoff) parts.push(t("cutoffSummary", { time: row.dispatch_cutoff }));
+        if (row.dispatch_cutoff) {
+            parts.push(
+                t("cutoffSummary", { time: locale === "fa" ? toPersianDigits(row.dispatch_cutoff) : row.dispatch_cutoff }),
+            );
+        }
         return parts.join(" · ");
     };
 
