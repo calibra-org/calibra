@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import type { VariantAxis } from "#/lib/page-models/product";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { swatchInk } from "#/templates/bazaar/lib/swatch";
 
 import { FOCUS_RING } from "../ui/styles";
 
@@ -108,13 +109,7 @@ function AxisRow({
                                     className="grid size-8 place-items-center rounded-full border border-border-strong"
                                     style={{ backgroundColor: term.color }}
                                 >
-                                    {active ? (
-                                        <Check
-                                            aria-hidden="true"
-                                            strokeWidth={3}
-                                            className="size-4 text-surface mix-blend-difference"
-                                        />
-                                    ) : null}
+                                    {active ? <SwatchCheck color={term.color} /> : null}
                                 </span>
                                 {disabled ? (
                                     <span
@@ -156,5 +151,18 @@ function AxisRow({
                 })}
             </div>
         </fieldset>
+    );
+}
+
+/** The selected mark on a swatch, inked for contrast with that swatch's own colour. */
+function SwatchCheck({ color }: { color: string }) {
+    const { ink, halo } = swatchInk(color);
+    return (
+        <Check
+            aria-hidden="true"
+            strokeWidth={3.25}
+            className="size-4.5"
+            style={{ color: ink, filter: halo ? `drop-shadow(0 0 1px ${halo}) drop-shadow(0 0 0.5px ${halo})` : undefined }}
+        />
     );
 }
