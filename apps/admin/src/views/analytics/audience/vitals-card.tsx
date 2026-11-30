@@ -67,8 +67,7 @@ function useVitalFormat() {
     return useCallback(
         (metric: VitalMetric, value: number | null | undefined, axisCeiling?: number): string => {
             if (value === null || value === undefined) return "—";
-            const display =
-                axisCeiling === undefined ? vitalDisplay(metric, value) : axisDisplay(metric, value, axisCeiling);
+            const display = axisCeiling === undefined ? vitalDisplay(metric, value) : axisDisplay(metric, value, axisCeiling);
             const digits = display.unit === "s" && axisCeiling !== undefined ? 1 : displayDigits(display);
             const text = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
                 minimumFractionDigits: digits,
