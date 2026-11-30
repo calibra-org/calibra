@@ -48,8 +48,11 @@ export function Field({
 }
 
 /**
- * A 44px text input. `invalid` paints the error border and sets `aria-invalid`. Use `dir="ltr"` +
- * `inputMode="numeric"` for phone and postal code fields.
+ * A 44px text input. `invalid` paints the error border and sets `aria-invalid`. Its text is 16px on
+ * touch screens (`text-field`), so focusing it never zooms the page. Give every field the keyboard
+ * it needs: `type` + `inputMode` (`tel`, `numeric`, `email`, `search`), `autoComplete` (`tel`,
+ * `postal-code`, `given-name`, `one-time-code`, …) and `enterKeyHint` (`next` inside a form,
+ * `done` / `search` / `send` on its last field). Use `dir="ltr"` for phone and postal code fields.
  */
 export function Input({ invalid, className, ...rest }: { invalid?: boolean } & ComponentProps<"input">) {
     return (
@@ -96,7 +99,7 @@ export function AdornedInput({
             <input
                 aria-invalid={invalid || undefined}
                 className={cn(
-                    "h-full min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground",
+                    "h-full min-w-0 flex-1 bg-transparent text-field text-foreground outline-none placeholder:text-muted-foreground",
                     inputClassName,
                 )}
                 {...rest}

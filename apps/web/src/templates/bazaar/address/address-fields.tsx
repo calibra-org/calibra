@@ -135,6 +135,7 @@ export function AddressFields({
                     <Field label={t("labelName")} htmlFor={id("label")} error={error("label")} className="mt-3">
                         <Input
                             id={id("label")}
+                            enterKeyHint="next"
                             maxLength={60}
                             value={value.label}
                             placeholder={t("labelPlaceholder")}
@@ -191,6 +192,7 @@ export function AddressFields({
                     ) : (
                         <Input
                             id={id("city")}
+                            enterKeyHint="next"
                             maxLength={120}
                             autoComplete="address-level2"
                             disabled={!value.regionId}
@@ -218,6 +220,7 @@ export function AddressFields({
                     <Field label={t("plaque")} htmlFor={id("plaque")} error={error("plaque")} optional={optional}>
                         <Input
                             id={id("plaque")}
+                            enterKeyHint="next"
                             inputMode="numeric"
                             maxLength={12}
                             value={value.plaque}
@@ -228,6 +231,7 @@ export function AddressFields({
                     <Field label={t("unit")} htmlFor={id("unit")} optional={optional}>
                         <Input
                             id={id("unit")}
+                            enterKeyHint="next"
                             inputMode="numeric"
                             maxLength={12}
                             value={value.unit}
@@ -238,6 +242,7 @@ export function AddressFields({
                 <Field label={t("postcode")} htmlFor={id("postcode")} error={error("postcode")} hint={t("postcodeHint")}>
                     <Input
                         id={id("postcode")}
+                        enterKeyHint="next"
                         inputMode="numeric"
                         dir="ltr"
                         maxLength={12}
@@ -300,6 +305,7 @@ export function AddressFields({
                                 >
                                     <Input
                                         id={id("firstName")}
+                                        enterKeyHint="next"
                                         maxLength={80}
                                         autoComplete="given-name"
                                         value={value.firstName}
@@ -315,6 +321,7 @@ export function AddressFields({
                                 >
                                     <Input
                                         id={id("lastName")}
+                                        enterKeyHint="next"
                                         maxLength={80}
                                         autoComplete="family-name"
                                         value={value.lastName}
@@ -334,6 +341,7 @@ export function AddressFields({
                             >
                                 <Input
                                     id={id("phone")}
+                                    enterKeyHint="done"
                                     type="tel"
                                     inputMode="tel"
                                     dir="ltr"

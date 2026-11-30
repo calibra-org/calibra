@@ -8,13 +8,15 @@ import { MoneyProvider } from "#/components/money";
 import { QueryProvider, type ShopSeed } from "#/lib/client/query-provider";
 import type { MoneyFormatConfig } from "#/lib/format";
 
+import { useNativeFeel } from "./lib/use-native-feel";
 import { ToastProvider } from "./ui/toast";
 
 /**
  * Every client provider the bazaar tree needs, outer → inner: Base UI's direction (RTL for Persian,
  * so sliders, menus and drawers flip), TanStack Query seeded with the layout's cart / favourites /
  * session, the shop's money format, toasts, and the locale-neutral path registry for the language
- * switch. `NextIntlClientProvider` wraps this in the layout.
+ * switch. `NextIntlClientProvider` wraps this in the layout. It also mounts the template's native
+ * touch plumbing once (`useNativeFeel`: iOS press states, keyboard inset, back/forward scroll).
  */
 export function BazaarProviders({
     direction,
@@ -27,6 +29,7 @@ export function BazaarProviders({
     seed: ShopSeed;
     children: ReactNode;
 }) {
+    useNativeFeel();
     return (
         <DirectionProvider direction={direction}>
             <QueryProvider seed={seed}>

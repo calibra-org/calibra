@@ -22,7 +22,11 @@ type ChipOwnProps = {
     trailing?: Trailing;
 };
 
-/** A 32px pill for filters, sorts, recent searches and suggestions. Server-safe. */
+/**
+ * A 32px pill for filters, sorts, recent searches and suggestions. Server-safe. A plain `<button>`,
+ * not Base UI `Toggle`: most chips open a sheet or navigate (no pressed state), and a Toggle would
+ * make every chip a client component; a filter chip passes `active` for `aria-pressed`.
+ */
 export function Chip({
     active,
     iconStart,

@@ -36,7 +36,7 @@ export function SearchOverlayDialog({
     return (
         <Dialog.Root open={shownOpen} onOpenChange={onOpenChange}>
             <Dialog.Portal>
-                <Dialog.Popup className="fixed inset-0 z-overlay flex flex-col bg-surface outline-none motion-layer">
+                <Dialog.Popup className="fixed inset-0 z-overlay flex flex-col bg-surface px-safe pt-[env(safe-area-inset-top,0px)] pb-(--keyboard-inset) outline-none motion-layer">
                     <Dialog.Title className="sr-only">{t("search")}</Dialog.Title>
                     <div className="flex shrink-0 items-center gap-2 border-b border-divider px-2 py-2">
                         <Dialog.Close aria-label={t("closeSearch")} className={iconButtonClasses({ size: "lg" })}>
@@ -44,7 +44,7 @@ export function SearchOverlayDialog({
                         </Dialog.Close>
                         <SearchInput controller={controller} listId={listId} expanded focusOnMount className="flex-1" />
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto px-4">
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
                         <SearchResults controller={controller} tree={tree} listId={listId} open={open} />
                     </div>
                 </Dialog.Popup>

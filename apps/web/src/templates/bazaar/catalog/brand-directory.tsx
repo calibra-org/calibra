@@ -46,6 +46,7 @@ export function BrandDirectory({ groups }: { groups: BrandGroup[] }) {
                     />
                     <Input
                         type="search"
+                        enterKeyHint="search"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         placeholder={t("brandSearch")}

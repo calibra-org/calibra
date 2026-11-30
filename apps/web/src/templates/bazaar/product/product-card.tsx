@@ -102,7 +102,7 @@ export function ProductCard({
 
     if (variant === "mini" || variant === "ranked") {
         return (
-            <article className={cn("group relative flex items-center gap-3 py-2", className)}>
+            <article className={cn("group pressable-row relative flex items-center gap-3 py-2", className)}>
                 {variant === "ranked" && rank !== undefined ? (
                     <span
                         aria-hidden="true"
@@ -131,7 +131,7 @@ export function ProductCard({
 
     if (variant === "row") {
         return (
-            <article className={cn("group relative flex gap-3 py-3", className)}>
+            <article className={cn("group pressable-row relative flex gap-3 py-3", className)}>
                 {image("size-28")}
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     {deal ? <span className="text-caption font-bold text-deal-ink">{t("specialOffer")}</span> : null}
@@ -150,7 +150,7 @@ export function ProductCard({
     return (
         <article
             className={cn(
-                "group relative flex h-full flex-col gap-2 bg-surface transition-shadow",
+                "group pressable-card relative flex h-full flex-col gap-2 bg-surface",
                 compact ? "rounded-card p-2" : "p-3 hover:z-[1] hover:shadow-card-hover lg:p-4",
                 className,
             )}
@@ -166,7 +166,7 @@ export function ProductCard({
                     <HeartButton
                         productId={product.id}
                         name={name}
-                        className="absolute end-1 top-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+                        className="absolute end-1 top-1 opacity-100 transition-opacity lg:pointer-fine:opacity-0 lg:pointer-fine:group-focus-within:opacity-100 lg:pointer-fine:group-hover:opacity-100"
                     />
                 ) : null}
             </div>

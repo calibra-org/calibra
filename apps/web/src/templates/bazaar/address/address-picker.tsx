@@ -14,7 +14,8 @@ import { AddressCard } from "./address-card";
 
 /**
  * The saved addresses in a sheet as a radio list (arrow keys move the choice), with "+ add a new
- * address" on top. Picking one calls `onSelect`; the parent applies it and closes the sheet.
+ * address" on top. Picking one calls `onSelect`; the parent applies it and closes the sheet. A
+ * longer book opens at half height and drags up to full (sheet detents).
  */
 export function AddressPickerSheet({
     open,
@@ -38,7 +39,7 @@ export function AddressPickerSheet({
     const t = useTranslations("addresses");
     const provinceName = (id: number | null | undefined) => regions.find((r) => r.id === id)?.name ?? null;
     return (
-        <Sheet open={open} onOpenChange={onOpenChange} title={title}>
+        <Sheet open={open} onOpenChange={onOpenChange} title={title} detent={addresses.length > 2 ? "half" : undefined}>
             <div className="space-y-3">
                 <button
                     type="button"

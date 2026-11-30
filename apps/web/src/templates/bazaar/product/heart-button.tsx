@@ -39,7 +39,7 @@ export function HeartButton({
             aria-label={on ? t("removeFrom", { name }) : t("addTo", { name })}
             data-testid="heart"
             className={cn(
-                "relative z-10 grid shrink-0 place-items-center rounded-full transition-colors",
+                "pressable relative z-10 grid shrink-0 place-items-center rounded-full",
                 FOCUS_RING,
                 variant === "overlay"
                     ? "size-8 bg-surface/90 text-muted-foreground shadow-xs hover:text-foreground"

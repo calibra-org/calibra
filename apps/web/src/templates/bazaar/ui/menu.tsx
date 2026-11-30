@@ -13,7 +13,7 @@ export type MenuEntry =
     | { kind: "separator" };
 
 const ITEM =
-    "flex h-11 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted";
+    "flex h-11 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted pressable-row";
 
 /**
  * A dropdown menu on Base UI Menu (roving focus, typeahead, Esc). Entries are links (client-side
