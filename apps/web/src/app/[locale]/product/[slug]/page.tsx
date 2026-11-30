@@ -18,6 +18,7 @@ import { ProductHero } from "#/components/product/product-hero";
 import { ProductRail } from "#/components/product/product-rail";
 import type { AxisMeta, PanelVariation } from "#/components/product/purchase-panel";
 import { ReviewForm } from "#/components/product/review-form";
+import { ReviewVotes } from "#/components/product/review-votes";
 import { ShareButton } from "#/components/product/share-button";
 import { ShippingEstimateLine } from "#/components/product/shipping-estimate";
 import { RecentlyViewedSection } from "#/components/recently-viewed/recent-section";
@@ -39,6 +40,7 @@ import {
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link, redirect } from "#/lib/i18n/navigation";
 import { deepestCategory, groupSpecRows } from "#/lib/product-detail";
+import { reviewAnchor } from "#/lib/review-votes";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 
@@ -359,7 +361,11 @@ export default async function ProductPage({ params }: { params: Params }) {
                     {reviews.length === 0 ? <p className="text-muted-foreground">{tr("empty")}</p> : null}
                     <ul className="space-y-4">
                         {reviews.map((review) => (
-                            <li key={review.id} className="space-y-2 rounded-lg bg-muted p-4">
+                            <li
+                                key={review.id}
+                                id={reviewAnchor(review.id)}
+                                className="scroll-mt-24 space-y-2 rounded-lg bg-muted p-4"
+                            >
                                 <div className="flex flex-wrap items-center gap-2 text-sm">
                                     <span className="font-bold text-foreground">{review.reviewer_name}</span>
                                     <Stars rating={review.rating} size={14} />
@@ -421,11 +427,12 @@ export default async function ProductPage({ params }: { params: Params }) {
                                         {review.recommended ? tr("recommended") : tr("notRecommended")}
                                     </p>
                                 ) : null}
-                                {(review.likes_count ?? 0) > 0 ? (
-                                    <p className="text-xs text-muted-foreground">
-                                        {tr("helpful", { count: review.likes_count ?? 0 })}
-                                    </p>
-                                ) : null}
+                                <ReviewVotes
+                                    review={review}
+                                    productId={product.id}
+                                    signedIn={me !== null}
+                                    customerId={me?.customer?.id ? Number(me.customer.id) : null}
+                                />
                                 {review.reply ? (
                                     <div className="ms-4 rounded-lg border border-border bg-surface p-3 text-sm">
                                         <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-accent-ink">

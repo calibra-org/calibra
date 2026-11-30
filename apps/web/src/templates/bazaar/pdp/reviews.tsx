@@ -2,12 +2,13 @@
 
 import { MessageSquarePlus, MessagesSquare, PenLine } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Review } from "#/lib/data";
 import { formatDecimal, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { type ReviewSort, type ReviewStats, sortReviews } from "#/lib/product-detail";
+import { reviewAnchor, reviewIdFromHash } from "#/lib/review-votes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { sharePercent } from "../lib/pdp";
@@ -23,6 +24,7 @@ import { buttonClasses, FOCUS_RING } from "../ui/styles";
 
 import { ReviewCard } from "./review-card";
 import { ReviewForm } from "./review-form";
+import type { ReviewViewer } from "./review-votes";
 
 const PAGE = 10;
 const SORTS: ReviewSort[] = ["newest", "helpful", "highest", "lowest"];
@@ -35,6 +37,50 @@ export interface ReviewAuthor {
     name: string | null;
     email: string | null;
     allowed: boolean;
+    /** Whether the viewer is signed in (members vote on reviews; guests are sent to sign in). */
+    signedIn: boolean;
+    /** The viewer's customer id — their own review's thumbs are disabled. */
+    customerId: number | null;
+}
+
+/** The vote context every review card needs, from the page's author info. */
+function viewerOf(author: ReviewAuthor): ReviewViewer {
+    return { productId: author.productId, signedIn: author.signedIn, customerId: author.customerId };
+}
+
+/**
+ * The review a `#review-<id>` hash points at (sign-in sends a guest voter back there), read after
+ * hydration — the server never sees the hash. On phones that review lives in the full-screen list,
+ * so `onPhoneTarget` opens it.
+ */
+function useReviewTarget(onPhoneTarget: () => void): number | null {
+    const [target, setTarget] = useState<number | null>(null);
+    useEffect(() => {
+        const read = () => {
+            const id = reviewIdFromHash(window.location.hash);
+            setTarget(id);
+            if (id !== null && window.matchMedia("(max-width: 63.99rem)").matches) onPhoneTarget();
+        };
+        read();
+        window.addEventListener("hashchange", read);
+        return () => window.removeEventListener("hashchange", read);
+    }, [onPhoneTarget]);
+    return target;
+}
+
+/**
+ * Scroll the targeted review into view once it is rendered. The same review can be in the DOM more
+ * than once (phone scroller, phone sheet, desktop list — only one visible), so the visible copy wins.
+ */
+function useScrollToReview(target: number | null, rendered: boolean) {
+    useEffect(() => {
+        if (target === null || !rendered) return;
+        const frame = requestAnimationFrame(() => {
+            const copies = document.querySelectorAll<HTMLElement>(`[data-review-anchor="${reviewAnchor(target)}"]`);
+            [...copies].find((element) => element.getClientRects().length > 0)?.scrollIntoView({ block: "center" });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [target, rendered]);
 }
 
 /**
@@ -134,8 +180,21 @@ export function ReviewSummary({ stats, author, className }: { stats: ReviewStats
     );
 }
 
-/** The sortable full list with "show more" (10 at a time). */
-function SortableReviews({ reviews, withProsCons }: { reviews: Review[]; withProsCons: number }) {
+/**
+ * The sortable full list with "show more" (10 at a time). A `target` review (the one a guest voter
+ * signs in to come back to) is always shown — the list grows to include it — and scrolled to.
+ */
+function SortableReviews({
+    reviews,
+    withProsCons,
+    viewer,
+    target,
+}: {
+    reviews: Review[];
+    withProsCons: number;
+    viewer: ReviewViewer;
+    target: number | null;
+}) {
     const tp = useTranslations("bazaar.pdp");
     const locale = useLocale();
     const [sort, setSort] = useState<ReviewSort>("newest");
@@ -145,6 +204,9 @@ function SortableReviews({ reviews, withProsCons }: { reviews: Review[]; withPro
         const filtered = onlyProsCons ? reviews.filter((r) => (r.pros?.length ?? 0) > 0 || (r.cons?.length ?? 0) > 0) : reviews;
         return sortReviews(filtered, sort);
     }, [reviews, sort, onlyProsCons]);
+    const targetIndex = target === null ? -1 : list.findIndex((review) => review.id === target);
+    const visible = Math.max(shown, targetIndex + 1);
+    useScrollToReview(target, targetIndex >= 0);
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
@@ -168,15 +230,15 @@ function SortableReviews({ reviews, withProsCons }: { reviews: Review[]; withPro
                 ) : null}
             </div>
             <ul className="flex flex-col divide-y divide-divider">
-                {list.slice(0, shown).map((review) => (
+                {list.slice(0, visible).map((review) => (
                     <li key={review.id} className="py-4">
-                        <ReviewCard review={review} />
+                        <ReviewCard review={review} viewer={viewer} />
                     </li>
                 ))}
             </ul>
-            {list.length > shown ? (
-                <Button variant="outline" onClick={() => setShown((n) => n + PAGE)} className="self-center">
-                    {tp("moreReviews", { formatted: formatNumber(list.length - shown, locale) })}
+            {list.length > visible ? (
+                <Button variant="outline" onClick={() => setShown(visible + PAGE)} className="self-center">
+                    {tp("moreReviews", { formatted: formatNumber(list.length - visible, locale) })}
                 </Button>
             ) : null}
         </div>
@@ -193,6 +255,9 @@ export function ReviewList({ reviews, stats, author }: { reviews: Review[]; stat
     const tp = useTranslations("bazaar.pdp");
     const locale = useLocale();
     const [all, setAll] = useState(false);
+    const openAll = useCallback(() => setAll(true), []);
+    const target = useReviewTarget(openAll);
+    const viewer = viewerOf(author);
     if (reviews.length === 0) {
         return (
             <EmptyState
@@ -212,6 +277,7 @@ export function ReviewList({ reviews, stats, author }: { reviews: Review[]; stat
                         <ReviewCard
                             key={review.id}
                             review={review}
+                            viewer={viewer}
                             clamp
                             className="h-full min-h-44 rounded-tile border border-divider p-3"
                         />
@@ -232,11 +298,11 @@ export function ReviewList({ reviews, stats, author }: { reviews: Review[]; stat
                     <ChevronForward className="size-4 text-muted-foreground" />
                 </button>
                 <Sheet open={all} onOpenChange={setAll} side="full" title={t("title")}>
-                    <SortableReviews reviews={reviews} withProsCons={stats.withProsCons} />
+                    <SortableReviews reviews={reviews} withProsCons={stats.withProsCons} viewer={viewer} target={target} />
                 </Sheet>
             </div>
             <div className="hidden lg:block">
-                <SortableReviews reviews={reviews} withProsCons={stats.withProsCons} />
+                <SortableReviews reviews={reviews} withProsCons={stats.withProsCons} viewer={viewer} target={target} />
             </div>
         </>
     );

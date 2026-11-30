@@ -76,6 +76,13 @@ export default class DevDemoShop extends BaseCommand {
     declare skipOrders: boolean;
 
     @flags.boolean({
+        description:
+            "Only (re)seed review votes for the shop's already-imported reviews from the cached source tallies; imports nothing else.",
+        default: false,
+    })
+    declare votesOnly: boolean;
+
+    @flags.boolean({
         description: "Remove the tenant's old bulk demo catalog (BULK-* products, their orders/reviews/media) before importing.",
         default: false,
     })
@@ -184,6 +191,15 @@ export default class DevDemoShop extends BaseCommand {
         }
         if (this.fetchOnly) return;
 
+        if (this.votesOnly) {
+            const { existingTenantId, seedReviewVotes } = await import("#services/dev_demo_shop/importer");
+            const tenantId = await existingTenantId(preset.slug);
+            if (tenantId === null) return this.fail(`No shop "${preset.slug}" yet — import it first.`);
+            const votes = await seedReviewVotes(tenantId, result, (message) => this.logger.info(message));
+            this.logger.success(`[${preset.slug}] tenant #${tenantId}: ${votes} review votes.`);
+            return;
+        }
+
         const { importShop } = await import("#services/dev_demo_shop/importer");
         const summary = await importShop({
             preset,
@@ -195,7 +211,7 @@ export default class DevDemoShop extends BaseCommand {
             log: (message) => this.logger.info(message),
         });
         this.logger.success(
-            `[${preset.slug}] tenant #${summary.tenantId}: ${summary.productsImported} products imported (${summary.productsSkipped} already there, ${summary.productsFailed} failed), ${summary.variations} variations, ${summary.images} images, ${summary.reviews} reviews, ${summary.categories} categories, ${summary.brands} brands, ${summary.tags} tags, ${summary.orders} orders.`,
+            `[${preset.slug}] tenant #${summary.tenantId}: ${summary.productsImported} products imported (${summary.productsSkipped} already there, ${summary.productsFailed} failed), ${summary.variations} variations, ${summary.images} images, ${summary.reviews} reviews, ${summary.categories} categories, ${summary.brands} brands, ${summary.tags} tags, ${summary.orders} orders, ${summary.reviewVotes} review votes.`,
         );
         /** A curated home from the imported catalog; a shop that already has banners keeps them. */
         const { seedDemoBanners } = await import("#services/dev_demo_shop/demo_banners");

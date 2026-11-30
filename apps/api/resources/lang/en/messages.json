@@ -164,7 +164,9 @@
             "invoice_unavailable": "This order has no invoice.",
             "review_not_editable": "Only reviews that haven't been moderated yet can be edited or deleted.",
             "review_duplicate": "You have already reviewed this product.",
-            "reviews_disabled": "Reviews are closed for this product."
+            "reviews_disabled": "Reviews are closed for this product.",
+            "review_not_found": "This review is not available.",
+            "review_vote_own": "You can't vote on your own review."
         },
         "returns": {
             "disabled": "This shop doesn't accept return requests.",

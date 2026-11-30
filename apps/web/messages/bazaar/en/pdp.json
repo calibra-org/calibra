@@ -23,7 +23,6 @@
     "rateIt": "How would you rate it?",
     "bodyHint": "What did you like, and what could be better? Reviews appear after the shop approves them.",
     "buyer": "Buyer",
-    "votes": "{likes, number} found it helpful, {dislikes, number} didn't",
     "outOfFive": "out of 5",
     "basedOn": "{count, plural, one {From {formatted} rating} other {From {formatted} ratings}}",
     "distribution": "Ratings by stars",

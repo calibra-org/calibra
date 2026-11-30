@@ -23,6 +23,8 @@ const LOCALIZED_ORDER_CODES: Record<string, string> = {
     E_REVIEW_NOT_EDITABLE: "messages.errors.account.review_not_editable",
     E_REVIEW_DUPLICATE: "messages.errors.account.review_duplicate",
     E_REVIEWS_DISABLED: "messages.errors.account.reviews_disabled",
+    E_REVIEW_NOT_FOUND: "messages.errors.account.review_not_found",
+    E_REVIEW_VOTE_OWN: "messages.errors.account.review_vote_own",
     E_RETURNS_DISABLED: "messages.errors.returns.disabled",
     E_RETURN_NOT_DELIVERED: "messages.errors.returns.not_delivered",
     E_RETURN_WINDOW_EXPIRED: "messages.errors.returns.window_expired",

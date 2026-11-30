@@ -4751,7 +4751,7 @@ export interface paths {
          *
          *     **TableView filterable fields**: `id`, `product_id`, `customer_id`, `rating`, `status` (`pending`/`approved`/`rejected`), `verified`, `created_at`.
          *
-         *     **TableView orderable fields**: `id`, `rating`, `created_at`.
+         *     **TableView orderable fields**: `id`, `rating`, `likes_count` (shoppers' "helpful" votes), `created_at`.
          *
          *     Response shape moved from un-paginated `{ data }` to `{ data, meta }` — this is the breaking change of the moderation-queue migration. FE consumers were updated to read `meta.total` instead of falling back to `data.length`.
          */
@@ -8118,9 +8118,9 @@ export interface components {
             cons?: string[];
             /** @description The reviewer's "I recommend this product" answer; `null` when they didn't say. */
             recommended?: boolean | null;
-            /** @description Shoppers who found the review helpful. */
+            /** @description Signed-in shoppers who voted the review helpful (read-only; counts vote rows). */
             likes_count?: number;
-            /** @description Shoppers who found the review unhelpful. */
+            /** @description Signed-in shoppers who voted the review not helpful (read-only; counts vote rows). */
             dislikes_count?: number;
             /** Format: date-time */
             created_at?: string;

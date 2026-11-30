@@ -10,6 +10,7 @@ import {
     demoStock,
     neutralizeSource,
     paragraphs,
+    planDemoVotes,
     titleCaseFromCode,
 } from "#services/dev_demo_shop/importer_helpers";
 import { DEMO_SHOP_PASSWORD, type DemoShopPreset } from "#services/dev_demo_shop/shops";
@@ -56,6 +57,8 @@ export interface ImportSummary {
     customAttributeRows: number;
     relatedLinks: number;
     orders: number;
+    /** Vote rows created from the source's like / dislike tallies (see `seedReviewVotes`). */
+    reviewVotes: number;
     removedBulkProducts: number;
 }
 
@@ -115,6 +118,7 @@ export async function importShop(options: ImportOptions): Promise<ImportSummary>
         customAttributeRows: 0,
         relatedLinks: 0,
         orders: 0,
+        reviewVotes: 0,
         removedBulkProducts: 0,
     };
 
@@ -174,6 +178,7 @@ export async function importShop(options: ImportOptions): Promise<ImportSummary>
     }, tenantId);
 
     if (options.orders > 0) summary.orders = await seedOrders(tenantId, prefix, options.orders, log);
+    summary.reviewVotes = await seedReviewVotes(tenantId, crawl, log);
 
     const { CacheInvalidation } = await import("#services/cache_invalidation");
     await CacheInvalidation.taxonomyChanged(tenantId);
@@ -196,6 +201,18 @@ export async function importShop(options: ImportOptions): Promise<ImportSummary>
  * --------------------------------------------------------------------------------------------- */
 
 /** Reuse the tenant by slug, or provision it (owner admin, Persian default, IRR) when the preset allows. */
+/** The shop's tenant id by slug, or `null` — never provisions (for steps that need an existing shop). */
+export async function existingTenantId(slug: string): Promise<number | null> {
+    const row = await db
+        .connection("postgres_admin")
+        .from("tenants")
+        .where("slug", slug)
+        .whereNull("deleted_at")
+        .select("id")
+        .first();
+    return row ? Number(row.id) : null;
+}
+
 export async function ensureTenant(preset: DemoShopPreset): Promise<number> {
     const admin = db.connection("postgres_admin");
     const existing = await admin.from("tenants").where("slug", preset.slug).whereNull("deleted_at").select("id").first();
@@ -1298,8 +1315,6 @@ async function importProduct(
             pros: JSON.stringify(cleanList(review.pros)),
             cons: JSON.stringify(cleanList(review.cons)),
             recommended: review.recommended,
-            likes_count: Math.max(0, Math.round(review.likes)),
-            dislikes_count: Math.max(0, Math.round(review.dislikes)),
             created_at: createdAt,
             updated_at: createdAt,
         });
@@ -1463,6 +1478,95 @@ async function linkRelated(prefix: string): Promise<number> {
         }
     }
     return count;
+}
+
+/**
+ * "Helpful / not helpful" votes for the imported reviews. The source's like / dislike tallies are
+ * never copied into the counters (nobody stands behind those numbers); instead they become real
+ * `product_review_votes` rows by the shop's demo customers (`planDemoVotes`: distinct voters, capped at
+ * the roster), and the counters are recomputed from those rows. Reviews are matched to the source by
+ * their deterministic anonymized email. Idempotent: a review that already has votes is skipped, so a
+ * re-run (or a run over a shop imported before votes existed) only fills the gaps. A shop without
+ * customers gets no votes.
+ */
+export async function seedReviewVotes(tenantId: number, crawl: CrawlResult, log: (message: string) => void): Promise<number> {
+    const tallies = new Map<string, { likes: number; dislikes: number }>();
+    for (const item of crawl.products) {
+        for (const review of item.reviews) {
+            if (review.likes > 0 || review.dislikes > 0) {
+                tallies.set(fakeReviewerEmail(`${item.product.source}:${review.id}`), {
+                    likes: review.likes,
+                    dislikes: review.dislikes,
+                });
+            }
+        }
+    }
+    if (tallies.size === 0) return 0;
+    const admin = db.connection("postgres_admin");
+    const customers = (await admin.from("customers").where("tenant_id", tenantId).orderBy("id").select("id")) as Array<{
+        id: number | string;
+    }>;
+    const customerIds = customers.map((row) => Number(row.id));
+    if (customerIds.length === 0) {
+        log("review votes: the shop has no customers yet — skipped (counters stay at zero)");
+        return 0;
+    }
+    const emails = [...tallies.keys()];
+    let created = 0;
+    await admin.transaction(async (trx) => {
+        await trx.rawQuery("SELECT set_config('app.current_tenant', ?, true)", [String(tenantId)]);
+        const reviews: Array<{ id: number | string; customer_id: number | string | null; reviewer_email: string }> = [];
+        for (let i = 0; i < emails.length; i += 1000) {
+            reviews.push(
+                ...((await trx
+                    .from("product_reviews")
+                    .where("tenant_id", tenantId)
+                    .whereIn("reviewer_email", emails.slice(i, i + 1000))
+                    .whereNotExists((sub) => sub.from("product_review_votes").whereRaw("review_id = product_reviews.id"))
+                    .select("id", "customer_id", "reviewer_email")) as typeof reviews),
+            );
+        }
+        const now = new Date();
+        let batch: Array<Record<string, unknown>> = [];
+        const flush = async () => {
+            if (batch.length === 0) return;
+            await trx.table("product_review_votes").insert(batch);
+            created += batch.length;
+            batch = [];
+        };
+        for (const review of reviews) {
+            const plan = planDemoVotes(
+                Number(review.id),
+                tallies.get(review.reviewer_email)!,
+                customerIds,
+                review.customer_id === null ? null : Number(review.customer_id),
+            );
+            for (const vote of plan) {
+                batch.push({
+                    tenant_id: tenantId,
+                    review_id: Number(review.id),
+                    customer_id: vote.customerId,
+                    value: vote.value,
+                    created_at: now,
+                    updated_at: now,
+                });
+            }
+            if (batch.length >= 2000) await flush();
+        }
+        await flush();
+        const ids = reviews.map((review) => Number(review.id));
+        for (let i = 0; i < ids.length; i += 1000) {
+            await trx.rawQuery(
+                `UPDATE product_reviews r SET
+                    likes_count = (SELECT count(*) FROM product_review_votes v WHERE v.review_id = r.id AND v.value = 1),
+                    dislikes_count = (SELECT count(*) FROM product_review_votes v WHERE v.review_id = r.id AND v.value = -1)
+                 WHERE r.id = ANY(?)`,
+                [ids.slice(i, i + 1000)],
+            );
+        }
+        log(`review votes: ${created} votes by ${customerIds.length} demo customers on ${reviews.length} reviews`);
+    });
+    return created;
 }
 
 /**

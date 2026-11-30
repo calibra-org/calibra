@@ -16,6 +16,8 @@ export const adminReviewsView = createTableView({
         rating: { type: "number", filterable: true, orderable: true },
         status: { type: "string", filterable: true, orderable: false },
         verified: { type: "boolean", filterable: true, orderable: false },
+        /** Shoppers' "helpful" votes — lets moderators surface the reviews shoppers rely on most. */
+        likes_count: { type: "number", filterable: false, orderable: true },
         created_at: { type: "datetime", filterable: true, orderable: true },
     },
     defaultSort: [["created_at", "desc"]],

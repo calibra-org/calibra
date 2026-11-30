@@ -44,6 +44,8 @@ const CODE_KEYS: Record<string, string> = {
     E_REVIEW_NOT_EDITABLE: "reviewNotEditable",
     E_REVIEW_DUPLICATE: "reviewDuplicate",
     E_REVIEWS_DISABLED: "reviewsDisabled",
+    E_REVIEW_NOT_FOUND: "reviewNotFound",
+    E_REVIEW_VOTE_OWN: "reviewVoteOwn",
     E_RETURNS_DISABLED: "returnsDisabled",
     E_RETURN_NOT_DELIVERED: "returnNotDelivered",
     E_RETURN_WINDOW_EXPIRED: "returnWindowExpired",

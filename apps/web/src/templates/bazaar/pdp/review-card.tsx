@@ -3,25 +3,41 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { Review } from "#/lib/data";
 import { formatDate, formatNumber } from "#/lib/format";
+import { reviewAnchor } from "#/lib/review-votes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { Stars } from "../product/stars";
 
+import { type ReviewViewer, ReviewVotes } from "./review-votes";
+
 /**
- * One review: stars, title, body, pros (+) / cons (−), recommendation, read-only like/dislike
- * counts, the reviewer (verified buyer badge) and date (Solar Hijri in Persian), and the shop's
- * reply. `clamp` caps the body for the horizontal mobile scroller.
+ * One review: stars, title, body, pros (+) / cons (−), recommendation, the reviewer (verified
+ * buyer badge) and date (Solar Hijri in Persian), the "was this helpful?" thumbs, and the shop's
+ * reply. `clamp` caps the body for the horizontal mobile scroller. `data-review-anchor` (`review-<id>`) is
+ * the anchor sign-in returns a guest voter to.
  */
-export function ReviewCard({ review, clamp = false, className }: { review: Review; clamp?: boolean; className?: string }) {
+export function ReviewCard({
+    review,
+    viewer,
+    clamp = false,
+    className,
+}: {
+    review: Review;
+    viewer: ReviewViewer;
+    clamp?: boolean;
+    className?: string;
+}) {
     const t = useTranslations("reviews");
     const tp = useTranslations("bazaar.pdp");
     const locale = useLocale();
     const pros = review.pros ?? [];
     const cons = review.cons ?? [];
-    const likes = review.likes_count ?? 0;
-    const dislikes = review.dislikes_count ?? 0;
     return (
-        <article className={cn("flex flex-col gap-2.5", className)} data-testid="review">
+        <article
+            data-review-anchor={reviewAnchor(review.id)}
+            className={cn("flex scroll-mt-(--sticky-top) flex-col gap-2.5", className)}
+            data-testid="review"
+        >
             <div className="flex items-center gap-2">
                 <Stars rating={review.rating} label={t("average", { rating: formatNumber(review.rating, locale) })} />
                 {review.recommended !== null && review.recommended !== undefined ? (
@@ -82,19 +98,7 @@ export function ReviewCard({ review, clamp = false, className }: { review: Revie
                 ) : null}
                 <span aria-hidden="true">·</span>
                 <time dateTime={review.created_at ?? undefined}>{formatDate(review.created_at, locale)}</time>
-                {likes > 0 || dislikes > 0 ? (
-                    <span className="ms-auto inline-flex items-center gap-3">
-                        <span className="sr-only">{tp("votes", { likes, dislikes })}</span>
-                        <span aria-hidden="true" className="inline-flex items-center gap-1">
-                            <ThumbsUp className="size-3.5" />
-                            {formatNumber(likes, locale)}
-                        </span>
-                        <span aria-hidden="true" className="inline-flex items-center gap-1">
-                            <ThumbsDown className="size-3.5" />
-                            {formatNumber(dislikes, locale)}
-                        </span>
-                    </span>
-                ) : null}
+                <ReviewVotes review={review} viewer={viewer} className="ms-auto" />
             </div>
             {review.reply ? (
                 <div className="rounded-e-control border-s-2 border-accent bg-accent-soft/50 px-3 py-2 text-body-sm">

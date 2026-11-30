@@ -260,7 +260,10 @@ test.group("dev:demo-shop", (group) => {
         const detailed = reviews.find((r) => r.title === "خرید خوبی بود");
         assert.deepEqual(detailed.pros, ["باتری قوی", "صفحه روشن"]);
         assert.deepEqual(detailed.cons, ["شارژر ندارد"]);
-        assert.equal(detailed.likes_count, 12);
+        /** The source's 12 likes are never copied: counters only ever count real vote rows. */
+        const votes = await db.from("product_review_votes").where("review_id", detailed.id);
+        assert.equal(detailed.likes_count, votes.filter((v) => v.value === 1).length);
+        assert.equal(detailed.dislikes_count, votes.filter((v) => v.value === -1).length);
         assert.isTrue(detailed.verified);
         const stripped = reviews.find((r) => r.title === null);
         assert.equal(stripped.body, "عالیه. برای هماهنگی به زنگ بزنید یا ایمیل بدید");

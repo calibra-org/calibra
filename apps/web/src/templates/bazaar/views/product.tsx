@@ -84,6 +84,8 @@ export function ProductView({ data }: { data: ProductViewData }) {
         name: model.viewer.name,
         email: model.viewer.email,
         allowed: product.reviews_allowed,
+        signedIn: model.viewer.signedIn,
+        customerId: model.viewer.customerId,
     };
     const actions = (
         <>

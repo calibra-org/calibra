@@ -2511,6 +2511,8 @@
                 "rating": "Rating",
                 "body": "Review & reply",
                 "prosCons": "Pros and cons",
+                "votes": "Helpful votes",
+                "votesLabel": "{likes} found it helpful, {dislikes} not helpful",
                 "status": "Status",
                 "date": "Submitted",
                 "actions": "Actions"

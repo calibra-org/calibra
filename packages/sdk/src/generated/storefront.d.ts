@@ -591,7 +591,7 @@ export interface paths {
         };
         /**
          * List approved reviews for a product
-         * @description Public listing — only `status: approved` reviews are returned, newest first. Pending and rejected reviews are filtered server-side. Returns 404 if the product does not exist; the `reviews_allowed: false` setting on a product only blocks `POST /reviews`, not the listing.
+         * @description Public listing — only `status: approved` reviews are returned, newest first (`sort=newest`, the default) or most "helpful" votes first (`sort=helpful`: `likes_count` desc, then `dislikes_count` asc, then newest). Pending and rejected reviews are filtered server-side. With a shopper bearer token each review carries that shopper's `my_vote`; for guests it is `null`. Returns 404 if the product does not exist; the `reviews_allowed: false` setting on a product only blocks `POST /reviews`, not the listing.
          */
         get: operations["catalogProductsReviewsIndex"];
         put?: never;
@@ -621,6 +621,30 @@ export interface paths {
                 };
             };
         };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/reviews/{review_id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Vote a review helpful or not helpful
+         * @description Members only — a guest gets 401. Sets the signed-in shopper's vote on an approved review of this product (`1` helpful, `-1` not helpful), or switches it. One vote per shopper per review; the review's `likes_count` / `dislikes_count` move in the same transaction. Asking for the vote the shopper already has is a no-op (nothing is written) and returns the same state. 404 `E_REVIEW_NOT_FOUND` for a review that is not approved or not on this product, 403 `E_REVIEW_VOTE_OWN` for the shopper's own review. Rate limited per shopper (429).
+         */
+        put: operations["catalogProductsReviewsVote"];
+        post?: never;
+        /**
+         * Take back a review vote
+         * @description Members only — a guest gets 401. Clears the signed-in shopper's vote on the review and moves its counters back. Without a vote this is a no-op that returns the current state. Same 404 / 403 rules as the vote endpoint.
+         */
+        delete: operations["catalogProductsReviewsUnvote"];
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -3181,10 +3205,15 @@ export interface components {
             cons?: string[];
             /** @description The reviewer's "I recommend this product" answer; `null` when they didn't say. */
             recommended?: boolean | null;
-            /** @description Shoppers who found the review helpful. */
+            /** @description Signed-in shoppers who voted the review helpful (always equals its `1` vote rows). */
             likes_count?: number;
-            /** @description Shoppers who found the review unhelpful. */
+            /** @description Signed-in shoppers who voted the review not helpful (always equals its `-1` vote rows). */
             dislikes_count?: number;
+            /**
+             * @description The viewer's own vote — `1` helpful, `-1` not helpful, `null` none (always `null` for guests). Present on the public list and the vote endpoints, absent from the submit response.
+             * @enum {integer|null}
+             */
+            my_vote?: 1 | -1 | null;
             /** Format: date-time */
             created_at?: string | null;
             /** @description The shop's public reply, or `null` when there is none. */
@@ -4937,7 +4966,9 @@ export interface operations {
     };
     catalogProductsReviewsIndex: {
         parameters: {
-            query?: never;
+            query?: {
+                sort?: "newest" | "helpful";
+            };
             header?: never;
             path: {
                 id: number;
@@ -4958,6 +4989,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     catalogProductsReviewsStore: {
@@ -4995,6 +5027,81 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    catalogProductsReviewsVote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description `1` helpful, `-1` not helpful.
+                     * @enum {integer}
+                     */
+                    value: 1 | -1;
+                };
+            };
+        };
+        responses: {
+            /** @description The review with its updated counts and `my_vote`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Review"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    catalogProductsReviewsUnvote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review with its updated counts and `my_vote: null`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Review"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     catalogCategoriesIndex: {
