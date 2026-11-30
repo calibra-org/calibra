@@ -5,6 +5,7 @@ import { useId, useState, useTransition } from "react";
 
 import { chooseDeliverTo } from "#/actions/location";
 import { useCities } from "#/lib/client/use-cities";
+import { useProvinces } from "#/lib/client/use-provinces";
 import { useActionRunner } from "#/lib/use-action";
 
 import { Button, ButtonLink } from "../ui/button";
@@ -42,6 +43,7 @@ export function DeliverToSheet({
     const [cityId, setCityId] = useState<number | null>(data.guestChoice?.cityId ?? null);
     const [pending, startTransition] = useTransition();
     const { cities, loading } = useCities(regionId);
+    const { regions } = useProvinces(data.regions);
     const useBook = data.signedIn && data.addresses.length > 0;
 
     const apply = (input: Parameters<typeof chooseDeliverTo>[0]) =>
@@ -62,10 +64,7 @@ export function DeliverToSheet({
                         onValueChange={(id) => apply({ addressId: id })}
                         options={data.addresses.map((address) => ({
                             value: String(address.id),
-                            label: [
-                                address.city || data.regions.find((r) => r.id === address.region_id)?.name,
-                                address.address_line_1,
-                            ]
+                            label: [address.city || regions.find((r) => r.id === address.region_id)?.name, address.address_line_1]
                                 .filter(Boolean)
                                 .join("، "),
                             description: [address.first_name, address.last_name].filter(Boolean).join(" ") || undefined,
@@ -82,9 +81,7 @@ export function DeliverToSheet({
                         event.preventDefault();
                         if (!regionId) return;
                         const cityName =
-                            cities.find((c) => c.id === cityId)?.name ??
-                            data.regions.find((r) => r.id === regionId)?.name ??
-                            null;
+                            cities.find((c) => c.id === cityId)?.name ?? regions.find((r) => r.id === regionId)?.name ?? null;
                         apply({ regionId, cityId, cityName });
                     }}
                 >
@@ -98,7 +95,7 @@ export function DeliverToSheet({
                                 setRegionId(value ? Number(value) : null);
                                 setCityId(null);
                             }}
-                            options={data.regions.map((region) => ({ value: String(region.id), label: region.name ?? "" }))}
+                            options={regions.map((region) => ({ value: String(region.id), label: region.name ?? "" }))}
                         />
                     </Field>
                     <Field label={t("city")} htmlFor={cityFieldId}>

@@ -49,18 +49,20 @@ export function offerEndsAt(product: { sale_ends_at?: string | null; deal?: { en
 /**
  * The soonest future offer end (live deal, else sale) among products that are really on sale now —
  * the deadline a deals rail counts down to. Ignores products whose `on_sale` is false (an ended
- * window can keep `sale_price` set) and ends already past. `null` when none qualifies.
+ * window can keep `sale_price` set) and, given `now`, ends already past. Without `now` (a server
+ * render that reads no clock) the API's `on_sale` is the truth and the countdown itself drops out
+ * on the browser once the end passes. `null` when none qualifies.
  */
 export function soonestSaleEnd(
     products: readonly { on_sale: boolean; sale_ends_at?: string | null; deal?: { ends_at: string } | null }[],
-    now: number,
+    now?: number,
 ): string | null {
     let best: { iso: string; ms: number } | null = null;
     for (const product of products) {
         if (!product.on_sale) continue;
         const iso = offerEndsAt(product);
         const ms = toEpochMs(iso);
-        if (ms === null || ms <= now) continue;
+        if (ms === null || (now !== undefined && ms <= now)) continue;
         if (best === null || ms < best.ms) best = { iso: iso!, ms };
     }
     return best?.iso ?? null;

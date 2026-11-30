@@ -34,9 +34,7 @@ export default async function SearchPage({
     const catalog = readCatalogParams(raw);
     if (!catalog.q) {
         const [shell, popular] = await Promise.all([getBazaarShell(), cardRail({ sort: "popularity", limit: 12 })]);
-        // oxlint-disable-next-line react/purity -- a server component renders once per request; countdowns need the server's time to render without a placeholder
-        const now = Date.now();
-        return <SearchLandingView tree={shell.tree} popular={popular} now={now} />;
+        return <SearchLandingView tree={shell.tree} popular={popular} />;
     }
     const [model, shell, design] = await Promise.all([loadListing(catalog), getBazaarShell(), resolveDesign("bazaar")]);
     return <SearchResultsView params={catalog} model={model} tree={shell.tree} cardStyle={listingDesign(design).cardStyle} />;

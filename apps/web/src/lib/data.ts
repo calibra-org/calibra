@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { cache } from "react";
 
 import { apiEditor, apiServer } from "#/lib/api";
+import { createBatchLoader } from "#/lib/batch-loader";
 import { isNotFound, isUnauthorized } from "#/lib/errors";
 import { fallbackMoneyConfig, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
 import { cartToken, editorToken, sessionToken } from "#/lib/session";
@@ -100,8 +101,8 @@ export const getBrands = cache(async (): Promise<Brand[]> => {
 });
 
 /**
- * Attributes with their terms — the attribute facets of the catalog filter and the PDP picker labels.
- * One call (`include=terms`), not one per attribute.
+ * Attributes with their terms — the attribute facets of the catalog filter and the PDP picker
+ * labels. One call (`include=terms`), not one per attribute.
  */
 export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attribute; terms: AttributeTerm[] }[]> => {
     try {
@@ -154,24 +155,67 @@ export const getPlacements = cache(async (): Promise<StorefrontPlacement[]> => {
     }
 });
 
-/** Request-memoized by the query's VALUE (React `cache` compares object arguments by identity). */
-const listProductsByKey = cache(async (key: string): Promise<{ data: Product[]; meta: PaginationMeta }> => {
-    const query = JSON.parse(key) as ProductListQuery;
-    const api = await apiServer();
+/** One page of a product list: the cards and the pagination meta. */
+export type ProductListPage = { data: Product[]; meta: PaginationMeta };
+
+/** The API's cap on lists per `GET /products/batch`. */
+const PRODUCT_LIST_BATCH_MAX = 16;
+
+/** The `GET /products` query string of a canonical list key (the batch endpoint's `q`). */
+function listQueryString(key: string): string {
     /** Every listing renders cards: the slim projection skips sku, dimensions, descriptions and the gallery. */
-    const { data } = await api.storefront.GET("/api/v1/products", { params: { query: { fields: "card", ...query } } });
-    return data ?? { data: [], meta: { page: 1, limit: query.limit ?? 20, total: 0, lastPage: 0 } };
-});
+    const params = new URLSearchParams({ fields: "card" });
+    for (const [name, value] of Object.entries(JSON.parse(key) as Record<string, unknown>)) {
+        if (value === undefined || value === null) continue;
+        params.set(name, String(value));
+    }
+    return params.toString();
+}
+
+function emptyPage(key: string): ProductListPage {
+    return { data: [], meta: { page: 1, limit: (JSON.parse(key) as ProductListQuery).limit ?? 20, total: 0, lastPage: 0 } };
+}
+
+/**
+ * The lists of one window, in one API round trip: a single list goes to `GET /products`, two or more
+ * to `GET /products/batch` (same parameters, same API cache entries).
+ */
+async function fetchProductLists(keys: string[]): Promise<ProductListPage[]> {
+    const api = await apiServer();
+    if (keys.length === 1) {
+        const query = JSON.parse(keys[0]!) as ProductListQuery;
+        const { data } = await api.storefront.GET("/api/v1/products", { params: { query: { fields: "card", ...query } } });
+        return [data ?? emptyPage(keys[0]!)];
+    }
+    const { data } = await api.storefront.GET("/api/v1/products/batch", {
+        params: { query: { q: keys.map(listQueryString) } },
+    });
+    if (!data) throw new Error("product list batch failed");
+    return data.data;
+}
+
+/**
+ * The request's product-list batcher: every list asked for before the next macrotask (the home's
+ * rails, a landing's tiles, a listing's page and price probes) goes out together. Search lists go
+ * alone (the batch endpoint ignores `search`).
+ */
+const productListLoader = cache(() =>
+    createBatchLoader<string, ProductListPage>(fetchProductLists, {
+        maxBatchSize: PRODUCT_LIST_BATCH_MAX,
+        solo: (key) => "search" in (JSON.parse(key) as ProductListQuery),
+    }),
+);
 
 /**
  * One page of the catalog. Identical queries in one render share a single request, however each
- * caller spelled the object (key order and `undefined` fields don't matter).
+ * caller spelled the object (key order and `undefined` fields don't matter), and every list asked
+ * for in the same moment rides one batched round trip.
  */
-export function listProducts(query: ProductListQuery): Promise<{ data: Product[]; meta: PaginationMeta }> {
+export function listProducts(query: ProductListQuery): Promise<ProductListPage> {
     const entries = Object.entries(query)
         .filter(([, value]) => value !== undefined)
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return listProductsByKey(JSON.stringify(Object.fromEntries(entries)));
+    return productListLoader().load(JSON.stringify(Object.fromEntries(entries)));
 }
 
 /** A product rail (home / related). Failures render an empty rail instead of breaking the page. */

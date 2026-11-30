@@ -162,11 +162,10 @@ export const CacheKeys = {
         brands: (tenantId: TenantId, locale: string): string => `${tenantSegment(tenantId)}:catalog:taxonomy:brands:${locale}`,
         attributes: (tenantId: TenantId, locale: string): string =>
             `${tenantSegment(tenantId)}:catalog:taxonomy:attributes:${locale}`,
+        attributesWithTerms: (tenantId: TenantId, locale: string): string =>
+            `${tenantSegment(tenantId)}:catalog:taxonomy:attributes_terms:${locale}`,
         attributeTerms: (tenantId: TenantId, attributeId: number | string | bigint, locale: string): string =>
             `${tenantSegment(tenantId)}:catalog:taxonomy:attribute_terms:${String(attributeId)}:${locale}`,
-        /** Every attribute with its terms in one payload (`GET /attributes?include=terms`). */
-        attributesWithTerms: (tenantId: TenantId, locale: string): string =>
-            `${tenantSegment(tenantId)}:catalog:taxonomy:attributes-with-terms:${locale}`,
     },
     shipping: {
         rates: (

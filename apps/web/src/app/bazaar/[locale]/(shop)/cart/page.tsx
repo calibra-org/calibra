@@ -23,9 +23,6 @@ export default async function CartPage({
     setRequestLocale(locale);
     const cart = await loadCart();
     const suggestions = await loadCartSuggestions(cart);
-    /** One clock reading per request, shared by every countdown on the page. */
-    // oxlint-disable-next-line react/purity -- a server component renders once per request; card countdowns need the server's time to render without a placeholder
-    const now = Date.now();
     return (
         <CartPageView
             data={{
@@ -34,7 +31,6 @@ export default async function CartPage({
                 complete: suggestions.complete.map(toCardProduct),
                 popular: suggestions.popular.map(toCardProduct),
                 recent: suggestions.recent.map(toCardProduct),
-                now,
             }}
         />
     );

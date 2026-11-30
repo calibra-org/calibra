@@ -6,8 +6,9 @@ import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
 import { useRecentSearches } from "#/lib/client/use-recent-searches";
 import { type Suggestion, useSuggest } from "#/lib/client/use-suggest";
 import { useRouter } from "#/lib/i18n/navigation";
+import type { SearchBrand } from "#/lib/search-text";
 
-import { type CategoryNode, foldText, matchCategories } from "../lib/category-tree";
+import { type CategoryNode, matchCategories } from "../lib/category-tree";
 
 /** One keyboard-navigable row of the search results. */
 export type SearchRow =
@@ -17,10 +18,7 @@ export type SearchRow =
     | { kind: "all"; href: string };
 
 /** A brand the search can suggest (`value` is the `brand=` URL value: slug, else id). */
-export interface SearchBrand {
-    value: string;
-    label: string;
-}
+export type { SearchBrand };
 
 /** The listing URL for a brand. */
 export function brandHref(brand: Pick<SearchBrand, "value">): string {
@@ -39,13 +37,10 @@ export function searchHref(query: string): string {
  */
 export function useSearchController({
     tree,
-    brands = [],
     initialQuery = "",
     onDone,
 }: {
     tree: readonly CategoryNode[];
-    /** Brands to match by name ("‹brand›" rows between categories and products). */
-    brands?: readonly SearchBrand[];
     initialQuery?: string;
     onDone?: () => void;
 }) {
@@ -54,15 +49,10 @@ export function useSearchController({
     const [query, setQueryState] = useState(initialQuery);
     const [active, setActive] = useState(-1);
     const recents = useRecentSearches();
-    const { data: suggestions, isFetching } = useSuggest(query);
+    const { data: suggestions, brands: brandMatches, isFetching } = useSuggest(query);
     const trimmed = query.trim();
 
     const categories = useMemo(() => matchCategories(tree, trimmed, 3), [tree, trimmed]);
-    const brandMatches = useMemo(() => {
-        const needle = foldText(trimmed);
-        if (needle.length < 2) return [];
-        return brands.filter((brand) => foldText(brand.label).includes(needle)).slice(0, 2);
-    }, [brands, trimmed]);
     const rows = useMemo<SearchRow[]>(() => {
         if (trimmed.length < 2) return [];
         return [

@@ -45,23 +45,34 @@ function parseIdList(raw: unknown): number[] | null {
     return ids.length > 0 ? ids.sort((a, b) => a - b) : null;
 }
 
+/** Reads one storefront listing parameter: the request's query for `index`, one batch entry for `batch`. */
+type ListingInput = (key: string, fallback?: unknown) => unknown;
+
+/** At most this many lists per `GET /products/batch` call (a home page's rails, a landing's tiles). */
+const BATCH_MAX_QUERIES = 16;
+
+/** A `ListingInput` over the request's query string. */
+function requestInput(request: HttpContext["request"]): ListingInput {
+    return (key, fallback) => request.input(key, fallback);
+}
+
 /** The listing filters shared by `GET /products` and `GET /products/facets` (everything but paging and order). */
-function readListingFilters(request: HttpContext["request"]) {
+function readListingFilters(input: ListingInput) {
     return {
-        category: request.input("category") ?? null,
-        tag: request.input("tag") ?? null,
-        brand: request.input("brand") ?? null,
-        attribute: request.input("attribute") ?? null,
-        attributeTerm: request.input("attribute_term") ?? null,
-        onSale: request.input("on_sale") ?? null,
-        minPrice: request.input("min_price") ?? null,
-        maxPrice: request.input("max_price") ?? null,
-        stockStatus: request.input("stock_status") ?? null,
-        featured: request.input("featured") ?? null,
-        include: parseIdList(request.input("include")),
-        deal: request.input("deal") ?? null,
-        collection: request.input("collection") ?? null,
-        minDiscount: request.input("min_discount") ?? null,
+        category: input("category") ?? null,
+        tag: input("tag") ?? null,
+        brand: input("brand") ?? null,
+        attribute: input("attribute") ?? null,
+        attributeTerm: input("attribute_term") ?? null,
+        onSale: input("on_sale") ?? null,
+        minPrice: input("min_price") ?? null,
+        maxPrice: input("max_price") ?? null,
+        stockStatus: input("stock_status") ?? null,
+        featured: input("featured") ?? null,
+        include: parseIdList(input("include")),
+        deal: input("deal") ?? null,
+        collection: input("collection") ?? null,
+        minDiscount: input("min_discount") ?? null,
     };
 }
 
@@ -170,6 +181,79 @@ function fallbackLocales(locale: string): string[] {
     return [...new Set([locale, "fa", "en"])];
 }
 
+/**
+ * One storefront product list for the given parameters (see `ProductsController.index`): cached under
+ * the same key whichever endpoint asked, so a batch entry and the equivalent single call share it.
+ */
+async function listProducts(input: ListingInput, locale: string) {
+    const page = Math.max(1, Number(input("page", 1)) || 1);
+    const limit = Math.min(100, Math.max(1, Number(input("limit", 20)) || 20));
+    const orderby = String(input("orderby", "menu_order"));
+    const order = String(input("order", "asc")).toLowerCase() === "desc" ? "desc" : "asc";
+    const card = input("fields") === "card";
+
+    const listing = readListingFilters(input);
+    const filters = {
+        page,
+        limit,
+        orderby,
+        order,
+        ...listing,
+        sort: input("sort") ?? null,
+        fields: card ? "card" : null,
+    };
+
+    const rawSearch = input("search");
+    const search = rawSearch === undefined || rawSearch === null || rawSearch === "" ? null : String(rawSearch);
+    const build = async () => {
+        const query = Product.query().apply((scopes) => scopes.published());
+        if (card) {
+            query.preload("translations", (q) =>
+                q.whereIn("locale", fallbackLocales(locale)).select("product_id", "locale", "name", "slug"),
+            );
+        } else {
+            query.preload("translations");
+        }
+        query
+            .preload("images", (q) => q.preload("media"))
+            .preload("inventoryItems")
+            .preload("deals", preloadDeals);
+
+        const applied = await applyListingFilters(query, listing, search, locale);
+        if (applied === null) {
+            return { data: [], meta: { page, limit, total: 0, lastPage: 0 } };
+        }
+
+        if (isStorefrontSort(filters.sort)) {
+            applyStorefrontSort(query, filters.sort);
+        } else if (applied.collectionOrder !== null) {
+            query.orderByRaw("array_position(?::bigint[], products.id::bigint)", [applied.collectionOrder]);
+        } else if (listing.deal === "live") {
+            applyStorefrontSort(query, "deal");
+        } else {
+            const sortColumn = SORT_COLUMNS[orderby] ?? "menu_order";
+            query.orderBy(sortColumn, order as "asc" | "desc");
+        }
+        query.orderBy("id", "asc");
+
+        const paginator = await query.paginate(page, limit);
+        const rows = ProductTransformer.transform(paginator.all(), locale);
+        return paginated(card ? rows.useVariant("forCard") : rows, paginator);
+    };
+
+    if (search !== null) {
+        await ensureTenantTrx();
+        return build();
+    }
+
+    return cache.getOrSet({
+        key: CacheKeys.catalog.productList(currentTenantId(), filters, locale),
+        ttl: "60s",
+        tags: [CacheTags.catalogProducts(currentTenantId())],
+        factory: build,
+    });
+}
+
 export default class ProductsController {
     /**
      * `GET /api/v1/products` — paginated, filtered storefront product list. Query parameters mirror
@@ -184,74 +268,39 @@ export default class ProductsController {
      * grace window. Search queries skip the cache (long-tail keys would explode the keyspace).
      */
     async index(ctx: HttpContext) {
-        const { request } = ctx;
-        const locale = ctx.i18n.locale;
-        const page = Math.max(1, Number(request.input("page", 1)) || 1);
-        const limit = Math.min(100, Math.max(1, Number(request.input("limit", 20)) || 20));
-        const orderby = String(request.input("orderby", "menu_order"));
-        const order = String(request.input("order", "asc")).toLowerCase() === "desc" ? "desc" : "asc";
-        const card = request.input("fields") === "card";
+        return listProducts(requestInput(ctx.request), ctx.i18n.locale);
+    }
 
-        const listing = readListingFilters(request);
-        const filters = {
-            page,
-            limit,
-            orderby,
-            order,
-            ...listing,
-            sort: request.input("sort") ?? null,
-            fields: card ? "card" : null,
-        };
-
-        const rawSearch = request.input("search");
-        const search = rawSearch === undefined || rawSearch === null || rawSearch === "" ? null : String(rawSearch);
-        const build = async () => {
-            const query = Product.query().apply((scopes) => scopes.published());
-            if (card) {
-                query.preload("translations", (q) =>
-                    q.whereIn("locale", fallbackLocales(locale)).select("product_id", "locale", "name", "slug"),
-                );
-            } else {
-                query.preload("translations");
-            }
-            query
-                .preload("images", (q) => q.preload("media"))
-                .preload("inventoryItems")
-                .preload("deals", preloadDeals);
-
-            const applied = await applyListingFilters(query, listing, search, locale);
-            if (applied === null) {
-                return { data: [], meta: { page, limit, total: 0, lastPage: 0 } };
-            }
-
-            if (isStorefrontSort(filters.sort)) {
-                applyStorefrontSort(query, filters.sort);
-            } else if (applied.collectionOrder !== null) {
-                query.orderByRaw("array_position(?::bigint[], products.id::bigint)", [applied.collectionOrder]);
-            } else if (listing.deal === "live") {
-                applyStorefrontSort(query, "deal");
-            } else {
-                const sortColumn = SORT_COLUMNS[orderby] ?? "menu_order";
-                query.orderBy(sortColumn, order as "asc" | "desc");
-            }
-            query.orderBy("id", "asc");
-
-            const paginator = await query.paginate(page, limit);
-            const rows = ProductTransformer.transform(paginator.all(), locale);
-            return paginated(card ? rows.useVariant("forCard") : rows, paginator);
-        };
-
-        if (search !== null) {
-            await ensureTenantTrx();
-            return build();
+    /**
+     * `GET /api/v1/products/batch?q=<query>&q=<query>…` — several product lists in one round trip:
+     * each `q` is a URL-encoded `GET /products` query string (same parameters, same cache entries,
+     * except `search`, which is ignored: search lists stay live and single). The response keeps the
+     * request's order, one `{ data, meta }` per `q`. A page that needs eight category rails or two
+     * price probes pays one HTTP hop and one tenant transaction instead of one per list.
+     */
+    async batch(ctx: HttpContext) {
+        const raw = ctx.request.input("q");
+        const queries = (Array.isArray(raw) ? raw : raw === undefined || raw === null ? [] : [raw]).map(String);
+        if (queries.length === 0 || queries.length > BATCH_MAX_QUERIES) {
+            return ctx.response.status(422).json({
+                errors: [
+                    {
+                        message: `Pass between 1 and ${BATCH_MAX_QUERIES} q parameters`,
+                        rule: "batch",
+                        field: "q",
+                        meta: { max: BATCH_MAX_QUERIES },
+                    },
+                ],
+            });
         }
-
-        return cache.getOrSet({
-            key: CacheKeys.catalog.productList(currentTenantId(), filters, locale),
-            ttl: "60s",
-            tags: [CacheTags.catalogProducts(currentTenantId())],
-            factory: build,
-        });
+        const locale = ctx.i18n.locale;
+        const data = [];
+        for (const query of queries) {
+            const params = new URLSearchParams(query);
+            params.delete("search");
+            data.push(await listProducts((key, fallback) => params.get(key) ?? fallback, locale));
+        }
+        return { data };
     }
 
     /**
@@ -262,7 +311,7 @@ export default class ProductsController {
      */
     async facets(ctx: HttpContext) {
         const locale = ctx.i18n.locale;
-        const listing = { ...readListingFilters(ctx.request), minPrice: null, maxPrice: null };
+        const listing = { ...readListingFilters(requestInput(ctx.request)), minPrice: null, maxPrice: null };
         const rawSearch = ctx.request.input("search");
         const search = rawSearch === undefined || rawSearch === null || rawSearch === "" ? null : String(rawSearch);
 

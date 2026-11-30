@@ -45,8 +45,6 @@ interface ProductCardProps {
     rank?: number;
     /** Show the sale countdown when the product is a live deal (default: compact + grid). */
     showCountdown?: boolean;
-    /** The server's `Date.now()` so countdowns render real time on the server. */
-    now?: number;
     /** Eager-load the image (the first visible card of an LCP rail). */
     priority?: boolean;
     /** Show the wishlist heart (default: grid). */
@@ -64,7 +62,6 @@ export function ProductCard({
     variant = "grid",
     rank,
     showCountdown,
-    now,
     priority = false,
     showHeart,
     className,
@@ -143,7 +140,7 @@ export function ProductCard({
                     {title("line-clamp-2")}
                     {rating ? <Rating average={rating.average} count={rating.count} /> : null}
                     <div className="mt-auto flex items-end justify-between gap-2">
-                        {countdown ? <Countdown endsAt={endsAt} serverNow={now ?? null} size="sm" /> : <span />}
+                        {countdown ? <Countdown endsAt={endsAt} size="sm" /> : <span />}
                         {price("sm")}
                     </div>
                 </div>
@@ -178,7 +175,7 @@ export function ProductCard({
             {title(compact ? "line-clamp-2 h-12" : "line-clamp-2 h-12 lg:line-clamp-3 lg:h-18")}
             {!compact && rating ? <Rating average={rating.average} count={rating.count} /> : null}
             <div className="mt-auto flex flex-col items-stretch gap-1.5">
-                {countdown ? <Countdown endsAt={endsAt} serverNow={now ?? null} size="sm" className="self-end" /> : null}
+                {countdown ? <Countdown endsAt={endsAt} size="sm" className="self-end" /> : null}
                 {sold !== null && !soldOut ? <SoldMeter percent={sold} /> : null}
                 {price(compact ? "sm" : "md", true)}
             </div>

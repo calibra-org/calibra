@@ -1,15 +1,19 @@
 import { getImageProps } from "next/image";
 import type { CSSProperties, ReactNode } from "react";
+import { preload } from "react-dom";
 
 import { Link } from "#/lib/i18n/navigation";
+import { trimSrcSet } from "#/lib/image-srcset";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { type Aspect, aspectValue, type BannerLike, bannerTarget, hasOverlay } from "../lib/banners";
 import { ChevronForward } from "../ui/layout";
 import { FOCUS_RING } from "../ui/styles";
 
-/** Below this width a banner shows its mobile artwork (Tailwind's `md`). */
-const MOBILE_QUERY = "(min-width: 768px)";
+/** From this width a banner shows its desktop artwork (Tailwind's `md`); below it, the phone artwork. */
+const DESKTOP_FROM = 768;
+const MOBILE_QUERY = `(min-width: ${DESKTOP_FROM}px)`;
+const PHONE_QUERY = `(max-width: ${DESKTOP_FROM - 1}px)`;
 
 /**
  * The CSS custom properties a banner box reads for its ratio per breakpoint, so every slide and
@@ -70,11 +74,34 @@ export function BannerPicture({
         loading: priority ? "eager" : "lazy",
         fetchPriority: priority ? "high" : undefined,
     }).props;
+    /** Only the widths each art can be picked at (desktop from `md`, phone below it), at most 2x. */
+    const desktopSrcSet = trimSrcSet(desktopArt.srcSet, sizes, 2, { min: DESKTOP_FROM, max: 1920 });
+    const phoneSet = trimSrcSet(phoneSrcSet, mobileSizes, 2, { min: 320, max: DESKTOP_FROM - 1 });
+    if (priority) {
+        /**
+         * The LCP banner: preload whichever art this viewport will show from the document head, so
+         * the download starts before the carousel's markup is parsed.
+         */
+        preload(desktopArt.src, {
+            as: "image",
+            imageSrcSet: desktopSrcSet,
+            imageSizes: sizes,
+            media: MOBILE_QUERY,
+            fetchPriority: "high",
+        });
+        preload(img.src, {
+            as: "image",
+            imageSrcSet: phoneSet,
+            imageSizes: mobileSizes,
+            media: PHONE_QUERY,
+            fetchPriority: "high",
+        });
+    }
     return (
         <picture className="contents">
-            <source media={MOBILE_QUERY} srcSet={desktopArt.srcSet} sizes={sizes} />
+            <source media={MOBILE_QUERY} srcSet={desktopSrcSet} sizes={sizes} />
             {/* oxlint-disable-next-line nextjs/no-img-element -- art direction needs a raw <img> inside <picture>; its props come from next/image's getImageProps (optimizer URLs, srcset, sizes) */}
-            <img {...img} srcSet={phoneSrcSet} alt={alt} className="absolute inset-0 size-full object-cover" />
+            <img {...img} srcSet={phoneSet} alt={alt} className="absolute inset-0 size-full object-cover" />
         </picture>
     );
 }

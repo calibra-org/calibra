@@ -252,7 +252,6 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
                         icon={Sparkles}
                         products={products}
                         href={context.shell.category?.href}
-                        now={context.now}
                         variant="boxed"
                     />
                 </RailBlock>
@@ -272,7 +271,6 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
                         icon={Layers}
                         products={products}
                         href={brand.href}
-                        now={context.now}
                         variant="boxed"
                     />
                 </RailBlock>
@@ -289,7 +287,6 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
                     excludeId={data.model.product.id}
                     title={localText(section.settings.title, context.locale) ?? tRecent("title")}
                     href="/account/recently-viewed"
-                    now={context.now}
                 />
             );
         },

@@ -1252,6 +1252,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Several product lists in one call
+         * @description Runs up to 16 product lists in one round trip, so a page that shows several rails (a home's category blocks, a category landing's sub-category tiles, a listing's price-span probes) pays one request instead of one per list. Each `q` is a URL-encoded `GET /products` query string with the same parameters and the same caching; `search` is ignored (search results are never batched). The response keeps the request's order: one `{ data, meta }` per `q`.
+         */
+        get: operations["catalogProductsBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{slug}": {
         parameters: {
             query?: never;
@@ -4366,6 +4404,14 @@ export interface components {
             } | null;
         };
         /**
+         * ProductList
+         * @description One page of a storefront product list (the `GET /products` envelope), as one entry of a batch.
+         */
+        ProductList: {
+            data: components["schemas"]["Product"][];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /**
          * ProductDetail
          * @description Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly (exact stock quantities are not part of it: only `stock_status` and `low_stock_remaining`): the base `Product` shape extended with `description`, `purchase_note`, the full `images` gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs to. All translatable fields are resolved from `Accept-Language`.
          */
@@ -7260,6 +7306,35 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    catalogProductsBatch: {
+        parameters: {
+            query: {
+                /** @description A `GET /products` query string (URL-encoded), repeated once per list (1–16). */
+                q: string[];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lists, in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductList"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationError"];
         };
     };
     catalogProductBySlug: {

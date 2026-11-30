@@ -5,7 +5,7 @@ import { Zone } from "#/composer/runtime/render-zone";
 import { pageSetting } from "#/composer/runtime/resolve-design";
 import type { ResolvedDesign } from "#/composer/runtime/types";
 import type { CardProduct } from "#/lib/client/card-product";
-import type { ProductPageModel } from "#/lib/page-models/product";
+import type { ProductPageModel, ProductViewer } from "#/lib/page-models/product";
 import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
 import { productImageSrc } from "#/lib/product-image";
 
@@ -34,16 +34,18 @@ import { Breadcrumbs, Container, Separator } from "../ui/layout";
 
 /** Everything the product page renders (loaded by the route in one pass). */
 export interface ProductViewData {
+    /** PUBLIC: the product and everything around it, the same for every shopper. */
     model: ProductPageModel;
     tree: CategoryNode[];
+    /** PERSONAL: who is looking (alerts, review author, recently viewed recording). */
+    viewer: ProductViewer;
+    /** PERSONAL: the shopper's deliver-to choice (the shipping row). */
     deliverTo: DeliverToData;
     estimate: ShippingEstimateModel | null;
     related: CardProduct[];
     moreFromBrand: CardProduct[];
     /** A signed-in shopper's recently viewed list; `null` for guests (their list is in the browser). */
     recent: CardProduct[] | null;
-    /** The server's clock for countdowns. */
-    now: number;
 }
 
 /**
@@ -68,7 +70,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const t = useTranslations("bazaar.pdp");
     const tp = useTranslations("product");
     const locale = useLocale();
-    const { model, now } = data;
+    const { model } = data;
     const { product, stats } = model;
     const name = product.name ?? "";
     const href = `/product/${encodeURIComponent(product.slug ?? String(product.id))}`;
@@ -87,11 +89,11 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const author: ReviewAuthor = {
         productId: product.id,
         href,
-        name: model.viewer.name,
-        email: model.viewer.email,
+        name: data.viewer.name,
+        email: data.viewer.email,
         allowed: product.reviews_allowed,
-        signedIn: model.viewer.signedIn,
-        customerId: model.viewer.customerId,
+        signedIn: data.viewer.signedIn,
+        customerId: data.viewer.customerId,
     };
     const actions = (
         <>
@@ -100,7 +102,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
         </>
     );
     const shell: ProductShell = { data, brand, category, author };
-    const context: ProductContext = { page: "product", locale, now, refs: design.refs, edit: design.edit, shell };
+    const context: ProductContext = { page: "product", locale, refs: design.refs, edit: design.edit, shell };
     const page = design.document.pages.product;
     const detailSections = page?.zones.details ?? [];
     const railSections = page?.zones.rails ?? [];
@@ -134,8 +136,8 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 },
                 axes: model.axes,
                 variations: model.variations,
-                viewer: { signedIn: model.viewer.signedIn, email: model.viewer.email },
-                activeAlerts: model.activeAlerts,
+                viewer: { signedIn: data.viewer.signedIn, email: data.viewer.email },
+                activeAlerts: data.viewer.activeAlerts,
                 lowStockCount: model.lowStockCount,
                 suggestions: data.related.slice(0, 4),
             }}
@@ -162,7 +164,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
 
                     <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
                         {dealEndsAt ? (
-                            <DealStrip endsAt={dealEndsAt} now={now} deal={product.deal ?? null} className="lg:order-first" />
+                            <DealStrip endsAt={dealEndsAt} deal={product.deal ?? null} className="lg:order-first" />
                         ) : null}
                         <TitleBlock
                             name={name}
@@ -217,7 +219,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 </div>
 
                 <div className="flex flex-col gap-6 lg:mt-10 lg:gap-10">
-                    <RecordView productId={product.id} signedIn={model.viewer.signedIn} />
+                    <RecordView productId={product.id} signedIn={data.viewer.signedIn} />
                     <Zone
                         page="product"
                         zone="rails"

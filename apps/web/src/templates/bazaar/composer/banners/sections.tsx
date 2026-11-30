@@ -67,10 +67,20 @@ interface BannerAspect {
     mobile: Aspect;
 }
 
+/**
+ * The slides a shopper sees. A published design arrives with its schedules already applied by the
+ * API (per request), so a shopper render needs no clock; the editor's draft is filtered here with
+ * the draft render's clock (`context.now`, set only in edit mode).
+ */
+function visibleSlides(slides: readonly Slide[], now: number | undefined): Slide[] {
+    if (now === undefined) return slides.filter((slide) => slide.active !== false);
+    return liveSlides(slides, now);
+}
+
 /** The section's banners: the legacy placement's, else its own live slides, else none. */
 function bannersFor(settings: BannerSettings, top: HomeTop | null, context: HomeContext, aspect: BannerAspect) {
     if (settings.source?.legacy_placement) return top ? placementBanners(top.placements, settings.source.legacy_placement) : null;
-    const banners = slidesToBanners(liveSlides(settings.slides ?? [], context.now), context.refs, context.locale);
+    const banners = slidesToBanners(visibleSlides(settings.slides ?? [], context.now), context.refs, context.locale);
     if (banners.length === 0) return null;
     const anyMobile = banners.some((banner) => banner.mobile_image !== null);
     return { banners, desktop: aspect.desktop, mobile: anyMobile ? aspect.mobile : aspect.desktop };
