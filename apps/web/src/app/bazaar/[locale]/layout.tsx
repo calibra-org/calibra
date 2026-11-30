@@ -11,10 +11,10 @@ import { editorContext } from "#/composer/runtime/resolve-design";
 import { AudienceBeacon } from "#/lib/audience/beacon";
 import { toShopSession } from "#/lib/client/session";
 import { getCart, getDraftDesign, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
-import { fontVariables } from "#/lib/fonts";
 import { routing } from "#/lib/i18n/routing";
 import { requireTenant } from "#/lib/tenant/current-tenant";
-import { bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
+import { themeFontVariables } from "#/lib/theme-fonts";
+import { bazaarThemeFromSettings, bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
 import { BazaarProviders } from "#/templates/bazaar/providers";
 
 import "../../../templates/bazaar/styles.css";
@@ -31,13 +31,20 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
+type Branding = Awaited<ReturnType<typeof requireTenant>>["branding"] | undefined;
+
 /**
- * The theme stylesheet of this render: the shop's published branding, or, in the Composer's canvas
- * frame, the DRAFT theme (the theme panel's live edits). The single call site of the bazaar theme for
- * the theme builder to extend (corners, neutrals, fonts).
+ * The theme stylesheet of this render: the shop's PUBLISHED theme (the `branding` a Composer publish
+ * projects: accent, neutrals, corners, font pairing), or, in the Composer's canvas frame, the DRAFT
+ * theme (the theme panel's edits; the shell also swaps it live before the autosave lands).
  */
-function themeCss(palette: Parameters<typeof bazaarThemeStylesheet>[0], draft: ThemeSettings | null): string {
-    return bazaarThemeStylesheet(draft && palette ? { ...palette, accent: draft.brand_color } : palette);
+function themeCss(branding: Branding, draft: ThemeSettings | null): string {
+    if (draft) return bazaarThemeFromSettings(draft);
+    return bazaarThemeStylesheet(branding?.palette, {
+        neutral: branding?.neutral,
+        corners: branding?.corners,
+        fonts: branding?.font,
+    });
 }
 
 export const viewport: Viewport = {
@@ -78,14 +85,14 @@ export default async function BazaarLayout({ children, params }: { children: Rea
             dir={direction}
             data-template="bazaar"
             data-scroll-behavior="smooth"
-            className={fontVariables}
+            className={themeFontVariables}
             suppressHydrationWarning
         >
             <head>
-                {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; values are pattern-checked in readAccent() */}
+                {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; the accent is pattern-checked in readAccent(), every other value comes from a lookup table */}
                 <style
                     id="shop-theme"
-                    dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding?.palette, draft?.document.theme ?? null) }}
+                    dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, draft?.document.theme ?? null) }}
                 />
             </head>
             <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">

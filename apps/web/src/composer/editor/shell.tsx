@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, LogOut, Monitor, Redo2, Smar
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ThemeLiveSync } from "./panels/theme";
 import { EDITOR_SENTINEL } from "./protocol";
 import { registeredPanels } from "./registries";
 import { createEditorApi } from "./state/api";
@@ -106,6 +107,8 @@ function Layout({ shopName, locale }: ShellProps) {
     const device = useEditor((s) => s.device);
     const [samples, setSamples] = useState<{ product: { slug: string } | null; category: { slug: string } | null } | null>(null);
     const frameRef = useRef<HTMLIFrameElement | null>(null);
+    const [panelKey, setPanelKey] = useState<string | null>(null);
+    const OpenPanel = registeredPanels().find((panel) => panel.key === panelKey)?.Component ?? null;
 
     useEffect(() => {
         void store.api.request<typeof samples>("GET", "samples").then((res) => {
@@ -133,7 +136,12 @@ function Layout({ shopName, locale }: ShellProps) {
 
     return (
         <div data-editor={EDITOR_SENTINEL} className="flex h-dvh flex-col bg-background text-foreground">
-            <TopBar shopName={shopName} />
+            <ThemeLiveSync />
+            <TopBar
+                shopName={shopName}
+                openPanel={panelKey}
+                onTogglePanel={(key) => setPanelKey((open) => (open === key ? null : key))}
+            />
             <LockBanner />
             <div className="flex min-h-0 flex-1">
                 <Outline />
@@ -153,6 +161,11 @@ function Layout({ shopName, locale }: ShellProps) {
                         )}
                     />
                 </main>
+                {OpenPanel ? (
+                    <aside className="flex w-[22.5rem] shrink-0 flex-col border-s border-border bg-surface max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-overlay max-lg:w-full max-lg:max-w-sm max-lg:shadow-popover">
+                        <OpenPanel onClose={() => setPanelKey(null)} />
+                    </aside>
+                ) : null}
             </div>
         </div>
     );
@@ -184,7 +197,15 @@ function SaveStatus() {
     );
 }
 
-function TopBar({ shopName }: { shopName: string }) {
+function TopBar({
+    shopName,
+    openPanel,
+    onTogglePanel,
+}: {
+    shopName: string;
+    openPanel: string | null;
+    onTogglePanel: (key: string) => void;
+}) {
     const t = useTranslations("composer.shell");
     const label = useLabel();
     const store = useEditorStore();
@@ -237,7 +258,15 @@ function TopBar({ shopName }: { shopName: string }) {
                     {device === "mobile" ? <Monitor className="size-4" /> : <Smartphone className="size-4" />}
                 </IconButton>
                 {panels.map((panel) => (
-                    <IconButton key={panel.key} label={label(panel.label)} size="sm">
+                    <IconButton
+                        key={panel.key}
+                        label={label(panel.label)}
+                        size="sm"
+                        aria-pressed={openPanel === panel.key}
+                        data-testid={`composer-panel-${panel.key}`}
+                        className={cn(openPanel === panel.key && "bg-accent-soft text-accent-ink")}
+                        onClick={() => onTogglePanel(panel.key)}
+                    >
                         <panel.icon className="size-4" />
                     </IconButton>
                 ))}

@@ -1,12 +1,16 @@
 import {
     AA,
     accentFamily,
-    type BrandPalette,
+    type BrandAccent,
     contrast,
+    DEFAULT_ACCENT,
     fitLightness,
+    type NeutralMode,
     neutrals,
     type Oklch,
+    parseBrandColor,
     readAccent,
+    readNeutral,
     themeStylesheet,
     toCss,
 } from "#/lib/tenant/branding";
@@ -66,16 +70,16 @@ export interface BazaarAccentTextRoles {
  * `accentInk` is fitted against — so it is refitted here against the soft fill as well. The ring
  * reuses that ink at full opacity; the shared theme's 45% ring is below 3:1 on white.
  */
-export function bazaarAccentTextRoles(brand: Oklch): BazaarAccentTextRoles {
-    const family = accentFamily(brand);
-    const surface = neutrals(brand.h).surface!;
+export function bazaarAccentTextRoles(brand: Oklch, mode: NeutralMode = "tinted"): BazaarAccentTextRoles {
+    const family = accentFamily(brand, mode);
+    const surface = neutrals(brand.h, mode).surface!;
     const accentSoft: Oklch = {
         l: surface.l + (family.accent.l - surface.l) * ACCENT_SOFT_MIX,
         c: surface.c + (family.accent.c - surface.c) * ACCENT_SOFT_MIX,
         h: family.accent.h,
     };
     const accentInk = fitLightness(family.accentInk, accentSoft, "darker", TARGET);
-    const ramp = neutrals(brand.h);
+    const ramp = neutrals(brand.h, mode);
     const controlBorder = fitLightness({ ...ramp["border-strong"]!, l: 0.62 }, ramp.muted!, "darker", NON_TEXT + 0.1);
     return { accentSoft, accentInk, ring: accentInk, controlBorder };
 }
@@ -85,17 +89,81 @@ export function dealRolesReadable(roles: BazaarAccentRoles): boolean {
     return contrast(roles.deal, roles.dealForeground) >= AA && contrast(roles.dealStrong, roles.dealForeground) >= AA;
 }
 
+/** The corner styles a theme picks from (`soft` is the template's original look). */
+export type CornerStyle = "sharp" | "soft" | "round";
+
+/** The radius tokens per corner style (`soft` equals the values in `styles.css`). */
+export const BAZAAR_RADII: Record<CornerStyle, Record<string, string>> = {
+    sharp: { control: "0.25rem", card: "0.25rem", tile: "0.375rem", banner: "0.5rem", sheet: "0.75rem", pill: "9999px" },
+    soft: { control: "0.5rem", card: "0.5rem", tile: "0.75rem", banner: "1rem", sheet: "1rem", pill: "9999px" },
+    round: { control: "0.75rem", card: "1rem", tile: "1.25rem", banner: "1.5rem", sheet: "1.5rem", pill: "9999px" },
+};
+
+/** A vetted font pairing: the body family and the section-heading family (CSS variables from `next/font`). */
+export interface FontPairing {
+    body: string;
+    heading: string;
+    /** Single-weight display faces must not be synthesized bold. */
+    headingSynthesis: "auto" | "none";
+}
+
+/**
+ * The vetted Persian font pairings (keys match the composer manifest's `theme.fonts`). Every family
+ * is declared in `lib/theme-fonts.ts` without preload, so a shop downloads only the faces it uses.
+ * Latin runs fall back to Inter in every pairing.
+ */
+export const BAZAAR_FONT_PAIRINGS: Record<string, FontPairing> = {
+    vazirmatn: { body: "--font-vazirmatn", heading: "--font-vazirmatn", headingSynthesis: "auto" },
+    lalezar: { body: "--font-vazirmatn", heading: "--font-lalezar", headingSynthesis: "none" },
+    plex: { body: "--font-plex-arabic", heading: "--font-plex-arabic", headingSynthesis: "auto" },
+    kufi: { body: "--font-noto-sans-arabic", heading: "--font-noto-kufi", headingSynthesis: "auto" },
+    baloo: { body: "--font-baloo", heading: "--font-baloo", headingSynthesis: "auto" },
+};
+
+const FALLBACK_STACK = "var(--font-inter), ui-sans-serif, system-ui, sans-serif";
+
+/** The theme options besides the accent. Unknown values (untrusted tenant payload) fall back to the defaults. */
+export interface BazaarThemeOptions {
+    neutral?: unknown;
+    corners?: unknown;
+    fonts?: unknown;
+}
+
+function readCorners(value: unknown): CornerStyle {
+    return value === "sharp" || value === "round" ? value : "soft";
+}
+
+function readFonts(value: unknown): FontPairing {
+    return (
+        (typeof value === "string" && Object.hasOwn(BAZAAR_FONT_PAIRINGS, value) ? BAZAAR_FONT_PAIRINGS[value] : null) ??
+        BAZAAR_FONT_PAIRINGS.vazirmatn!
+    );
+}
+
+/** The corner + font declarations of a theme (every value from a lookup table, never from input). */
+function shapeDeclarations(options: BazaarThemeOptions): string {
+    const radii = BAZAAR_RADII[readCorners(options.corners)];
+    const fonts = readFonts(options.fonts);
+    return [
+        ...Object.entries(radii).map(([key, value]) => `--radius-${key}:${value}`),
+        `--font-sans:var(${fonts.body}), ${FALLBACK_STACK}`,
+        `--font-heading:var(${fonts.heading}), var(${fonts.body}), ${FALLBACK_STACK}`,
+        `--font-heading-synthesis:${fonts.headingSynthesis}`,
+    ].join(";");
+}
+
 /**
  * The bazaar theme stylesheet injected in `<head>` before first paint: the shared shop theme
- * (neutral ramp + accent family, from `themeStylesheet()`), plus the bazaar's derived deal roles
- * and its accent-text roles (which override the shared accent ink and ring).
- * Light only. The palette is validated by `readAccent()` (anything that could close the `<style>`
- * tag falls back to the default accent).
+ * (neutral ramp + accent family, from `themeStylesheet()`), plus the bazaar's derived deal roles,
+ * its accent-text roles (which override the shared accent ink and ring), the corner radii and the
+ * font pairing. Light only. The accent is validated by `readAccent()` (anything that could close
+ * the `<style>` tag falls back to the default accent); every other value comes from a lookup table.
  */
-export function bazaarThemeStylesheet(palette: BrandPalette | null | undefined): string {
+export function bazaarThemeStylesheet(palette: BrandAccent | null | undefined, options: BazaarThemeOptions = {}): string {
     const brand = readAccent(palette);
+    const neutral = readNeutral(options.neutral);
     const roles = bazaarAccentRoles(brand);
-    const text = bazaarAccentTextRoles(brand);
+    const text = bazaarAccentTextRoles(brand, neutral);
     const extra = [
         `--color-accent-soft:${toCss(text.accentSoft)}`,
         `--color-accent-ink:${toCss(text.accentInk)}`,
@@ -104,8 +172,59 @@ export function bazaarThemeStylesheet(palette: BrandPalette | null | undefined):
         `--color-deal:${toCss(roles.deal)}`,
         `--color-deal-strong:${toCss(roles.dealStrong)}`,
         `--color-deal-foreground:${toCss(roles.dealForeground)}`,
+        shapeDeclarations(options),
     ].join(";");
-    return `${themeStylesheet(palette)}:root{${extra}}`;
+    return `${themeStylesheet(palette, { neutral })}:root{${extra}}`;
+}
+
+/** The Composer theme fields the stylesheet reads (a structural subset of `ThemeSettings`). */
+export interface BazaarThemeInput {
+    brand_color: string;
+    neutral: string;
+    corners: string;
+    fonts: string;
+}
+
+/** The stylesheet of a Composer theme (the editor's live preview and the canvas frame's draft render). */
+export function bazaarThemeFromSettings(theme: BazaarThemeInput): string {
+    return bazaarThemeStylesheet(
+        { accent: theme.brand_color },
+        { neutral: theme.neutral, corners: theme.corners, fonts: theme.fonts },
+    );
+}
+
+/** What the theme engine made of a brand colour: the fill that renders and whether it had to move. */
+export interface BrandReport {
+    /** The brand colour as given (null when unreadable: the default accent renders). */
+    input: Oklch | null;
+    /** The accent fill that renders. */
+    accent: Oklch;
+    /** Text on the fill: white or ink. */
+    foreground: "white" | "ink";
+    /** The text colour on the fill. */
+    onAccent: Oklch;
+    /** Contrast of that text on the fill (AA or better). */
+    ratio: number;
+    /** The engine changed the lightness for readability. */
+    adjusted: boolean;
+    /** Accent-as-text on the page (links, prices in accent). */
+    ink: Oklch;
+}
+
+/** Explains the derivation for the theme panel's contrast feedback. */
+export function brandReport(color: string, neutral: unknown = "tinted"): BrandReport {
+    const parsed = parseBrandColor(color);
+    const input = parsed ?? DEFAULT_ACCENT;
+    const family = accentFamily(input, readNeutral(neutral));
+    return {
+        input: parsed,
+        accent: family.accent,
+        foreground: family.accentForeground.l > 0.5 ? "white" : "ink",
+        onAccent: family.accentForeground,
+        ratio: contrast(family.accent, family.accentForeground),
+        adjusted: Math.abs(family.accent.l - input.l) > 0.02,
+        ink: family.accentInk,
+    };
 }
 
 /**

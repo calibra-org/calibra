@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 
-import { fontVariables } from "#/lib/fonts";
 import { composerMessages } from "#/lib/i18n/composer-messages";
 import { routing } from "#/lib/i18n/routing";
+import { themeFontVariables } from "#/lib/theme-fonts";
 
 import "../../composer/editor/editor.css";
 
@@ -21,7 +21,7 @@ export default async function EditorLayout({ children }: { children: ReactNode }
     const locale = routing.defaultLocale as Locale;
     const messages = { composer: await composerMessages(locale) };
     return (
-        <html lang={locale} dir={directionFor(locale)} className={fontVariables} suppressHydrationWarning>
+        <html lang={locale} dir={directionFor(locale)} className={themeFontVariables} suppressHydrationWarning>
             <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
                 <NextIntlClientProvider locale={locale} messages={messages}>
                     {children}
