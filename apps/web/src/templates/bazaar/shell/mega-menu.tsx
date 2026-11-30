@@ -158,7 +158,7 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
                                         <section key={child.id} className="mb-5 break-inside-avoid">
                                             <MenuLink
                                                 href={child.href}
-                                                className="flex items-center gap-1 border-s-2 border-accent ps-2 text-body font-bold text-foreground hover:text-accent-ink"
+                                                className="flex items-center gap-1 text-body font-bold text-foreground before:me-1 before:h-4 before:w-0.5 before:shrink-0 before:bg-accent before:content-[''] hover:text-accent-ink"
                                             >
                                                 {child.name}
                                                 <ChevronForward className="size-3.5 text-muted-foreground" />
