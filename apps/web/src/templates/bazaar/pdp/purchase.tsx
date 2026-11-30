@@ -15,6 +15,7 @@ import {
     type Selection,
     type StockStatus,
 } from "#/lib/variations";
+import { type OverlayController, useOverlay } from "#/templates/bazaar/ui/overlay";
 
 /** The product fields the purchase state reads. */
 export interface PurchaseProduct {
@@ -54,8 +55,9 @@ interface PurchaseContextValue extends PurchaseInput {
     error: string | null;
     addedOpen: boolean;
     setAddedOpen: (open: boolean) => void;
-    alert: AlertType | null;
-    openAlert: (type: AlertType | null) => void;
+    /** The alert form sheet; its payload (which alert) is kept until the sheet has animated out. */
+    alertSheet: OverlayController<AlertType>;
+    openAlert: (type: AlertType) => void;
     /** Alerts the shopper has for the current variation (server + just subscribed). */
     hasAlert: (type: AlertType) => boolean;
     markAlert: (type: AlertType) => void;
@@ -78,7 +80,8 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
     const [selection, setSelection] = useState<Selection>(() => initialSelection(axes));
     const [error, setError] = useState<string | null>(null);
     const [addedOpen, setAddedOpen] = useState(false);
-    const [alert, openAlert] = useState<AlertType | null>(null);
+    const alertSheet = useOverlay<AlertType>();
+    const openAlert = alertSheet.open;
     const [subscribed, setSubscribed] = useState<{ type: AlertType; variation_id: number | null }[]>([]);
     const [nudge, setNudge] = useState(0);
     const { run: runAdd, isPending: adding } = useCartAction(addToCart);
@@ -131,7 +134,7 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             error,
             addedOpen,
             setAddedOpen,
-            alert,
+            alertSheet,
             openAlert,
             hasAlert,
             markAlert,
@@ -149,7 +152,8 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             adding,
             error,
             addedOpen,
-            alert,
+            alertSheet,
+            openAlert,
             hasAlert,
             markAlert,
             firstMissing,

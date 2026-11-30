@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, TicketPercent, X } from "lucide-react";
+import { TicketPercent, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 
@@ -10,6 +10,7 @@ import type { Cart } from "#/lib/data";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { Button } from "../ui/button";
+import { Collapsible } from "../ui/collapsible";
 import { Input } from "../ui/field";
 import { Spinner } from "../ui/spinner";
 import { FOCUS_RING } from "../ui/styles";
@@ -97,25 +98,16 @@ export function CouponBox({ cart, className }: { cart: Cart; className?: string 
                     ))}
                 </ul>
             ) : null}
-            <button
-                type="button"
-                aria-expanded={showField}
-                aria-controls="bazaar-coupon"
-                onClick={() => setOpen((value) => !value)}
-                className={cn(
-                    "flex min-h-11 w-full items-center gap-2 rounded-control text-body font-medium text-foreground",
-                    FOCUS_RING,
-                )}
+            <Collapsible
+                icon={<TicketPercent aria-hidden="true" className="size-5 text-accent-ink" />}
+                label={applied.length > 0 ? t("addAnotherCode") : tb("couponToggle")}
+                open={showField}
+                onOpenChange={(next) => {
+                    setOpen(next);
+                    if (!next) setError(null);
+                }}
             >
-                <TicketPercent aria-hidden="true" className="size-5 text-accent-ink" />
-                <span className="flex-1 text-start">{applied.length > 0 ? t("addAnotherCode") : tb("couponToggle")}</span>
-                <ChevronDown
-                    aria-hidden="true"
-                    className={cn("size-4 text-muted-foreground transition-transform", showField && "rotate-180")}
-                />
-            </button>
-            {showField ? (
-                <form id="bazaar-coupon" onSubmit={(event) => void submit(event)} noValidate className="space-y-2">
+                <form onSubmit={(event) => void submit(event)} noValidate className="space-y-2">
                     <label htmlFor="bazaar-coupon-code" className="sr-only">
                         {t("coupon")}
                     </label>
@@ -146,7 +138,7 @@ export function CouponBox({ cart, className }: { cart: Cart; className?: string 
                         </p>
                     ) : null}
                 </form>
-            ) : null}
+            </Collapsible>
         </div>
     );
 }

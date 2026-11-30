@@ -99,7 +99,7 @@ export function ListingView({
                     )}
                 >
                     {controls ? (
-                        <div className="hidden lg:sticky lg:top-[calc(var(--sticky-top)+1rem)] lg:block lg:max-h-[calc(100dvh-var(--sticky-top)-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-banner lg:transition-[top] lg:scrollbar-none">
+                        <div className="hidden lg:block lg:self-stretch">
                             <FilterSidebar />
                         </div>
                     ) : null}

@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import type { VariantAxis } from "#/lib/page-models/product";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { swatchInk } from "#/templates/bazaar/lib/swatch";
 
 import { FOCUS_RING } from "../ui/styles";
 
@@ -44,6 +45,12 @@ export function VariantPicker({ className }: { className?: string }) {
     );
 }
 
+/**
+ * One axis as a fieldset. Its padding is cancelled by negative margins so the highlight (a tinted
+ * panel with an inset accent outline and a soft halo, shown when "add to cart" finds this axis
+ * unchosen) never shifts the layout. The legend is floated so browsers draw it inside the box
+ * rather than on the fieldset's border line.
+ */
 function AxisRow({
     axis,
     chosen,
@@ -63,11 +70,12 @@ function AxisRow({
     return (
         <fieldset
             className={cn(
-                "flex flex-col gap-2.5 rounded-tile transition-shadow duration-250",
-                highlight && "ring-2 ring-accent ring-offset-4 ring-offset-surface",
+                "-mx-3 -my-2.5 rounded-card px-3 py-2.5 transition-[background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none",
+                highlight &&
+                    "bg-accent-soft/55 shadow-[inset_0_0_0_1.5px_var(--color-accent),0_0_0_4px_color-mix(in_oklab,var(--color-accent)_14%,transparent)]",
             )}
         >
-            <legend className="mb-2.5 text-body font-bold text-foreground">
+            <legend className="float-start mb-2.5 w-full text-body font-bold text-foreground">
                 {axis.name}
                 {chosenLabel ? (
                     <span className="font-medium text-muted-foreground">
@@ -81,7 +89,7 @@ function AxisRow({
                     </>
                 )}
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="clear-both flex flex-wrap gap-2">
                 {axis.terms.map((term) => {
                     const active = chosen === term.id;
                     const disabled = !allowed.has(term.id);
@@ -108,13 +116,7 @@ function AxisRow({
                                     className="grid size-8 place-items-center rounded-full border border-border-strong"
                                     style={{ backgroundColor: term.color }}
                                 >
-                                    {active ? (
-                                        <Check
-                                            aria-hidden="true"
-                                            strokeWidth={3}
-                                            className="size-4 text-surface mix-blend-difference"
-                                        />
-                                    ) : null}
+                                    {active ? <SwatchCheck color={term.color} /> : null}
                                 </span>
                                 {disabled ? (
                                     <span
@@ -156,5 +158,18 @@ function AxisRow({
                 })}
             </div>
         </fieldset>
+    );
+}
+
+/** The selected mark on a swatch, inked for contrast with that swatch's own colour. */
+function SwatchCheck({ color }: { color: string }) {
+    const { ink, halo } = swatchInk(color);
+    return (
+        <Check
+            aria-hidden="true"
+            strokeWidth={3.25}
+            className="size-4.5"
+            style={{ color: ink, filter: halo ? `drop-shadow(0 0 1px ${halo}) drop-shadow(0 0 0.5px ${halo})` : undefined }}
+        />
     );
 }

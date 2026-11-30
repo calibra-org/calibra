@@ -35,16 +35,12 @@ export function PurchaseSheets({ image }: { image: string | null }) {
 
 function AlertSheet() {
     const t = useTranslations("alerts");
-    const { alert, openAlert } = usePurchase();
+    const { alertSheet } = usePurchase();
+    const type = alertSheet.payload;
+    if (type === null) return null;
     return (
-        <Sheet
-            open={alert !== null}
-            onOpenChange={(open) => {
-                if (!open) openAlert(null);
-            }}
-            title={alert === "price_drop" ? t("formPriceTitle") : t("formStockTitle")}
-        >
-            {alert ? <AlertForm key={alert} type={alert} /> : null}
+        <Sheet {...alertSheet.props} title={type === "price_drop" ? t("formPriceTitle") : t("formStockTitle")}>
+            <AlertForm key={alertSheet.session} type={type} />
         </Sheet>
     );
 }
@@ -57,7 +53,7 @@ function AlertSheet() {
 function AlertForm({ type }: { type: AlertType }) {
     const t = useTranslations("alerts");
     const toast = useToast();
-    const { product, state, viewer, openAlert, markAlert } = usePurchase();
+    const { product, state, viewer, alertSheet, markAlert } = usePurchase();
     const { config, format } = useMoney();
     const run = useActionRunner();
     const pathname = usePathname();
@@ -94,7 +90,7 @@ function AlertForm({ type }: { type: AlertType }) {
             );
             if (result.ok) {
                 markAlert(type);
-                openAlert(null);
+                alertSheet.close();
                 toast({ tone: "success", title: type === "price_drop" ? t("subscribedPrice") : t("subscribedStock") });
             } else setError({ field: result.field ?? "form", text: result.error });
         });

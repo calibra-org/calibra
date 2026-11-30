@@ -8,7 +8,7 @@ import { redirect } from "#/lib/i18n/navigation";
 import { loadCategoryLanding, loadListing } from "#/lib/page-models/catalog";
 import { categoryPath, loadCategory } from "#/lib/page-models/category";
 import { htmlToText } from "#/lib/sanitize-html";
-import { type CategoryNode, categoryHref, categoryImage, type FlatCategory } from "#/templates/bazaar/lib/category-tree";
+import { type CategoryNode, categoryHref, categoryImage } from "#/templates/bazaar/lib/category-tree";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { CategoryLandingView, CategoryListingView, type CategoryViewData } from "#/templates/bazaar/views/category";
 
@@ -44,8 +44,7 @@ export default async function CategoryPage({
         redirect({ href: categoryPath(category), locale });
     }
 
-    /** `image_url` is served before the schema declares it (gap G2), hence the widened type. */
-    const toNode = (c: typeof category & Pick<FlatCategory, "image_url">): CategoryNode => ({
+    const toNode = (c: typeof category): CategoryNode => ({
         id: c.id,
         name: (c.name ?? "").trim(),
         href: categoryHref(c),

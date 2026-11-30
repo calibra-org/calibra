@@ -7,6 +7,7 @@ import { Skeleton } from "#/components/ui/misc";
 import { HeartButton } from "#/components/wishlist/heart-button";
 import type { Product } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 
 /**
  * Catalog card: a fixed square image tile, a two-line title (always two lines tall), and the price
@@ -16,7 +17,7 @@ import { Link } from "#/lib/i18n/navigation";
  */
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
     const t = useTranslations("product");
-    const image = product.gallery_image_urls?.[0] ?? product.featured_image_url;
+    const image = productImageSrc(product);
     const outOfStock = product.stock_status === "out_of_stock";
     const name = product.name ?? "";
     return (

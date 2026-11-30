@@ -1,3 +1,5 @@
+import { taxonomyImageSrc } from "#/lib/product-image";
+
 /**
  * The shop's category tree, built once on the server from the flat `GET /categories` list (linked
  * by `parent_id`) and passed to the mega menu, the category browser and the search panel as plain
@@ -11,8 +13,10 @@ export interface FlatCategory {
     name?: string | null;
     slug?: string | null;
     menu_order: number;
-    /** Present once the API serves category images (gap G2); `null`/absent → an icon tile. */
+    /** Thumbnail URL; `null`/absent → an icon tile. */
     image_url?: string | null;
+    /** Full-size original, preferred so `next/image` resizes from a sharp source. */
+    image?: { url: string } | null;
 }
 
 /** One node of the menu tree: only what menus render. */
@@ -26,8 +30,8 @@ export interface CategoryNode {
 }
 
 /** The image a category carries, when the API sends one. */
-export function categoryImage(category: Pick<FlatCategory, "image_url">): string | null {
-    return typeof category.image_url === "string" && category.image_url !== "" ? category.image_url : null;
+export function categoryImage(category: Pick<FlatCategory, "image_url" | "image">): string | null {
+    return taxonomyImageSrc(category);
 }
 
 /** A category page path: the localized slug, else the id. */

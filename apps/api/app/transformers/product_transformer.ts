@@ -2,7 +2,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type InventoryItem from "#models/inventory_item";
 import type Product from "#models/product";
-import { pickVariantUrl, readMediaVariants } from "#services/media_variants";
+import { pickVariantUrl, readMediaVariants, sourceImage } from "#services/media_variants";
 import { resolvePrice } from "#services/price_resolver";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
@@ -82,6 +82,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             short_description: translation?.shortDescription ?? null,
             locale: translation?.locale ?? this.locale,
             featured_image_url: pickVariantUrl(sortedImages[0]?.media, "thumbnail"),
+            featured_image: sourceImage(sortedImages[0]?.media),
             gallery_image_urls: sortedImages
                 .map((img) => pickVariantUrl(img.media, "medium"))
                 .filter((url): url is string => typeof url === "string"),
