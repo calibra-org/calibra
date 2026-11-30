@@ -4890,7 +4890,110 @@
         "linkInvalid": "Enter a full web address (https://…), a mailto: or tel: link, or a path starting with /.",
         "linkApply": "Apply",
         "linkRemove": "Remove link",
-        "linkCancel": "Cancel"
+        "linkCancel": "Cancel",
+        "linkModeLabel": "Link type",
+        "linkModeShop": "A page of your shop",
+        "linkModeAddress": "Address"
+    },
+    "LinkPicker": {
+        "choose": "Choose a link…",
+        "change": "Change link",
+        "clear": "Remove link",
+        "openInNewTab": "Open in a new tab",
+        "hidden": "Not visible to shoppers",
+        "missing": "This page no longer exists",
+        "loadingChip": "Loading link…",
+        "triggerLabel": "Link: {name}",
+        "title": "Choose a link",
+        "searchPlaceholder": "Search products, categories, brands… or paste an address",
+        "searchLabel": "Search the shop's pages",
+        "listLabel": "Link targets",
+        "filtersLabel": "Target type",
+        "filters": {
+            "all": "All",
+            "products": "Products",
+            "categories": "Categories",
+            "brands": "Brands",
+            "tags": "Tags",
+            "collections": "Collections",
+            "pages": "Pages"
+        },
+        "sections": {
+            "recent": "Recently used",
+            "paste": "Entered address",
+            "tree": "Categories",
+            "actions": "More options",
+            "products": "Products",
+            "categories": "Categories",
+            "brands": "Brands",
+            "tags": "Tags",
+            "collections": "Collections",
+            "pages": "Pages",
+            "external": "Another website"
+        },
+        "kinds": {
+            "product": "Product",
+            "category": "Category",
+            "brand": "Brand",
+            "tag": "Tag",
+            "collection": "Collection",
+            "deals": "Deals",
+            "page": "Page",
+            "search": "Search",
+            "url": "Another website",
+            "path": "Shop address"
+        },
+        "pages": {
+            "home": "Home page",
+            "products": "All products",
+            "categories": "Categories",
+            "brands": "Brands",
+            "search": "Search",
+            "cart": "Cart",
+            "account": "Account",
+            "orders": "Orders",
+            "wishlist": "Wishlist",
+            "login": "Sign in"
+        },
+        "deals": "Deals",
+        "searchLink": "Search: “{query}”",
+        "searchShop": "Search the shop for “{query}”",
+        "externalOption": "Link to another website",
+        "parentOption": "Link to “{name}” itself",
+        "drill": "Show subcategories of {name}",
+        "allCategories": "All categories",
+        "back": "Back",
+        "breadcrumb": "Category path",
+        "selected": "Current link",
+        "results": "{count, plural, =0 {No results} one {# option} other {# options}}",
+        "paste": {
+            "lookup": "Looking up this address…",
+            "shopLink": "Use this shop address",
+            "external": "Link to this website",
+            "insecure": "This address isn't <bdi>https</bdi>; shoppers' browsers may warn that it's not secure."
+        },
+        "external": {
+            "title": "Link to another website",
+            "label": "Website address",
+            "invalid": "Enter a full web address that starts with <bdi>https://</bdi>.",
+            "apply": "Use this link",
+            "back": "Back to the shop"
+        },
+        "empty": {
+            "search": "Nothing matches “{query}”.",
+            "suggest": "Nothing to suggest yet.",
+            "tree": "This category has no subcategories."
+        },
+        "error": {
+            "title": "Couldn't load the results.",
+            "retry": "Try again"
+        },
+        "hint": {
+            "move": "move",
+            "pick": "choose",
+            "filter": "switch type",
+            "close": "close"
+        }
     },
     "Analytics": {
         "reports": {
