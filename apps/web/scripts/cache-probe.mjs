@@ -282,8 +282,18 @@ if (args.api && args["admin-email"] && args["admin-password"] && args["admin-ori
                         /no-store/.test(frame1.headers["cache-control"] ?? ""),
                     frame1.headers["cache-control"],
                 );
+                /** The client message catalog travels in the RSC payload, where its keys are escaped (`\"composer\"`). */
+                const hasComposerCopy = (body) => body.includes('\\"composer\\"') || body.includes('"composer":{');
+                check(
+                    "the frame renders in edit mode (section markers, the Composer copy)",
+                    frame1.body.includes("data-cmp-id") && hasComposerCopy(frame1.body),
+                );
                 const shopper = await page(A);
                 check("shoppers keep their cached entry after editor renders", shopper.calls.length === 0);
+                check(
+                    "the shopper render carries no edit markers and no Composer copy",
+                    !shopper.body.includes("data-cmp-id") && !hasComposerCopy(shopper.body),
+                );
             }
         }
     }
