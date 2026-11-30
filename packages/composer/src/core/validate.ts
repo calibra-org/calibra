@@ -258,16 +258,16 @@ export async function validateDesign(
     const result = validateDocument(input, manifest, options);
     if (result.errors.some((issue) => issue.code === "invalid_document" || issue.code === "document_too_large")) return result;
     const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
-    const linkRefs = [...new Map(result.refs.links.map((ref) => [refKey(ref.kind, ref.id), { kind: ref.kind, id: ref.id }])).values()];
+    const linkRefs = [
+        ...new Map(result.refs.links.map((ref) => [refKey(ref.kind, ref.id), { kind: ref.kind, id: ref.id }])).values(),
+    ];
     const [media, collections, categories, links] = await Promise.all([
         result.refs.media.length ? resolver.media(unique(result.refs.media)) : Promise.resolve(new Set<number>()),
         result.refs.collections.length
             ? resolver.collections(unique(result.refs.collections))
             : Promise.resolve(new Set<number>()),
         result.refs.categories.length ? resolver.categories(unique(result.refs.categories)) : Promise.resolve(new Set<number>()),
-        linkRefs.length && resolver.links
-            ? resolver.links(linkRefs)
-            : Promise.resolve(new Map<string, { published: boolean }>()),
+        linkRefs.length && resolver.links ? resolver.links(linkRefs) : Promise.resolve(new Map<string, { published: boolean }>()),
     ]);
     const errors = [...result.errors];
     for (const ref of result.refs.media) if (!media.has(ref.id)) errors.push({ code: "media_not_found", path: ref.path });

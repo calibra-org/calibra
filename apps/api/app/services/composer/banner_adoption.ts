@@ -1,7 +1,7 @@
 import { checkPlainText, newSectionId, TEXT_LIMITS } from "@calibra/composer";
-import { linkRef, refKey } from "@calibra/links";
 import type { LocalizedText, Slide } from "@calibra/composer";
 import { LEGACY_PLACEMENTS } from "@calibra/composer/bazaar";
+import { linkRef, refKey } from "@calibra/links";
 
 import Banner from "#models/banner";
 import type BannerTranslation from "#models/banner_translation";

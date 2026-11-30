@@ -144,7 +144,14 @@ const TAXONOMIES: Record<"category" | "brand" | "tag", TaxonomySpec> = {
         image: true,
         order: "menu_order",
     },
-    tag: { kind: "tag", table: "product_tags", translations: "product_tag_translations", fk: "tag_id", image: false, order: "menu_order" },
+    tag: {
+        kind: "tag",
+        table: "product_tags",
+        translations: "product_tag_translations",
+        fk: "tag_id",
+        image: false,
+        order: "menu_order",
+    },
 };
 
 interface TaxonomyRow {
@@ -213,10 +220,7 @@ function taxonomyKind(spec: TaxonomySpec): ServerLinkKind {
             const rank = prefixRank("t.name", tokens);
             const rows = (await taxonomyQuery(context, spec)
                 .whereExists((sub) =>
-                    sub
-                        .from(`${spec.translations} as s`)
-                        .whereColumn(`s.${spec.fk}`, "e.id")
-                        .whereRaw(match.sql, match.bindings),
+                    sub.from(`${spec.translations} as s`).whereColumn(`s.${spec.fk}`, "e.id").whereRaw(match.sql, match.bindings),
                 )
                 .orderByRaw(rank.sql, rank.bindings)
                 .orderBy(`e.${spec.order}`, "asc")
@@ -333,7 +337,10 @@ const productKind: ServerLinkKind = {
             .where((where) =>
                 where
                     .whereExists((sub) =>
-                        sub.from("product_translations as s").whereColumn("s.product_id", "p.id").whereRaw(match.sql, match.bindings),
+                        sub
+                            .from("product_translations as s")
+                            .whereColumn("s.product_id", "p.id")
+                            .whereRaw(match.sql, match.bindings),
                     )
                     .orWhereRaw("lower(p.sku) = ?", [sku]),
             )
@@ -382,11 +389,21 @@ interface CollectionRow {
 function collectionQuery(context: KindContext) {
     return context.trx
         .from("collections as c")
-        .leftJoin("collection_translations as t", (join) => join.on("t.collection_id", "c.id").andOnVal("t.locale", context.locale))
+        .leftJoin("collection_translations as t", (join) =>
+            join.on("t.collection_id", "c.id").andOnVal("t.locale", context.locale),
+        )
         .leftJoin("collection_translations as f", (join) => join.on("f.collection_id", "c.id").andOnVal("f.locale", "fa"))
         .leftJoin("media as m", (join) => join.on("m.id", "c.image_media_id").andOn("m.tenant_id", "c.tenant_id"))
         .where("c.tenant_id", context.tenantId)
-        .select("c.id", "c.slug", "c.is_public", "t.title", "f.title as fa_title", "m.url as image_url", "m.attributes as image_attributes");
+        .select(
+            "c.id",
+            "c.slug",
+            "c.is_public",
+            "t.title",
+            "f.title as fa_title",
+            "m.url as image_url",
+            "m.attributes as image_attributes",
+        );
 }
 
 function collectionTarget(context: KindContext, row: CollectionRow): ResolvedTarget {
@@ -417,7 +434,10 @@ const collectionKind: ServerLinkKind = {
         return rows.map((row) => collectionTarget(context, row));
     },
     async suggest(context, limit) {
-        const rows = (await collectionQuery(context).where("c.is_public", true).orderBy("c.position", "asc").limit(limit)) as CollectionRow[];
+        const rows = (await collectionQuery(context)
+            .where("c.is_public", true)
+            .orderBy("c.position", "asc")
+            .limit(limit)) as CollectionRow[];
         return rows.map((row) => collectionTarget(context, row));
     },
     async resolve(context, ids) {
@@ -436,13 +456,33 @@ const collectionKind: ServerLinkKind = {
 };
 
 /** The shop pages worth linking to, in the order the picker suggests them. */
-const SUGGESTED_PAGES: PageKey[] = ["home", "products", "categories", "brands", "search", "cart", "account", "orders", "wishlist", "login"];
+const SUGGESTED_PAGES: PageKey[] = [
+    "home",
+    "products",
+    "categories",
+    "brands",
+    "search",
+    "cart",
+    "account",
+    "orders",
+    "wishlist",
+    "login",
+];
 
 function staticTarget(context: KindContext, value: LinkValue, label: string): ResolvedTarget {
     const path = resolveHref(value, { template: context.template, entities: {} });
     return {
         entity: null,
-        target: { key: linkKey(value), kind: value.kind, link: value, label, secondary: path, path, thumbnail: null, published: true },
+        target: {
+            key: linkKey(value),
+            kind: value.kind,
+            link: value,
+            label,
+            secondary: path,
+            path,
+            thumbnail: null,
+            published: true,
+        },
     };
 }
 

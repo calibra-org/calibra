@@ -86,9 +86,18 @@ export async function searchLinks(context: KindContext, input: LinkSearchInput):
         const order = Object.keys(SUGGEST_LIMITS);
         kinds.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
         const lists = await Promise.all(
-            kinds.map((kind) => SERVER_LINK_KINDS[kind]!.suggest?.(context, single ? input.limit : (SUGGEST_LIMITS[kind] ?? 0)) ?? []),
+            kinds.map(
+                (kind) => SERVER_LINK_KINDS[kind]!.suggest?.(context, single ? input.limit : (SUGGEST_LIMITS[kind] ?? 0)) ?? [],
+            ),
         );
-        return { mode: "suggest", results: lists.flat().map((entry) => entry.target).slice(0, input.limit), trail: [] };
+        return {
+            mode: "suggest",
+            results: lists
+                .flat()
+                .map((entry) => entry.target)
+                .slice(0, input.limit),
+            trail: [],
+        };
     }
     const lists = await Promise.all(
         kinds.map((kind) => SERVER_LINK_KINDS[kind]!.search?.(context, tokens, CANDIDATES_PER_KIND) ?? Promise.resolve([])),

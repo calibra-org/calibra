@@ -120,7 +120,11 @@ test.group("Composer home catalogue: gallery sections", (group) => {
         const stored = homeMain((saved.body() as { data: { document: DesignDocument } }).data.document);
         assert.lengthOf(stored, 22);
         assert.deepInclude(stored.at(-4)!.settings, { sort: "newest", count: 8, card: "boxed", title: null });
-        assert.deepInclude(stored.at(-2)!.settings, { layout: "image_end", tone: "muted", link: "/category/phones" });
+        assert.deepInclude(stored.at(-2)!.settings, {
+            layout: "image_end",
+            tone: "muted",
+            link: { v: 1, kind: "path", href: "/category/phones" },
+        });
 
         (await tabA.post("/api/v1/composer/publish", { base_revision: 1 })).assertStatus(201);
         const res = await client.get("/api/v1/storefront/design").header("Accept-Language", "en");

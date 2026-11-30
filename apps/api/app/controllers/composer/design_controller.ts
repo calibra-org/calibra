@@ -51,10 +51,7 @@ export default class ComposerDesignController {
         const [published, unpublished, resolved, placements] = await Promise.all([
             publishedVersion(design),
             hasUnpublishedChanges(design),
-            resolveRefs(
-                refIds(refs),
-                ctx.i18n.locale,
-            ),
+            resolveRefs(refIds(refs), ctx.i18n.locale),
             loadStorefrontPlacements(ctx.i18n.locale, new Date()),
         ]);
         return {

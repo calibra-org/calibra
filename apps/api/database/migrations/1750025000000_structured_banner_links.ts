@@ -49,7 +49,10 @@ export default class extends BaseSchema {
                         .first()) as Record<string, number | string> | null;
                     if (found) link = { v: LINK_VERSION, kind: parsed.lookup, id: Number(found[spec.id]) } as LinkValue;
                 }
-                await db.from("banners").where("id", row.id).update({ link: JSON.stringify(link) });
+                await db
+                    .from("banners")
+                    .where("id", row.id)
+                    .update({ link: JSON.stringify(link) });
             }
         });
     }
