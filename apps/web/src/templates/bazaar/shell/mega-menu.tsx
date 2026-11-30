@@ -1,7 +1,7 @@
 "use client";
 
 import { NavigationMenu } from "@base-ui/react/navigation-menu";
-import { LayoutGrid, Menu as MenuIcon } from "lucide-react";
+import { Menu as MenuIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
@@ -13,12 +13,13 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import type { CategoryNode } from "../lib/category-tree";
 import { productHref } from "../lib/product";
 import { ProductImage } from "../product/product-image";
+import { CategoryIcon } from "../ui/category-icon";
 import { Skeleton } from "../ui/feedback";
 import { ChevronForward } from "../ui/layout";
 
 import { MEGA_TRIGGER_CLASS } from "./desktop-lazy";
 
-/** A root category's icon: its image thumbnail when the API sends one, else a neutral grid glyph. */
+/** A root category's icon: its image thumbnail when the API sends one, else its `CategoryIcon`. */
 function CategoryGlyph({ node }: { node: CategoryNode }) {
     if (node.image) {
         return (
@@ -27,7 +28,7 @@ function CategoryGlyph({ node }: { node: CategoryNode }) {
             </span>
         );
     }
-    return <LayoutGrid aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />;
+    return <CategoryIcon node={node} className="size-5 text-muted-foreground" />;
 }
 
 function MenuLink({

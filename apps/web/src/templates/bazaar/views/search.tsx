@@ -1,4 +1,4 @@
-import { Flame, LayoutGrid, Search, Tags, TrendingUp } from "lucide-react";
+import { Flame, Search, Tags, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CatalogParams } from "#/lib/catalog-query";
@@ -10,6 +10,7 @@ import { RecentSearches } from "../catalog/recent-searches";
 import { type CategoryNode, matchCategories } from "../lib/category-tree";
 import { matchBrands } from "../lib/filter-model";
 import { ProductCard } from "../product/product-card";
+import { CategoryIcon } from "../ui/category-icon";
 import { ChipLink } from "../ui/chip";
 import { EmptyState } from "../ui/feedback";
 import { Container, SectionHeader } from "../ui/layout";
@@ -37,7 +38,7 @@ export function SearchResultsView({ params, model, tree }: { params: CatalogPara
                     <ChipLink
                         key={`c-${node.id}`}
                         href={node.href}
-                        iconStart={<LayoutGrid aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+                        iconStart={<CategoryIcon node={node} className="size-3.5 text-muted-foreground" />}
                     >
                         {node.name}
                     </ChipLink>
