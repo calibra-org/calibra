@@ -177,3 +177,30 @@ export function forwardedQuery(route: EditorRoute, search: URLSearchParams): str
     const text = out.toString();
     return text ? `?${text}` : "";
 }
+
+/** How deep a design document legitimately nests (document → pages → zones → section → settings → slides → text). */
+export const MAX_JSON_DEPTH = 32;
+
+/**
+ * Whether a JSON body nests deeper than `max` arrays / objects (strings skipped, escapes honoured).
+ * Checked before the body is forwarded: a pathologically deep document would otherwise overflow the
+ * API's body parser (a 500 before any Composer validation runs). One linear pass, no parsing.
+ */
+export function jsonTooDeep(bytes: Uint8Array, max = MAX_JSON_DEPTH): boolean {
+    let depth = 0;
+    let inString = false;
+    for (let i = 0; i < bytes.length; i += 1) {
+        const c = bytes[i]!;
+        if (inString) {
+            if (c === 0x5c) i += 1;
+            else if (c === 0x22) inString = false;
+            continue;
+        }
+        if (c === 0x22) inString = true;
+        else if (c === 0x7b || c === 0x5b) {
+            depth += 1;
+            if (depth > max) return true;
+        } else if (c === 0x7d || c === 0x5d) depth -= 1;
+    }
+    return false;
+}

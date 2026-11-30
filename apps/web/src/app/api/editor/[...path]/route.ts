@@ -6,6 +6,7 @@ import {
     forwardedQuery,
     matchEditorRoute,
     publicOriginOf,
+    jsonTooDeep,
     readLimited,
 } from "#/composer/runtime/bff";
 import { editorCookie, editorTokenFrom, isSecureRequest } from "#/composer/runtime/editor-cookie";
@@ -64,6 +65,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ path
     if (matched.route.body !== "none") {
         const buffer = await readLimited(request.body, matched.route.limit);
         if (buffer === null) return fail(413, "E_EDITOR_SIZE");
+        if (matched.route.body === "json" && jsonTooDeep(buffer)) return fail(400, "E_EDITOR_TOO_DEEP");
         body = buffer as Uint8Array<ArrayBuffer>;
         headers["content-type"] = request.headers.get("content-type") ?? "application/json";
     }

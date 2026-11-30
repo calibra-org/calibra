@@ -6,6 +6,7 @@ import {
     clientIpOf,
     type EditorRequestFacts,
     forwardedQuery,
+    jsonTooDeep,
     matchEditorRoute,
     publicOriginOf,
     readLimited,
@@ -81,6 +82,14 @@ describe("editor BFF allowlist", () => {
             false,
         );
         assert.equal(checkEditorRequest(route, write({ publicOrigin: null })).ok, false);
+    });
+
+    test("refuses JSON nested deeper than a design ever is, ignoring brackets inside strings", () => {
+        const encode = (text: string) => new TextEncoder().encode(text);
+        assert.equal(jsonTooDeep(encode(JSON.stringify({ a: { b: [{ c: "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[" }] } }))), false);
+        assert.equal(jsonTooDeep(encode("[".repeat(33) + "]".repeat(33))), true);
+        assert.equal(jsonTooDeep(encode('{"a":"\\"}')), false);
+        assert.equal(jsonTooDeep(encode("[".repeat(20000))), true);
     });
 
     test("hands the API the edge's X-Real-IP only, never a client X-Forwarded-For", () => {
