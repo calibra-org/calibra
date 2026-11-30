@@ -64,5 +64,6 @@
         "brandsBody": "From trusted makers",
         "deals": "{formatted} live offers",
         "dealsBody": "Discounts running right now"
-    }
+    },
+    "badges": "{shop} promises"
 }

@@ -3,7 +3,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 import { useEnterAnimatedOpen, useFrozenWhileClosing } from "#/templates/bazaar/lib/overlay";
@@ -31,6 +31,8 @@ export function Dialog({
     size = "md",
     children,
     className,
+    initialFocus,
+    finalFocus,
 }: {
     open?: boolean;
     defaultOpen?: boolean;
@@ -45,6 +47,10 @@ export function Dialog({
     size?: "sm" | "md" | "lg" | "xl";
     children: ReactNode;
     className?: string;
+    /** What receives focus on open (default: the first tabbable, i.e. the close button). Point it at the safe or primary action. */
+    initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null);
+    /** Where focus goes on close when the opener is gone (default: back to the opener). */
+    finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null);
 }) {
     const t = useTranslations("bazaar.common");
     const width = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl" }[size];
@@ -61,6 +67,8 @@ export function Dialog({
             <BaseDialog.Portal>
                 <BaseDialog.Backdrop className="fixed inset-0 z-overlay bg-scrim motion-backdrop" />
                 <BaseDialog.Popup
+                    initialFocus={initialFocus}
+                    finalFocus={finalFocus}
                     className={cn(
                         "fixed inset-0 z-overlay m-auto flex h-fit max-h-[min(90dvh,48rem)] w-[calc(100vw-2rem)] flex-col rounded-banner bg-surface text-foreground shadow-popover outline-none motion-dialog",
                         width,

@@ -12,6 +12,9 @@ import { Rail } from "../ui/rail";
 
 import { ProductCard } from "./product-card";
 
+/** Attributes for the element that renders a rail's title (the Composer's in-place text marker). */
+export type TitleAttrs = { [key: `data-${string}`]: string | undefined };
+
 /**
  * A titled rail of compact product cards (home, PDP related, cart suggestions). Renders nothing for
  * an empty list (no placeholder products). `variant="boxed"` sits the rail in a bordered tile on
@@ -26,6 +29,8 @@ export function ProductRail({
     variant = "plain",
     now,
     priority = false,
+    titleAttrs,
+    subtitleAttrs,
     className,
 }: {
     title: string;
@@ -37,6 +42,9 @@ export function ProductRail({
     now?: number;
     /** Eager-load the first two images (an above-the-fold rail). */
     priority?: boolean;
+    /** Spread on the title text (the Composer marks it editable in place). */
+    titleAttrs?: TitleAttrs;
+    subtitleAttrs?: TitleAttrs;
     className?: string;
 }) {
     if (products.length === 0) return null;
@@ -49,7 +57,12 @@ export function ProductRail({
                 className,
             )}
         >
-            <SectionHeader title={title} subtitle={subtitle} icon={icon} href={href} />
+            <SectionHeader
+                title={titleAttrs ? <span {...titleAttrs}>{title}</span> : title}
+                subtitle={subtitle && subtitleAttrs ? <span {...subtitleAttrs}>{subtitle}</span> : subtitle}
+                icon={icon}
+                href={href}
+            />
             <Rail label={title} itemClassName="w-38 lg:w-42">
                 {products.map((product, index) => (
                     <ProductCard
@@ -76,6 +89,7 @@ export function DealsRail({
     endsAt,
     href,
     now,
+    titleAttrs,
     className,
 }: {
     title: string;
@@ -84,6 +98,8 @@ export function DealsRail({
     endsAt?: string | null;
     href?: string;
     now?: number;
+    /** Spread on the title text (the Composer marks it editable in place). */
+    titleAttrs?: TitleAttrs;
     className?: string;
 }) {
     const t = useTranslations("bazaar.common");
@@ -100,7 +116,9 @@ export function DealsRail({
             <div className="flex items-stretch gap-2">
                 <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 px-1 text-center text-deal-foreground lg:w-36">
                     <BadgePercent aria-hidden="true" className="size-9 fill-deal-foreground/20" strokeWidth={1.6} />
-                    <h2 className="text-title-sm leading-6 font-black">{title}</h2>
+                    <h2 className="text-title-sm leading-6 font-black" {...titleAttrs}>
+                        {title}
+                    </h2>
                     {endsAt ? <Countdown endsAt={endsAt} serverNow={now ?? null} tone="onDeal" size="sm" /> : null}
                     {href ? (
                         <ButtonLink href={href} variant="on-deal" size="sm" iconEnd={<ChevronForward className="size-3.5" />}>

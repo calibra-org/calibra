@@ -1,0 +1,38 @@
+operationId: adminComposerHandoff
+summary: Start customizing the shop
+description: >
+    Mints a one-time, 60-second handoff token bound to this shop, this user and the page, and
+    returns the shop URL that exchanges it server-side for an editor session. Needs
+    `design_storefront` (the owner always has it). Called by the admin panel's server, never with
+    the bearer in a URL. Audited (`composer.handoff.mint`); 10 a minute per admin.
+tags: [Admin / Composer]
+security:
+    - BearerAuth: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                properties:
+                    page: { type: string, enum: [home, product, listing] }
+
+responses:
+    "201":
+        description: Minted.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerHandoff.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

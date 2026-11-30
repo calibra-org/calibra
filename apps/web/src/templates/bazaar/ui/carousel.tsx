@@ -115,7 +115,21 @@ export function Carousel({
     useEffect(() => {
         if (!api) return;
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!reduced) api.plugins().autoplay?.play();
+        /** In the Composer's canvas frame (`?_cmp=frame`) the slides hold still while the merchant edits them. */
+        const editing = new URLSearchParams(window.location.search).get("_cmp") === "frame";
+        if (!reduced && !editing) api.plugins().autoplay?.play();
+    }, [api]);
+
+    /** The Composer's slides editor asks the canvas to show the slide being edited (`cmp:slide` with its index). */
+    useEffect(() => {
+        const root = api?.rootNode();
+        if (!api || !root) return;
+        const onSlide = (event: Event) => {
+            const index = (event as CustomEvent<{ index: number }>).detail?.index;
+            if (typeof index === "number") api.scrollTo(index, true);
+        };
+        root.addEventListener("cmp:slide", onSlide);
+        return () => root.removeEventListener("cmp:slide", onSlide);
     }, [api]);
 
     /**
@@ -158,6 +172,7 @@ export function Carousel({
         <section aria-roledescription="carousel" aria-label={label} className={cn("group/carousel relative", className)}>
             <div
                 ref={viewportRef}
+                data-carousel=""
                 className="overflow-hidden"
                 onMouseEnter={hold}
                 onMouseLeave={release}

@@ -1,0 +1,27 @@
+operationId: composerLockTakeover
+summary: Take over editing
+description: >
+    Moves the lock to this tab; the previous editor learns on its next heartbeat or save. Audited
+    (`composer.lock.takeover`).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/ComposerTabHeader.yaml"
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/ComposerLock.yaml" }
+    "400": { $ref: "../../../common/components/responses/BadRequest.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

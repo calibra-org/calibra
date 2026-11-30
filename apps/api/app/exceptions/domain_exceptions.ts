@@ -103,3 +103,15 @@ export class BusinessRuleException extends DomainException {
         this.meta = { rule, ...meta };
     }
 }
+
+/**
+ * A storefront Composer refusal (`E_COMPOSER_*`: session gone, lock held or lost, stale revision,
+ * invalid design, …). Same envelope as {@link CartRuleException}; `meta` carries what the editor
+ * needs (`holder`, `revision`, `issues`). Editor responses are `no-store` (the session middleware).
+ */
+export class ComposerRuleException extends DomainException {
+    constructor(code: string, message: string, status: number, meta?: Record<string, unknown>) {
+        super(message, { status, code });
+        this.meta = meta;
+    }
+}

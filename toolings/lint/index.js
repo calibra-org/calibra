@@ -1,3 +1,5 @@
+import composerClientImport from "./rules/composer-client-import.js";
+import composerLazyBoundary from "./rules/composer-lazy-boundary.js";
 import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
@@ -28,6 +30,9 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   from a nullable payload), so its exit animation plays with its content.
  * - `field-font-size` — storefront form fields render at 16px or more on touch screens, so iOS
  *   never zooms the page into a focused field.
+ * - `composer-lazy-boundary` — the Composer editor and dnd-kit load only through the editor mounts'
+ *   dynamic import, so shoppers download zero editor bytes.
+ * - `composer-client-import` — no client module outside the lazy editor imports `@calibra/composer`.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -40,6 +45,8 @@ const plugin = {
         "no-raw-spinner-icon": noRawSpinnerIcon,
         "overlay-open-state": overlayOpenState,
         "field-font-size": fieldFontSize,
+        "composer-lazy-boundary": composerLazyBoundary,
+        "composer-client-import": composerClientImport,
     },
 };
 

@@ -74,6 +74,22 @@ const nextConfig: NextConfig = {
             ...mediaPattern(),
         ],
     },
+    /**
+     * The Composer editor page (`/__editor`, outside the proxy) may never be framed: SameSite=Strict
+     * only stops cross-SITE framing, and a sibling shop or the admin is the same site, so Publish or
+     * Restore could be clickjacked. (`Vary: Cookie` for editor renders is appended at the edge,
+     * `deploy/caddy/Caddyfile`: Next replaces any `Vary` set here or in the proxy on pages.)
+     */
+    async headers() {
+        const noFraming = [
+            { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+            { key: "X-Frame-Options", value: "DENY" },
+        ];
+        return [
+            { source: "/__editor", headers: noFraming },
+            { source: "/__editor/:path*", headers: noFraming },
+        ];
+    },
     /** Pin Turbopack's root to this monorepo so a worktree nested under the main checkout never resolves the outer workspace. */
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),

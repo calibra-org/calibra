@@ -1,0 +1,7 @@
+title: ComposerLocalizedText
+type: object
+description: Plain text per storefront locale; `fa` is primary and `en` falls back to it.
+required: [fa]
+properties:
+    fa: { type: string }
+    en: { type: string }

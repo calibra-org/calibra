@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 
+import { editorTokenFrom, isSecureRequest } from "#/composer/runtime/editor-cookie";
 import { DELIVER_TO_COOKIE, type DeliverTo, parseDeliverTo, serializeDeliverTo } from "#/lib/deliver-to";
 
 /**
@@ -95,4 +96,19 @@ export async function persistCartToken(token: string | null): Promise<void> {
     } catch {
         /** Called during a render, where cookies are read-only. */
     }
+}
+
+/**
+ * The Composer editor session token (`__Host-calibra_editor`, or the plain dev name), if this
+ * browser holds one. Separate from the shopper session: neither affects the other.
+ */
+export async function editorToken(): Promise<string | null> {
+    const store = await cookies();
+    return editorTokenFrom((name) => store.get(name)?.value);
+}
+
+/** Whether this request reached the shop over HTTPS (decides the editor cookie's name + `Secure`). */
+export async function secureEditorRequest(): Promise<boolean> {
+    const store = await headers();
+    return isSecureRequest(store.get("x-forwarded-proto"));
 }

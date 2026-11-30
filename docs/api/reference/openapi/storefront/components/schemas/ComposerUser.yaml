@@ -1,0 +1,10 @@
+title: ComposerUser
+type: object
+required: [id, name, is_shop_owner, permissions]
+properties:
+    id: { type: integer }
+    name: { type: string }
+    is_shop_owner: { type: boolean }
+    permissions:
+        type: array
+        items: { $ref: "../../../common/components/schemas/StaffPermission.yaml" }

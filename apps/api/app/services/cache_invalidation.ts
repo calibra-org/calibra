@@ -66,13 +66,21 @@ export const CacheInvalidation = {
 
     /** A collection was written: collection pages, home rails and `?collection=` listings. */
     collectionsChanged: async (tenantId: TenantId): Promise<void> => {
-        const tags = [CacheTags.merchandisingCollections(tenantId), CacheTags.catalogProducts(tenantId)];
+        const tags = [
+            CacheTags.merchandisingCollections(tenantId),
+            CacheTags.catalogProducts(tenantId),
+            CacheTags.storefrontDesign(tenantId),
+        ];
         await cache.deleteByTag({ tags });
         recordCacheInvalidate(tags);
     },
 
     taxonomyChanged: async (tenantId: TenantId): Promise<void> => {
-        const tags = [CacheTags.catalogTaxonomy(tenantId), CacheTags.catalogCategories(tenantId)];
+        const tags = [
+            CacheTags.catalogTaxonomy(tenantId),
+            CacheTags.catalogCategories(tenantId),
+            CacheTags.storefrontDesign(tenantId),
+        ];
         await cache.deleteByTag({ tags });
         recordCacheInvalidate(tags);
     },
@@ -87,6 +95,16 @@ export const CacheInvalidation = {
         if (customerId !== null && customerId !== undefined) {
             tags.push(CacheTags.adminCustomer(tenantId, Number(customerId)));
         }
+        await cache.deleteByTag({ tags });
+        recordCacheInvalidate(tags);
+    },
+
+    /**
+     * A Composer design was published or restored: the published design and the tenant profile
+     * (publish projects the theme into the public branding).
+     */
+    designPublished: async (tenantId: TenantId): Promise<void> => {
+        const tags = [CacheTags.storefrontDesign(tenantId), CacheTags.storefrontTenant(tenantId)];
         await cache.deleteByTag({ tags });
         recordCacheInvalidate(tags);
     },

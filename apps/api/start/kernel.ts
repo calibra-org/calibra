@@ -39,6 +39,7 @@ router.use([
 export const middleware = router.named({
     auth: () => import("#middleware/auth_middleware"),
     platformAuth: () => import("#middleware/platform_auth_middleware"),
+    composerSession: () => import("#middleware/composer_session_middleware"),
     admin: () => import("#middleware/admin_middleware"),
     cart: () => import("#middleware/cart_middleware"),
     idempotency: () => import("#middleware/idempotency_middleware"),

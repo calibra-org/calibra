@@ -1,0 +1,6 @@
+title: ComposerPublishResult
+type: object
+required: [version, created]
+properties:
+    version: { $ref: "./PublishedVersionSummary.yaml" }
+    created: { type: boolean, description: false when the draft was already live (nothing written). }

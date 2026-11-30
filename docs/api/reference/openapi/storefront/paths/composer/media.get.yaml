@@ -1,0 +1,40 @@
+operationId: composerMediaIndex
+summary: The shop's media library
+description: >
+    Same listing and filters as the admin media library (`type=image` for artwork).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 60 }
+    - name: type
+      in: query
+      required: false
+      schema: { type: string }
+    - name: q
+      in: query
+      required: false
+      schema: { type: string, maxLength: 80 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data, meta]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../../admin/components/schemas/AdminMedia.yaml" }
+                        meta: { $ref: "../../../common/components/schemas/PaginationMeta.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

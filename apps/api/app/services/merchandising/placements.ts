@@ -96,22 +96,7 @@ export function bannerStatus(banner: BannerStatusInput, now: Date): BannerStatus
 
 /**
  * A banner link: an internal path (`/category/phones?sort=newest`, never `//host` — that is
- * protocol-relative) or an absolute `http(s)` URL. Returns the trimmed link, or `null` when invalid.
+ * protocol-relative) or an absolute `http(s)` URL. The Composer's rule, shared with every design
+ * link (`@calibra/composer`), so a legacy banner adopted into a design keeps a valid link.
  */
-export function normalizeBannerLink(raw: string): string | null {
-    const value = raw.trim();
-    if (value.length === 0 || value.length > 2048 || /\s/.test(value)) return null;
-    if (value.startsWith("/")) {
-        if (value.startsWith("//") || value.startsWith("/\\")) return null;
-        return value;
-    }
-    let url: URL;
-    try {
-        url = new URL(value);
-    } catch {
-        return null;
-    }
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (url.hostname.length === 0) return null;
-    return url.toString();
-}
+export { normalizeLink as normalizeBannerLink } from "@calibra/composer";

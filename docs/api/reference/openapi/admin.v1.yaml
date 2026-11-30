@@ -72,6 +72,8 @@ tags:
       description: Tax-rate CRUD — the per-class rate stack the checkout tax calculator evaluates.
     - name: Admin / Store Config / Shipping
       description: Shipping method catalog, zones + locations, and the per-zone methods checkout prices from.
+    - name: Admin / Composer
+      description: The storefront Composer's admin entry (Customize shop), its status card, and staff permissions.
     - name: Admin / Merchandising
       description: Storefront merchandising — placements (home hero carousel, promo tiles, …) and their ordered banners.
     - name: Admin / Media
@@ -1032,3 +1034,19 @@ paths:
     /api/v1/admin/notifications/{id}/read:
         post:
             $ref: "./admin/paths/notifications/notifications-id-read.post.yaml"
+    /api/v1/admin/composer/handoff:
+        post:
+            $ref: "./admin/paths/composer/handoff.post.yaml"
+    /api/v1/admin/composer/status:
+        get:
+            $ref: "./admin/paths/composer/status.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/staff:
+        get:
+            $ref: "./admin/paths/staff/staff.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/staff/{id}/permissions:
+        put:
+            $ref: "./admin/paths/staff/staff-id-permissions.put.yaml"

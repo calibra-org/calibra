@@ -5,6 +5,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import type Customer from "#models/customer";
 import CustomerIranProfile from "#models/customer_iran_profile";
 import nationalIdService from "#services/national_id_service";
+import { permissionsOf } from "#services/permissions";
 import phoneService from "#services/phone_service";
 import { withTenantTransaction } from "#services/tenant_context";
 import CustomerTransformer from "#transformers/customer_transformer";
@@ -37,6 +38,8 @@ export default class MeController {
 
         await user.load("customer", (q) => q.preload("iranProfile"));
         const customer = user.customer;
+        /** Shop-staff permissions (the admin shows / hides "Customize shop" from them); customers have none. */
+        const access = { is_shop_owner: user.isShopOwner === true, permissions: await permissionsOf(user) };
 
         if (!customer) {
             /**
@@ -48,6 +51,7 @@ export default class MeController {
                 user: new UserTransformer(user).toObject(),
                 customer: null,
                 impersonated_by: impersonatedBy,
+                ...access,
             };
         }
 
@@ -55,6 +59,7 @@ export default class MeController {
             user: new UserTransformer(user).toObject(),
             customer: new CustomerTransformer(customer).withProfileExtensions(),
             impersonated_by: impersonatedBy,
+            ...access,
         };
     }
 

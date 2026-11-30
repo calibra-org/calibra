@@ -2,7 +2,6 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
 import FoundationSeeder from "#database/seed_modules/dev/foundation_seeder";
-import AdminAuditLog from "#models/admin_audit_log";
 import Customer from "#models/customer";
 import User from "#models/user";
 import SettingsService from "#services/settings_service";
@@ -58,40 +57,5 @@ test.group("/api/v1/admin/settings/branding", (group) => {
         assert.isNull(body.data.favicon);
         assert.match(body.data.palette.accent, /^oklch\(/);
         assert.isAbove(body.data.options.fonts.length, 0);
-    });
-
-    test("admin PATCH persists changed keys and leaves the rest untouched", async ({ client, assert }) => {
-        const admin = await createAdmin();
-        const res = await client
-            .patch(URL)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ name: "Aurora", palette: { accent: "oklch(64% 0.16 45)" } });
-        res.assertStatus(200);
-        res.assertAgainstApiSpec();
-        const body = res.body() as { data: { name: string; tagline: string; palette: { accent: string; background: string } } };
-        assert.equal(body.data.name, "Aurora");
-        assert.equal(body.data.palette.accent, "oklch(64% 0.16 45)");
-        assert.match(body.data.palette.background, /^oklch\(/);
-    });
-
-    test("same-value PATCH is a no-op (writes no audit row)", async ({ client, assert }) => {
-        const admin = await createAdmin();
-        await client.patch(URL).withGuard("api").loginAs(admin).json({ name: "Aurora" });
-        const before = await AdminAuditLog.query().where("action", "settings.branding.patch").count("* as total");
-        const res = await client.patch(URL).withGuard("api").loginAs(admin).json({ name: "Aurora" });
-        res.assertStatus(200);
-        const after = await AdminAuditLog.query().where("action", "settings.branding.patch").count("* as total");
-        assert.equal(Number(after[0].$extras.total), Number(before[0].$extras.total));
-    });
-
-    test("PATCH rejects a non-OKLCH palette color", async ({ client }) => {
-        const admin = await createAdmin();
-        const res = await client
-            .patch(URL)
-            .withGuard("api")
-            .loginAs(admin)
-            .json({ palette: { accent: "#ff0000" } });
-        res.assertStatus(422);
     });
 });

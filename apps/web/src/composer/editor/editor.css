@@ -1,0 +1,101 @@
+/*
+ * The Composer editor's stylesheet (imported only by `app/%5F%5Feditor/layout.tsx`). The editor is a
+ * storefront-side surface built on the bazaar's primitives and tokens, so it reuses the bazaar
+ * stylesheet and additionally scans the editor's own folder. Motion reuses the `--motion-*` tokens;
+ * reduced motion turns every editor animation into a short fade.
+ */
+@import "../../templates/bazaar/styles.css";
+@source ".";
+
+/* The canvas stage settles in when the preview device changes (no width tween: the frame would reflow every step). */
+.cmp-stage-enter {
+    animation: cmp-stage-in var(--motion-enter) var(--motion-ease-enter);
+}
+
+/* A second keyframe name per device, so switching the device restarts the animation (no remount). */
+.cmp-stage-enter[data-device="mobile"] {
+    animation-name: cmp-stage-in-phone;
+}
+
+@keyframes cmp-stage-in {
+    from {
+        opacity: 0;
+        scale: 0.98;
+    }
+}
+
+@keyframes cmp-stage-in-phone {
+    from {
+        opacity: 0;
+        scale: 0.98;
+    }
+}
+
+/* A section hidden on the previewed device: diagonal stripes over its collapsed box, still selectable. */
+.cmp-veil {
+    background-image: repeating-linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--color-foreground) 9%, transparent) 0 6px,
+        transparent 6px 14px
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-foreground) 18%, transparent);
+}
+
+/* The docked settings sheet slides in from the inline end. */
+.cmp-dock {
+    transition-property: opacity, translate;
+    transition-duration: var(--motion-enter);
+    transition-timing-function: var(--motion-ease-enter);
+    @starting-style {
+        opacity: 0;
+        translate: 1.5rem 0;
+    }
+}
+
+[dir="rtl"] .cmp-dock {
+    @starting-style {
+        translate: -1.5rem 0;
+    }
+}
+
+/* A row that just moved in the outline flashes softly so the eye finds it. */
+.cmp-flash {
+    animation: cmp-flash 900ms var(--motion-ease-exit);
+}
+
+@keyframes cmp-flash {
+    from {
+        background-color: color-mix(in oklab, var(--color-accent) 22%, transparent);
+    }
+}
+
+/* A section that just moved / arrived on the canvas: a ring that pulses once and fades. */
+.cmp-flash-ring {
+    animation: cmp-flash-ring 1300ms var(--motion-ease-exit) forwards;
+}
+
+@keyframes cmp-flash-ring {
+    0% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent) 55%, transparent);
+        background-color: color-mix(in oklab, var(--color-accent) 14%, transparent);
+    }
+    40% {
+        box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-accent) 25%, transparent);
+    }
+    100% {
+        box-shadow: 0 0 0 10px transparent;
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cmp-stage-enter,
+    .cmp-flash-ring,
+    .cmp-flash {
+        animation-duration: var(--motion-fade);
+    }
+    .cmp-dock {
+        transition-property: opacity;
+        transition-duration: var(--motion-fade);
+    }
+}

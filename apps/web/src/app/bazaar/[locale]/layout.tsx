@@ -1,3 +1,4 @@
+import type { ThemeSettings } from "@calibra/composer";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -5,13 +6,16 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { FrameAgentMount } from "#/composer/editor/mounts/frame-agent-mount";
+import { editorContext } from "#/composer/runtime/resolve-design";
 import { AudienceBeacon } from "#/lib/audience/beacon";
 import { toShopSession } from "#/lib/client/session";
-import { getCart, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
-import { fontVariables } from "#/lib/fonts";
+import { getCart, getDraftDesign, getEditorSession, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
 import { routing } from "#/lib/i18n/routing";
 import { requireTenant } from "#/lib/tenant/current-tenant";
-import { bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
+import { themeFontVariables } from "#/lib/theme-fonts";
+import { EditingBar } from "#/templates/bazaar/composer/editing-bar";
+import { bazaarThemeFromSettings, bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
 import { BazaarProviders } from "#/templates/bazaar/providers";
 
 import "../../../templates/bazaar/styles.css";
@@ -26,6 +30,22 @@ export async function generateMetadata(): Promise<Metadata> {
         icons: brand.faviconUrl ? { icon: brand.faviconUrl } : undefined,
         openGraph: { siteName: brand.name, type: "website" },
     };
+}
+
+type Branding = Awaited<ReturnType<typeof requireTenant>>["branding"] | undefined;
+
+/**
+ * The theme stylesheet of this render: the shop's PUBLISHED theme (the `branding` a Composer publish
+ * projects: accent, neutrals, corners, font pairing), or, in the Composer's canvas frame, the DRAFT
+ * theme (the theme panel's edits; the shell also swaps it live before the autosave lands).
+ */
+function themeCss(branding: Branding, draft: ThemeSettings | null): string {
+    if (draft) return bazaarThemeFromSettings(draft);
+    return bazaarThemeStylesheet(branding?.palette, {
+        neutral: branding?.neutral,
+        corners: branding?.corners,
+        fonts: branding?.font,
+    });
 }
 
 export const viewport: Viewport = {
@@ -56,6 +76,11 @@ export default async function BazaarLayout({ children, params }: { children: Rea
         getTranslations("bazaar.common"),
     ]);
     const direction = directionFor(locale as Locale);
+    /** Edit mode: the API accepted the editor session for this canvas-frame render. Shoppers skip it (no header). */
+    const edit = await editorContext("bazaar");
+    const draft = edit ? await getDraftDesign() : null;
+    /** Outside the canvas, a browser holding a live editor session gets the "you are editing" bar (no cookie: no call). */
+    const editing = edit ? null : await getEditorSession();
 
     return (
         <html
@@ -63,12 +88,15 @@ export default async function BazaarLayout({ children, params }: { children: Rea
             dir={direction}
             data-template="bazaar"
             data-scroll-behavior="smooth"
-            className={fontVariables}
+            className={themeFontVariables}
             suppressHydrationWarning
         >
             <head>
-                {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; values are pattern-checked in readAccent() */}
-                <style id="shop-theme" dangerouslySetInnerHTML={{ __html: bazaarThemeStylesheet(tenant.branding?.palette) }} />
+                {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; the accent is pattern-checked in readAccent(), every other value comes from a lookup table */}
+                <style
+                    id="shop-theme"
+                    dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, draft?.document.theme ?? null) }}
+                />
             </head>
             <body className="min-h-dvh bg-surface font-sans text-foreground antialiased">
                 <NextIntlClientProvider>
@@ -83,10 +111,11 @@ export default async function BazaarLayout({ children, params }: { children: Rea
                         >
                             {t("skipToContent")}
                         </a>
+                        {editing ? <EditingBar locale={locale} shopName={editing.shop_name} /> : null}
                         {children}
                     </BazaarProviders>
                 </NextIntlClientProvider>
-                <AudienceBeacon />
+                {edit ? <FrameAgentMount page="" locale={locale} /> : <AudienceBeacon />}
             </body>
         </html>
     );

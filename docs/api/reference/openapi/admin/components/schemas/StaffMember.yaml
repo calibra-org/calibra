@@ -1,0 +1,11 @@
+title: StaffMember
+type: object
+required: [id, name, email, is_shop_owner, permissions]
+properties:
+    id: { type: integer }
+    name: { type: string }
+    email: { type: [string, "null"] }
+    is_shop_owner: { type: boolean }
+    permissions:
+        type: array
+        items: { $ref: "../../../common/components/schemas/StaffPermission.yaml" }

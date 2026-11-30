@@ -1,0 +1,16 @@
+title: ComposerSamples
+type: object
+required: [product, category]
+properties:
+    product:
+        anyOf:
+            - type: "null"
+            - type: object
+              required: [slug]
+              properties: { slug: { type: string } }
+    category:
+        anyOf:
+            - type: "null"
+            - type: object
+              required: [slug]
+              properties: { slug: { type: string } }

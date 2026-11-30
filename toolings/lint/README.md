@@ -16,6 +16,8 @@ The rules are plain ESLint-compatible modules. oxlint loads them through the `js
 | `calibra/overlay-open-state` | An overlay's `open` is never always-on (`open` / `open={true}` on a conditionally mounted root) nor derived from a nullable payload (`open={x !== null}`); use `useOverlay()` (bazaar) or `OverlayTarget` (panel-kit). | `error` in `apps/web/src/templates`, `apps/web/src/app/bazaar`, `apps/{admin,platform}/src` |
 | `calibra/field-font-size` | Storefront form fields (`input` / `textarea` / `select`, `…Input` / `…Select` components) never set text under 16px on touch screens — use `text-field`, or scope a denser size with `pointer-fine:`. | `error` in `apps/web/src/templates`, `apps/web/src/app/bazaar` |
 | `calibra/no-raw-spinner-icon` | Loading states use the `<Spinner>` component, never a raw `Loader` / `Loader2` / `LoaderCircle` icon. | `error` in `apps/{admin,platform}/src` and `packages/panel-kit/src` |
+| `calibra/composer-lazy-boundary` | Composer editor code and `@dnd-kit/*` are imported only inside `src/composer/editor/**`; everything else renders the lazy mounts (`#/composer/editor/mounts/*`). Type-only and dynamic imports are fine. | `error` in `apps/web/src` (off in `src/composer/editor`) |
+| `calibra/composer-client-import` | A `"use client"` module outside the lazy editor never imports `@calibra/composer` (it would ship to shoppers). | `error` in `apps/web/src` (off in `src/composer/editor`) |
 
 Severities and per-directory scoping live in `.oxlintrc.json` `overrides`, not in the rules — a rule never inspects its own file path, which keeps it portable and keeps every exemption visible in one file.
 

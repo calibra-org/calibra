@@ -1,0 +1,11 @@
+title: ComposerLock
+type: object
+required: [held_by_me, holder, heartbeat_at, expires_in]
+properties:
+    held_by_me: { type: boolean }
+    holder:
+        anyOf:
+            - type: "null"
+            - $ref: "./ComposerLockHolder.yaml"
+    heartbeat_at: { type: string, format: date-time }
+    expires_in: { type: integer, description: Seconds until the lock is free without a heartbeat. }

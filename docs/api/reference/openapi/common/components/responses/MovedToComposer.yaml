@@ -1,0 +1,12 @@
+description: >
+    Retired (`E_MOVED_TO_COMPOSER`): this is now edited on the shop itself in the storefront Composer
+    (draft → publish → versions). Nothing was changed.
+content:
+    application/json:
+        schema:
+            type: object
+            required: [errors]
+            properties:
+                errors:
+                    type: array
+                    items: { $ref: "../schemas/BasicMessage.yaml" }

@@ -1,0 +1,444 @@
+"use client";
+
+import type { SectionInstance, ZoneDefinition } from "@calibra/composer";
+import {
+    type Announcements,
+    closestCenter,
+    DndContext,
+    type DragEndEvent,
+    DragOverlay,
+    type DragOverEvent,
+    type DragStartEvent,
+    KeyboardSensor,
+    PointerSensor,
+    TouchSensor,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { createContext, type KeyboardEvent, useContext, useEffect, useMemo, useRef, useState } from "react";
+
+import { useLabel, useSectionName } from "../a11y/labels";
+import { SectionIcon } from "../gallery/section-icon";
+import { HintDot, HintList } from "../hints-ui/hint-list";
+import { useHints } from "../hints-ui/use-hints";
+import { useEditorUi } from "../panels/editor-ui";
+import { useEditor, useEditorStore } from "../state/context";
+import { useSectionCommands } from "../toolbar/use-section-commands";
+import { cn, FOCUS_RING, ScrollArea, Sheet } from "../ui";
+
+import { useFlip } from "./use-flip";
+
+/**
+ * The page outline: every zone in render order (locked header / footer shown with a lock), each
+ * dynamic zone a drag-and-drop list (dnd-kit: pointer and touch, localized screen-reader
+ * announcements; the dragged row lifts and a dashed placeholder marks where it lands, and the
+ * canvas draws the same insertion line). It is the complete keyboard surface, as ONE tab stop
+ * (roving tabindex): `↑/↓` (`Home`/`End`) walk the rows, `Enter` selects and scrolls the canvas,
+ * `Alt+↑/↓` moves the section, `S` opens its settings, `H` hides or shows it on the previewed device,
+ * `Delete` deletes it (undoable), `Ctrl/⌘+D` duplicates it.
+ */
+
+/** The one row of the outline that is in the tab order (the selected one, else the first). */
+const RovingContext = createContext<string | null>(null);
+
+const ROW_SELECTOR = '[data-testid="composer-outline-select"]';
+
+/** Moves focus to another row button of the same outline (`delta` rows away, or the first / last). */
+function focusRow(from: HTMLElement, to: "next" | "previous" | "first" | "last"): void {
+    const root = from.closest('[data-outline-root=""]');
+    const rows = [...(root?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
+    const index = rows.indexOf(from);
+    let target: HTMLElement | undefined;
+    if (to === "first") target = rows[0];
+    else if (to === "last") target = rows.at(-1);
+    else target = rows[index + (to === "next" ? 1 : -1)];
+    target?.focus();
+}
+export function OutlinePanel() {
+    const t = useTranslations("composer.editor.outline");
+    return (
+        <section
+            aria-label={t("title")}
+            data-tour="outline"
+            data-testid="composer-outline"
+            className="flex min-h-0 flex-1 flex-col"
+        >
+            <OutlineBody />
+        </section>
+    );
+}
+
+/** On a phone-sized editor the outline is a bottom sheet. */
+export function OutlineSheet() {
+    const t = useTranslations("composer.editor.outline");
+    const ui = useEditorUi();
+    return (
+        <Sheet open={ui.outlineOpen} onOpenChange={ui.setOutlineOpen} title={t("title")} detent="half" scrollArea>
+            <OutlineBody inSheet />
+        </Sheet>
+    );
+}
+
+function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
+    const t = useTranslations("composer.editor");
+    const label = useLabel();
+    const manifest = useEditor((s) => s.manifest);
+    const page = useEditor((s) => s.page);
+    const doc = useEditor((s) => s.doc);
+    const ui = useEditorUi();
+    const hints = useHints();
+    const selection = useEditor((s) => s.selection);
+    const definition = manifest.pages[page];
+    const zones = doc.pages[page]?.zones ?? {};
+    const firstId =
+        definition?.zones.flatMap((zone) => (zone.locked ? [] : (zones[zone.key] ?? []).map((section) => section.id)))[0] ?? null;
+    const roving = selection && Object.values(zones).some((list) => list.some((s) => s.id === selection)) ? selection : firstId;
+    if (!definition) return null;
+    const total = Object.values(zones).reduce((sum, list) => sum + list.length, 0);
+
+    const content = (
+        <div className="flex flex-col gap-1 p-2 pb-6" data-outline-root="">
+            {hints.page.length > 0 ? (
+                <div className="px-1 pb-2">
+                    <HintList sectionId={null} hints={hints.page} />
+                </div>
+            ) : null}
+            {definition.settings.length > 0 ? (
+                <button
+                    type="button"
+                    onClick={() => ui.openSettings({ kind: "page" })}
+                    className={cn(
+                        "mb-1 flex h-10 items-center gap-2 rounded-control px-2 text-body-sm font-medium text-foreground hover:bg-muted pressable-row",
+                        FOCUS_RING,
+                    )}
+                    data-testid="composer-page-settings"
+                >
+                    <SlidersHorizontal aria-hidden="true" className="size-4 text-muted-foreground" />
+                    {t("outline.pageSettings")}
+                </button>
+            ) : null}
+            {definition.zones.map((zone) => (
+                <Zone key={zone.key} zone={zone} title={label(zone.label)} sections={doc.pages[page]?.zones[zone.key] ?? []} />
+            ))}
+        </div>
+    );
+
+    if (inSheet) return <RovingContext.Provider value={roving}>{content}</RovingContext.Provider>;
+    return (
+        <RovingContext.Provider value={roving}>
+            <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-divider px-3">
+                <h2 className="text-body font-bold">{t("outline.title")}</h2>
+                <span className="text-caption text-muted-foreground tabular-nums">{t("outline.count", { count: total })}</span>
+            </div>
+            <ScrollArea className="flex-1" label={t("outline.title")}>
+                {content}
+            </ScrollArea>
+        </RovingContext.Provider>
+    );
+}
+
+function Zone({ zone, title, sections }: { zone: ZoneDefinition; title: string; sections: SectionInstance[] }) {
+    const t = useTranslations("composer.editor");
+    const ui = useEditorUi();
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    if (zone.locked) {
+        return (
+            <div
+                className="my-0.5 flex h-10 items-center gap-2 rounded-control bg-muted/70 px-2.5 text-body-sm text-muted-foreground"
+                title={t("outline.locked")}
+                data-testid={`composer-outline-locked-${zone.key}`}
+            >
+                <Lock aria-hidden="true" className="size-3.5" />
+                <span className="flex-1 truncate">{title}</span>
+                <span className="sr-only">{t("outline.locked")}</span>
+            </div>
+        );
+    }
+    const canAdd = writable && zone.accepts.length > 0;
+    return (
+        <section aria-label={title} className="flex flex-col py-1">
+            <h3 className="px-2 pt-1 pb-1.5 text-caption font-bold text-muted-foreground">{title}</h3>
+            {sections.length > 0 ? (
+                <SortableZone zone={zone} sections={sections} />
+            ) : (
+                <p className="mx-1 rounded-control border border-dashed border-border px-3 py-3 text-center text-body-sm text-muted-foreground">
+                    {t("outline.emptyZone")}
+                </p>
+            )}
+            {canAdd ? (
+                <button
+                    type="button"
+                    onClick={() => ui.gallery.open({ zone: zone.key, index: sections.length })}
+                    data-testid={`composer-outline-add-${zone.key}`}
+                    data-tour="insert"
+                    className={cn(
+                        "mx-1 mt-1 flex h-9 items-center justify-center gap-1.5 rounded-control border border-dashed border-border text-body-sm text-muted-foreground transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-accent-ink",
+                        FOCUS_RING,
+                    )}
+                >
+                    <Plus aria-hidden="true" className="size-4" />
+                    {t("outline.addTo", { zone: title })}
+                </button>
+            ) : null}
+        </section>
+    );
+}
+
+function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: SectionInstance[] }) {
+    const t = useTranslations("composer.editor.dnd");
+    const ui = useEditorUi();
+    const commands = useSectionCommands();
+    const [active, setActive] = useState<string | null>(null);
+    const nameOf = useSectionName();
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const ids = useMemo(() => sections.map((section) => section.id), [sections]);
+    const listRef = useRef<HTMLOListElement | null>(null);
+    const dropped = useRef(false);
+    useFlip(listRef, ids.join(","), dropped);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 6 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    );
+
+    const nameById = (id: string | number) => {
+        const section = sections.find((candidate) => candidate.id === id);
+        return section ? nameOf(section) : String(id);
+    };
+    const position = (id: string | number | undefined) => (id === undefined ? 0 : ids.indexOf(String(id)) + 1);
+    const announcements: Announcements = {
+        onDragStart: ({ active }) =>
+            t("pickedUp", { name: nameById(active.id), position: position(active.id), total: ids.length }),
+        onDragOver: ({ active, over }) =>
+            over ? t("over", { name: nameById(active.id), position: position(over.id), total: ids.length }) : undefined,
+        onDragEnd: ({ active, over }) =>
+            over ? t("dropped", { name: nameById(active.id), position: position(over.id), total: ids.length }) : undefined,
+        onDragCancel: ({ active }) => t("cancelled", { name: nameById(active.id) }),
+    };
+
+    const onDragStart = ({ active: picked }: DragStartEvent) => {
+        const id = String(picked.id);
+        setActive(id);
+        ui.setOutlineDrop({ id, zone: zone.key, index: ids.indexOf(id) });
+    };
+    const onDragOver = ({ active: moving, over }: DragOverEvent) => {
+        if (!over) return;
+        ui.setOutlineDrop({ id: String(moving.id), zone: zone.key, index: ids.indexOf(String(over.id)) });
+    };
+    const settle = () => {
+        setActive(null);
+        ui.setOutlineDrop(null);
+    };
+    const onDragEnd = ({ active, over }: DragEndEvent) => {
+        settle();
+        if (!over || active.id === over.id) return;
+        dropped.current = true;
+        if (!commands.moveTo(String(active.id), ids.indexOf(String(over.id)), zone.key, { quiet: true })) dropped.current = false;
+    };
+
+    return (
+        <DndContext
+            id={`composer-outline-${zone.key}`}
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+            onDragStart={onDragStart}
+            onDragOver={onDragOver}
+            onDragEnd={onDragEnd}
+            onDragCancel={settle}
+            accessibility={{ announcements, screenReaderInstructions: { draggable: t("instructions") } }}
+        >
+            <SortableContext items={ids} strategy={verticalListSortingStrategy} disabled={!writable}>
+                <ol ref={listRef} className="flex flex-col gap-0.5" data-testid={`composer-outline-${zone.key}`}>
+                    {sections.map((section) => (
+                        <Row key={section.id} section={section} />
+                    ))}
+                </ol>
+            </SortableContext>
+            <DragOverlay
+                modifiers={[restrictToVerticalAxis]}
+                dropAnimation={{ duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)" }}
+            >
+                {active ? <LiftedRow section={sections.find((section) => section.id === active) ?? null} /> : null}
+            </DragOverlay>
+        </DndContext>
+    );
+}
+
+/** The row as it follows the pointer while dragged: lifted (shadow, a touch larger), accent ring. */
+function LiftedRow({ section }: { section: SectionInstance | null }) {
+    const nameOf = useSectionName();
+    const manifest = useEditor((s) => s.manifest);
+    if (!section) return null;
+    return (
+        <div className="flex h-9 scale-[1.02] cursor-grabbing items-center gap-2 rounded-control bg-surface px-2 text-body-sm font-medium shadow-float ring-2 ring-accent">
+            <GripVertical aria-hidden="true" className="size-4 text-muted-foreground" />
+            <SectionIcon name={manifest.sections[section.type]?.icon} className="size-4 text-accent-ink" />
+            <span className="min-w-0 flex-1 truncate">{nameOf(section)}</span>
+        </div>
+    );
+}
+
+function Row({ section }: { section: SectionInstance }) {
+    const t = useTranslations("composer.editor");
+    const store = useEditorStore();
+    const ui = useEditorUi();
+    const commands = useSectionCommands();
+    const nameOf = useSectionName();
+    const { forSection } = useHints();
+    const manifest = useEditor((s) => s.manifest);
+    const device = useEditor((s) => s.device);
+    const selected = useEditor((s) => s.selection === section.id);
+    const hovered = useEditor((s) => s.hover === section.id);
+    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+        id: section.id,
+        disabled: !writable,
+    });
+    const mainRef = useRef<HTMLButtonElement | null>(null);
+    const roving = useContext(RovingContext);
+    const label = useLabel();
+    const name = nameOf(section);
+    const definition = manifest.sections[section.type];
+    const hints = forSection(section.id);
+    const hiddenHere = section.hidden?.[device] === true;
+    const hiddenBoth = section.hidden?.mobile === true && section.hidden?.desktop === true;
+
+    useEffect(() => {
+        if (selected) mainRef.current?.scrollIntoView({ block: "nearest" });
+    }, [selected]);
+
+    const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+        const mod = event.ctrlKey || event.metaKey;
+        if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+            event.preventDefault();
+            commands.move(section.id, event.key === "ArrowUp" ? -1 : 1);
+            requestAnimationFrame(() => mainRef.current?.focus());
+            return;
+        }
+        if (mod && event.key.toLowerCase() === "d") {
+            event.preventDefault();
+            commands.duplicate(section.id);
+            return;
+        }
+        if (mod || event.altKey) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            const to = { ArrowDown: "next", ArrowUp: "previous", Home: "first", End: "last" } as const;
+            focusRow(event.currentTarget, to[event.key]);
+            return;
+        }
+        if (event.key === "Delete" || event.key === "Backspace") {
+            event.preventDefault();
+            commands.remove(section.id);
+        } else if (event.key.toLowerCase() === "s") {
+            event.preventDefault();
+            store.select(section.id);
+            ui.openSettings({ kind: "section", id: section.id });
+        } else if (event.key.toLowerCase() === "h") {
+            event.preventDefault();
+            commands.setHidden(section.id, device, !hiddenHere);
+        }
+    };
+
+    return (
+        <li
+            ref={setNodeRef}
+            data-flip-id={section.id}
+            data-testid="composer-outline-row"
+            data-section-id={section.id}
+            style={{ transform: CSS.Translate.toString(transform), transition }}
+            className={cn(
+                "group/row relative flex items-center gap-0.5 rounded-control pe-1 transition-colors",
+                selected ? "bg-accent-soft text-accent-ink" : hovered ? "bg-muted" : "hover:bg-muted/70",
+                isDragging &&
+                    "bg-accent-soft/40 outline-2 outline-offset-[-2px] outline-accent/60 outline-dashed [&>*]:opacity-0",
+            )}
+            onPointerEnter={() => store.hover(section.id)}
+            onPointerLeave={() => store.hover(null)}
+        >
+            <button
+                ref={setActivatorNodeRef}
+                type="button"
+                {...attributes}
+                {...listeners}
+                tabIndex={-1}
+                aria-label={t("outline.handle", { name })}
+                disabled={!writable}
+                className={cn(
+                    "grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-control text-muted-foreground opacity-60 group-hover/row:opacity-100 active:cursor-grabbing disabled:cursor-default disabled:opacity-30",
+                    FOCUS_RING,
+                )}
+            >
+                <GripVertical aria-hidden="true" className="size-4" />
+            </button>
+            <button
+                ref={mainRef}
+                type="button"
+                aria-current={selected || undefined}
+                tabIndex={roving === section.id ? 0 : -1}
+                aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown S H Delete Control+D"
+                onClick={() => store.select(section.id)}
+                onKeyDown={onKeyDown}
+                data-testid="composer-outline-select"
+                className={cn(
+                    "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control px-1 text-start text-body-sm",
+                    FOCUS_RING,
+                )}
+            >
+                <SectionIcon
+                    name={definition?.icon}
+                    className={cn("size-4 shrink-0", selected ? "text-accent-ink" : "text-muted-foreground")}
+                />
+                <span className={cn("min-w-0 flex-1 truncate", hiddenBoth && "text-muted-foreground line-through")}>{name}</span>
+                {hiddenHere ? (
+                    <span
+                        className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground"
+                        title={t(`canvas.hiddenOn.${hiddenBoth ? "both" : device}`)}
+                    >
+                        <EyeOff aria-hidden="true" className="size-3.5" />
+                        <span className="sr-only">{t(`canvas.hiddenOn.${hiddenBoth ? "both" : device}`)}</span>
+                    </span>
+                ) : null}
+                {hints.length > 0 ? (
+                    <span
+                        className={cn(
+                            "shrink-0 rounded-pill px-1.5 text-caption font-bold tabular-nums",
+                            hints.some((hint) => hint.level === "warning")
+                                ? "bg-warning-soft text-warning-ink"
+                                : "bg-accent-soft text-accent-ink",
+                        )}
+                        title={hints.map((hint) => label(hint.message, hint.params)).join("\n")}
+                    >
+                        {hints.length}
+                        <span className="sr-only"> {t("outline.hints", { count: hints.length })}</span>
+                    </span>
+                ) : null}
+            </button>
+            <button
+                type="button"
+                tabIndex={-1}
+                aria-label={t("toolbar.settings")}
+                title={t("toolbar.settings")}
+                onClick={() => {
+                    store.select(section.id);
+                    ui.openSettings({ kind: "section", id: section.id });
+                }}
+                className={cn(
+                    "relative grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-opacity hover:bg-surface hover:text-foreground focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100",
+                    (selected || hints.length > 0) && "pointer-fine:opacity-100",
+                    FOCUS_RING,
+                )}
+            >
+                <Settings2 aria-hidden="true" className="size-4" />
+                <HintDot hints={hints} />
+            </button>
+        </li>
+    );
+}

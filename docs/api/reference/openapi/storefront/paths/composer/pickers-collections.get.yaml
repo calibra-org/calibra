@@ -1,0 +1,30 @@
+operationId: composerPickersCollections
+summary: Collections a section can point at
+description: >
+    The shop's public collections (title in the request locale), filtered by `q`, at most 30.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: q
+      in: query
+      required: false
+      schema: { type: string, maxLength: 80 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/ComposerPickerCollection.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

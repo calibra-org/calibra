@@ -3,11 +3,14 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { LocaleAlternate } from "#/components/layout/locale-alternate";
+import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { redirect } from "#/lib/i18n/navigation";
 import { loadCategoryLanding, loadListing } from "#/lib/page-models/catalog";
 import { categoryPath, loadCategory } from "#/lib/page-models/category";
 import { htmlToText } from "#/lib/sanitize-html";
+import { listingDesign, withDefaultSort } from "#/templates/bazaar/catalog/design-settings";
+import type { ListingContext } from "#/templates/bazaar/composer/listing/context";
 import { withCategoryIconNodes } from "#/templates/bazaar/lib/category-icon-nodes";
 import { type CategoryNode, categoryHref, categoryIcon, categoryImage } from "#/templates/bazaar/lib/category-tree";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
@@ -25,9 +28,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 /**
  * `/category/[slug]` (bazaar): a category with sub-categories and a clean URL gets the landing page
- * (tiles, deals, price shortcuts, ranked best sellers, rails); a leaf category, or any URL with
- * filters/sort/page, gets the listing scoped to it. Slug-or-id resolution and the locale-neutral
- * alternate path match the default template.
+ * (the `landing` zone of the shop's Composer design: tiles, deals, price shortcuts, ranked best
+ * sellers, rails by default); a leaf category, or any URL with filters/sort/page, gets the listing
+ * scoped to it (its `above_grid` zone, default sort and card style). Slug-or-id resolution and the
+ * locale-neutral alternate path match the default template.
  */
 export default async function CategoryPage({
     params,
@@ -38,7 +42,7 @@ export default async function CategoryPage({
 }) {
     const [{ locale, slug }, raw] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    const [model, shell] = await Promise.all([loadCategory(slug), getBazaarShell()]);
+    const [model, shell, design] = await Promise.all([loadCategory(slug), getBazaarShell(), resolveDesign("bazaar")]);
     if (!model) notFound();
     const { category, trail, children, descendants } = model;
     if (category.slug && decodeURIComponent(slug) !== category.slug) {
@@ -66,28 +70,52 @@ export default async function CategoryPage({
         pathname: categoryPath(category),
         id: category.id,
         roots: shell.tree,
+        description: htmlToText(category.description).trim() || null,
     };
     const catalog = readCatalogParams(raw);
     const landing = children.length > 0 && Object.keys(catalog).length === 0;
 
+    /** One clock reading per request (the landing's countdowns and the composed sections share it). */
+    // oxlint-disable-next-line react/purity -- a server component renders once per request; countdowns need the server's time to render without a placeholder
+    const now = Date.now();
+    const context = (total: number, landingModel: ListingContext["shell"]["landing"]): ListingContext => ({
+        page: "listing",
+        locale,
+        now,
+        refs: design.refs,
+        edit: design.edit,
+        shell: { brand: shell.brand, category: data, landing: landingModel, total },
+    });
+
+    if (landing) {
+        const landingModel = await loadCategoryLanding(
+            category.id,
+            data.tiles.filter((tile) => !tile.image),
+        );
+        return (
+            <>
+                <LocaleAlternate path={`/category/${category.id}`} />
+                <CategoryLandingView
+                    data={data}
+                    landing={landingModel}
+                    design={design}
+                    context={context(landingModel.total, landingModel)}
+                />
+            </>
+        );
+    }
+    const { defaultSort } = listingDesign(design);
+    const listing = await loadListing(withDefaultSort(catalog, defaultSort), { category: String(category.id) });
     return (
         <>
             <LocaleAlternate path={`/category/${category.id}`} />
-            {landing ? (
-                <CategoryLandingView
-                    data={data}
-                    landing={await loadCategoryLanding(
-                        category.id,
-                        data.tiles.filter((tile) => !tile.image),
-                    )}
-                />
-            ) : (
-                <CategoryListingView
-                    data={data}
-                    params={catalog}
-                    model={await loadListing(catalog, { category: String(category.id) })}
-                />
-            )}
+            <CategoryListingView
+                data={data}
+                params={catalog}
+                model={listing}
+                design={design}
+                context={context(listing.page.meta.total, null)}
+            />
         </>
     );
 }

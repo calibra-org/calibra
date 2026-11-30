@@ -1,0 +1,78 @@
+{
+    "panel": {
+        "title": "Theme",
+        "subtitle": "The look of the whole shop: colour, corners and type. Changes show in the preview right away and go live for shoppers when you publish.",
+        "close": "Close theme",
+        "readOnly": "View only: someone else is editing."
+    },
+    "sections": {
+        "identity": "Name and logo",
+        "presets": "Ready-made themes",
+        "brand": "Brand colour",
+        "neutral": "Background tone",
+        "corners": "Corners",
+        "fonts": "Typeface"
+    },
+    "identity": {
+        "name": "Shop name",
+        "tagline": "Short tagline",
+        "taglinePlaceholder": "e.g. Fast delivery across Iran",
+        "logo": "Logo",
+        "logoHelp": "PNG or SVG on a transparent background, at least 256 px.",
+        "favicon": "Tab icon",
+        "faviconHelp": "Square, at least 64×64 px.",
+        "upload": "Choose image",
+        "replace": "Replace",
+        "remove": "Remove",
+        "drop": "Drop an image here or choose one",
+        "uploading": "Uploading…",
+        "uploadFailed": "Upload failed. Try again.",
+        "notImage": "Only images can be used.",
+        "unknownImage": "Image #{id}",
+        "noLogo": "Add your shop's logo so shoppers recognise you. Until then the first letter of the shop name is shown.",
+        "rejected": "This text wasn't accepted: plain text only, no HTML."
+    },
+    "presets": {
+        "hint": "Pick a theme, then fine-tune any part of it.",
+        "teal_market": "Teal market",
+        "amber_light": "Warm amber",
+        "violet_fashion": "Violet fashion",
+        "terracotta_beauty": "Terracotta beauty",
+        "forest_organic": "Forest organic",
+        "mono_minimal": "Minimal mono"
+    },
+    "brand": {
+        "swatches": "Suggested colours",
+        "swatch": "Colour {index}",
+        "custom": "Custom colour",
+        "customHelp": "Pick any colour; the shop tunes it for readability.",
+        "preview": "How it looks",
+        "sampleButton": "Add to cart",
+        "sampleLink": "See all",
+        "sampleBadge": "Special offer",
+        "contrastOk": "Great readability: contrast {ratio, number}:1.",
+        "contrastAdjusted": "Your brand colour was adjusted slightly for readability (contrast {ratio, number}:1). Buttons use the colour you see here.",
+        "contrastInk": "This is a light colour, so text on it turns dark to stay readable (contrast {ratio, number}:1)."
+    },
+    "neutral": {
+        "label": "Background tone",
+        "tinted": "Brand-tinted",
+        "pure": "Pure grey",
+        "warm": "Warm",
+        "help": "Backgrounds and lines take a very soft tint from this choice."
+    },
+    "corners": {
+        "sharp": "Sharp",
+        "soft": "Soft",
+        "round": "Round"
+    },
+    "fonts": {
+        "vazirmatn": "Vazirmatn",
+        "lalezar": "Lalezar + Vazirmatn",
+        "plex": "IBM Plex",
+        "kufi": "Noto Kufi + Noto Sans",
+        "baloo": "Baloo Bhaijaan",
+        "sampleHeading": "Today's amazing offer",
+        "sampleBody": "Free delivery on orders over 500,000 Toman · 1234567890"
+    }
+}

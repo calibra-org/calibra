@@ -1,0 +1,336 @@
+{
+    "topbar": {
+        "page": "Page",
+        "pagePicker": "The page you are editing",
+        "device": "Preview",
+        "mobile": "Phone",
+        "desktop": "Desktop",
+        "contentLocale": "Content language",
+        "fa": "فارسی",
+        "en": "English",
+        "more": "More options",
+        "versions": "Versions",
+        "tour": "Getting started",
+        "shortcuts": "Keyboard shortcuts",
+        "discard": "Discard draft",
+        "exit": "Exit editor",
+        "outline": "Page sections",
+        "publish": "Publish",
+        "publishing": "Publishing…",
+        "viewShop": "View shop",
+        "previewFa": "Persian preview",
+        "previewEn": "English preview",
+        "skipToCanvas": "Skip to the shop preview"
+    },
+    "save": {
+        "saved": "Saved",
+        "saving": "Saving…",
+        "error": "Not saved",
+        "retry": "Retry",
+        "unpublished": "Draft, not published",
+        "published": "Everything is published",
+        "readOnly": "View only"
+    },
+    "canvas": {
+        "label": "Page preview",
+        "loading": "Preparing the preview…",
+        "hiddenOn": {
+            "mobile": "Hidden on phones",
+            "desktop": "Hidden on desktop",
+            "both": "Hidden for everyone"
+        },
+        "locked": {
+            "header": "The header is locked",
+            "footer": "The footer is locked"
+        },
+        "dropRefused": "Can't be placed here",
+        "frameNote": "{width, number}px preview, scaled down"
+    },
+    "toolbar": {
+        "label": "{name} tools",
+        "drag": "Drag to move",
+        "moveUp": "Move up one step",
+        "moveDown": "Move down one step",
+        "visibility": "Show on devices",
+        "showOnMobile": "Show on phones",
+        "showOnDesktop": "Show on desktop",
+        "duplicate": "Duplicate",
+        "settings": "Settings",
+        "remove": "Delete",
+        "atTop": "Already the first section",
+        "atBottom": "Already the last section",
+        "readOnly": "You are in view-only mode"
+    },
+    "slot": {
+        "add": "Add section",
+        "addHere": "Add a section here"
+    },
+    "gallery": {
+        "title": "Add a section",
+        "description": "Sections allowed at this spot of the page",
+        "search": "Search sections",
+        "searchPlaceholder": "e.g. banner or best sellers",
+        "empty": "No section matches that name",
+        "none": "No new section can go here",
+        "groups": {
+            "banners": "Banners & images",
+            "products": "Products",
+            "navigation": "Navigation",
+            "trust": "Trust",
+            "content": "Content"
+        },
+        "add": "Add",
+        "unavailable": "Unavailable"
+    },
+    "outline": {
+        "title": "Page sections",
+        "pageSettings": "Page settings",
+        "emptyZone": "This area is empty",
+        "addTo": "Add to {zone}",
+        "handle": "Move {name}",
+        "locked": "Locked: the shop's template lays it out",
+        "hidden": "Hidden",
+        "hints": "{count, plural, one {# tip} other {# tips}}",
+        "count": "{count, plural, one {# section} other {# sections}}",
+        "close": "Close page sections"
+    },
+    "dnd": {
+        "instructions": "To pick up a section, press Space or Enter. Use the up and down arrow keys to move it, Space again to drop it, or Escape to cancel.",
+        "pickedUp": "Picked up {name}, position {position, number} of {total, number}",
+        "over": "{name} is over position {position, number} of {total, number}",
+        "dropped": "{name} dropped at position {position, number} of {total, number}",
+        "cancelled": "Moving {name} was cancelled"
+    },
+    "announce": {
+        "moved": "{name} moved to position {position, number} of {total, number}",
+        "inserted": "{name} added",
+        "removed": "{name} deleted",
+        "duplicated": "{name} duplicated",
+        "hidden": "{name} hidden on {device}",
+        "shown": "{name} shown on {device}",
+        "undone": "Undone: {label}",
+        "redone": "Redone: {label}",
+        "nothingToUndo": "Nothing to undo",
+        "nothingToRedo": "Nothing to redo",
+        "saved": "Changes saved",
+        "published": "Published, version {number, number}",
+        "lockLost": "{name} took over editing",
+        "tookOver": "You are editing now",
+        "refused": "Not done: {reason}"
+    },
+    "history": {
+        "move": "Move {name}",
+        "insert": "Add {name}",
+        "remove": "Delete {name}",
+        "duplicate": "Duplicate {name}",
+        "hide": "Hide {name}",
+        "show": "Show {name}",
+        "setting": "Change {field} of {name}",
+        "text": "Edit text of {name}",
+        "pageSetting": "Change {field}",
+        "discard": "Discard draft",
+        "unsaved": "Unsaved step"
+    },
+    "toast": {
+        "removed": "{name} deleted",
+        "undo": "Undo",
+        "textInvalid": "That text was not saved: {reason}"
+    },
+    "settings": {
+        "title": "{name} settings",
+        "pageTitle": "Page settings",
+        "close": "Close settings",
+        "content": "Content",
+        "appearance": "Appearance",
+        "noSettings": "This section has no settings of its own; move it, or hide it on a device.",
+        "readOnly": "You are in view-only mode",
+        "visibility": "Visibility",
+        "autosave": "Changes save automatically",
+        "managed": "This section fills itself from your shop's data; manage what it shows in the admin.",
+        "back": "Back to the section list"
+    },
+    "fields": {
+        "fa": "Persian",
+        "en": "English",
+        "enOptional": "English (optional)",
+        "chars": "{count, number} of {max, number}",
+        "inlineTip": "You can also type on the text in the preview",
+        "pick": "Choose",
+        "change": "Change",
+        "clear": "Clear",
+        "searchCollections": "Search collections",
+        "searchCategories": "Search categories",
+        "noResults": "Nothing found",
+        "loading": "Loading…",
+        "selected": "Selected: {name}",
+        "missing": "No longer exists",
+        "linkPlaceholder": "/category/… or https://…",
+        "linkHint": "A page of your shop or a full link",
+        "linkSuggestions": "Shop pages",
+        "imageEmpty": "No image chosen yet",
+        "imageUpload": "Upload image",
+        "imageReplace": "Replace image",
+        "imageRemove": "Remove image",
+        "imageUploading": "Uploading…",
+        "imageFailed": "Upload failed; try again",
+        "imageSize": "Recommended size {width, number}×{height, number}",
+        "imageDrop": "Drop the image here",
+        "iconItemAdd": "Add item",
+        "iconItemRemove": "Remove item",
+        "iconItemTitle": "Title",
+        "iconItemBody": "Short description",
+        "iconItemIcon": "Icon",
+        "iconItemMax": "Up to {max, number} items",
+        "rangeValue": "{value}",
+        "unsupported": "This setting is edited in its own editor",
+        "defaultBadge": "Default",
+        "defaultHint": "Left empty, the shop shows this text."
+    },
+    "tones": {
+        "default": "Plain",
+        "muted": "Soft grey",
+        "accent_soft": "Brand, light",
+        "accent": "Brand"
+    },
+    "issues": {
+        "text_too_long": "Up to {max, number} characters",
+        "text_html": "Plain text only; HTML is not accepted",
+        "text_control_chars": "This text has characters that are not allowed",
+        "text_required": "This text is required",
+        "link_invalid": "That link is not valid; start with / or https://",
+        "setting_invalid": "That value is not allowed",
+        "picker_empty": "This section is empty: choose one",
+        "slides_below_recommended": "Add at least {min, number} banners for a carousel",
+        "slides_all_expired": "No banner is live right now",
+        "media_not_found": "This image is no longer in the library",
+        "collection_not_found": "This collection no longer exists",
+        "category_not_found": "This category no longer exists",
+        "schedule_invalid": "The end must come after the start",
+        "generic": "This section needs a look"
+    },
+    "hints": {
+        "title": "Tips",
+        "pageTitle": "Tips for this page",
+        "dismiss": "Don't show again",
+        "badge": "{count, plural, one {# tip} other {# tips}}",
+        "actions": {
+            "move_first": "Move to the top",
+            "open_field": "Set it up",
+            "show_on": "Show on phones"
+        }
+    },
+    "publish": {
+        "title": "Publish changes",
+        "description": "Shoppers see the new version right away. Every publish is a version you can always go back to.",
+        "summary": "What changed",
+        "nothing": "The draft matches the published version",
+        "theme": "The shop's look and theme",
+        "added": "{count, plural, one {# new section} other {# new sections}}",
+        "removed": "{count, plural, one {# section deleted} other {# sections deleted}}",
+        "moved": "{count, plural, one {# move} other {# moves}}",
+        "edited": "{count, plural, one {# section edited} other {# sections edited}}",
+        "visibility": "{count, plural, one {# visibility change} other {# visibility changes}}",
+        "settings": "Page settings",
+        "warnings": "Worth a look first",
+        "noteLabel": "A note for this version (optional)",
+        "notePlaceholder": "e.g. winter sale banners",
+        "confirm": "Publish",
+        "cancel": "Not yet",
+        "failed": "Not published; try again",
+        "loading": "Comparing with the published version…"
+    },
+    "discard": {
+        "title": "Discard the draft?",
+        "body": "The draft goes back to the published version. While the editor stays open, undo brings it back.",
+        "confirm": "Discard",
+        "cancel": "Keep it"
+    },
+    "versions": {
+        "title": "Versions",
+        "description": "Every publish is a version. Go back to any of them in one click; going back is itself a new version.",
+        "empty": "Nothing published yet",
+        "current": "Live",
+        "number": "Version {number, number}",
+        "by": "{name}",
+        "restoredFrom": "Back to version {number, number}",
+        "restore": "Restore",
+        "restoreConfirm": "Sure? Restore",
+        "restoring": "Restoring…",
+        "restored": "Version {number, number} is live",
+        "failed": "Not restored; try again",
+        "loadMore": "Older versions",
+        "unknownPublisher": "Unknown",
+        "preview": "Preview this version",
+        "previewing": "Previewing version {number} (view only)",
+        "backToEditing": "Back to editing",
+        "changes": "What changed",
+        "changesFailed": "Couldn't load this version's changes",
+        "discardsDraft": "Your unpublished draft changes will be replaced."
+    },
+    "lock": {
+        "readOnly": "{name} is editing. You can look around.",
+        "readOnlyAnonymous": "Someone else is editing. You can look around.",
+        "takeOver": "Take over editing",
+        "takeOverTitle": "Take over editing?",
+        "takeOverBody": "{name} switches to view only, and keeps their unsaved step in their own history.",
+        "takeOverConfirm": "Take over",
+        "cancel": "Cancel",
+        "lostTitle": "{name} took over editing",
+        "lostTitleAnonymous": "Someone else took over editing",
+        "lostBody": "Your unsaved step was kept in your history. You can take editing back and undo to bring it back.",
+        "takeBack": "Take it back",
+        "stay": "Just look",
+        "since": "since {time}",
+        "readOnlySelf": "You have this shop open in another tab or device. Here you can only look.",
+        "editHere": "Edit here instead",
+        "editHereTitle": "Edit here instead?",
+        "editHereBody": "The other tab or device switches to view-only; its unsaved changes stay in its history.",
+        "sinceJustNow": "just now"
+    },
+    "notice": {
+        "stale": "This design was changed somewhere else. The latest version was loaded.",
+        "error": "Your editor access ended. Open it again from the admin.",
+        "dismiss": "Dismiss"
+    },
+    "tour": {
+        "label": "Getting started",
+        "step": "Step {current, number} of {total, number}",
+        "next": "Next",
+        "back": "Back",
+        "skip": "Skip",
+        "done": "Let's go",
+        "select": {
+            "title": "Click any section",
+            "body": "A small toolbar opens next to it: move, hide, settings. You can type straight onto titles, too."
+        },
+        "insert": {
+            "title": "Add a section",
+            "body": "The + between sections offers only the sections that fit right there."
+        },
+        "outline": {
+            "title": "Drag to reorder",
+            "body": "Drag sections in this list to reorder them. The header and footer stay locked so the shop always works."
+        },
+        "publish": {
+            "title": "Publish when ready",
+            "body": "Everything autosaves to a private draft; shoppers see nothing until you publish. Every publish can be rolled back."
+        }
+    },
+    "shortcuts": {
+        "title": "Keyboard shortcuts",
+        "undo": "Undo",
+        "redo": "Redo",
+        "save": "Save now",
+        "deselect": "Deselect or close",
+        "moveSection": "Move the selected section",
+        "pickUp": "Pick up and drop in the list",
+        "settings": "Open settings",
+        "hide": "Hide or show",
+        "duplicate": "Duplicate",
+        "remove": "Delete (undo brings it back)",
+        "help": "This sheet"
+    },
+    "relative": {
+        "justNow": "just now"
+    }
+}

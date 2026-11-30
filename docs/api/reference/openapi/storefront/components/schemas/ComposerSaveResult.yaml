@@ -1,0 +1,10 @@
+title: ComposerSaveResult
+type: object
+required: [document, revision, warnings, has_unpublished_changes]
+properties:
+    document: { $ref: "./DesignDocument.yaml" }
+    revision: { type: integer }
+    warnings:
+        type: array
+        items: { $ref: "./ComposerIssue.yaml" }
+    has_unpublished_changes: { type: boolean }

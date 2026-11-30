@@ -1,0 +1,35 @@
+title: ComposerResolvedRefs
+type: object
+description: >
+    The design's references resolved for display, keyed by id. A missing key means the entity is
+    gone (or no longer public) and the section skips it.
+required: [media, collections, categories]
+properties:
+    media:
+        type: object
+        additionalProperties:
+            type: object
+            required: [url, width, height, mime]
+            properties:
+                url: { type: string }
+                width: { type: [integer, "null"] }
+                height: { type: [integer, "null"] }
+                mime: { type: [string, "null"] }
+    collections:
+        type: object
+        additionalProperties:
+            type: object
+            required: [id, slug, title]
+            properties:
+                id: { type: integer }
+                slug: { type: string }
+                title: { type: string }
+    categories:
+        type: object
+        additionalProperties:
+            type: object
+            required: [id, slug, name]
+            properties:
+                id: { type: integer }
+                slug: { type: string }
+                name: { type: string }

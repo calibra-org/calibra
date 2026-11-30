@@ -1479,7 +1479,7 @@ export interface paths {
         };
         /**
          * Get Branding settings (admin)
-         * @description Returns the storefront-facing branding config the shop's staff self-serve: name, tagline, font, logo + favicon (resolved to `{ id, url }`), and the OKLCH palette the storefront renders. The admin chrome itself is not themed by this (RULE C) — this edits the storefront's look.
+         * @description Returns the shop's PUBLISHED branding, read-only: name, tagline, font, logo + favicon (resolved to `{ id, url }`), and the palette the storefront renders. It is written only by publishing the storefront Composer's theme (the old PATCH is retired). The admin chrome itself is not themed by this (RULE C); the order print views read the logo and name from here.
          */
         get: operations["adminSettingsBrandingShow"];
         put?: never;
@@ -1506,8 +1506,9 @@ export interface paths {
             };
         };
         /**
-         * Update Branding settings (admin)
-         * @description Partial update of the storefront-facing branding. Only changed keys are written (same-value writes are no-ops — no audit row), and a real change busts the storefront's tenant cache so the new branding is live immediately. Palette tokens are validated as OKLCH. Returns the fresh settings.
+         * Update Branding settings (admin) — retired
+         * @deprecated
+         * @description Retired. The shop's look (name, tagline, logo, favicon, brand colour, neutrals, corners, fonts) is edited in the storefront Composer's theme panel ("Customize shop"), which saves a private draft and writes the branding on publish, with versions and rollback. This endpoint writes nothing and always answers 410 `E_MOVED_TO_COMPOSER`, so nothing bypasses draft and publish.
          */
         patch: operations["adminSettingsBrandingUpdate"];
         trace?: never;
@@ -2766,8 +2767,9 @@ export interface paths {
         get: operations["adminBannersIndex"];
         put?: never;
         /**
-         * Create a banner
-         * @description Adds a banner to the end of its placement. Both images must be this shop's library images (`banner.media_not_found` / `banner.media_not_image`), the link a shop path or absolute http(s) URL (`banner.invalid_link`), the window's end after its start (`banner.invalid_window`), and the placement below its capacity (`banner.placement_full`). Audited as `banners.create`.
+         * Create a banner (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: banners are edited on their section in the storefront Composer (`GET /api/v1/composer/legacy-slides` adopts the existing ones into the design). Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
          */
         post: operations["adminBannersStore"];
         delete?: never;
@@ -2804,8 +2806,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reorder a placement's banners
-         * @description Sets the display order by drag and drop. `ids` must list every banner of the placement exactly once (422 `reorder.mismatch` otherwise — including another shop's id). An unchanged order writes nothing and records no audit row.
+         * Reorder a placement's banners (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: slides are reordered by drag and drop on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
          */
         post: operations["adminBannersReorder"];
         delete?: never;
@@ -2826,8 +2829,9 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete a banner
-         * @description Removes the banner (its library images stay). Audited as `banners.delete`.
+         * Delete a banner (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: slides are removed on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is deleted.
          */
         delete: operations["adminBannersDestroy"];
         options?: never;
@@ -2851,8 +2855,9 @@ export interface paths {
             };
         };
         /**
-         * Update a banner
-         * @description Partial update with the same rules as create. Translations are upserted per locale. A PATCH that repeats the stored values writes nothing and records no audit row (settle-then-persist toggles rely on this).
+         * Update a banner (retired)
+         * @deprecated
+         * @description Retired with the admin Banners tab: banners are edited on their section in the storefront Composer. Always `410 E_MOVED_TO_COMPOSER`; nothing is written.
          */
         patch: operations["adminBannersUpdate"];
         trace?: never;
@@ -5739,6 +5744,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/composer/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start customizing the shop
+         * @description Mints a one-time, 60-second handoff token bound to this shop, this user and the page, and returns the shop URL that exchanges it server-side for an editor session. Needs `design_storefront` (the owner always has it). Called by the admin panel's server, never with the bearer in a URL. Audited (`composer.handoff.mint`); 10 a minute per admin.
+         */
+        post: operations["adminComposerHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/composer/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storefront design status
+         * @description Whether the shop's template is composable, whether the caller may design it, the live version (number, time, who) and whether the draft has unpublished changes.
+         */
+        get: operations["adminComposerStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop's staff
+         * @description Every admin of the shop (owner first) with the owner flag and granted permissions.
+         */
+        get: operations["adminStaffIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a staff member's permissions
+         * @description Owner only. Replaces the member's grants with `permissions`; the same set again is a no-op (no audit row). The owner's own permissions are fixed (422 `E_OWNER_IMMUTABLE`). Revoking `design_storefront` ends that person's editor sessions at once. Audited (`staff.permissions.update`).
+         */
+        put: operations["adminStaffPermissionsUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6775,35 +6896,6 @@ export interface components {
             };
         };
         /**
-         * AdminBrandingSettingsUpdate
-         * @description Partial update for the Branding screen. Every field is optional — the server writes only what changed (same-value writes are no-ops, no audit row) and busts the storefront's tenant cache so the change is live immediately. `logo_media_id` / `favicon_media_id` reference a row in the tenant's `media` table, or `null` to clear. Palette tokens must be valid OKLCH strings.
-         */
-        AdminBrandingSettingsUpdate: {
-            name?: string;
-            tagline?: string;
-            /** @enum {string} */
-            font?: "vazirmatn" | "inter";
-            logo_media_id?: number | null;
-            favicon_media_id?: number | null;
-            /** @description Any subset of the palette tokens; each value is an OKLCH string. */
-            palette?: {
-                /** @example oklch(99% 0 0) */
-                background?: string;
-                /** @example oklch(15% 0 0) */
-                foreground?: string;
-                /** @example oklch(96% 0 0) */
-                muted?: string;
-                /** @example oklch(45% 0 0) */
-                muted_foreground?: string;
-                /** @example oklch(90% 0 0) */
-                border?: string;
-                /** @example oklch(60% 0.18 250) */
-                accent?: string;
-                /** @example oklch(99% 0 0) */
-                accent_foreground?: string;
-            };
-        };
-        /**
          * AdminSmsProviderOption
          * @description A gateway a shop can connect its own account to.
          */
@@ -7703,57 +7795,6 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
-        };
-        /**
-         * AdminBannerTranslationInput
-         * @description Upserts one locale's copy. Omitted fields keep their value; an empty string clears title / subtitle / CTA.
-         */
-        AdminBannerTranslationInput: {
-            /** @enum {string} */
-            locale: "fa" | "en";
-            alt?: string;
-            title?: string | null;
-            subtitle?: string | null;
-            cta_label?: string | null;
-        };
-        /** AdminBannerCreate */
-        AdminBannerCreate: {
-            /** @enum {string} */
-            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            desktop_media_id: number;
-            mobile_media_id?: number | null;
-            /** @default true */
-            is_active: boolean;
-            link_url?: string | null;
-            /** Format: date-time */
-            starts_at?: string | null;
-            /** Format: date-time */
-            ends_at?: string | null;
-            translations?: components["schemas"]["AdminBannerTranslationInput"][];
-        };
-        /**
-         * AdminBannerReorderRequest
-         * @description Every banner of one placement, in its new display order.
-         */
-        AdminBannerReorderRequest: {
-            /** @enum {string} */
-            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
-            ids: number[];
-        };
-        /**
-         * AdminBannerUpdate
-         * @description Partial update. `null` clears an optional field; the placement is fixed at creation.
-         */
-        AdminBannerUpdate: {
-            desktop_media_id?: number;
-            mobile_media_id?: number | null;
-            is_active?: boolean;
-            link_url?: string | null;
-            /** Format: date-time */
-            starts_at?: string | null;
-            /** Format: date-time */
-            ends_at?: string | null;
-            translations?: components["schemas"]["AdminBannerTranslationInput"][];
         };
         /**
          * AdminPaymentAttempt
@@ -9300,6 +9341,48 @@ export interface components {
         AdminNotificationReadAllResult: {
             updated: number;
         };
+        /**
+         * ComposerHandoff
+         * @description The shop's editor start URL (where to send the browser), carrying a one-time 60-second token.
+         */
+        ComposerHandoff: {
+            start_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /** ComposerStatus */
+        ComposerStatus: {
+            template: string;
+            /** @description Whether the shop's template can be customized with the Composer. */
+            composable: boolean;
+            /** @description Whether the caller holds `design_storefront`. */
+            can_design: boolean;
+            published: null | {
+                id: number;
+                number: number;
+                /** Format: date-time */
+                published_at: string;
+                published_by: null | {
+                    id: number;
+                    name: string;
+                };
+            };
+            has_unpublished_changes: boolean;
+        };
+        /**
+         * StaffPermission
+         * @description A shop-staff permission. The shop owner holds every one; other admins hold the ones the owner granted. `design_storefront` opens the Composer (the on-site storefront customizer).
+         * @enum {string}
+         */
+        StaffPermission: "design_storefront";
+        /** StaffMember */
+        StaffMember: {
+            id: number;
+            name: string;
+            email: string | null;
+            is_shop_owner: boolean;
+            permissions: components["schemas"]["StaffPermission"][];
+        };
     };
     responses: {
         /** @description Unauthorized (401) — the request did not include a valid bearer token, or the token has been revoked. */
@@ -9362,6 +9445,17 @@ export interface components {
             headers: {
                 /** @description Seconds until the limit resets. */
                 "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["BasicMessage"][];
+                };
+            };
+        };
+        /** @description Retired (`E_MOVED_TO_COMPOSER`): this is now edited on the shop itself in the storefront Composer (draft → publish → versions). Nothing was changed. */
+        MovedToComposer: {
+            headers: {
                 [name: string]: unknown;
             };
             content: {
@@ -11770,26 +11864,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBrandingSettingsUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Updated Branding settings. */
-            200: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Branding moved to the storefront Composer (`E_MOVED_TO_COMPOSER`). */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AdminBrandingSettings"];
+                        errors: components["schemas"]["BasicMessage"][];
                     };
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
         };
     };
     adminSettingsSmsShow: {
@@ -13863,26 +13952,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBannerCreate"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The created banner. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"];
-                    };
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminBannersReorder: {
@@ -13895,26 +13969,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBannerReorderRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The placement's banners in their new order. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"][];
-                    };
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationError"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminBannersShow: {
@@ -13961,16 +14020,9 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminBannersUpdate: {
@@ -13985,27 +14037,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminBannerUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description The updated banner. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AdminBanner"];
-                    };
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
+            410: components["responses"]["MovedToComposer"];
         };
     };
     adminPaymentAttemptsIndex: {
@@ -18633,6 +18669,135 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminComposerHandoff: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    page?: "home" | "product" | "listing";
+                };
+            };
+        };
+        responses: {
+            /** @description Minted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerHandoff"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    adminComposerStatus: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ComposerStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminStaffIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffMember"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminStaffPermissionsUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    permissions: components["schemas"]["StaffPermission"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffMember"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
 }

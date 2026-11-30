@@ -22,7 +22,7 @@ class ProxyError extends Error {
  * action, name `admin_csrf`) and survives until logout / session expiry. Returns `undefined` only
  * in SSR contexts where `document` is not defined — every mutation hook must run in the browser.
  */
-function getCsrfToken(): string | undefined {
+export function getCsrfToken(): string | undefined {
     if (typeof document === "undefined") return undefined;
     const match = document.cookie.match(/(?:^|;\s*)admin_csrf=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : undefined;

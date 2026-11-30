@@ -4456,7 +4456,8 @@
             "notifications": "Notifications",
             "messages": "Sent messages",
             "returns": "Returns",
-            "banners": "Banners",
+            "design": "Shop design",
+            "staff": "Staff",
             "checkout": "Checkout"
         },
         "general": {
@@ -4830,64 +4831,6 @@
         "banner": "You are viewing {shop}'s admin as support.",
         "exit": "Exit impersonation",
         "exiting": "Exiting…"
-    },
-    "Branding": {
-        "title": "Branding",
-        "subtitle": "Customize how your storefront looks. These settings change the shop, not this admin panel.",
-        "identity": {
-            "title": "Identity",
-            "subtitle": "Your shop's name and tagline as shown on the storefront.",
-            "name": "Shop name",
-            "nameHelp": "Shown in the storefront header and browser title.",
-            "tagline": "Tagline",
-            "taglineHelp": "A short line shown under the shop name."
-        },
-        "assets": {
-            "title": "Logo & favicon",
-            "subtitle": "Upload from your media library. With no logo, the storefront shows a name monogram.",
-            "logo": "Logo",
-            "favicon": "Favicon",
-            "choose": "Choose image",
-            "change": "Change",
-            "remove": "Remove"
-        },
-        "typography": {
-            "title": "Typography",
-            "font": "Font",
-            "fontHelp": "The typeface the storefront loads."
-        },
-        "fonts": {
-            "vazirmatn": "Vazirmatn",
-            "inter": "Inter"
-        },
-        "palette": {
-            "title": "Color palette",
-            "subtitle": "Colors are stored as OKLCH and applied to the storefront before first paint.",
-            "background": "Background",
-            "foreground": "Foreground",
-            "muted": "Muted",
-            "muted_foreground": "Muted foreground",
-            "border": "Border",
-            "accent": "Accent",
-            "accent_foreground": "Accent foreground"
-        },
-        "preview": {
-            "title": "Live preview",
-            "subtitle": "A storefront-style swatch reflecting the chosen palette.",
-            "nav": "Shop",
-            "heading": "New season, fresh looks",
-            "body": "Discover this week's arrivals, picked for you.",
-            "cta": "Shop now",
-            "muted": "Free shipping over a threshold",
-            "navProducts": "Products",
-            "navAbout": "About"
-        },
-        "save": "Save changes",
-        "saving": "Saving…",
-        "discard": "Discard",
-        "unsaved": "You have unsaved changes",
-        "saveError": "Couldn't save. Please try again.",
-        "invalidColor": "Enter a valid OKLCH color, e.g. oklch(60% 0.18 250)."
     },
     "Status": {
         "active": "Active",
@@ -5575,115 +5518,6 @@
             "cancelled": "Withdrawn"
         }
     },
-    "Banners": {
-        "title": "Banners",
-        "subtitle": "Curate your storefront home: the hero slider at the top, the promo tiles below it and two banner pairs further down.",
-        "placementsLabel": "Banner placements",
-        "placements": {
-            "home_hero": {
-                "name": "Home hero slider",
-                "description": "Large banners at the top of the home page, rotating in your order."
-            },
-            "home_promo": {
-                "name": "Promo tiles",
-                "description": "2 to 4 banners side by side, right below the home slider."
-            },
-            "home_duo_1": {
-                "name": "Banner pair — upper",
-                "description": "Two wide banners side by side, below the category offers."
-            },
-            "home_duo_2": {
-                "name": "Banner pair — lower",
-                "description": "Two wide banners side by side, further down the home page."
-            }
-        },
-        "layouts": {
-            "carousel": "Rotating slider",
-            "grid": "Side-by-side tiles"
-        },
-        "sizes": "Recommended size: desktop {width}×{height} px, mobile {mobileWidth}×{mobileHeight} px",
-        "capacity": "{count} of {max} banners · {live} live",
-        "add": "Add banner",
-        "full": "This placement is full — delete a banner to add another.",
-        "untitled": "Banner #{id}",
-        "noLink": "No link",
-        "editAria": "Edit {name}",
-        "activeAria": "Show {name}",
-        "toggleError": "Couldn't save the banner's status. Try again.",
-        "columns": {
-            "artwork": "Artwork",
-            "details": "Details",
-            "status": "Status",
-            "active": "Active"
-        },
-        "status": {
-            "live": "Live",
-            "scheduled": "Scheduled",
-            "expired": "Ended",
-            "inactive": "Inactive",
-            "missing_image": "Image deleted"
-        },
-        "schedule": {
-            "always": "Always",
-            "from": "From {start}",
-            "until": "Until {end}",
-            "between": "{start} – {end}"
-        },
-        "empty": {
-            "title": "No banners yet",
-            "home_hero": "Until you add one, the home page shows an automatic slider built from your products.",
-            "home_promo": "Add 2 to 4 banners to show promo tiles below the slider.",
-            "home_duo_1": "Until you add two, this spot shows automatic discount banners for your categories.",
-            "home_duo_2": "Until you add two, this spot shows automatic discount banners for your categories."
-        },
-        "delete": {
-            "title": "Delete this banner?",
-            "description": "“{name}” will be removed from the storefront. Its images stay in the media library."
-        },
-        "preview": {
-            "title": "Preview",
-            "desktop": "Desktop",
-            "mobile": "Mobile",
-            "mobileFallback": "Mobile (desktop artwork, cropped)"
-        },
-        "sheet": {
-            "createTitle": "New banner",
-            "editTitle": "Edit banner",
-            "description": "Desktop artwork at {width}×{height} and mobile artwork at {mobileWidth}×{mobileHeight} px look best.",
-            "desktopImage": "Desktop image ({width}×{height})",
-            "mobileImage": "Mobile image ({width}×{height}) — optional",
-            "desktopRequired": "Choose a desktop image to save.",
-            "link": "Link",
-            "linkHint": "A shop path like /category/phones or a full https URL. Leave empty for a banner that isn't clickable.",
-            "linkInvalid": "The link must start with “/” or be a full http or https URL.",
-            "copy": "Text",
-            "locales": {
-                "fa": "فارسی",
-                "en": "English"
-            },
-            "alt": "Image alt text",
-            "altHint": "For shoppers who can't see the image — briefly describe what the banner says.",
-            "copyHint": "Title, subtitle and button are optional — leave them empty when the text is part of the artwork.",
-            "title": "Title",
-            "subtitle": "Subtitle",
-            "cta": "Button label (CTA)",
-            "schedule": "Schedule",
-            "startsAt": "Show from",
-            "endsAt": "Show until",
-            "noBound": "No limit",
-            "time": "{label} time",
-            "scheduleHint": "Empty means no limit. Times are in your device's time zone.",
-            "windowInvalid": "The end must be after the start.",
-            "active": "Active",
-            "activeHint": "An inactive banner is hidden from the storefront.",
-            "cancel": "Cancel",
-            "create": "Add banner",
-            "save": "Save changes",
-            "created": "Banner added.",
-            "saved": "Banner saved.",
-            "saveError": "Couldn't save the banner. Try again."
-        }
-    },
     "Marketing": {
         "schedule": {
             "pickDay": "Pick a day",
@@ -5856,6 +5690,59 @@
                 "matches": "{formatted} products in the collection ({matched} match)",
                 "matching": "Counting…"
             }
+        }
+    },
+    "Composer": {
+        "customize": "Edit shop design",
+        "customizeHint": "Opens the shop in edit mode in a new tab",
+        "pages": {
+            "home": "Home page",
+            "product": "Product page",
+            "listing": "Listings & categories"
+        },
+        "design": {
+            "title": "Shop design",
+            "subtitle": "Edit the shop's layout, banners and look on the shop itself",
+            "intro": "The editor opens your shop the way shoppers see it: drag sections around, swap banners right on their section and set colours and logo in the Theme panel. Changes save to a private draft; shoppers see nothing until you press Publish.",
+            "startOn": "Start on",
+            "open": "Edit shop design",
+            "opensInNewTab": "Opens in a new tab",
+            "noPermission": "Designing the shop needs the “Shop design” permission. Ask the shop owner to grant it under Staff.",
+            "notComposable": "This shop's current template doesn't support the editor yet.",
+            "liveTitle": "Published version",
+            "neverPublished": "Nothing published yet; the shop shows its default layout.",
+            "version": "Version {number}",
+            "publishedAt": "Published {when}",
+            "publishedBy": "by {name}",
+            "unpublished": "Unpublished changes",
+            "upToDate": "The draft matches the published version",
+            "versionsHint": "Earlier versions and one-click rollback live in the editor, under Versions.",
+            "movedTitle": "What lives where",
+            "movedBody": "Banners and branding (logo, colour, corners and fonts) are now edited on the shop itself. Products, deals, collections and the automatic fallback switches stay here in the admin; shop sections only point at them.",
+            "loadFailed": "Couldn't load the design status"
+        },
+        "staff": {
+            "title": "Staff",
+            "subtitle": "The shop's admins and what they may do",
+            "permission": "Shop design",
+            "permissionHint": "Open the shop editor, save drafts and publish",
+            "owner": "Owner",
+            "ownerAlways": "The owner always has every permission",
+            "onlyOwner": "Only the shop owner can change permissions.",
+            "you": "You",
+            "saving": "Saving…",
+            "saved": "Updated “{name}”",
+            "saveFailed": "Couldn't save “{name}”",
+            "empty": "No other admins for this shop yet.",
+            "loadFailed": "Couldn't load the staff list",
+            "revokeNote": "Removing it closes that person's open editor on their next request."
+        },
+        "dashboard": {
+            "title": "Shop look",
+            "body": "Change banners, page layout and colours on the shop itself.",
+            "live": "Version {number} is live",
+            "default": "Default layout",
+            "unpublished": "You have unpublished changes"
         }
     }
 }

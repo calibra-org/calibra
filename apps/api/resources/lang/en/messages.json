@@ -214,6 +214,7 @@
         },
         "banners": {
             "not_found": "Banner not found.",
+            "moved_to_composer": "Banners are now edited on the shop itself: open “Edit shop design”.",
             "invalid_link": "The link must be a shop path starting with “/” or a full http or https URL.",
             "invalid_timestamp": "That date and time is not valid.",
             "invalid_window": "The end time must be after the start time.",
@@ -246,6 +247,24 @@
             "product_not_found": "Some of the products were not found.",
             "too_many_items": "A collection can hold at most {max} products.",
             "title_required": "Enter a Persian title."
+        },
+        "composer": {
+            "branding_moved": "Branding moved to Shop design: open “Edit shop design” to change it.",
+            "session": "Your editing session has ended. Open “Edit shop design” from the admin panel again.",
+            "forbidden": "You don't have permission to design this shop.",
+            "not_composable": "This shop's template can't be customized yet.",
+            "handoff_invalid": "This editing link is not valid.",
+            "handoff_expired": "This editing link has expired. Open “Edit shop design” from the admin panel again.",
+            "locked": "{name} is editing this shop right now.",
+            "lock_lost": "{name} took over editing. Your unsaved step was kept in your history.",
+            "no_lock": "Open the editor again to continue editing.",
+            "stale": "This design was changed somewhere else. The latest version was loaded.",
+            "invalid": "Some of these changes can't be saved.",
+            "too_large": "This design is too large to save.",
+            "version_not_found": "Version not found.",
+            "owner_only": "Only the shop owner can change staff permissions.",
+            "owner_immutable": "The shop owner always has every permission.",
+            "staff_not_found": "Staff member not found."
         }
     },
     "order": {

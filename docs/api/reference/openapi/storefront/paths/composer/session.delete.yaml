@@ -1,0 +1,16 @@
+operationId: composerSessionDestroy
+summary: End the editor session (exit)
+description: >
+    Revokes the session server-side and releases its edit lock. Audited (`composer.session.end`).
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Ended.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

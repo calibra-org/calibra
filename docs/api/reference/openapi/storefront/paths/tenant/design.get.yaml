@@ -1,0 +1,31 @@
+operationId: storefrontDesignShow
+summary: The shop's published design (public)
+description: >
+    The PUBLISHED Composer design of the shop's template (never the draft) with its references
+    resolved for the request locale; `data: null` when nothing was published (render the template's
+    default composition) or the template is not composable. Cached per shop, template and locale,
+    busted on publish / restore; slide schedules are applied per request.
+tags: [Tenant]
+security: []
+
+parameters:
+    - name: template
+      in: query
+      required: false
+      schema: { type: string, maxLength: 48 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            anyOf:
+                                - type: "null"
+                                - $ref: "../../components/schemas/PublishedDesign.yaml"
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

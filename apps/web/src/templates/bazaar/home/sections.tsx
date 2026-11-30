@@ -21,13 +21,22 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { BrandTileData } from "../lib/brands";
 import type { CategoryNode } from "../lib/category-tree";
-import { type CategoryProducts, type PromoBanner, categoryTileImage, onSaleFirst } from "../lib/home";
+import {
+    type CategoryProducts,
+    type PromoBanner,
+    STRIP_STYLES,
+    type StripStyle,
+    categoryTileImage,
+    onSaleFirst,
+    visibleShortcuts,
+} from "../lib/home";
 import { productHref, saleDiscount } from "../lib/product";
 import { chunk } from "../lib/rail";
 import { BrandTile } from "../product/brand-tile";
 import { DiscountBadge } from "../product/price-block";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
+import type { TitleAttrs } from "../product/product-rail";
 import { CategoryIcon } from "../ui/category-icon";
 import { ChevronForward, SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
@@ -39,23 +48,25 @@ import { FOCUS_RING, buttonClasses } from "../ui/styles";
  */
 
 /** The one-line call-to-action bar under the hero: how many products are on sale now → `/deals`. */
-export function PromoStrip({ dealCount }: { dealCount: number | null }) {
+export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount: number | null; look?: StripStyle }) {
     const t = useTranslations("bazaar.home.promo");
     const locale = useLocale();
     if (dealCount === 0) return null;
     return (
         <Link
             href="/deals"
-            className={cn(
-                "group flex h-11 items-center gap-3 rounded-pill bg-linear-to-l from-deal to-deal-strong ps-4 pe-2 text-deal-foreground rtl:bg-linear-to-r lg:h-12",
-                FOCUS_RING,
-            )}
+            className={cn("group flex h-11 items-center gap-3 rounded-pill ps-4 pe-2 lg:h-12", look.bar, FOCUS_RING)}
         >
             <BadgePercent aria-hidden="true" className="size-5 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-body-sm font-bold lg:text-body">
                 {dealCount ? t("deals", { formatted: formatNumber(dealCount, locale) }) : t("dealsGeneric")}
             </span>
-            <span className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-pill bg-deal-foreground/15 px-3 text-body-sm font-bold transition-colors group-hover:bg-deal-foreground/25">
+            <span
+                className={cn(
+                    "inline-flex h-7 shrink-0 items-center gap-0.5 rounded-pill px-3 text-body-sm font-bold transition-colors",
+                    look.pill,
+                )}
+            >
                 {t("cta")}
                 <ChevronForward className="size-3.5" />
             </span>
@@ -82,13 +93,22 @@ const SHORTCUTS: Shortcut[] = [
     { key: "lists", href: "/account/lists", icon: Heart, tone: "bg-danger-soft text-danger-ink" },
 ];
 
-/** Quick-access shortcuts: round icon tiles with two-line labels; a scroller on phones, 8-up from `md`. */
-export function Shortcuts() {
+/**
+ * Quick-access shortcuts: round icon tiles with two-line labels; a scroller on phones, 8-up from `md`
+ * (6-up without the account shortcuts).
+ */
+export function Shortcuts({ accountLinks = true }: { accountLinks?: boolean }) {
     const t = useTranslations("bazaar.home.shortcuts");
+    const items = visibleShortcuts(SHORTCUTS, accountLinks);
     return (
         <nav aria-label={t("title")}>
-            <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none md:mx-0 md:grid md:grid-cols-8 md:px-0">
-                {SHORTCUTS.map(({ key, href, icon: Icon, tone }) => (
+            <ul
+                className={cn(
+                    "-mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none md:mx-0 md:grid md:px-0",
+                    items.length === SHORTCUTS.length ? "md:grid-cols-8" : "md:grid-cols-6",
+                )}
+            >
+                {items.map(({ key, href, icon: Icon, tone }) => (
                     <li key={key} className="w-[4.75rem] shrink-0 md:w-auto">
                         <Link
                             href={href}
@@ -249,16 +269,37 @@ export function PromoBanners({ banners }: { banners: readonly PromoBanner[] }) {
  * "Shop by category": round tiles for the top categories — the category image when the API sends
  * one, else a real product shot from that category, else its `CategoryIcon`. 4 per row on phones, 8 on desktop.
  */
-export function CategoryTiles({ lists, tree }: { lists: readonly CategoryProducts[]; tree: readonly CategoryNode[] }) {
+export function CategoryTiles({
+    lists,
+    tree,
+    title,
+    titleAttrs,
+    count = 8,
+}: {
+    lists: readonly CategoryProducts[];
+    tree: readonly CategoryNode[];
+    /** The merchant's own heading; the template's "shop by category" when absent. */
+    title?: string | null;
+    titleAttrs?: TitleAttrs;
+    /** How many top categories to show (8 = one desktop row). */
+    count?: number;
+}) {
     const t = useTranslations("bazaar.home");
     if (tree.length === 0) return null;
     const byId = new Map(lists.map((list) => [list.node.id, list.products]));
     const used = new Set<string>();
     return (
         <section aria-labelledby="home-shop-by-category" className="flex flex-col gap-3">
-            <SectionHeader title={<span id="home-shop-by-category">{t("shopByCategory")}</span>} href="/categories" />
+            <SectionHeader
+                title={
+                    <span id="home-shop-by-category" {...titleAttrs}>
+                        {title || t("shopByCategory")}
+                    </span>
+                }
+                href="/categories"
+            />
             <ul className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6 lg:grid-cols-8">
-                {tree.slice(0, 8).map((node) => {
+                {tree.slice(0, count).map((node) => {
                     const image = categoryTileImage(node, byId.get(node.id) ?? [], used);
                     return (
                         <li key={node.id}>
@@ -294,26 +335,37 @@ export function CategoryTiles({ lists, tree }: { lists: readonly CategoryProduct
  * The best-seller ranked list: 1…9 in columns of three — a scroller of columns on phones, three
  * bordered columns side by side on desktop.
  */
-export function BestSellers({ products }: { products: readonly CardProduct[] }) {
+export function BestSellers({
+    products,
+    title,
+    titleAttrs,
+    count = 9,
+}: {
+    products: readonly CardProduct[];
+    title?: string | null;
+    titleAttrs?: TitleAttrs;
+    /** 3, 6 or 9 ranked products (columns of three). */
+    count?: number;
+}) {
     const t = useTranslations("bazaar.home");
     if (products.length < 3) return null;
-    const columns = chunk(products.slice(0, 9), 3);
+    const heading = title || t("bestSellers");
+    const columns = chunk(products.slice(0, count), 3);
     return (
         <section
             aria-labelledby="home-best-sellers"
             className="flex flex-col gap-3 lg:rounded-banner lg:border lg:border-divider lg:p-4"
         >
             <SectionHeader
-                title={<span id="home-best-sellers">{t("bestSellers")}</span>}
+                title={
+                    <span id="home-best-sellers" {...titleAttrs}>
+                        {heading}
+                    </span>
+                }
                 icon={Trophy}
                 href="/products?sort=popularity"
             />
-            <Rail
-                label={t("bestSellers")}
-                itemClassName="w-[17.5rem] lg:w-[calc((100%-2rem)/3)]"
-                className="gap-4"
-                arrows={false}
-            >
+            <Rail label={heading} itemClassName="w-[17.5rem] lg:w-[calc((100%-2rem)/3)]" className="gap-4" arrows={false}>
                 {columns.map((column, c) => (
                     <ol key={c} start={c * 3 + 1} className="flex flex-col divide-y divide-divider">
                         {column.map((product, r) => (
@@ -329,13 +381,32 @@ export function BestSellers({ products }: { products: readonly CardProduct[] }) 
 }
 
 /** A brand tile row: logo tiles when the API sends brand images, else the brand name set as a wordmark. */
-export function BrandRow({ shop, brands }: { shop: string; brands: readonly BrandTileData[] }) {
+export function BrandRow({
+    shop,
+    brands,
+    title,
+    titleAttrs,
+}: {
+    shop: string;
+    brands: readonly BrandTileData[];
+    title?: string | null;
+    titleAttrs?: TitleAttrs;
+}) {
     const t = useTranslations("bazaar.home");
     if (brands.length < 3) return null;
+    const heading = title || t("brands", { shop });
     return (
         <section aria-labelledby="home-brands" className="flex flex-col gap-3">
-            <SectionHeader title={<span id="home-brands">{t("brands", { shop })}</span>} icon={Award} href="/brands" />
-            <Rail label={t("brands", { shop })} itemClassName="w-28 lg:w-36">
+            <SectionHeader
+                title={
+                    <span id="home-brands" {...titleAttrs}>
+                        {heading}
+                    </span>
+                }
+                icon={Award}
+                href="/brands"
+            />
+            <Rail label={heading} itemClassName="w-28 lg:w-36">
                 {brands.map((brand) => (
                     <BrandTile key={brand.id} brand={brand} label={t("brandProducts", { brand: brand.name })} />
                 ))}
@@ -351,12 +422,15 @@ export function TrustStrip({
     categoryCount,
     brandCount,
     dealCount,
+    surface = "bg-muted",
 }: {
     shop: string;
     productCount: number | null;
     categoryCount: number;
     brandCount: number;
     dealCount: number | null;
+    /** The strip's tone classes (`toneClasses()`); today's muted fill by default. */
+    surface?: string;
 }) {
     const t = useTranslations("bazaar.home.trust");
     const locale = useLocale();
@@ -394,7 +468,7 @@ export function TrustStrip({
         });
     }
     return (
-        <section aria-label={t("label", { shop })} className="rounded-banner bg-muted p-4 lg:p-6">
+        <section aria-label={t("label", { shop })} className={cn("rounded-banner p-4 lg:p-6", surface)}>
             <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {items.map(({ key, icon: Icon, title, body }) => (
                     <li key={key} className="flex items-center gap-3">

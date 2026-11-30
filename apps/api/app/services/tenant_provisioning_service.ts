@@ -201,6 +201,8 @@ export class TenantProvisioningService {
                 if (input.ownerPhone) user.phone = input.ownerPhone;
                 user.passwordHash = ownerPassword;
                 user.role = "admin";
+                /** The provisioned admin is the shop's owner: holds every permission and grants them to staff. */
+                user.isShopOwner = true;
                 user.locale = "fa";
                 await user.save();
                 return Number(user.id);

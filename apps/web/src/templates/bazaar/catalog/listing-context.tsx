@@ -2,10 +2,12 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useTransition } from "react";
 
-import { type CatalogParams, catalogHref } from "#/lib/catalog-query";
+import { type CatalogParams, type CatalogSort, catalogHref } from "#/lib/catalog-query";
 import { useRouter } from "#/lib/i18n/navigation";
 
 import type { Facets, FixedParams } from "../lib/filter-model";
+
+import type { CardStyle } from "./design-settings";
 
 /** What every listing control reads: the URL state, the facets, and one way to change the URL. */
 export interface ListingState {
@@ -18,6 +20,10 @@ export interface ListingState {
     total: number;
     /** The display currency label for price filters. */
     currency: string;
+    /** The merchant's default sort (Composer), in effect when the URL has no `sort`; `null` = shop order. */
+    defaultSort: CatalogSort | null;
+    /** How the result cards render (Composer `card_style`). */
+    cardStyle: CardStyle;
     /** Whether a filter/sort change is streaming in (the grid dims). */
     pending: boolean;
     /** Apply URL changes (`null` removes a param; page resets): replaces the URL in a transition. */
@@ -42,6 +48,8 @@ export function ListingProvider({
     facets,
     total,
     currency,
+    defaultSort,
+    cardStyle,
     children,
 }: Omit<ListingState, "pending" | "navigate"> & { children: ReactNode }) {
     const router = useRouter();
@@ -58,8 +66,8 @@ export function ListingProvider({
         [params, pathname, router],
     );
     const value = useMemo(
-        () => ({ pathname, params, fixed, facets, total, currency, pending, navigate }),
-        [pathname, params, fixed, facets, total, currency, pending, navigate],
+        () => ({ pathname, params, fixed, facets, total, currency, defaultSort, cardStyle, pending, navigate }),
+        [pathname, params, fixed, facets, total, currency, defaultSort, cardStyle, pending, navigate],
     );
     return <ListingContext.Provider value={value}>{children}</ListingContext.Provider>;
 }

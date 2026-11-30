@@ -116,3 +116,69 @@ export const reviewVoteLimiter = limiter.define("review_votes", (ctx) => {
         .usingKey(`review_votes:tenant:${tenantId}:user:${subject}`)
         .limitExceeded(() => recordRateLimitThrottled("review_votes"));
 });
+
+/**
+ * Composer (storefront customizer) budgets. The handoff mint is per admin (10/min), the exchange
+ * per IP (10/min: a token is useless after 60 seconds and one use, this only caps guessing noise),
+ * editor writes per session (120/min — autosave is debounced, so a person never gets near it),
+ * publish / restore per session (10/min) and the lock heartbeat per tab (6/min; the editor beats
+ * every 20 seconds).
+ */
+export const composerHandoffLimiter = limiter.define("composer_handoff", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    return limiter
+        .allowRequests(10)
+        .every("1 minute")
+        .usingKey(`composer_handoff:tenant:${tenantId}:user:${ctx.auth.user?.id ?? ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_handoff"));
+});
+
+export const composerExchangeLimiter = limiter.define("composer_exchange", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("1 minute")
+        .usingKey(`composer_exchange:ip:${ctx.request.ip()}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_exchange"));
+});
+
+/** The editor session's id when the request carries a live one, else the IP. */
+function composerSubject(ctx: { composer?: { session: { id: unknown } }; request: { ip(): string } }): string {
+    return ctx.composer ? `session:${String(ctx.composer.session.id)}` : `ip:${ctx.request.ip()}`;
+}
+
+export const composerWriteLimiter = limiter.define("composer_writes", (ctx) => {
+    return limiter
+        .allowRequests(120)
+        .every("1 minute")
+        .usingKey(`composer_writes:${composerSubject(ctx)}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_writes"));
+});
+
+export const composerPublishLimiter = limiter.define("composer_publish", (ctx) => {
+    return limiter
+        .allowRequests(10)
+        .every("1 minute")
+        .usingKey(`composer_publish:${composerSubject(ctx)}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_publish"));
+});
+
+/**
+ * Lock heartbeats, keyed on the editor session only: the tab id is client-chosen, so keying on it
+ * would let a caller rotate ids past the cap. 12/min covers a couple of tabs at one beat per 20 s.
+ */
+export const composerHeartbeatLimiter = limiter.define("composer_heartbeat", (ctx) => {
+    return limiter
+        .allowRequests(12)
+        .every("1 minute")
+        .usingKey(`composer_heartbeat:${composerSubject(ctx)}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_heartbeat"));
+});
+
+/** Composer media uploads (up to 10 MB each): 30/min per editor session, apart from the write budget. */
+export const composerMediaLimiter = limiter.define("composer_media", (ctx) => {
+    return limiter
+        .allowRequests(30)
+        .every("1 minute")
+        .usingKey(`composer_media:${composerSubject(ctx)}`)
+        .limitExceeded(() => recordRateLimitThrottled("composer_media"));
+});

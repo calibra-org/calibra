@@ -1,0 +1,25 @@
+title: ComposerDraft
+type: object
+description: The private draft as the editor loads it.
+required: [template, document, revision, published_version, has_unpublished_changes, warnings, refs, legacy]
+properties:
+    template: { type: string }
+    document: { $ref: "./DesignDocument.yaml" }
+    revision: { type: integer, description: Send it back as `base_revision` on the next write. }
+    published_version:
+        anyOf:
+            - type: "null"
+            - $ref: "./PublishedVersionSummary.yaml"
+    has_unpublished_changes: { type: boolean }
+    warnings:
+        type: array
+        items: { $ref: "./ComposerIssue.yaml" }
+    refs: { $ref: "./ComposerResolvedRefs.yaml" }
+    legacy:
+        type: object
+        description: The shop's legacy banner placements, still read by banner sections that were never edited.
+        required: [placements]
+        properties:
+            placements:
+                type: array
+                items: { $ref: "./StorefrontPlacement.yaml" }

@@ -107,7 +107,19 @@
 	request_body {
 		max_size 10MB
 	}
-	reverse_proxy web:3000
+	# A browser holding a Composer editor cookie gets private renders (the draft). Next replaces any
+	# Vary a page sets, so the edge appends `Vary: Cookie` after the response is built: no shared
+	# cache may ever key an editor render the same as a shopper's.
+	@composer_editor header_regexp Cookie (?:^|;\s*)(?:__Host-)?calibra_editor=
+	header @composer_editor {
+		+Vary Cookie
+		defer
+	}
+	# The shop's route handlers hand the API one client IP (Composer limits + audit): always the
+	# address Caddy resolved (trusted_proxies aware), never a client-sent header.
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 # ---------------------------------------------------------------------------- sites

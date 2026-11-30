@@ -7,9 +7,10 @@ import { useState } from "react";
 import { localDigits } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { activeFilterChips, activeFilterCount, currentSort, type FilterChip, TOGGLE_KEYS, TOGGLE_ON } from "../lib/filter-model";
+import { activeFilterChips, activeFilterCount, type FilterChip, TOGGLE_KEYS, TOGGLE_ON } from "../lib/filter-model";
 import { Chip } from "../ui/chip";
 
+import { effectiveSort } from "./design-settings";
 import { attributeValueLabel, useAmountLabel } from "./filter-fields";
 import { type FacetScreen, FilterSheet } from "./filter-panel";
 import { useListing } from "./listing-context";
@@ -27,13 +28,13 @@ const ATTRIBUTE_CHIPS = 2;
 export function ChipBar({ className }: { className?: string }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
-    const { params, fixed, facets, currency, navigate } = useListing();
+    const { params, fixed, facets, currency, navigate, defaultSort } = useListing();
     const amount = useAmountLabel(currency);
     const [sortOpen, setSortOpen] = useState(false);
     const [filterOpen, setFilterOpen] = useState(false);
     const [screen, setScreen] = useState<FacetScreen | null>(null);
     const count = activeFilterCount(params, fixed);
-    const sort = currentSort(params);
+    const sort = effectiveSort(params, defaultSort);
     const price = activeFilterChips(params, facets, fixed).find((chip) => chip.key === "price");
 
     const openSheet = (target: FacetScreen | null) => {

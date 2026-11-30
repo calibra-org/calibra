@@ -3,10 +3,10 @@ import type { StorefrontOperations, StorefrontSchemas } from "@calibra/sdk";
 import { getLocale } from "next-intl/server";
 import { cache } from "react";
 
-import { apiServer } from "#/lib/api";
+import { apiEditor, apiServer } from "#/lib/api";
 import { isNotFound, isUnauthorized } from "#/lib/errors";
 import { fallbackMoneyConfig, type MoneyFormatConfig, toMoneyConfig } from "#/lib/format";
-import { cartToken, sessionToken } from "#/lib/session";
+import { cartToken, editorToken, sessionToken } from "#/lib/session";
 
 /**
  * The storefront's read layer. Every loader goes through {@link apiServer} (locale + tenant + session
@@ -481,3 +481,65 @@ export async function getActiveAlertsFor(productId: number): Promise<ProductAler
         return [];
     }
 }
+
+export type PublishedDesign = Schemas["PublishedDesign"];
+export type ComposerDraft = Schemas["ComposerDraft"];
+export type ComposerSession = Schemas["ComposerSession"];
+export type DesignVersionDetail = Schemas["DesignVersionDetail"];
+
+/**
+ * The shop's PUBLISHED Composer design for a template (`GET /storefront/design`, cached by the API),
+ * or `null` when nothing was published (render the template's default composition) or the API is
+ * unreachable — a shop page never breaks over its design.
+ */
+export const getPublishedDesign = cache(async (template: string): Promise<PublishedDesign | null> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/design", { params: { query: { template } } });
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/**
+ * The editor session behind this browser's editor cookie, validated by the API (session, tenant,
+ * permission), or `null`. Never cached beyond the request.
+ */
+export const getEditorSession = cache(async (): Promise<ComposerSession | null> => {
+    const token = await editorToken();
+    if (!token) return null;
+    try {
+        const api = await apiEditor(token);
+        const { data } = await api.storefront.GET("/api/v1/composer/session");
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/** One published version with its resolved references (the editor's read-only preview; editor session only). */
+export const getDesignVersion = cache(async (id: number): Promise<DesignVersionDetail | null> => {
+    const token = await editorToken();
+    if (!token) return null;
+    try {
+        const api = await apiEditor(token);
+        const { data } = await api.storefront.GET("/api/v1/composer/versions/{id}", { params: { path: { id } } });
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/** The private DRAFT design (editor session only; `no-store`, never in a shared cache). */
+export const getDraftDesign = cache(async (): Promise<ComposerDraft | null> => {
+    const token = await editorToken();
+    if (!token) return null;
+    try {
+        const api = await apiEditor(token);
+        const { data } = await api.storefront.GET("/api/v1/composer/design");
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});

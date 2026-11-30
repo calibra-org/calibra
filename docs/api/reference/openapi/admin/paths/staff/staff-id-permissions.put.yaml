@@ -1,0 +1,45 @@
+operationId: adminStaffPermissionsUpdate
+summary: Set a staff member's permissions
+description: >
+    Owner only. Replaces the member's grants with `permissions`; the same set again is a no-op (no
+    audit row). The owner's own permissions are fixed (422 `E_OWNER_IMMUTABLE`). Revoking
+    `design_storefront` ends that person's editor sessions at once. Audited
+    (`staff.permissions.update`).
+tags: [Admin / Composer]
+security:
+    - BearerAuth: []
+
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [permissions]
+                properties:
+                    permissions:
+                        type: array
+                        items: { $ref: "../../../common/components/schemas/StaffPermission.yaml" }
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/StaffMember.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

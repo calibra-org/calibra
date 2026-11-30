@@ -1,12 +1,13 @@
 import { BadgePercent } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { type CatalogParams, catalogHref } from "#/lib/catalog-query";
+import { type CatalogParams, type CatalogSort, catalogHref } from "#/lib/catalog-query";
 import { soonestSaleEnd } from "#/lib/client/countdown";
 import type { StorefrontCollection, StorefrontDeals } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import type { ListingModel } from "#/lib/page-models/catalog";
 
+import type { CardStyle } from "../catalog/design-settings";
 import { ListingView } from "../catalog/listing-view";
 import type { CategoryNode } from "../lib/category-tree";
 import { type FixedParams, TOGGLE_ON } from "../lib/filter-model";
@@ -24,7 +25,21 @@ export function dealsFixed(source: StorefrontDeals["source"]): FixedParams {
 }
 
 /** `/products`: every product, filterable and sortable. A brand-only URL (from search) is titled with the brand. */
-export function ProductsView({ params, model, tree }: { params: CatalogParams; model: ListingModel; tree: CategoryNode[] }) {
+export function ProductsView({
+    params,
+    model,
+    tree,
+    defaultSort,
+    cardStyle,
+}: {
+    params: CatalogParams;
+    model: ListingModel;
+    tree: CategoryNode[];
+    /** The listing page's default sort (Composer), used when the URL carries none. */
+    defaultSort?: CatalogSort | null;
+    /** The listing page's card style (Composer). */
+    cardStyle?: CardStyle;
+}) {
     const t = useTranslations("bazaar.catalog");
     const brand = params.brand ? model.brands.find((b) => b.value === params.brand)?.label : undefined;
     return (
@@ -36,6 +51,8 @@ export function ProductsView({ params, model, tree }: { params: CatalogParams; m
             title={brand ?? t("title")}
             crumbs={[{ label: t("title") }]}
             noResultsCategories={tree}
+            defaultSort={defaultSort}
+            cardStyle={cardStyle}
         />
     );
 }
@@ -50,11 +67,14 @@ export function DealsView({
     model,
     tree,
     deals,
+    cardStyle,
 }: {
     params: CatalogParams;
     model: ListingModel;
     tree: CategoryNode[];
     deals: StorefrontDeals;
+    /** The listing page's card style (Composer). */
+    cardStyle?: CardStyle;
 }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
@@ -97,6 +117,7 @@ export function DealsView({
             crumbs={[{ label: t("dealsTitle") }]}
             noResultsCategories={tree}
             emptyCopy={{ title: t("dealsEmptyTitle"), body: t("dealsEmptyBody") }}
+            cardStyle={cardStyle}
             above={tabs.length > 0 ? <LinkTabs tabs={tabs} active={params.category ?? ""} label={t("dealsTabs")} /> : undefined}
             banner={
                 model.page.meta.total > 0 ? (
@@ -132,11 +153,14 @@ export function CollectionView({
     model,
     tree,
     collection,
+    cardStyle,
 }: {
     params: CatalogParams;
     model: ListingModel;
     tree: CategoryNode[];
     collection: StorefrontCollection;
+    /** The listing page's card style (Composer). */
+    cardStyle?: CardStyle;
 }) {
     const t = useTranslations("bazaar.catalog");
     const pathname = `/collections/${encodeURIComponent(collection.slug)}`;
@@ -151,6 +175,7 @@ export function CollectionView({
             crumbs={[{ label: collection.title }]}
             noResultsCategories={tree}
             emptyCopy={{ title: t("collectionEmptyTitle"), body: t("collectionEmptyBody") }}
+            cardStyle={cardStyle}
             above={
                 collection.description || collection.image_url ? (
                     <div className="flex items-center gap-3 rounded-card bg-muted p-3 lg:gap-4 lg:p-4">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { toCardProduct } from "#/lib/client/card-product";
 import { getRecentlyViewed } from "#/lib/data";
 import { redirect } from "#/lib/i18n/navigation";
@@ -33,7 +34,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     };
 }
 
-/** `/product/[slug]` (bazaar): slug or numeric id (redirects to the localized slug) → the product page. */
+/**
+ * `/product/[slug]` (bazaar): slug or numeric id (redirects to the localized slug) → the product page,
+ * its blocks below the buy box from the shop's Composer design (draft in the editor's frame).
+ */
 export default async function ProductPage({ params }: { params: Params }) {
     const { locale, slug } = await params;
     setRequestLocale(locale);
@@ -41,17 +45,19 @@ export default async function ProductPage({ params }: { params: Params }) {
     if (!resolved) notFound();
     if (resolved.redirectTo) redirect({ href: resolved.redirectTo, locale });
     const { product } = resolved;
-    const [model, shell, estimate, recent] = await Promise.all([
+    const [model, shell, estimate, recent, design] = await Promise.all([
         loadProductPage(product),
         getBazaarShell(),
         product.virtual || product.downloadable ? Promise.resolve(null) : loadShippingEstimate(product.effective_price ?? 0),
         getRecentlyViewed(13),
+        resolveDesign("bazaar"),
     ]);
     /** One clock reading per request so the deal countdown renders real time on the server. */
     // oxlint-disable-next-line react/purity -- a server component renders once per request; the countdown needs the server's time to render without a placeholder
     const now = Date.now();
     return (
         <ProductView
+            design={design}
             data={{
                 model,
                 tree: shell.tree,

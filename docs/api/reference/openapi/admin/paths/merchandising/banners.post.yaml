@@ -1,31 +1,16 @@
 operationId: adminBannersStore
-summary: Create a banner
+summary: Create a banner (retired)
+deprecated: true
 description: >
-    Adds a banner to the end of its placement. Both images must be this shop's library images
-    (`banner.media_not_found` / `banner.media_not_image`), the link a shop path or absolute http(s)
-    URL (`banner.invalid_link`), the window's end after its start (`banner.invalid_window`), and the
-    placement below its capacity (`banner.placement_full`). Audited as `banners.create`.
+    Retired with the admin Banners tab: banners are edited on their section in the storefront
+    Composer (`GET /api/v1/composer/legacy-slides` adopts the existing ones into the design). Always
+    `410 E_MOVED_TO_COMPOSER`; nothing is written.
 tags: [Admin / Merchandising]
 
 parameters:
     - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
 
-requestBody:
-    required: true
-    content:
-        application/json:
-            schema: { $ref: "../../components/schemas/AdminBannerCreate.yaml" }
-
 responses:
-    "201":
-        description: The created banner.
-        content:
-            application/json:
-                schema:
-                    type: object
-                    required: [data]
-                    properties:
-                        data: { $ref: "../../components/schemas/AdminBanner.yaml" }
     "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
     "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
-    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "410": { $ref: "../../../common/components/responses/MovedToComposer.yaml" }

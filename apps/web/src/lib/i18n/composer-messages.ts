@@ -1,0 +1,28 @@
+import type { Locale } from "@calibra/shared/i18n";
+
+type Catalog = Record<string, unknown>;
+
+/**
+ * The Composer's copy (`messages/composer/<locale>/<area>.json`), one file per builder so parallel
+ * work never edits the same JSON. Assembled under `composer.*` to match the package's message keys:
+ * `common.json` holds `pages` / `zones` / `fields` / `options` / `reasons` / `hints`; `editor.json`
+ * is `composer.editor`, `theme.json` is `composer.theme`; the section labels of every family
+ * (`sections-*.json`, `banners.json`) merge into `composer.sections`.
+ *
+ * Loaded only for the editor and for the canvas frame (edit mode), never for shoppers.
+ */
+const SECTION_AREAS = ["sections-home", "sections-product", "sections-listing", "banners"] as const;
+
+async function area(locale: Locale, name: string): Promise<Catalog> {
+    return (await import(`../../../messages/composer/${locale}/${name}.json`)).default as Catalog;
+}
+
+export async function composerMessages(locale: Locale): Promise<Catalog> {
+    const [common, editor, theme, ...sections] = await Promise.all([
+        area(locale, "common"),
+        area(locale, "editor"),
+        area(locale, "theme"),
+        ...SECTION_AREAS.map((name) => area(locale, name)),
+    ]);
+    return { ...common, editor, theme, sections: Object.assign({}, ...sections) };
+}

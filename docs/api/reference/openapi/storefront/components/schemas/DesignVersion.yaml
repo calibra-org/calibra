@@ -1,0 +1,19 @@
+title: DesignVersion
+type: object
+required: [id, number, source, restored_from_id, note, published_by, published_at, is_current]
+properties:
+    id: { type: integer }
+    number: { type: integer }
+    source: { type: string, enum: [publish, restore] }
+    restored_from_id: { type: [integer, "null"] }
+    note: { type: [string, "null"] }
+    published_by:
+        anyOf:
+            - type: "null"
+            - type: object
+              required: [id, name]
+              properties:
+                  id: { type: integer }
+                  name: { type: string }
+    published_at: { type: string, format: date-time }
+    is_current: { type: boolean }
