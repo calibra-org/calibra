@@ -35,6 +35,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
                 preferredAddressId={model.preferredAddressId}
                 guestDestination={model.guestDestination}
                 devInboxUrl={model.devInboxUrl}
+                guestAutoAccount={model.guestAutoAccount}
             />
         </div>
     );

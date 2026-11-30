@@ -25,6 +25,7 @@ import { AddressPicker } from "#/components/address/address-picker";
 import { OtpForm } from "#/components/auth/otp-form";
 import { Totals } from "#/components/cart/totals";
 import { DeliverySlotPicker } from "#/components/checkout/delivery-slot-picker";
+import { PhoneVerification } from "#/components/checkout/phone-verification";
 import { ShippingRateContent } from "#/components/checkout/shipping-rate";
 import { Price, useMoney } from "#/components/money";
 import { ProductImage } from "#/components/product/product-image";
@@ -116,6 +117,7 @@ export function CheckoutForm({
     preferredAddressId,
     guestDestination,
     devInboxUrl,
+    guestAutoAccount = false,
 }: {
     initialCart: Cart;
     regions: Region[];
@@ -126,6 +128,8 @@ export function CheckoutForm({
     preferredAddressId: string | null;
     guestDestination: { regionId: number; cityId: number | null; cityName: string | null } | null;
     devInboxUrl: string | null;
+    /** A guest verifies their mobile when placing the order and the purchase signs them up / in. */
+    guestAutoAccount?: boolean;
 }) {
     const t = useTranslations("checkout");
     const td = useTranslations("delivery");
@@ -185,6 +189,8 @@ export function CheckoutForm({
         submit: onSubmit,
         acceptNewPrices,
         acceptingPrices,
+        verification,
+        verifiesPhone,
     } = useCheckoutController({
         initialCart,
         methods,
@@ -194,6 +200,7 @@ export function CheckoutForm({
         preferredAddressId,
         guestDestination,
         addressIdPrefix: "checkout-address",
+        guestAutoAccount,
         notify: ({ tone, title }) => toast({ tone, title }),
         onInvalid: (step) =>
             scrollTo(
@@ -283,7 +290,8 @@ export function CheckoutForm({
                     <summary className="flex cursor-pointer list-none items-center gap-3 text-sm leading-6 text-foreground">
                         <UserRound aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />
                         <span className="flex-1">
-                            {t("guestPrompt")} <span className="font-bold text-accent-ink">{t("signInToTrack")}</span>
+                            {verifiesPhone ? t("verify.guestPrompt") : t("guestPrompt")}{" "}
+                            <span className="font-bold text-accent-ink">{t("signInToTrack")}</span>
                         </span>
                     </summary>
                     <div className="mt-4 max-w-md">
@@ -625,6 +633,11 @@ export function CheckoutForm({
                                     {submitLabel}
                                 </Button>
                             )}
+                            {verifiesPhone ? (
+                                <p data-testid="guest-account-note" className="text-xs leading-5 text-muted-foreground">
+                                    {t("verify.guestNote")}
+                                </p>
+                            ) : null}
                             <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
                                 <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success-ink" />
                                 {t("terms")}
@@ -634,6 +647,7 @@ export function CheckoutForm({
                 </aside>
             </form>
 
+            <PhoneVerification verification={verification} devInboxUrl={devInboxUrl} />
             <Sheet open={pickerOpen} onClose={() => setPickerOpen(false)} desktop="dialog" title={t("chooseAddress")}>
                 <AddressPicker
                     name="checkout-saved-address"

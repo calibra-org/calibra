@@ -282,6 +282,21 @@ export const getPaymentMethods = cache(async (): Promise<PaymentMethod[]> => {
     }
 });
 
+/**
+ * The shop's checkout rules: whether a guest buyer verifies their mobile at checkout and gets an
+ * account with the purchase. An unreachable API reads as "off" — the guest checkout that needs no
+ * extra step (the API refuses the step anyway when the shop switched it off).
+ */
+export const getCheckoutSettings = cache(async (): Promise<{ guestAutoAccount: boolean }> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/checkout-settings");
+        return { guestAutoAccount: data?.data.guest_auto_account ?? false };
+    } catch {
+        return { guestAutoAccount: false };
+    }
+});
+
 export async function getOrders(page: number): Promise<{ data: Order[]; meta: PaginationMeta }> {
     const api = await apiServer();
     const { data } = await api.storefront.GET("/api/v1/account/orders", {

@@ -5,6 +5,7 @@ import {
     type CustomerAddress,
     findOrderByNumber,
     getAddresses,
+    getCheckoutSettings,
     getMe,
     getPaymentMethods,
     getRegions,
@@ -28,6 +29,8 @@ export interface CheckoutModel {
     preferredAddressId: string | null;
     guestDestination: { regionId: number; cityId: number | null; cityName: string | null } | null;
     devInboxUrl: string | null;
+    /** A guest verifies their mobile just before the order is placed and the purchase signs them up / in. */
+    guestAutoAccount: boolean;
 }
 
 /**
@@ -37,12 +40,13 @@ export interface CheckoutModel {
  * to the cart.
  */
 export async function loadCheckout(): Promise<CheckoutModel | null> {
-    const [cart, me, regions, methods, chosen] = await Promise.all([
+    const [cart, me, regions, methods, chosen, settings] = await Promise.all([
         loadCart(),
         getMe(),
         getRegions(),
         getPaymentMethods(),
         deliverTo(),
+        getCheckoutSettings(),
     ]);
     if (!cart || cart.items.length === 0) return null;
     let addresses: CustomerAddress[] = [];
@@ -73,6 +77,7 @@ export async function loadCheckout(): Promise<CheckoutModel | null> {
             ? { regionId: chosen.regionId, cityId: chosen.cityId, cityName: chosen.cityName }
             : null,
         devInboxUrl: devSmsInboxUrl(),
+        guestAutoAccount: me === null && settings.guestAutoAccount,
     };
 }
 

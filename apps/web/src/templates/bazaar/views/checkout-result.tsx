@@ -6,6 +6,7 @@ import { localDigits } from "#/lib/format";
 import type { CheckoutFailedModel, CheckoutSuccessModel, FailedQuery } from "#/lib/page-models/checkout";
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { AccountWelcomeNote } from "../checkout/account-welcome";
 import { AutoRecheck, OrderNumberCopy, RetryPaymentPanel } from "../checkout/result-parts";
 import { Amount } from "../ui/amount";
 import { ButtonLink } from "../ui/button";
@@ -142,6 +143,7 @@ export function CheckoutSuccessView({ model }: { model: CheckoutSuccessModel }) 
             }
         >
             {orderNumber ? <OrderNumberCopy value={orderNumber} shown={shown} /> : null}
+            <AccountWelcomeNote signedIn={signedIn} />
             <FactList rows={rows} />
             {bank && (bank.iban || bank.account_name) ? (
                 <div className="space-y-2 text-start">

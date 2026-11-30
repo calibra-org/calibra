@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ClipboardList, MapPin, MessageSquareText, Truck, Wallet } from "lucide-react";
+import { CalendarClock, ClipboardList, MapPin, MessageSquareText, Truck, UserRoundCheck, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -39,6 +39,7 @@ export function PaymentStep({
     const td = useTranslations("delivery");
     const tb = useTranslations("bazaar.checkout");
     const tc = useTranslations("common");
+    const tv = useTranslations("checkout.verify");
     const locale = useLocale();
     const [noteOpen, setNoteOpen] = useState(checkout.note !== "");
     const provinceName = (id: number | null | undefined) => regions.find((r) => r.id === id)?.name ?? null;
@@ -153,8 +154,19 @@ export function PaymentStep({
                         + {tb("addNote")}
                     </button>
                 )}
-                {!signedIn ? <p className="mt-3 text-caption text-muted-foreground">{tb("guestReceipt")}</p> : null}
+                {!signedIn && !checkout.verifiesPhone ? (
+                    <p className="mt-3 text-caption text-muted-foreground">{tb("guestReceipt")}</p>
+                ) : null}
             </CheckoutSection>
+            {checkout.verifiesPhone ? (
+                <div
+                    data-testid="guest-account-note"
+                    className="flex gap-3 rounded-tile border border-divider bg-accent-soft/30 p-3 lg:p-4"
+                >
+                    <UserRoundCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent-ink" />
+                    <p className="text-body-sm text-foreground">{tv("guestNote")}</p>
+                </div>
+            ) : null}
         </div>
     );
 }

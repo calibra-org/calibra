@@ -18,6 +18,8 @@ export function CheckoutPageView({ model, initialStep }: { model: CheckoutModel;
             preferredAddressId={model.preferredAddressId}
             guestDestination={model.guestDestination}
             initialStep={initialStep}
+            guestAutoAccount={model.guestAutoAccount}
+            devInboxUrl={model.devInboxUrl}
         />
     );
 }

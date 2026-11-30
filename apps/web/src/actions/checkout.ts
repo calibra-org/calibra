@@ -3,12 +3,14 @@
 import { getTranslations } from "next-intl/server";
 import { refresh } from "next/cache";
 
-import { type ActionResult, fail, invalid, ok } from "#/actions/result";
+import { applyPendingFavorite } from "#/actions/lists";
+import { type ActionFailure, type ActionResult, fail, invalid, ok } from "#/actions/result";
+import { applyPendingReviewVote } from "#/actions/reviews";
 import { type AddressDraft, addressPayload } from "#/lib/address";
 import { apiServer } from "#/lib/api";
 import { apiError } from "#/lib/errors";
-import { normalizeIranMobile } from "#/lib/phone";
-import { sessionToken, setDeliverTo } from "#/lib/session";
+import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
+import { sessionToken, setDeliverTo, setSession } from "#/lib/session";
 
 /**
  * Where the order ships: one of the signed-in shopper's saved addresses (nothing retyped), or an
@@ -62,6 +64,108 @@ function checkoutAddress(draft: AddressDraft, email: string, phone: string | nul
     };
 }
 
+type Api = Awaited<ReturnType<typeof apiServer>>;
+type TypedAddress = ReturnType<typeof checkoutAddress>;
+
+/** The typed address as the API takes it, a phone refusal, or `null` for a saved address. */
+async function typedAddress(input: PlaceOrderInput): Promise<TypedAddress | { error: ActionFailure } | null> {
+    const destination = input.destination;
+    if (!("address" in destination)) return null;
+    const phone = normalizeIranMobile(destination.address.phone);
+    const selfWithoutPhone = destination.address.recipientIsSelf && destination.address.phone.trim() === "";
+    if (!phone && !selfWithoutPhone) {
+        const t = await getTranslations("checkout.errors");
+        return { error: invalid(t("phone"), "phone", "E_PHONE") };
+    }
+    return checkoutAddress(destination.address, input.email, phone);
+}
+
+/** `PUT /checkout`: the destination (saved address id, or the typed address for billing + shipping), payment and note. */
+async function putDraft(api: Api, input: PlaceOrderInput, typed: TypedAddress | null): Promise<void> {
+    await api.storefront.PUT("/api/v1/checkout", {
+        body: {
+            ...(typed
+                ? { billing_address: typed, shipping_address: typed }
+                : {
+                      shipping_address_id: Number((input.destination as { savedAddressId: string }).savedAddressId),
+                      billing_email: blankToNull(input.email),
+                  }),
+            payment_gateway_id: input.paymentGatewayId,
+            customer_note: blankToNull(input.note),
+        },
+    });
+}
+
+/**
+ * The guest's verification step, part of "place order" when the shop creates accounts for guest
+ * buyers: the draft is saved first (`PUT /checkout`, so a bad address is refused before any SMS
+ * goes out and the API can take the name + address from it), then a code is texted to `phone`.
+ * Returns the normalised number it went to and the code's lifetime.
+ */
+export async function startCheckoutVerification(
+    input: PlaceOrderInput & { phone: string },
+): Promise<ActionResult<{ phone: string; expiresIn: number }>> {
+    const phone = normalizeIranMobile(input.phone);
+    if (!phone) {
+        const t = await getTranslations("auth");
+        return invalid(t("invalidPhone"), "verifyPhone", "E_PHONE");
+    }
+    const typed = await typedAddress(input);
+    if (typed && "error" in typed) return typed.error;
+    try {
+        const api = await apiServer();
+        await putDraft(api, input, typed);
+    } catch (error) {
+        return fail(error, "checkout");
+    }
+    return sendCheckoutCode(phone);
+}
+
+/** Text (or re-text) the checkout verification code to `rawPhone`. */
+export async function sendCheckoutCode(rawPhone: string): Promise<ActionResult<{ phone: string; expiresIn: number }>> {
+    const phone = normalizeIranMobile(rawPhone);
+    if (!phone) {
+        const t = await getTranslations("auth");
+        return invalid(t("invalidPhone"), "verifyPhone", "E_PHONE");
+    }
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.POST("/api/v1/auth/otp/request", { body: { identifier: phone, channel: "sms" } });
+        return ok({ phone, expiresIn: data?.data.expires_in ?? 300 });
+    } catch (error) {
+        return fail(error, "auth");
+    }
+}
+
+/** What a verified phone did: a new account, or the buyer's existing one. */
+export interface CheckoutAccountResult {
+    created: boolean;
+    claimedOrders: number;
+}
+
+/**
+ * Check the code. On success the API has created (or found) the account, moved the guest cart and
+ * draft to it and linked earlier guest orders with this phone; the token becomes the shopper's
+ * session here, before the order is submitted, so a payment-gateway return lands signed in. The
+ * page is not refreshed — the caller places the order next with the same idempotency key.
+ */
+export async function verifyCheckoutPhone(phone: string, rawCode: string): Promise<ActionResult<CheckoutAccountResult>> {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.POST("/api/v1/checkout/verify-phone", {
+            body: { phone, code: asciiDigits(rawCode) },
+        });
+        const result = data!.data;
+        await setSession(result.token.value, result.token.expires_at);
+        /** A heart or a review vote pressed as a guest lands on the new account too. */
+        await applyPendingFavorite();
+        await applyPendingReviewVote();
+        return ok({ created: result.account.created, claimedOrders: result.account.claimed_orders });
+    } catch (error) {
+        return fail(error, "auth");
+    }
+}
+
 /**
  * Place the order. In order:
  * 1. `PUT /checkout` — the draft gets the destination (a saved address by id, or the typed address
@@ -75,31 +179,12 @@ function checkoutAddress(draft: AddressDraft, email: string, phone: string | nul
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<PlaceOrderResult>> {
     const destination = input.destination;
-    let typed: ReturnType<typeof checkoutAddress> | null = null;
-    if ("address" in destination) {
-        const phone = normalizeIranMobile(destination.address.phone);
-        const selfWithoutPhone = destination.address.recipientIsSelf && destination.address.phone.trim() === "";
-        if (!phone && !selfWithoutPhone) {
-            const t = await getTranslations("checkout.errors");
-            return invalid(t("phone"), "phone", "E_PHONE");
-        }
-        typed = checkoutAddress(destination.address, input.email, phone);
-    }
+    const typed = await typedAddress(input);
+    if (typed && "error" in typed) return typed.error;
     try {
         const api = await apiServer();
         try {
-            await api.storefront.PUT("/api/v1/checkout", {
-                body: {
-                    ...(typed
-                        ? { billing_address: typed, shipping_address: typed }
-                        : {
-                              shipping_address_id: Number((destination as { savedAddressId: string }).savedAddressId),
-                              billing_email: blankToNull(input.email),
-                          }),
-                    payment_gateway_id: input.paymentGatewayId,
-                    customer_note: blankToNull(input.note),
-                },
-            });
+            await putDraft(api, input, typed);
         } catch (error) {
             /**
              * An empty cart here usually means this very attempt already succeeded (the response was
