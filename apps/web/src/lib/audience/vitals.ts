@@ -66,6 +66,14 @@ export function pathOf(navigationURL: string | undefined, fallback: string): str
     }
 }
 
+/**
+ * Whether a report is worth sending. A soft navigation's TTFB is always 0 (no request went to the
+ * server), so it would only drag the server-response percentile down.
+ */
+export function shouldQueue(metric: Pick<MetricWithAttribution, "name" | "navigationType">): boolean {
+    return !(metric.name === "TTFB" && metric.navigationType === "soft-navigation");
+}
+
 /** A metric as queued: values rounded (ms whole, CLS 4 places), target cut to 160 chars. */
 export function toEntry(metric: MetricWithAttribution, fallbackPath: string): VitalEntry {
     const entry: VitalEntry = {
@@ -147,7 +155,9 @@ export function startVitals(endpoint = "/api/visit"): void {
 
     void import("web-vitals/attribution")
         .then(({ onCLS, onFCP, onINP, onLCP, onTTFB }) => {
-            const report = (metric: MetricWithAttribution) => queue.add(toEntry(metric, window.location.pathname));
+            const report = (metric: MetricWithAttribution) => {
+                if (shouldQueue(metric)) queue.add(toEntry(metric, window.location.pathname));
+            };
             const opts = { reportSoftNavs: true };
             onLCP(report, opts);
             onINP(report, opts);

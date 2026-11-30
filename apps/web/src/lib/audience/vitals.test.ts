@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { MetricWithAttribution } from "web-vitals/attribution";
 
 import { buildVitals, isVitalsBeacon } from "#/lib/audience/visit";
-import { MAX_BATCH, pathOf, toEntry, type VitalEntry, VitalsQueue } from "#/lib/audience/vitals";
+import { MAX_BATCH, pathOf, shouldQueue, toEntry, type VitalEntry, VitalsQueue } from "#/lib/audience/vitals";
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
 const VISITOR = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -48,6 +48,12 @@ describe("toEntry", () => {
             "button.add",
         );
         assert.equal(toEntry(metric({ name: "TTFB", value: 300, id: "t", attribution: {} }), "/").t, undefined);
+    });
+
+    it("skips a soft navigation's TTFB, which is always 0", () => {
+        assert.equal(shouldQueue({ name: "TTFB", navigationType: "soft-navigation" }), false);
+        assert.equal(shouldQueue({ name: "TTFB", navigationType: "navigate" }), true);
+        assert.equal(shouldQueue({ name: "FCP", navigationType: "soft-navigation" }), true);
     });
 
     it("pathOf falls back on a missing or broken URL", () => {
