@@ -6893,7 +6893,7 @@ export interface components {
         };
         /**
          * AdminSettingsGroupValues
-         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `merchandising`: `deals_fallback`, `collections_fallback`.
+         * @description Keys present depend on the group — `products`: `low_stock_threshold_default`; `tax`: `prices_include_tax`; `advanced`: `checkout_return_url_success`, `checkout_return_url_failed`, `payment_callback_base_url`; `notifications`: one boolean per `<message type>_<channel>` toggle plus `quiet_hours_enabled` / `quiet_hours_start` / `quiet_hours_end`. The SMS sender line and OTP template moved to `/admin/settings/sms`. `returns`: `enabled`, `window_days`. `checkout`: `guest_auto_account`. `merchandising`: `deals_fallback`, `collections_fallback`.
          */
         AdminSettingsGroupValues: {
             /** @description Stock level at or below which a product without its own threshold is flagged low-stock. */
@@ -6948,6 +6948,12 @@ export interface components {
             product_price_drop_sms?: boolean;
             /** @description Email shoppers who asked to be told when a product gets cheaper. */
             product_price_drop_email?: boolean;
+            /** @description Text a guest buyer whose first purchase created their account. */
+            account_welcome_sms?: boolean;
+            /** @description Email a guest buyer whose first purchase created their account (when they typed an email). */
+            account_welcome_email?: boolean;
+            /** @description Create an account automatically for guest buyers: they verify their mobile with a one-time code just before placing the order and the purchase signs them up (or in). Off → guest checkout without an account. */
+            guest_auto_account?: boolean;
             /** @description Hold non-urgent SMS (order updates, owner alerts) created inside the quiet-hours window until it ends. OTP, password reset and invites are never held; email is never held. */
             quiet_hours_enabled?: boolean;
             /** @description Window start, `HH:MM` Tehran time (UTC+03:30, no DST). Default `22:00`. */
@@ -6969,7 +6975,7 @@ export interface components {
          */
         AdminSettingsGroup: {
             /** @enum {string} */
-            group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
+            group: "products" | "tax" | "advanced" | "notifications" | "returns" | "checkout" | "merchandising";
             values: components["schemas"]["AdminSettingsGroupValues"];
         };
         /**
@@ -7790,7 +7796,7 @@ export interface components {
             /** @enum {string} */
             channel: "sms" | "email";
             /** @enum {string} */
-            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order" | "email_verification" | "return_requested" | "return_approved" | "return_rejected" | "product_back_in_stock" | "product_price_drop";
+            type: "otp" | "order_placed" | "order_paid" | "order_shipped" | "order_cancelled" | "order_refunded" | "password_reset" | "account_invite" | "owner_new_order" | "email_verification" | "return_requested" | "return_approved" | "return_rejected" | "product_back_in_stock" | "product_price_drop" | "account_welcome";
             /**
              * @description `queued` (waiting or retrying), `sent` (accepted by the provider/SMTP), `delivered` (provider delivery report), `failed` (permanent error or retries exhausted), `suppressed` (deliberately not sent — rate limit, mail disabled).
              * @enum {string}
@@ -11886,7 +11892,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "checkout" | "merchandising";
             };
             cookie?: never;
         };
@@ -11916,7 +11922,7 @@ export interface operations {
                 "Accept-Language"?: components["parameters"]["LocaleHeader"];
             };
             path: {
-                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "merchandising";
+                group: "products" | "tax" | "advanced" | "notifications" | "returns" | "checkout" | "merchandising";
             };
             cookie?: never;
         };

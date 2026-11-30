@@ -468,6 +468,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/checkout-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout rules of the shop (public)
+         * @description Read by the storefront's checkout to decide whether a guest buyer verifies their mobile (and gets an account) before placing the order. Unauthenticated; the shop is the request's tenant.
+         */
+        get: operations["storefrontCheckoutSettingsShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/visits": {
         parameters: {
             query?: never;
@@ -1370,6 +1408,26 @@ export interface paths {
          * @description Atomic finalize: re-snapshots prices and surfaces 409 `E_PRICE_CHANGED` on drift; reserves stock; allocates an `order_key`; writes the coupon redemption ledger (with FOR UPDATE locking on the coupon row); transitions the order to `pending`; clears the source cart. Pass `Idempotency-Key` so a retry returns the same order instead of double-submitting. The response carries the order detail and a `payment.redirect_url` placeholder — the actual payment URL is produced by `POST /payment/init/:order_key`.
          */
         post: operations["checkoutSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout/verify-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a guest buyer's mobile and sign them up or in
+         * @description The guest's one verification step inside checkout, just before submit. Request the code with `POST /auth/otp/request` (`channel: sms`; same limits and SMS as sign-in), then send it here with the same `phone`. Only a valid code does anything. When no account owns the phone, a shopper account is created with the name from the draft's billing address, the typed shipping address saved as its default address, and a welcome SMS / email queued through the messaging engine (the shop's toggles and quiet hours apply); a billing email starts the email verification and becomes the account email only once its link is opened. When an account owns the phone, the buyer is signed in to it: their name and saved addresses are not overwritten (blank name fields are filled; the typed address is added only when it is not already in the book). Either way the guest cart and its checkout draft move to the customer, earlier guest orders placed with the same phone in this shop are linked to the account, and the response carries a bearer token: store it as the session, then `PUT /checkout` + `POST /checkout/submit` as the signed-in shopper (the same `Idempotency-Key` keeps working), so a payment-gateway return lands signed in. 403 `E_GUEST_ACCOUNT_DISABLED` when the shop turned the feature off (`GET /storefront/checkout-settings`); 409 `E_ALREADY_SIGNED_IN` for a signed-in request and `E_STAFF_ACCOUNT` when the number belongs to shop staff; 422 `E_PHONE_INVALID` / `E_INVALID_OTP`; 429 `E_OTP_LOCKED` after too many wrong codes. A refused request changes nothing.
+         */
+        post: operations["checkoutVerifyPhone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3150,6 +3208,13 @@ export interface components {
             };
         };
         /**
+         * StorefrontCheckoutSettings
+         * @description The shop's checkout rules a storefront renders from. `guest_auto_account`: a guest buyer verifies their mobile with a one-time code just before the order is placed and the purchase signs them up (or in, when the number already has an account). When false, guests check out without an account and no code is asked.
+         */
+        StorefrontCheckoutSettings: {
+            guest_auto_account: boolean;
+        };
+        /**
          * AudienceVisitInput
          * @description One pageview as classified by the storefront BFF. `visitor_id` is the shop-domain visitor cookie (hashed with the app key before it is stored); `path` may carry a query string, which is dropped. `user_agent` is only re-checked for bots and never stored.
          */
@@ -4041,6 +4106,24 @@ export interface components {
             gateway_id: number | null;
             method_code: string | null;
             redirect_url: string | null;
+        };
+        /**
+         * CheckoutAccountOutcome
+         * @description What a verified phone did at checkout. `created`: no account owned the phone, so one was made (name from the billing address, the typed address as its default, a welcome message queued); false means the buyer was signed in to the account that already owns the number (its profile left untouched). `claimed_orders`: earlier guest orders placed with the same phone in this shop that were linked to the account. `address_saved`: the typed address was added to the address book (false when it was already there).
+         */
+        CheckoutAccountOutcome: {
+            created: boolean;
+            claimed_orders: number;
+            address_saved: boolean;
+        };
+        /**
+         * CheckoutPhoneVerification
+         * @description The `data` envelope of `POST /checkout/verify-phone`: the signed-in shopper, a fresh bearer token (store it as the session before submitting), and what the verification did to the account.
+         */
+        CheckoutPhoneVerification: {
+            user: components["schemas"]["AuthUser"];
+            token: components["schemas"]["BearerToken"];
+            account: components["schemas"]["CheckoutAccountOutcome"];
         };
         /**
          * Wishlist
@@ -5147,6 +5230,28 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PaymentMethod"][];
+                    };
+                };
+            };
+        };
+    };
+    storefrontCheckoutSettingsShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shop's checkout settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorefrontCheckoutSettings"];
                     };
                 };
             };
@@ -6273,6 +6378,48 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    checkoutVerifyPhone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The mobile the code was sent to, in any spelling (`09…`, `+98…`, Persian digits).
+                     * @example 09121234567
+                     */
+                    phone: string;
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Phone verified; the buyer is signed in to their (new or existing) account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CheckoutPhoneVerification"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     orderPayLink: {

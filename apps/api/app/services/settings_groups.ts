@@ -2,6 +2,7 @@ import vine from "@vinejs/vine";
 import type { SchemaTypes } from "@vinejs/vine/types";
 
 import type { SettingValueType } from "#models/setting";
+import { CHECKOUT_SETTINGS_DEFAULTS, CHECKOUT_SETTINGS_GROUP } from "#services/checkout_settings";
 import { MERCHANDISING_DEFAULTS, MERCHANDISING_SETTINGS_GROUP } from "#services/merchandising/merchandising_settings";
 import { NOTIFICATION_TOGGLES, NOTIFICATIONS_SETTINGS_GROUP, toggleKey } from "#services/messaging/notification_settings";
 import { HH_MM_RE, QUIET_HOURS_DEFAULTS, QUIET_HOURS_KEYS } from "#services/messaging/quiet_hours";
@@ -65,6 +66,8 @@ function defineGroup(fields: Record<string, SettingField>): SettingsGroupDefinit
  *   (`isNotificationEnabled`) plus the SMS quiet-hours window (`readQuietHours`).
  * - `returns.*` → whether shoppers may request returns and the window (days after delivery) they
  *   have to do it (`readReturnPolicy`).
+ * - `checkout.guest_auto_account` → whether a guest buyer verifies their mobile at checkout and is
+ *   signed up by the purchase (`readCheckoutSettings`, `POST /checkout/verify-phone`).
  * - `merchandising.*` → whether the deals rail / page and the home collection rails fall back to
  *   automatic products when nothing curated is live (`readMerchandisingSettings`).
  *
@@ -151,6 +154,14 @@ export const SETTINGS_GROUPS = {
             type: "number",
             fallback: RETURN_POLICY_DEFAULTS.windowDays,
             schema: vine.number().withoutDecimals().min(0).max(365),
+        },
+    }),
+    checkout: defineGroup({
+        guest_auto_account: {
+            storage: { group: CHECKOUT_SETTINGS_GROUP, key: "guest_auto_account" },
+            type: "boolean",
+            fallback: CHECKOUT_SETTINGS_DEFAULTS.guestAutoAccount,
+            schema: vine.boolean(),
         },
     }),
     merchandising: defineGroup({

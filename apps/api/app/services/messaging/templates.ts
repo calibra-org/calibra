@@ -617,4 +617,49 @@ export const TEMPLATES: Record<MessageType, MessageTemplate> = {
             });
         },
     },
+    /**
+     * A guest's first purchase created their account (after verifying their mobile at checkout).
+     * Not a security message — the shop can switch it off per channel, and the SMS waits out
+     * quiet hours like the order updates it arrives next to.
+     */
+    account_welcome: {
+        channels: ["sms", "email"],
+        secret: false,
+        alwaysOn: false,
+        holdInQuietHours: true,
+        smsText: (ctx) => {
+            const name = p(ctx, "first_name");
+            return t(
+                ctx,
+                `${ctx.shopName}\n${name ? `${name} عزیز، ` : ""}حساب کاربری شما ساخته شد. سفارش‌ها و نشانی‌هایتان را اینجا ببینید:\n${p(ctx, "account_url")}`,
+                `${ctx.shopName}\n${name ? `Hi ${name}, ` : ""}your account is ready. See your orders and addresses here:\n${p(ctx, "account_url")}`,
+            );
+        },
+        email: (ctx) => {
+            const name = p(ctx, "first_name");
+            const url = p(ctx, "account_url");
+            return shell(ctx, {
+                subject: t(ctx, `به ${ctx.shopName} خوش آمدید`, `Welcome to ${ctx.shopName}`),
+                category: t(ctx, "حساب کاربری", "Your account"),
+                accent: ACCENT.brand,
+                footerId: ctx.shopName,
+                body:
+                    paragraph(
+                        t(
+                            ctx,
+                            `${name ? `${escapeHtml(name)} عزیز، ` : ""}با اولین خریدتان در ${escapeHtml(ctx.shopName)} حساب کاربری شما با شمارهٔ موبایلتان ساخته شد.`,
+                            `${name ? `Hi ${escapeHtml(name)}, ` : ""}your first order at ${escapeHtml(ctx.shopName)} created an account for you, linked to your mobile number.`,
+                        ),
+                    ) +
+                    paragraph(
+                        t(
+                            ctx,
+                            "از این پس برای ورود فقط کافی است شمارهٔ موبایل خود را وارد کنید و کد پیامک‌شده را بزنید. سفارش‌ها، نشانی‌ها و پیگیری ارسال همه در حساب شماست.",
+                            "From now on, sign in with just your mobile number and the code we text you. Your orders, addresses and delivery tracking all live in your account.",
+                        ),
+                    ) +
+                    (url ? button(t(ctx, "مشاهدهٔ حساب کاربری", "Go to my account"), url) : ""),
+            });
+        },
+    },
 };

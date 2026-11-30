@@ -3,6 +3,7 @@ import vine from "@vinejs/vine";
 
 import PaymentGateway from "#models/payment_gateway";
 import Region from "#models/region";
+import { readCheckoutSettings } from "#services/checkout_settings";
 import type { SlotDayView } from "#services/delivery_slots/calendar";
 import { deliverySlotClock, deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
 import { cityNameCollator } from "#services/iran_city_names";
@@ -39,6 +40,16 @@ function earliestSlot(days: SlotDayView[]) {
  * unauthenticated — a guest fills in the same checkout form as a signed-in shopper.
  */
 export default class CheckoutOptionsController {
+    /**
+     * `GET /api/v1/storefront/checkout-settings`. The shop's checkout rules a storefront renders
+     * from: whether a guest buyer verifies their mobile inside checkout and gets an account with
+     * the purchase (`guest_auto_account`).
+     */
+    async settings() {
+        const settings = await readCheckoutSettings();
+        return { data: { guest_auto_account: settings.guestAutoAccount } };
+    }
+
     /**
      * `GET /api/v1/storefront/regions?country=IR`. Top-level regions of one country (Iran's 31
      * ostans by default), names resolved from `Accept-Language`, ordered by the seeded `ordering`
