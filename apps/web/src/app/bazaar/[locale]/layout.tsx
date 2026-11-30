@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { AudienceBeacon } from "#/lib/audience/beacon";
 import { toShopSession } from "#/lib/client/session";
 import { getCart, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
 import { fontVariables } from "#/lib/fonts";
@@ -85,6 +86,7 @@ export default async function BazaarLayout({ children, params }: { children: Rea
                         {children}
                     </BazaarProviders>
                 </NextIntlClientProvider>
+                <AudienceBeacon />
             </body>
         </html>
     );
