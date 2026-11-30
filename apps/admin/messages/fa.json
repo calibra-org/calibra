@@ -2544,7 +2544,8 @@
                 "votesLabel": "{likes} نفر مفید و {dislikes} نفر نامفید دانستند",
                 "status": "وضعیت",
                 "date": "تاریخ ثبت",
-                "actions": "عملیات"
+                "actions": "عملیات",
+                "likes_count": "رأی مفید بودن"
             },
             "actions": {
                 "approve": "تأیید",
@@ -2655,6 +2656,26 @@
                     "listOrdered": "فهرست شماره‌دار",
                     "listPlaceholder": "آیتم فهرست"
                 }
+            },
+            "detail": {
+                "previous": "نقد قبلی",
+                "next": "نقد بعدی",
+                "previousHint": "نقد قبلی (↑ یا K)",
+                "nextHint": "نقد بعدی (↓ یا J)",
+                "close": "بستن",
+                "recommends": "خرید این محصول را پیشنهاد می‌کند",
+                "doesNotRecommend": "خرید این محصول را پیشنهاد نمی‌کند",
+                "pros": "نقاط قوت",
+                "cons": "نقاط ضعف",
+                "guest": "مهمان",
+                "timeline": "تاریخچه",
+                "submitted": "ثبت شد",
+                "lastStatus": "آخرین تغییر ({status})",
+                "replied": "پاسخ فروشگاه",
+                "keyboardHint": "با ↑ ↓ یا J K بین نقدها جابه‌جا شوید",
+                "editReply": "ویرایش پاسخ",
+                "sendReply": "ارسال پاسخ",
+                "hasReply": "فروشگاه پاسخ داده است"
             }
         }
     },

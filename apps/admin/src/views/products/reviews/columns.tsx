@@ -1,20 +1,20 @@
 "use client";
 
 import type { Locale } from "@calibra/shared/i18n";
-import { BadgeCheck, CornerDownRight, Star, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef, DataTableColumnHeader, type SortState } from "#/components/ui/data-grid";
+import { BadgeCheck, CornerDownRight, Star, ThumbsDown, ThumbsUp } from "#/icons";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { AdminReview, ReviewStatus } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
+import { ProductThumb } from "./product-thumb";
 import { type RowActionHandlers, RowActions } from "./row-actions";
 
 export const reviewStatusTone: Record<ReviewStatus, StatusTone> = {
@@ -100,31 +100,35 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             cell: ({ row }) => {
                 const r = row.original;
                 return (
-                    <div className="flex flex-col">
-                        <span className="flex items-center gap-1.5 font-medium">
-                            <span className="truncate" dir="auto" title={r.reviewerName}>
-                                {r.reviewerName}
-                            </span>
-                            {r.verified && (
-                                <BadgeCheck className="size-3.5 shrink-0 text-success" aria-label={ctx.t("verifiedPurchase")} />
-                            )}
+                    <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                        <span className="truncate" dir="auto" title={r.reviewerName}>
+                            {r.reviewerName}
                         </span>
-                        {r.reviewerEmail.length > 0 && (
-                            <button
-                                type="button"
-                                onClick={(event) => {
-                                    event.stopPropagation();
-                                    void navigator.clipboard?.writeText(r.reviewerEmail);
-                                    ctx.onCopyEmail?.(r.reviewerEmail);
-                                }}
-                                title={ctx.t("copyEmail")}
-                                dir="ltr"
-                                className="w-fit max-w-full truncate text-start text-muted-foreground text-xs hover:text-foreground"
-                            >
-                                {r.reviewerEmail}
-                            </button>
+                        {r.verified && (
+                            <BadgeCheck className="size-3.5 shrink-0 text-success" aria-label={ctx.t("verifiedPurchase")} />
                         )}
-                    </div>
+                    </span>
+                );
+            },
+        },
+        {
+            id: "product",
+            header: sortableHeader("product", ctx.t("columns.product")),
+            size: 200,
+            cell: ({ row }) => {
+                const r = row.original;
+                const label = productLabel(r, ctx.locale);
+                return (
+                    <Link
+                        prefetch={false}
+                        href={`/products/${r.productId}` as never}
+                        title={label}
+                        onClick={(event) => event.stopPropagation()}
+                        className="flex min-w-0 items-center gap-2 text-sm hover:text-primary hover:underline"
+                    >
+                        <ProductThumb src={r.productImage} />
+                        <bdi className="truncate">{label}</bdi>
+                    </Link>
                 );
             },
         },
@@ -136,11 +140,10 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
                 const r = row.original;
                 return (
                     <span role="img" className="inline-flex items-center gap-0.5 text-warning" aria-label={`${r.rating} / 5`}>
-                        {Array.from({ length: 5 }).map((_, index) => (
+                        {[1, 2, 3, 4, 5].map((value) => (
                             <Star
-                                // oxlint-disable-next-line react/no-array-index-key -- rating stars rendered in fixed order
-                                key={index}
-                                className={cn("size-3.5", index < r.rating ? "fill-current" : "stroke-current opacity-25")}
+                                key={value}
+                                className={cn("size-3.5", value <= r.rating ? "fill-current" : "stroke-current opacity-25")}
                                 aria-hidden="true"
                             />
                         ))}
@@ -149,108 +152,26 @@ export function buildReviewColumns(ctx: ColumnContext): ColumnDef<AdminReview>[]
             },
         },
         {
-            id: "product",
-            header: sortableHeader("product", ctx.t("columns.product")),
-            size: 180,
-            cell: ({ row }) => {
-                const r = row.original;
-                const label = productLabel(r, ctx.locale);
-                return (
-                    <Link
-                        prefetch={false}
-                        href={`/products/${r.productId}` as never}
-                        dir="auto"
-                        title={label}
-                        className="block truncate text-start text-sm hover:text-primary hover:underline"
-                    >
-                        {label}
-                    </Link>
-                );
-            },
-        },
-        {
             id: "body",
             header: staticHeader("body", ctx.t("columns.body")),
-            size: 244,
+            size: 320,
+            /**
+             * One line, always: the title (bold) then the body, cut with an ellipsis. The full review,
+             * pros / cons and the reply thread open in the detail sheet on row click.
+             */
             cell: ({ row }) => {
                 const r = row.original;
-                const isTrashed = r.status === "trash";
-                const isApproved = r.status === "approved";
+                const excerpt = reviewExcerpt(r);
                 return (
-                    <div className="flex min-w-0 flex-col gap-2">
-                        {r.title ? (
-                            <p dir="auto" className="text-start font-semibold text-foreground text-sm">
-                                {r.title}
-                            </p>
+                    <p dir="auto" title={excerpt} className="flex min-w-0 items-center gap-1.5 text-start text-sm">
+                        {r.reply !== null && r.reply.length > 0 ? (
+                            <CornerDownRight className="size-3.5 shrink-0 text-primary" aria-label={ctx.t("detail.hasReply")} />
                         ) : null}
-                        <p
-                            dir="auto"
-                            className="line-clamp-3 whitespace-pre-line text-start text-foreground text-sm leading-relaxed"
-                        >
-                            {r.body}
-                        </p>
-                        {r.pros.length > 0 || r.cons.length > 0 ? (
-                            <ul className="flex flex-col gap-0.5 text-start text-xs" aria-label={ctx.t("columns.prosCons")}>
-                                {r.pros.map((pro) => (
-                                    <li key={`p-${pro}`} dir="auto" className="text-success">
-                                        + {pro}
-                                    </li>
-                                ))}
-                                {r.cons.map((con) => (
-                                    <li key={`c-${con}`} dir="auto" className="text-danger">
-                                        − {con}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : null}
-                        {r.reply !== null && r.reply.length > 0 && (
-                            <div className="flex items-start gap-2 rounded-md border-primary/40 border-s-2 bg-muted/40 px-3 py-1.5">
-                                <CornerDownRight className="mt-0.5 size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                <p dir="auto" className="line-clamp-2 text-start text-muted-foreground text-xs leading-relaxed">
-                                    {r.reply}
-                                </p>
-                            </div>
-                        )}
-                        <div className="invisible flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-opacity group-focus-within/row:visible group-focus-within/row:opacity-100 group-hover/row:visible group-hover/row:opacity-100">
-                            {joinInline(
-                                isTrashed
-                                    ? [
-                                          ctx.onRestore !== undefined && (
-                                              <InlineAction key="restore" onClick={() => ctx.onRestore?.(r)} tone="success">
-                                                  {ctx.t("actions.restore")}
-                                              </InlineAction>
-                                          ),
-                                          ctx.onDelete !== undefined && (
-                                              <InlineAction key="delete" onClick={() => ctx.onDelete?.(r)} tone="danger">
-                                                  {ctx.t("actions.delete")}
-                                              </InlineAction>
-                                          ),
-                                      ]
-                                    : [
-                                          !isApproved && ctx.onApprove !== undefined && (
-                                              <InlineAction key="approve" onClick={() => ctx.onApprove?.(r)} tone="success">
-                                                  {ctx.t("actions.approve")}
-                                              </InlineAction>
-                                          ),
-                                          isApproved && ctx.onUnapprove !== undefined && (
-                                              <InlineAction key="unapprove" onClick={() => ctx.onUnapprove?.(r)}>
-                                                  {ctx.t("actions.unapprove")}
-                                              </InlineAction>
-                                          ),
-                                          ctx.onReply !== undefined && (
-                                              <InlineAction key="reply" onClick={() => ctx.onReply?.(r)}>
-                                                  {ctx.t("actions.reply")}
-                                              </InlineAction>
-                                          ),
-                                          ctx.onQuickEdit !== undefined && (
-                                              <InlineAction key="quickEdit" onClick={() => ctx.onQuickEdit?.(r)}>
-                                                  {ctx.t("actions.quickEdit")}
-                                              </InlineAction>
-                                          ),
-                                      ],
-                            )}
-                        </div>
-                    </div>
+                        <span className="truncate">
+                            {r.title !== null && r.title.length > 0 ? <span className="font-semibold">{r.title} · </span> : null}
+                            <span className="text-muted-foreground">{r.body}</span>
+                        </span>
+                    </p>
                 );
             },
             enableSorting: false,
@@ -353,46 +274,8 @@ export function productLabel(review: AdminReview, locale: Locale): string {
     return name.length > 0 ? name : `#${review.productId}`;
 }
 
-interface InlineActionProps {
-    onClick: () => void;
-    tone?: "default" | "success" | "danger";
-    children: React.ReactNode;
-}
-
-/**
- * Hover-revealed inline action link — visually quiet by default, picks up a tone-coloured hover
- * state. Mirrors the WordPress row-action strip beneath the review body.
- */
-function InlineAction({ onClick, tone = "default", children }: InlineActionProps) {
-    return (
-        <button
-            type="button"
-            onClick={(event) => {
-                event.stopPropagation();
-                onClick();
-            }}
-            className={cn(
-                "shrink-0 rounded text-muted-foreground transition-colors hover:underline",
-                tone === "danger" && "hover:text-danger",
-                tone === "success" && "hover:text-success",
-                tone === "default" && "hover:text-foreground",
-            )}
-        >
-            {children}
-        </button>
-    );
-}
-
-function InlineSep() {
-    return <span className="size-1 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden="true" />;
-}
-
-/**
- * Lays the hover strip's actions out on one line with a dot between each pair. The strip holds
- * only the primary moderation actions; Spam and Trash stay in the row's ⋯ menu so the strip never
- * wraps inside the body cell.
- */
-function joinInline(items: (ReactNode | false)[]): ReactNode[] {
-    const present = items.filter((item): item is ReactNode => item !== false);
-    return present.flatMap((item, index) => (index === 0 ? [item] : [<InlineSep key={`sep-${index}`} />, item]));
+/** The one-line excerpt a row shows (and its `title`): the headline, then the body. */
+export function reviewExcerpt(review: AdminReview): string {
+    const body = review.body.replace(/\s+/g, " ").trim();
+    return review.title !== null && review.title.length > 0 ? `${review.title} · ${body}` : body;
 }

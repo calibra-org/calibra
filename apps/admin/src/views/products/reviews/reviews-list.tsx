@@ -1,8 +1,8 @@
 "use client";
 
+import { FillPage, OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
-import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
 
@@ -21,6 +21,7 @@ import {
 } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
+import { Star } from "#/icons";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
@@ -41,6 +42,7 @@ import { BulkActions } from "./bulk-actions";
 import { buildReviewColumns, productLabel, reviewStatusTone } from "./columns";
 import { useReviewFiltersConfig } from "./filters";
 import { ReplyPanel } from "./reply-panel";
+import { ReviewDetailSheet } from "./review-detail-sheet";
 import { type PendingKind, UndoStrip } from "./undo-strip";
 
 interface PendingEntry {
@@ -198,6 +200,22 @@ export function ReviewsList() {
         setExpandedRowId((current) => (current === rowId ? undefined : rowId));
     }, []);
 
+    /**
+     * The review open in the detail sheet. Rows stay one line; the full text, pros / cons, reviewer,
+     * timeline, reply thread and moderation live in the sheet (row click, or Reply from the menu).
+     */
+    const [openReview, setOpenReview] = useState<AdminReview | null>(null);
+    const [focusReply, setFocusReply] = useState(false);
+    const openDetail = useCallback((review: AdminReview, reply = false) => {
+        setFocusReply(reply);
+        setOpenReview(review);
+    }, []);
+    const closeDetail = useCallback(() => setOpenReview(null), []);
+    const navigateDetail = useCallback((review: AdminReview) => {
+        setFocusReply(false);
+        setOpenReview(review);
+    }, []);
+
     const onHideColumn = useCallback(
         (id: string) => ui.setColumnVisibility({ ...ui.columnVisibility, [id]: false }),
         [ui.setColumnVisibility, ui.columnVisibility],
@@ -340,7 +358,7 @@ export function ReviewsList() {
                 onTrash,
                 onRestore,
                 onDelete,
-                onReply: (review) => onToggleQuickEdit(String(review.id), "reply"),
+                onReply: (review) => openDetail(review, true),
                 onQuickEdit: (review) => onToggleQuickEdit(String(review.id), "edit"),
                 onCopyEmail,
                 onCopyId,
@@ -360,6 +378,7 @@ export function ReviewsList() {
             onOpenProduct,
             onRestore,
             onToggleQuickEdit,
+            openDetail,
             onTrash,
             onUnapprove,
             onUnspam,
@@ -370,7 +389,7 @@ export function ReviewsList() {
         ],
     );
 
-    const onOpenCard = useCallback((review: AdminReview) => onToggleQuickEdit(String(review.id), "edit"), [onToggleQuickEdit]);
+    const onOpenCard = useCallback((review: AdminReview) => openDetail(review), [openDetail]);
     const renderCard = useCallback(
         (row: Row<AdminReview>) => <ReviewCard row={row.original} onOpen={onOpenCard} locale={locale} statusT={statusT} />,
         [onOpenCard, locale, statusT],
@@ -412,7 +431,7 @@ export function ReviewsList() {
         data === undefined ? t("loadingTotal") : t("totalReviews", { count: formatNumber(meta.total, locale) });
 
     return (
-        <section className="flex flex-col gap-6">
+        <FillPage className="gap-6">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
@@ -481,6 +500,7 @@ export function ReviewsList() {
                 onClearFilters={clearAllFilters}
                 expandedRowId={expandedRowId}
                 onExpandedRowIdChange={setExpandedRowId}
+                onRowOpen={openDetail}
                 renderSubComponent={(row: Row<AdminReview>) => (
                     <ReplyPanel review={row.original} onClose={() => setExpandedRowId(undefined)} intent={intent} />
                 )}
@@ -572,12 +592,35 @@ export function ReviewsList() {
                     },
                 }}
                 formatNumber={(value) => formatNumber(value, locale)}
-                skeletonColumnWidths={[1, 3, 2, 6, 3, 2, 2, 1]}
+                skeletonColumnWidths={[1, 3, 4, 2, 6, 2, 2, 2, 1]}
                 bulkActions={(bulk) => (
                     <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} tabStatus={status} />
                 )}
             />
-        </section>
+
+            <OverlayTarget target={openReview}>
+                {(review, { open }) => (
+                    <ReviewDetailSheet
+                        open={open}
+                        review={review}
+                        rows={rows}
+                        focusReply={focusReply}
+                        onNavigate={navigateDetail}
+                        onClose={closeDetail}
+                        onApprove={onApprove}
+                        onUnapprove={onUnapprove}
+                        onMarkSpam={onMarkSpam}
+                        onUnspam={onUnspam}
+                        onTrash={onTrash}
+                        onRestore={onRestore}
+                        onDelete={(target) => {
+                            closeDetail();
+                            void onDelete(target);
+                        }}
+                    />
+                )}
+            </OverlayTarget>
+        </FillPage>
     );
 }
 

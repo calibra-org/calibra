@@ -2544,7 +2544,8 @@
                 "votesLabel": "{likes} found it helpful, {dislikes} not helpful",
                 "status": "Status",
                 "date": "Submitted",
-                "actions": "Actions"
+                "actions": "Actions",
+                "likes_count": "Helpful votes"
             },
             "actions": {
                 "approve": "Approve",
@@ -2655,6 +2656,26 @@
                     "listOrdered": "Numbered list",
                     "listPlaceholder": "item"
                 }
+            },
+            "detail": {
+                "previous": "Previous review",
+                "next": "Next review",
+                "previousHint": "Previous review (↑ or K)",
+                "nextHint": "Next review (↓ or J)",
+                "close": "Close",
+                "recommends": "Recommends this product",
+                "doesNotRecommend": "Does not recommend this product",
+                "pros": "Pros",
+                "cons": "Cons",
+                "guest": "guest",
+                "timeline": "History",
+                "submitted": "Submitted",
+                "lastStatus": "Last change ({status})",
+                "replied": "Shop replied",
+                "keyboardHint": "↑ ↓ or J K to move between reviews",
+                "editReply": "Edit reply",
+                "sendReply": "Post reply",
+                "hasReply": "Shop has replied"
             }
         }
     },
