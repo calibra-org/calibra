@@ -57,13 +57,16 @@ export function RailViewport({
         el.scrollBy({ left: railScrollDelta(direction, el.clientWidth, rtl), behavior: reduced ? "auto" : "smooth" });
     };
 
-    const arrow = "absolute top-1/2 z-10 hidden -translate-y-1/2 shadow-float disabled:invisible lg:inline-grid";
+    /**
+     * At an end the arrow fades out but stays focusable (`aria-disabled`, click ignored): hiding or
+     * disabling the button the shopper just pressed would drop their focus to the page.
+     */
+    const arrow =
+        "absolute top-1/2 z-10 hidden -translate-y-1/2 shadow-float transition-opacity aria-disabled:pointer-events-none aria-disabled:opacity-0 lg:inline-grid";
     return (
-        <div className="relative">
+        <div role="group" className="relative" aria-label={label} aria-roledescription="carousel">
             <ul
                 ref={ref}
-                aria-label={label}
-                aria-roledescription="carousel"
                 className={cn(
                     "flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain scrollbar-none lg:scroll-px-0",
                     className,
@@ -75,8 +78,10 @@ export function RailViewport({
                 <>
                     <button
                         type="button"
-                        onClick={() => page("back")}
-                        disabled={edges.atStart}
+                        onClick={() => {
+                            if (!edges.atStart) page("back");
+                        }}
+                        aria-disabled={edges.atStart || undefined}
                         aria-label={t("previous")}
                         className={cn(iconButtonClasses({ variant: "surface", size: "md" }), arrow, "-start-3")}
                     >
@@ -84,8 +89,10 @@ export function RailViewport({
                     </button>
                     <button
                         type="button"
-                        onClick={() => page("forward")}
-                        disabled={edges.atEnd}
+                        onClick={() => {
+                            if (!edges.atEnd) page("forward");
+                        }}
+                        aria-disabled={edges.atEnd || undefined}
                         aria-label={t("next")}
                         className={cn(iconButtonClasses({ variant: "surface", size: "md" }), arrow, "-end-3")}
                     >

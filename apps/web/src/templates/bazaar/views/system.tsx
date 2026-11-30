@@ -19,6 +19,7 @@ export function NotFoundView({ tree = [] }: { tree?: CategoryNode[] }) {
         <Container className="py-8">
             <EmptyState
                 icon={SearchX}
+                titleAs="h1"
                 title={t("notFoundTitle")}
                 body={t("notFoundBody")}
                 action={

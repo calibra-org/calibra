@@ -34,6 +34,7 @@ export function BackToTop() {
 export function FooterAccordion({ groups }: { groups: FooterLinkGroup[] }) {
     return (
         <Accordion
+            headingLevel={2}
             className="border-y border-divider"
             items={groups.map((group) => ({
                 value: group.title,

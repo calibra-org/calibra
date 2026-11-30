@@ -93,7 +93,7 @@ export function ProductCard({
     );
     const image = (box: string) => (
         <div className={cn("relative shrink-0 overflow-hidden rounded-card bg-surface", box, soldOut && "opacity-55 grayscale")}>
-            <ProductImage src={product.featured_image_url} alt={name} sizes={CARD_IMAGE_SIZES[variant]} priority={priority} />
+            <ProductImage src={product.featured_image_url} alt="" sizes={CARD_IMAGE_SIZES[variant]} priority={priority} />
         </div>
     );
 

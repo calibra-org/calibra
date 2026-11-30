@@ -36,9 +36,7 @@ export function HeartButton({
         <button
             type="button"
             onClick={() => void toggle()}
-            aria-pressed={on}
             aria-label={on ? t("removeFrom", { name }) : t("addTo", { name })}
-            title={on ? t("inFavorites") : t("addToFavorites")}
             data-testid="heart"
             className={cn(
                 "relative z-10 grid shrink-0 place-items-center rounded-full transition-colors",

@@ -94,13 +94,15 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                             <li
                                 key={img.mediaId}
                                 className="min-w-0 shrink-0 grow-0 basis-full px-4"
+                                inert={i !== mobile.index}
+                                aria-hidden={i !== mobile.index || undefined}
                                 aria-roledescription="slide"
                                 aria-label={tp("slideOf", { index: i + 1, total: images.length })}
                             >
                                 <button
                                     type="button"
                                     onClick={() => setViewer(i)}
-                                    aria-label={tp("zoomImage", { index: i + 1 })}
+                                    aria-label={tp("zoomImage", { index: i + 1, name: img.alt || name })}
                                     className={cn(
                                         "relative block aspect-square w-full overflow-hidden rounded-tile bg-surface",
                                         FOCUS_RING,
@@ -108,7 +110,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                                 >
                                     <Image
                                         src={img.url}
-                                        alt={img.alt || name}
+                                        alt=""
                                         fill
                                         sizes="100vw"
                                         priority={i === 0}
@@ -150,7 +152,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                     <button
                         type="button"
                         onClick={() => setViewer(active)}
-                        aria-label={tp("zoomImage", { index: active + 1 })}
+                        aria-label={tp("zoomImage", { index: active + 1, name: stage.alt || name })}
                         className={cn(
                             "group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-tile bg-surface",
                             FOCUS_RING,
@@ -159,7 +161,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                         <Image
                             key={stage.url}
                             src={stage.url}
-                            alt={stage.alt || name}
+                            alt=""
                             fill
                             sizes="(min-width: 1280px) 34vw, 40vw"
                             priority={active === 0}

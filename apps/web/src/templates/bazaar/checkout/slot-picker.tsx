@@ -70,7 +70,6 @@ export function SlotPicker({
                                     className="sr-only"
                                     checked={isActive}
                                     disabled={disabled || !day.available}
-                                    aria-label={day.available ? label.full : `${label.full} — ${reason}`}
                                     onChange={() => setActiveDate(day.date)}
                                 />
                                 <span

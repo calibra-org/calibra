@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { directionFor, isLocale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
 import { formatNumber } from "#/lib/format";
@@ -17,9 +18,9 @@ const SIZE = {
 
 /**
  * The quantity stepper (cart lines, the product page once the item is in the cart, return request
- * lines): `+ value −` in a bordered box with accent glyphs (mirrored in LTR). At `min` the minus
+ * lines): `+ value −` in a bordered box with accent glyphs (`− value +` in LTR). At `min` the minus
  * becomes a trash button when `onRemove` is given, so the control is never dead. At `max` the plus
- * disables and a "max" caption shows under the number. Presentational: pair it with
+ * stops (still focusable) and a "max" caption shows under the number. Presentational: pair it with
  * `useLineQuantity(line)` for the optimistic, debounced cart write. `busy` swaps the number for a
  * spinner while a change syncs. The value is announced politely.
  */
@@ -57,24 +58,58 @@ export function QuantityStepper({
         FOCUS_RING,
         s.button,
     );
+    /**
+     * "+" at max stays focusable (`aria-disabled`, click ignored): disabling the button the shopper
+     * just pressed would drop their focus to the page.
+     */
+    const plus = (
+        <button
+            type="button"
+            onClick={() => {
+                if (!disabled && !atMax) onChange(Math.min(max, value + 1));
+            }}
+            disabled={disabled}
+            aria-disabled={atMax || undefined}
+            aria-label={t("increase")}
+            className={cn(button, atMax && "cursor-not-allowed text-border-strong hover:bg-transparent")}
+        >
+            <Plus aria-hidden="true" className={s.glyph} />
+        </button>
+    );
+    const minus =
+        atMin && onRemove ? (
+            <button
+                type="button"
+                onClick={onRemove}
+                disabled={disabled}
+                aria-label={t("remove")}
+                className={cn(button, "text-danger-ink hover:bg-danger-soft")}
+            >
+                <Trash2 aria-hidden="true" className={s.glyph} />
+            </button>
+        ) : (
+            <button
+                type="button"
+                onClick={() => onChange(Math.max(min, value - 1))}
+                disabled={disabled || atMin}
+                aria-label={t("decrease")}
+                className={button}
+            >
+                <Minus aria-hidden="true" className={s.glyph} />
+            </button>
+        );
+    /** DOM order follows the visual order (+ first in RTL, − first in LTR) so Tab moves the way the eye does. */
+    const rtl = isLocale(locale) && directionFor(locale) === "rtl";
     return (
         <fieldset
             className={cn(
-                "inline-flex shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface p-0.5 shadow-xs ltr:flex-row-reverse",
+                "inline-flex shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface p-0.5 shadow-xs",
                 disabled && "opacity-60",
                 className,
             )}
         >
             <legend className="sr-only">{label}</legend>
-            <button
-                type="button"
-                onClick={() => onChange(Math.min(max, value + 1))}
-                disabled={disabled || atMax}
-                aria-label={t("increase")}
-                className={button}
-            >
-                <Plus aria-hidden="true" className={s.glyph} />
-            </button>
+            {rtl ? plus : minus}
             <span className={cn("flex flex-col items-center justify-center", s.value)}>
                 {busy ? (
                     <Spinner className="size-4 text-accent-ink" />
@@ -85,27 +120,7 @@ export function QuantityStepper({
                 )}
                 {atMax && max > 1 ? <span className="text-[0.625rem] leading-3 text-muted-foreground">{t("max")}</span> : null}
             </span>
-            {atMin && onRemove ? (
-                <button
-                    type="button"
-                    onClick={onRemove}
-                    disabled={disabled}
-                    aria-label={t("remove")}
-                    className={cn(button, "text-danger-ink hover:bg-danger-soft")}
-                >
-                    <Trash2 aria-hidden="true" className={s.glyph} />
-                </button>
-            ) : (
-                <button
-                    type="button"
-                    onClick={() => onChange(Math.max(min, value - 1))}
-                    disabled={disabled || atMin}
-                    aria-label={t("decrease")}
-                    className={button}
-                >
-                    <Minus aria-hidden="true" className={s.glyph} />
-                </button>
-            )}
+            {rtl ? minus : plus}
         </fieldset>
     );
 }

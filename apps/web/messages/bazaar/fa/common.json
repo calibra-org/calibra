@@ -19,7 +19,7 @@
     "addNamedToCart": "افزودن {name} به سبد خرید",
     "addedToCart": "«{name}» به سبد خرید اضافه شد",
     "ratingLabel": "امتیاز {average} از ۵، {count, plural, =0 {بدون دیدگاه} other {# دیدگاه}}",
-    "endsIn": "{days, plural, =0 {} other {# روز و }}{hours} ساعت و {minutes} دقیقه تا پایان",
+    "endsIn": "{days, plural, =0 {} other {# روز و }}{hours, number} ساعت و {minutes, number} دقیقه تا پایان",
     "endsSoon": "به‌زودی تمام می‌شود",
     "daysShort": "روز",
     "notFoundTitle": "صفحه‌ای که دنبالش بودید پیدا نشد",

@@ -19,26 +19,30 @@ export interface AccordionItem {
 /**
  * Disclosure rows on Base UI Accordion (button semantics, `aria-expanded`, height animation via
  * `--accordion-panel-height`). Used by the mobile footer link groups and the desktop filter
- * sidebar. `multiple` lets several rows stay open.
+ * sidebar. `multiple` lets several rows stay open. Row titles are `<h3>`s unless `headingLevel`
+ * says otherwise (the footer's groups are top-level `<h2>`s).
  */
 export function Accordion({
     items,
     defaultValue,
     multiple = true,
+    headingLevel = 3,
     className,
     triggerClassName,
 }: {
     items: AccordionItem[];
+    headingLevel?: 2 | 3 | 4;
     defaultValue?: string[];
     multiple?: boolean;
     className?: string;
     triggerClassName?: string;
 }) {
+    const Heading = `h${headingLevel}` as const;
     return (
         <BaseAccordion.Root defaultValue={defaultValue} multiple={multiple} className={cn("divide-y divide-divider", className)}>
             {items.map((item) => (
                 <BaseAccordion.Item key={item.value} value={item.value}>
-                    <BaseAccordion.Header>
+                    <BaseAccordion.Header render={<Heading />}>
                         <BaseAccordion.Trigger
                             className={cn(
                                 "group flex min-h-13 w-full items-center gap-2 py-3 text-start text-body font-bold text-foreground",

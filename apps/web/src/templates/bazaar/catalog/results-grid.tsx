@@ -62,6 +62,7 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
             aria-busy={pending || isFetchingNextPage || undefined}
             className="relative scroll-mt-[calc(var(--sticky-top)+3.5rem)] lg:scroll-mt-(--sticky-top)"
         >
+            <h2 className="sr-only">{t("resultsRegion")}</h2>
             {firstPage > 1 ? (
                 <div className="flex justify-center py-3">
                     <Link

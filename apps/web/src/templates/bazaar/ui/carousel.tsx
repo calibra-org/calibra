@@ -215,7 +215,7 @@ export function Carousel({
                         ) : null}
                         <div
                             className={cn(
-                                "flex items-center gap-1.5 rounded-pill px-2 py-1.5",
+                                "flex items-center rounded-pill px-1 py-1.5",
                                 controls === "overlay" && "bg-scrim",
                             )}
                         >
@@ -226,13 +226,17 @@ export function Carousel({
                                     onClick={() => api?.scrollTo(index)}
                                     aria-label={labels.slide(index + 1, count)}
                                     aria-current={index === selected ? "true" : undefined}
-                                    className={cn(
-                                        "h-1.5 rounded-pill transition-all",
-                                        FOCUS_RING,
-                                        index === selected ? "w-4" : "w-1.5",
-                                        dotTone(controls, index === selected),
-                                    )}
-                                />
+                                    className={cn("-my-2 grid h-6 min-w-6 place-items-center rounded-pill", FOCUS_RING)}
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            "block h-1.5 rounded-pill transition-all",
+                                            index === selected ? "w-4" : "w-1.5",
+                                            dotTone(controls, index === selected),
+                                        )}
+                                    />
+                                </button>
                             ))}
                         </div>
                     </div>

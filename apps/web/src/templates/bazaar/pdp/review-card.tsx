@@ -83,7 +83,8 @@ export function ReviewCard({ review, clamp = false, className }: { review: Revie
                 <span aria-hidden="true">·</span>
                 <time dateTime={review.created_at ?? undefined}>{formatDate(review.created_at, locale)}</time>
                 {likes > 0 || dislikes > 0 ? (
-                    <span className="ms-auto inline-flex items-center gap-3" aria-label={tp("votes", { likes, dislikes })}>
+                    <span className="ms-auto inline-flex items-center gap-3">
+                        <span className="sr-only">{tp("votes", { likes, dislikes })}</span>
                         <span aria-hidden="true" className="inline-flex items-center gap-1">
                             <ThumbsUp className="size-3.5" />
                             {formatNumber(likes, locale)}

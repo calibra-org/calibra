@@ -84,7 +84,13 @@ export function ChipBar({ className }: { className?: string }) {
                         </Chip>
                     );
                 })}
-                <Chip active={Boolean(price)} trailing="chevron" onClick={() => openSheet("price")} aria-haspopup="dialog">
+                <Chip
+                    active={Boolean(price)}
+                    trailing="chevron"
+                    onClick={() => openSheet("price")}
+                    aria-haspopup="dialog"
+                    aria-pressed={undefined}
+                >
                     {price ? priceChipText(price, amount, t) : t("price")}
                 </Chip>
                 {!("brand" in fixed) && facets.brands.length > 0 ? (
@@ -93,6 +99,7 @@ export function ChipBar({ className }: { className?: string }) {
                         trailing="chevron"
                         onClick={() => openSheet("brand")}
                         aria-haspopup="dialog"
+                        aria-pressed={undefined}
                     >
                         {facets.brands.find((b) => b.value === params.brand)?.label ?? t("brand")}
                     </Chip>
@@ -106,6 +113,7 @@ export function ChipBar({ className }: { className?: string }) {
                             trailing="chevron"
                             onClick={() => openSheet(`attr:${attribute.code}`)}
                             aria-haspopup="dialog"
+                            aria-pressed={undefined}
                         >
                             {value ?? attribute.name}
                         </Chip>

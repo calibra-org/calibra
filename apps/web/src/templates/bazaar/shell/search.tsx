@@ -241,8 +241,8 @@ function SearchInput({
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("search")}
                 role="combobox"
-                aria-expanded={expanded}
-                aria-controls={listId}
+                aria-expanded={expanded && controller.rows.length > 0}
+                aria-controls={expanded && controller.rows.length > 0 ? listId : undefined}
                 aria-autocomplete="list"
                 aria-activedescendant={controller.active >= 0 ? `${listId}-${controller.active}` : undefined}
                 className="h-full min-w-0 flex-1 bg-transparent px-2 text-body text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"

@@ -32,10 +32,13 @@ export function EmptyState({
     body,
     action,
     compact = false,
+    titleAs: Title = "h2",
     className,
 }: {
     icon: LucideIcon;
     title: ReactNode;
+    /** The title's heading level: `h1` when the empty state IS the page (the 404). */
+    titleAs?: "h1" | "h2" | "h3";
     body?: ReactNode;
     action?: ReactNode;
     compact?: boolean;
@@ -51,7 +54,7 @@ export function EmptyState({
             >
                 <Icon aria-hidden="true" strokeWidth={1.6} className={compact ? "size-7" : "size-10"} />
             </span>
-            <h2 className="mt-1 text-title-sm font-bold text-foreground">{title}</h2>
+            <Title className="mt-1 text-title-sm font-bold text-foreground">{title}</Title>
             {body ? <p className="max-w-sm text-body text-muted-foreground">{body}</p> : null}
             {action ? <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div> : null}
         </div>

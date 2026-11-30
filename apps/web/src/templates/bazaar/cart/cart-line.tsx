@@ -1,8 +1,8 @@
 "use client";
 
-import { Bookmark, CircleAlert, PackageCheck, Trash2 } from "lucide-react";
+import { Bookmark, CircleAlert, PackageCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useMoney } from "#/components/money";
 import { type LineIssue, lineIssues, lineLimit, snapshotLabels } from "#/lib/cart";
@@ -20,6 +20,8 @@ import { QuantityStepper } from "../ui/quantity-stepper";
 import { Spinner } from "../ui/spinner";
 import { FOCUS_RING } from "../ui/styles";
 import { useToast } from "../ui/toast";
+
+import { focusAfterRemoval } from "./focus-after-removal";
 
 /** Below this many units left, the line warns "only N left" (the cap itself comes from the API). */
 const LOW_STOCK_HINT = 5;
@@ -50,6 +52,7 @@ export function CartLine({
     const actions = useCartActions();
     const quantity = useLineQuantity(line);
     const [busy, setBusy] = useState<"remove" | "price" | "save" | null>(null);
+    const row = useRef<HTMLLIElement>(null);
     const [error, setError] = useState<string | null>(null);
     const pending = quantity.isSyncing || busy !== null;
 
@@ -68,6 +71,7 @@ export function CartLine({
     const shownError = error ?? quantity.error;
 
     const remove = async () => {
+        const restoreFocus = focusAfterRemoval(row.current);
         setBusy("remove");
         setError(null);
         const result = await quantity.remove();
@@ -76,6 +80,7 @@ export function CartLine({
             setError(result.error);
             return;
         }
+        restoreFocus();
         toast({
             tone: "info",
             title: t("removed", { name }),
@@ -93,12 +98,15 @@ export function CartLine({
     };
 
     const saveLater = async () => {
+        const restoreFocus = focusAfterRemoval(row.current);
         setBusy("save");
         setError(null);
         const result = await actions.saveForLater.run(line.id);
         setBusy(null);
-        if (result.ok) onSaved(line);
-        else setError(result.error);
+        if (result.ok) {
+            onSaved(line);
+            restoreFocus();
+        } else setError(result.error);
     };
 
     const acceptPrice = async () => {
@@ -181,6 +189,7 @@ export function CartLine({
 
     return (
         <li
+            ref={row}
             aria-busy={pending || undefined}
             data-testid="cart-line"
             className={cn("py-4 transition-opacity", busy === "remove" && "opacity-50")}
@@ -265,22 +274,6 @@ export function CartLine({
                                     <Bookmark aria-hidden="true" className="size-4" />
                                 )}
                                 {t("saveForLater")}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void remove()}
-                                disabled={busy !== null}
-                                aria-label={t("removeItem", { name })}
-                                className={cn(
-                                    "hidden size-8 place-items-center rounded-control text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-40 lg:grid",
-                                    FOCUS_RING,
-                                )}
-                            >
-                                {busy === "remove" ? (
-                                    <Spinner className="size-4" />
-                                ) : (
-                                    <Trash2 aria-hidden="true" className="size-4" />
-                                )}
                             </button>
                         </div>
                     </div>

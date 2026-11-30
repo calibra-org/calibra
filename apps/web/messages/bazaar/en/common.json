@@ -19,7 +19,7 @@
     "addNamedToCart": "Add {name} to cart",
     "addedToCart": "“{name}” was added to your cart",
     "ratingLabel": "Rated {average} out of 5, {count, plural, =0 {no reviews} one {# review} other {# reviews}}",
-    "endsIn": "{days, plural, =0 {} one {# day } other {# days }}{hours} h {minutes} min left",
+    "endsIn": "{days, plural, =0 {} one {# day } other {# days }}{hours, number} h {minutes, number} min left",
     "endsSoon": "Ending soon",
     "daysShort": "d",
     "notFoundTitle": "We couldn’t find that page",

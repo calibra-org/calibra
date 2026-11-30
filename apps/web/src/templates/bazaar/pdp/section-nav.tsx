@@ -62,7 +62,14 @@ export function SectionNav({ items, className }: { items: SectionNavItem[]; clas
                                 onClick={(event) => {
                                     event.preventDefault();
                                     setActive(item.id);
-                                    document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                    const target = document.getElementById(item.id);
+                                    if (target) {
+                                        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                                        target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+                                        /** Move keyboard focus with the scroll, so the next Tab continues inside the section. */
+                                        if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+                                        target.focus({ preventScroll: true });
+                                    }
                                     window.history.replaceState(null, "", `#${item.id}`);
                                 }}
                                 className={cn(

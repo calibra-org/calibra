@@ -75,7 +75,10 @@ function AxisRow({
                         <span className="text-foreground">{chosenLabel}</span>
                     </span>
                 ) : (
-                    <span className="ms-2 text-body-sm font-medium text-accent-ink">{t("chooseOne")}</span>
+                    <>
+                        {" "}
+                        <span className="ms-1 text-body-sm font-medium text-accent-ink">{t("chooseOne")}</span>
+                    </>
                 )}
             </legend>
             <div className="flex flex-wrap gap-2">
