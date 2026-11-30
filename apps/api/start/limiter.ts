@@ -101,3 +101,18 @@ export const productAlertLimiter = limiter.define("product_alerts", (ctx) => {
         .usingKey(`product_alerts:tenant:${tenantId}:ip:${ctx.request.ip()}`)
         .limitExceeded(() => recordRateLimitThrottled("product_alerts"));
 });
+
+/**
+ * Review "helpful / not helpful" votes: 60 per minute per signed-in shopper per shop. Generous for a
+ * shopper tapping through a long review list (the storefront also collapses rapid taps on one card
+ * into one request), tight enough that a script cannot churn the counters.
+ */
+export const reviewVoteLimiter = limiter.define("review_votes", (ctx) => {
+    const tenantId = maybeTenantId() ?? "none";
+    const subject = ctx.auth.user?.id ?? `ip:${ctx.request.ip()}`;
+    return limiter
+        .allowRequests(60)
+        .every("1 minute")
+        .usingKey(`review_votes:tenant:${tenantId}:user:${subject}`)
+        .limitExceeded(() => recordRateLimitThrottled("review_votes"));
+});

@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type ProductReview from "#models/product_review";
+import type { ReviewVoteValue } from "#services/review_votes";
 
 /** A jsonb string list (pros / cons); anything else reads as empty. */
 function stringList(value: unknown): string[] {
@@ -8,6 +9,17 @@ function stringList(value: unknown): string[] {
 }
 
 export default class ProductReviewTransformer extends BaseTransformer<ProductReview> {
+    /**
+     * @param myVote the signed-in shopper's own vote on this review (`null`: none, or a guest) —
+     *   only {@link forStorefront} reads it.
+     */
+    constructor(
+        resource: ProductReview,
+        private readonly myVote: ReviewVoteValue | null = null,
+    ) {
+        super(resource);
+    }
+
     toObject() {
         const r = this.resource;
         return {
@@ -32,6 +44,11 @@ export default class ProductReviewTransformer extends BaseTransformer<ProductRev
                     ? null
                     : { body: r.replyBody, replied_at: r.repliedAt?.toUTC().toISO() ?? null },
         };
+    }
+
+    /** The storefront list / vote response: the review plus the viewer's own vote (`my_vote`). */
+    forStorefront() {
+        return { ...this.toObject(), my_vote: this.myVote };
     }
 
     forAdmin() {

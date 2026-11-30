@@ -155,6 +155,11 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./storefront/paths/catalog/products-id-reviews.post.yaml"
+    /api/v1/products/{id}/reviews/{review_id}/vote:
+        put:
+            $ref: "./storefront/paths/catalog/products-id-reviews-review_id-vote.put.yaml"
+        delete:
+            $ref: "./storefront/paths/catalog/products-id-reviews-review_id-vote.delete.yaml"
     /api/v1/categories:
         get:
             $ref: "./storefront/paths/catalog/categories.get.yaml"

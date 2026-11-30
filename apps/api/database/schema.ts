@@ -2613,6 +2613,25 @@ export class ProductImportSchema extends BaseModel {
   declare userId: bigint | number
 }
 
+export class ProductReviewVoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'customerId', 'id', 'reviewId', 'tenantId', 'updatedAt', 'value'] as const
+  $columns = ProductReviewVoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: bigint | number
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare reviewId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare value: number
+}
+
 export class ProductReviewSchema extends BaseModel {
   static $columns = ['body', 'cons', 'createdAt', 'customerId', 'dislikesCount', 'id', 'likesCount', 'productId', 'pros', 'rating', 'recommended', 'repliedAt', 'replyAuthorUserId', 'replyBody', 'reviewerEmail', 'reviewerName', 'status', 'tenantId', 'title', 'updatedAt', 'verified'] as const
   $columns = ProductReviewSchema.$columns
