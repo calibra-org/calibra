@@ -1,0 +1,42 @@
+operationId: adminLinksSearch
+summary: Search everything a link can open
+description: >
+    One ranked search across products, categories, brands, tags, collections, deals and the shop's
+    pages for the link picker. Tenant-scoped; names in the request locale. With an empty `q` it
+    suggests targets, or browses the category tree (`parent`, or `kinds=category`).
+tags: [Admin / Links]
+
+parameters:
+    - name: q
+      in: query
+      required: false
+      schema: { type: string, maxLength: 100 }
+    - name: kinds
+      in: query
+      required: false
+      description: Comma list of link kinds to search (`product,category`); unknown kinds are ignored, none = all.
+      schema: { type: string, maxLength: 200 }
+    - name: parent
+      in: query
+      required: false
+      description: Category whose children to browse (empty `q` only).
+      schema: { type: integer, minimum: 1 }
+    - name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 60, default: 30 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/LinkSearchResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

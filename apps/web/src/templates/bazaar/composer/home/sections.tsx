@@ -32,6 +32,7 @@ import { onlyLiveDeals } from "../../lib/product";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
 import { EmptySectionPlaceholder } from "../kit";
+import { sectionHref } from "../links";
 
 import {
     categoryProducts,
@@ -344,7 +345,7 @@ function StorySection({ settings, section, context }: SectionArgs<undefined>) {
             title={title}
             body={body}
             cta={own(settings, "cta", context)}
-            link={typeof settings.link === "string" ? settings.link : null}
+            link={sectionHref(settings.link, context.refs)}
             imageEnd={settings.layout === "image_end"}
             surface={toneClasses(settings.tone, "muted")}
             attrs={{

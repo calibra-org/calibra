@@ -1,0 +1,36 @@
+title: LinkValue
+type: object
+description: >
+    A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront
+    builds the URL when it renders, from the target's current localized slug, so renaming a
+    category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`,
+    `collection`) carry the row `id`; `page` a page key; `search` a query and optional filters;
+    `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the
+    shape version (1). `label` optionally overrides the target's name per locale. Writes that
+    reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+required: [kind]
+properties:
+    v: { type: integer, enum: [1] }
+    kind:
+        type: string
+        enum: [product, category, brand, tag, collection, deals, page, search, url, path]
+    id: { type: integer, minimum: 1 }
+    key:
+        type: string
+        enum: [home, products, categories, brands, search, cart, account, orders, wishlist, login]
+    query: { type: string, maxLength: 100 }
+    filters:
+        type: object
+        properties:
+            category: { type: integer, minimum: 1 }
+            brand: { type: integer, minimum: 1 }
+            tag: { type: integer, minimum: 1 }
+            on_sale: { type: boolean }
+            in_stock: { type: boolean }
+            sort: { type: string, enum: [newest, popularity, price_asc, price_desc, discount] }
+    href: { type: string, maxLength: 2048 }
+    label:
+        type: [object, "null"]
+        properties:
+            fa: { type: string, maxLength: 80 }
+            en: { type: string, maxLength: 80 }

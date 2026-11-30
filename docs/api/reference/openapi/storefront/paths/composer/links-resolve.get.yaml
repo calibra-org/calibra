@@ -1,0 +1,37 @@
+operationId: composerLinksResolve
+summary: Describe links for chips
+description: >
+    Batch resolve: entity references (`refs=category:12,product:7`, at most 50) to display info,
+    and pasted shop paths (`path`, repeatable, at most 10) to the structured link they stand for. A
+    slug path is looked up in this shop. Unknown and foreign ids are left out.
+tags: [Composer]
+security:
+    - ComposerSession: []
+
+parameters:
+    - name: refs
+      in: query
+      required: false
+      schema: { type: string, pattern: "^[a-z_]+:\\d{1,18}(,[a-z_]+:\\d{1,18})*$" }
+    - name: path
+      in: query
+      required: false
+      schema:
+          type: array
+          maxItems: 10
+          items: { type: string, maxLength: 2048 }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "200":
+        description: OK
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../../common/components/schemas/LinkResolveResult.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

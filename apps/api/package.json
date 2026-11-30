@@ -65,6 +65,7 @@
         "@aws-sdk/client-s3": "3.1179.0",
         "@aws-sdk/s3-request-presigner": "3.1179.0",
         "@calibra/composer": "workspace:*",
+        "@calibra/links": "workspace:*",
         "@faker-js/faker": "^10.6.0",
         "@mohammadxali/jalaali-js": "2.0.0-preview.0",
         "@sentry/node": "^11.20.0",

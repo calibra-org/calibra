@@ -12,7 +12,6 @@ import {
     MAX_IMAGE_BYTES,
     moveSlide,
     newSlide,
-    parseLink,
     patchSlide,
     removeSlide,
     textProblem,
@@ -84,14 +83,6 @@ test("a localized text drops empty locales", () => {
     assert.deepEqual(withLocale({ fa: "الف" }, "en", "A"), { fa: "الف", en: "A" });
     assert.deepEqual(withLocale({ fa: "الف", en: "A" }, "en", ""), { fa: "الف" });
     assert.equal(withLocale({ fa: "الف" }, "fa", " "), null);
-});
-
-test("links: shop paths and http(s) only", () => {
-    assert.deepEqual(parseLink(" /deals "), { value: "/deals", problem: null });
-    assert.deepEqual(parseLink(""), { value: null, problem: null });
-    assert.equal(parseLink("javascript:alert(1)").problem, "invalid");
-    assert.equal(parseLink("//evil.example").problem, "invalid");
-    assert.equal(parseLink("https://example.com").value, "https://example.com/");
 });
 
 test("schedule inputs round-trip through local time", () => {

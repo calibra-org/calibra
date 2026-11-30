@@ -106,7 +106,11 @@ test.group("Composer banners: legacy adoption + slides in the design", (group) =
 
         const hero = placements.home_hero!;
         assert.lengthOf(hero, 3, "the ended banner is left behind");
-        assert.equal(hero[0]!.link, "https://example.com/x");
+        assert.deepEqual(
+            hero[0]!.link,
+            { v: 1, kind: "url", href: "https://example.com/x" },
+            "a legacy link is adopted as a structured one",
+        );
         assert.equal(hero[1]!.alt.fa, "پاییز");
         assert.equal(hero[1]!.alt.en, "Autumn");
         assert.deepEqual(hero[1]!.title, { fa: "حراج پاییز", en: "Autumn sale" });

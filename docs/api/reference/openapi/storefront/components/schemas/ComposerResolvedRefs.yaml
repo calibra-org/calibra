@@ -3,7 +3,7 @@ type: object
 description: >
     The design's references resolved for display, keyed by id. A missing key means the entity is
     gone (or no longer public) and the section skips it.
-required: [media, collections, categories]
+required: [media, collections, categories, links]
 properties:
     media:
         type: object
@@ -33,3 +33,15 @@ properties:
                 id: { type: integer }
                 slug: { type: string }
                 name: { type: string }
+    links:
+        type: object
+        description: >
+            Link targets keyed `kind:id` (`category:12`): slug and name in the request locale, and
+            whether shoppers can open them. The storefront builds each link's URL from these.
+        additionalProperties:
+            type: object
+            required: [slug, label, published]
+            properties:
+                slug: { type: string }
+                label: { type: string }
+                published: { type: boolean }

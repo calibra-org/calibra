@@ -1,12 +1,4 @@
-import {
-    checkPlainText,
-    type LocalizedText,
-    newSectionId,
-    normalizeLink,
-    type Slide,
-    type SlidesField,
-    TEXT_LIMITS,
-} from "@calibra/composer";
+import { checkPlainText, type LocalizedText, newSectionId, type Slide, type SlidesField, TEXT_LIMITS } from "@calibra/composer";
 
 /**
  * The slides editor's pure rules (tested in `model.test.ts`): building, ordering and patching slides,
@@ -112,16 +104,6 @@ export function withLocale(current: LocalizedText | null | undefined, locale: "f
     const en = locale === "en" ? raw.trim() : (current?.en ?? "");
     if (!fa && !en) return null;
     return en ? { fa, en } : { fa };
-}
-
-export type LinkProblem = "invalid" | null;
-
-/** A link field's value: empty = no link; otherwise the package's canonical link or a problem. */
-export function parseLink(raw: string): { value: string | null; problem: LinkProblem } {
-    const trimmed = raw.trim();
-    if (!trimmed) return { value: null, problem: null };
-    const value = normalizeLink(trimmed);
-    return value === null ? { value: null, problem: "invalid" } : { value, problem: null };
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

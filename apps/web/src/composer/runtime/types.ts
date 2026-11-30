@@ -1,4 +1,5 @@
 import type { DesignDocument, SectionInstance } from "@calibra/composer";
+import type { LinkEntities } from "@calibra/links";
 import type { ComponentType, ReactNode } from "react";
 
 /**
@@ -12,6 +13,8 @@ export interface ResolvedRefs {
     media: Record<string, { url: string; width: number | null; height: number | null; mime: string | null }>;
     collections: Record<string, { id: number; slug: string; title: string }>;
     categories: Record<string, { id: number; slug: string; name: string }>;
+    /** Link targets keyed `kind:id`: slug + name in the request locale (renderers build URLs from them). */
+    links: LinkEntities;
 }
 
 /** Present only while the editor renders the page in its canvas frame. */

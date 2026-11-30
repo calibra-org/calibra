@@ -1,0 +1,17 @@
+title: LinkSearchResult
+type: object
+description: >
+    The link picker's results. `search`: targets of every requested kind matching every word of
+    `q` (Persian-aware: Arabic ي/ك, ZWNJ, diacritics and Persian digits are folded), ranked across
+    kinds. `suggest` (empty `q`): main pages, deals, top-level categories, collections and brands
+    (or the requested kind's top rows). `browse` (empty `q` with `parent`, or only categories
+    requested): the category tree level, with `trail` from the top down to `parent`.
+required: [mode, results, trail]
+properties:
+    mode: { type: string, enum: [search, suggest, browse] }
+    results:
+        type: array
+        items: { $ref: "./LinkTarget.yaml" }
+    trail:
+        type: array
+        items: { $ref: "./LinkTarget.yaml" }

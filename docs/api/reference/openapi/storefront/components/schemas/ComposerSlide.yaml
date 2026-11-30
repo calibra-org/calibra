@@ -2,7 +2,7 @@ title: ComposerSlide
 type: object
 description: >
     One banner slide of a banner section (`slides` field): desktop artwork (required), optional
-    phone artwork, link (a shop path or an absolute http(s) URL), alt text and optional overlay copy
+    phone artwork, a structured link (`LinkValue`; legacy string links are read into one), alt text and optional overlay copy
     per locale, an optional window (`ends_at` exclusive) and an on/off switch (absent = on).
 required: [id, image, link, alt]
 properties:
@@ -12,7 +12,10 @@ properties:
         anyOf:
             - type: "null"
             - $ref: "./ComposerMediaRef.yaml"
-    link: { type: [string, "null"] }
+    link:
+        anyOf:
+            - type: "null"
+            - $ref: "../../../common/components/schemas/LinkValue.yaml"
     alt: { $ref: "./ComposerLocalizedText.yaml" }
     title: { $ref: "./ComposerLocalizedText.yaml" }
     subtitle: { $ref: "./ComposerLocalizedText.yaml" }

@@ -1,8 +1,10 @@
-import type { RefResolver } from "@calibra/composer";
+import type { CollectedRefs, RefResolver } from "@calibra/composer";
+import type { LinkEntities, LinkRef } from "@calibra/links";
 
 import Collection from "#models/collection";
 import Media from "#models/media";
 import ProductCategory from "#models/product_category";
+import { linkEntities, linkStates } from "#services/links/link_service";
 import { currentTenantId } from "#services/tenant_context";
 
 /**
@@ -29,6 +31,7 @@ export const apiRefResolver: RefResolver = {
         const rows = await ProductCategory.query().whereIn("id", ids).where("tenant_id", String(currentTenantId()));
         return new Set(rows.map((row) => Number(row.id)));
     },
+    links: (refs) => linkStates(refs),
 };
 
 /** Public facts about referenced entities, keyed by id, for rendering (storefront + editor). */
@@ -36,16 +39,30 @@ export interface ResolvedRefs {
     media: Record<string, { url: string; width: number | null; height: number | null; mime: string | null }>;
     collections: Record<string, { id: number; slug: string; title: string }>;
     categories: Record<string, { id: number; slug: string; name: string }>;
+    /** Link targets keyed `kind:id` (slug + name in the request locale, and whether shoppers can open them). */
+    links: LinkEntities;
+}
+
+/** The ids a validated document references, deduped, in the shape {@link resolveRefs} takes. */
+export function refIds(refs: CollectedRefs): { media: number[]; collections: number[]; categories: number[]; links: LinkRef[] } {
+    const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
+    const links = new Map(refs.links.map((ref) => [`${ref.kind}:${ref.id}`, { kind: ref.kind, id: ref.id }]));
+    return {
+        media: unique(refs.media),
+        collections: unique(refs.collections),
+        categories: unique(refs.categories),
+        links: [...links.values()],
+    };
 }
 
 /** Resolves the referenced ids of a document for rendering in `locale` (missing ones are absent). */
 export async function resolveRefs(
-    refs: { media: number[]; collections: number[]; categories: number[] },
+    refs: { media: number[]; collections: number[]; categories: number[]; links?: LinkRef[] },
     locale: string,
 ): Promise<ResolvedRefs> {
     const tenant = String(currentTenantId());
-    const out: ResolvedRefs = { media: {}, collections: {}, categories: {} };
-    const [media, collections, categories] = await Promise.all([
+    const out: ResolvedRefs = { media: {}, collections: {}, categories: {}, links: {} };
+    const [media, collections, categories, links] = await Promise.all([
         refs.media.length ? Media.query().whereIn("id", refs.media).where("tenant_id", tenant) : Promise.resolve([]),
         refs.collections.length
             ? Collection.query()
@@ -57,7 +74,9 @@ export async function resolveRefs(
         refs.categories.length
             ? ProductCategory.query().whereIn("id", refs.categories).where("tenant_id", tenant).preload("translations")
             : Promise.resolve([]),
+        refs.links?.length ? linkEntities(refs.links, locale) : Promise.resolve({}),
     ]);
+    out.links = links;
     for (const row of media) {
         out.media[String(row.id)] = {
             url: row.url,

@@ -9,7 +9,7 @@ import { getDesignVersion, getDraftDesign, getEditorSession, getPublishedDesign 
 import { COMPOSER_FRAME_HEADER, COMPOSER_VERSION_HEADER } from "./editor-cookie";
 import type { EditState, ResolvedDesign, ResolvedRefs } from "./types";
 
-const NO_REFS: ResolvedRefs = { media: {}, collections: {}, categories: {} };
+const NO_REFS: ResolvedRefs = { media: {}, collections: {}, categories: {}, links: {} };
 
 /**
  * Whether this render is the editor's canvas frame: the proxy marked it (`?_cmp=frame` with an editor

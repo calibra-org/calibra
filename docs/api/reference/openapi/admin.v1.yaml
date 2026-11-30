@@ -48,6 +48,8 @@ tags:
       description: Curated deals (deal price, window, cap, per-order limit) and collections (manual or rule product sets).
     - name: Admin / Customers
       description: Customer listing and detail.
+    - name: Admin / Links
+      description: The link picker — one ranked search across everything a link can open, and a batch resolve for link chips.
     - name: Admin / Payments
       description: Read-only payment-gateway registry and payment-attempt audit log.
     - name: Admin / Messages
@@ -968,6 +970,16 @@ paths:
             $ref: "./common/components/operations/HeadCompanion.yaml"
         post:
             $ref: "./admin/paths/media/media.post.yaml"
+    /api/v1/admin/links/search:
+        get:
+            $ref: "./admin/paths/links/search.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/links/resolve:
+        get:
+            $ref: "./admin/paths/links/resolve.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/media/months:
         get:
             $ref: "./admin/paths/media/media-months.get.yaml"

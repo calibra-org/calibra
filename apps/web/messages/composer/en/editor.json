@@ -210,7 +210,9 @@
         "collection_not_found": "This collection no longer exists",
         "category_not_found": "This category no longer exists",
         "schedule_invalid": "The end must come after the start",
-        "generic": "This section needs a look"
+        "generic": "This section needs a look",
+        "link_not_found": "This target isn't in your shop or was deleted; choose another link",
+        "link_unpublished": "This link's target isn't visible to shoppers right now"
     },
     "hints": {
         "title": "Tips",

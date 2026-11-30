@@ -1,3 +1,5 @@
+import type { LinkValue } from "@calibra/links";
+
 /**
  * The Composer's data model: a template's **design** (theme + every composable page) is one JSON
  * document. Pages hold **zones**; a dynamic zone is an ordered, flat list of **section instances**
@@ -37,7 +39,8 @@ export interface Slide {
     id: string;
     image: MediaRef;
     mobile_image?: MediaRef | null;
-    link: string | null;
+    /** A structured link (`@calibra/links`); legacy string links are read into one. */
+    link: LinkValue | null;
     alt: LocalizedText;
     title?: LocalizedText | null;
     subtitle?: LocalizedText | null;
@@ -140,6 +143,8 @@ export type IssueCode =
     | "text_html"
     | "text_control_chars"
     | "link_invalid"
+    | "link_not_found"
+    | "link_unpublished"
     | "media_not_found"
     | "collection_not_found"
     | "category_not_found"

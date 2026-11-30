@@ -156,6 +156,65 @@ describe("write validation", () => {
     });
 });
 
+describe("structured links", () => {
+    const resolver = (links: Record<string, { published: boolean }>): RefResolver => ({
+        media: async (ids) => new Set(ids),
+        collections: async (ids) => new Set(ids),
+        categories: async (ids) => new Set(ids),
+        links: async () => new Map(Object.entries(links)),
+    });
+    const withSlideLink = (link: unknown) => {
+        const doc = fresh();
+        main(doc)[0]!.settings = {
+            ...main(doc)[0]!.settings,
+            source: null,
+            slides: [{ id: "sl_one1", image: { media_id: 5 }, link, alt: { fa: "بنر" } }],
+        };
+        return doc;
+    };
+    const slideLink = (doc: DesignDocument) => (main(doc)[0]!.settings.slides as { link: unknown }[])[0]!.link;
+
+    it("reads legacy string links into structured ones", () => {
+        expect(slideLink(validateDocument(withSlideLink("/category/253"), manifest).document)).toEqual({
+            v: 1,
+            kind: "category",
+            id: 253,
+        });
+        expect(slideLink(validateDocument(withSlideLink("/deals"), manifest).document)).toEqual({ v: 1, kind: "deals" });
+        expect(slideLink(validateDocument(withSlideLink("/about"), manifest).document)).toEqual({
+            v: 1,
+            kind: "path",
+            href: "/about",
+        });
+        /** A stored unsafe link never reaches a shopper: the read path drops the field to its default. */
+        expect(main(normalizeDesign(withSlideLink("javascript:alert(1)"), manifest))[0]!.settings.slides).toEqual([]);
+    });
+
+    it.each([
+        { kind: "url", href: "javascript:alert(1)" },
+        { kind: "path", href: "//evil.com" },
+        { kind: "category", id: "x" },
+        { kind: "script" },
+    ])("refuses %j", (link) => {
+        expect(codes(withSlideLink(link))).toContain("link_invalid");
+    });
+
+    it("checks every target for tenant ownership and warns on unpublished ones", async () => {
+        const doc = withSlideLink({ kind: "product", id: 9 });
+        expect(validateDocument(doc, manifest).refs.links).toEqual([
+            { kind: "product", id: 9, path: ["pages", "home", "zones", "main", 0, "settings", "slides", 0, "link"] },
+        ]);
+        const missing = await validateDesign(doc, manifest, resolver({}));
+        expect(missing.errors.map((issue) => issue.code)).toEqual(["link_not_found"]);
+        const draft = await validateDesign(doc, manifest, resolver({ "product:9": { published: false } }));
+        expect(draft.ok).toBe(true);
+        expect(draft.warnings.map((issue) => issue.code)).toContain("link_unpublished");
+        const live = await validateDesign(doc, manifest, resolver({ "product:9": { published: true } }));
+        expect(live.ok).toBe(true);
+        expect(live.warnings.map((issue) => issue.code)).not.toContain("link_unpublished");
+    });
+});
+
 describe("normalizeDesign (read path)", () => {
     it("skips unknown and misplaced sections, defaults invalid settings, never throws", () => {
         const doc = fresh() as unknown as { pages: { home: { zones: { main: unknown[] } } } };

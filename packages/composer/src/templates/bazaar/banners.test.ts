@@ -14,7 +14,7 @@ const fresh = (): DesignDocument => structuredClone(defaultDesign(manifest));
 const main = (doc: DesignDocument): SectionInstance[] => doc.pages.home!.zones.main!;
 
 function slide(id: string, extra: Partial<Slide> = {}): Slide {
-    return { id, image: { media_id: 7 }, link: "/deals", alt: { fa: "بنر" }, ...extra };
+    return { id, image: { media_id: 7 }, link: { kind: "deals" }, alt: { fa: "بنر" }, ...extra };
 }
 
 function withHeroSlides(slides: unknown[]): DesignDocument {

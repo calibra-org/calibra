@@ -3,6 +3,7 @@ import type { ModelQueryBuilderContract } from "@adonisjs/lucid/types/model";
 
 import Banner from "#models/banner";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
+import { bannerHrefs } from "#services/merchandising/banner_links";
 import { PLACEMENTS, type PlacementDefinition, type PlacementKey, placementFor } from "#services/merchandising/placements";
 import { currentTenantId, maybeTenantId } from "#services/tenant_context";
 import BannerTransformer, { type StorefrontBannerEntry } from "#transformers/banner_transformer";
@@ -73,8 +74,9 @@ export async function loadStorefrontPlacements(locale: string, now: Date): Promi
             const rows = await scoped(Banner.query().where("is_active", true).whereNotNull("desktop_media_id"))
                 .orderBy("position", "asc")
                 .orderBy("id", "asc");
+            const hrefs = await bannerHrefs(rows, locale);
             return rows
-                .map((row) => new BannerTransformer(row).forStorefront(locale))
+                .map((row, index) => new BannerTransformer(row).forStorefront(locale, hrefs[index] ?? null))
                 .filter((entry): entry is StorefrontBannerEntry => entry !== null);
         },
     });

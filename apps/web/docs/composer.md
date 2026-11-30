@@ -307,7 +307,7 @@ Every field: `{ key, kind, label: MessageKey, help?: MessageKey, group?: "conten
 | `tone` | `allowed: Tone[]`, `default` | `Tone` | one of `allowed` ∩ theme tones |
 | `collection` | `required?` | `{ id: number } \| null` | exists, tenant's (RLS), `is_public` |
 | `category` | `required?` | `{ id: number } \| null` | exists, tenant's, not trashed |
-| `link` | — | string \| null | `normalizeLink` (§4.6) |
+| `link` | — | `LinkValue` \| null | `coerceLink` + tenant check (§4.6) |
 | `image` | `aspect: { desktop: [w,h]; mobile?: [w,h] }` | `{ media_id: number } \| null` | media row exists in tenant (RLS), `image/*` |
 | `slides` | `min`, `max`, `aspect`, `fields: ("title" \| "subtitle" \| "cta" \| "schedule" \| "mobile_image")[]` | `Slide[]` | per slide: desktop image required, mobile optional, link, localized alt (required fa) / title ≤ 120 / subtitle ≤ 200 / cta ≤ 40, `starts_at < ends_at`, ≤ `max` |
 | `icon_items` | `max`, `icons: string[]` (curated lucide allowlist) | `{ icon, title: LocalizedText, body?: LocalizedText }[]` | icon in allowlist, text rules |
@@ -332,7 +332,8 @@ Ref checks (media/collections/categories) need the DB, so the package takes a `R
 ### 4.6 Text + link rules (shared)
 
 - **Plain text only.** Reject `<` followed by a letter, `!`, `/` or `?` (HTML/tag-like), reject C0/C1 control characters except `\n` in `textarea`, reject bidi override characters (U+202A–U+202E, U+2066–U+2069) to prevent spoofing, collapse runs of spaces, trim. Rendered as React text nodes only (never `dangerouslySetInnerHTML`).
-- **Links** (`normalizeLink`): moved from `apps/api/app/services/merchandising/placements.ts#normalizeBannerLink` into the package (the API re-exports it so existing banner code keeps working): internal path starting with a single `/` (not `//`, not `/\`), or absolute `http:`/`https:` URL with a host, ≤ 2048 chars, no whitespace. `javascript:`, `data:`, protocol-relative and other schemes are refused.
+- **Links are structured** (`@calibra/links`, since the link picker): `{ kind: "category", id }`, `{ kind: "product", id }`, `brand`, `tag`, `collection`, `deals`, `{ kind: "page", key }`, `{ kind: "search", query, filters? }`, `{ kind: "url", href }`, `{ kind: "path", href }`, resolved to the target's localized URL at render time. Legacy strings are read through `coerceLink`; the raw href rule below still guards `url` / `path`.
+- **Raw hrefs** (`normalizeLink`): moved from `apps/api/app/services/merchandising/placements.ts#normalizeBannerLink` into the package (the API re-exports it so existing banner code keeps working): internal path starting with a single `/` (not `//`, not `/\`), or absolute `http:`/`https:` URL with a host, ≤ 2048 chars, no whitespace. `javascript:`, `data:`, protocol-relative and other schemes are refused.
 
 ### 4.7 Ops (commands) — shared by editor and tests
 

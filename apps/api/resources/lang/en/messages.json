@@ -385,5 +385,20 @@
             "string": "The {field} must be text.",
             "array": "The {field} is not valid."
         }
+    },
+    "links": {
+        "deals": "Deals and discounts",
+        "pages": {
+            "home": "Home",
+            "products": "All products",
+            "categories": "Categories",
+            "brands": "Brands",
+            "search": "Search",
+            "cart": "Cart",
+            "account": "Account",
+            "orders": "My orders",
+            "wishlist": "My lists",
+            "login": "Sign in"
+        }
     }
 }

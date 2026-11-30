@@ -1,0 +1,60 @@
+# packages/links
+
+`@calibra/links`: the shop's **link model** and the link picker's shared logic. A merchant link is a small structured value that names a target (a category, a product, a page), never a URL; the URL is built when the page renders from the target's current localized slug, so renaming a category never breaks a banner and the same link opens the right page in fa and en.
+
+- **Consumers:** `packages/composer` (the `link` field kind and slide links), `apps/api` (validation, tenant checks, search, banner links, the migration), `apps/web` (rendering + the Composer editor's picker), `apps/admin` (its `LinkPicker`). Built to `dist/` with tsdown like the composer (the API runs compiled JS); `turbo`'s `^build` builds it first.
+- **Why its own package:** the admin needs the model and the picker logic but has no business depending on the Composer (template manifests, design documents), and links are a shop-wide concept (banners, rich text, future menus, emails). The composer depends on it, not the other way round.
+- **Pure only:** no React, no DOM, no Node-only APIs, no copy (each app owns its strings under `composer.links` / `LinkPicker`).
+
+## What is in it
+
+| File | What |
+| --- | --- |
+| `model.ts` | `LinkValue` (versioned: `v: 1`), `LinkKindMap` (augmentable), `PAGE_KEYS`, `linkKey` / `refKey` / `linkRef`, `labelOf` (per-locale label override) |
+| `href.ts` | the raw href rule (`normalizeHref`: shop paths + `http(s)` only; `javascript:`, `data:`, `//host`, `/\host`, credentials, controls and bidi characters refused) |
+| `registry.ts` | **the kind registry** (`LINK_KINDS`) and per-template path profiles (`TEMPLATE_PROFILES`) |
+| `read.ts` | `readLink` (validate a structured value), `coerceLink` (back-compat: legacy strings → structured), `resolveHref` (render), `stableHref` (id routes for rich text) |
+| `parse.ts` | `parseLinkInput` (typed / pasted text → link, lookup or invalid; this shop's own URLs become shop links), `looksLikeLink` |
+| `text.ts` | Persian-aware folding (`foldSearchText`: ي/ى→ی, ك→ک, ZWNJ / tatweel / diacritics dropped, Persian + Arabic digits → ASCII) and `SEARCH_FOLD` / `SEARCH_DROP`, which the API mirrors in SQL `translate()` |
+| `rank.ts` | `LinkTarget` (what search / resolve return), `matchScore`, `rankTargets` (mixed kinds), `groupTargets` |
+| `picker.ts` | the picker's list model (`pickerSections` → sections of options: recents, suggestions, tree, paste, search results, actions) |
+| `keyboard.ts` | the picker's keyboard model (`pickerKeyAction`: ↑/↓/Home/End/PageUp/PageDown, Enter, Esc, Tab between filters, RTL-aware tree arrows) |
+| `search.ts` | `createLinkSearch`: debounced, abortable, cached search controller (wrap it with `useSyncExternalStore`; clean up with `cancel()`, not `dispose()`, because Strict Mode replays effects) |
+| `client.ts` | query strings of the two endpoints, recents (`pushRecent` / `readRecents` / `writeRecents`, storage-guarded) |
+
+Back-compat: every reader goes through `coerceLink`, so stored strings keep working (`/category/253` → category 253, `/deals` → deals, `/about` → a `path` link, `https://…` → `url`). Writes store the structured value.
+
+## Adding a kind (e.g. a blog post)
+
+Two registry entries and copy. Example, a `post` kind:
+
+1. **Here** — the model and the registry (TypeScript then insists on the entry):
+
+   ```ts
+   // model.ts
+   export interface LinkKindMap { /* … */ post: { id: number } }
+   export const ENTITY_KINDS = [/* … */, "post"] as const; // only if it is a tenant row checked by id
+
+   // registry.ts
+   export const LINK_GROUPS = [/* … */, "posts"] as const; // a new picker filter (or reuse "pages")
+   post: entityDefinition("post", {
+       group: "posts",
+       icon: "newspaper",
+       url: (slug) => `/blog/${slug}`,
+       stable: (id) => `/blog/${id}`,
+       fromPath: (path) => {
+           const value = segmentAfter(path, "blog");
+           return value ? idOrLookup("post", value) : null;
+       },
+   }),
+   ```
+
+2. **API** — one entry in `apps/api/app/services/links/link_kinds.ts` `SERVER_LINK_KINDS`: `search` (tokens → candidates; fold names with `foldSql`), `suggest`, `resolve` (ids → `ResolvedTarget` with slug / label / published / thumbnail) and `lookup` (slug → id). Tenant checks (`linkStates`), chips (`/links/resolve`), rendering (`refs.links`) and the migration's slug lookups all go through it.
+3. **Copy** — `kinds.post` / `groups.posts` / `sections.posts` in `apps/web/messages/composer/{fa,en}/links.json` and `LinkPicker.*` in `apps/admin/messages/{fa,en}.json`; map the new icon name in each app's `describe` (`newspaper` → `Newspaper`; unknown names fall back to the link glyph).
+4. **Storefront** — the route the kind's `url` points at must exist in every template (`lib/templates/route-parity.test.ts`).
+
+Nothing else changes: the picker lists the kind under its filter, ranking weights it with `KIND_WEIGHT` (default 2), validation and rendering follow from the registry.
+
+## Tests
+
+`pnpm --filter @calibra/links test` (vitest, next to the source): parsing and refusals, the resolver per template, ranking + Persian folding, the list model, the keyboard model, the search controller, recents.

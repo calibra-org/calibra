@@ -201,7 +201,7 @@ export class BannerTranslationSchema extends BaseModel {
 }
 
 export class BannerSchema extends BaseModel {
-  static $columns = ['createdAt', 'desktopMediaId', 'endsAt', 'id', 'isActive', 'linkUrl', 'mobileMediaId', 'placement', 'position', 'startsAt', 'tenantId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'desktopMediaId', 'endsAt', 'id', 'isActive', 'link', 'linkUrl', 'mobileMediaId', 'placement', 'position', 'startsAt', 'tenantId', 'updatedAt'] as const
   $columns = BannerSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -213,6 +213,8 @@ export class BannerSchema extends BaseModel {
   declare id: bigint | number
   @column()
   declare isActive: boolean
+  @column()
+  declare link: any | null
   @column()
   declare linkUrl: string | null
   @column()

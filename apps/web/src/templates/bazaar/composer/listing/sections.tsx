@@ -16,6 +16,7 @@ import { DealsRail, ProductRail } from "../../product/product-rail";
 import { ButtonLink } from "../../ui/button";
 import { ChevronForward } from "../../ui/layout";
 import { slidesToBanners } from "../banners/sections";
+import { sectionHref } from "../links";
 import {
     CollectionRail,
     type CollectionBlockData,
@@ -208,7 +209,7 @@ function Banners({ section, context }: LandingProps) {
 function Text({ section, context }: LandingProps) {
     const title = localText(section.settings.title, context.locale);
     const body = localText(section.settings.body, context.locale);
-    const link = typeof section.settings.link === "string" ? section.settings.link : null;
+    const link = sectionHref(section.settings.link, context.refs);
     const cta = localText(section.settings.cta, context.locale);
     if (!title && !body) return emptyBlock(context, "cat_text");
     return (

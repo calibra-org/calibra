@@ -2,16 +2,17 @@
 
 import type { LocalizedText, Slide, SlidesField } from "@calibra/composer";
 import { type SlideStatus, slideStatus } from "@calibra/composer/bazaar";
+import type { LinkValue } from "@calibra/links";
 import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 import { Button, Field, Input, Switch, Toggle, ToggleGroup } from "../../ui";
+import { LinkField } from "../link-picker/link-field";
 
 import { ImageSlot } from "./image-slot";
 import {
     fromLocalInput,
-    parseLink,
     scheduleLabel,
     SLIDE_TEXT,
     type SlideTextKey,
@@ -21,9 +22,6 @@ import {
     withLocale,
 } from "./model";
 
-/** The shop paths offered as link suggestions (the merchant may type any other path or URL). */
-const SHOP_PATHS = ["/", "/deals", "/products", "/categories", "/brands", "/search?q="];
-
 export const STATUS_TONE: Record<SlideStatus, string> = {
     live: "bg-success-soft text-success-ink",
     scheduled: "bg-info-soft text-info-ink",
@@ -32,11 +30,11 @@ export const STATUS_TONE: Record<SlideStatus, string> = {
 };
 
 /**
- * One slide's settings: artwork (desktop + optional phone), link, copy per locale (alt text
- * required in Persian), schedule and the on/off switch. Text and links keep a local draft while the
- * merchant types and are committed only when the package would accept them (an empty required alt
- * or an invalid link shows an inline error instead of a refused write); typing in one field is one
- * undo step (`coalesce`).
+ * One slide's settings: artwork (desktop + optional phone), link (the link picker), copy per
+ * locale (alt text required in Persian), schedule and the on/off switch. Text keeps a local draft
+ * while the merchant types and is committed only when the package would accept it (an empty
+ * required alt shows an inline error instead of a refused write); typing in one field is one undo
+ * step (`coalesce`).
  */
 export function SlideForm({
     slide,
@@ -100,7 +98,7 @@ export function SlideForm({
                 />
             ) : null}
 
-            <LinkInput value={slide.link} disabled={disabled} onCommit={(link) => onPatch({ link }, `${slide.id}:link`)} />
+            <SlideLink slide={slide} disabled={disabled} onCommit={(link) => onPatch({ link })} />
 
             <fieldset className="flex flex-col gap-3">
                 <legend className="sr-only">{t("language")}</legend>
@@ -217,60 +215,21 @@ function TextInput({
     );
 }
 
-function LinkInput({
-    value,
+/** The slide's link: the shared link picker (a structured link the shop resolves when it renders). */
+function SlideLink({
+    slide,
     disabled,
     onCommit,
 }: {
-    value: string | null;
+    slide: Slide;
     disabled: boolean;
-    onCommit: (link: string | null) => void;
+    onCommit: (link: LinkValue | null) => void;
 }) {
     const t = useTranslations("composer.sections.slides_editor");
     const id = useId();
-    const committed = value ?? "";
-    const [focused, setFocused] = useState(false);
-    const [state, setState] = useState({ draft: committed, base: committed });
-    if (state.base !== committed && !focused) setState({ draft: committed, base: committed });
-    const draft = state.draft;
-    const parsed = parseLink(draft);
     return (
-        <Field
-            label={t("link")}
-            htmlFor={id}
-            hint={t("link_hint")}
-            optional={t("optional")}
-            error={parsed.problem ? t("link_invalid") : null}
-        >
-            <Input
-                id={id}
-                type="text"
-                inputMode="url"
-                dir="ltr"
-                list={`${id}-paths`}
-                value={draft}
-                disabled={disabled}
-                invalid={parsed.problem !== null}
-                aria-describedby={`${id}-message`}
-                autoComplete="off"
-                enterKeyHint="done"
-                spellCheck={false}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                onChange={(event) => {
-                    const next = event.target.value;
-                    const result = parseLink(next);
-                    setState({ draft: next, base: result.problem ? state.base : (result.value ?? "") });
-                    if (!result.problem) onCommit(result.value);
-                }}
-            />
-            <datalist id={`${id}-paths`}>
-                {SHOP_PATHS.map((path) => (
-                    <option key={path} value={path}>
-                        {path}
-                    </option>
-                ))}
-            </datalist>
+        <Field label={t("link")} htmlFor={id} optional={t("optional")}>
+            <LinkField id={id} value={slide.link} onChange={onCommit} disabled={disabled} describedBy={`${id}-message`} />
         </Field>
     );
 }

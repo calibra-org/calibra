@@ -4890,7 +4890,110 @@
         "linkInvalid": "یک نشانی کامل وب (⁨https://…⁩)، پیوند ⁨mailto:⁩ یا ⁨tel:⁩، یا مسیری که با ⁨/⁩ شروع می‌شود وارد کنید.",
         "linkApply": "اعمال",
         "linkRemove": "حذف پیوند",
-        "linkCancel": "انصراف"
+        "linkCancel": "انصراف",
+        "linkModeLabel": "نوع پیوند",
+        "linkModeShop": "صفحه‌ای از فروشگاه",
+        "linkModeAddress": "نشانی"
+    },
+    "LinkPicker": {
+        "choose": "انتخاب پیوند…",
+        "change": "تغییر پیوند",
+        "clear": "حذف پیوند",
+        "openInNewTab": "باز کردن در زبانه‌ی جدید",
+        "hidden": "برای خریداران نمایش داده نمی‌شود",
+        "missing": "این صفحه دیگر وجود ندارد",
+        "loadingChip": "در حال بارگذاری پیوند…",
+        "triggerLabel": "پیوند: {name}",
+        "title": "انتخاب پیوند",
+        "searchPlaceholder": "جستجوی محصول، دسته، برند… یا چسباندن نشانی",
+        "searchLabel": "جستجو در صفحه‌های فروشگاه",
+        "listLabel": "مقصدهای پیوند",
+        "filtersLabel": "نوع مقصد",
+        "filters": {
+            "all": "همه",
+            "products": "محصولات",
+            "categories": "دسته‌ها",
+            "brands": "برندها",
+            "tags": "برچسب‌ها",
+            "collections": "مجموعه‌ها",
+            "pages": "صفحه‌ها"
+        },
+        "sections": {
+            "recent": "اخیراً استفاده‌شده",
+            "paste": "نشانی واردشده",
+            "tree": "دسته‌ها",
+            "actions": "گزینه‌های دیگر",
+            "products": "محصولات",
+            "categories": "دسته‌ها",
+            "brands": "برندها",
+            "tags": "برچسب‌ها",
+            "collections": "مجموعه‌ها",
+            "pages": "صفحه‌ها",
+            "external": "وب‌سایت دیگر"
+        },
+        "kinds": {
+            "product": "محصول",
+            "category": "دسته",
+            "brand": "برند",
+            "tag": "برچسب",
+            "collection": "مجموعه",
+            "deals": "تخفیف‌ها",
+            "page": "صفحه",
+            "search": "جستجو",
+            "url": "وب‌سایت دیگر",
+            "path": "نشانی فروشگاه"
+        },
+        "pages": {
+            "home": "صفحه‌ی اصلی",
+            "products": "همه‌ی محصولات",
+            "categories": "دسته‌بندی‌ها",
+            "brands": "برندها",
+            "search": "جستجو",
+            "cart": "سبد خرید",
+            "account": "حساب کاربری",
+            "orders": "سفارش‌ها",
+            "wishlist": "علاقه‌مندی‌ها",
+            "login": "ورود"
+        },
+        "deals": "پیشنهادهای ویژه",
+        "searchLink": "جستجو: «{query}»",
+        "searchShop": "جستجوی «{query}» در فروشگاه",
+        "externalOption": "پیوند به وب‌سایت دیگر",
+        "parentOption": "پیوند به خود «{name}»",
+        "drill": "نمایش زیردسته‌های {name}",
+        "allCategories": "همه‌ی دسته‌ها",
+        "back": "بازگشت",
+        "breadcrumb": "مسیر دسته",
+        "selected": "پیوند فعلی",
+        "results": "{count, plural, =0 {نتیجه‌ای نیست} other {# گزینه}}",
+        "paste": {
+            "lookup": "در حال یافتن این نشانی…",
+            "shopLink": "استفاده از این نشانی فروشگاه",
+            "external": "پیوند به این وب‌سایت",
+            "insecure": "این نشانی <bdi>https</bdi> نیست؛ مرورگر خریداران ممکن است هشدار «ناامن» نشان دهد."
+        },
+        "external": {
+            "title": "پیوند به وب‌سایت دیگر",
+            "label": "نشانی وب‌سایت",
+            "invalid": "یک نشانی کامل وب وارد کنید که با <bdi>https://</bdi> شروع شود.",
+            "apply": "استفاده از این پیوند",
+            "back": "بازگشت به فروشگاه"
+        },
+        "empty": {
+            "search": "چیزی با «{query}» پیدا نشد.",
+            "suggest": "هنوز پیشنهادی وجود ندارد.",
+            "tree": "این دسته زیردسته‌ای ندارد."
+        },
+        "error": {
+            "title": "نتایج بارگذاری نشد.",
+            "retry": "تلاش دوباره"
+        },
+        "hint": {
+            "move": "جابه‌جایی",
+            "pick": "انتخاب",
+            "filter": "تغییر نوع",
+            "close": "بستن"
+        }
     },
     "Analytics": {
         "reports": {
