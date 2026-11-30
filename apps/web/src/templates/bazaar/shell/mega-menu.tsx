@@ -440,8 +440,10 @@ function focusFirstLink(container: HTMLElement | null) {
  * - **Panel:** fixed to the viewport height left under the nav (never clipped), both columns on the
  *   template's ScrollArea; the content cross-fades on a switch at a stable height. Layout per root
  *   from `menuLayout()`: masonry headings, category tiles, or best sellers.
- * - **Motion:** panel and backdrop fade with a short drop (200ms ease-out in, 140ms ease-in out);
- *   Base UI keeps them mounted until the exit transition ends. Reduced motion collapses it globally.
+ * - **Motion:** the template's overlay motion system: the panel drops in with a fade
+ *   (`motion-panel`) in step with the scrim (`motion-backdrop`). The content fades out on the
+ *   exit timing so Base UI keeps it mounted until the panel has gone (otherwise the panel would
+ *   collapse to nothing mid-fade). Root switches cross-fade in place.
  * - **Links** prefetch on intent, not on sight (`useIntentPrefetch`).
  */
 export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
@@ -493,6 +495,11 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
         setValue(next);
     };
 
+    /**
+     * The rail's roving focus is hand-rolled on top of NavigationMenu: its rows are real links to
+     * the root pages (so Base UI Tabs, whose triggers are buttons, does not fit), and a nested
+     * NavigationMenu would bring its own hover timers that fight the menu aim.
+     */
     const onRailKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
         const index = tree.findIndex((node) => node.id === active.id);
         const target = railKeyTarget(event.key, index, tree.length);
@@ -533,7 +540,7 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
                         <MenuIcon aria-hidden="true" className="size-5" />
                         {t("categories")}
                     </NavigationMenu.Trigger>
-                    <NavigationMenu.Content className="flex h-[min(44rem,calc(100dvh-var(--sticky-top)-1rem))] w-[min(72rem,calc(100vw-3rem))] transition-opacity duration-150 ease-in data-ending-style:opacity-0">
+                    <NavigationMenu.Content className="flex h-[min(44rem,calc(100dvh-var(--sticky-top)-1rem))] w-[min(72rem,calc(100vw-3rem))] transition-opacity duration-(--motion-exit) ease-(--motion-ease-exit) data-ending-style:opacity-0 motion-reduce:duration-(--motion-fade)!">
                         <div
                             ref={railRef}
                             onPointerMove={aim.onRailPointerMove}
@@ -610,9 +617,9 @@ export function MegaMenu({ tree }: { tree: CategoryNode[] }) {
                 </NavigationMenu.Item>
             </NavigationMenu.List>
             <NavigationMenu.Portal>
-                <NavigationMenu.Backdrop className="fixed inset-x-0 top-(--sticky-top) bottom-0 z-header bg-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in data-starting-style:opacity-0" />
+                <NavigationMenu.Backdrop className="fixed inset-x-0 top-(--sticky-top) bottom-0 z-header bg-scrim motion-backdrop" />
                 <NavigationMenu.Positioner side="bottom" align="start" sideOffset={0} collisionPadding={24} className="z-overlay">
-                    <NavigationMenu.Popup className="overflow-hidden rounded-b-tile border border-t-0 border-divider bg-surface shadow-popover outline-none transition-[opacity,translate] duration-200 ease-(--ease-out-expo) data-ending-style:-translate-y-1.5 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in data-starting-style:-translate-y-1.5 data-starting-style:opacity-0">
+                    <NavigationMenu.Popup className="overflow-hidden rounded-b-tile border border-t-0 border-divider bg-surface shadow-popover outline-none motion-panel">
                         <NavigationMenu.Viewport />
                     </NavigationMenu.Popup>
                 </NavigationMenu.Positioner>
