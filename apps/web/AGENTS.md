@@ -20,6 +20,7 @@ src/
 │   │   ├── layout.tsx        # <html lang/dir>, theme stylesheet, header/footer/bottom nav, providers
 │   │   ├── page.tsx          # home: branded hero, categories, product rails
 │   │   ├── products/ search/ categories/ category/[slug]/   # catalog (CatalogView)
+│   │   ├── collections/[slug]/   # a public collection as a plain catalog listing (CatalogView + `fixedCollection`)
 │   │   ├── product/[slug]/   # PDP (slug or numeric id → redirects to the localized slug)
 │   │   ├── cart/  checkout/  checkout/success/  checkout/failed/
 │   │   ├── login/            # phone OTP
@@ -88,7 +89,7 @@ Checks: `pnpm --filter @calibra/web typecheck`, `pnpm --filter @calibra/web test
 ## Templates (one app, one route tree each)
 
 - Templates are **route trees in this app**, not separate deployments: `app/[locale]` (default) and `app/bazaar/[locale]` (bazaar), each with its own root layout, stylesheet, loading/error/not-found. The proxy rewrites a shop's requests into its tree (see **Template** above). Switch a shop in the console (Edit shop → template key) or `PATCH /api/v1/platform/tenants/{id}` `{ "template_key": "bazaar" }`.
-- **Adding a template:** a new tree `app/<key>/[locale]/**`, one line in `TEMPLATES` (`lib/templates/registry.ts`), its own stylesheet imported only by its root layout, and `@source not` for its folders in the other templates' stylesheets. `lib/templates/route-parity.test.ts` fails until the tree serves every public path the default template serves (emails, gateway return URLs and the language switch point at them).
+- **Adding a template:** a new tree `app/<key>/[locale]/**`, one line in `TEMPLATES` (`lib/templates/registry.ts`), its own stylesheet imported only by its root layout, and `@source not` for its folders in the other templates' stylesheets. `lib/templates/route-parity.test.ts` fails until the tree serves every public path the default template serves (emails, gateway return URLs, the language switch and merchandising links such as banners → `/collections/<slug>` point at them). A template may serve extra paths (bazaar's `/deals`); a new public path the default does not serve yet goes into the default tree first, even as a plain listing.
 - **Keep** (template-agnostic plumbing): `proxy.ts`, `lib/api.ts`, `lib/session.ts`, `lib/data.ts`, `lib/tenant/*`, `lib/i18n/*`, `lib/templates/*`, `lib/client/*`, `lib/page-models/*`, `src/actions/*`, and the pure helpers in `lib/` — they carry the business rules (never recompute money, idempotent submit, cart-cookie mirroring, slug locale switching, sanitizer).
 - **Replace freely** (presentation): a template's components, tokens and page layouts. Pages are thin compositions of loaders + components.
 - Add shop-facing copy to both locales (`messages/*.json` for the default template, `messages/bazaar/<locale>/<area>.json` for bazaar); new API needs go into `docs/api/reference/openapi/storefront/**` + `pnpm --filter @calibra/sdk codegen`, never hand-written fetches.
@@ -103,7 +104,7 @@ src/app/bazaar/[locale]/
 ├── not-found.tsx             # 404 above the route groups (no chrome)
 ├── (shop)/                   # full chrome: header, footer, bottom nav — every browsing + account page
 │   ├── layout.tsx  loading.tsx  error.tsx  not-found.tsx  [...rest]/
-│   ├── page.tsx  products/  search/  categories/  category/[slug]/  product/[slug]/(review/)  deals/  brands/
+│   ├── page.tsx  products/  search/  categories/  category/[slug]/  product/[slug]/(review/)  deals/  brands/  collections/[slug]/
 │   ├── cart/  verify-email/  alerts/unsubscribe/
 │   └── account/              # layout.tsx = auth gate; orders, returns, reviews, addresses, profile, lists, …
 └── (focus)/                  # minimal header (back · logo · secure): checkout, checkout/success|failed, login
@@ -126,7 +127,8 @@ Rules:
 - **`cn` from `#/templates/bazaar/lib/cn`**, never `@calibra/shared`: plain `tailwind-merge` reads the custom `text-<size>` names as colours and silently drops `text-accent-foreground` next to `text-body`.
 - **Tokens:** the default template's semantic names (branded per shop by `bazaarThemeStylesheet()`), plus `deal` / `deal-strong` / `deal-foreground` / `deal-ink` (accent-derived, AA on both gradient stops), `fast`, `divider`, `band`, `scrim`, `chip` / `chip-active`, `toast`. Type: `text-caption` 11, `text-body-sm` 12, `text-body` 14, `text-title-sm` 16, `text-title` 18, `text-headline` 20, `text-display` 28, `text-price-sm|price|price-lg`. Radius: `rounded-control|card|tile|banner|sheet|pill`. Shadow: `shadow-xs|header|card-hover|float|popover|bar`. Layers: `z-sticky-bar` 30 < `z-header`/`z-bottom-nav` 40 < `z-overlay` 50 < `z-toast` 60. Sticky offsets: `top-(--sticky-top)` (header + desktop nav row, follows the nav collapse); page ends pad with `pb-bottom-nav`.
 - **Shell control from a page:** `<ShellHide parts={["mobile-header" | "bottom-nav" | "footer"]}/>` — pure CSS (`:has()`), correct in the server HTML. The PDP hides the mobile header (own toolbar) and bottom nav (sticky buy bar); the cart hides the bottom nav.
-- **Money and "on sale":** prices only through `PriceBlock` (one formatting path with the default template); "on sale" is the API's `on_sale`, never `sale_price` alone (it can outlive the window); deal deadlines via `soonestSaleEnd()`; countdowns get the server's `now` so they render real time without a placeholder.
+- **Money and "on sale":** prices only through `PriceBlock` (one formatting path with the default template); "on sale" is the API's `on_sale`, never `sale_price` alone (it can outlive the window); deal deadlines via `soonestSaleEnd()` / `offerEndsAt()` (a live curated deal's `deal.ends_at` beats `sale_ends_at`); countdowns get the server's `now` so they render real time without a placeholder.
+- **Deals and collections:** the deals band and `/deals` read the API's deals block (`getDeals()` → `GET /storefront/deals`): `source: curated` pins `deal=live` (the shop's drag-and-drop order), `automatic` pins `on_sale` (the fallback), `none` hides the band. A capped deal shows its "X% sold" bar through `ui/meter.tsx` (Base UI `Meter`); the PDP deal strip adds the units left and the per-order limit. The cart's `deal_limit` caps the stepper and raises the `dealLimit` line issue. `/collections/<slug>` is the shared listing with `{ collection }` fixed; home collection rails come from `getHomeCollections()` and replace the automatic picks rail (which returns when none is live, unless the shop turned that fallback off).
 - **One component per job.** Before adding a part, check `ui/`, `product/` and `address/`: one `QuantityStepper` (cart, PDP, returns), one `Notice`, one `Amount` (money that is not a product price), one `AddressCard` / `AddressEditor`, one `Stars` / `StarPicker`. Extend with a prop rather than forking a page-local copy.
 - **Overlays (sheets, dialogs, popovers):** motion comes only from the `motion-*` utilities in `styles.css` (tokens `--motion-*`; enter decelerates, exit is shorter, reduced motion fades). An overlay whose content depends on what opened it (which alert, address, image) is driven by `useOverlay<T>()` (`ui/overlay.ts`): render it while `payload !== null`, spread `props` on the `Sheet` / `Dialog`, read title and body from `payload`, key the form with `session`. The payload survives the exit animation. Never `{x ? <Sheet open … /> : null}` or `open={x !== null}` (lint: `calibra/overlay-open-state`).
 - **Copy:** `useTranslations("bazaar.<area>")`; each page builder owns its area file(s) (`common` and `shell` belong to the shared layer). Business vocabulary reuses the shared namespaces (`errors`, `status`, `accountNav`, `delivery`, `wishlist`, …).
@@ -153,7 +155,7 @@ Rules:
 
 ## Known API gaps (not faked in the UI)
 
-- No merchandising endpoints (banners, home sections, shop pages like about/contact) — the hero is built from branding + featured products; the footer has no contact block.
+- No home layout composer or shop pages (about/contact) yet — section order is fixed in `views/home.tsx`; the footer has no contact block. Deals (`/storefront/deals`) and collections (`/collections/{slug}`, `/storefront/home-collections`) are served.
 - The product page's related rail uses the payload's `related_product_ids` (published cross-sells then upsells, fetched with `GET /products?include=…`) and falls back to same-category products when a product has none.
 - No guest order lookup by `order_key` — the success page shows order details only to signed-in shoppers; guests see the number.
 - Cart/order lines expose net `subtotal` / `total` (ex-VAT when prices include tax) but no gross line total, so lines show the unit price; the summary shows the API's totals.
