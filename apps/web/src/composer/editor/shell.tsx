@@ -185,7 +185,7 @@ function SelectedSettings() {
         <aside
             aria-label={label(definition.label)}
             data-testid="composer-settings"
-            className="flex w-96 shrink-0 flex-col gap-4 overflow-y-auto border-s border-border bg-surface p-3"
+            className="flex shrink-0 flex-col gap-4 overflow-y-auto bg-surface p-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-overlay max-lg:max-h-[55dvh] max-lg:border-t max-lg:border-border max-lg:shadow-float lg:w-96 lg:border-s lg:border-border"
         >
             <h2 className="text-title-sm font-bold">{label(definition.label)}</h2>
             {fields.map((field) => {
