@@ -115,12 +115,24 @@ export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attri
     }
 });
 
-/** One page of the catalog. */
-export const listProducts = cache(async (query: ProductListQuery): Promise<{ data: Product[]; meta: PaginationMeta }> => {
+/** Request-memoized by the query's VALUE (React `cache` compares object arguments by identity). */
+const listProductsByKey = cache(async (key: string): Promise<{ data: Product[]; meta: PaginationMeta }> => {
+    const query = JSON.parse(key) as ProductListQuery;
     const api = await apiServer();
     const { data } = await api.storefront.GET("/api/v1/products", { params: { query } });
     return data ?? { data: [], meta: { page: 1, limit: query.limit ?? 20, total: 0, lastPage: 0 } };
 });
+
+/**
+ * One page of the catalog. Identical queries in one render share a single request, however each
+ * caller spelled the object (key order and `undefined` fields don't matter).
+ */
+export function listProducts(query: ProductListQuery): Promise<{ data: Product[]; meta: PaginationMeta }> {
+    const entries = Object.entries(query)
+        .filter(([, value]) => value !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return listProductsByKey(JSON.stringify(Object.fromEntries(entries)));
+}
 
 /** A product rail (home / related). Failures render an empty rail instead of breaking the page. */
 export async function productRail(query: ProductListQuery): Promise<Product[]> {

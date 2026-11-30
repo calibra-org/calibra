@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
     acceptCurrentPrice,
@@ -74,7 +74,8 @@ export function useCartAction<A extends unknown[]>(
     });
     const { mutateAsync } = mutation;
     const run = useCallback((...args: A) => mutateAsync(args), [mutateAsync]);
-    return { run, isPending: mutation.isPending };
+    const isPending = mutation.isPending;
+    return useMemo(() => ({ run, isPending }), [run, isPending]);
 }
 
 /**
@@ -109,6 +110,11 @@ export function useCartLineFor(productId: number, variationId: number | null = n
  * immediately; one `updateCartLine` goes out when the shopper stops tapping for
  * {@link QUANTITY_SETTLE_MS}, and none when they end where they started. On failure the line
  * adopts the cart the API returned and `error` carries the message. `remove()` deletes the line.
+ *
+ * Taps that land while a save is in flight queue the next save; the optimistic value is only
+ * dropped by the save of the LATEST tap (a sequence number), so the stepper never flashes back and
+ * `isSyncing` (which holds checkout) stays true until the last value is saved. A value still queued
+ * when the line unmounts (navigating to checkout mid-burst) is sent, not dropped.
  */
 export function useLineQuantity(line: { id: number; quantity: number } & Pick<LineStateLike, "max_quantity">) {
     const update = useCartAction(updateCartLine);
@@ -116,36 +122,50 @@ export function useLineQuantity(line: { id: number; quantity: number } & Pick<Li
     const [pending, setPending] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    /** The value waiting for the settle timer (sent on unmount if the timer never fires). */
+    const queued = useRef<number | null>(null);
+    /** Bumped on every tap and removal: only the newest operation may clear `pending`. */
+    const seq = useRef(0);
+    /** The latest props/actions, read by timers scheduled under older renders. */
+    const latest = useRef({ lineId: line.id, quantity: line.quantity, update });
+    useEffect(() => {
+        latest.current = { lineId: line.id, quantity: line.quantity, update };
+    });
     const value = pending ?? line.quantity;
 
     useEffect(
         () => () => {
             if (timer.current) clearTimeout(timer.current);
+            const next = queued.current;
+            const { lineId, quantity, update: send } = latest.current;
+            if (next !== null && next !== quantity) void send.run(lineId, next);
         },
         [],
     );
 
-    const commit = useCallback(
-        async (next: number) => {
-            timer.current = null;
-            if (next === line.quantity) {
-                setPending(null);
-                return;
-            }
-            const result = await update.run(line.id, next);
-            setPending(null);
-            setError(result.ok ? null : result.error);
-        },
-        [line.id, line.quantity, update],
-    );
+    const commit = useCallback(async (next: number, ticket: number) => {
+        timer.current = null;
+        queued.current = null;
+        const { lineId, quantity, update: send } = latest.current;
+        if (next === quantity) {
+            if (ticket === seq.current) setPending(null);
+            return;
+        }
+        const result = await send.run(lineId, next);
+        if (ticket !== seq.current) return;
+        setPending(null);
+        setError(result.ok ? null : result.error);
+    }, []);
 
     const setValue = useCallback(
         (requested: number) => {
             const next = clampToLimit(requested, line);
+            const ticket = ++seq.current;
             setPending(next);
             setError(null);
             if (timer.current) clearTimeout(timer.current);
-            timer.current = setTimeout(() => void commit(next), QUANTITY_SETTLE_MS);
+            queued.current = next;
+            timer.current = setTimeout(() => void commit(next, ticket), QUANTITY_SETTLE_MS);
         },
         [commit, line],
     );
@@ -153,8 +173,10 @@ export function useLineQuantity(line: { id: number; quantity: number } & Pick<Li
     const remove = useCallback(async () => {
         if (timer.current) clearTimeout(timer.current);
         timer.current = null;
+        queued.current = null;
+        const ticket = ++seq.current;
         const result = await removeAction.run(line.id);
-        setPending(null);
+        if (ticket === seq.current) setPending(null);
         setError(result.ok ? null : result.error);
         return result;
     }, [line.id, removeAction]);

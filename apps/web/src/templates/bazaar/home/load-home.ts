@@ -17,6 +17,10 @@ import { type CategoryProducts, orderDeals, pickHeroProducts } from "../lib/home
 /** How many top categories the home loads products for (tiles, offer grids, rails, banners). */
 export const HOME_CATEGORY_LIMIT = 8;
 
+/** The featured and newest lists, shared by the hero (above the fold) and the lower rails. */
+const FEATURED_RAIL = { featured: true, sort: "featured", limit: 12 } as const;
+const NEWEST_RAIL = { sort: "newest", limit: 12 } as const;
+
 /** Above the fold: the hero's products, the live deals and the catalog size. */
 export interface HomeTop {
     hero: CardProduct[];
@@ -39,8 +43,9 @@ function dealCount(page: { data: unknown[]; meta: { total: number } } | null, li
 
 export async function loadHomeTop(now: number): Promise<HomeTop> {
     const [featured, newest, deals, catalog] = await Promise.all([
-        productRail({ featured: true, sort: "newest", limit: 8 }),
-        productRail({ sort: "newest", limit: 8 }),
+        /** The same queries as the lower rails (`loadHomeRails`), so each is fetched once per render. */
+        productRail(FEATURED_RAIL),
+        productRail(NEWEST_RAIL),
         listProducts({ on_sale: true, limit: 36 }).catch(() => null),
         listProducts({ limit: 1 }).catch(() => null),
     ]);
@@ -86,8 +91,8 @@ export interface HomeRails {
 
 export async function loadHomeRails(): Promise<HomeRails> {
     const [featured, newest, brands, me] = await Promise.all([
-        productRail({ featured: true, sort: "featured", limit: 12 }),
-        productRail({ sort: "newest", limit: 12 }),
+        productRail(FEATURED_RAIL),
+        productRail(NEWEST_RAIL),
         getBrands().catch(() => []),
         getMe().catch(() => null),
     ]);

@@ -81,7 +81,7 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
     const [alert, openAlert] = useState<AlertType | null>(null);
     const [subscribed, setSubscribed] = useState<{ type: AlertType; variation_id: number | null }[]>([]);
     const [nudge, setNudge] = useState(0);
-    const addAction = useCartAction(addToCart);
+    const { run: runAdd, isPending: adding } = useCartAction(addToCart);
 
     const state = useMemo(() => resolvePurchase(product, axes, variations, selection), [product, axes, variations, selection]);
     const line = useCartLineFor(product.id, state.variation?.id ?? null);
@@ -102,10 +102,10 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
         }
         if (!state.canBuy) return;
         setError(null);
-        const result = await addAction.run({ productId: product.id, variationId, quantity: 1 });
+        const result = await runAdd({ productId: product.id, variationId, quantity: 1 });
         if (result.ok) setAddedOpen(true);
         else setError(result.error);
-    }, [addAction, product.id, state.canBuy, state.needsChoice, variationId]);
+    }, [runAdd, product.id, state.canBuy, state.needsChoice, variationId]);
 
     const hasAlert = useCallback(
         (type: AlertType) =>
@@ -117,25 +117,29 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
         [variationId],
     );
 
-    const context: PurchaseContextValue = {
-        ...value,
-        selection,
-        choose,
-        state,
-        allowed,
-        line,
-        add,
-        adding: addAction.isPending,
-        error,
-        addedOpen,
-        setAddedOpen,
-        alert,
-        openAlert,
-        hasAlert,
-        markAlert,
-        firstMissing,
-        nudge,
-    };
+    /** Memoized: every reader re-renders only when something it can see changed, not on every cart-cache write. */
+    const context = useMemo<PurchaseContextValue>(
+        () => ({
+            ...value,
+            selection,
+            choose,
+            state,
+            allowed,
+            line,
+            add,
+            adding,
+            error,
+            addedOpen,
+            setAddedOpen,
+            alert,
+            openAlert,
+            hasAlert,
+            markAlert,
+            firstMissing,
+            nudge,
+        }),
+        [value, selection, choose, state, allowed, line, add, adding, error, addedOpen, alert, hasAlert, markAlert, firstMissing, nudge],
+    );
     return <PurchaseContext.Provider value={context}>{children}</PurchaseContext.Provider>;
 }
 
