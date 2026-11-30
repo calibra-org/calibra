@@ -15,7 +15,7 @@ export const BAZAAR_THEME: ThemeDefinition = {
         { key: "lalezar", label: "composer.theme.fonts.lalezar" },
         { key: "plex", label: "composer.theme.fonts.plex" },
         { key: "kufi", label: "composer.theme.fonts.kufi" },
-        { key: "readex", label: "composer.theme.fonts.readex" },
+        { key: "baloo", label: "composer.theme.fonts.baloo" },
     ],
     swatches: [
         "oklch(60% 0.18 250)",
@@ -49,7 +49,7 @@ export const BAZAAR_THEME: ThemeDefinition = {
         {
             key: "violet_fashion",
             label: "composer.theme.presets.violet_fashion",
-            values: { brand_color: "oklch(52% 0.22 290)", neutral: "pure", corners: "round", fonts: "readex" },
+            values: { brand_color: "oklch(52% 0.22 290)", neutral: "pure", corners: "round", fonts: "baloo" },
         },
         {
             key: "terracotta_beauty",
