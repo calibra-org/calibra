@@ -350,7 +350,7 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
         }
         if (event.key === "Delete" || event.key === "Backspace") {
             event.preventDefault();
-            commands.remove(section.id);
+            ui.confirmRemove.open({ id: section.id, opener: event.currentTarget });
         } else if (event.key.toLowerCase() === "s") {
             event.preventDefault();
             store.select(section.id);

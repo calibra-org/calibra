@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
+import type { RemoveRequest } from "../toolbar/delete-dialog";
 import { type OverlayController, useOverlay } from "../ui";
 
 /**
@@ -26,6 +27,8 @@ export interface EditorUi {
     togglePanel(key: string): void;
     closePanel(): void;
     gallery: OverlayController<InsertionPoint>;
+    /** "Delete «…»?" before a section is removed (`confirmRemove.open({ id, opener })`). */
+    confirmRemove: OverlayController<RemoveRequest>;
     publishOpen: boolean;
     setPublishOpen(open: boolean): void;
     versionsOpen: boolean;
@@ -47,6 +50,7 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
     const [settings, setSettings] = useState<SettingsTarget | null>(null);
     const [panel, setPanel] = useState<string | null>(null);
     const gallery = useOverlay<InsertionPoint>();
+    const confirmRemove = useOverlay<RemoveRequest>();
     const [publishOpen, setPublishOpen] = useState(false);
     const [versionsOpen, setVersionsOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -68,6 +72,7 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             },
             closePanel: () => setPanel(null),
             gallery,
+            confirmRemove,
             publishOpen,
             setPublishOpen,
             versionsOpen,
@@ -81,7 +86,18 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             previewVersion,
             setPreviewVersion,
         }),
-        [settings, panel, gallery, publishOpen, versionsOpen, shortcutsOpen, outlineOpen, tourOpen, previewVersion],
+        [
+            settings,
+            panel,
+            gallery,
+            confirmRemove,
+            publishOpen,
+            versionsOpen,
+            shortcutsOpen,
+            outlineOpen,
+            tourOpen,
+            previewVersion,
+        ],
     );
     return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }

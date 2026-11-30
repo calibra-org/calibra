@@ -257,7 +257,12 @@ export const SectionToolbar = memo(function SectionToolbar({
             <Action
                 label={t("remove")}
                 availability={availability.remove}
-                onClick={() => commands.remove(id)}
+                onClick={() =>
+                    ui.confirmRemove.open({
+                        id,
+                        opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                    })
+                }
                 testId="composer-toolbar-remove"
                 tone="danger"
             >

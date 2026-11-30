@@ -70,7 +70,10 @@ export function useShortcuts(): (event: KeyboardEvent) => void {
                 case "remove":
                     if (!selection) return;
                     event.preventDefault();
-                    run.remove(selection);
+                    chrome.confirmRemove.open({
+                        id: selection,
+                        opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                    });
                     return;
                 case "duplicate":
                     if (!selection) return;
