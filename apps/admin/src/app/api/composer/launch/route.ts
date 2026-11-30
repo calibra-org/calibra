@@ -9,19 +9,15 @@ const PAGES = new Set(["home", "product", "listing"]);
 const LOCALES = new Set(["fa", "en"]);
 
 /**
- * The origin the browser used: the `Host` (the edge keeps it) with the scheme the admin is served
- * on. A production build is always HTTPS; only a dev server trusts `x-forwarded-proto`. The
- * client-settable `X-Forwarded-Host` never shapes it.
+ * The origin the browser used: the `Host` (the edge keeps it; a browser cannot forge it) with the
+ * scheme the edge reports. The client-settable `X-Forwarded-Host` never shapes it, so a request
+ * carrying a foreign `Origin` cannot make it match.
  */
 function publicOrigin(request: NextRequest): string | null {
     const host = request.headers.get("host")?.trim().toLowerCase();
     if (!host || !/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return null;
-    const secure =
-        process.env.NODE_ENV === "production"
-            ? true
-            : (request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? request.nextUrl.protocol.replace(":", "")) ===
-              "https";
-    return `${secure ? "https" : "http"}://${host}`;
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? request.nextUrl.protocol.replace(":", "");
+    return `${proto === "https" ? "https" : "http"}://${host}`;
 }
 
 function refuse(status: number): Response {
