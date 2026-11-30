@@ -14,7 +14,10 @@ import type {
     InfraStorage,
     InfraTenants,
     InfraTimeseries,
+    FleetVitals,
     TenantUsage,
+    TenantVitals,
+    VitalsRange,
 } from "#/lib/types";
 
 import { useListQuery } from "./list-query";
@@ -130,5 +133,29 @@ export function useInfraSeries(group: InfraSeriesGroup, range: InfraRange, pause
         retry: 1,
         staleTime: 30_000,
         placeholderData: keepPreviousData,
+    });
+}
+
+/**
+ * One shop's Speed tab (real-user Web Vitals over 7 / 28 / 90 days). The figures move with the
+ * 15-minute Audience rollup, so a 5-minute stale time is plenty and nothing polls.
+ */
+export function useTenantVitals(id: number | string, range: VitalsRange) {
+    return useListQuery({
+        queryKey: ["tenant-vitals", String(id), range],
+        queryFn: () => platformGet<Envelope<TenantVitals>>(`tenants/${id}/vitals?range=${range}`).then((r) => r.data),
+        staleTime: 5 * 60_000,
+        retry: 1,
+        scope: String(id),
+    });
+}
+
+/** Every shop's Core Web Vitals this week vs last (the Shops table's speed column); no polling. */
+export function useFleetVitals() {
+    return useQuery({
+        queryKey: ["infra", "vitals"],
+        queryFn: () => platformGet<Envelope<FleetVitals>>("infrastructure/vitals?days=7").then((r) => r.data),
+        staleTime: 5 * 60_000,
+        retry: 1,
     });
 }
