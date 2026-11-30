@@ -13,6 +13,13 @@ export const keys = {
     products: {
         all: ["products"] as const,
         list: (query: Readonly<Record<string, string>>, locale: string) => ["products", locale, canonicalQuery(query)] as const,
+        /**
+         * An infinite listing: also keyed by the page it STARTS from, because each start page is a
+         * different list (`/products?page=2` continues from 2; `/products` from 1) — sharing one
+         * entry would show whichever loaded first under the other's URL.
+         */
+        infinite: (query: Readonly<Record<string, string>>, locale: string, fromPage: number) =>
+            ["products", locale, canonicalQuery(query), "from", fromPage] as const,
         total: (query: Readonly<Record<string, string>>, locale: string) =>
             ["products", locale, canonicalQuery(query), "total"] as const,
     },
@@ -20,7 +27,7 @@ export const keys = {
 
 /**
  * A query-string object in a stable form (keys sorted, blanks and `page` dropped), so `?a=1&b=2`
- * and `?b=2&a=1` share one cache entry and paging never forks an infinite list.
+ * and `?b=2&a=1` share one cache entry. The infinite key adds its start page back explicitly.
  */
 export function canonicalQuery(query: Readonly<Record<string, string>>): string {
     return Object.keys(query)

@@ -15,6 +15,12 @@ describe("query keys", () => {
         assert.deepEqual(keys.products.list({ b: "2", a: "1" }, "fa"), keys.products.list({ a: "1", b: "2", page: "9" }, "fa"));
     });
 
+    it("keys an infinite list by its start page", () => {
+        assert.notDeepEqual(keys.products.infinite({ a: "1" }, "fa", 1), keys.products.infinite({ a: "1" }, "fa", 2));
+        assert.deepEqual(keys.products.infinite({ a: "1", page: "2" }, "fa", 2), keys.products.infinite({ a: "1" }, "fa", 2));
+        assert.deepEqual(keys.products.infinite({}, "fa", 1).slice(0, 1), keys.products.all);
+    });
+
     it("separates locales and normalizes suggestion queries", () => {
         assert.notDeepEqual(keys.products.list({}, "fa"), keys.products.list({}, "en"));
         assert.deepEqual(keys.suggest("  Phone ", "fa"), keys.suggest("phone", "fa"));

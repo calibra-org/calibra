@@ -28,15 +28,15 @@ async function fetchPage(
 
 /**
  * An infinite product listing that continues a server-rendered first page. `query` is the listing's
- * URL params (exactly what the page URL carries; `page` is ignored), `initial` is the page the
- * server rendered. Later pages load through `GET /api/products` as the shopper scrolls — call
+ * URL params (exactly what the page URL carries; `page` comes from `initial`), `initial` is the page
+ * the server rendered — the list is cached per start page. Later pages load through `GET /api/products` as the shopper scrolls — call
  * `fetchNextPage()` from an IntersectionObserver sentinel. Changing `query` (a filter) starts a new
  * list from the server's new first page.
  */
 export function useInfiniteProducts(query: Readonly<Record<string, string>>, initial: ProductPage) {
     const locale = useLocale();
     const result = useInfiniteQuery<ProductPage, Error, InfiniteData<ProductPage, number>, readonly unknown[], number>({
-        queryKey: keys.products.list(query, locale),
+        queryKey: keys.products.infinite(query, locale, initial.meta.page),
         queryFn: ({ pageParam, signal }) => fetchPage(query, locale, pageParam, signal),
         initialPageParam: initial.meta.page,
         initialData: { pages: [initial], pageParams: [initial.meta.page] },
