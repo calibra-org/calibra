@@ -12,6 +12,7 @@ This is **Calibra's commerce baseline** — the agency clones this repo as the s
 - `packages/sdk/` — framework-agnostic TypeScript client for `apps/api`. Used by `admin` and `platform` (and the future storefront).
 - `packages/shared/` — shared **utilities and types only** (cn helper, locale registry). **Not** UI components — the storefront and admin use different design languages by design.
 - `packages/composer/` — `@calibra/composer`: the storefront Composer's template-agnostic rules (design document, registry contract, field kinds, validator, commands, hints) and each composable template's manifest (`@calibra/composer/bazaar`). Built to `dist` (the API imports it at runtime). Used by `api` and `web` only. See [`packages/composer/AGENTS.md`](packages/composer/AGENTS.md) and [`apps/web/docs/composer.md`](apps/web/docs/composer.md).
+- `packages/links/` — `@calibra/links`: the shop's link model (structured, versioned links that resolve to the target's current localized URL at render time), the kind registry, Persian-aware search folding + ranking, and the link picker's shared list / keyboard / search logic. Built to `dist` (the API imports it). Used by `api`, `web`, `admin` and `composer`. See [`packages/links/AGENTS.md`](packages/links/AGENTS.md) — including how to add a link kind.
 - `packages/panel-kit/` — shared **token-driven base primitives** for the two shadcn operator panels (`apps/admin` + `apps/platform`) only. Source-only, headless: the look comes from each app's `globals.css` tokens. `apps/web` never imports it. See the carve-out under "Share duplicated patterns".
 - `toolings/typescript/` — shared `tsconfig` presets.
 - `toolings/lint/` — custom oxlint rules (`@calibra/lint`) that enforce the invariants stated here. See [`toolings/lint/README.md`](toolings/lint/README.md).
@@ -177,6 +178,7 @@ Scopes must be one of the top-level package or app names — never a sub-route o
 - `packages/shared` → `ui`
 - `packages/panel-kit` → `panel-kit`
 - `packages/composer` → `composer`
+- `packages/links` → `links`
 - `toolings/lint` → `lint`
 - `AGENTS.md` / `.claude/` → `agents`
 
