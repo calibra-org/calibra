@@ -1,5 +1,6 @@
 "use client";
 
+import { Button as BaseButton } from "@base-ui/react/button";
 import { OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -218,14 +219,13 @@ function BannerList({ placement, locale, onEdit }: BannerListProps) {
                         card: "title",
                         className: "w-48",
                         cell: (row) => (
-                            <button
-                                type="button"
+                            <BaseButton
                                 onClick={() => onEdit(row)}
                                 className="block w-40 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 aria-label={t("editAria", { name: label(row) })}
                             >
                                 <ArtworkFrame url={row.desktop_media?.preview_url ?? null} aspectRatio={aspect} alt="" />
-                            </button>
+                            </BaseButton>
                         ),
                     },
                     {

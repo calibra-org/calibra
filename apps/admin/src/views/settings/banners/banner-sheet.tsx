@@ -283,7 +283,11 @@ interface ScheduleInputProps {
     onChange: (next: ScheduleField) => void;
 }
 
-/** A schedule bound: the shared calendar picker (Jalali under fa) for the day plus a time input. */
+/**
+ * A schedule bound: the shared calendar picker (Jalali under fa) for the day plus a time input.
+ * The time is a native `type="time"` field through the panel-kit `Input` — Base UI
+ * has no time picker, and the native one gives every platform its own accessible spinner.
+ */
 function ScheduleInput({ id, label, value, invalid = false, onChange }: ScheduleInputProps) {
     const t = useTranslations("Banners.sheet");
     return (

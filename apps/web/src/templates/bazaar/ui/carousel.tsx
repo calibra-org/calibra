@@ -1,5 +1,7 @@
 "use client";
 
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
@@ -28,9 +30,11 @@ export interface CarouselLabels {
 
 /**
  * A paged carousel (embla underneath): one slide per view by default, RTL-aware, swipeable, with
- * dots, desktop arrows, and an optional autoplay that holds on hover/focus, stops for good once the
+ * dots (a Base UI toggle group: one pressed dot, arrow keys move between them), desktop arrows, and
+ * an optional autoplay that holds on hover/focus, stops for good once the
  * shopper swipes, never runs under `prefers-reduced-motion`, and has a visible pause/play
- * control (WCAG 2.2.2). Slides are server-rendered children — the first one is visible in the server
+ * control (a Base UI toggle, pressed while paused — WCAG 2.2.2). Embla drives the slide track itself
+ * (Base UI has no carousel); the arrows are plain buttons because they are one-shot actions. Slides are server-rendered children — the first one is visible in the server
  * HTML with no layout shift; the parent sets the height (e.g. an aspect ratio on `slideClassName`).
  *
  * ```tsx
@@ -196,10 +200,11 @@ export function Carousel({
                         )}
                     >
                         {autoplay ? (
-                            <button
-                                type="button"
-                                onClick={togglePlay}
-                                aria-label={running ? labels.pause : labels.play}
+                            <Toggle
+                                pressed={!running}
+                                onPressedChange={togglePlay}
+                                aria-label={labels.pause}
+                                title={running ? labels.pause : labels.play}
                                 className={cn(
                                     "grid size-6 place-items-center rounded-full",
                                     controls === "overlay" ? "bg-scrim text-surface" : "text-muted-foreground hover:bg-muted",
@@ -211,16 +216,22 @@ export function Carousel({
                                 ) : (
                                     <Play aria-hidden="true" className="size-3" />
                                 )}
-                            </button>
+                            </Toggle>
                         ) : null}
-                        <div className={cn("flex items-center rounded-pill px-1 py-1.5", controls === "overlay" && "bg-scrim")}>
+                        <ToggleGroup
+                            value={[String(selected)]}
+                            onValueChange={(value) => {
+                                const next = value[0];
+                                if (next !== undefined) api?.scrollTo(Number(next));
+                            }}
+                            aria-label={label}
+                            className={cn("flex items-center rounded-pill px-1 py-1.5", controls === "overlay" && "bg-scrim")}
+                        >
                             {slides.map((_, index) => (
-                                <button
+                                <Toggle
                                     key={index}
-                                    type="button"
-                                    onClick={() => api?.scrollTo(index)}
+                                    value={String(index)}
                                     aria-label={labels.slide(index + 1, count)}
-                                    aria-current={index === selected ? "true" : undefined}
                                     className={cn("-my-2 grid h-6 min-w-6 place-items-center rounded-pill", FOCUS_RING)}
                                 >
                                     <span
@@ -231,9 +242,9 @@ export function Carousel({
                                             dotTone(controls, index === selected),
                                         )}
                                     />
-                                </button>
+                                </Toggle>
                             ))}
-                        </div>
+                        </ToggleGroup>
                     </div>
                 </>
             ) : null}
