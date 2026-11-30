@@ -1,0 +1,28 @@
+operationId: adminDealsStore
+summary: Create a deal
+description: >
+    Adds a deal at the end of the list. Audited as `deals.create`. Rule codes: `deal.price_not_below_regular`, `deal.invalid_window`, `deal.overlap`, `deal.product_not_found`, `deal.variation_not_found`.
+tags: [Admin / Marketing]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminDealCreate.yaml" }
+
+responses:
+    "201":
+        description: The new deal.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminDeal.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

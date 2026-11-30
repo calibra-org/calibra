@@ -1,0 +1,15 @@
+operationId: adminDealsDestroy
+summary: Delete a deal
+description: Removes the deal; placed orders keep their captured price. Audited as `deals.delete`.
+tags: [Admin / Marketing]
+
+parameters:
+    - { name: id, in: path, required: true, schema: { type: integer } }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+responses:
+    "204":
+        description: Deleted.
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }

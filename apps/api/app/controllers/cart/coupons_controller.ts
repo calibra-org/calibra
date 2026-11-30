@@ -7,6 +7,7 @@ import type Product from "#models/product";
 import ProductVariation from "#models/product_variation";
 import { buildCartView, resolveCustomerContext } from "#services/cart_view_builder";
 import { checkEligibility, countRedemptions, loadSnapshotByCode } from "#services/discounter_service";
+import { preloadDeals } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import CartTransformer from "#transformers/cart_transformer";
 import { applyCouponValidator } from "#validators/coupons/apply_validator";
@@ -126,7 +127,7 @@ async function loadDiscounterItems(cart: { id: bigint | number }) {
     const lines = await CartItem.query()
         .where("cart_id", Number(cart.id))
         .preload("product", (q) => {
-            q.preload("categories").preload("tags");
+            q.preload("categories").preload("tags").preload("deals", preloadDeals);
         });
 
     const variationIds = lines.filter((line) => line.variationId !== null).map((line) => Number(line.variationId));

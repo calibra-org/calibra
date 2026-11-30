@@ -1,0 +1,10 @@
+title: CartLineDealLimit
+description: >
+    While a live deal prices the line: the most units one order may hold at the deal price — the
+    deal's per-order limit, or the units left under its cap, whichever is lower (`reason`). A line
+    `quantity` above it must be lowered before checkout.
+type: object
+properties:
+    quantity: { type: integer, minimum: 0 }
+    reason: { type: string, enum: [per_order_limit, remaining] }
+required: [quantity, reason]

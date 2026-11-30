@@ -1,0 +1,31 @@
+operationId: adminCollectionsReorder
+summary: Reorder collections
+description: >
+    Sets the display order (and the home rail order) by drag and drop. `ids` must list every
+    collection exactly once.
+tags: [Admin / Marketing]
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema: { $ref: "../../components/schemas/AdminCollectionReorderRequest.yaml" }
+
+responses:
+    "200":
+        description: The collections in their new order.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: array
+                            items: { $ref: "../../components/schemas/AdminCollection.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

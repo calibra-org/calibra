@@ -260,7 +260,10 @@
         "savedUnavailableBody": "این کالا دیگر فروخته نمی‌شود.",
         "moveCount": "{count, plural, other {انتقال {formatted} عدد}}",
         "savedCheaper": "قیمت کاهش یافته",
-        "savedPricier": "قیمت افزایش یافته"
+        "savedPricier": "قیمت افزایش یافته",
+        "issueDealLimit": "حداکثر {formatted} عدد در هر سفارش با قیمت پیشنهاد",
+        "issueDealRemaining": "فقط {formatted} عدد با قیمت پیشنهاد باقی مانده",
+        "issueDealLimitBody": "برای خرید با قیمت پیشنهاد ویژه، تعداد را کم کنید."
     },
     "checkout": {
         "title": "تسویه حساب",
@@ -562,7 +565,10 @@
         "deliverySlotUnavailable": "زمان ارسالی که انتخاب کردید دیگر در دسترس نیست. زمان دیگری انتخاب کنید.",
         "shippingRateRequired": "اول روش ارسال را انتخاب کنید.",
         "addressLimitReached": "به سقف تعداد آدرس‌ها رسیده‌اید. برای افزودن آدرس تازه، یکی را حذف کنید.",
-        "addressNotFound": "این آدرس دیگر وجود ندارد. آدرس دیگری انتخاب کنید."
+        "addressNotFound": "این آدرس دیگر وجود ندارد. آدرس دیگری انتخاب کنید.",
+        "dealOrderLimit": "با قیمت پیشنهاد ویژه حداکثر {limit} عدد از این کالا در هر سفارش قابل خرید است.",
+        "dealRemaining": "فقط {limit} عدد با قیمت پیشنهاد ویژه باقی مانده است.",
+        "dealSoldOut": "موجودی پیشنهاد ویژهٔ یکی از کالاها تمام شد. سبد خرید را بررسی کنید."
     },
     "paymentStatus": {
         "paid": "پرداخت‌شده",

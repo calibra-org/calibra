@@ -1,0 +1,10 @@
+title: AdminCollectionPreview
+description: What a rule set selects right now — `matched` before its limit, `count` after, and the first products.
+type: object
+properties:
+    matched: { type: integer }
+    count: { type: integer }
+    products:
+        type: array
+        items: { $ref: "../../../storefront/components/schemas/Product.yaml" }
+required: [matched, count, products]

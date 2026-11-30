@@ -208,6 +208,24 @@ export function CartLine({
                         {t("issueOverStockBody")}
                     </Notice>
                 );
+            case "dealLimit":
+                return (
+                    <Notice
+                        key={issue.kind}
+                        tone="warning"
+                        live={false}
+                        title={t(issue.reason === "remaining" ? "issueDealRemaining" : "issueDealLimit", {
+                            formatted: formatNumber(issue.limit, locale),
+                        })}
+                        action={
+                            <Button size="sm" variant="outline" onClick={() => change(issue.limit, true)} loading={syncing}>
+                                {t("updateTo", { count: issue.limit, formatted: formatNumber(issue.limit, locale) })}
+                            </Button>
+                        }
+                    >
+                        {t("issueDealLimitBody")}
+                    </Notice>
+                );
             case "priceChanged":
                 return (
                     <Notice

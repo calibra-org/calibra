@@ -53,6 +53,24 @@ export const CacheInvalidation = {
      * here — these change rarely, hitting every cached taxonomy response on a single write is
      * cheaper than maintaining per-resource keys.
      */
+    /** A deal was written: the deals block and every product payload that may carry it. */
+    dealsChanged: async (tenantId: TenantId, productIds: ReadonlyArray<bigint | number>): Promise<void> => {
+        const tags = [
+            CacheTags.merchandisingDeals(tenantId),
+            CacheTags.catalogProducts(tenantId),
+            ...[...new Set(productIds.map(Number))].map((id) => CacheTags.catalogProduct(tenantId, id)),
+        ];
+        await cache.deleteByTag({ tags });
+        recordCacheInvalidate(tags);
+    },
+
+    /** A collection was written: collection pages, home rails and `?collection=` listings. */
+    collectionsChanged: async (tenantId: TenantId): Promise<void> => {
+        const tags = [CacheTags.merchandisingCollections(tenantId), CacheTags.catalogProducts(tenantId)];
+        await cache.deleteByTag({ tags });
+        recordCacheInvalidate(tags);
+    },
+
     taxonomyChanged: async (tenantId: TenantId): Promise<void> => {
         const tags = [CacheTags.catalogTaxonomy(tenantId), CacheTags.catalogCategories(tenantId)];
         await cache.deleteByTag({ tags });

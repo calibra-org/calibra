@@ -1,0 +1,10 @@
+title: AdminDealUpdate
+description: Partial deal update. The product and variation are fixed. Repeating the stored values is a no-op.
+type: object
+properties:
+    deal_price: { type: integer, minimum: 1 }
+    starts_at: { type: string, format: date-time }
+    ends_at: { type: string, format: date-time }
+    quantity_cap: { type: [integer, "null"], minimum: 1, description: Never below `quantity_sold`. }
+    per_order_limit: { type: [integer, "null"], minimum: 1 }
+    is_active: { type: boolean }

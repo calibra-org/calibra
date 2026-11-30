@@ -1,0 +1,8 @@
+title: AdminCollectionReorderRequest
+type: object
+properties:
+    ids:
+        type: array
+        description: Every collection id exactly once, in the new display order.
+        items: { type: integer }
+required: [ids]

@@ -45,6 +45,10 @@ allOf:
                       sale_price: { type: [integer, "null"] }
                       effective_price: { type: [integer, "null"] }
                       on_sale: { type: boolean }
+                      deal:
+                          oneOf:
+                              - $ref: "../../../storefront/components/schemas/ProductDeal.yaml"
+                              - type: "null"
                       manage_stock_mode: { type: string }
                       status:
                           type: string

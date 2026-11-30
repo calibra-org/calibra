@@ -1,6 +1,10 @@
 import type { StorefrontSchemas } from "@calibra/sdk";
 
 type Product = StorefrontSchemas["schemas"]["Product"];
+type ProductDeal = StorefrontSchemas["schemas"]["ProductDeal"];
+
+/** The deal fields a card shows: the countdown target and the sold bar. */
+export type CardDeal = Pick<ProductDeal, "ends_at" | "quantity_cap" | "sold_percent" | "remaining" | "per_order_limit">;
 
 /**
  * The slice of a catalog product every product card renders. A full `Product` satisfies it, and
@@ -22,6 +26,8 @@ export type CardProduct = Pick<
     | "sale_ends_at"
     | "stock_status"
 > & {
+    /** The live deal's countdown + allocation (trimmed `ProductDeal`), `null` when none is live. */
+    deal?: CardDeal | null;
     rating_average?: number | null;
     review_count?: number | null;
 };
@@ -43,6 +49,15 @@ export function toCardProduct(product: Product & { rating_average?: number | nul
         on_sale: product.on_sale,
         sale_ends_at: product.sale_ends_at ?? null,
         stock_status: product.stock_status ?? null,
+        deal: product.deal
+            ? {
+                  ends_at: product.deal.ends_at,
+                  quantity_cap: product.deal.quantity_cap,
+                  sold_percent: product.deal.sold_percent,
+                  remaining: product.deal.remaining,
+                  per_order_limit: product.deal.per_order_limit,
+              }
+            : null,
     };
     if (product.rating_average !== undefined) card.rating_average = product.rating_average;
     if (product.review_count !== undefined) card.review_count = product.review_count;

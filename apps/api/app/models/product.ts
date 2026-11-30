@@ -3,6 +3,7 @@ import type { ModelQueryBuilderContract } from "@adonisjs/lucid/types/model";
 import type { BelongsTo, HasMany, ManyToMany } from "@adonisjs/lucid/types/relations";
 
 import { ProductSchema } from "#database/schema";
+import Deal from "#models/deal";
 import InventoryItem from "#models/inventory_item";
 import ProductAttributeLink from "#models/product_attribute_link";
 import ProductBrand from "#models/product_brand";
@@ -49,6 +50,13 @@ export default class Product extends ProductSchema {
 
     @hasMany(() => InventoryItem, { foreignKey: "productId" })
     declare inventoryItems: HasMany<typeof InventoryItem>;
+
+    /**
+     * Curated deals on this product (any variation). Price paths preload the not-yet-over ones with
+     * `preloadDeals` (`#services/merchandising/deal_rules`) so `resolvePrice()` can apply a live one.
+     */
+    @hasMany(() => Deal, { foreignKey: "productId" })
+    declare deals: HasMany<typeof Deal>;
 
     @manyToMany(() => ProductCategory, {
         pivotTable: "product_category_links",

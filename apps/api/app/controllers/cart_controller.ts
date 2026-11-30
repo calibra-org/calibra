@@ -14,6 +14,8 @@ import { buildCartView, resolveCustomerContext } from "#services/cart_view_build
 import { defaultValidationContext, rulesFor } from "#services/country_address_rules/index";
 import { slotDateOf } from "#services/delivery_slots/cart_slot";
 import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
+import { preloadDeals } from "#services/merchandising/deal_rules";
+import { dealLimitViolation, loadDeals } from "#services/merchandising/deal_service";
 import { resolvePrice } from "#services/price_resolver";
 import { findEligibleRate } from "#services/shipping_rate_service";
 import { currentTrx, withTenantTransaction } from "#services/tenant_context";
@@ -76,13 +78,17 @@ export default class CartController {
             if (existing) {
                 const sum = existing.quantity + requestedQuantity;
                 const next = product.soldIndividually ? Math.min(sum, 1) : sum;
-                if (next > existing.quantity) await this.assertQuantityAvailable(product, variation, next);
+                if (next > existing.quantity) {
+                    this.assertDealLimit(ctx, product, variation, next);
+                    await this.assertQuantityAvailable(product, variation, next);
+                }
                 existing.quantity = next;
                 existing.useTransaction(trx);
                 await existing.save();
                 return;
             }
 
+            this.assertDealLimit(ctx, product, variation, requestedQuantity);
             await this.assertQuantityAvailable(product, variation, requestedQuantity);
             await CartItem.create(
                 {
@@ -111,6 +117,7 @@ export default class CartController {
 
         const product = await Product.find(line.productId);
         if (!product) throw new CartRuleException("E_PRODUCT_MISSING", "Cart line references a missing product", 422);
+        await loadDeals(product);
         const variation = line.variationId === null ? null : await ProductVariation.find(line.variationId);
         if (
             product.status !== "publish" ||
@@ -122,7 +129,10 @@ export default class CartController {
 
         await this.assertInStock(product, variation);
         const next = product.soldIndividually ? Math.min(payload.quantity, 1) : payload.quantity;
-        if (next > line.quantity) await this.assertQuantityAvailable(product, variation, next);
+        if (next > line.quantity) {
+            this.assertDealLimit(ctx, product, variation, next);
+            await this.assertQuantityAvailable(product, variation, next);
+        }
         line.quantity = next;
         await line.save();
 
@@ -225,6 +235,7 @@ export default class CartController {
                 .first();
             const already = existing?.quantity ?? 0;
             const next = product.soldIndividually ? Math.min(already + requested, 1) : already + requested;
+            if (next > already) this.assertDealLimit(ctx, product, variation, next);
             const { maxQuantity } = await availabilityFor(product, variation);
             if (maxQuantity !== null && next > maxQuantity) {
                 const available = Math.max(0, maxQuantity - already);
@@ -401,7 +412,12 @@ export default class CartController {
         productId: number,
         variationId: number | null,
     ): Promise<{ product: Product; variation: ProductVariation | null }> {
-        const product = await Product.query().where("id", productId).whereNull("deleted_at").where("status", "publish").first();
+        const product = await Product.query()
+            .where("id", productId)
+            .whereNull("deleted_at")
+            .where("status", "publish")
+            .preload("deals", preloadDeals)
+            .first();
         if (!product) throw new CartRuleException("E_PRODUCT_UNAVAILABLE", "Product not available", 422);
 
         let variation: ProductVariation | null = null;
@@ -452,6 +468,26 @@ export default class CartController {
                 available: maxQuantity,
             });
         }
+    }
+
+    /**
+     * While a deal prices the item, a line may hold at most its per-order limit (or the units left
+     * under its cap). Refusals carry the limit so the storefront can offer "update to N".
+     */
+    private assertDealLimit(ctx: HttpContext, product: Product, variation: ProductVariation | null, quantity: number): void {
+        const violation = dealLimitViolation(product, variation, quantity);
+        if (!violation) return;
+        const key = violation.code === "E_DEAL_ORDER_LIMIT" ? "order_limit" : "remaining";
+        throw new CartRuleException(
+            violation.code,
+            ctx.i18n.t(
+                `messages.errors.deals.${key}`,
+                { limit: violation.limit },
+                `At most ${violation.limit} per order at the deal price`,
+            ),
+            422,
+            { limit: violation.limit, available: violation.limit },
+        );
     }
 
     private resolveCurrentPrice(product: Product, variation: ProductVariation | null): number {

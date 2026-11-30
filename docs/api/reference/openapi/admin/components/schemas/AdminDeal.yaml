@@ -1,0 +1,57 @@
+title: AdminDeal
+description: >
+    One curated deal (Marketing → Deals). Money in Rial minor units. `normal_price` is what the item
+    costs without the deal (live sale, else regular); `discount_percent` is against `regular_price`.
+type: object
+properties:
+    id: { type: integer }
+    product:
+        type: object
+        properties:
+            id: { type: integer }
+            name: { type: [string, "null"] }
+            sku: { type: [string, "null"] }
+            type: { type: string }
+            image_url: { type: [string, "null"] }
+        required: [id, name, sku, type, image_url]
+    variation:
+        type: [object, "null"]
+        properties:
+            id: { type: integer }
+            sku: { type: [string, "null"] }
+            label: { type: [string, "null"], description: "Its attribute terms joined with a middle dot." }
+        required: [id, sku, label]
+    deal_price: { type: integer }
+    regular_price: { type: [integer, "null"] }
+    normal_price: { type: [integer, "null"] }
+    discount_percent: { type: integer }
+    starts_at: { type: string, format: date-time }
+    ends_at: { type: string, format: date-time }
+    quantity_cap: { type: [integer, "null"] }
+    quantity_sold: { type: integer }
+    sold_percent: { type: [integer, "null"] }
+    remaining: { type: [integer, "null"] }
+    per_order_limit: { type: [integer, "null"] }
+    is_active: { type: boolean }
+    position: { type: integer }
+    status: { $ref: "./AdminDealStatus.yaml" }
+    created_at: { type: [string, "null"], format: date-time }
+    updated_at: { type: [string, "null"], format: date-time }
+required:
+    - id
+    - product
+    - variation
+    - deal_price
+    - regular_price
+    - normal_price
+    - discount_percent
+    - starts_at
+    - ends_at
+    - quantity_cap
+    - quantity_sold
+    - sold_percent
+    - remaining
+    - per_order_limit
+    - is_active
+    - position
+    - status

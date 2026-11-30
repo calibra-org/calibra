@@ -2,16 +2,20 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { readCatalogParams } from "#/lib/catalog-query";
+import { getDeals } from "#/lib/data";
 import { loadListing } from "#/lib/page-models/catalog";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
-import { DEALS_FIXED, DealsView } from "#/templates/bazaar/views/listing";
+import { DealsView, dealsFixed } from "#/templates/bazaar/views/listing";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("bazaar.catalog");
     return { title: t("dealsTitle") };
 }
 
-/** `/deals` (bazaar): the on-sale listing under the deals band. */
+/**
+ * `/deals` (bazaar): the deals block decides what the page lists — curated live deals, else the
+ * on-sale fallback — and feeds the category tabs and the countdown; the listing does the rest.
+ */
 export default async function DealsPage({
     params,
     searchParams,
@@ -22,6 +26,8 @@ export default async function DealsPage({
     const [{ locale }, raw] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
     const catalog = readCatalogParams(raw);
-    const [model, shell] = await Promise.all([loadListing(catalog, DEALS_FIXED), getBazaarShell()]);
-    return <DealsView params={catalog} model={model} tree={shell.tree} />;
+    delete catalog.deal;
+    const deals = await getDeals(null, 1);
+    const [model, shell] = await Promise.all([loadListing(catalog, dealsFixed(deals.source)), getBazaarShell()]);
+    return <DealsView params={catalog} model={model} tree={shell.tree} deals={deals} />;
 }

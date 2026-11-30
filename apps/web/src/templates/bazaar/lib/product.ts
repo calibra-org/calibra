@@ -23,10 +23,11 @@ export function saleDiscount(product: Pick<CardProduct, "on_sale" | "regular_pri
     return discountPercent(product.regular_price, product.effective_price);
 }
 
-/** Whether a sale countdown belongs on the card: on sale now with a known future end. */
-export function hasLiveDeal(product: Pick<CardProduct, "on_sale" | "sale_ends_at">, now: number): boolean {
-    if (!product.on_sale || !product.sale_ends_at) return false;
-    const end = Date.parse(product.sale_ends_at);
+/** Whether a sale countdown belongs on the card: on sale now with a known future end (deal, else sale). */
+export function hasLiveDeal(product: Pick<CardProduct, "on_sale" | "sale_ends_at" | "deal">, now: number): boolean {
+    const endsAt = product.deal?.ends_at ?? product.sale_ends_at;
+    if (!product.on_sale || !endsAt) return false;
+    const end = Date.parse(endsAt);
     return Number.isFinite(end) && end > now;
 }
 

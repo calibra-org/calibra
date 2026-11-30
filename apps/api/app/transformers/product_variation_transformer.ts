@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type ProductVariation from "#models/product_variation";
+import { type DealLike, dealPayload } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
@@ -8,6 +9,8 @@ export default class ProductVariationTransformer extends BaseTransformer<Product
     constructor(
         resource: ProductVariation,
         protected locale: string = "fa",
+        /** The parent product's live deals (`preloadDeals`), so the variation is priced like the cart prices it. */
+        protected deals: readonly DealLike[] = [],
     ) {
         super(resource);
     }
@@ -15,12 +18,17 @@ export default class ProductVariationTransformer extends BaseTransformer<Product
     toObject() {
         const v = this.resource;
         const translation = pickTranslation(v.translations, this.locale);
-        const price = resolvePrice({
-            regularPrice: v.regularPrice,
-            salePrice: v.salePrice,
-            saleStartsAt: v.saleStartsAt,
-            saleEndsAt: v.saleEndsAt,
-        });
+        const price = resolvePrice(
+            {
+                regularPrice: v.regularPrice,
+                salePrice: v.salePrice,
+                saleStartsAt: v.saleStartsAt,
+                saleEndsAt: v.saleEndsAt,
+            },
+            v,
+            undefined,
+            this.deals,
+        );
         return {
             id: Number(v.id),
             product_id: Number(v.productId),
@@ -31,6 +39,7 @@ export default class ProductVariationTransformer extends BaseTransformer<Product
             sale_ends_at: v.saleEndsAt?.toISO() ?? null,
             effective_price: price.effectivePrice === null ? null : Number(price.effectivePrice),
             on_sale: price.onSale,
+            deal: dealPayload(price.deal),
             weight_grams: v.weightGrams,
             length_mm: v.lengthMm,
             width_mm: v.widthMm,

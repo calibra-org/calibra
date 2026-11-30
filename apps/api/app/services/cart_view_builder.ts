@@ -8,6 +8,7 @@ import { type CartTotalsItem, type CartTotalsResult, computeCartTotals } from "#
 import { resolveCartSlot } from "#services/delivery_slots/cart_slot";
 import { deliverySlotClock } from "#services/delivery_slots/delivery_slot_service";
 import { getDiscounter } from "#services/discounter";
+import { preloadDeals } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
 import SettingsService from "#services/settings_service";
 import { loadShopCalendar } from "#services/shipping/shop_calendar";
@@ -37,6 +38,7 @@ export async function buildCartView(
                     .preload("translations")
                     .preload("categories")
                     .preload("tags")
+                    .preload("deals", preloadDeals)
                     .preload("images", (img) => {
                         img.orderBy("position", "asc").preload("media");
                     });
@@ -48,9 +50,12 @@ export async function buildCartView(
         q.orderBy("updated_at", "desc")
             .orderBy("id", "desc")
             .preload("product", (productQuery) => {
-                productQuery.preload("translations").preload("images", (img) => {
-                    img.orderBy("position", "asc").preload("media");
-                });
+                productQuery
+                    .preload("translations")
+                    .preload("deals", preloadDeals)
+                    .preload("images", (img) => {
+                        img.orderBy("position", "asc").preload("media");
+                    });
             })
             .preload("variation");
     });
