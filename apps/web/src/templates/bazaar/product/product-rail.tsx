@@ -1,4 +1,4 @@
-import { Zap, type LucideIcon } from "lucide-react";
+import { BadgePercent, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CardProduct } from "#/lib/client/card-product";
@@ -99,7 +99,7 @@ export function DealsRail({
         >
             <div className="flex items-stretch gap-2">
                 <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 px-1 text-center text-deal-foreground lg:w-36">
-                    <Zap aria-hidden="true" className="size-9 fill-deal-foreground/20" strokeWidth={1.6} />
+                    <BadgePercent aria-hidden="true" className="size-9 fill-deal-foreground/20" strokeWidth={1.6} />
                     <h2 className="text-title-sm leading-6 font-black">{title}</h2>
                     {endsAt ? <Countdown endsAt={endsAt} serverNow={now ?? null} tone="onDeal" size="sm" /> : null}
                     {href ? (

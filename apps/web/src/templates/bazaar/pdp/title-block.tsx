@@ -1,4 +1,4 @@
-import { MessageSquareText, Star, Zap } from "lucide-react";
+import { MessageSquareText, Star, BadgePercent } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -103,7 +103,7 @@ export function DealStrip({ endsAt, now, className }: { endsAt: string; now: num
             )}
             data-testid="deal-strip"
         >
-            <Zap aria-hidden="true" className="size-5 fill-deal-foreground/25" />
+            <BadgePercent aria-hidden="true" className="size-5 fill-deal-foreground/25" />
             <span className="flex-1 text-body font-black">{t("specialOffer")}</span>
             <Countdown endsAt={endsAt} serverNow={now} tone="onDeal" size="md" />
         </div>

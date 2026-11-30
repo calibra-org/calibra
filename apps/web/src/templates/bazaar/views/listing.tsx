@@ -1,4 +1,4 @@
-import { Zap } from "lucide-react";
+import { BadgePercent } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CatalogParams } from "#/lib/catalog-query";
@@ -51,7 +51,7 @@ export function DealsView({ params, model, tree }: { params: CatalogParams; mode
             banner={
                 model.page.meta.total > 0 ? (
                     <div className="-mx-4 flex items-center gap-3 bg-linear-to-l from-deal to-deal-strong px-4 py-3 text-deal-foreground lg:mx-0 lg:rounded-banner lg:px-6 lg:py-4 rtl:bg-linear-to-r">
-                        <Zap
+                        <BadgePercent
                             aria-hidden="true"
                             strokeWidth={1.6}
                             className="size-8 shrink-0 fill-deal-foreground/20 lg:size-10"
