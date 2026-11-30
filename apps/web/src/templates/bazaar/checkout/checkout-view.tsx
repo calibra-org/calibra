@@ -17,6 +17,7 @@ import { AddressEditor } from "../address/address-editor";
 import { AddressPickerSheet } from "../address/address-picker";
 import { Container } from "../ui/layout";
 import { Notice } from "../ui/notice";
+import { useOverlay } from "../ui/overlay";
 import { useToast } from "../ui/toast";
 
 import { type CheckoutStepKey, CheckoutProgress } from "./checkout-progress";
@@ -75,7 +76,8 @@ export function CheckoutView(props: CheckoutViewProps) {
     const { cart: cached } = useCart();
     const [step, setStep] = useState<CheckoutStepKey>(props.initialStep);
     const [pickerOpen, setPickerOpen] = useState(false);
-    const [editor, setEditor] = useState<number | null>(null);
+    /** The "add an address" editor: no payload beyond "open", but each opening starts a fresh draft. */
+    const editor = useOverlay<"new">();
 
     const scrollToSection = useCallback((id: string) => {
         requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -159,7 +161,7 @@ export function CheckoutView(props: CheckoutViewProps) {
                             owner={props.owner}
                             signedInAs={props.signedInAs}
                             onChangeAddress={() => setPickerOpen(true)}
-                            onAddAddress={() => setEditor(Date.now())}
+                            onAddAddress={() => editor.open("new")}
                             onSubmit={goToPayment}
                         />
                     ) : (
@@ -188,16 +190,13 @@ export function CheckoutView(props: CheckoutViewProps) {
                 }}
                 onAddNew={() => {
                     setPickerOpen(false);
-                    setEditor(Date.now());
+                    editor.open("new");
                 }}
             />
-            {editor !== null ? (
+            {editor.payload ? (
                 <AddressEditor
-                    key={editor}
-                    open
-                    onOpenChange={(open) => {
-                        if (!open) setEditor(null);
-                    }}
+                    key={editor.session}
+                    {...editor.props}
                     addressId={null}
                     initial={emptyAddressDraft(props.owner ?? undefined)}
                     regions={props.regions}

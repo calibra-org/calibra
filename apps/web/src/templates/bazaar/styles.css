@@ -207,6 +207,29 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     }
 }
 
+/* A slim, quiet scrollbar for panels that scroll on their own (the filter sidebar). */
+@utility scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/*
+ * Edge shadows on a vertical scroller that appear only while there is more content that way: two
+ * surface-coloured covers scroll with the content (`local`) and hide two soft shadows pinned to the
+ * box (`scroll`) whenever the content sits flush with that edge. Pure CSS, no scroll listener. The
+ * scroller's own background is the surface, so children must stay transparent.
+ */
+@utility scroll-shadow-y {
+    background:
+        linear-gradient(var(--color-surface) 40%, transparent) top / 100% 2rem no-repeat local,
+        linear-gradient(transparent, var(--color-surface) 60%) bottom / 100% 2rem no-repeat local,
+        radial-gradient(farthest-side at 50% 0, color-mix(in oklch, var(--color-foreground) 14%, transparent), transparent) top /
+            100% 0.625rem no-repeat scroll,
+        radial-gradient(farthest-side at 50% 100%, color-mix(in oklch, var(--color-foreground) 14%, transparent), transparent)
+            bottom / 100% 0.625rem no-repeat scroll,
+        var(--color-surface);
+}
+
 /* Fades both inline edges of a horizontal scroller so overflow reads as "more this way". */
 @utility edge-fade {
     mask-image: linear-gradient(to right, transparent, black 1rem, black calc(100% - 1rem), transparent);
@@ -221,6 +244,307 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
 /* Pads the page end so the floating bottom nav never covers the last row. */
 @utility pb-bottom-nav {
     padding-bottom: calc(var(--bottom-nav-space) + env(safe-area-inset-bottom, 0px));
+}
+
+/*
+ * Motion — the one system every overlay uses (Base UI `data-starting-style` / `data-ending-style`).
+ *
+ * Enter decelerates into place over a long soft landing; exit is shorter and subtler and starts
+ * moving at once, so a dismissal reads as "gone", not as a rewind. Everything is a CSS transition
+ * (never a keyframe animation), so closing mid-open (or reopening mid-close) reverses smoothly from
+ * wherever the element is. No overlay is centred with a transform (dialogs use `inset-0 m-auto`), so
+ * motion never fights layout. A backdrop shares its popup's timing so both settle on the same frame.
+ *
+ * Reduced motion keeps a short fade only (the global rule below would otherwise make overlays pop).
+ */
+:root {
+    --motion-enter: 240ms;
+    --motion-exit: 160ms;
+    --motion-sheet-enter: 420ms;
+    --motion-sheet-exit: 260ms;
+    --motion-pop-enter: 180ms;
+    --motion-pop-exit: 120ms;
+    --motion-fade: 140ms;
+    /* Decelerate (out-expo): fast start, long soft landing. */
+    --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    /*
+     * Exit (ease-out-quad): responds on the very first frame, unlike a classic ease-in that idles at
+     * the start and reads as lag after a click; the short duration keeps it from lingering.
+     */
+    --motion-ease-exit: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    /* The sheet spring: also continues a released swipe without a velocity jump. */
+    --motion-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Scrim behind a dialog or full layer. */
+@utility motion-backdrop {
+    transition: opacity var(--motion-enter) var(--motion-ease-enter);
+    &[data-starting-style],
+    &[data-ending-style] {
+        opacity: 0;
+    }
+    &[data-ending-style] {
+        transition-duration: var(--motion-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-duration: var(--motion-fade) !important;
+    }
+}
+
+/* Scrim behind a Base UI Drawer: follows the swipe, then the sheet's (or, from `md`, the dialog's) timing. */
+@utility motion-backdrop-sheet {
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    transition: opacity var(--motion-sheet-enter) var(--motion-ease-sheet);
+    &[data-starting-style],
+    &[data-ending-style] {
+        opacity: 0;
+    }
+    &[data-ending-style] {
+        transition-duration: var(--motion-sheet-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    &[data-swiping] {
+        transition-duration: 0ms;
+    }
+    @media (width >= 48rem) {
+        transition-duration: var(--motion-enter);
+        transition-timing-function: var(--motion-ease-enter);
+        &[data-ending-style] {
+            transition-duration: var(--motion-exit);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-duration: var(--motion-fade) !important;
+    }
+}
+
+/* Centred dialog: fades in while rising a little and growing from 96%; leaves quicker and subtler. */
+@utility motion-dialog {
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--motion-enter);
+    transition-timing-function: var(--motion-ease-enter);
+    &[data-starting-style] {
+        opacity: 0;
+        translate: 0 0.75rem;
+        scale: 0.96;
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        translate: 0 0.25rem;
+        scale: 0.98;
+        transition-duration: var(--motion-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+    }
+}
+
+/*
+ * Bottom sheet (Base UI Drawer, swipe down to dismiss) on phones; the same popup is a centred dialog
+ * from `md`, so there it moves like `motion-dialog` instead of sliding its own height off-centre.
+ *
+ * Swipeable surfaces position with `transform`, not `translate`: while a finger drags, Base UI writes
+ * the live offset as an inline `transform` that must REPLACE the stylesheet's (with `translate` the
+ * two add up and the sheet runs at twice the finger's speed).
+ */
+@utility motion-sheet-bottom {
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition-property: transform, opacity;
+    transition-duration: var(--motion-sheet-enter);
+    transition-timing-function: var(--motion-ease-sheet);
+    &[data-starting-style],
+    &[data-ending-style] {
+        transform: translateY(100%);
+    }
+    &[data-ending-style] {
+        transition-duration: var(--motion-sheet-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    &[data-swiping] {
+        transition-duration: 0ms;
+        user-select: none;
+    }
+    @media (width >= 48rem) {
+        transition-duration: var(--motion-enter);
+        transition-timing-function: var(--motion-ease-enter);
+        &[data-starting-style] {
+            opacity: 0;
+            transform: translateY(0.75rem) scale(0.96);
+        }
+        &[data-ending-style] {
+            opacity: 0;
+            transform: translateY(0.25rem) scale(0.98);
+            transition-duration: var(--motion-exit);
+        }
+    }
+    /* A released swipe keeps going on the spring, faster the harder the flick. */
+    &[data-ending-style][data-swipe-dismiss] {
+        transform: translateY(100%);
+        transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--motion-sheet-exit));
+        transition-timing-function: var(--motion-ease-sheet);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+        &[data-starting-style],
+        &[data-ending-style],
+        &[data-ending-style][data-swipe-dismiss] {
+            opacity: 0;
+            transform: translateY(var(--drawer-swipe-movement-y, 0px));
+        }
+    }
+}
+
+/* Full-height panel from the inline end (Base UI Drawer, swipe toward the edge to dismiss); RTL-aware. */
+@utility motion-sheet-end {
+    transform: translateX(var(--drawer-swipe-movement-x, 0px));
+    transition-property: transform, opacity;
+    transition-duration: var(--motion-sheet-enter);
+    transition-timing-function: var(--motion-ease-sheet);
+    &[data-starting-style],
+    &[data-ending-style] {
+        transform: translateX(100%);
+    }
+    [dir="rtl"] &[data-starting-style],
+    [dir="rtl"] &[data-ending-style] {
+        transform: translateX(-100%);
+    }
+    &[data-ending-style] {
+        transition-duration: var(--motion-sheet-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    &[data-ending-style][data-swipe-dismiss] {
+        transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--motion-sheet-exit));
+        transition-timing-function: var(--motion-ease-sheet);
+    }
+    &[data-swiping] {
+        transition-duration: 0ms;
+        user-select: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+        &[data-starting-style],
+        &[data-ending-style],
+        [dir="rtl"] &[data-starting-style],
+        [dir="rtl"] &[data-ending-style] {
+            opacity: 0;
+            transform: translateX(var(--drawer-swipe-movement-x, 0px));
+        }
+    }
+}
+
+/* Full-screen layer (search overlay, mobile filters, all specs / reviews): rises and fades in. */
+@utility motion-layer {
+    transition-property: opacity, translate;
+    transition-duration: var(--motion-enter);
+    transition-timing-function: var(--motion-ease-enter);
+    &[data-starting-style] {
+        opacity: 0;
+        translate: 0 1.5rem;
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        translate: 0 0.5rem;
+        transition-duration: var(--motion-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+    }
+}
+
+/* Anchored popup (popover, menu, select): grows out of its anchor via Base UI's `--transform-origin`. */
+@utility motion-popover {
+    transform-origin: var(--transform-origin);
+    transition-property: opacity, scale;
+    transition-duration: var(--motion-pop-enter);
+    transition-timing-function: var(--motion-ease-enter);
+    &[data-starting-style] {
+        opacity: 0;
+        scale: 0.95;
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        scale: 0.98;
+        transition-duration: var(--motion-pop-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    &[data-instant] {
+        transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+    }
+}
+
+/* Panel that drops from a bar (mega menu): a short slide down with the fade; times with `motion-backdrop`. */
+@utility motion-panel {
+    transition-property: opacity, translate;
+    transition-duration: var(--motion-enter);
+    transition-timing-function: var(--motion-ease-enter);
+    &[data-starting-style] {
+        opacity: 0;
+        translate: 0 -0.5rem;
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        translate: 0 -0.25rem;
+        transition-duration: var(--motion-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+    }
+}
+
+/*
+ * Toast in the stack: rests lifted by its index, enters from below, leaves downward (or along the
+ * swipe that dismissed it); a toast pushed out by the limit just fades. `transform`, not `translate`,
+ * for the same reason as the sheets: Base UI's inline drag transform has to replace it.
+ */
+@utility motion-toast {
+    --toast-rest-y: calc(var(--toast-swipe-movement-y, 0px) - var(--toast-index, 0) * 0.5rem);
+    transform: translateX(var(--toast-swipe-movement-x, 0px)) translateY(var(--toast-rest-y))
+        scale(calc(1 - var(--toast-index, 0) * 0.04));
+    transition-property: transform, opacity;
+    transition-duration: var(--motion-sheet-enter);
+    transition-timing-function: var(--motion-ease-enter);
+    &[data-starting-style] {
+        opacity: 0;
+        transform: translateY(120%);
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        transform: translateY(120%);
+        transition-duration: var(--motion-sheet-exit);
+        transition-timing-function: var(--motion-ease-exit);
+    }
+    &[data-ending-style][data-swipe-direction="down"] {
+        transform: translateY(calc(var(--toast-swipe-movement-y, 0px) + 120%));
+    }
+    &[data-ending-style][data-swipe-direction="left"] {
+        transform: translateX(calc(var(--toast-swipe-movement-x, 0px) - 120%)) translateY(var(--toast-rest-y));
+    }
+    &[data-ending-style][data-swipe-direction="right"] {
+        transform: translateX(calc(var(--toast-swipe-movement-x, 0px) + 120%)) translateY(var(--toast-rest-y));
+    }
+    &[data-limited] {
+        opacity: 0;
+    }
+    &[data-ending-style][data-limited] {
+        transform: translateX(var(--toast-swipe-movement-x, 0px)) translateY(var(--toast-rest-y));
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity !important;
+        transition-duration: var(--motion-fade) !important;
+    }
 }
 
 /* Operator-authored rich text (sanitized server-side). */

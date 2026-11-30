@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { buildCategoryTree, categoryPath, foldText, matchCategories } from "#/templates/bazaar/lib/category-tree";
 import { canQuickAdd, hasLiveDeal, isSoldOut, onlyLiveDeals, productHref, saleDiscount } from "#/templates/bazaar/lib/product";
-import { chunk, railEdges, railScrollDelta, railStep } from "#/templates/bazaar/lib/rail";
+import { chunk, dragFlingTarget, railEdges, railScrollDelta, railStep } from "#/templates/bazaar/lib/rail";
 import { badgeClasses, buttonClasses, chipClasses, countLabel, iconButtonClasses } from "#/templates/bazaar/ui/styles";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
@@ -90,6 +90,15 @@ describe("product helpers", () => {
 });
 
 describe("rail math", () => {
+    it("projects a drag fling along its velocity, capped, and ignores bad input", () => {
+        assert.equal(dragFlingTarget(100, 0), 100);
+        assert.equal(dragFlingTarget(100, 1), 360);
+        assert.equal(dragFlingTarget(-500, -1), -760);
+        assert.equal(dragFlingTarget(0, 50), 4 * 260);
+        assert.equal(dragFlingTarget(0, -50), -4 * 260);
+        assert.equal(dragFlingTarget(10, Number.NaN), 10);
+    });
+
     it("pages most of a viewport, with a floor", () => {
         assert.equal(railStep(1000), 850);
         assert.equal(railStep(50), 120);

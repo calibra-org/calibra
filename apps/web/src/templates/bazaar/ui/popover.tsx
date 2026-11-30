@@ -41,8 +41,7 @@ export function Popover({
                 <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} className="z-overlay">
                     <BasePopover.Popup
                         className={cn(
-                            "origin-(--transform-origin) rounded-tile border border-divider bg-surface text-foreground shadow-popover outline-none",
-                            "transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
+                            "rounded-tile border border-divider bg-surface text-foreground shadow-popover outline-none motion-popover",
                             className,
                         )}
                     >

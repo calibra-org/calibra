@@ -7120,6 +7120,15 @@ export interface components {
             onbackorder: number;
         };
         /**
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
+         */
+        SourceImage: {
+            url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
          * ProductTaxonomyRef
          * @description A lightweight taxonomy reference (category, tag, or brand) attached to a product. Carries just enough to render a linkable chip in the admin product list — the id for deep-linking to the term's detail sheet, plus the locale-resolved name and slug. `name` / `slug` are null only for a term that has no translation row in the active locale.
          */
@@ -7173,6 +7182,8 @@ export interface components {
             short_description?: string | null;
             locale?: string;
             featured_image_url?: string | null;
+            /** @description The featured image's full-size original, for clients that resize it themselves. */
+            featured_image?: components["schemas"]["SourceImage"] | null;
             /** @description Whether the requesting admin has starred this product (per-user favourite). */
             is_favorite: boolean;
             /** @description Full media URLs of all gallery images, ordered by position. */
@@ -7628,6 +7639,8 @@ export interface components {
             image_media_id?: number | null;
             /** @description Convenience read-only URL resolved from the linked media row; `null` when no asset is attached. */
             image_url?: string | null;
+            /** @description The linked image's full-size original, for clients that resize it themselves. */
+            image?: components["schemas"]["SourceImage"] | null;
             menu_order?: number;
             /** @description Number of products linked to this taxonomy row. Always populated on the admin index endpoints (a `withCount` subquery runs alongside the row fetch). `null` on reads that don't carry the count (e.g. `show` or storefront list endpoints). */
             used_count?: number | null;

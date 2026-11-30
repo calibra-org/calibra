@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { BrandTileData } from "../lib/brands";
@@ -140,7 +141,7 @@ export function OfferGrids({ grids }: { grids: readonly CategoryProducts[] }) {
                                 <li key={product.id} className="bg-surface">
                                     <Link href={productHref(product)} className={cn("relative block aspect-square", FOCUS_RING)}>
                                         <ProductImage
-                                            src={product.featured_image_url}
+                                            src={productImageSrc(product)}
                                             alt={product.name ?? ""}
                                             sizes="(min-width: 1024px) 150px, 135px"
                                         />

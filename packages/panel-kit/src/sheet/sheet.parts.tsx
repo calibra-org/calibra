@@ -111,7 +111,8 @@ export function SheetContent({
                 style={layerStyle}
                 className={cn(
                     "fixed inset-0 z-(--z-overlay) bg-overlay",
-                    "transition-opacity duration-(--duration-regular) ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
+                    "transition-opacity duration-(--duration-overlay) ease-overlay data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+                    "data-[ending-style]:duration-(--duration-quick) data-[ending-style]:ease-out",
                     backdropClassName,
                 )}
             />

@@ -4,6 +4,12 @@ type: object
 properties:
     id: { type: integer }
     image_media_id: { type: [integer, "null"] }
+    image_url:
+        type: [string, "null"]
+        description: Small (thumbnail) rendition of the linked image, for fixed-size cells.
+    image:
+        description: The linked image's full-size original, for clients that resize it themselves.
+        oneOf: [{ $ref: "./SourceImage.yaml" }, { type: "null" }]
     menu_order: { type: integer }
     name: { type: [string, "null"] }
     slug: { type: [string, "null"] }

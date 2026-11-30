@@ -48,6 +48,8 @@
     "brand": "Brand",
     "brandSearch": "Search brands",
     "brandNone": "No brand matches",
+    "optionsMore": "Show {formatted} more",
+    "optionsLess": "Show less",
     "any": "Any",
     "showResults": "Show {count, plural, one {# product} other {{formatted} products}}",
     "showResultsPending": "Show results",
