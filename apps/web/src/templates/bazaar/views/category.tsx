@@ -1,19 +1,24 @@
-import { Flame, Sparkles, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Zone } from "#/composer/runtime/render-zone";
+import type { ResolvedDesign } from "#/composer/runtime/types";
 import type { CatalogParams } from "#/lib/catalog-query";
-import { soonestSaleEnd } from "#/lib/client/countdown";
 import { formatNumber } from "#/lib/format";
 import type { CategoryLandingModel, ListingModel } from "#/lib/page-models/catalog";
 
-import { PriceTiles, RankedList, SubcategoryTiles } from "../catalog/landing-parts";
+import { categoryListingHref } from "../catalog/category-href";
+import { listingDesign } from "../catalog/design-settings";
 import { ListingView } from "../catalog/listing-view";
+import { BAZAAR_KIT } from "../composer/kit";
+import type { ListingContext } from "../composer/listing/context";
+import { LISTING_RENDERERS } from "../composer/listing/sections";
+import { leadingWithoutLoad } from "../composer/product/blocks";
 import type { CategoryNode } from "../lib/category-tree";
-import { amountLabel, type PriceBucket, priceBuckets } from "../lib/filter-model";
-import { DealsRail, ProductRail } from "../product/product-rail";
 import { ButtonLink } from "../ui/button";
 import { ChipLink } from "../ui/chip";
-import { Breadcrumbs, ChevronForward, type Crumb, Container, Separator } from "../ui/layout";
+import { Breadcrumbs, ChevronForward, type Crumb, Container } from "../ui/layout";
+
+export { categoryListingHref };
 
 /** The category being shown, in menu-tree form (name, href, image, children). */
 export interface CategoryViewData {
@@ -28,38 +33,51 @@ export interface CategoryViewData {
     tiles: CategoryNode[];
     /** The shop's root categories (empty-state suggestions). */
     roots: CategoryNode[];
+    /** The category's description as plain text (the category hero block's default copy), or `null`. */
+    description: string | null;
 }
 
-/** The listing URL for a category with a preset (a rail's "see all"); `page=1` forces the listing over the landing. */
-export function categoryListingHref(pathname: string, preset: Record<string, string> = {}): string {
-    const query = new URLSearchParams(Object.keys(preset).length > 0 ? preset : { page: "1" });
-    return `${pathname}?${query.toString()}`;
+/** One dynamic zone of the listing page (renderers, kit, and the streaming split filled in). */
+function ListingZone({ zone, design, context }: { zone: string; design: ResolvedDesign; context: ListingContext }) {
+    const sections = design.document.pages.listing?.zones[zone] ?? [];
+    return (
+        <Zone
+            page="listing"
+            zone={zone}
+            design={design}
+            context={context}
+            renderers={LISTING_RENDERERS}
+            kit={BAZAAR_KIT}
+            eager={leadingWithoutLoad(sections, LISTING_RENDERERS)}
+        />
+    );
 }
 
 /**
- * A category with sub-categories and no filters in the URL: a landing page. Breadcrumbs, the title
- * with its product count, sub-category tiles, the category's deals band, price shortcut tiles, a
- * ranked best-seller list, newest and featured rails, and a "see all products" call to action.
- * Every rail's "see all" opens the category listing with the matching sort or filter preset. Blocks
- * without data are hidden, never padded.
+ * A category with sub-categories and no filters in the URL: a landing page. Breadcrumbs and the
+ * title with its product count stay fixed; below them the `landing` zone of the shop's design
+ * renders (by default the classic blocks: sub-category tiles, the category's deals band, price
+ * shortcut tiles, a ranked best-seller list between two bands, newest and featured rails, and "see
+ * all products"). Every rail's "see all" opens the category listing with the matching sort or
+ * filter preset. Blocks without data are hidden, never padded.
+ *
+ * In the editor's frame the `above_grid` zone renders at the end too (framed and labelled), so the
+ * merchant can arrange what the listing shows above its grid from the same canvas.
  */
-export function CategoryLandingView({ data, landing }: { data: CategoryViewData; landing: CategoryLandingModel }) {
+export function CategoryLandingView({
+    data,
+    landing,
+    design,
+    context,
+}: {
+    data: CategoryViewData;
+    landing: CategoryLandingModel;
+    design: ResolvedDesign;
+    context: ListingContext;
+}) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
-    const amount = (value: number) => amountLabel(value, locale, landing.currency);
     const name = data.node.name;
-    const dealsEnd = soonestSaleEnd(landing.deals, landing.now);
-    const buckets = priceBuckets(landing.price);
-    const bucketHref = (bucket: PriceBucket) =>
-        categoryListingHref(data.pathname, {
-            ...(bucket.min !== null ? { min: String(bucket.min) } : {}),
-            ...(bucket.max !== null ? { max: String(bucket.max) } : {}),
-        });
-    const bucketLabel = (bucket: PriceBucket) => {
-        if (bucket.min === null) return t("bucketUnder", { max: amount(bucket.max ?? 0) });
-        if (bucket.max === null) return t("bucketOver", { min: amount(bucket.min) });
-        return t("bucketBetween", { min: amount(bucket.min), max: amount(bucket.max) });
-    };
     const total = formatNumber(landing.total, locale);
 
     return (
@@ -86,71 +104,62 @@ export function CategoryLandingView({ data, landing }: { data: CategoryViewData;
                     </ButtonLink>
                 ) : null}
             </header>
-            <SubcategoryTiles
-                title={t("shopByCategory")}
-                nodes={data.tiles.map((tile) => ({ ...tile, image: tile.image ?? landing.tileImages[tile.id] ?? null }))}
-            />
-            <DealsRail
-                title={t("dealsIn", { name })}
-                products={landing.deals}
-                endsAt={dealsEnd}
-                href={categoryListingHref(data.pathname, { on_sale: "1" })}
-                now={landing.now}
-            />
-            <PriceTiles title={t("shopByPrice")} buckets={buckets} hrefFor={bucketHref} labelFor={bucketLabel} />
-            <Separator variant="band" className="my-0" />
-            <RankedList
-                title={t("bestSellersIn", { name })}
-                icon={Flame}
-                products={landing.popular.slice(0, 12)}
-                href={categoryListingHref(data.pathname, { sort: "popularity" })}
-            />
-            <Separator variant="band" className="my-0" />
-            <ProductRail
-                title={t("newestIn", { name })}
-                icon={Sparkles}
-                products={landing.newest}
-                href={categoryListingHref(data.pathname, { sort: "newest" })}
-                now={landing.now}
-            />
-            <ProductRail
-                title={t("featuredIn", { name })}
-                icon={Star}
-                products={landing.featured}
-                href={categoryListingHref(data.pathname, { featured: "1" })}
-                now={landing.now}
-                variant="boxed"
-            />
-            {landing.total > 0 ? (
-                <ButtonLink
-                    href={categoryListingHref(data.pathname)}
-                    variant="secondary"
-                    size="lg"
-                    block
-                    iconEnd={<ChevronForward />}
-                >
-                    {t("seeAllProducts", { formatted: total, name })}
-                </ButtonLink>
-            ) : null}
+            <ListingZone zone="landing" design={design} context={context} />
+            {design.edit ? <AboveGridPreview design={design} context={context} /> : null}
         </Container>
+    );
+}
+
+/** Editor frame only: the listing's `above_grid` zone, shown under the landing it never appears on. */
+function AboveGridPreview({ design, context }: { design: ResolvedDesign; context: ListingContext }) {
+    const t = useTranslations("composer.sections.cat_common");
+    return (
+        <section
+            aria-label={t("above_grid_preview")}
+            className="flex flex-col gap-3 rounded-card border border-dashed border-border-strong p-3"
+        >
+            <p className="text-body-sm text-muted-foreground">{t("above_grid_preview")}</p>
+            <ListingZone zone="above_grid" design={design} context={context} />
+        </section>
     );
 }
 
 /**
  * A leaf category, or any category with filters/sort in the URL: the listing scoped to it, with its
- * sub-categories (if any) as chips above the results.
+ * sub-categories (if any) as chips and the design's `above_grid` blocks above the results, its
+ * default sort (when the URL has none) and its card style.
  */
 export function CategoryListingView({
     data,
     params,
     model,
+    design,
+    context,
 }: {
     data: CategoryViewData;
     params: CatalogParams;
     model: ListingModel;
+    design: ResolvedDesign;
+    context: ListingContext;
 }) {
     const t = useTranslations("bazaar.catalog");
     const children = data.node.children;
+    const hasZone = design.edit !== null || (design.document.pages.listing?.zones.above_grid ?? []).length > 0;
+    const { defaultSort, cardStyle } = listingDesign(design);
+    const chips =
+        children.length > 0 ? (
+            <nav
+                aria-label={t("subcategories")}
+                data-drag-scroll=""
+                className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0"
+            >
+                {children.map((child) => (
+                    <ChipLink key={child.id} href={child.href}>
+                        {child.name}
+                    </ChipLink>
+                ))}
+            </nav>
+        ) : null;
     return (
         <ListingView
             kind="category"
@@ -161,19 +170,14 @@ export function CategoryListingView({
             title={data.node.name}
             crumbs={data.crumbs}
             noResultsCategories={children.length > 0 ? children : data.roots}
+            defaultSort={defaultSort}
+            cardStyle={cardStyle}
             above={
-                children.length > 0 ? (
-                    <nav
-                        aria-label={t("subcategories")}
-                        data-drag-scroll=""
-                        className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0"
-                    >
-                        {children.map((child) => (
-                            <ChipLink key={child.id} href={child.href}>
-                                {child.name}
-                            </ChipLink>
-                        ))}
-                    </nav>
+                chips || hasZone ? (
+                    <>
+                        {chips}
+                        {hasZone ? <ListingZone zone="above_grid" design={design} context={context} /> : null}
+                    </>
                 ) : null
             }
         />

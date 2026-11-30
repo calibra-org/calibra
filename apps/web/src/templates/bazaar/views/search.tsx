@@ -5,6 +5,7 @@ import type { CatalogParams } from "#/lib/catalog-query";
 import type { CardProduct } from "#/lib/client/card-product";
 import type { ListingModel } from "#/lib/page-models/catalog";
 
+import type { CardStyle } from "../catalog/design-settings";
 import { ListingView } from "../catalog/listing-view";
 import { RecentSearches } from "../catalog/recent-searches";
 import { type CategoryNode, matchCategories } from "../lib/category-tree";
@@ -23,7 +24,18 @@ const RELATED_LIMIT = 6;
  * match it as shortcut chips above the results ("did you mean the category?"). No results →
  * tips, category chips and best sellers.
  */
-export function SearchResultsView({ params, model, tree }: { params: CatalogParams; model: ListingModel; tree: CategoryNode[] }) {
+export function SearchResultsView({
+    params,
+    model,
+    tree,
+    cardStyle,
+}: {
+    params: CatalogParams;
+    model: ListingModel;
+    tree: CategoryNode[];
+    /** The listing page's card style (Composer). */
+    cardStyle?: CardStyle;
+}) {
     const t = useTranslations("bazaar.catalog");
     const q = params.q ?? "";
     const categories = matchCategories(tree, q, RELATED_LIMIT);
@@ -63,6 +75,7 @@ export function SearchResultsView({ params, model, tree }: { params: CatalogPara
             title={t("searchTitle", { q })}
             above={related}
             noResultsCategories={tree}
+            cardStyle={cardStyle}
         />
     );
 }

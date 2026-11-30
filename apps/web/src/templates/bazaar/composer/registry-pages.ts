@@ -1,8 +1,13 @@
 /**
- * The bazaar pages already rendered from their composition. The product and listing pages join when
- * their builder migrates them (their manifest types are validated and editable meanwhile).
+ * The bazaar pages rendered from their composition (home, the product page's details + rails, the
+ * category landing + above-grid zones).
  */
-export const RENDERED_PAGES = ["home"] as const;
+export const RENDERED_PAGES = ["home", "product", "listing"] as const;
 
 /** The renderer modules `registry.ts` spreads (read by `registry.test.ts`); add a family's file here too. */
-export const RENDERER_FILES = ["home/sections.tsx", "banners/sections.tsx"] as const;
+export const RENDERER_FILES = [
+    "home/sections.tsx",
+    "banners/sections.tsx",
+    "product/sections.tsx",
+    "listing/sections.tsx",
+] as const;

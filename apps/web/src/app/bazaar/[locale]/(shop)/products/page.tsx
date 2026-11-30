@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
 import { loadListing } from "#/lib/page-models/catalog";
+import { listingDesign, withDefaultSort } from "#/templates/bazaar/catalog/design-settings";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { ProductsView } from "#/templates/bazaar/views/listing";
 
@@ -11,7 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t("title") };
 }
 
-/** `/products` (bazaar): every product, with filters, sort and infinite scroll. */
+/**
+ * `/products` (bazaar): every product, with filters, sort and infinite scroll; the listing page's
+ * default sort (when the URL has none) and card style come from the shop's Composer design.
+ */
 export default async function ProductsPage({
     params,
     searchParams,
@@ -22,6 +27,7 @@ export default async function ProductsPage({
     const [{ locale }, raw] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
     const catalog = readCatalogParams(raw);
-    const [model, shell] = await Promise.all([loadListing(catalog), getBazaarShell()]);
-    return <ProductsView params={catalog} model={model} tree={shell.tree} />;
+    const { defaultSort, cardStyle } = listingDesign(await resolveDesign("bazaar"));
+    const [model, shell] = await Promise.all([loadListing(withDefaultSort(catalog, defaultSort)), getBazaarShell()]);
+    return <ProductsView params={catalog} model={model} tree={shell.tree} defaultSort={defaultSort} cardStyle={cardStyle} />;
 }

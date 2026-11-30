@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef } from "react";
 
 import { catalogHref } from "#/lib/catalog-query";
+import type { CardProduct } from "#/lib/client/card-product";
 import { type ProductPage, useInfiniteProducts } from "#/lib/client/use-infinite-products";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -15,7 +16,8 @@ import { ProductCard } from "../product/product-card";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 
-import { GRID_CLASSES, GridCardSkeleton } from "./grid";
+import type { CardStyle } from "./design-settings";
+import { GRID_STYLE_CLASSES, GridCardSkeleton } from "./grid";
 import { RESULTS_ANCHOR, useListing } from "./listing-context";
 
 /** How early the next page starts loading: this far before the sentinel scrolls into view. */
@@ -23,6 +25,34 @@ const PREFETCH_MARGIN = "600px";
 
 /** Cards that load eagerly (the first visible row on any width). */
 const EAGER = 4;
+
+/**
+ * One result in the merchant's card style: `standard` the grid card, `dense` the compact card in a
+ * tighter grid, `list` a row on phones (one product per line) and the grid card from `lg`.
+ */
+function ResultCard({
+    product,
+    style,
+    now,
+    priority,
+}: {
+    product: CardProduct;
+    style: CardStyle;
+    now: number;
+    priority: boolean;
+}) {
+    if (style === "dense")
+        return <ProductCard product={product} variant="compact" now={now} priority={priority} className="h-full rounded-none" />;
+    if (style === "list") {
+        return (
+            <>
+                <ProductCard product={product} variant="row" now={now} priority={priority} className="px-3 lg:hidden" />
+                <ProductCard product={product} variant="grid" now={now} className="h-full max-lg:hidden" />
+            </>
+        );
+    }
+    return <ProductCard product={product} variant="grid" now={now} priority={priority} className="h-full" />;
+}
 
 /**
  * The listing results: the server-rendered first page continued by infinite scroll
@@ -34,8 +64,11 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
     const t = useTranslations("bazaar.catalog");
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
-    const { pathname, params, fixed, pending } = useListing();
-    const query = useMemo(() => listingQuery(params, fixed), [params, fixed]);
+    const { pathname, params, fixed, pending, defaultSort, cardStyle } = useListing();
+    const query = useMemo(
+        () => listingQuery(params, fixed, defaultSort ? { sort: defaultSort } : {}),
+        [params, fixed, defaultSort],
+    );
     const { products, total, hasNextPage, fetchNextPage, isFetchingNextPage, isError } = useInfiniteProducts(query, initial);
     const sentinel = useRef<HTMLDivElement>(null);
 
@@ -75,10 +108,16 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
                 </div>
             ) : null}
             <div className="overflow-hidden">
-                <ul className={cn(GRID_CLASSES, "transition-opacity duration-200", pending && "pointer-events-none opacity-50")}>
+                <ul
+                    className={cn(
+                        GRID_STYLE_CLASSES[cardStyle],
+                        "transition-opacity duration-200",
+                        pending && "pointer-events-none opacity-50",
+                    )}
+                >
                     {products.map((product, index) => (
                         <li key={product.id} className="bg-surface">
-                            <ProductCard product={product} variant="grid" now={now} priority={index < EAGER} className="h-full" />
+                            <ResultCard product={product} style={cardStyle} now={now} priority={index < EAGER} />
                         </li>
                     ))}
                     {isFetchingNextPage
