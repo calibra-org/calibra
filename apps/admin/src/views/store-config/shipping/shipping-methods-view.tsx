@@ -1,51 +1,47 @@
 "use client";
 
 import { OverlayTarget } from "@calibra/panel-kit";
+import { toPersianDigits } from "@calibra/shared/digits";
 import type { Locale } from "@calibra/shared/i18n";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
 
 import { DataTable } from "#/components/DataTable";
 import { StatusBadge } from "#/components/StatusBadge";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
-import { Dialog } from "#/components/ui/dialog";
-import { Input } from "#/components/ui/input";
-import { Label } from "#/components/ui/label";
+import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Skeleton } from "#/components/ui/skeleton";
-import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Timer, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
-import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
+import { proxyErrorMessage } from "#/lib/queries/api-client";
 import {
     type AdminShippingMethod,
     FREE_SHIPPING_CODE,
-    useCreateShippingMethod,
     useDeleteShippingMethod,
     useShippingMethods,
-    useUpdateShippingMethod,
 } from "#/lib/queries/shipping";
 
 import { CodeChip } from "../table-cells";
 
 import { DeliverySlotsDialog } from "./delivery-slots-dialog";
-
-const CODE_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+import { methodLogoCode } from "./method-delivery";
+import { ShippingCalendarCard } from "./shipping-calendar-card";
+import { ShippingMethodDialog } from "./shipping-method-dialog";
 
 /**
- * Shipping-methods screen — the tenant's carrier catalog from `GET /admin/shipping-methods`, with
- * create / rename / delete. Prices and availability are set per zone on the zones tab; a method
- * still offered in a zone can't be deleted, so its delete action is `aria-disabled` (still focusable,
- * so the reason shows as its tooltip); the API's 409 still surfaces as a toast if the count is stale.
+ * Shipping-methods screen — every way an order reaches the shopper, from `GET /admin/shipping-methods`:
+ * each row shows the carrier's logo, the checkout title, its delivery mode and what the shopper is
+ * promised (transit range / time-slot booking / pickup readiness). Above it, the shop's working days
+ * and holidays the estimates are computed from. Prices live per zone on the zones tab; a method still
+ * offered in a zone can't be deleted, so its delete action is `aria-disabled`.
  */
 export function ShippingMethodsView() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Shipping.methods");
+    const modesT = useTranslations("Shipping.modes");
     const commonT = useTranslations("Common");
     const cols = t.raw("table") as Record<string, string>;
     const { data, isPending, isError, refetch } = useShippingMethods();
@@ -62,6 +58,30 @@ export function ShippingMethodsView() {
                 toast.add({ title: proxyErrorMessage(error) ?? t("deleteError"), timeout: 4000, data: { tone: "error" } }),
             onSettled: () => setDeleting(null),
         });
+    };
+
+    const deliverySummary = (row: AdminShippingMethod): string => {
+        if (row.delivery_mode === "scheduled") return t("slotsSummary");
+        const n = (value: number) => formatNumber(value, locale);
+        if (row.delivery_mode === "pickup") {
+            return row.handling_days === 0 ? t("handlingNone") : t("pickupSummary", { days: n(row.handling_days) });
+        }
+        const parts: string[] = [];
+        if (row.transit_min_days === null && row.transit_max_days === null) parts.push(t("noTransit"));
+        else {
+            const min = row.transit_min_days ?? row.transit_max_days ?? 0;
+            const max = row.transit_max_days ?? min;
+            if (max === 0) parts.push(t("sameDay"));
+            else if (min === max) parts.push(t("transitSingle", { days: n(max) }));
+            else parts.push(t("transitSummary", { min: n(min), max: n(max) }));
+        }
+        parts.push(row.handling_days === 0 ? t("handlingNone") : t("handlingSummary", { days: n(row.handling_days) }));
+        if (row.dispatch_cutoff) {
+            parts.push(
+                t("cutoffSummary", { time: locale === "fa" ? toPersianDigits(row.dispatch_cutoff) : row.dispatch_cutoff }),
+            );
+        }
+        return parts.join(" · ");
     };
 
     return (
@@ -101,25 +121,32 @@ export function ShippingMethodsView() {
                             header: cols.title,
                             card: "title",
                             cell: (row) => (
-                                <div className="flex items-center gap-2">
-                                    <span className="font-medium">{row.title_default}</span>
-                                    {row.code === FREE_SHIPPING_CODE ? (
-                                        <StatusBadge tone="info">{t("freeBadge")}</StatusBadge>
-                                    ) : null}
+                                <div className="flex items-center gap-3">
+                                    <ProviderLogo code={methodLogoCode(row)} name={row.title} size="lg" />
+                                    <div className="flex min-w-0 flex-col">
+                                        <span className="flex items-center gap-2">
+                                            <span className="truncate font-medium">{row.title}</span>
+                                            {row.code === FREE_SHIPPING_CODE ? (
+                                                <StatusBadge tone="info">{t("freeBadge")}</StatusBadge>
+                                            ) : null}
+                                        </span>
+                                        <span className="text-muted-foreground text-xs">
+                                            {modesT(`${row.delivery_mode}.short`)}
+                                            {row.carrier_display_name ? ` · ${row.carrier_display_name}` : ""}
+                                        </span>
+                                    </div>
                                 </div>
                             ),
+                        },
+                        {
+                            id: "delivery",
+                            header: cols.delivery,
+                            cell: (row) => <span className="text-muted-foreground text-sm">{deliverySummary(row)}</span>,
                         },
                         {
                             id: "code",
                             header: cols.code,
                             cell: (row) => <CodeChip>{row.code}</CodeChip>,
-                        },
-                        {
-                            id: "description",
-                            header: cols.description,
-                            cell: (row) => (
-                                <span className="text-muted-foreground text-sm">{row.description_default ?? "—"}</span>
-                            ),
                         },
                         {
                             id: "zones",
@@ -132,15 +159,17 @@ export function ShippingMethodsView() {
                             header: <span className="sr-only">{commonT("actions")}</span>,
                             cell: (row) => (
                                 <div className="flex justify-end gap-1">
-                                    <IconButton
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label={t("deliveryTimes", { name: row.title_default })}
-                                        title={t("deliveryTimes", { name: row.title_default })}
-                                        onClick={() => setScheduling(row)}
-                                    >
-                                        <Timer aria-hidden="true" />
-                                    </IconButton>
+                                    {row.delivery_mode === "scheduled" ? (
+                                        <IconButton
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={t("deliveryTimes", { name: row.title })}
+                                            title={t("deliveryTimes", { name: row.title })}
+                                            onClick={() => setScheduling(row)}
+                                        >
+                                            <Timer aria-hidden="true" />
+                                        </IconButton>
+                                    ) : null}
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
@@ -184,12 +213,18 @@ export function ShippingMethodsView() {
                 />
             )}
 
-            <OverlayTarget target={editing}>
+            <ShippingCalendarCard />
+
+            <OverlayTarget target={editing} identity={(row) => (row === "new" ? "new" : row.id)}>
                 {(target, { open }) => (
                     <ShippingMethodDialog
                         open={open}
                         method={target === "new" ? null : target}
                         onClose={() => setEditing(null)}
+                        onOpenSlots={(row) => {
+                            setEditing(null);
+                            setScheduling(row);
+                        }}
                     />
                 )}
             </OverlayTarget>
@@ -205,7 +240,7 @@ export function ShippingMethodsView() {
                         onOpenChange={(next) => {
                             if (!next) setDeleting(null);
                         }}
-                        title={t("deleteTitle", { name: row.title_default })}
+                        title={t("deleteTitle", { name: row.title })}
                         description={t("deleteBody")}
                         confirmLabel={commonT("delete")}
                         cancelLabel={commonT("cancel")}
@@ -216,112 +251,5 @@ export function ShippingMethodsView() {
                 )}
             </OverlayTarget>
         </>
-    );
-}
-
-/** Create / edit dialog. `code` is editable only on create — the checkout prices by it. */
-function ShippingMethodDialog({
-    open,
-    method,
-    onClose,
-}: {
-    open: boolean;
-    method: AdminShippingMethod | null;
-    onClose: () => void;
-}) {
-    const t = useTranslations("Shipping.methods");
-    const cols = t.raw("table") as Record<string, string>;
-    const commonT = useTranslations("Common");
-    const create = useCreateShippingMethod();
-    const update = useUpdateShippingMethod();
-    const pending = create.isPending || update.isPending;
-
-    const schema = z.object({
-        code: z.string().trim().toLowerCase().min(1, t("codeRequired")).max(64).regex(CODE_RE, t("codeInvalid")),
-        title: z.string().trim().min(1, t("titleRequired")).max(200),
-        description: z.string().trim().max(500),
-    });
-    type FormValues = z.infer<typeof schema>;
-
-    const { register, handleSubmit, setError, formState } = useForm<FormValues>({
-        resolver: zodResolver(schema),
-        defaultValues: {
-            code: method?.code ?? "",
-            title: method?.title_default ?? "",
-            description: method?.description_default ?? "",
-        },
-    });
-
-    const onSubmit = handleSubmit((values) => {
-        const handlers = {
-            onSuccess: () => {
-                toast.add({ title: t("saved"), timeout: 2500, data: { tone: "success" } });
-                onClose();
-            },
-            onError: (error: unknown) => {
-                if (proxyErrorStatus(error) === 409) {
-                    setError("code", { message: t("codeTaken") });
-                    return;
-                }
-                toast.add({ title: proxyErrorMessage(error) ?? t("saveError"), timeout: 4000, data: { tone: "error" } });
-            },
-        };
-        const description = values.description.length > 0 ? values.description : null;
-        if (method === null) {
-            create.mutate({ code: values.code, title_default: values.title, description_default: description }, handlers);
-        } else {
-            update.mutate({ id: method.id, body: { title_default: values.title, description_default: description } }, handlers);
-        }
-    });
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
-            title={method === null ? t("addTitle") : t("editTitle")}
-            footer={
-                <>
-                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-                        {commonT("cancel")}
-                    </Button>
-                    <Button type="submit" form="shipping-method-form" isLoading={pending}>
-                        {commonT("save")}
-                    </Button>
-                </>
-            }
-        >
-            <form id="shipping-method-form" onSubmit={onSubmit} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="shipping-method-title">{cols.title}</Label>
-                    <Input
-                        id="shipping-method-title"
-                        aria-invalid={formState.errors.title !== undefined}
-                        {...register("title")}
-                    />
-                    {formState.errors.title ? <p className="text-destructive text-xs">{formState.errors.title.message}</p> : null}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="shipping-method-code">{cols.code}</Label>
-                    <Input
-                        id="shipping-method-code"
-                        dir="ltr"
-                        disabled={method !== null}
-                        aria-invalid={formState.errors.code !== undefined}
-                        {...register("code")}
-                    />
-                    {formState.errors.code ? (
-                        <p className="text-destructive text-xs">{formState.errors.code.message}</p>
-                    ) : (
-                        <p className="text-muted-foreground text-xs">{method === null ? t("codeHelp") : t("codeLocked")}</p>
-                    )}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="shipping-method-description">{cols.description}</Label>
-                    <Textarea id="shipping-method-description" rows={3} {...register("description")} />
-                </div>
-            </form>
-        </Dialog>
     );
 }

@@ -1,0 +1,8 @@
+title: AdminShippingMethodTranslation
+description: A shipping method's checkout title and optional short description in one locale.
+type: object
+required: [locale, title, description]
+properties:
+    locale: { type: string, enum: [fa, en] }
+    title: { type: string, minLength: 1, maxLength: 200 }
+    description: { type: [string, "null"], maxLength: 500 }

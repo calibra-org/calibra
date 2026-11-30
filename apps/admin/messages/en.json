@@ -4138,12 +4138,13 @@
         },
         "methods": {
             "title": "Shipping methods",
-            "subtitle": "Your shipping methods; each zone sets where a method is offered and what it costs.",
+            "subtitle": "Each method is one way an order reaches the shopper: your own scheduled courier, a carrier such as Tipax or Iran Post, or in-store pickup. Prices are set per zone.",
             "table": {
-                "title": "Name",
+                "title": "Method",
                 "code": "Code",
                 "description": "Description",
-                "zoneCount": "Zones"
+                "zoneCount": "Zones",
+                "delivery": "Delivery time"
             },
             "add": "Add method",
             "addTitle": "New shipping method",
@@ -4163,7 +4164,16 @@
             "deleteTitle": "Delete “{name}”?",
             "deleteBody": "This can't be undone. Placed orders are unaffected.",
             "deleteBlocked": "Remove this method from its zones first.",
-            "deliveryTimes": "Delivery times for {name}"
+            "deliveryTimes": "Delivery times for {name}",
+            "transitSummary": "{min}–{max} business days",
+            "transitSingle": "{days} business days",
+            "sameDay": "Same day",
+            "handlingSummary": "{days}-day handling",
+            "handlingNone": "Ships same day",
+            "cutoffSummary": "until {time}",
+            "slotsSummary": "Shopper picks a day and time window",
+            "pickupSummary": "Ready after {days} days",
+            "noTransit": "No transit time set"
         },
         "zoneMethods": {
             "title": "Shipping methods in “{zone}”",
@@ -4186,7 +4196,11 @@
             "taxable": "Taxable",
             "taxableHelp": "Tax rates marked “applies to shipping” are charged on this cost.",
             "saved": "Zone method saved.",
-            "saveError": "Couldn't save the change."
+            "saveError": "Couldn't save the change.",
+            "transit": "Transit time in this zone",
+            "transitHelp": "Leave empty to use the method default ({range}).",
+            "transitDefault": "Method default",
+            "transitOverride": "{min}–{max} business days here"
         },
         "deliverySlots": {
             "title": "Delivery times for “{name}”",
@@ -4236,6 +4250,83 @@
                 "windowsRequired": "Add at least one time window to turn delivery times on.",
                 "daysRequired": "Pick at least one delivery day."
             }
+        },
+        "modes": {
+            "scheduled": {
+                "label": "Scheduled courier",
+                "short": "Scheduled",
+                "body": "Your own courier or a city courier (Alopeyk, Snapp Box, Miare) delivers on the day and time window the shopper picks.",
+                "fits": "For shops with couriers in their own city."
+            },
+            "carrier": {
+                "label": "Carrier",
+                "short": "Carrier",
+                "body": "You hand orders to Tipax, Iran Post, Chapar… You can't promise an exact day, so the shopper sees an estimated delivery range.",
+                "fits": "For most shops shipping nationwide."
+            },
+            "pickup": {
+                "label": "In-store pickup",
+                "short": "Pickup",
+                "body": "The shopper collects the order at your shop or warehouse and sees the day it is ready.",
+                "fits": "For shops with a store or warehouse customers can visit."
+            }
+        },
+        "editor": {
+            "modeLegend": "How does this method deliver?",
+            "carrierLegend": "Carrier",
+            "courierLegend": "Who delivers?",
+            "ownCourier": "Your own courier",
+            "other": "Other",
+            "otherName": "Carrier name",
+            "otherNameRequired": "Name the carrier.",
+            "titlesLegend": "Title at checkout",
+            "titleFa": "Persian title",
+            "titleEn": "English title",
+            "descriptionFa": "Short description (Persian)",
+            "descriptionEn": "Short description (English)",
+            "descriptionHelp": "Optional; shown under the title, e.g. “Door-to-door with tracking”.",
+            "titleHelp": "This is exactly what shoppers see. Picking a carrier fills in a suggested title.",
+            "estimateLegend": "Delivery time",
+            "handlingDays": "Handling time",
+            "handlingHelp": "Business days to pack an order and hand it to the carrier. 0 means the same day.",
+            "cutoff": "Daily dispatch cutoff",
+            "cutoffHelp": "Orders after this time count from the next business day. Empty means end of day.",
+            "clearCutoff": "Clear cutoff",
+            "transit": "Transit time",
+            "transitMin": "Min",
+            "transitMax": "Max",
+            "transitHelp": "Business days from hand-over to delivery. Fridays and holidays don't count. You can set it per zone (e.g. Tehran 1–2, other provinces 2–5).",
+            "readyDays": "Ready for pickup after",
+            "daysUnit": "days",
+            "transitRange": "Min can't exceed max.",
+            "previewLegend": "What shoppers see",
+            "previewNote": "For an order placed right now, using your working days and holidays.",
+            "previewDispatch": "Ships {date}",
+            "previewDelivery": "Delivered {range}",
+            "previewReady": "Ready for pickup {date}",
+            "previewNoTransit": "Enter a transit time to show a delivery range.",
+            "previewPrice": "Priced per zone",
+            "scheduledNote": "At checkout the shopper picks a delivery day and time window. Set the days, windows, capacity and per-window surcharges under “Delivery times”.",
+            "scheduledSaveFirst": "Save first, then set up the delivery times.",
+            "openSlots": "Set delivery days and windows",
+            "slotsOff": "Delivery times aren't switched on yet, so shoppers won't pick a time.",
+            "advanced": "Advanced",
+            "codeOptional": "Code (optional)",
+            "codeAuto": "Leave empty to derive it from the carrier."
+        },
+        "calendar": {
+            "title": "Working days and holidays",
+            "subtitle": "Dispatch and delivery dates of every non-scheduled method are computed from this calendar.",
+            "workingDays": "Shop working days",
+            "workingDaysHelp": "Days orders are packed and shipped. Changes save automatically.",
+            "holidays": "Holidays",
+            "addHoliday": "Add a holiday",
+            "noHolidays": "No holidays yet.",
+            "removeHoliday": "Remove {date}",
+            "saved": "Shipping calendar saved.",
+            "saveError": "Couldn't save the shipping calendar.",
+            "atLeastOne": "Keep at least one working day.",
+            "saving": "Saving…"
         }
     },
     "Payments": {

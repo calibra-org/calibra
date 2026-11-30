@@ -1,7 +1,11 @@
 operationId: adminShippingMethodCreate
 summary: Create a shipping method
 description: >
-    Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later. Invalidates cached storefront shipping rates.
+    Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot
+    change later; when omitted it is derived from the carrier / mode (`tipax`, `courier`, `pickup`, …,
+    suffixed `_2`… when taken). Titles default per mode / carrier, transit per carrier. 422
+    `shipping_method.carrier_name.required` / `shipping_method.transit.range`. Invalidates cached
+    storefront shipping rates.
 tags: [Admin / Store Config / Shipping]
 
 parameters:
@@ -12,9 +16,7 @@ requestBody:
     content:
         application/json:
             schema:
-                allOf:
-                    - { $ref: "../../components/schemas/AdminShippingMethodInput.yaml" }
-                    - required: [code, title_default]
+                $ref: "../../components/schemas/AdminShippingMethodInput.yaml"
 
 responses:
     "201":

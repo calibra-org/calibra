@@ -1,0 +1,7 @@
+title: DeliveryMode
+description: >
+    How a shipping method reaches the shopper: `scheduled` — the shop's own fleet or courier, the
+    shopper books a delivery day + time window; `carrier` — handed to a carrier (Tipax, Iran Post, …),
+    the shopper sees an estimated delivery range; `pickup` — collected at the shop.
+type: string
+enum: [scheduled, carrier, pickup]

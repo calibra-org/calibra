@@ -1,0 +1,11 @@
+title: ShippingCarrier
+description: >
+    Who delivers a shipping rate. `code` is the stable carrier key (`tipax`, `post_pishtaz`,
+    `post_sefareshi`, `chapar`, `amadast`, `mahex`, `alopeyk`, `snappbox`, `miare`, or `other` for a
+    merchant-named carrier) — clients map it to the carrier's official logo; `name` is the display
+    name in the request locale.
+type: object
+required: [code, name]
+properties:
+    code: { type: string, examples: ["tipax"] }
+    name: { type: string, examples: ["تیپاکس"] }

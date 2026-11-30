@@ -7,6 +7,7 @@ const AdminShippingMethodsController = () => import("#controllers/admin/shipping
 const AdminShippingZonesController = () => import("#controllers/admin/shipping_zones_controller");
 const AdminShippingZoneMethodsController = () => import("#controllers/admin/shipping_zone_methods_controller");
 const AdminDeliverySlotsController = () => import("#controllers/admin/delivery_slots_controller");
+const AdminShippingDeliveryController = () => import("#controllers/admin/shipping_delivery_controller");
 
 /** Store-configuration surface: tax rates, shipping zones / methods. Admin-only. */
 router
@@ -18,6 +19,12 @@ router
         router.patch("/tax-rates/:id", [AdminTaxRatesController, "update"]).as("admin.taxRates.update");
         router.delete("/tax-rates/:id", [AdminTaxRatesController, "destroy"]).as("admin.taxRates.destroy");
 
+        router.get("/shipping-carriers", [AdminShippingDeliveryController, "carriers"]).as("admin.shippingCarriers.index");
+        router.get("/shipping-calendar", [AdminShippingDeliveryController, "showCalendar"]).as("admin.shippingCalendar.show");
+        router.put("/shipping-calendar", [AdminShippingDeliveryController, "updateCalendar"]).as("admin.shippingCalendar.update");
+        router
+            .post("/shipping-methods/estimate-preview", [AdminShippingDeliveryController, "estimatePreview"])
+            .as("admin.shippingMethods.estimatePreview");
         router.get("/shipping-methods", [AdminShippingMethodsController, "index"]).as("admin.shippingMethods.index");
         router.post("/shipping-methods", [AdminShippingMethodsController, "store"]).as("admin.shippingMethods.store");
         router.get("/shipping-methods/:id", [AdminShippingMethodsController, "show"]).as("admin.shippingMethods.show");

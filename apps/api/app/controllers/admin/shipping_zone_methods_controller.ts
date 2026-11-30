@@ -30,12 +30,14 @@ export default class AdminShippingZoneMethodsController {
         const zone = await this.findZone(ctx);
         const rows = await ShippingZoneMethod.query()
             .where("zone_id", Number(zone.id))
-            .preload("method")
+            .preload("method", (q) => q.preload("translations"))
             .orderBy([
                 { column: "ordering", order: "asc" },
                 { column: "id", order: "asc" },
             ]);
-        const { data } = await collection<unknown>(ShippingZoneMethodTransformer.transform(rows).useVariant("forAdmin"));
+        const { data } = await collection<unknown>(
+            ShippingZoneMethodTransformer.transform(rows, ctx.i18n.locale).useVariant("forAdmin"),
+        );
         return { data };
     }
 
@@ -73,10 +75,10 @@ export default class AdminShippingZoneMethodsController {
             settings,
         });
         await created.refresh();
-        await created.load("method");
+        await created.load("method", (q) => q.preload("translations"));
         await CacheInvalidation.shippingZonesChanged(currentTenantId());
         ctx.response.status(201);
-        return resource(ShippingZoneMethodTransformer.transform(created).useVariant("forAdmin"));
+        return resource(ShippingZoneMethodTransformer.transform(created, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
     /**
@@ -92,6 +94,17 @@ export default class AdminShippingZoneMethodsController {
         }
         if (payload.enabled !== undefined && payload.enabled !== row.enabled) row.enabled = payload.enabled;
         if (payload.ordering !== undefined && payload.ordering !== row.ordering) row.ordering = payload.ordering;
+        const transitMin = payload.transit_min_days !== undefined ? payload.transit_min_days : (row.transitMinDays ?? null);
+        const transitMax = payload.transit_max_days !== undefined ? payload.transit_max_days : (row.transitMaxDays ?? null);
+        if (transitMin !== null && transitMax !== null && transitMin > transitMax) {
+            throw new BusinessRuleException(
+                ctx.i18n.t("messages.errors.shipping.transit_range", {}, "The fastest transit time cannot exceed the slowest"),
+                "shipping_zone_method.transit.range",
+                { field: "transit_min_days" },
+            );
+        }
+        if (transitMin !== (row.transitMinDays ?? null)) row.transitMinDays = transitMin;
+        if (transitMax !== (row.transitMaxDays ?? null)) row.transitMaxDays = transitMax;
         if (payload.settings !== undefined) {
             const current = asObject(row.settings);
             const merged = this.mergeSettings(ctx, row.method.code, current, payload.settings);
@@ -101,7 +114,7 @@ export default class AdminShippingZoneMethodsController {
             await row.save();
             await CacheInvalidation.shippingZonesChanged(currentTenantId());
         }
-        return resource(ShippingZoneMethodTransformer.transform(row).useVariant("forAdmin"));
+        return resource(ShippingZoneMethodTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
     async destroy(ctx: HttpContext) {
@@ -124,7 +137,7 @@ export default class AdminShippingZoneMethodsController {
                 model: ShippingZoneMethod,
                 attribute: "ordering",
                 ids,
-                scope: (query) => query.where("zone_id", Number(zone.id)).preload("method"),
+                scope: (query) => query.where("zone_id", Number(zone.id)).preload("method", (q) => q.preload("translations")),
             });
         } catch (error) {
             if (!(error instanceof ReorderMismatchError)) throw error;
@@ -144,7 +157,9 @@ export default class AdminShippingZoneMethodsController {
             });
             await CacheInvalidation.shippingZonesChanged(currentTenantId());
         }
-        const { data } = await collection<unknown>(ShippingZoneMethodTransformer.transform(result.rows).useVariant("forAdmin"));
+        const { data } = await collection<unknown>(
+            ShippingZoneMethodTransformer.transform(result.rows, ctx.i18n.locale).useVariant("forAdmin"),
+        );
         return { data };
     }
 
@@ -194,7 +209,11 @@ export default class AdminShippingZoneMethodsController {
         const id = Number(ctx.params.id);
         const row =
             Number.isSafeInteger(id) && id > 0
-                ? await ShippingZoneMethod.query().where("id", id).where("zone_id", Number(zone.id)).preload("method").first()
+                ? await ShippingZoneMethod.query()
+                      .where("id", id)
+                      .where("zone_id", Number(zone.id))
+                      .preload("method", (q) => q.preload("translations"))
+                      .first()
                 : null;
         if (!row) {
             throw new ResourceNotFoundException(

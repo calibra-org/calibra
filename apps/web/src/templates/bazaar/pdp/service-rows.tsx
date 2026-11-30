@@ -1,4 +1,5 @@
-import { CalendarClock, Download, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
+import { formatDeliveryRange } from "@calibra/shared/delivery-estimate";
+import { CalendarClock, Download, PackageCheck, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
@@ -114,6 +115,17 @@ function deliveryRow({
                     ? td("pdpFree", { place: estimate.place })
                     : td("pdpFrom", { place: estimate.place, price: price(estimate.minCost) })}
             </span>
+            {estimate.fastest ? (
+                <span className="flex items-center gap-1 font-medium text-success-ink" data-testid="shipping-eta">
+                    <PackageCheck aria-hidden="true" className="size-3.5 shrink-0" />
+                    {estimate.fastest.carrier
+                        ? td("pdpEstimateBy", {
+                              range: formatDeliveryRange(estimate.fastest.from, estimate.fastest.to, locale),
+                              carrier: estimate.fastest.carrier.name,
+                          })
+                        : td("pdpEstimate", { range: formatDeliveryRange(estimate.fastest.from, estimate.fastest.to, locale) })}
+                </span>
+            ) : null}
             {estimate.earliest ? (
                 <span className="flex items-center gap-1 text-muted-foreground">
                     <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />

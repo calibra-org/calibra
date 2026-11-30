@@ -113,6 +113,8 @@ export interface RadioOption {
     description?: ReactNode;
     /** Content at the row end (a price, a swatch, a count). */
     end?: ReactNode;
+    /** Content between the radio and the label (a carrier logo, an icon tile). */
+    leading?: ReactNode;
     disabled?: boolean;
 }
 
@@ -121,7 +123,8 @@ export interface RadioOption {
  * 52px list rows with dividers (sort sheet, shipping methods, the phone filter screens); `list` as
  * compact 40px rows without dividers that tint on hover (the desktop filter sidebar's facets; they
  * bleed 0.5rem into the container's padding so the tint has room); `cards` as bordered selectable
- * cards (payment methods, addresses).
+ * cards (payment methods, addresses, shipping options). `align="start"` top-aligns the radio and
+ * the slots for multi-line cards.
  */
 export function RadioGroup({
     value,
@@ -130,12 +133,14 @@ export function RadioGroup({
     variant = "rows",
     label,
     name,
+    align = "center",
     className,
 }: {
     value: string | null;
     onValueChange: (value: string) => void;
     options: RadioOption[];
     variant?: "rows" | "list" | "cards";
+    align?: "center" | "start";
     /** Accessible group label. */
     label?: string;
     name?: string;
@@ -152,8 +157,10 @@ export function RadioGroup({
             {options.map((option) => (
                 <label
                     key={option.value}
+                    data-value={option.value}
                     className={cn(
-                        "flex cursor-pointer items-center gap-3",
+                        "flex cursor-pointer gap-3",
+                        align === "start" ? "items-start" : "items-center",
                         RADIO_ROW[variant],
                         option.disabled && "cursor-not-allowed opacity-50",
                     )}
@@ -168,6 +175,7 @@ export function RadioGroup({
                     >
                         <Radio.Indicator className="size-2.5 rounded-full bg-accent" />
                     </Radio.Root>
+                    {option.leading}
                     <span className="min-w-0 flex-1">
                         <span className="block text-body text-foreground">{option.label}</span>
                         {option.description ? (

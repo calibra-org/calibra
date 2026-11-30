@@ -1,8 +1,11 @@
 import cache from "@adonisjs/cache/services/main";
+import type { DateTime } from "luxon";
 
 import Region from "#models/region";
 import type ShippingZone from "#models/shipping_zone";
 import { bucketMinor, CacheKeys, CacheTags } from "#services/cache_keys";
+import { carrierDisplayName, type DeliveryMode, defaultMethodTitle, isDeliveryMode } from "#services/shipping/carriers";
+import { computeDeliveryEstimate, type DeliveryEstimate, type ShopCalendar } from "#services/shipping/delivery_estimate";
 import { matchShippingZone } from "#services/shipping_zone_match";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
@@ -25,7 +28,21 @@ export interface ShippingRateOption {
     methodCode: string;
     /** PK on `shipping_methods` — the key delivery time slots are configured on. */
     methodId: number;
+    /** Default-locale (fa) title — the zone override, else the method's fa title. See {@link presentRate} for a locale. */
     title: string;
+    /** Locale → checkout title. A zone `title_override` applies to every locale. */
+    titles: Record<string, string>;
+    /** Locale → short description shown under the title (optional). */
+    descriptions: Record<string, string>;
+    deliveryMode: DeliveryMode;
+    carrierCode: string | null;
+    /** Free-text carrier name for `carrier_code = other`. */
+    carrierName: string | null;
+    handlingDays: number;
+    dispatchCutoff: string | null;
+    /** Transit range in business days — the zone's override when set, else the method's default. */
+    transitMinDays: number | null;
+    transitMaxDays: number | null;
     /** Final cost in minor units after eligibility checks (free_shipping → 0 when min_amount met). */
     cost: number;
     /** Tax behavior on the carrier line. `taxable=true` lets the tax pipeline pick this up. */
@@ -92,19 +109,50 @@ export async function enumerateShippingRates(address: ShippingRateAddress, items
                     "sm.code as code",
                     "sm.id as method_id",
                     "sm.title_default as title_default",
+                    "sm.delivery_mode as delivery_mode",
+                    "sm.carrier_code as carrier_code",
+                    "sm.carrier_name as carrier_name",
+                    "sm.handling_days as handling_days",
+                    "sm.dispatch_cutoff as dispatch_cutoff",
+                    "sm.transit_min_days as method_transit_min",
+                    "sm.transit_max_days as method_transit_max",
+                    "szm.transit_min_days as zone_transit_min",
+                    "szm.transit_max_days as zone_transit_max",
                 )
-                .orderBy("szm.ordering", "asc");
+                .orderBy("szm.ordering", "asc")
+                .orderBy("szm.id", "asc");
+
+            const methodIds = [...new Set(rows.map((row) => Number(row.method_id)))];
+            const translations =
+                methodIds.length === 0
+                    ? []
+                    : ((await currentTrx()
+                          .from("shipping_method_translations")
+                          .whereIn("shipping_method_id", methodIds)
+                          .select("shipping_method_id", "locale", "title", "description")) as TranslationRow[]);
 
             const options: ShippingRateOption[] = [];
             for (const row of rows) {
                 const settings = parseSettings(row.settings);
                 const resolved = resolveMethodCost(row.code, settings, itemsTotal);
                 if (!resolved) continue;
+                const mode: DeliveryMode = isDeliveryMode(row.delivery_mode) ? row.delivery_mode : "carrier";
+                const text = localizedTexts(row, mode, translations);
+                const zoneHasTransit = row.zone_transit_min !== null || row.zone_transit_max !== null;
                 options.push({
                     id: Number(row.id),
                     methodCode: row.code,
                     methodId: Number(row.method_id),
-                    title: (row.title_override ?? row.title_default) as string,
+                    title: text.titles.fa ?? (row.title_default as string),
+                    titles: text.titles,
+                    descriptions: text.descriptions,
+                    deliveryMode: mode,
+                    carrierCode: row.carrier_code ?? null,
+                    carrierName: row.carrier_name ?? null,
+                    handlingDays: Number(row.handling_days ?? 0),
+                    dispatchCutoff: row.dispatch_cutoff ?? null,
+                    transitMinDays: toNullableInt(zoneHasTransit ? row.zone_transit_min : row.method_transit_min),
+                    transitMaxDays: toNullableInt(zoneHasTransit ? row.zone_transit_max : row.method_transit_max),
                     cost: resolved.cost,
                     taxable: resolved.taxable,
                     zoneId: Number(zone.id),
@@ -113,6 +161,98 @@ export async function enumerateShippingRates(address: ShippingRateAddress, items
             return options;
         },
     });
+}
+
+interface TranslationRow {
+    shipping_method_id: number | string;
+    locale: string;
+    title: string;
+    description: string | null;
+}
+
+/**
+ * Titles + descriptions per locale for one zone-method row: the registry default for its mode /
+ * carrier (so a method never shows a raw type like "Flat rate"), overlaid by the merchant's
+ * translations, overlaid by the zone's `title_override` (which applies to every locale).
+ */
+function localizedTexts(
+    row: {
+        method_id: number | string;
+        code: string;
+        carrier_code: string | null;
+        carrier_name: string | null;
+        title_override: string | null;
+        title_default: string | null;
+    },
+    mode: DeliveryMode,
+    translations: TranslationRow[],
+): { titles: Record<string, string>; descriptions: Record<string, string> } {
+    const fallback = defaultMethodTitle({ code: row.code, mode, carrierCode: row.carrier_code, carrierName: row.carrier_name });
+    const titles: Record<string, string> = { fa: legacyTitle(row.title_default) ?? fallback.fa, en: fallback.en };
+    const descriptions: Record<string, string> = {};
+    for (const translation of translations) {
+        if (Number(translation.shipping_method_id) !== Number(row.method_id)) continue;
+        if (translation.title?.trim()) titles[translation.locale] = translation.title;
+        if (translation.description?.trim()) descriptions[translation.locale] = translation.description;
+    }
+    const override = typeof row.title_override === "string" && row.title_override.trim() ? row.title_override : null;
+    if (override) for (const locale of Object.keys(titles)) titles[locale] = override;
+    return { titles, descriptions };
+}
+
+/** A pre-translation `title_default`, unless it is a raw method type such as "Flat rate". */
+export function legacyTitle(value: string | null | undefined): string | null {
+    const title = value?.trim();
+    if (!title) return null;
+    return RAW_METHOD_TITLES.has(title.toLowerCase()) ? null : title;
+}
+
+const RAW_METHOD_TITLES = new Set(["flat rate", "flat_rate", "free shipping", "free_shipping", "local pickup", "local_pickup"]);
+
+function toNullableInt(value: unknown): number | null {
+    if (value === null || value === undefined) return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+/** A rate as a shopper sees it in one locale: localized title + description, who delivers, when it arrives. */
+export interface RatePresentation {
+    title: string;
+    description: string | null;
+    deliveryMode: DeliveryMode;
+    carrier: { code: string; name: string } | null;
+    estimate: DeliveryEstimate | null;
+}
+
+/** The text of a locale map: `locale`, then fa, then en, then anything. */
+function pickLocale(map: Record<string, string>, locale: string): string | null {
+    return map[locale] ?? map.fa ?? map.en ?? Object.values(map)[0] ?? null;
+}
+
+/**
+ * Present an enumerated rate for `locale` at `now` against the shop's dispatch calendar. Not cached:
+ * the estimate moves with the clock (cutoff, day change), while the enumeration itself is cached.
+ */
+export function presentRate(option: ShippingRateOption, locale: string, calendar: ShopCalendar, now: DateTime): RatePresentation {
+    const mode = option.deliveryMode ?? "carrier";
+    const carrierName = carrierDisplayName(option.carrierCode ?? null, option.carrierName ?? null, locale);
+    return {
+        title: pickLocale(option.titles ?? {}, locale) ?? option.title,
+        description: pickLocale(option.descriptions ?? {}, locale),
+        deliveryMode: mode,
+        carrier: option.carrierCode && carrierName ? { code: option.carrierCode, name: carrierName } : null,
+        estimate: computeDeliveryEstimate(
+            {
+                mode,
+                handlingDays: option.handlingDays ?? 0,
+                dispatchCutoff: option.dispatchCutoff ?? null,
+                transitMinDays: option.transitMinDays ?? null,
+                transitMaxDays: option.transitMaxDays ?? null,
+            },
+            calendar,
+            now,
+        ),
+    };
 }
 
 function bucketShippingTotal(itemsTotal: number): string {

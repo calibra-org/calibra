@@ -1035,6 +1035,22 @@
         "pdpFree": "Free delivery to {place}",
         "pdpUnavailable": "Delivery to {place} isn't available right now.",
         "pdpEarliest": "Earliest delivery: {day}, {window}",
-        "orderSlot": "Delivery: {day}, {window}"
+        "orderSlot": "Delivery: {day}, {window}",
+        "promise": {
+            "range": "Ships {dispatch} · Delivered {range}",
+            "dispatch": "Ships {dispatch}",
+            "ready": "Ready for pickup {dispatch}",
+            "scheduled": "Delivered on the day and time you choose",
+            "rangeShort": "Delivered {range}"
+        },
+        "deliveredBy": "by {carrier}",
+        "ownCourier": "Shop courier",
+        "pickup": "In-store pickup",
+        "slotSurchargeNote": "The chosen window's extra cost is added to shipping.",
+        "pdpRates": "Delivery options",
+        "estimateHow": "How is this date estimated?",
+        "estimateHowBody": "An estimate: the shop's handling time plus the carrier's transit time, excluding Fridays and public holidays.",
+        "pdpEstimate": "Estimated delivery {range}",
+        "pdpEstimateBy": "Estimated delivery {range} with {carrier}"
     }
 }

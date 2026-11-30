@@ -37,6 +37,10 @@
         "./palette-memory": {
             "types": "./src/palette-memory.ts",
             "import": "./src/palette-memory.ts"
+        },
+        "./delivery-estimate": {
+            "types": "./src/delivery-estimate.ts",
+            "import": "./src/delivery-estimate.ts"
         }
     },
     "scripts": {

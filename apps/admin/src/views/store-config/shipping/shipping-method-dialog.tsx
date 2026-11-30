@@ -1,0 +1,481 @@
+"use client";
+
+import { formatDeliveryDay, formatDeliveryRange } from "@calibra/shared/delivery-estimate";
+import type { Locale } from "@calibra/shared/i18n";
+import { useLocale, useTranslations } from "next-intl";
+import { type FormEvent, useEffect, useState } from "react";
+
+import { Button, IconButton } from "#/components/ui/button";
+import { Dialog } from "#/components/ui/dialog";
+import { Input } from "#/components/ui/input";
+import { Label } from "#/components/ui/label";
+import { NumberField } from "#/components/ui/number-field";
+import { ProviderLogo } from "#/components/ui/provider-logo";
+import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
+import { Textarea } from "#/components/ui/textarea";
+import { toast } from "#/components/ui/toast";
+import { CalendarDays, X } from "#/icons";
+import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
+import {
+    type AdminShippingEstimatePreviewInput,
+    type AdminShippingMethod,
+    type DeliveryMode,
+    useCreateShippingMethod,
+    useEstimatePreview,
+    useShippingCarriers,
+    useUpdateShippingMethod,
+} from "#/lib/queries/shipping";
+import { cn } from "#/lib/utils";
+
+import {
+    draftFromMethod,
+    draftToPayload,
+    type MethodDraft,
+    methodLogoCode,
+    suggestedTitles,
+    validateMethodDraft,
+} from "./method-delivery";
+
+const MODES: DeliveryMode[] = ["carrier", "scheduled", "pickup"];
+
+/** Debounce a value so the estimate preview asks the API once the operator stops typing. */
+function useDebounced<T>(value: T, delay = 350): T {
+    const [settled, setSettled] = useState(value);
+    useEffect(() => {
+        const timer = setTimeout(() => setSettled(value), delay);
+        return () => clearTimeout(timer);
+    }, [value, delay]);
+    return settled;
+}
+
+/**
+ * The shipping-method editor: how the method delivers (scheduled courier / carrier / pickup, each
+ * explained), who delivers (carrier tiles with official logos, the shop's own courier, or a named
+ * "other"), the checkout title + short description per locale, and — for carrier and pickup methods —
+ * handling time, daily cutoff and transit range with a live preview of the line shoppers will see,
+ * computed by the API against the shop calendar. Scheduled methods link to the delivery-times editor.
+ * Saves explicitly (a discrete commit).
+ */
+export function ShippingMethodDialog({
+    open,
+    method,
+    onClose,
+    onOpenSlots,
+}: {
+    open: boolean;
+    method: AdminShippingMethod | null;
+    onClose: () => void;
+    onOpenSlots: (method: AdminShippingMethod) => void;
+}) {
+    const t = useTranslations("Shipping.editor");
+    const tm = useTranslations("Shipping.methods");
+    const modesT = useTranslations("Shipping.modes");
+    const commonT = useTranslations("Common");
+    const locale = useLocale() as Locale;
+    const carriers = useShippingCarriers();
+    const create = useCreateShippingMethod();
+    const update = useUpdateShippingMethod();
+    const pending = create.isPending || update.isPending;
+    const [draft, setDraft] = useState<MethodDraft>(() => draftFromMethod(method));
+    const [titlesTouched, setTitlesTouched] = useState(method !== null);
+    const [submitted, setSubmitted] = useState(false);
+    const errors = validateMethodDraft(draft);
+    const shown = submitted ? errors : { transit: errors.transit };
+    const formId = `shipping-method-${method?.id ?? "new"}`;
+
+    const patch = (next: Partial<MethodDraft>) => {
+        setDraft((current) => {
+            const merged = { ...current, ...next };
+            const identityChanged = next.mode !== undefined || next.carrierCode !== undefined || next.carrierName !== undefined;
+            if (!titlesTouched && identityChanged) {
+                const titles = suggestedTitles(merged.mode, merged.carrierCode, merged.carrierName, carriers.data ?? []);
+                merged.titleFa = titles.fa;
+                merged.titleEn = titles.en;
+            }
+            return merged;
+        });
+    };
+
+    const pickMode = (mode: DeliveryMode) => {
+        if (mode === draft.mode) return;
+        const carrier = (carriers.data ?? []).find((row) => row.code === draft.carrierCode);
+        const keepCarrier = mode === "scheduled" ? carrier?.kind === "courier" : mode === "carrier";
+        patch({
+            mode,
+            carrierCode:
+                mode === "pickup" ? null : keepCarrier ? draft.carrierCode : mode === "scheduled" ? null : "post_pishtaz",
+            handlingDays: mode === "carrier" ? (draft.handlingDays ?? 1) : 0,
+        });
+    };
+
+    const pickCarrier = (code: string | null) => {
+        const carrier = (carriers.data ?? []).find((row) => row.code === code);
+        patch({
+            carrierCode: code,
+            ...(carrier && draft.mode === "carrier"
+                ? { transitMin: carrier.transit_min_days, transitMax: carrier.transit_max_days }
+                : {}),
+        });
+    };
+
+    const previewInput: AdminShippingEstimatePreviewInput | null =
+        draft.mode === "scheduled" || errors.transit
+            ? null
+            : {
+                  delivery_mode: draft.mode,
+                  handling_days: draft.handlingDays ?? 0,
+                  dispatch_cutoff: draft.cutoff,
+                  transit_min_days: draft.mode === "carrier" ? draft.transitMin : null,
+                  transit_max_days: draft.mode === "carrier" ? draft.transitMax : null,
+              };
+    const preview = useEstimatePreview(useDebounced(previewInput));
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        setSubmitted(true);
+        if (Object.keys(errors).length > 0) return;
+        const body = draftToPayload(draft, method === null);
+        const handlers = {
+            onSuccess: () => {
+                toast.add({ title: tm("saved"), timeout: 2500, data: { tone: "success" } });
+                onClose();
+            },
+            onError: (error: unknown) => {
+                const message = proxyErrorStatus(error) === 409 ? tm("codeTaken") : (proxyErrorMessage(error) ?? tm("saveError"));
+                toast.add({ title: message, timeout: 4000, data: { tone: "error" } });
+            },
+        };
+        if (method === null) create.mutate(body, handlers);
+        else update.mutate({ id: method.id, body }, handlers);
+    };
+
+    const carrierChoices = (carriers.data ?? []).filter((row) => (draft.mode === "scheduled" ? row.kind === "courier" : true));
+
+    return (
+        <Dialog
+            open={open}
+            size="lg"
+            onOpenChange={(next) => {
+                if (!next) onClose();
+            }}
+            title={method === null ? tm("addTitle") : tm("editTitle")}
+            footer={
+                <>
+                    <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+                        {commonT("cancel")}
+                    </Button>
+                    <Button type="submit" form={formId} isLoading={pending}>
+                        {commonT("save")}
+                    </Button>
+                </>
+            }
+        >
+            <form id={formId} onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+                <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-2 font-medium text-sm">{t("modeLegend")}</legend>
+                    <RadioGroup
+                        value={draft.mode}
+                        onValueChange={(value) => pickMode(value as DeliveryMode)}
+                        className="gap-2"
+                        aria-label={t("modeLegend")}
+                    >
+                        {MODES.map((mode) => (
+                            <RadioCard key={mode} value={mode} className="items-start" data-testid={`mode-${mode}`}>
+                                <span className="flex min-w-0 flex-col gap-0.5">
+                                    <span className="font-medium text-sm">{modesT(`${mode}.label`)}</span>
+                                    <span className="text-muted-foreground text-xs leading-5">{modesT(`${mode}.body`)}</span>
+                                    <span className="text-foreground/80 text-xs">{modesT(`${mode}.fits`)}</span>
+                                </span>
+                            </RadioCard>
+                        ))}
+                    </RadioGroup>
+                </fieldset>
+
+                {draft.mode === "pickup" ? null : (
+                    <fieldset className="flex flex-col gap-2">
+                        <legend className="mb-2 font-medium text-sm">
+                            {draft.mode === "scheduled" ? t("courierLegend") : t("carrierLegend")}
+                        </legend>
+                        <RadioGroup
+                            value={draft.carrierCode ?? "own_courier"}
+                            onValueChange={(value) => pickCarrier(value === "own_courier" ? null : String(value))}
+                            className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                            aria-label={draft.mode === "scheduled" ? t("courierLegend") : t("carrierLegend")}
+                        >
+                            {draft.mode === "scheduled" ? <CarrierTile code="own_courier" label={t("ownCourier")} /> : null}
+                            {carrierChoices.map((carrier) => (
+                                <CarrierTile
+                                    key={carrier.code}
+                                    code={carrier.code}
+                                    label={locale === "fa" ? carrier.name.fa : carrier.name.en}
+                                />
+                            ))}
+                            <CarrierTile code="other" label={t("other")} />
+                        </RadioGroup>
+                        {draft.carrierCode === "other" ? (
+                            <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                                <Label htmlFor={`${formId}-carrier-name`}>{t("otherName")}</Label>
+                                <Input
+                                    id={`${formId}-carrier-name`}
+                                    value={draft.carrierName}
+                                    aria-invalid={shown.carrierName === true}
+                                    onChange={(e) => patch({ carrierName: e.target.value })}
+                                />
+                                {shown.carrierName ? <p className="text-destructive text-xs">{t("otherNameRequired")}</p> : null}
+                            </div>
+                        ) : null}
+                    </fieldset>
+                )}
+
+                <fieldset className="flex flex-col gap-3">
+                    <legend className="mb-1 font-medium text-sm">{t("titlesLegend")}</legend>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`${formId}-title-fa`}>{t("titleFa")}</Label>
+                            <Input
+                                id={`${formId}-title-fa`}
+                                dir="rtl"
+                                value={draft.titleFa}
+                                aria-invalid={shown.titleFa === true}
+                                onChange={(e) => {
+                                    setTitlesTouched(true);
+                                    patch({ titleFa: e.target.value });
+                                }}
+                            />
+                            {shown.titleFa ? <p className="text-destructive text-xs">{tm("titleRequired")}</p> : null}
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`${formId}-title-en`}>{t("titleEn")}</Label>
+                            <Input
+                                id={`${formId}-title-en`}
+                                dir="ltr"
+                                value={draft.titleEn}
+                                onChange={(e) => {
+                                    setTitlesTouched(true);
+                                    patch({ titleEn: e.target.value });
+                                }}
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`${formId}-desc-fa`}>{t("descriptionFa")}</Label>
+                            <Textarea
+                                id={`${formId}-desc-fa`}
+                                dir="rtl"
+                                rows={2}
+                                value={draft.descriptionFa}
+                                onChange={(e) => patch({ descriptionFa: e.target.value })}
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor={`${formId}-desc-en`}>{t("descriptionEn")}</Label>
+                            <Textarea
+                                id={`${formId}-desc-en`}
+                                dir="ltr"
+                                rows={2}
+                                value={draft.descriptionEn}
+                                onChange={(e) => patch({ descriptionEn: e.target.value })}
+                            />
+                        </div>
+                    </div>
+                    <p className="text-muted-foreground text-xs">{t("titleHelp")}</p>
+                </fieldset>
+
+                {draft.mode === "scheduled" ? (
+                    <ScheduledNote method={method} onOpenSlots={onOpenSlots} />
+                ) : (
+                    <fieldset className="flex flex-col gap-3">
+                        <legend className="mb-1 font-medium text-sm">{t("estimateLegend")}</legend>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1.5">
+                                <Label htmlFor={`${formId}-handling`}>
+                                    {draft.mode === "pickup" ? t("readyDays") : t("handlingDays")}
+                                </Label>
+                                <NumberField
+                                    id={`${formId}-handling`}
+                                    value={draft.handlingDays}
+                                    onValueChange={(next) => patch({ handlingDays: next })}
+                                    min={0}
+                                    max={60}
+                                    suffix={t("daysUnit")}
+                                />
+                                <span className="text-muted-foreground text-xs">{t("handlingHelp")}</span>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                <Label htmlFor={`${formId}-cutoff`}>{t("cutoff")}</Label>
+                                <div className="flex items-center gap-1">
+                                    <Input
+                                        id={`${formId}-cutoff`}
+                                        type="time"
+                                        dir="ltr"
+                                        value={draft.cutoff ?? ""}
+                                        onChange={(e) => patch({ cutoff: e.target.value === "" ? null : e.target.value })}
+                                    />
+                                    {draft.cutoff !== null ? (
+                                        <IconButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={t("clearCutoff")}
+                                            onClick={() => patch({ cutoff: null })}
+                                        >
+                                            <X aria-hidden="true" />
+                                        </IconButton>
+                                    ) : null}
+                                </div>
+                                <span className="text-muted-foreground text-xs">{t("cutoffHelp")}</span>
+                            </div>
+                            {draft.mode === "carrier" ? (
+                                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                                    <span className="font-medium text-sm" id={`${formId}-transit`}>
+                                        {t("transit")}
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-2" aria-labelledby={`${formId}-transit`}>
+                                        <div className="w-36">
+                                            <NumberField
+                                                value={draft.transitMin}
+                                                onValueChange={(next) => patch({ transitMin: next })}
+                                                nullable
+                                                min={0}
+                                                max={60}
+                                                placeholder={t("transitMin")}
+                                                aria-invalid={shown.transit === true}
+                                                suffix={t("daysUnit")}
+                                            />
+                                        </div>
+                                        <span className="text-muted-foreground text-sm">–</span>
+                                        <div className="w-36">
+                                            <NumberField
+                                                value={draft.transitMax}
+                                                onValueChange={(next) => patch({ transitMax: next })}
+                                                nullable
+                                                min={0}
+                                                max={60}
+                                                placeholder={t("transitMax")}
+                                                aria-invalid={shown.transit === true}
+                                                suffix={t("daysUnit")}
+                                            />
+                                        </div>
+                                    </div>
+                                    {shown.transit ? (
+                                        <p className="text-destructive text-xs">{t("transitRange")}</p>
+                                    ) : (
+                                        <span className="text-muted-foreground text-xs">{t("transitHelp")}</span>
+                                    )}
+                                </div>
+                            ) : null}
+                        </div>
+                        <EstimatePreviewCard
+                            draft={draft}
+                            locale={locale}
+                            dispatch={preview.data?.dispatch_date ?? null}
+                            range={preview.data?.estimated_delivery ?? null}
+                            busy={preview.isFetching}
+                        />
+                    </fieldset>
+                )}
+
+                {method === null ? (
+                    <details className="rounded-md border px-3 py-2">
+                        <summary className="cursor-pointer font-medium text-sm">{t("advanced")}</summary>
+                        <div className="mt-3 flex flex-col gap-1.5 sm:max-w-xs">
+                            <Label htmlFor={`${formId}-code`}>{t("codeOptional")}</Label>
+                            <Input
+                                id={`${formId}-code`}
+                                dir="ltr"
+                                value={draft.code}
+                                onChange={(e) => patch({ code: e.target.value })}
+                            />
+                            <span className="text-muted-foreground text-xs">{t("codeAuto")}</span>
+                        </div>
+                    </details>
+                ) : null}
+            </form>
+        </Dialog>
+    );
+}
+
+/** One selectable carrier: its official logo and name, as a radio card of the carrier group. */
+function CarrierTile({ code, label }: { code: string; label: string }) {
+    return (
+        <RadioCard value={code} data-testid={`carrier-${code}`} className="min-h-11 gap-2.5 px-3 py-2 text-sm">
+            <ProviderLogo code={code} name={label} size="lg" />
+            <span className="min-w-0 truncate">{label}</span>
+        </RadioCard>
+    );
+}
+
+/** The scheduled-courier explanation and the way into the delivery-times editor. */
+function ScheduledNote({
+    method,
+    onOpenSlots,
+}: {
+    method: AdminShippingMethod | null;
+    onOpenSlots: (method: AdminShippingMethod) => void;
+}) {
+    const t = useTranslations("Shipping.editor");
+    return (
+        <div className="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-3">
+            <p className="flex gap-2 text-sm leading-6">
+                <CalendarDays aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                {t("scheduledNote")}
+            </p>
+            {method === null ? (
+                <p className="text-muted-foreground text-xs">{t("scheduledSaveFirst")}</p>
+            ) : (
+                <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onOpenSlots(method)}>
+                    {t("openSlots")}
+                </Button>
+            )}
+        </div>
+    );
+}
+
+/** A miniature of the storefront's rate card with the API-computed dates. */
+function EstimatePreviewCard({
+    draft,
+    locale,
+    dispatch,
+    range,
+    busy,
+}: {
+    draft: MethodDraft;
+    locale: Locale;
+    dispatch: string | null;
+    range: { from: string; to: string } | null;
+    busy: boolean;
+}) {
+    const t = useTranslations("Shipping.editor");
+    const title = (locale === "en" ? draft.titleEn : draft.titleFa) || draft.titleFa;
+    let line: string | null = null;
+    if (draft.mode === "pickup" && dispatch) line = t("previewReady", { date: formatDeliveryDay(dispatch, locale) });
+    else if (dispatch && range) {
+        line = `${t("previewDispatch", { date: formatDeliveryDay(dispatch, locale) })} · ${t("previewDelivery", {
+            range: formatDeliveryRange(range.from, range.to, locale),
+        })}`;
+    } else if (dispatch) line = t("previewDispatch", { date: formatDeliveryDay(dispatch, locale) });
+    const logo = methodLogoCode({ delivery_mode: draft.mode, carrier_code: draft.carrierCode });
+
+    return (
+        <section
+            aria-label={t("previewLegend")}
+            className="flex flex-col gap-2 rounded-lg bg-muted/40 p-3"
+            data-testid="estimate-preview"
+        >
+            <span className="font-medium text-muted-foreground text-xs">{t("previewLegend")}</span>
+            <div className={cn("flex items-center gap-3 rounded-lg border bg-card px-3 py-3", busy && "opacity-70")}>
+                <ProviderLogo code={logo} size="xl" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate font-medium text-sm">{title}</span>
+                    {locale === "en" ? null : draft.descriptionFa ? (
+                        <span className="truncate text-muted-foreground text-xs">{draft.descriptionFa}</span>
+                    ) : null}
+                    <span className="text-success text-xs" aria-live="polite">
+                        {line ?? (draft.mode === "carrier" ? t("previewNoTransit") : "")}
+                    </span>
+                </div>
+                <span className="shrink-0 text-muted-foreground text-xs">{t("previewPrice")}</span>
+            </div>
+            <span className="text-muted-foreground text-xs">{t("previewNote")}</span>
+        </section>
+    );
+}

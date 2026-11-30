@@ -1,15 +1,47 @@
 title: AdminShippingMethod
 description: >
-    A carrier / delivery option in the tenant's catalog. Where it is offered and at what price is set
-    per zone (`AdminShippingZoneMethod`). The immutable `code` drives pricing at checkout:
-    `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
+    One way an order reaches the shopper. `delivery_mode` decides what checkout shows: `scheduled`
+    (own fleet / courier) offers the method's delivery time slots; `carrier` (Tipax, Iran Post, …) and
+    `pickup` show an estimated date computed from `handling_days`, `dispatch_cutoff` and the transit
+    range against the shop calendar. Where it is offered and at what price is set per zone
+    (`AdminShippingZoneMethod`, which may override the transit range). The immutable `code` drives
+    pricing: `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
 type: object
-required: [id, code, title_default, description_default, zone_count]
+required:
+    [
+        id,
+        code,
+        title,
+        title_default,
+        description_default,
+        delivery_mode,
+        carrier_code,
+        carrier_name,
+        carrier_display_name,
+        handling_days,
+        dispatch_cutoff,
+        transit_min_days,
+        transit_max_days,
+        translations,
+        zone_count,
+    ]
 properties:
     id: { type: integer }
-    code: { type: string, examples: ["flat_rate"] }
-    title_default: { type: string, description: Checkout title unless a zone overrides it. }
+    code: { type: string, examples: ["tipax"] }
+    title: { type: string, description: Checkout title in the request locale. }
+    title_default: { type: string, description: Persian title (mirrors the fa translation). }
     description_default: { type: [string, "null"] }
+    delivery_mode: { $ref: "../../../common/components/schemas/DeliveryMode.yaml" }
+    carrier_code: { type: [string, "null"], description: "A `AdminShippingCarrier.code`, `other`, or null (the shop itself)." }
+    carrier_name: { type: [string, "null"], description: "Free-text carrier name when `carrier_code` is `other`." }
+    carrier_display_name: { type: [string, "null"] }
+    handling_days: { type: integer, minimum: 0, description: Business days to prepare an order before dispatch. }
+    dispatch_cutoff: { type: [string, "null"], pattern: "^\\d{2}:\\d{2}$", description: "Orders after this Tehran time count from the next business day." }
+    transit_min_days: { type: [integer, "null"], minimum: 0 }
+    transit_max_days: { type: [integer, "null"], minimum: 0 }
+    translations:
+        type: array
+        items: { $ref: "./AdminShippingMethodTranslation.yaml" }
     zone_count:
         type: [integer, "null"]
         minimum: 0

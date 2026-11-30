@@ -22,11 +22,11 @@ describe("resolveProviderLogo", () => {
     });
 
     it("falls back to a monogram of the visible name for an unknown code", () => {
-        expect(resolveProviderLogo("tipax", "تیپاکس")).toEqual({ type: "monogram", letter: "ت" });
+        expect(resolveProviderLogo("barbari_novin", "باربری نوین")).toEqual({ type: "monogram", letter: "ب" });
     });
 
     it("falls back to the code's initial when no name is given", () => {
-        expect(resolveProviderLogo("chapar")).toEqual({ type: "monogram", letter: "C" });
+        expect(resolveProviderLogo("courierx")).toEqual({ type: "monogram", letter: "C" });
     });
 
     it.each([null, undefined, ""])("shows a placeholder for an empty code (%s)", (code) => {

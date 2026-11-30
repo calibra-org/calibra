@@ -1,6 +1,7 @@
 import "server-only";
 import { preselectAddress } from "#/lib/address";
 import { type CustomerAddress, getAddresses, getMe, getRegions, getShippingEstimate } from "#/lib/data";
+import { fastestEstimate } from "#/lib/delivery-estimate";
 import { deliverTo } from "#/lib/session";
 
 /** The earliest bookable delivery window of any rate. */
@@ -19,7 +20,14 @@ export interface EarliestSlot {
 export type ShippingEstimateModel =
     | { kind: "choose" }
     | { kind: "unavailable"; place: string }
-    | { kind: "ok"; place: string; minCost: number; earliest: EarliestSlot | null };
+    | {
+          kind: "ok";
+          place: string;
+          minCost: number;
+          earliest: EarliestSlot | null;
+          /** The quickest carrier delivery estimate (`YYYY-MM-DD` Tehran days) and who delivers it. */
+          fastest: { from: string; to: string; carrier: { code: string; name: string } | null } | null;
+      };
 
 /**
  * Price delivery of one product (`amount` in minor units) to the shopper's deliver-to choice: a
@@ -53,5 +61,6 @@ export async function loadShippingEstimate(amount: number): Promise<ShippingEsti
         place,
         minCost: estimate.min_cost,
         earliest: earliest ? { date: earliest.date, starts_at: earliest.starts_at, ends_at: earliest.ends_at } : null,
+        fastest: fastestEstimate(estimate.rates),
     };
 }

@@ -4430,6 +4430,106 @@ export interface paths {
         patch: operations["adminTaxRatePatch"];
         trace?: never;
     };
+    "/api/v1/admin/shipping-carriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carriers a shipping method can name
+         * @description The carrier registry (Tipax, Iran Post Pishtaz / Sefareshi, Chapar, Amadast, Mahex, Alopeyk, Snapp Box, Miare) with brand names, default checkout titles and typical transit. A method may also use `other` with a free-text name.
+         */
+        get: operations["adminShippingCarriersIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shop's dispatch calendar
+         * @description Working weekdays and holidays used by every carrier / pickup delivery estimate.
+         */
+        get: operations["adminShippingCalendarShow"];
+        /**
+         * Save the shop's dispatch calendar
+         * @description Replaces the working weekdays and holidays. A save that changes nothing writes nothing (no audit row, cached rates kept), so the admin can persist weekday toggles with settle-then-persist.
+         */
+        put: operations["adminShippingCalendarUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping-methods/estimate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a method's delivery estimate
+         * @description Computes the dispatch day and estimated delivery range a shopper ordering right now would see for these (unsaved) method settings, against the saved shop calendar. `scheduled` methods return nulls (the shopper books a slot instead).
+         */
+        post: operations["adminShippingMethodsEstimatePreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shipping-methods": {
         parameters: {
             query?: never;
@@ -4447,7 +4547,7 @@ export interface paths {
         put?: never;
         /**
          * Create a shipping method
-         * @description Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later. Invalidates cached storefront shipping rates.
+         * @description Adds a method to the catalog. The `code` must be unique per shop (409 otherwise) and cannot change later; when omitted it is derived from the carrier / mode (`tipax`, `courier`, `pickup`, …, suffixed `_2`… when taken). Titles default per mode / carrier, transit per carrier. 422 `shipping_method.carrier_name.required` / `shipping_method.transit.range`. Invalidates cached storefront shipping rates.
          */
         post: operations["adminShippingMethodCreate"];
         delete?: never;
@@ -7924,16 +8024,99 @@ export interface components {
             ids: number[];
         };
         /**
+         * AdminShippingCarrier
+         * @description A carrier a shipping method can name, with the defaults a new method for it starts from. `kind` `courier` = same-city motorbike couriers (usually booked as `scheduled`).
+         */
+        AdminShippingCarrier: {
+            /** @example tipax */
+            code: string;
+            name: components["schemas"]["LocalizedName"];
+            default_title: components["schemas"]["LocalizedName"];
+            /** @enum {string} */
+            kind: "carrier" | "courier";
+            transit_min_days: number;
+            transit_max_days: number;
+        };
+        /**
+         * AdminShippingCalendar
+         * @description The shop's dispatch calendar, shared by every carrier and pickup method's delivery estimate: weekdays it ships on (1 = Monday … 7 = Sunday; default Saturday–Thursday) and holidays (`YYYY-MM-DD` Tehran days). Carriers' transit days skip Fridays and these holidays.
+         */
+        AdminShippingCalendar: {
+            working_days: number[];
+            holidays: string[];
+        };
+        /**
+         * DeliveryMode
+         * @description How a shipping method reaches the shopper: `scheduled` — the shop's own fleet or courier, the shopper books a delivery day + time window; `carrier` — handed to a carrier (Tipax, Iran Post, …), the shopper sees an estimated delivery range; `pickup` — collected at the shop.
+         * @enum {string}
+         */
+        DeliveryMode: "scheduled" | "carrier" | "pickup";
+        /**
+         * AdminShippingEstimatePreviewInput
+         * @description Unsaved delivery rules of a method to preview.
+         */
+        AdminShippingEstimatePreviewInput: {
+            delivery_mode: components["schemas"]["DeliveryMode"];
+            handling_days: number;
+            dispatch_cutoff?: string | null;
+            transit_min_days?: number | null;
+            transit_max_days?: number | null;
+        };
+        /**
+         * DeliveryEstimateRange
+         * @description Estimated delivery range as Tehran calendar days (`YYYY-MM-DD`), computed by the API from the method's handling time, dispatch cutoff and transit days against the shop's working days and holidays. Clients only format it (Jalali in Persian).
+         */
+        DeliveryEstimateRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /**
+         * AdminShippingEstimatePreview
+         * @description What a shopper ordering now would be told, for the given method settings.
+         */
+        AdminShippingEstimatePreview: {
+            /** Format: date */
+            dispatch_date: string | null;
+            estimated_delivery: components["schemas"]["DeliveryEstimateRange"] | null;
+        };
+        /**
+         * AdminShippingMethodTranslation
+         * @description A shipping method's checkout title and optional short description in one locale.
+         */
+        AdminShippingMethodTranslation: {
+            /** @enum {string} */
+            locale: "fa" | "en";
+            title: string;
+            description: string | null;
+        };
+        /**
          * AdminShippingMethod
-         * @description A carrier / delivery option in the tenant's catalog. Where it is offered and at what price is set per zone (`AdminShippingZoneMethod`). The immutable `code` drives pricing at checkout: `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
+         * @description One way an order reaches the shopper. `delivery_mode` decides what checkout shows: `scheduled` (own fleet / courier) offers the method's delivery time slots; `carrier` (Tipax, Iran Post, …) and `pickup` show an estimated date computed from `handling_days`, `dispatch_cutoff` and the transit range against the shop calendar. Where it is offered and at what price is set per zone (`AdminShippingZoneMethod`, which may override the transit range). The immutable `code` drives pricing: `free_shipping` is priced by the zone's `min_amount`; every other code charges the zone's `cost`.
          */
         AdminShippingMethod: {
             id: number;
-            /** @example flat_rate */
+            /** @example tipax */
             code: string;
-            /** @description Checkout title unless a zone overrides it. */
+            /** @description Checkout title in the request locale. */
+            title: string;
+            /** @description Persian title (mirrors the fa translation). */
             title_default: string;
             description_default: string | null;
+            delivery_mode: components["schemas"]["DeliveryMode"];
+            /** @description A `AdminShippingCarrier.code`, `other`, or null (the shop itself). */
+            carrier_code: string | null;
+            /** @description Free-text carrier name when `carrier_code` is `other`. */
+            carrier_name: string | null;
+            carrier_display_name: string | null;
+            /** @description Business days to prepare an order before dispatch. */
+            handling_days: number;
+            /** @description Orders after this Tehran time count from the next business day. */
+            dispatch_cutoff: string | null;
+            transit_min_days: number | null;
+            transit_max_days: number | null;
+            translations: components["schemas"]["AdminShippingMethodTranslation"][];
             /** @description Number of zones offering this method; null on create responses. */
             zone_count: number | null;
             /** Format: date-time */
@@ -7943,12 +8126,26 @@ export interface components {
         };
         /**
          * AdminShippingMethodInput
-         * @description Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on create only; use `free_shipping` for a threshold-based free option.
+         * @description Writable shipping-method fields. `code` (lower-case snake_case, unique per shop) is accepted on create only and derived from the carrier / mode when omitted; use `free_shipping` for a threshold-based free option. `translations` upsert per locale; missing titles on create fall back to the registry default for the mode / carrier. `carrier_name` is required for `carrier_code: other`.
          */
         AdminShippingMethodInput: {
             code?: string;
             title_default?: string;
             description_default?: string | null;
+            delivery_mode?: components["schemas"]["DeliveryMode"];
+            /** @enum {string|null} */
+            carrier_code?: "tipax" | "post_pishtaz" | "post_sefareshi" | "chapar" | "amadast" | "mahex" | "alopeyk" | "snappbox" | "miare" | "other" | null;
+            carrier_name?: string | null;
+            handling_days?: number;
+            dispatch_cutoff?: string | null;
+            transit_min_days?: number | null;
+            transit_max_days?: number | null;
+            translations?: {
+                /** @enum {string} */
+                locale: "fa" | "en";
+                title: string;
+                description?: string | null;
+            }[];
         };
         /**
          * AdminDeliverySlotConfig
@@ -8059,7 +8256,16 @@ export interface components {
             method_code: string;
             /** @description Checkout-visible title. */
             title: string;
+            /** @description Zone-specific title; applies to every locale. */
             title_override: string | null;
+            delivery_mode: components["schemas"]["DeliveryMode"];
+            carrier_code: string | null;
+            /** @description This zone's transit override (business days); null = the method default. */
+            transit_min_days: number | null;
+            transit_max_days: number | null;
+            /** @description The method's default transit range. */
+            method_transit_min_days: number | null;
+            method_transit_max_days: number | null;
             enabled: boolean;
             ordering: number;
             settings: components["schemas"]["AdminShippingZoneMethodSettings"];
@@ -8077,6 +8283,9 @@ export interface components {
             title_override?: string | null;
             enabled?: boolean;
             ordering?: number;
+            /** @description PATCH only; null = the method default. */
+            transit_min_days?: number | null;
+            transit_max_days?: number | null;
             settings?: {
                 cost?: number;
                 min_amount?: number;
@@ -15603,6 +15812,124 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    adminShippingCarriersIndex: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Carriers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingCarrier"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminShippingCalendarShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dispatch calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingCalendar"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminShippingCalendarUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingCalendar"];
+            };
+        };
+        responses: {
+            /** @description Saved calendar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingCalendar"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminShippingMethodsEstimatePreview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShippingEstimatePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Estimate preview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminShippingEstimatePreview"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     adminShippingMethodIndex: {
         parameters: {
             query?: {
@@ -15654,7 +15981,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AdminShippingMethodInput"] & unknown;
+                "application/json": components["schemas"]["AdminShippingMethodInput"];
             };
         };
         responses: {

@@ -4,10 +4,11 @@ import vine from "@vinejs/vine";
 import PaymentGateway from "#models/payment_gateway";
 import Region from "#models/region";
 import type { SlotDayView } from "#services/delivery_slots/calendar";
-import { deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
+import { deliverySlotClock, deliverySlotService } from "#services/delivery_slots/delivery_slot_service";
 import { cityNameCollator } from "#services/iran_city_names";
 import { paymentAdapterRegistry } from "#services/payment_adapter_registry";
-import { enumerateShippingRates } from "#services/shipping_rate_service";
+import { loadShopCalendar } from "#services/shipping/shop_calendar";
+import { enumerateShippingRates, presentRate } from "#services/shipping_rate_service";
 import { currentTenantId } from "#services/tenant_context";
 import {
     toShippingEstimateRate,
@@ -83,7 +84,9 @@ export default class CheckoutOptionsController {
      * the shipping zone's methods with their price for an order of `amount` (minor units, default 0
      * — so a free-shipping threshold only shows once the amount reaches it) and, for methods with
      * delivery time slots, the earliest bookable slot. `available: false` when no zone serves the
-     * province. Rates come from the cached rate enumerator; slot availability is live.
+     * province. Each rate carries its localized title, carrier and — for carrier / pickup methods —
+     * the dispatch day + estimated delivery range. Rates come from the cached rate enumerator; slot
+     * availability and the estimates are computed live.
      */
     async shippingEstimate(ctx: HttpContext) {
         const query = await ctx.request.validateUsing(shippingEstimateValidator, { data: ctx.request.qs() });
@@ -93,10 +96,19 @@ export default class CheckoutOptionsController {
             query.amount ?? 0,
         );
         const estimates = [];
+        const calendar = rates.length > 0 ? await loadShopCalendar() : { workingDays: [], holidays: [] };
+        const now = deliverySlotClock.now();
         for (const rate of rates) {
-            const slots = await deliverySlotService.loadMethodSlots(rate.methodId);
-            const days = slots ? await deliverySlotService.calendar(slots) : [];
-            estimates.push(toShippingEstimateRate(rate, slots !== null, earliestSlot(days)));
+            const slots = rate.deliveryMode === "scheduled" ? await deliverySlotService.loadMethodSlots(rate.methodId) : null;
+            const days = slots ? await deliverySlotService.calendar(slots, now) : [];
+            estimates.push(
+                toShippingEstimateRate(
+                    rate,
+                    presentRate(rate, ctx.i18n.locale, calendar, now),
+                    slots !== null,
+                    earliestSlot(days),
+                ),
+            );
         }
         const costs = rates.map((rate) => rate.cost);
         return {

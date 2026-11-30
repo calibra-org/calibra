@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { OrderStatus } from "#enums/order_status";
 import DeliverySlotConfig from "#models/delivery_slot_config";
 import DeliverySlotWindow from "#models/delivery_slot_window";
+import ShippingMethod from "#models/shipping_method";
 import ShippingZoneMethod from "#models/shipping_zone_method";
 import {
     buildSlotCalendar,
@@ -115,8 +116,13 @@ export const deliverySlotService = {
         return row ? Number(row.methodId) : null;
     },
 
-    /** The method's enabled slot setup with at least one window, else `null`. */
+    /**
+     * The method's enabled slot setup with at least one window, else `null`. Only `scheduled` methods
+     * book time slots — a carrier or pickup method keeps its calendar stored but never offers it.
+     */
     async loadMethodSlots(methodId: number): Promise<MethodSlots | null> {
+        const method = await ShippingMethod.find(methodId);
+        if (!method || method.deliveryMode !== "scheduled") return null;
         const config = await DeliverySlotConfig.query().where("shipping_method_id", methodId).first();
         if (!config || !config.enabled) return null;
         const rows = await DeliverySlotWindow.query()
