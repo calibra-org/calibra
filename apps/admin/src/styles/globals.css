@@ -253,6 +253,15 @@
     /** Ink for a label set inside one of these fills: white in both modes (dataviz palette rule). */
     --chart-ink-on-fill: #ffffff;
 
+    /**
+     * Web Vitals ratings (Audience → Speed): the dataviz status palette — good, warning (needs
+     * improvement), critical (poor) — the same steps in both modes. Distinct from every series
+     * colour above, and always shipped with an icon + word (the light-mode amber is under 3:1).
+     */
+    --chart-vital-good: #0aac23;
+    --chart-vital-ni: #fbb315;
+    --chart-vital-poor: #dc3c3d;
+
     --sidebar: var(--background-base);
     --sidebar-foreground: var(--color-gray-700);
     --sidebar-primary: var(--color-brand-600);
