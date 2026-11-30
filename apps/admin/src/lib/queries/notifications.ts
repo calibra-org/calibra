@@ -2,57 +2,83 @@
 
 import type { AdminSchemas } from "@calibra/sdk";
 import type { Locale } from "@calibra/shared/i18n";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, type QueryClient, type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useEffect } from "react";
 
 import { getTransmit } from "#/lib/transmit";
 
 import { apiGet, apiMutate } from "./api-client";
+import { useInfiniteListQuery } from "./infinite-list-query";
 
 export type AdminNotification = AdminSchemas["schemas"]["AdminNotification"];
 type NotificationsMeta = AdminSchemas["schemas"]["AdminNotificationsMeta"];
 
-interface NotificationsEnvelope {
+/** One page of the bell list; `meta` also carries the badge count and the live channel. */
+export interface NotificationsPage {
     data: AdminNotification[];
     meta: NotificationsMeta;
 }
 
+type NotificationsCache = InfiniteData<NotificationsPage, number>;
+
 const KEY = ["admin", "notifications"] as const;
-const PAGE_SIZE = 20;
+/** One page of the bell. "Load more" appends the next page; the popover never renders hundreds at once. */
+export const NOTIFICATIONS_PAGE_SIZE = 20;
+
+const notificationId = (item: AdminNotification) => item.id;
 
 /**
- * The bell's newest notifications plus the badge count (`meta.unread`) and the live channel
- * (`meta.channel`). Polls every two minutes as a fallback for when the SSE stream is down.
+ * The bell's notifications, newest first, one page at a time, plus the badge count
+ * (`meta.unread`) and the live channel (`meta.channel`) from the first page. Polls every two
+ * minutes as a fallback for when the SSE stream is down.
  */
 export function useNotifications() {
     const locale = useLocale() as Locale;
-    return useQuery<NotificationsEnvelope>({
+    const query = useInfiniteListQuery<AdminNotification>({
         queryKey: [...KEY, "list", { locale }],
-        queryFn: () => apiGet<NotificationsEnvelope>("notifications", { locale, query: { limit: PAGE_SIZE } }),
+        pageSize: NOTIFICATIONS_PAGE_SIZE,
+        fetchPage: ({ page, limit, signal }) =>
+            apiGet<NotificationsPage>("notifications", { locale, signal, query: { page, limit } }),
+        getId: notificationId,
         refetchInterval: 120_000,
         staleTime: 15_000,
     });
+    const first = query.data?.pages[0] as NotificationsPage | undefined;
+    return { ...query, unread: first?.meta.unread ?? 0, channel: first?.meta.channel };
+}
+
+/** Apply `update` to every cached bell page; returns the snapshots for rollback. */
+function patchNotificationCaches(
+    queryClient: QueryClient,
+    update: (page: NotificationsPage) => NotificationsPage,
+): Array<[QueryKey, NotificationsCache | undefined]> {
+    const snapshots = queryClient.getQueriesData<NotificationsCache>({ queryKey: KEY });
+    for (const [key, snapshot] of snapshots) {
+        if (snapshot === undefined) continue;
+        queryClient.setQueryData<NotificationsCache>(key, { ...snapshot, pages: snapshot.pages.map(update) });
+    }
+    return snapshots;
 }
 
 /** Mark one notification read; optimistic so the dot and badge drop instantly. */
 export function useMarkNotificationRead() {
     const locale = useLocale() as Locale;
     const queryClient = useQueryClient();
-    return useMutation<unknown, Error, { id: number }, { previous: [readonly unknown[], NotificationsEnvelope | undefined][] }>({
+    return useMutation<unknown, Error, { id: number }, { previous: Array<[QueryKey, NotificationsCache | undefined]> }>({
         mutationFn: ({ id }) => apiMutate("POST", `notifications/${id}/read`, { locale }),
         onMutate: async ({ id }) => {
             await queryClient.cancelQueries({ queryKey: KEY });
-            const previous = queryClient.getQueriesData<NotificationsEnvelope>({ queryKey: KEY });
-            queryClient.setQueriesData<NotificationsEnvelope>({ queryKey: KEY }, (current) => {
-                if (current === undefined) return current;
-                const target = current.data.find((n) => n.id === id);
-                if (target === undefined || target.read_at !== null) return current;
-                return {
-                    data: current.data.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)),
-                    meta: { ...current.meta, unread: Math.max(0, current.meta.unread - 1) },
-                };
-            });
+            const now = new Date().toISOString();
+            const snapshots = queryClient.getQueriesData<NotificationsCache>({ queryKey: KEY });
+            const wasUnread = snapshots.some(([, cache]) =>
+                cache?.pages.some((page) => page.data.some((n) => n.id === id && n.read_at === null)),
+            );
+            if (!wasUnread) return { previous: [] };
+            const previous = patchNotificationCaches(queryClient, (page) => ({
+                data: page.data.map((n) => (n.id === id ? { ...n, read_at: now } : n)),
+                meta: { ...page.meta, unread: Math.max(0, page.meta.unread - 1) },
+            }));
             return { previous };
         },
         onError: (_error, _input, context) => {
@@ -62,7 +88,7 @@ export function useMarkNotificationRead() {
     });
 }
 
-/** Mark everything read. */
+/** Mark everything read — a discrete action, written immediately. */
 export function useMarkAllNotificationsRead() {
     const locale = useLocale() as Locale;
     const queryClient = useQueryClient();
@@ -70,14 +96,10 @@ export function useMarkAllNotificationsRead() {
         mutationFn: () => apiMutate("POST", "notifications/read-all", { locale }),
         onSuccess: () => {
             const now = new Date().toISOString();
-            queryClient.setQueriesData<NotificationsEnvelope>({ queryKey: KEY }, (current) =>
-                current === undefined
-                    ? current
-                    : {
-                          data: current.data.map((n) => (n.read_at === null ? { ...n, read_at: now } : n)),
-                          meta: { ...current.meta, unread: 0 },
-                      },
-            );
+            patchNotificationCaches(queryClient, (page) => ({
+                data: page.data.map((n) => (n.read_at === null ? { ...n, read_at: now } : n)),
+                meta: { ...page.meta, unread: 0 },
+            }));
         },
         onSettled: () => void queryClient.invalidateQueries({ queryKey: KEY }),
     });

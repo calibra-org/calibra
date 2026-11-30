@@ -5156,6 +5156,9 @@
         "emptyBody": "New orders, low stock, finished imports and reviews to moderate show up here.",
         "loadFailed": "Couldn't load notifications.",
         "unreadMarker": "Unread",
+        "retry": "Try again",
+        "loadMore": "Older notifications",
+        "loadingMore": "Loading…",
         "groups": {
             "today": "Today",
             "earlier": "Earlier"

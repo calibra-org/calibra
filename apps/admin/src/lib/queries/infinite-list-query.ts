@@ -39,6 +39,8 @@ export interface InfiniteListQueryOptions<TItem> {
     /** Same semantics as `useListQuery`'s `scope`: previous items only carry over within one record. */
     scope?: unknown;
     staleTime?: number;
+    /** Background poll interval (ms) for lists that also get live pushes; refetches every loaded page. */
+    refetchInterval?: number;
     enabled?: boolean;
 }
 
@@ -92,6 +94,7 @@ export function useInfiniteListQuery<TItem>({
     getId,
     scope,
     staleTime,
+    refetchInterval,
     enabled,
 }: InfiniteListQueryOptions<TItem>) {
     const limit = Math.max(1, Math.min(pageSize, INFINITE_LIST_MAX_PAGE_SIZE));
@@ -104,6 +107,7 @@ export function useInfiniteListQuery<TItem>({
         placeholderData: keepPreviousListData(scopeHash),
         meta: scopeHash === undefined ? undefined : { [INFINITE_LIST_SCOPE_META]: scopeHash },
         staleTime,
+        refetchInterval,
         enabled,
     });
 

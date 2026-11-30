@@ -30,7 +30,12 @@ export function ScrollArea({ className, viewportClassName, horizontal = false, c
             <BaseScrollArea.Viewport
                 data-slot="scroll-area-viewport"
                 className={cn(
-                    "size-full rounded-[inherit] outline-none transition-[color,box-shadow]",
+                    /**
+                     * `max-h-[inherit]`: a `max-h-*` on the root (an indefinite height) would leave the
+                     * viewport's `h-full` resolving to `auto`, so the content spilled past the root
+                     * instead of scrolling. Inheriting the cap keeps a root-level `max-h-*` working.
+                     */
+                    "size-full max-h-[inherit] rounded-[inherit] outline-none transition-[color,box-shadow]",
                     "focus-visible:ring-[3px] focus-visible:ring-ring/40",
                     viewportClassName,
                 )}
