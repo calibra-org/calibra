@@ -4457,7 +4457,6 @@
             "messages": "Sent messages",
             "returns": "Returns",
             "design": "Shop design",
-            "staff": "Staff",
             "checkout": "Checkout"
         },
         "general": {
@@ -4651,7 +4650,7 @@
             "media": "Image sizes and how uploaded files are stored.",
             "products": "Inventory defaults for products.",
             "advanced": "Payment return addresses.",
-            "notifications": "SMS and emails your shoppers and staff receive.",
+            "notifications": "SMS and emails your shoppers and you receive.",
             "returns": "Whether customers can request returns, and for how long.",
             "checkout": "How guests check out and get an account."
         },
@@ -5336,7 +5335,7 @@
     },
     "Messages": {
         "title": "Sent messages",
-        "subtitle": "Log of the SMS and emails your shop sent to shoppers and staff. Phone numbers and emails are masked.",
+        "subtitle": "Log of the SMS and emails your shop sent to shoppers and to you. Phone numbers and emails are masked.",
         "refresh": "Refresh",
         "allStatuses": "All statuses",
         "allChannels": "All channels",
@@ -5707,7 +5706,6 @@
             "startOn": "Start on",
             "open": "Edit shop design",
             "opensInNewTab": "Opens in a new tab",
-            "noPermission": "Designing the shop needs the “Shop design” permission. Ask the shop owner to grant it under Staff.",
             "notComposable": "This shop's current template doesn't support the editor yet.",
             "liveTitle": "Published version",
             "neverPublished": "Nothing published yet; the shop shows its default layout.",
@@ -5720,22 +5718,6 @@
             "movedTitle": "What lives where",
             "movedBody": "Banners and branding (logo, colour, corners and fonts) are now edited on the shop itself. Products, deals, collections and the automatic fallback switches stay here in the admin; shop sections only point at them.",
             "loadFailed": "Couldn't load the design status"
-        },
-        "staff": {
-            "title": "Staff",
-            "subtitle": "The shop's admins and what they may do",
-            "permission": "Shop design",
-            "permissionHint": "Open the shop editor, save drafts and publish",
-            "owner": "Owner",
-            "ownerAlways": "The owner always has every permission",
-            "onlyOwner": "Only the shop owner can change permissions.",
-            "you": "You",
-            "saving": "Saving…",
-            "saved": "Updated “{name}”",
-            "saveFailed": "Couldn't save “{name}”",
-            "empty": "No other admins for this shop yet.",
-            "loadFailed": "Couldn't load the staff list",
-            "revokeNote": "Removing it closes that person's open editor on their next request."
         },
         "dashboard": {
             "title": "Shop look",

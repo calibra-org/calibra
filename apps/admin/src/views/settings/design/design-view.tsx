@@ -4,7 +4,6 @@ import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { useCanDesign } from "#/components/composer/access";
 import { CustomizeShopForm, DESIGN_PAGES, type DesignPage } from "#/components/composer/customize-shop";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -23,7 +22,6 @@ import { useComposerStatus } from "#/lib/queries/composer";
 export function DesignView() {
     const t = useTranslations("Composer");
     const locale = useLocale() as Locale;
-    const canDesign = useCanDesign();
     const status = useComposerStatus();
     const [page, setPage] = useState<DesignPage>("home");
     const composable = status.data?.composable ?? true;
@@ -33,12 +31,7 @@ export function DesignView() {
             <Card title={t("design.title")} description={t("design.subtitle")} data-testid="design-open-card">
                 <div className="flex flex-col gap-5">
                     <p className="text-muted-foreground text-sm leading-7">{t("design.intro")}</p>
-                    {!canDesign ? (
-                        <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
-                            {t("design.noPermission")}
-                        </p>
-                    ) : null}
-                    {canDesign && !composable ? (
+                    {!composable ? (
                         <p role="note" className="rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm">
                             {t("design.notComposable")}
                         </p>
@@ -62,7 +55,7 @@ export function DesignView() {
                         </SegmentedControl>
                     </div>
                     <CustomizeShopForm page={page} className="flex flex-wrap items-center gap-3">
-                        <Button type="submit" disabled={!canDesign || !composable} data-testid="design-open-editor">
+                        <Button type="submit" disabled={!composable} data-testid="design-open-editor">
                             <Palette className="size-4" aria-hidden="true" />
                             {t("design.open")}
                         </Button>

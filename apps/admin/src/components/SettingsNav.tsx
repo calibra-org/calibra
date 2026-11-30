@@ -16,7 +16,6 @@ import {
     ShoppingBag,
     Sliders,
     Truck,
-    Users,
     Wallet,
 } from "#/icons";
 import { Link, usePathname } from "#/lib/i18n/navigation";
@@ -42,7 +41,6 @@ const TABS: SettingsTab[] = [
     { href: "/settings/media", match: "/settings/media", labelKey: "media", icon: ImageIcon },
     { href: "/settings/products", match: "/settings/products", labelKey: "products", icon: Package },
     { href: "/design", match: "/design", labelKey: "design", icon: Palette },
-    { href: "/staff", match: "/staff", labelKey: "staff", icon: Users },
     { href: "/tax/classes", match: "/tax", labelKey: "tax", icon: Wallet },
     { href: "/shipping/zones", match: "/shipping", labelKey: "shipping", icon: Truck },
     { href: "/payments", match: "/payments", labelKey: "payments", icon: Banknote },

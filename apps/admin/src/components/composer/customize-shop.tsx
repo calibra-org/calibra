@@ -8,8 +8,6 @@ import { Palette } from "#/icons";
 import { getCsrfToken } from "#/lib/queries/api-client";
 import { cn } from "#/lib/utils";
 
-import { useCanDesign } from "./access";
-
 /** The pages the editor can open on (the launch route and the API accept only these). */
 export const DESIGN_PAGES = ["home", "product", "listing"] as const;
 export type DesignPage = (typeof DESIGN_PAGES)[number];
@@ -52,11 +50,9 @@ export function CustomizeShopForm({
     );
 }
 
-/** The top bar's "Customize shop" button (shown only to admins with the Design storefront permission). */
+/** The top bar's "Customize shop" button (every admin account is an owner, so it always shows). */
 export function CustomizeShopButton() {
     const t = useTranslations("Composer");
-    const canDesign = useCanDesign();
-    if (!canDesign) return null;
     return (
         <CustomizeShopForm>
             <Button

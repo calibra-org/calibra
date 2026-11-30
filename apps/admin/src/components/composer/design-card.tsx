@@ -9,20 +9,18 @@ import { Palette } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { useComposerStatus } from "#/lib/queries/composer";
 
-import { useCanDesign } from "./access";
 import { CustomizeShopForm } from "./customize-shop";
 
 /**
  * The dashboard's "Shop look" card: what is live (published version or the default layout, and
- * whether a draft is waiting) and the "Customize shop" button. Shown only to admins who may design
- * the shop and only for a template the Composer supports.
+ * whether a draft is waiting) and the "Customize shop" button. Shown only for a template the
+ * Composer supports.
  */
 export function DesignCard() {
     const t = useTranslations("Composer");
     const locale = useLocale() as Locale;
-    const canDesign = useCanDesign();
     const status = useComposerStatus();
-    if (!canDesign || status.data?.composable === false) return null;
+    if (status.data?.composable === false) return null;
     const published = status.data?.published ?? null;
 
     return (
