@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { useProductList } from "#/lib/client/use-infinite-products";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
@@ -80,7 +81,7 @@ function LeafCategoryProducts({ node }: { node: CategoryNode }) {
                                   className="group flex flex-col gap-2 rounded-tile border border-divider p-2 hover:border-border-strong"
                               >
                                   <span className="relative aspect-square w-full overflow-hidden rounded-card bg-surface">
-                                      <ProductImage src={product.featured_image_url} alt="" sizes="160px" />
+                                      <ProductImage src={productImageSrc(product)} alt="" sizes="160px" />
                                   </span>
                                   <span className="line-clamp-2 text-body-sm leading-6 text-foreground group-hover:text-accent-ink">
                                       <bdi>{product.name}</bdi>

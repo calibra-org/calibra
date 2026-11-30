@@ -45,3 +45,23 @@ export function pickVariantUrl(media: MediaLike | null | undefined, size: Varian
     }
     return media.url ?? null;
 }
+
+/** A full-size image reference for clients that resize on their own (the storefront's `next/image`). */
+export interface SourceImage {
+    url: string;
+    width: number | null;
+    height: number | null;
+}
+
+/**
+ * The stored original of a media row with its pixel size, or `null` when absent. Storefronts resize
+ * through their own image optimizer, so handing them a pre-shrunk variant (the 150px `thumbnail`)
+ * makes every card upscale a tiny file and look blurry. Small fixed-size admin cells keep using
+ * {@link pickVariantUrl}.
+ */
+export function sourceImage(
+    media: (MediaLike & { width?: number | null; height?: number | null }) | null | undefined,
+): SourceImage | null {
+    if (media === null || media === undefined || !media.url) return null;
+    return { url: media.url, width: media.width ?? null, height: media.height ?? null };
+}

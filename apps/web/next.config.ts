@@ -65,6 +65,8 @@ const nextConfig: NextConfig = {
          */
         deviceSizes: [640, 828, 1080, 1280, 1920],
         imageSizes: [48, 64, 96, 128, 160, 256, 384],
+        /** 75 is the default; 90 is for product photos, whose fine print the default smears. */
+        qualities: [75, 90],
         remotePatterns: [
             { protocol: "http", hostname: "localhost", pathname: "/**" },
             { protocol: "http", hostname: "127.0.0.1", pathname: "/**" },

@@ -4,6 +4,12 @@ import Image from "next/image";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 /**
+ * Optimizer quality for product photos. Product shots carry fine print (spec labels, logos) that
+ * the default 75 smears; Digikala serves its cards at q90. Must be listed in `images.qualities`.
+ */
+const PRODUCT_IMAGE_QUALITY = 90;
+
+/**
  * A square product image tile through `next/image` (resized, lazy unless `priority`). Product shots
  * are `contain`ed on white with breathing room and multiplied onto the tile, so white photo
  * backdrops dissolve into one consistent surface. Without an image: a muted tile with a package
@@ -36,6 +42,7 @@ export function ProductImage({
             alt={alt}
             fill
             sizes={sizes}
+            quality={PRODUCT_IMAGE_QUALITY}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
             className={cn("object-contain p-[6%] mix-blend-multiply", className)}

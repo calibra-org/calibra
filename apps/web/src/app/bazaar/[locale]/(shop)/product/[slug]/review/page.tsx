@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getMe } from "#/lib/data";
 import { redirect } from "#/lib/i18n/navigation";
 import { resolveProduct } from "#/lib/page-models/product";
+import { productImageSrc } from "#/lib/product-image";
 import { ProductReviewView } from "#/templates/bazaar/views/product-review";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -24,7 +25,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ locale:
                 productId: product.id,
                 name: product.name ?? "",
                 href: `/product/${encodeURIComponent(product.slug ?? String(product.id))}`,
-                image: product.images?.[0]?.variants?.thumbnail?.url ?? product.featured_image_url ?? null,
+                image: product.images?.[0]?.url ?? productImageSrc(product),
                 allowed: product.reviews_allowed,
                 viewer: {
                     name: [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || null,

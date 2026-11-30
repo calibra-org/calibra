@@ -15,6 +15,7 @@ export type CardProduct = Pick<
     | "slug"
     | "featured"
     | "featured_image_url"
+    | "featured_image"
     | "regular_price"
     | "effective_price"
     | "on_sale"
@@ -34,6 +35,9 @@ export function toCardProduct(product: Product & { rating_average?: number | nul
         slug: product.slug ?? null,
         featured: product.featured,
         featured_image_url: product.featured_image_url ?? null,
+        featured_image: product.featured_image
+            ? { url: product.featured_image.url, width: product.featured_image.width, height: product.featured_image.height }
+            : null,
         regular_price: product.regular_price ?? null,
         effective_price: product.effective_price ?? null,
         on_sale: product.on_sale,
