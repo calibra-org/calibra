@@ -12,6 +12,7 @@ import {
     demoPrices,
     demoStock,
     neutralizeSource,
+    planDemoVotes,
     titleCaseFromCode,
 } from "#services/dev_demo_shop/importer_helpers";
 import { jalaliToGregorian, parseJalaliDate } from "#services/dev_demo_shop/jalali";
@@ -496,5 +497,40 @@ test.group("dev:demo-shop · adaptive fetcher", (group) => {
         });
         assert.deepEqual(out, [2, 4, 6, 8, 10, 12]);
         assert.equal(peak, 2);
+    });
+});
+
+test.group("dev:demo-shop · review votes", () => {
+    const roster = Array.from({ length: 10 }, (_, i) => i + 1);
+
+    test("tallies become votes by distinct customers", ({ assert }) => {
+        const plan = planDemoVotes(42, { likes: 4, dislikes: 2 }, roster);
+        assert.lengthOf(plan, 6);
+        assert.equal(plan.filter((v) => v.value === 1).length, 4);
+        assert.equal(plan.filter((v) => v.value === -1).length, 2);
+        assert.equal(new Set(plan.map((v) => v.customerId)).size, 6);
+    });
+
+    test("capped at the roster, likes first, and the author never votes", ({ assert }) => {
+        const plan = planDemoVotes(7, { likes: 500, dislikes: 30 }, roster, 3);
+        assert.lengthOf(plan, 9);
+        assert.isTrue(plan.every((v) => v.value === 1));
+        assert.notInclude(
+            plan.map((v) => v.customerId),
+            3,
+        );
+        assert.lengthOf(planDemoVotes(7, { likes: 0, dislikes: 0 }, roster), 0);
+        assert.lengthOf(planDemoVotes(7, { likes: 3, dislikes: 1 }, []), 0);
+    });
+
+    test("deterministic per review, different voters across reviews", ({ assert }) => {
+        assert.deepEqual(
+            planDemoVotes(5, { likes: 3, dislikes: 1 }, roster),
+            planDemoVotes(5, { likes: 3, dislikes: 1 }, roster),
+        );
+        assert.notDeepEqual(
+            planDemoVotes(5, { likes: 3, dislikes: 0 }, roster).map((v) => v.customerId),
+            planDemoVotes(6, { likes: 3, dislikes: 0 }, roster).map((v) => v.customerId),
+        );
     });
 });

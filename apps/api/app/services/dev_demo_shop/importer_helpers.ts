@@ -106,3 +106,30 @@ export function demoPrices(selling: number | null, rrp: number | null): { regula
     const sale = selling !== null && selling < regular * 0.97 ? selling : null;
     return { regular, sale };
 }
+
+/**
+ * Real vote rows for a demo review: the source's like / dislike tallies become votes by distinct
+ * demo customers of the shop, so the counters the storefront shows are backed by voters. The shop
+ * has far fewer customers than the source has voters, so the tallies are capped at the roster (likes
+ * first, dislikes from the customers left); the review's own author never votes. Deterministic per
+ * review: a re-run picks the same voters.
+ */
+export function planDemoVotes(
+    reviewId: number,
+    source: { likes: number; dislikes: number },
+    customerIds: number[],
+    authorId: number | null = null,
+): Array<{ customerId: number; value: 1 | -1 }> {
+    const voters = customerIds.filter((id) => id !== authorId);
+    const random = seededRandom(reviewId * 104_729);
+    for (let i = voters.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        [voters[i], voters[j]] = [voters[j], voters[i]];
+    }
+    const likes = Math.min(Math.max(0, Math.round(source.likes)), voters.length);
+    const dislikes = Math.min(Math.max(0, Math.round(source.dislikes)), voters.length - likes);
+    return [
+        ...voters.slice(0, likes).map((customerId) => ({ customerId, value: 1 as const })),
+        ...voters.slice(likes, likes + dislikes).map((customerId) => ({ customerId, value: -1 as const })),
+    ];
+}
