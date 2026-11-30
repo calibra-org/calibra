@@ -52,7 +52,7 @@ export function PageSkeleton() {
     const t = useTranslations("bazaar.common");
     return (
         <Container className="py-4" as="section">
-            <div role="status" aria-busy="true" className="flex flex-col gap-4">
+            <output aria-busy="true" className="flex flex-col gap-4">
                 <span className="sr-only">{t("loading")}</span>
                 <Skeleton shape="line" className="h-4 w-40" />
                 <Skeleton className="aspect-[2/1] w-full rounded-banner lg:aspect-[3.6/1]" />
@@ -65,7 +65,7 @@ export function PageSkeleton() {
                         </div>
                     ))}
                 </div>
-            </div>
+            </output>
         </Container>
     );
 }
