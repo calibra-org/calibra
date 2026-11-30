@@ -18,7 +18,6 @@ export function RecentlyViewedRail({
     title,
     subtitle,
     href,
-    now,
     titleAttrs,
     subtitleAttrs,
     className,
@@ -30,7 +29,6 @@ export function RecentlyViewedRail({
     subtitle?: string;
     /** "See all" target (the account history page), shown to signed-in shoppers only. */
     href?: string;
-    now?: number;
     /** The Composer's in-place text markers for the title / subtitle. */
     titleAttrs?: TitleAttrs;
     subtitleAttrs?: TitleAttrs;
@@ -44,7 +42,6 @@ export function RecentlyViewedRail({
             icon={History}
             products={products}
             href={initial !== null ? href : undefined}
-            now={now}
             titleAttrs={titleAttrs}
             subtitleAttrs={subtitleAttrs}
             className={className}

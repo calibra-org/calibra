@@ -1,5 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
+import { draftClock } from "#/composer/runtime/clock";
 import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { HomeView } from "#/templates/bazaar/views/home";
@@ -7,13 +8,11 @@ import { HomeView } from "#/templates/bazaar/views/home";
 /**
  * `/` (bazaar): the storefront home, rendered from the shop's Composer design (the editor's draft in
  * its canvas frame, else the published version, else the default composition = the classic home).
+ * It reads no clock for shoppers: countdowns tick on the browser's clock.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     setRequestLocale(locale);
-    /** One clock reading per request: every countdown on the page renders the same server time. */
-    // oxlint-disable-next-line react/purity -- a server component renders once per request; the countdowns need the server's time to render without a placeholder
-    const now = Date.now();
     const [shell, design] = await Promise.all([getBazaarShell(), resolveDesign("bazaar")]);
     return (
         <HomeView
@@ -21,7 +20,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             context={{
                 page: "home",
                 locale,
-                now,
+                now: draftClock(design.edit),
                 refs: design.refs,
                 edit: design.edit,
                 shell: { brand: shell.brand, tree: shell.tree },

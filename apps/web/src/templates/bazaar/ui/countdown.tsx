@@ -10,23 +10,22 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 /**
  * `hh : mm : ss` boxes (plus a day count when more than a day is left) in the locale's digits,
- * ticking on the page's single shared clock. Pass the server's `Date.now()` as `serverNow` so the
- * server already renders the real time left; without it a same-width placeholder shows until
- * mounted (no layout shift either way). Renders nothing once expired and calls `onExpire` once.
+ * ticking on the page's single shared clock. It runs on the browser's clock only: the server (and a
+ * cached page) renders a same-width placeholder, so no stale remaining time is ever baked into the
+ * HTML and nothing shifts when the digits arrive. Renders nothing once expired and calls
+ * `onExpire` once.
  *
  * The ticking digits are `aria-hidden`; screen readers get one static label ("ends in 2 hours 5
  * minutes") that does not chatter every second.
  */
 export function Countdown({
     endsAt,
-    serverNow = null,
     size = "md",
     tone = "default",
     onExpire,
     className,
 }: {
     endsAt: string | number | null | undefined;
-    serverNow?: number | null;
     size?: "sm" | "md";
     /** `onDeal`: light boxes on the accent deal band; `default`: accent-soft boxes on white. */
     tone?: "default" | "onDeal";
@@ -35,7 +34,7 @@ export function Countdown({
 }) {
     const t = useTranslations("bazaar.common");
     const locale = useLocale();
-    const state = useCountdown(endsAt, serverNow);
+    const state = useCountdown(endsAt);
     const expired = useRef(false);
 
     useEffect(() => {

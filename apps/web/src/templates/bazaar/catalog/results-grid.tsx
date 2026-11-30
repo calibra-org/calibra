@@ -30,28 +30,18 @@ const EAGER = 4;
  * One result in the merchant's card style: `standard` the grid card, `dense` the compact card in a
  * tighter grid, `list` a row on phones (one product per line) and the grid card from `lg`.
  */
-function ResultCard({
-    product,
-    style,
-    now,
-    priority,
-}: {
-    product: CardProduct;
-    style: CardStyle;
-    now: number;
-    priority: boolean;
-}) {
+function ResultCard({ product, style, priority }: { product: CardProduct; style: CardStyle; priority: boolean }) {
     if (style === "dense")
-        return <ProductCard product={product} variant="compact" now={now} priority={priority} className="h-full rounded-none" />;
+        return <ProductCard product={product} variant="compact" priority={priority} className="h-full rounded-none" />;
     if (style === "list") {
         return (
             <>
-                <ProductCard product={product} variant="row" now={now} priority={priority} className="px-3 lg:hidden" />
-                <ProductCard product={product} variant="grid" now={now} className="h-full max-lg:hidden" />
+                <ProductCard product={product} variant="row" priority={priority} className="px-3 lg:hidden" />
+                <ProductCard product={product} variant="grid" className="h-full max-lg:hidden" />
             </>
         );
     }
-    return <ProductCard product={product} variant="grid" now={now} priority={priority} className="h-full" />;
+    return <ProductCard product={product} variant="grid" priority={priority} className="h-full" />;
 }
 
 /**
@@ -60,7 +50,7 @@ function ResultCard({
  * while a page loads, a retry on failure and an "all N seen" end line. Crawlers and no-JS visitors
  * get plain `rel="prev"` / `rel="next"` page links. Dims while a filter change streams in.
  */
-export function ResultsGrid({ initial, now }: { initial: ProductPage; now: number }) {
+export function ResultsGrid({ initial }: { initial: ProductPage }) {
     const t = useTranslations("bazaar.catalog");
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
@@ -117,7 +107,7 @@ export function ResultsGrid({ initial, now }: { initial: ProductPage; now: numbe
                 >
                     {products.map((product, index) => (
                         <li key={product.id} className="bg-surface">
-                            <ResultCard product={product} style={cardStyle} now={now} priority={index < EAGER} />
+                            <ResultCard product={product} style={cardStyle} priority={index < EAGER} />
                         </li>
                     ))}
                     {isFetchingNextPage

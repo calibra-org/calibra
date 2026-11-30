@@ -23,7 +23,6 @@ export function CategorySpotlight({
     products,
     subcategories,
     surface,
-    now,
 }: {
     /** The category (from the menu tree when it is there; else `icon: null` draws the generic glyph). */
     category: Pick<CategoryNode, "name" | "href" | "icon" | "iconNode">;
@@ -34,7 +33,6 @@ export function CategorySpotlight({
     subcategories: readonly Pick<CategoryNode, "id" | "name" | "href">[];
     /** Tone classes (`toneClasses()`). */
     surface: string;
-    now?: number;
 }) {
     const t = useTranslations("bazaar.common");
     if (products.length === 0) return null;
@@ -70,7 +68,7 @@ export function CategorySpotlight({
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
                 {products.slice(0, 4).map((product) => (
                     <li key={product.id} className="overflow-hidden rounded-tile bg-surface">
-                        <ProductCard product={product} variant="compact" now={now} />
+                        <ProductCard product={product} variant="compact" />
                     </li>
                 ))}
             </ul>
