@@ -1,6 +1,6 @@
 # Storefront performance: baseline, audit and plan
 
-Status: **plan**. Nothing here is implemented yet. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged.
+Status: **plan**. Nothing here is implemented yet. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged. Phase 0 (spikes) is done: the binding architecture is §8, which overrides earlier sections where they differ.
 
 The owner's goal is a fast bazaar storefront that caches smartly and never asks for the same thing twice. Four decisions are already made and this plan builds on them:
 
@@ -630,3 +630,276 @@ The alternative to `ioredis` plus our own handler is `@mrjasonroy/cache-componen
 6. **Vitals sampling and retention.** 100% below 10 k pageviews per day, else 25%; raw kept 30 days, daily rollups as long as audience data (395 days).
 7. **Public stock counts.** The API exposes per-row stock quantities in product detail (A10). Hide them, or keep "only N left" only?
 8. **Storefront search.** Add a `pg_trgm` index, or switch the storefront to Meilisearch, which is already deployed but unused by the shop.
+
+---
+
+## 8. Implementation decisions (Phase 0: spikes done)
+
+Status: **decided**. Spikes ran on 2026-11-30 against Next 16.4.6 with a throwaway app shaped like the bazaar tree (proxy rewrite → `app/bazaar/[tenant]/[locale]`, next-intl, `'use cache'` loaders reading the real API from this branch on a spare port, `next build` + `next start`). Nothing from the spikes is committed; the app, the request/server scripts and every raw log are in the run's scratchpad under `perf/phase0/`. The owner decisions of §7 are settled and folded in below: instant tag invalidation after commit plus a 5-min safety TTL, the cached shell with live holes, our own ioredis cache handler on a dedicated Redis, the CDN for static files and media only, public stock counts hidden behind a small threshold, storefront search on Meilisearch, and RUM vitals with 100% / 25% sampling and 30-day raw rows.
+
+### 8.1 Spike results
+
+**S1: a per-tenant cached shell at runtime is viable (GO).**
+
+| What | Measured |
+|---|---|
+| Build | A root param needs at least one `generateStaticParams` value under Cache Components, so `[{ tenant: "__shell__", locale }]` is used. A nested dynamic segment needs a placeholder too, or its `params` read must sit under `loading.tsx` / `<Suspense>`; otherwise the build fails with "uncached data outside Suspense". |
+| First request for an unknown tenant URL | Blocking runtime prerender, then stored per URL. Home: TTFB 147 ms with `partialPrefetching` off; 307–454 ms with it on (that includes the cold process). An unlisted product slug: 58–170 ms. |
+| Every later request | **TTFB 8–20 ms, 0 API calls.** The shell already holds the branded header, translated copy and the 24-product list. The cookie holes stream after it (the spike's hole sleeps 120 ms, so total ≈ 135 ms). |
+| Isolation | One route-cache entry per tenant and locale (`…/bazaar/electro/fa`, `…/bazaar/aurora/fa`, `…/bazaar/electro/en`). Each entry carries the tags of every cached function it used (`t:electro`, `t:electro:catalog`, …). |
+| Invalidation | `revalidateTag("t:electro:catalog", { expire: 0 })`: the next electro request re-ran only the catalog loader (TTFB 97 ms), and aurora stayed a hit (8.7 ms). |
+| next-intl | `setRequestLocale(locale)` plus a `getRequestConfig` that reads only `requestLocale` works under Cache Components, on the server and in `NextIntlClientProvider`. fa and en are separate entries. |
+| Client navigation (Playwright, warm) | Click to product 45–75 ms with **0 RSC requests** at click time; back 6–10 ms. |
+| Prefetch | The default `<Link>` fired **48 per-URL prefetches for 24 product links**. Cold, that meant 24 server renders and 24 API calls. Warm, it meant 0 renders (served from the route cache), but the requests still go out. Partial Prefetching's "one shared App Shell per route" does **not** apply here: the proxy rewrite hides the route pattern from the client router, and the root layout ties the shell to its tenant on purpose. |
+| Resume cost | On each request, the PPR resume re-runs every server component that is not itself cached (the layout and page bodies). Components marked `'use cache'` were not re-run (verified). |
+| Failure mode | A `Date.now()` in the shell path is a **runtime 500 on every request to that URL**. The build did not catch it, because the `__shell__` placeholder took a different branch. |
+
+**S2: draft mode bypasses every cache, with one proxy rule added (GO).**
+
+- `draftMode().enable()` sets `__prerender_bypass=<per-build secret>; Path=/; Secure; HttpOnly; SameSite=None` with no `Domain`. The cookie is therefore host-only: it is scoped to the shop's subdomain or custom domain, and other shops never receive it.
+- In draft mode every `'use cache'` function re-executed on every request (fresh API calls) and **stored nothing**. A timestamp marker showed the shopper still getting the original cached value after several draft renders. The route shell was not served to the draft request either.
+- Reading `cookies()` / `headers()` **only when `draftMode().isEnabled`**, even in the root layout outside `<Suspense>`, builds and runs fine. Shoppers keep the cached shell (8 ms), because prerendering sees draft mode as off.
+- A forged bypass value is ignored. A *valid* value copied onto another shop's host does turn draft mode on there, since the secret is per build, not per tenant. That is only an uncached render: the draft itself still needs the editor session, which the API validates per tenant. To close it, the proxy strips `__prerender_bypass` from the forwarded request unless an editor cookie is present. Verified: a stray bypass cookie alone is served from cache.
+- `x-nextjs-cache: HIT` is reported even on draft renders, so tests assert on a rendered marker, never on that header.
+- A PPR response with holes is always `Cache-Control: private, no-cache, no-store`, so no shared cache (Caddy, CDN) can store shop HTML by accident.
+- The editor BFF (`/api/editor/*`) is made of route handlers that read the request. They stay dynamic under Cache Components, and nothing in them is cached. `/api/health` reads nothing, so Cache Components would prerender it at build time; it needs `await connection()`.
+
+**S3: a shared Redis cache across `next start` instances works and fails open (GO).**
+
+- Two instances of one build, both pointed at a private Redis, with a Redis incremental `cacheHandler` (route shells) and a `cacheHandlers.remote` (data).
+- Instance A missed and wrote 1 route entry plus 3 data entries. B's first request was a route-cache hit with 0 loader executions (93 ms, cold process); after that, 10–16 ms.
+- `revalidateTag` on A: B's next request saw the tag as expired and re-ran **only** the catalog loader. Aurora was still a hit on B (37 ms).
+- **Redis stopped:** every request still returned 200 at 50–235 ms TTFB, rendered fully, with no error pages. The revalidate route answered 200 (local only). **Redis restarted:** the client reconnected by itself and the second request was back to 9 ms.
+- Redis adds no measurable latency on a hit (9–10 ms, same as the filesystem cache).
+
+### 8.2 Where the plan was wrong, and what replaces it
+
+1. **`'use cache'` requires `cacheComponents`.** Phase 2 (data cache) cannot land before Cache Components is on. Cache Components is app-wide, and today every tree reads cookies and headers outside `<Suspense>`. So a short serial **foundation step** turns Cache Components on with `export const instant = false` on each root layout. Verified: `instant = false` on a layout lets everything below it block, and the route builds as `ƒ`. Behaviour stays as today, and data caching can start. The bazaar root layout drops its `instant = false` in the shell phase.
+2. **The shared cache needs three handlers, not one.**
+   - Route shells live in the incremental cache (`cacheHandler`, singular), whose tag manifest is per process.
+   - Plain `'use cache'` (`cacheHandlers.default`) is per process too.
+   - Either one would serve stale data on the replicas that did not receive the webhook.
+   - All three handlers share one Redis tag ledger.
+3. **Tenant key = the shop slug, not the numeric id.** The public tenant profile carries no id. The slug is immutable (it is set at provisioning only), path-safe (`[a-z0-9-]{2,40}`), and identical for subdomains and custom domains. So the same value is used for the route param, every cache argument, and every tag (`t:{slug}:…`). The API resolves id → slug when it sends a webhook.
+4. **No per-row product tags on lists.** `cacheTag` takes at most 128 tags per call, and a page entry unions the tags of everything it used. A product write busts `t:{slug}:catalog`, which covers every list, plus `t:{slug}:product:{id}`.
+5. **Prefetch must be explicit.** Viewport prefetch is per URL here (§8.1). `ShopLink` therefore defaults to *intent*, and viewport prefetch is opt-in for short link sets only.
+6. **Cache the heavy components, not only the data.** The resume re-runs non-cached components on every request. Zones, sections, rails, grids, header, footer and mega menu become `'use cache'` components with explicit tenant and locale arguments.
+7. **The build must not depend on the API, and the placeholder must take the real code paths.** `publicApi()` answers `__shell__` with typed empty fixtures, never a network call. Components never branch on `__shell__`. A CI-style smoke test (`next build && next start`, crawl two shops' key routes, every response 200) guards against runtime prerender 500s. A lint rule bans `Date.now()` / `new Date()` (with no argument) / `Math.random()` in bazaar server files outside `'use cache'`.
+8. **"Survives deploys" holds for the tag ledger and for restarts or scaling of one build, not for entries across builds.** Every entry key contains the build id, because the serialized RSC references that build's client modules. Pinning the build id would serve broken references, so it is not done. Instead, a post-deploy warm-up visits each active shop's home and top categories. The API's own Redis cache stays warm across web deploys, so the cold misses are cheap.
+9. **A dedicated `cache-redis`.** The shared `redis` runs `volatile-lru` with AOF and holds the API's keys. Page entries (≈ 150–300 KB compressed per URL) would evict the API's TTL'd keys under pressure. The web cache therefore gets its own instance: `maxmemory 512mb`, `allkeys-lru`, no persistence, on the `data` network.
+10. **The webhook receiver lives at `/internal/revalidate`,** not `/api/internal/…`. Caddy's `block-internal` already answers 404 for `/internal*` on every shop host, including custom domains, so it is reachable only on the internal network (`http://web:3000`). The proxy matcher excludes `internal`.
+
+### 8.3 Next config (target, after the shell phase)
+
+```ts
+const nextConfig: NextConfig = {
+    output: "standalone",
+    cacheComponents: true,
+    partialPrefetching: true,
+    /** Owner decision: instant tag busts + a 5-min safety TTL. `stale` = client router reuse. */
+    cacheLife: {
+        shop: { stale: 300, revalidate: 300, expire: 3600 },    // tenant, theme, design, categories, taxonomy, banners, collections, shipping
+        catalog: { stale: 60, revalidate: 300, expire: 3600 },  // lists, product detail, deals, reviews; capped to the next sale/deal boundary (boundaryLife)
+        reference: { stale: 3600, revalidate: 86400, expire: 604800 }, // regions, cities (platform data)
+    },
+    cacheHandler: path.resolve(import.meta.dirname, "cache/isr-handler.mjs"),            // route shells → Redis
+    cacheHandlers: {
+        default: path.resolve(import.meta.dirname, "cache/memory-handler.mjs"),         // 'use cache' components: in-process LRU + shared tag ledger
+        remote: path.resolve(import.meta.dirname, "cache/remote-handler.mjs"),          // 'use cache: remote' API data: L1 LRU + Redis
+    },
+    cacheMaxMemorySize: 0,               // our handlers size their own L1 (CACHE_L1_MB)
+    deploymentId: process.env.CALIBRA_TAG, // skew protection across replicas during a rolling deploy
+    experimental: { staleTimes: { dynamic: 30, static: 300 } },
+    images: { /* unchanged + */ minimumCacheTTL: 31536000 },  // no customCacheHandler: optimized images stay on the .next/cache volume
+};
+```
+
+- The handlers are configured only when `CACHE_REDIS_URL` is set. Without it (dev, tests), Next's built-in in-memory handlers are used, and invalidation still works within one process.
+- Phase 1 ships only `experimental.staleTimes`. The foundation step adds `cacheComponents`, `partialPrefetching` and `cacheLife`. The cache-handler WP adds the handlers.
+
+### 8.4 File layout
+
+```
+apps/web/
+├── cache/                              # loaded by Next outside the bundle (plain .mjs, ioredis)
+│   ├── redis.mjs                       # one ioredis client per process: enableOfflineQueue false, maxRetriesPerRequest 0, commandTimeout 250 ms, key prefix `next:`
+│   ├── ledger.mjs                      # tag ledger: HSET next:tags {tag → {stale, expired}} + ZADD next:taglog; refresh since last sync; pending queue replayed on reconnect
+│   ├── l1.mjs                          # byte-bounded LRU (CACHE_L1_MB, default 64)
+│   ├── isr-handler.mjs                 # incremental cacheHandler: build-id-prefixed keys, v8 serialize + gzip(1), TTL = expire, ledger check on get
+│   ├── remote-handler.mjs              # cacheHandlers.remote: L1 → Redis, fail-open
+│   ├── memory-handler.mjs              # cacheHandlers.default: L1 only, ledger-aware
+│   └── *.test.mjs                      # node:test against a fake client (plus an opt-in live-Redis test)
+├── src/lib/data/public/                # PUBLIC, cookie-free, cached loaders (lint: no next/headers, no #/lib/session, no getLocale())
+│   ├── client.ts                       # publicApi(tenant, locale): the only cookie-free SDK client
+│   ├── tags.ts                         # tag builders (below) + isTenantTag() for the webhook guard
+│   ├── life.ts                         # boundaryLife(items): cacheLife capped to the next sale/deal boundary
+│   ├── fixtures.ts                     # typed empty payloads for the "__shell__" build placeholder
+│   └── tenant.ts catalog.ts product.ts taxonomy.ts design.ts deals.ts collections.ts banners.ts reviews.ts shipping.ts
+├── src/lib/data.ts                     # PERSONAL loaders only (session-bound apiServer): cart, me, favourites, orders, addresses, alerts, recently viewed, editor
+├── src/app/internal/revalidate/route.ts   # signed webhook receiver
+├── src/lib/revalidate/                 # verify.ts (HMAC, window, replay LRU), guard.ts (tenant tag namespace) + tests
+├── src/app/bazaar/[tenant]/[locale]/…  # the moved tree (shell phase)
+├── src/templates/bazaar/ui/link.tsx    # ShopLink
+├── src/lib/client/prefetch-gate.ts     # concurrency cap + per-href dedupe + network check (+ test)
+└── src/lib/client/use-quiet-refresh.ts
+```
+
+### 8.5 Tags
+
+Every entry carries `t:{slug}` plus its kind tags. The webhook accepts a tag only when it equals `t:{slug}` or matches `^t:{slug}:[a-z-]+(:[A-Za-z0-9_-]{1,64})?$` for the `tenant_slug` named in the signed body.
+
+| Tag | On | Busted by (API, after commit) |
+|---|---|---|
+| `t:{slug}` | everything | `tenantChanged`: template, status, domain, plan, currency_code |
+| `t:{slug}:tenant` | profile, branding/theme CSS, money config | branding and currency settings, `designPublished` (theme) |
+| `t:{slug}:design` | the published design + refs, and every cached zone/section component | `designPublished`, `collectionsChanged`, `taxonomyChanged` |
+| `t:{slug}:catalog` | every list, rail, count, facet/price span, search fallback, 404-by-slug | any product write, import + rollback, `dealsChanged`, `collectionsChanged`, review moderation, `stock_status` flips |
+| `t:{slug}:product:{id}` | product detail, variations | that product's writes, media, its review moderation, and stock movements that change what is shown (status flip, or crossing the "only N left" threshold) |
+| `t:{slug}:categories` | tree, category pages, menus | `taxonomyChanged` (categories) |
+| `t:{slug}:taxonomy` | brands, attributes + terms, tags | `taxonomyChanged` |
+| `t:{slug}:deals` | the deals block, `/deals` | `dealsChanged`, deal counters at checkout |
+| `t:{slug}:collections` | home collections, collection pages | `collectionsChanged`, product writes (counts) |
+| `t:{slug}:banners` | placements | `bannersChanged`, `designPublished` |
+| `t:{slug}:reviews:{productId}` | review list and summary | review approve, moderate, reply |
+| `t:{slug}:shipping` | public shipping methods | `shippingZonesChanged` |
+
+Quantity-only stock movements above the threshold bust **nothing**, because the storefront no longer shows quantities (owner decision). The API sends `revalidateTag(tag, { expire: 0 })` semantics for every tag (decision 1: no stale serve after a write).
+
+### 8.6 Public data client
+
+```ts
+/** lib/data/public/client.ts — server-only. */
+export interface TenantKey { readonly slug: string }            // validated: /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/ or "__shell__"
+export const SHELL_TENANT: TenantKey = { slug: "__shell__" };
+export function publicApi(tenant: TenantKey, locale: Locale): ApiClient;
+// X-Calibra-Tenant: slug, Accept-Language: locale, x-request-id; never a bearer, cart cookie, or request API;
+// 15 s timeout; base API_BASE_URL ?? NEXT_PUBLIC_API_BASE_URL; "__shell__" → fixtures, no network.
+
+/** One loader shape, everywhere in lib/data/public/*: */
+export async function getCategories(tenant: TenantKey, locale: Locale): Promise<CategoryTree> {
+    "use cache: remote";
+    cacheLife("shop");
+    cacheTag(...tags.of(tenant, "categories"));                  // → ["t:{slug}", "t:{slug}:categories"]
+    return unwrap(await publicApi(tenant, locale).GET("/api/v1/categories", { … }));
+}
+```
+
+- **Errors.** A thrown error is never cached. A 5xx or timeout therefore throws, and the page's error boundary handles it. A 404 returns `null` and **is** cached, tagged `t:{slug}:catalog` as well, so the next product write busts it.
+- **Arguments.** Only canonical values: the query normalized by `lib/catalog-query.ts`, `limit` clamped, page ≤ 50. `search=` lists are not cached; they go to Meilisearch through the API live.
+- **Personal data never enters these functions.** `is_favorite`, viewer state, deliver-to, recently viewed and alerts are holes.
+- `'use cache'` (default handler) is for components and pure derivations, such as the theme stylesheet from branding and a section's RSC. `'use cache: remote'` is for API payloads.
+
+### 8.7 ShopLink
+
+```tsx
+/** templates/bazaar/ui/link.tsx — "use client"; wraps `Link` from #/lib/i18n/navigation. */
+export type PrefetchPolicy = "intent" | "eager" | "viewport" | "none";
+export interface ShopLinkProps extends Omit<ComponentProps<typeof Link>, "prefetch"> {
+    /** Default "intent". */
+    prefetch?: PrefetchPolicy;
+}
+export function ShopLink(props: ShopLinkProps): ReactElement;
+```
+
+| Policy | Behaviour |
+|---|---|
+| `intent` (default) | `prefetch={armed ? true : false}`. It is armed on `pointerenter` with a fine pointer after an 80 ms dwell, on `touchstart`, or on `focus`, through the gate. |
+| `eager` | Armed on `requestIdleCallback` after load. For the bottom nav, header logo, and mega-menu roots. |
+| `viewport` | `prefetch="auto"`. Only for short link sets (≤ 8: category chips, breadcrumbs). |
+| `none` | `prefetch={false}`. **Forced** for cart, checkout, account, login, `/__editor`, `?_cmp`, and external or `target` links, whatever the prop says. |
+
+- **Gate** (`lib/client/prefetch-gate.ts`): at most 2 arms in flight (a slot frees after 1.5 s); the newest intent wins, and the queue keeps 4; each href arms at most once per 5 min.
+- **Constrained network.** This means `navigator.connection.saveData`, `effectiveType` of `slow-2g`, `2g` or `3g`, or `deviceMemory` ≤ 2. On a constrained network, `eager` and `viewport` degrade to `intent`, and `intent` arms only on `touchstart` / `focus`.
+- **Lint.** `calibra/bazaar-shop-link` bans the raw i18n `Link` in `templates/bazaar/**` and `app/bazaar/**`, except `ui/link.tsx` itself.
+
+### 8.8 Cache handler behaviour (Redis)
+
+- **Keys.**
+  - Shells: `next:isr:{BUILD_ID}:{opaque key}`, stored as a gzip(level 1) of `v8.serialize({ value, lastModified })`, with TTL = the entry's `expire` (default 3600).
+  - Data: `next:uc:{key}`, stored as a JSON meta line plus the value bytes, with TTL = `expire`. Next's key already contains the build id and the arguments, and therefore the tenant.
+- **Tags.** `updateTags` / `revalidateTag` write the ledger, and the local mirror first. `refreshTags` runs once per request: one `ZRANGEBYSCORE` since the last sync, plus `HMGET` of the changed tags. The ISR handler refreshes the ledger in `get`.
+  - An entry whose tag `expired` is newer than its timestamp is a miss.
+  - A `stale` tag (SWR, not used by our webhook) is served with `revalidate: -1`.
+  - Ledger rows older than the longest `expire` + 1 h are pruned by the handler, at most once a minute.
+- **Fail-open.**
+  - Every Redis call is wrapped. `get` returns a miss, and `set` / `refreshTags` are no-ops.
+  - Tags written during an outage go into a pending queue that is replayed on `ready`.
+  - L1 keeps serving its entries for at most 60 s past the last successful ledger sync, then misses.
+  - The webhook answers **503** when it could not write the ledger, so the API job retries.
+  - Errors are logged at most once per 5 s per process, with a `calibra_web_cache_redis_errors_total` counter for the follow-up metrics work.
+- **Never stored.** Draft-mode renders (Next skips them; S2) and anything for a request carrying an editor cookie.
+
+### 8.9 Edit mode (S2 applied)
+
+- `/__editor/start` (POST) additionally calls `draftMode().enable()` on the shop host. Leaving the editor (and the editor's sign-out) calls `disable()`.
+- **Proxy.**
+  - It strips `__prerender_bypass` from the forwarded request unless an editor cookie is present.
+  - It keeps `private, no-store`, `Vary: Cookie` and `noindex` for editor-cookie requests.
+  - The frame and version headers (`x-calibra-composer*`) are set only with an editor cookie, as today.
+- **Rendering.**
+  - The layout and `i18n/request.ts` read `headers()` / `cookies()` **only inside `if ((await draftMode()).isEnabled)`**. The draft theme, the frame-agent mount, the Composer catalog and the version preview all live behind that branch.
+  - `editorContext()` still validates the session with the API before any draft is shown.
+  - `getDraftDesign`, `getDesignVersion` and `apiEditor` stay uncached; `publishedDesign(tenant)` is `'use cache: remote'`.
+- **Caddy.** The `@composer_editor` matcher also matches `__prerender_bypass`, so `Vary: Cookie` is appended. The CDN rule set (static and media only) never caches HTML anyway.
+- **Test.** The frame-vs-shopper check of §3.5 asserts a rendered marker, not `x-nextjs-cache`.
+
+### 8.10 Phases and file ownership
+
+Within a phase the WPs own disjoint files and run in parallel. Phases run in order, except the vitals WPs (P-V), which can run any time. The SDK is regenerated with `pnpm --filter @calibra/sdk codegen` by whichever WP lands second; generated files are never hand-merged.
+
+**P1: quick wins (parallel)**
+
+| WP | Owns | Content |
+|---|---|---|
+| 1a router | `next.config.ts` (`experimental.staleTimes` only), `templates/bazaar/ui/link.tsx`, `lib/client/prefetch-gate.ts` (+test), the `Link` → `ShopLink` swap across `templates/bazaar/**` + `app/bazaar/**` (import lines and props only), `toolings/lint` rule `bazaar-shop-link` | §8.7 |
+| 1b actions | `src/actions/*`, `lib/client/{use-cart,use-cities,use-checkout,use-recently-viewed,query-provider}.ts(x)`, `actions/recently-viewed.ts`, new `app/api/{cart,cart/delivery-slots,regions/[id]/cities,recently-viewed}/route.ts` | Drop `refresh()` from cart/list mutations; reads move to GET routes; Query defaults (§3.7) |
+| 1c payload | `app/bazaar/[locale]/layout.tsx` (the messages prop only), `lib/i18n/client-namespaces.ts` (new), `lib/fonts.ts`, `templates/bazaar/product/product-image.tsx`, card `sizes` in `templates/bazaar/product/product-card*.tsx` | Client message namespaces, Inter `preload: false`, card sizes, LCP `preload` |
+| 1d fan-out | `lib/data.ts` (attributes, brands), `lib/page-models/catalog.ts`, `app/bazaar/[locale]/(shop)/{products,deals}/page.tsx`, `templates/bazaar/shell/load-shell.ts` | Parallelize waterfalls; brands only on search open |
+| 1e api-correct | `app/services/cache_invalidation.ts`, `inventory_service.ts`, `jobs/run_import_job.ts`, `admin/media_controller.ts`, review controllers, `platform/tenants_controller.ts`, `settings_general_controller.ts`, `product_transformer.ts` (stock fields), `metrics_middleware.ts`, OpenAPI storefront product schemas + SDK | A1 after-commit busts, A2 missing busts, **A10**: public `stock_quantity` removed; `low_stock_remaining` (≤ `LOW_STOCK_PUBLIC_THRESHOLD`, default 5, else null) added; A11 access log |
+| 1f measure | `apps/web/scripts/perf-measure.mjs`, `lib/api.ts` (`PERF_API_LOG` + `x-request-id` only) | Permanent instrumentation; the "after P1" numbers go into this doc |
+
+**P2: foundation (serial, 1 agent, small)**: `next.config.ts` (`cacheComponents`, `partialPrefetching`, `cacheLife`); `export const instant = false` on `app/[locale]/layout.tsx`, `app/bazaar/[locale]/layout.tsx` and `app/platform/**/layout.tsx`; `generateStaticParams` for the root `[locale]` params; delete `dynamic = "force-dynamic"` (`__editor/page.tsx`); `await connection()` in `api/health`. Exit criteria: the build passes, behaviour is unchanged, and the full gate and `perf-measure` are unchanged.
+
+**P3: data cache, invalidation, shared cache (parallel)**
+
+| WP | Owns | Content |
+|---|---|---|
+| 3a web-data | `lib/data/public/**` (new), `lib/api.ts` (`publicApi`), `lib/data.ts` (public loaders removed; personal kept), `lib/page-models/*`, `templates/bazaar/home/load-home.ts`, `templates/bazaar/shell/load-shell.ts`, `composer/runtime/resolve-design.ts`, `lib/tenant/current-tenant.ts` (`tenantKey()`) | §8.6; tenant as argument; personal data out of public loaders (F-9) |
+| 3b web-revalidate | `app/internal/revalidate/route.ts`, `lib/revalidate/**` (+tests), `proxy.ts` matcher line only | HMAC `t=…,v1=…` over `t + "." + body`, ±300 s window, id-replay LRU (10 min), namespace guard (§8.5), 503 on ledger failure |
+| 3c api-notify | `app/jobs/storefront_revalidate_job.ts`, `app/services/cache_invalidation.ts` (dispatch hook only, after 1e), `start/env.ts`, `config/storefront.ts` | Coalesce 250 ms per tenant, dedupe, retry 5× with backoff; id → slug; `calibra_storefront_revalidate_total{result}` |
+| 3d api-perf | migrations, `catalog_sql.ts`, `product_listing.ts`, `product_transformer.ts` (card projection), `collection_service.ts`, attributes/products controllers, OpenAPI + SDK | A3–A8, A12 |
+| 3e lint | `toolings/lint` | `use-cache-tenant-arg`, request APIs banned in `lib/data/public/**`, `no-render-clock` (`Date.now` / `new Date()` / `Math.random` outside `'use cache'` in bazaar server files) |
+| 3f cache-handler | `apps/web/cache/**`, `next.config.ts` (`cacheHandler(s)`, `cacheMaxMemorySize`, `deploymentId`), `pnpm-workspace.yaml` + `apps/web/package.json` (`ioredis`, `web-vitals` via the catalog) | §8.8 |
+| 3g deploy | `deploy/compose.yaml`, `.env.production.example`, `deploy/RUNBOOK.md`, `deploy/caddy/Caddyfile`, `apps/web/Dockerfile` | web on `data`; `cache-redis` service; `API_BASE_URL=http://api:3333`; `STOREFRONT_REVALIDATE_SECRET`, `STOREFRONT_INTERNAL_URL`, `CACHE_REDIS_URL`; a `.next/cache` volume (images); `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`; draft cookie added to the editor matcher; ArvanCloud: cache `/_next/static/*`, `/_next/image*` (full query key) and the media bucket only, bypass everything else; a post-deploy warm-up step |
+
+**P4: search on Meilisearch (after 3d, which owns `product_listing.ts`)**
+
+| WP | Owns | Content |
+|---|---|---|
+| 4a api-search | `app/services/search/**` (new), `app/jobs/search_index_job.ts`, `commands/search_reindex.ts`, `config/search.ts`, the search branch in `product_listing.ts`, the suggest controller, `apps/api/package.json` (`meilisearch`, exact pin), OpenAPI + SDK if suggestions change shape | **One index per tenant** (`products_t{id}`): isolation by construction, and the API is the only Meilisearch client. Upserts run on after-commit product, stock-status, taxonomy and deal writes, through the job. A circuit breaker (3 failures → 30 s open) falls back to today's Postgres `ILIKE` path. Typo tolerance stays on. Suggestions cover products, categories and brands. |
+| 4b web-search | `app/api/suggest/route.ts`, `lib/client/use-suggest.ts`, `templates/bazaar/shell/search*.tsx` | Consumes the new suggestions; search pages stay live (uncached) |
+
+**P5: cached shell + holes (gated on S1/S2 = GO)**. 5a lands first; 5b, 5c and 5d then run in parallel.
+
+| WP | Owns | Content |
+|---|---|---|
+| 5a routing | `proxy.ts`, `lib/templates/rewrite.ts` (+test), `lib/templates/route-parity.test.ts`, the move `app/bazaar/[locale]` → `app/bazaar/[tenant]/[locale]` (with `generateStaticParams` `__shell__`), drop `instant = false` from the bazaar root layout, `lib/i18n/request.ts`, `app/%5F%5Feditor/**` (draft mode enable/disable), `composer/runtime/editor-cookie.ts` | Rewrite to `/bazaar/{slug}/{locale}`; strip the bypass cookie; draft-gated header reads; the proxy's tenant lookup becomes an in-process LRU (60 s, cleared by the webhook for `t:{slug}`) |
+| 5b holes-shell | `app/bazaar/[tenant]/[locale]/layout.tsx`, `(shop)/layout.tsx`, `(focus)/layout.tsx`, `templates/bazaar/shell/**`, `templates/bazaar/providers.tsx`, `lib/client/query-provider.tsx`, `templates/bazaar/session-seed.tsx` (new) | `SessionSeed` hole, deliver-to hole, badge holes; header, footer and mega menu as `'use cache'` components |
+| 5c holes-pages | `templates/bazaar/views/**`, `home/**`, `pdp/**`, `catalog/**`, `composer/runtime/render-zone.tsx`, `templates/bazaar/composer/**`, `product/recently-viewed-*`, `ui/countdown*`, `lib/client/use-countdown.ts`, page files under `(shop)` | Zones and sections as cached components; PDP viewer and shipping holes; client recently viewed; client-clock countdowns; no `Date.now()` in render; listing grids under `<Suspense>` (searchParams) |
+| 5d nav | `lib/client/use-quiet-refresh.ts`, `templates/bazaar/providers.tsx` (the hook mount line only, after 5b) | Quiet refresh after 60 s on a cached revisit; the tour shows no skeleton |
+
+**P-V: real-user vitals (parallel with any phase; independent files)**: as §4 Phase 5 (5a–5d there), with `web-vitals` from the catalog (added by 3f, or by the vitals web WP if it lands first: whichever lands second rebases onto it).
+
+### 8.11 Risks and how each is handled
+
+| Risk | Handling |
+|---|---|
+| A runtime prerender error (clock, random, request API) is a **500 for that URL** and slips past the build | The `no-render-clock` lint; placeholder fixtures that take the real branches; a smoke crawl of 2 shops × the key routes against `next start` in the gate of every P5 WP |
+| Cross-tenant leakage | The tenant is an explicit argument of every cached function (in the key, verified) and the first route param; publicApi has no request access (lint); the webhook namespace guard; an e2e test that loads electro and aurora interleaved, and fetches `/bazaar/aurora/fa` on electro's host (must 404), in both document and `_rsc` form |
+| Personal data in a shared entry | Personal loaders stay session-bound in `lib/data.ts` and live only inside `<Suspense>` holes; lint; a signed-in vs guest render diff |
+| Redis memory | A dedicated `cache-redis` with `allkeys-lru` + TTL = expire + gzip; dashboard key count and bytes; L1 bounded |
+| Stale after a missed webhook | Job retries; a 503 from the receiver on ledger failure; pending-tag replay; the 5-min `revalidate` safety net |
+| The first visit per new URL blocks (≈ 60–450 ms) | Accepted. The post-deploy warm-up covers home and top categories; intent prefetch pre-renders the next page before the click |
+| Resume CPU (non-cached components re-run per request) | Heavy subtrees become cached components (P5b/5c); measured by perf-measure's server timing |
+| `instant = false` hides a slow route | It is a P2 shim only, removed for bazaar in 5a; the default template keeps it (it is not the performance target) |
+| next-intl or Next behaviour drift in a patch release | The Next version is pinned in the catalog; the spike scripts in the scratchpad are re-runnable |
