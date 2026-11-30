@@ -4,12 +4,30 @@ import { DateTime } from "luxon";
 import { UserFactory } from "#factories/user_factory";
 import AdminNotification from "#models/admin_notification";
 import InventoryItem from "#models/inventory_item";
+import OrderAddress from "#models/order_address";
 import ProductReview from "#models/product_review";
 import { createTaxableProduct } from "#tests/helpers/cart";
-import { makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
+import { iranRegionId, makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 const URL = "/api/v1/admin/notifications";
+
+async function addBillingAddress(
+    orderId: bigint | number,
+    who: { firstName: string; lastName: string; phone: string | null },
+): Promise<void> {
+    await OrderAddress.create({
+        orderId,
+        kind: "billing",
+        ...who,
+        addressLine1: "Test St 1",
+        city: "Tehran",
+        country: "IR",
+        regionId: await iranRegionId(),
+        postcode: "1234567890",
+        attributes: {},
+    } as never);
+}
 
 async function seedNotification(userId: bigint | number, overrides: Partial<AdminNotification> = {}) {
     return AdminNotification.create({
@@ -57,7 +75,41 @@ test.group("/api/v1/admin/notifications", (group) => {
         assert.equal(body.meta.unread, 1);
         assert.equal(body.meta.channel, `notifications/${TEST_TENANT_ID}/${admin.id}`);
         assert.equal(body.data[0].title, "New order #1043");
-        assert.equal(body.data[1].body, "Placed by sara@example.com.");
+        assert.equal(body.data[1].body, "Placed by sa**@example.com.");
+    });
+
+    test("an order notification with no customer label reads Guest in both locales", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        await seedNotification(admin.id, { params: { number: "1050", customer: "" }, entityId: 999_999 } as never);
+        const en = await client.get(URL).header("accept-language", "en").loginAs(admin);
+        en.assertStatus(200);
+        en.assertAgainstApiSpec();
+        assert.equal(en.body().data[0].body, "Placed by a guest.");
+        const fa = await client.get(URL).header("accept-language", "fa").loginAs(admin);
+        assert.equal(fa.body().data[0].body, "ثبت‌شده توسط مهمان.");
+    });
+
+    test("an older blank-label order notification is filled from the order at read time", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const named = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        await addBillingAddress(named.id, { firstName: "Shohreh", lastName: "Mohaddesi", phone: "+989137305871" });
+        const phoneOnly = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        await addBillingAddress(phoneOnly.id, { firstName: "", lastName: "", phone: "+989137305871" });
+        await seedNotification(admin.id, {
+            params: { number: "1", customer: "" },
+            entityId: Number(named.id),
+            createdAt: DateTime.utc().minus({ hours: 1 }),
+        } as never);
+        await seedNotification(admin.id, { params: { number: "2", customer: "" }, entityId: Number(phoneOnly.id) } as never);
+
+        const res = await client.get(URL).header("accept-language", "en").loginAs(admin);
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data[0].body, "Placed by 0913****871.");
+        assert.equal(res.body().data[1].body, "Placed by Shohreh Mohaddesi.");
+        const stored = await AdminNotification.query().where("user_id", Number(admin.id)).orderBy("id", "asc");
+        assert.equal(stored[0]?.params.customer, "", "the read-time fill is never persisted");
     });
 
     test("filters to unread with the TableView grammar and renders Persian copy", async ({ client, assert }) => {
@@ -124,6 +176,20 @@ test.group("admin notification producers", (group) => {
             [Number(admin.id), Number(second.id)],
         );
         assert.equal(Number(rows[0]?.entityId), Number(order.id));
+        assert.equal(rows[0]?.params.customer, "");
+    });
+
+    test("an order notification names the customer from the billing address", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("admin").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const order = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        await addBillingAddress(order.id, { firstName: "Mina", lastName: "Karimi", phone: "09121234567" });
+
+        const res = await client.post(`/api/v1/admin/orders/${order.id}/status`).loginAs(admin).json({ to_status: "pending" });
+        res.assertStatus(200);
+
+        const row = await AdminNotification.query().where("type", "order.placed").firstOrFail();
+        assert.equal(row.params.customer, "Mina Karimi");
     });
 
     test("crossing the low-stock threshold notifies once while unread", async ({ client, assert }) => {

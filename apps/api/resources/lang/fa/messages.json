@@ -247,7 +247,8 @@
     "notifications": {
         "order_placed": {
             "title": "سفارش جدید #{number}",
-            "body": "ثبت‌شده توسط {customer}."
+            "body": "ثبت‌شده توسط {customer}.",
+            "guest": "مهمان"
         },
         "low_stock": {
             "title": "موجودی کم: {product}",

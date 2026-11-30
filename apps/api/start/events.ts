@@ -6,6 +6,7 @@ import AdminAuditLog from "#models/admin_audit_log";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
+import { orderCustomerLabels } from "#services/notifications/order_customer_label";
 
 /**
  * Wire domain events to their listeners. Each listener does exactly one thing — keeping
@@ -47,13 +48,18 @@ emitter.on("order:status_changed", async ({ order }) => {
 emitter.on("order:placed", async ({ order }) => {
     await CacheInvalidation.customerChanged(order.tenantId, order.customerId as bigint | number | null | undefined);
 });
-/** A new order lands in every admin's notification bell (deep-links to the order preview). */
+/**
+ * A new order lands in every admin's notification bell (deep-links to the order preview). The
+ * "placed by" label is the customer's name, else their masked phone or email; it stays blank for
+ * a guest with none of them and renders as "Guest" in the reader's locale.
+ */
 emitter.on("order:placed", async ({ order }) => {
+    const labels = await orderCustomerLabels([Number(order.id)]).catch(() => new Map<number, string>());
     await notifyAdmins({
         type: "order.placed",
         titleKey: "notifications.order_placed.title",
         bodyKey: "notifications.order_placed.body",
-        params: { number: String(order.orderNumber), customer: order.billingEmail ?? "" },
+        params: { number: String(order.orderNumber), customer: labels.get(Number(order.id)) ?? "" },
         entityKind: "order",
         entityId: order.id,
     });
