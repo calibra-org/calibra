@@ -468,6 +468,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a pageview (storefront BFF only)
+         * @description First-party audience analytics. The storefront's own server (`/api/visit`) calls this once per pageview after classifying the visit — the browser never does. The visit is sessionized (30 minutes of inactivity closes a session), linked to the signed-in shopper when a bearer is sent (the guest / member split), and to the order when the path is the checkout success page and `order_key` names one of this shop's orders. Stored per shop under RLS: a keyed hash of `visitor_id` (never the value), the classified dimensions and the query-less path — no IP, no User-Agent, no referrer URL. Bots (by `user_agent`) and requests without a shop are dropped silently; every accepted or dropped visit answers `204`.
+         */
+        post: operations["storefrontVisitsStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/deals": {
         parameters: {
             query?: never;
@@ -3130,6 +3150,32 @@ export interface components {
             };
         };
         /**
+         * AudienceVisitInput
+         * @description One pageview as classified by the storefront BFF. `visitor_id` is the shop-domain visitor cookie (hashed with the app key before it is stored); `path` may carry a query string, which is dropped. `user_agent` is only re-checked for bots and never stored.
+         */
+        AudienceVisitInput: {
+            visitor_id: string;
+            path: string;
+            /** @enum {string} */
+            source: "direct" | "search" | "social" | "marketplace" | "campaign" | "referral";
+            /** @description Short source name (`google`, `instagram`, `torob`, `sms`, or a referring host). */
+            source_name?: string;
+            utm_campaign?: string;
+            /** @enum {string} */
+            device: "mobile" | "tablet" | "desktop";
+            /** @enum {string} */
+            os: "android" | "ios" | "windows" | "macos" | "linux" | "other";
+            /** @enum {string} */
+            browser: "chrome" | "safari" | "firefox" | "edge" | "samsung" | "opera" | "other";
+            /** @description Device screen width in CSS px. */
+            screen_width?: number;
+            /** @description `Accept-Language` (only the primary subtag is kept). */
+            language?: string;
+            /** @description The success page's order key. */
+            order_key?: string;
+            user_agent?: string;
+        };
+        /**
          * DealCategory
          * @description A root category holding at least one product of the deals block (the `/deals` category tabs).
          */
@@ -5104,6 +5150,29 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    storefrontVisitsStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AudienceVisitInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded, or dropped as a bot. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationError"];
         };
     };
     storefrontDealsShow: {

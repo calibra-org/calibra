@@ -59,6 +59,97 @@ export class AdminNotificationSchema extends BaseModel {
   declare userId: bigint | number
 }
 
+export class AnalyticsDailySchema extends BaseModel {
+  static $columns = ['bounces', 'checkoutSessions', 'computedAt', 'day', 'dimension', 'key', 'orders', 'pageviews', 'revenue', 'sessions', 'tenantId', 'visitors'] as const
+  $columns = AnalyticsDailySchema.$columns
+  @column()
+  declare bounces: number
+  @column()
+  declare checkoutSessions: number
+  @column.dateTime()
+  declare computedAt: DateTime
+  @column.date()
+  declare day: DateTime
+  @column()
+  declare dimension: string
+  @column()
+  declare key: string
+  @column()
+  declare orders: number
+  @column()
+  declare pageviews: number
+  @column()
+  declare revenue: bigint | number
+  @column()
+  declare sessions: number
+  @column({ isPrimary: true })
+  declare tenantId: bigint | number
+  @column()
+  declare visitors: number
+}
+
+export class AnalyticsEventSchema extends BaseModel {
+  static $columns = ['id', 'occurredAt', 'path', 'sessionId', 'tenantId'] as const
+  $columns = AnalyticsEventSchema.$columns
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare path: string
+  @column()
+  declare sessionId: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
+export class AnalyticsSessionSchema extends BaseModel {
+  static $columns = ['browser', 'customerId', 'device', 'id', 'isNewVisitor', 'landingPath', 'language', 'lastSeenAt', 'orderId', 'orderTotal', 'os', 'pageviews', 'reachedCheckout', 'screen', 'source', 'sourceName', 'startedAt', 'synthetic', 'tenantId', 'utmCampaign', 'visitorHash'] as const
+  $columns = AnalyticsSessionSchema.$columns
+  @column()
+  declare browser: string
+  @column()
+  declare customerId: bigint | number | null
+  @column()
+  declare device: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare isNewVisitor: boolean
+  @column()
+  declare landingPath: string
+  @column()
+  declare language: string | null
+  @column.dateTime()
+  declare lastSeenAt: DateTime
+  @column()
+  declare orderId: bigint | number | null
+  @column()
+  declare orderTotal: bigint | number | null
+  @column()
+  declare os: string
+  @column()
+  declare pageviews: number
+  @column()
+  declare reachedCheckout: boolean
+  @column()
+  declare screen: string | null
+  @column()
+  declare source: string
+  @column()
+  declare sourceName: string | null
+  @column.dateTime()
+  declare startedAt: DateTime
+  @column()
+  declare synthetic: boolean
+  @column()
+  declare tenantId: bigint | number
+  @column()
+  declare utmCampaign: string | null
+  @column()
+  declare visitorHash: string
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns

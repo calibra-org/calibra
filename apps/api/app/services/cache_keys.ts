@@ -53,6 +53,11 @@ export const CacheTags = {
     /** Merchandising banners (`GET /api/v1/storefront/placements`). Busted by every admin banner write. */
     storefrontBanners: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:storefront:banners`,
     adminReports: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:reports`,
+    /**
+     * Audience report reads (`/api/v1/admin/reports/audience*`). Busted by the `audience-rollup`
+     * schedule for every shop whose `analytics_daily` rows it rewrote (see `#services/audience/rollup`).
+     */
+    adminAudience: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:audience`,
     adminCustomers: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:admin:customers`,
     adminCustomer: (tenantId: TenantId, customerId: number | string | bigint): string =>
         `${tenantSegment(tenantId)}:admin:customer:${String(customerId)}`,

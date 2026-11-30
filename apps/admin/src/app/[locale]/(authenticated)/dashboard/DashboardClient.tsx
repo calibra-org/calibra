@@ -30,6 +30,7 @@ import {
     useSalesSeries,
     useTopProducts,
 } from "#/lib/queries/dashboard";
+import { AudienceCard } from "#/views/dashboard/audience-card";
 import { CustomerInsightsCard } from "#/views/dashboard/customer-insights-card";
 import { LazyRegionalMapCard } from "#/views/dashboard/regional/lazy-regional-map-card";
 
@@ -157,23 +158,27 @@ export function DashboardClient() {
                 </Card>
             </div>
 
-            <Card>
-                <CardHeader className="flex items-center justify-between pb-2">
-                    <div>
-                        <CardTitle className="text-base">{t("recentCustomers")}</CardTitle>
-                        <CardDescription>{t("recentCustomersSubtitle")}</CardDescription>
-                    </div>
-                    <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
-                        <Link href="/customers">
-                            {t("viewAll")}
-                            <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                        </Link>
-                    </Button>
-                </CardHeader>
-                <CardContent className="px-0">
-                    <RecentCustomersList locale={locale} emptyLabel={t("noNewCustomers")} />
-                </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <Card className="xl:col-span-2">
+                    <CardHeader className="flex items-center justify-between pb-2">
+                        <div>
+                            <CardTitle className="text-base">{t("recentCustomers")}</CardTitle>
+                            <CardDescription>{t("recentCustomersSubtitle")}</CardDescription>
+                        </div>
+                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                            <Link href="/customers">
+                                {t("viewAll")}
+                                <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                            </Link>
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="px-0">
+                        <RecentCustomersList locale={locale} emptyLabel={t("noNewCustomers")} />
+                    </CardContent>
+                </Card>
+
+                <AudienceCard />
+            </div>
         </section>
     );
 }

@@ -66,3 +66,21 @@ export const adminStockReportValidator = vine.compile(
         format: vine.enum(["csv"]).optional(),
     }),
 );
+
+/**
+ * Audience report TABLE endpoints (`…/reports/audience/sources`, `…/reports/audience/pages`): the
+ * report-table window + flat sort + pagination contract, sorted by visits / orders / conversion /
+ * pageviews. `kind` picks landing pages (where visits start) or every page viewed.
+ */
+export const adminAudienceTableValidator = vine.compile(
+    vine.object({
+        date_from: vine.string().trim().maxLength(40),
+        date_to: vine.string().trim().maxLength(40),
+        kind: vine.enum(["landing", "page"]).optional(),
+        order_by: vine.enum(["sessions", "orders", "conversion_rate", "pageviews"]).optional(),
+        order_dir: vine.enum(["asc", "desc"]).optional(),
+        page: vine.number().min(1).optional(),
+        limit: vine.number().min(1).max(200).optional(),
+        format: vine.enum(["csv"]).optional(),
+    }),
+);

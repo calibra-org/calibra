@@ -12,6 +12,7 @@ import { MobileNav } from "#/components/layout/mobile-nav";
 import { MoneyProvider } from "#/components/money";
 import { ToastProvider } from "#/components/ui/toast";
 import { FavoritesProvider } from "#/components/wishlist/favorites-provider";
+import { AudienceBeacon } from "#/lib/audience/beacon";
 import { cartItemCount } from "#/lib/cart";
 import { getCart, getFavoriteIds, getMe, getMoneyConfig } from "#/lib/data";
 import { fontVariables } from "#/lib/fonts";
@@ -96,6 +97,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
                         </ToastProvider>
                     </MoneyProvider>
                 </NextIntlClientProvider>
+                <AudienceBeacon />
             </body>
         </html>
     );

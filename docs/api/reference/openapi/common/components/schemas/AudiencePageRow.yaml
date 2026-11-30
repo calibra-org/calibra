@@ -1,0 +1,12 @@
+title: AudiencePageRow
+description: >
+    One storefront path over the window (query string dropped, `/en` folded into the Persian
+    path, numeric segments shown as `:id`). For landing pages, `sessions` are visits that started
+    there and bounce / conversion describe them; for all pages, `sessions` are visits that viewed
+    it and `pageviews` its views (no orders are attributed to a mid-visit page).
+allOf:
+    - $ref: "./AudienceBreakdownRow.yaml"
+    - type: object
+      required: [path]
+      properties:
+          path: { type: string }

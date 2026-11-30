@@ -1,0 +1,12 @@
+title: AudienceSegmentRow
+description: >
+    Guest / member × entry device: visits, conversion and average order value for one segment.
+    `share` is of all visits; `device_share` is of this device's visits.
+allOf:
+    - $ref: "./AudienceBreakdownRow.yaml"
+    - type: object
+      required: [device, audience, device_share]
+      properties:
+          device: { type: string, enum: [mobile, desktop, tablet] }
+          audience: { type: string, enum: [guest, member] }
+          device_share: { type: number, minimum: 0, maximum: 1 }

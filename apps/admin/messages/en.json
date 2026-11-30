@@ -89,6 +89,7 @@
         "analyticsTaxes": "Taxes report",
         "analyticsStock": "Stock",
         "returns": "Returns",
+        "analyticsAudience": "Audience",
         "marketing": "Marketing",
         "deals": "Deals",
         "collections": "Collections"
@@ -266,7 +267,15 @@
             "total": "Total",
             "status": "Status"
         },
-        "topProductsUnits": "{count} sold"
+        "topProductsUnits": "{count} sold",
+        "audience": {
+            "title": "Audience",
+            "subtitle": "Last 30 days",
+            "visitors": "visitors",
+            "visits": "visits",
+            "viewReport": "Full report",
+            "empty": "No visits recorded yet"
+        }
     },
     "ProductsExport": {
         "title": "Export products",
@@ -4909,7 +4918,8 @@
             "categories": "Categories",
             "coupons": "Coupons",
             "taxes": "Taxes",
-            "stock": "Stock"
+            "stock": "Stock",
+            "audience": "Audience"
         },
         "metrics": {
             "totalSales": "Total sales",
@@ -5033,7 +5043,163 @@
         "next": "Next",
         "searchProducts": "Search products",
         "stockUnknown": "Unknown",
-        "totalsLabel": "Totals"
+        "totalsLabel": "Totals",
+        "audience": {
+            "title": "Audience",
+            "subtitle": "Who visits your shop, on which device, and from where",
+            "kpi": {
+                "visitors": "Visitors",
+                "visitorsHint": "Unique browsers",
+                "sessions": "Visits",
+                "sessionsHint": "{pages} pages per visit",
+                "mobileShare": "Mobile share",
+                "mobileShareHint": "Of all visits",
+                "memberShare": "Members",
+                "memberShareHint": "Signed-in visits",
+                "conversion": "Conversion rate",
+                "conversionHint": "{orders} orders"
+            },
+            "devices": {
+                "mobile": "Mobile",
+                "desktop": "Desktop",
+                "tablet": "Tablet"
+            },
+            "deviceSplit": {
+                "title": "Device split",
+                "subtitle": "Each device's share of visits",
+                "visits": "{count} visits",
+                "conversion": "Converts {rate}",
+                "checkout": "Reach checkout {rate}",
+                "aov": "Avg. order {amount}",
+                "ariaBar": "Share of visits by device"
+            },
+            "deviceTrend": {
+                "title": "Device share over time",
+                "subtitle": "Percent of each period's visits",
+                "latest": "Latest period"
+            },
+            "view": {
+                "label": "View",
+                "chart": "Chart",
+                "table": "Table"
+            },
+            "audience": {
+                "guest": "Guest",
+                "member": "Member",
+                "title": "Guests vs members",
+                "subtitle": "Visits, conversion and average order per device",
+                "visits": "Visits",
+                "conversion": "Conversion",
+                "aov": "Avg. order",
+                "device": "Device",
+                "memberShareOfDevice": "{rate} members"
+            },
+            "visitorType": {
+                "title": "New vs returning",
+                "subtitle": "Browsers that have visited before",
+                "new": "New",
+                "returning": "Returning"
+            },
+            "breakdowns": {
+                "os": "Operating system",
+                "browser": "Browser",
+                "screen": "Screen size",
+                "language": "Browser language",
+                "source": "Traffic sources",
+                "sessions": "{count} visits · converts {rate}"
+            },
+            "os": {
+                "android": "Android",
+                "ios": "iOS",
+                "windows": "Windows",
+                "macos": "macOS",
+                "linux": "Linux",
+                "other": "Other"
+            },
+            "browser": {
+                "chrome": "Chrome",
+                "safari": "Safari",
+                "firefox": "Firefox",
+                "edge": "Edge",
+                "samsung": "Samsung Internet",
+                "opera": "Opera",
+                "other": "Other (in-app, …)"
+            },
+            "screen": {
+                "xs": "Small phone (≤480)",
+                "sm": "Large phone (≤768)",
+                "md": "Tablet (≤1024)",
+                "lg": "Laptop (≤1440)",
+                "xl": "Large monitor",
+                "unknown": "Unknown"
+            },
+            "language": {
+                "fa": "Persian",
+                "en": "English",
+                "ar": "Arabic",
+                "tr": "Turkish",
+                "unknown": "Unknown"
+            },
+            "source": {
+                "direct": "Direct",
+                "search": "Search engines",
+                "social": "Social & messengers",
+                "marketplace": "Marketplaces & price comparison",
+                "campaign": "SMS & email campaigns",
+                "referral": "Referring sites"
+            },
+            "sourceNames": {
+                "google": "Google",
+                "bing": "Bing",
+                "yandex": "Yandex",
+                "instagram": "Instagram",
+                "telegram": "Telegram",
+                "whatsapp": "WhatsApp",
+                "aparat": "Aparat",
+                "eitaa": "Eitaa",
+                "rubika": "Rubika",
+                "bale": "Bale",
+                "x": "X",
+                "torob": "Torob",
+                "emalls": "Emalls",
+                "digikala": "Digikala",
+                "basalam": "Basalam",
+                "divar": "Divar",
+                "sms": "SMS",
+                "email": "Email",
+                "direct": "Typed or bookmarked"
+            },
+            "sources": {
+                "title": "Traffic sources",
+                "source": "Source",
+                "category": "Category",
+                "visits": "Visits",
+                "share": "Share",
+                "bounce": "Bounce",
+                "conversion": "Conversion",
+                "orders": "Orders"
+            },
+            "pages": {
+                "title": "Pages",
+                "landing": "Landing pages",
+                "all": "All pages",
+                "path": "Page",
+                "visits": "Visits",
+                "pageviews": "Pageviews",
+                "bounce": "Bounce",
+                "conversion": "Conversion",
+                "home": "Home page"
+            },
+            "trendTable": {
+                "date": "Date",
+                "visits": "Visits"
+            },
+            "empty": {
+                "title": "No visits recorded yet",
+                "description": "Visits are collected automatically from your shop — no third-party trackers, no IP addresses kept. Once shoppers arrive, this report refreshes every 15 minutes."
+            },
+            "privacy": "Stored in your shop's own database; no third-party trackers, no IP addresses kept."
+        }
     },
     "PanelKit": {
         "close": "Close",

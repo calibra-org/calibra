@@ -14,6 +14,8 @@ import logger from "@adonisjs/core/services/logger";
  *   messages-sweep   every 10 min  MessagesSweepJob (re-dispatch overdue queued messages)
  *   infra-samples-purge  7 * * * *  InfraSamplesPurgeJob (drop Infrastructure samples > 7 days)
  *   product-alerts-sweep 23 * * * * ProductAlertsSweepJob (re-check active back-in-stock / price-drop alerts)
+ *   audience-rollup  every 15 min  AudienceRollupJob (rebuild yesterday + today's Audience rollups)
+ *   audience-prune   10 4 * * *    AudiencePruneJob (drop pageviews > 90 days, sessions > 13 months)
  */
 const isWorker = app.getEnvironment() === "console" && process.argv.includes("queue:work");
 
@@ -35,6 +37,10 @@ if (isWorker && !app.inTest) {
         await InfraSamplesPurgeJob.schedule({}).id("infra-samples-purge").cron("7 * * * *").timezone("Asia/Tehran").run();
         const { default: ProductAlertsSweepJob } = await import("#jobs/product_alerts_sweep_job");
         await ProductAlertsSweepJob.schedule({}).id("product-alerts-sweep").cron("23 * * * *").timezone("Asia/Tehran").run();
+        const { default: AudienceRollupJob } = await import("#jobs/audience_rollup_job");
+        const { default: AudiencePruneJob } = await import("#jobs/audience_prune_job");
+        await AudienceRollupJob.schedule({}).id("audience-rollup").cron("*/15 * * * *").timezone("Asia/Tehran").run();
+        await AudiencePruneJob.schedule({}).id("audience-prune").cron("10 4 * * *").timezone("Asia/Tehran").run();
     };
 
     /**

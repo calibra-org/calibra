@@ -3398,6 +3398,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audience report (admin)
+         * @description Who visits the shop over a window: visitors, visits, pageviews, device / OS / browser / screen / language / source breakdowns, guest vs member and new vs returning, guest / member × device conversion and AOV, and a zero-filled series of visits per device. Days are Tehran calendar days (the date part of `date_from` / `date_to`). Collected first-party by the storefront and read from the daily rollup.
+         */
+        get: operations["adminReportsAudience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/audience/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audience traffic sources table (admin)
+         * @description Traffic sources by name over the window (Instagram, Telegram, Google, Torob, an SMS campaign, a referring site, direct), with category, visits, share, bounce rate and conversion of the visits each source started. `format=csv` downloads every row.
+         */
+        get: operations["adminReportsAudienceSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/audience/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audience pages table (admin)
+         * @description Storefront pages over the window: `kind=landing` (default) lists where visits started, with bounce and conversion of those visits; `kind=page` lists every page viewed with its pageviews. `format=csv` downloads every row.
+         */
+        get: operations["adminReportsAudiencePages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -7984,6 +8098,115 @@ export interface components {
             lowstock: number;
             outofstock: number;
             onbackorder: number;
+        };
+        /**
+         * AudienceTotals
+         * @description Audience headline numbers for a window. `visitors` is the exact count of distinct visitors (shop-domain cookie) whose visits started in the window; `sessions` are visits (30 minutes of inactivity closes one). Shares and rates are fractions `0..1` of `sessions`. `orders` / `revenue` are the orders placed in those visits (linked through the checkout success page); `conversion_rate` = orders ÷ sessions, `checkout_rate` = visits that reached checkout ÷ sessions.
+         */
+        AudienceTotals: {
+            visitors: number;
+            sessions: number;
+            pageviews: number;
+            bounce_rate: number;
+            pages_per_session: number;
+            mobile_share: number;
+            tablet_share: number;
+            desktop_share: number;
+            member_share: number;
+            new_visitor_share: number;
+            checkout_rate: number;
+            conversion_rate: number;
+            orders: number;
+            revenue: components["schemas"]["Money"];
+            avg_order_value: components["schemas"]["Money"];
+        };
+        /**
+         * AudienceIntervalPoint
+         * @description One time bucket of the Audience series. `date` is the bucket's first Tehran calendar day; `mobile` / `tablet` / `desktop` are visits by entry device (they sum to `sessions`); `visitors` are the distinct visitors whose visits started in the bucket.
+         */
+        AudienceIntervalPoint: {
+            /** Format: date */
+            date: string;
+            visitors: number;
+            sessions: number;
+            pageviews: number;
+            mobile: number;
+            tablet: number;
+            desktop: number;
+            orders: number;
+        };
+        /**
+         * AudienceBreakdownRow
+         * @description One value of an Audience dimension (a device type, OS, browser, screen bucket, language, source category, new / returning, guest / member) over the window. `share` is this value's fraction of the window's visits; rates are fractions of this value's own visits. Closed dimensions list every value (zeros included) in a fixed order; open ones rank by visits.
+         */
+        AudienceBreakdownRow: {
+            key: string;
+            sessions: number;
+            share: number;
+            pageviews: number;
+            bounce_rate: number;
+            checkout_sessions: number;
+            orders: number;
+            conversion_rate: number;
+            revenue: components["schemas"]["Money"];
+            avg_order_value: components["schemas"]["Money"];
+        };
+        /**
+         * AudienceSegmentRow
+         * @description Guest / member × entry device: visits, conversion and average order value for one segment. `share` is of all visits; `device_share` is of this device's visits.
+         */
+        AudienceSegmentRow: components["schemas"]["AudienceBreakdownRow"] & {
+            /** @enum {string} */
+            device: "mobile" | "desktop" | "tablet";
+            /** @enum {string} */
+            audience: "guest" | "member";
+            device_share: number;
+        };
+        /**
+         * AudienceReport
+         * @description Analytics → Audience for a window: headline totals, a zero-filled interval series, every breakdown, and guest / member × device segments, plus an optional comparison window (totals + series). Read from the daily rollup, which the `audience-rollup` schedule rebuilds every 15 minutes; `rolled_up_at` is when the window's newest rollup row was computed (`null` when the window has none) and `has_data` is false for a shop with no recorded visits in the window.
+         */
+        AudienceReport: {
+            totals: components["schemas"]["AudienceTotals"];
+            intervals: components["schemas"]["AudienceIntervalPoint"][];
+            /** @description mobile, desktop, tablet — always all three, in that order. */
+            devices: components["schemas"]["AudienceBreakdownRow"][];
+            os: components["schemas"]["AudienceBreakdownRow"][];
+            browsers: components["schemas"]["AudienceBreakdownRow"][];
+            /** @description Screen-width buckets: xs ≤480, sm ≤768, md ≤1024, lg ≤1440, xl wider (CSS px). */
+            screens: components["schemas"]["AudienceBreakdownRow"][];
+            languages: components["schemas"]["AudienceBreakdownRow"][];
+            /** @description Source categories (direct, search, social, marketplace, campaign, referral). */
+            sources: components["schemas"]["AudienceBreakdownRow"][];
+            /** @description new, returning. */
+            visitor_types: components["schemas"]["AudienceBreakdownRow"][];
+            /** @description guest, member. */
+            audiences: components["schemas"]["AudienceBreakdownRow"][];
+            segments: components["schemas"]["AudienceSegmentRow"][];
+            comparison: null | {
+                totals: components["schemas"]["AudienceTotals"];
+                intervals: components["schemas"]["AudienceIntervalPoint"][];
+            };
+            has_data: boolean;
+            rolled_up_at: null | string;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        /**
+         * AudienceSourceRow
+         * @description One traffic source over the window: its category (`source`) and short name (`instagram`, `torob`, `google`, `sms`, a referring host; `null` for direct), with visits, share, bounce and conversion of the visits it started.
+         */
+        AudienceSourceRow: components["schemas"]["AudienceBreakdownRow"] & {
+            /** @enum {string} */
+            source: "direct" | "search" | "social" | "marketplace" | "campaign" | "referral";
+            name: null | string;
+        };
+        /**
+         * AudiencePageRow
+         * @description One storefront path over the window (query string dropped, `/en` folded into the Persian path, numeric segments shown as `:id`). For landing pages, `sessions` are visits that started there and bounce / conversion describe them; for all pages, `sessions` are visits that viewed it and `pageviews` its views (no orders are attributed to a mid-visit page).
+         */
+        AudiencePageRow: components["schemas"]["AudienceBreakdownRow"] & {
+            path: string;
         };
         /**
          * ProductTaxonomyRef
@@ -14241,6 +14464,110 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminReportsAudience: {
+        parameters: {
+            query: {
+                /** @description Inclusive window start (ISO date or datetime; the date part is used). */
+                date_from: string;
+                /** @description Inclusive window end (ISO date or datetime; the date part is used). */
+                date_to: string;
+                /** @description Bucket granularity. Auto-picked from the window length when omitted. */
+                interval?: "day" | "week" | "month";
+                /** @description Comparison window start. Both compare bounds must be sent together. */
+                compare_from?: string;
+                compare_to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audience totals, series, breakdowns and segments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudienceReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReportsAudienceSources: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                order_by?: "sessions" | "orders" | "conversion_rate" | "pageviews";
+                order_dir?: "asc" | "desc";
+                page?: number;
+                limit?: number;
+                format?: "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated source rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AudienceSourceRow"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReportsAudiencePages: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                kind?: "landing" | "page";
+                order_by?: "sessions" | "orders" | "conversion_rate" | "pageviews";
+                order_dir?: "asc" | "desc";
+                page?: number;
+                limit?: number;
+                format?: "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated page rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AudiencePageRow"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     adminProductsIndex: {

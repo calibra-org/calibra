@@ -1,0 +1,77 @@
+title: AudienceReport
+description: >
+    Analytics → Audience for a window: headline totals, a zero-filled interval series, every
+    breakdown, and guest / member × device segments, plus an optional comparison window (totals +
+    series). Read from the daily rollup, which the `audience-rollup` schedule rebuilds every 15
+    minutes; `rolled_up_at` is when the window's newest rollup row was computed (`null` when the
+    window has none) and `has_data` is false for a shop with no recorded visits in the window.
+type: object
+required:
+    - totals
+    - intervals
+    - devices
+    - os
+    - browsers
+    - screens
+    - languages
+    - sources
+    - visitor_types
+    - audiences
+    - segments
+    - comparison
+    - has_data
+    - rolled_up_at
+    - generated_at
+properties:
+    totals: { $ref: "./AudienceTotals.yaml" }
+    intervals:
+        type: array
+        items: { $ref: "./AudienceIntervalPoint.yaml" }
+    devices:
+        type: array
+        description: mobile, desktop, tablet — always all three, in that order.
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    os:
+        type: array
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    browsers:
+        type: array
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    screens:
+        type: array
+        description: "Screen-width buckets: xs ≤480, sm ≤768, md ≤1024, lg ≤1440, xl wider (CSS px)."
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    languages:
+        type: array
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    sources:
+        type: array
+        description: Source categories (direct, search, social, marketplace, campaign, referral).
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    visitor_types:
+        type: array
+        description: new, returning.
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    audiences:
+        type: array
+        description: guest, member.
+        items: { $ref: "./AudienceBreakdownRow.yaml" }
+    segments:
+        type: array
+        items: { $ref: "./AudienceSegmentRow.yaml" }
+    comparison:
+        oneOf:
+            - type: "null"
+            - type: object
+              required: [totals, intervals]
+              properties:
+                  totals: { $ref: "./AudienceTotals.yaml" }
+                  intervals:
+                      type: array
+                      items: { $ref: "./AudienceIntervalPoint.yaml" }
+    has_data: { type: boolean }
+    rolled_up_at:
+        oneOf:
+            - type: "null"
+            - { type: string, format: date-time }
+    generated_at: { type: string, format: date-time }
