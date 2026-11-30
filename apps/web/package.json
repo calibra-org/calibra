@@ -13,6 +13,7 @@
     "dependencies": {
         "@base-ui/react": "catalog:",
         "@calibra/composer": "workspace:*",
+        "@calibra/links": "workspace:*",
         "@calibra/sdk": "workspace:*",
         "@calibra/shared": "workspace:*",
         "@dnd-kit/core": "catalog:",

@@ -1,3 +1,5 @@
+import { type LinkRef, refKey } from "@calibra/links";
+
 import { type CollectedRefs, checkField, emptyRefs, settingsDefaults } from "./fields";
 import { canonicalJson, isValidId, utf8Length } from "./ids";
 import { pageDefinitionOf, sectionDefinitionOf, type TemplateManifest } from "./manifest";
@@ -173,6 +175,7 @@ function walk(input: unknown, manifest: TemplateManifest, mode: Mode, options: V
                         refs.media.push(...fieldRefs.media);
                         refs.collections.push(...fieldRefs.collections);
                         refs.categories.push(...fieldRefs.categories);
+                        refs.links.push(...fieldRefs.links);
                     }
                 }
                 const hidden = normalizeHidden(rawSection.hidden);
@@ -238,6 +241,11 @@ export interface RefResolver {
     media(ids: number[]): Promise<Set<number>>;
     collections(ids: number[]): Promise<Set<number>>;
     categories(ids: number[]): Promise<Set<number>>;
+    /**
+     * Which link targets exist in the shop, keyed by `refKey` (`category:12`), with whether a
+     * shopper can open them. Absent keys are foreign or deleted rows.
+     */
+    links?(refs: LinkRef[]): Promise<Map<string, { published: boolean }>>;
 }
 
 /** Full write validation: {@link validateDocument} plus every tenant reference through `resolver`. */
@@ -250,12 +258,16 @@ export async function validateDesign(
     const result = validateDocument(input, manifest, options);
     if (result.errors.some((issue) => issue.code === "invalid_document" || issue.code === "document_too_large")) return result;
     const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
-    const [media, collections, categories] = await Promise.all([
+    const linkRefs = [...new Map(result.refs.links.map((ref) => [refKey(ref.kind, ref.id), { kind: ref.kind, id: ref.id }])).values()];
+    const [media, collections, categories, links] = await Promise.all([
         result.refs.media.length ? resolver.media(unique(result.refs.media)) : Promise.resolve(new Set<number>()),
         result.refs.collections.length
             ? resolver.collections(unique(result.refs.collections))
             : Promise.resolve(new Set<number>()),
         result.refs.categories.length ? resolver.categories(unique(result.refs.categories)) : Promise.resolve(new Set<number>()),
+        linkRefs.length && resolver.links
+            ? resolver.links(linkRefs)
+            : Promise.resolve(new Map<string, { published: boolean }>()),
     ]);
     const errors = [...result.errors];
     for (const ref of result.refs.media) if (!media.has(ref.id)) errors.push({ code: "media_not_found", path: ref.path });
@@ -263,7 +275,15 @@ export async function validateDesign(
         if (!collections.has(ref.id)) errors.push({ code: "collection_not_found", path: ref.path });
     for (const ref of result.refs.categories)
         if (!categories.has(ref.id)) errors.push({ code: "category_not_found", path: ref.path });
-    return { ...result, ok: errors.length === 0, errors };
+    const warnings = [...result.warnings];
+    if (resolver.links) {
+        for (const ref of result.refs.links) {
+            const found = links.get(refKey(ref.kind, ref.id));
+            if (!found) errors.push({ code: "link_not_found", path: ref.path, params: { kind: ref.kind } });
+            else if (!found.published) warnings.push({ code: "link_unpublished", path: ref.path, params: { kind: ref.kind } });
+        }
+    }
+    return { ...result, ok: errors.length === 0, errors, warnings };
 }
 
 /**

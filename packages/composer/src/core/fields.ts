@@ -1,7 +1,7 @@
+import { coerceLink, type LinkRef, type LinkValue, linkRef } from "@calibra/links";
 import { z } from "zod";
 
 import { isValidId } from "./ids";
-import { normalizeLink } from "./links";
 import { checkPlainText } from "./text";
 import type { Issue, IssueCode, LocalizedText, MessageKey, Tone } from "./types";
 
@@ -83,7 +83,7 @@ export interface CategoryField extends FieldBase {
 
 export interface LinkField extends FieldBase {
     kind: "link";
-    default?: string | null;
+    default?: LinkValue | null;
 }
 
 /** Artwork aspect as `[width, height]` of the recommended size. */
@@ -183,10 +183,27 @@ export interface CollectedRefs {
     media: { id: number; path: (string | number)[] }[];
     collections: { id: number; path: (string | number)[] }[];
     categories: { id: number; path: (string | number)[] }[];
+    /** Rows structured links point at (`category` 12, `product` 7): checked for tenant ownership. */
+    links: (LinkRef & { path: (string | number)[] })[];
 }
 
 export function emptyRefs(): CollectedRefs {
-    return { media: [], collections: [], categories: [] };
+    return { media: [], collections: [], categories: [], links: [] };
+}
+
+/**
+ * One link value (structured, or a legacy string read into one). Records the row it points at in
+ * `refs`. Returns `undefined` (with a `link_invalid` error) when it is unsafe or malformed.
+ */
+function checkLink(raw: unknown, path: (string | number)[], refs: CollectedRefs, errors: Issue[]): LinkValue | null {
+    const result = coerceLink(raw);
+    if (!result.ok) {
+        errors.push({ code: "link_invalid", path });
+        return null;
+    }
+    const ref = result.link ? linkRef(result.link) : null;
+    if (ref) refs.links.push({ ...ref, path });
+    return result.link;
 }
 
 /** What checking one field value produced. */
@@ -208,7 +225,7 @@ const slideShape = z.object({
     id: z.string(),
     image: mediaShape,
     mobile_image: mediaShape.nullable().optional(),
-    link: z.string().nullable().optional(),
+    link: z.unknown().optional(),
     alt: localizedShape,
     title: localizedShape.nullable().optional(),
     subtitle: localizedShape.nullable().optional(),
@@ -332,16 +349,8 @@ export function checkField(
             (field.kind === "collection" ? refs.collections : refs.categories).push({ id: parsed.data.id, path });
             return done({ id: parsed.data.id });
         }
-        case "link": {
-            if (raw === null || raw === "") return done(null);
-            if (typeof raw !== "string") {
-                errors.push(issue("link_invalid", path));
-                return done(null);
-            }
-            const link = normalizeLink(raw);
-            if (link === null) errors.push(issue("link_invalid", path));
-            return done(link);
-        }
+        case "link":
+            return done(checkLink(raw, path, refs, errors));
         case "image": {
             if (raw === null) return done(null);
             const parsed = mediaShape.safeParse(raw);
@@ -404,9 +413,7 @@ export function checkField(
                     refs.media.push({ id: slide.mobile_image.media_id, path: [...at, "mobile_image"] });
                     out.mobile_image = { media_id: slide.mobile_image.media_id };
                 }
-                const link = slide.link ? normalizeLink(slide.link) : null;
-                if (slide.link && link === null) errors.push(issue("link_invalid", [...at, "link"]));
-                out.link = link;
+                out.link = checkLink(slide.link ?? null, [...at, "link"], refs, errors);
                 out.alt = checkLocalized(slide.alt, [...at, "alt"], TEXT_LIMITS.slideAlt, { required: true }, errors) ?? {
                     fa: "",
                 };
