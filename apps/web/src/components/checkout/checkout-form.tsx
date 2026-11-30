@@ -175,6 +175,7 @@ export function CheckoutForm({
         note,
         setNote,
         blockers,
+        pricesOnlyChanged,
         stepError,
         problem,
         placing,
@@ -182,6 +183,8 @@ export function CheckoutForm({
         showManualLink,
         canPlace,
         submit: onSubmit,
+        acceptNewPrices,
+        acceptingPrices,
     } = useCheckoutController({
         initialCart,
         methods,
@@ -231,7 +234,7 @@ export function CheckoutForm({
         }
         if (code === "E_PRICE_CHANGED") {
             return (
-                <Button size="sm" variant="outline" onClick={() => onSubmit()}>
+                <Button size="sm" variant="outline" onClick={acceptNewPrices} disabled={acceptingPrices}>
                     {t("confirmNewTotal")}
                 </Button>
             );
@@ -261,9 +264,15 @@ export function CheckoutForm({
                     tone="warning"
                     title={t("cartNeedsAttention")}
                     action={
-                        <Link href="/cart" className={buttonClass("outline", "sm")}>
-                            {t("reviewCart")}
-                        </Link>
+                        pricesOnlyChanged ? (
+                            <Button size="sm" variant="outline" onClick={acceptNewPrices} disabled={acceptingPrices}>
+                                {t("confirmNewTotal")}
+                            </Button>
+                        ) : (
+                            <Link href="/cart" className={buttonClass("outline", "sm")}>
+                                {t("reviewCart")}
+                            </Link>
+                        )
                     }
                 >
                     {t("cartNeedsAttentionBody")}

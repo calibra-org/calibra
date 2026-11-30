@@ -323,7 +323,7 @@
         "openGateway": "Open the payment page",
         "signInAgain": "Sign in again",
         "reviewCart": "Review your cart",
-        "confirmNewTotal": "Place order at the new total",
+        "confirmNewTotal": "Update to the new prices",
         "cartNeedsAttention": "Some items in your cart changed",
         "cartNeedsAttentionBody": "Stock or prices changed since you added them. Review your cart before placing the order.",
         "errors": {

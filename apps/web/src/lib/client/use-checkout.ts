@@ -4,7 +4,14 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { saveAddress } from "#/actions/account";
-import { loadDeliverySlots, reloadCart, selectDeliverySlot, selectShippingRate, setCartDestination } from "#/actions/cart";
+import {
+    acceptCurrentPrice,
+    loadDeliverySlots,
+    reloadCart,
+    selectDeliverySlot,
+    selectShippingRate,
+    setCartDestination,
+} from "#/actions/cart";
 import { placeOrder } from "#/actions/checkout";
 import { chooseDeliverTo } from "#/actions/location";
 import {
@@ -19,7 +26,7 @@ import {
     validateAddressDraft,
     validateAddressField,
 } from "#/lib/address";
-import { cartBlockers } from "#/lib/cart";
+import { cartBlockers, lineIssues } from "#/lib/cart";
 import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
 import { isEmail, isSafeRedirect } from "#/lib/checkout-validation";
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
@@ -153,6 +160,7 @@ export function useCheckoutController({
     const [ratesPending, startRates] = useTransition();
     const [slotPending, startSlot] = useTransition();
     const [placing, startPlacing] = useTransition();
+    const [acceptingPrices, startAcceptingPrices] = useTransition();
     const idempotencyKey = useRef(newKey());
 
     const onCartRef = useRef(onCart);
@@ -175,6 +183,9 @@ export function useCheckoutController({
     const method = methods.find((m) => m.id === methodId) ?? null;
     const needsShipping = cart.totals.needs_shipping;
     const blockers = cartBlockers(cart.items);
+    /** Every blocking line is only repriced: checkout can fix it in place ("use the new prices"); anything else needs the cart. */
+    const pricesOnlyChanged =
+        blockers.length > 0 && blockers.every((b) => b.issues.every((issue) => issue.kind === "priceChanged"));
     const slotRequired = cart.delivery_slot?.required ?? false;
     const slotSelected = cart.delivery_slot?.selected ?? null;
 
@@ -416,6 +427,38 @@ export function useCheckoutController({
         });
     };
 
+    /**
+     * The answer to `E_PRICE_CHANGED`: a line still holds the price it was added at (a sale or deal
+     * ended, the merchant repriced it), and the API refuses to place the order until the shopper
+     * takes today's price. Retrying the submit can never succeed, so accept the current price on
+     * every repriced line (the API replaces each line), reload the cart so the summary shows the
+     * API's new totals, and clear the refusal. The shopper confirms with the normal place button,
+     * which now carries the new amount — money is never recomputed here.
+     */
+    const acceptNewPrices = () => {
+        startAcceptingPrices(async () => {
+            const repriced = cart.items.filter((line) => lineIssues(line).some((issue) => issue.kind === "priceChanged"));
+            for (const line of repriced) {
+                const accepted = await run(() =>
+                    acceptCurrentPrice({
+                        lineId: line.id,
+                        productId: line.product_id,
+                        variationId: line.variation_id ?? null,
+                        quantity: line.quantity,
+                    }),
+                );
+                if (!accepted.ok) {
+                    setProblem({ message: accepted.error, code: accepted.code ?? null, retryable: true });
+                    return;
+                }
+            }
+            const fresh = await run(() => reloadCart());
+            if (fresh.ok) setCart(fresh.data);
+            idempotencyKey.current = newKey();
+            setProblem(null);
+        });
+    };
+
     return {
         /** Destination */
         addresses,
@@ -460,6 +503,7 @@ export function useCheckoutController({
         setNote,
         /** Placing */
         blockers,
+        pricesOnlyChanged,
         stepError,
         problem,
         placing,
@@ -468,6 +512,9 @@ export function useCheckoutController({
         canPlace: blockers.length === 0 && methods.length > 0 && !ratesPending,
         validate,
         submit,
+        /** Take today's prices after an `E_PRICE_CHANGED` refusal (see {@link acceptNewPrices}). */
+        acceptNewPrices,
+        acceptingPrices,
     };
 }
 

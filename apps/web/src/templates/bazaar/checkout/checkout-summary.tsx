@@ -41,7 +41,17 @@ function usePrimaryAction(checkout: CheckoutController, step: CheckoutStepKey, o
 }
 
 /** What the shopper can do about a refusal from "place order" (the same mapping in every template). */
-function ProblemActions({ problem, onRetry }: { problem: CheckoutProblem; onRetry: () => void }) {
+function ProblemActions({
+    problem,
+    onRetry,
+    onAcceptPrices,
+    acceptingPrices,
+}: {
+    problem: CheckoutProblem;
+    onRetry: () => void;
+    onAcceptPrices: () => void;
+    acceptingPrices: boolean;
+}) {
     const t = useTranslations("checkout");
     const tc = useTranslations("common");
     if (problem.code === "E_UNAUTHORIZED") {
@@ -60,7 +70,7 @@ function ProblemActions({ problem, onRetry }: { problem: CheckoutProblem; onRetr
     }
     if (problem.code === "E_PRICE_CHANGED") {
         return (
-            <Button size="sm" variant="outline" onClick={onRetry}>
+            <Button size="sm" variant="outline" onClick={onAcceptPrices} loading={acceptingPrices}>
                 {t("confirmNewTotal")}
             </Button>
         );
@@ -85,7 +95,14 @@ function PlacingState({ checkout }: { checkout: CheckoutController }) {
                 key="problem"
                 live
                 tone={checkout.problem.code === "E_PRICE_CHANGED" ? "warning" : "danger"}
-                action={<ProblemActions problem={checkout.problem} onRetry={() => checkout.submit()} />}
+                action={
+                    <ProblemActions
+                        problem={checkout.problem}
+                        onRetry={() => checkout.submit()}
+                        onAcceptPrices={checkout.acceptNewPrices}
+                        acceptingPrices={checkout.acceptingPrices}
+                    />
+                }
             >
                 {checkout.problem.message}
             </Notice>,

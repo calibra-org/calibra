@@ -15,6 +15,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { AddressEditor } from "../address/address-editor";
 import { AddressPickerSheet } from "../address/address-picker";
+import { Button, ButtonLink } from "../ui/button";
 import { Container } from "../ui/layout";
 import { Notice } from "../ui/notice";
 import { useOverlay } from "../ui/overlay";
@@ -144,7 +145,27 @@ export function CheckoutView(props: CheckoutViewProps) {
             <h1 className="sr-only">{t("title")}</h1>
             <CheckoutProgress step={step} onDelivery={goToDelivery} />
             {checkout.blockers.length > 0 ? (
-                <Notice tone="warning" title={t("cartNeedsAttention")} className="mb-4">
+                <Notice
+                    tone="warning"
+                    title={t("cartNeedsAttention")}
+                    className="mb-4"
+                    action={
+                        checkout.pricesOnlyChanged ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={checkout.acceptNewPrices}
+                                loading={checkout.acceptingPrices}
+                            >
+                                {t("confirmNewTotal")}
+                            </Button>
+                        ) : (
+                            <ButtonLink href="/cart" size="sm" variant="outline">
+                                {t("reviewCart")}
+                            </ButtonLink>
+                        )
+                    }
+                >
                     {t("cartNeedsAttentionBody")}
                 </Notice>
             ) : null}
