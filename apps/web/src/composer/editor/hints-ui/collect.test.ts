@@ -60,8 +60,9 @@ test("hidden everywhere is reported once, by the rule", () => {
     );
     assert.equal(hints.bySection.get("d_brands")?.length, 1);
     assert.equal(hints.count, hints.page.length + 1);
+    /** The untouched 17-section home is not "too long": that tip is for pages grown past 20. */
     assert.deepEqual(
         hints.page.map((hint) => hint.id),
-        ["page_too_long"],
+        [],
     );
 });

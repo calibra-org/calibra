@@ -50,9 +50,9 @@
         "sampleButton": "Add to cart",
         "sampleLink": "See all",
         "sampleBadge": "Special offer",
-        "contrastOk": "Great readability: contrast {ratio}:1.",
-        "contrastAdjusted": "Your brand colour was adjusted slightly for readability (contrast {ratio}:1). Buttons use the colour you see here.",
-        "contrastInk": "This is a light colour, so text on it turns dark to stay readable (contrast {ratio}:1)."
+        "contrastOk": "Great readability: contrast {ratio, number}:1.",
+        "contrastAdjusted": "Your brand colour was adjusted slightly for readability (contrast {ratio, number}:1). Buttons use the colour you see here.",
+        "contrastInk": "This is a light colour, so text on it turns dark to stay readable (contrast {ratio, number}:1)."
     },
     "neutral": {
         "label": "Background tone",

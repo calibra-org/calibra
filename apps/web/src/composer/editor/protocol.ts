@@ -48,6 +48,7 @@ export type ShellMessage =
     | { kind: "hidden"; id: string; device: "mobile" | "desktop"; hidden: boolean }
     | { kind: "theme"; css: string }
     | { kind: "scroll-to"; id: string }
+    | { kind: "slide"; id: string; index: number }
     | { kind: "refresh" }
     | { kind: "device"; device: "mobile" | "desktop" }
     | { kind: "text-rules"; rules: TextRule[] };
@@ -131,6 +132,8 @@ export function parseShellMessage(data: unknown): ShellMessage | null {
             return isString(m.css) ? (m as ShellMessage) : null;
         case "scroll-to":
             return isString(m.id) ? (m as ShellMessage) : null;
+        case "slide":
+            return isString(m.id) && Number.isInteger(m.index) && (m.index as number) >= 0 ? (m as ShellMessage) : null;
         case "refresh":
             return m as ShellMessage;
         case "device":

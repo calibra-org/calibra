@@ -23,7 +23,13 @@ export function PublishDialog() {
     const t = useTranslations("composer.editor.publish");
     const ui = useEditorUi();
     return (
-        <Dialog open={ui.publishOpen} onOpenChange={ui.setPublishOpen} title={t("title")} size="md">
+        <Dialog
+            open={ui.publishOpen}
+            onOpenChange={ui.setPublishOpen}
+            title={t("title")}
+            size="md"
+            initialFocus={() => document.querySelector<HTMLElement>("[data-composer-publish-note]")}
+        >
             {ui.publishOpen ? <PublishBody onDone={() => ui.setPublishOpen(false)} /> : <div className="h-40" />}
         </Dialog>
     );
@@ -97,6 +103,7 @@ function PublishBody({ onDone }: { onDone: () => void }) {
                     autoComplete="off"
                     enterKeyHint="send"
                     placeholder={t("notePlaceholder")}
+                    data-composer-publish-note=""
                     onChange={(event) => setNote(event.target.value)}
                     onKeyDown={(event) => {
                         if (event.key === "Enter" && !event.nativeEvent.isComposing) void confirm();
@@ -127,7 +134,7 @@ function PublishBody({ onDone }: { onDone: () => void }) {
     );
 }
 
-function SummaryList({ summary }: { summary: ChangeSummary }) {
+export function SummaryList({ summary }: { summary: ChangeSummary }) {
     const t = useTranslations("composer.editor.publish");
     const label = useLabel();
     const nameOf = useSectionName();

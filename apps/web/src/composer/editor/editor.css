@@ -69,8 +69,28 @@
     }
 }
 
+/* A section that just moved / arrived on the canvas: a ring that pulses once and fades. */
+.cmp-flash-ring {
+    animation: cmp-flash-ring 1300ms var(--motion-ease-exit) forwards;
+}
+
+@keyframes cmp-flash-ring {
+    0% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent) 55%, transparent);
+        background-color: color-mix(in oklab, var(--color-accent) 14%, transparent);
+    }
+    40% {
+        box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-accent) 25%, transparent);
+    }
+    100% {
+        box-shadow: 0 0 0 10px transparent;
+        background-color: transparent;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cmp-stage-enter,
+    .cmp-flash-ring,
     .cmp-flash {
         animation-duration: var(--motion-fade);
     }

@@ -54,7 +54,9 @@ export function HistoryButtons() {
     return (
         <div className="flex items-center">
             <Tooltip
-                content={canUndo ? `${t("undo")}: ${actions.label(labels.undo!)} (${mod}+Z)` : `${t("undo")} (${mod}+Z)`}
+                content={
+                    canUndo && labels.undo ? `${t("undo")}: ${actions.label(labels.undo)} (${mod}+Z)` : `${t("undo")} (${mod}+Z)`
+                }
                 side="bottom"
             >
                 <button
@@ -70,7 +72,11 @@ export function HistoryButtons() {
                 </button>
             </Tooltip>
             <Tooltip
-                content={canRedo ? `${t("redo")}: ${actions.label(labels.redo!)} (${mod}+⇧+Z)` : `${t("redo")} (${mod}+⇧+Z)`}
+                content={
+                    canRedo && labels.redo
+                        ? `${t("redo")}: ${actions.label(labels.redo)} (${mod}+⇧+Z)`
+                        : `${t("redo")} (${mod}+⇧+Z)`
+                }
                 side="bottom"
             >
                 <button

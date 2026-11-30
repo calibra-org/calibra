@@ -19,6 +19,7 @@ import { useAnnounce } from "../a11y/announcer";
 import { useReasonText, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
 import { useEditorUi } from "../panels/editor-ui";
+import { useMediaQuery } from "../panels/use-media-query";
 import type { TextRule } from "../protocol";
 import { useEditor, useEditorStore } from "../state/context";
 import { SectionToolbar, TOOLBAR_HEIGHT } from "../toolbar/section-toolbar";
@@ -48,7 +49,10 @@ import { useFrameView } from "./use-frame-view";
  * except on its own controls, so the page scrolls and hovers as usual.
  *
  * A desktop preview narrower than the template's desktop step keeps the desktop width and is
- * scaled down; the phone preview is a 390px device frame.
+ * scaled down; the phone preview is a 390px device frame, or the full width with no frame when the
+ * editor itself is phone-sized (then the section actions dock in a bottom bar with 44px targets).
+ * Labels drawn over the page (section names, locks, "hidden") follow the PAGE's direction, not the
+ * editor's: an English preview in a Persian editor labels its sections from the left.
  */
 
 const PHONE = 390;
@@ -62,25 +66,38 @@ interface DragState {
     clientY: number;
     /** Pointer y in overlay pixels (where the ghost is drawn). */
     overlayY: number;
+    startX: number;
+    clientX: number;
+    /** Pointer x in overlay pixels (the ghost follows the pointer). */
+    overlayX: number;
     target: { index: number; y: number | null } | null;
 }
 
-function pointerY(event: Event | null): number {
-    if (!event) return 0;
-    if ("clientY" in event && typeof event.clientY === "number") return event.clientY;
+function pointer(event: Event | null): { x: number; y: number } {
+    if (!event) return { x: 0, y: 0 };
+    if ("clientY" in event && typeof event.clientY === "number") {
+        return { x: (event as MouseEvent).clientX, y: event.clientY };
+    }
     const touch = (event as TouchEvent).touches?.[0] ?? (event as TouchEvent).changedTouches?.[0];
-    return touch?.clientY ?? 0;
+    return { x: touch?.clientX ?? 0, y: touch?.clientY ?? 0 };
 }
 
-const isRtl = () => typeof document !== "undefined" && document.documentElement.dir === "rtl";
-
-/** Physical inline placement of a chip at the box's start or end edge (the overlay is direction-agnostic). */
-function edge(box: Box, side: "start" | "end", width: number): CSSProperties {
-    const atLeft = (side === "start") !== isRtl();
+/** Physical inline placement of a chip at the box's start or end edge, in the PAGE's direction. */
+function edge(box: Box, side: "start" | "end", width: number, rtl: boolean): CSSProperties {
+    const atLeft = (side === "start") !== rtl;
     return atLeft ? { left: Math.max(4, box.left) } : { right: Math.max(4, width - (box.left + box.width)) };
 }
 
-export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (event: KeyboardEvent) => void }) {
+export function Canvas({
+    src,
+    onFrameKeyDown,
+    contentLocale = "fa",
+}: {
+    src: string;
+    onFrameKeyDown: (event: KeyboardEvent) => void;
+    /** The preview's content language (its direction places the labels drawn over the page). */
+    contentLocale?: string;
+}) {
     const t = useTranslations("composer.editor");
     const store = useEditorStore();
     const ui = useEditorUi();
@@ -96,6 +113,9 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
     const selection = useEditor((s) => s.selection);
     const storeHover = useEditor((s) => s.hover);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const reveal = useEditor((s) => s.reveal);
+    /** A phone-sized editor: full-bleed preview, section actions in a bottom bar. */
+    const narrow = !useMediaQuery("(min-width: 48rem)");
 
     const containerRef = useRef<HTMLDivElement | null>(null);
     const overlayRef = useRef<HTMLDivElement | null>(null);
@@ -120,6 +140,7 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
         return () => win.removeEventListener("keydown", listener);
     }, []);
     const view = useFrameView(frameEl, onFrameWindow);
+    const rtl = (view.locale ?? contentLocale) !== "en";
 
     useLayoutEffect(() => {
         const node = containerRef.current;
@@ -136,7 +157,7 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
         return () => observer.disconnect();
     }, []);
 
-    const placement = framePlacement(device, available, { phone: PHONE, minDesktop: MIN_DESKTOP });
+    const placement = framePlacement(device, available, { phone: narrow ? available.width : PHONE, minDesktop: MIN_DESKTOP });
     const stage = { width: placement.width * placement.scale, height: placement.height * placement.scale };
     const viewport: Viewport = { scrollX: view.scrollX, scrollY: view.scrollY, scale: placement.scale };
 
@@ -248,7 +269,8 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
         const win = frameEl?.contentWindow;
         const live: Viewport = { scrollX: win?.scrollX ?? 0, scrollY: win?.scrollY ?? 0, scale: placement.scale };
         const overlayY = state.clientY - overlay.top;
-        return { ...state, overlayY, target: dropTarget(zoneBoxes(state.zone, state.id), toFrameY(overlayY, live)) };
+        const overlayX = state.clientX - overlay.left;
+        return { ...state, overlayY, overlayX, target: dropTarget(zoneBoxes(state.zone, state.id), toFrameY(overlayY, live)) };
     };
     const computeRef = useRef(computeTarget);
     useEffect(() => {
@@ -283,8 +305,21 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
         const id = (event.active.data.current as { id?: string } | undefined)?.id;
         const located = id ? sections.get(id) : undefined;
         if (!id || !located) return;
-        const y = pointerY(event.activatorEvent);
-        setDrag(computeTarget({ id, zone: located.zone, from: located.index, startY: y, clientY: y, overlayY: 0, target: null }));
+        const { x, y } = pointer(event.activatorEvent);
+        setDrag(
+            computeTarget({
+                id,
+                zone: located.zone,
+                from: located.index,
+                startY: y,
+                clientY: y,
+                overlayY: 0,
+                startX: x,
+                clientX: x,
+                overlayX: 0,
+                target: null,
+            }),
+        );
         ui.setDragging(id);
         announce(
             t("dnd.pickedUp", {
@@ -297,7 +332,7 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
     const onDragMove = (event: DragMoveEvent) => {
         const current = dragRef.current;
         if (!current) return;
-        setDrag(computeTarget({ ...current, clientY: current.startY + event.delta.y }));
+        setDrag(computeTarget({ ...current, clientY: current.startY + event.delta.y, clientX: current.startX + event.delta.x }));
     };
     const finish = (event: DragEndEvent | null) => {
         const current = dragRef.current;
@@ -312,10 +347,82 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
         commands.moveTo(current.id, current.target.index, current.zone);
     };
 
-    const hoverId = drag ? null : (overlayHover ?? storeHover ?? lingering);
-    const selectedBox = selection ? overlayBox(selection) : null;
+    /**
+     * After a structural change the boxes the frame last reported are stale until it reports again
+     * (the server render can move a section far from where the optimistic order put it): the
+     * selection, hover and toolbar hide meanwhile instead of outlining the wrong place.
+     */
+    const structure = useMemo(
+        () => [...sections.values()].map(({ zone, section }) => `${zone}:${section.id}`).join(","),
+        [sections],
+    );
+    const [staleRects, setStaleRects] = useState<{ structure: string; rects: unknown } | null>(null);
+    const lastStructure = useRef(structure);
+    useEffect(() => {
+        if (lastStructure.current === structure) return;
+        lastStructure.current = structure;
+        setStaleRects({ structure, rects: view.sections });
+        const timer = setTimeout(() => setStaleRects(null), 900);
+        return () => clearTimeout(timer);
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a structure change marks the current boxes stale
+    }, [structure]);
+    const stale = staleRects !== null && staleRects.rects === view.sections;
+
+    /**
+     * Bring a moved / inserted / duplicated section into view once its new box is known, and flash
+     * it so the eye finds it. Re-checked on every report for a moment (a server refresh can move it
+     * again), scrolling only while it is off screen.
+     */
+    const [flashedSeq, setFlashedSeq] = useState(0);
+    const flash = reveal && reveal.seq !== flashedSeq ? reveal : null;
+    const revealing = useRef<string | null>(null);
+    useEffect(() => {
+        if (!reveal) return;
+        revealing.current = reveal.id;
+        const flashTimer = setTimeout(() => setFlashedSeq(reveal.seq), 1400);
+        const revealTimer = setTimeout(() => {
+            if (revealing.current === reveal.id) revealing.current = null;
+        }, 2500);
+        return () => {
+            clearTimeout(flashTimer);
+            clearTimeout(revealTimer);
+        };
+    }, [reveal]);
+    useEffect(() => {
+        const pending = revealing.current ? { id: revealing.current } : null;
+        if (!pending || stale) return;
+        const rect = rects.get(pending.id);
+        if (!rect) return;
+        const box = toOverlay(rect, viewport);
+        const offscreen = box.top + box.height < 24 || box.top > stage.height - 24;
+        if (offscreen) store.frame.send({ kind: "scroll-to", id: pending.id });
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- re-checked on each frame report only
+    }, [view.sections, stale]);
+
+    const hoverId = drag || stale ? null : (overlayHover ?? storeHover ?? lingering);
+    const selectedBox = selection && !stale ? overlayBox(selection) : null;
     const hoverBox = hoverId && hoverId !== selection ? overlayBox(hoverId) : null;
-    const toolbarAt = selectedBox && !drag ? toolbarTop(selectedBox, TOOLBAR_HEIGHT, stage.height) : null;
+    /** The toolbar never sits over the locked header (its nav row stays readable while the hero is selected). */
+    const headerRect = view.locked.find((rect) => rect.zone === "header");
+    const headerBottom = headerRect ? toOverlay(headerRect, viewport).top + toOverlay(headerRect, viewport).height : -Infinity;
+    const rawToolbarAt = selectedBox && !drag && !narrow ? toolbarTop(selectedBox, TOOLBAR_HEIGHT, stage.height) : null;
+    const toolbarAt =
+        rawToolbarAt !== null && selectedBox && rawToolbarAt < headerBottom + 4 && selectedBox.top >= headerBottom - 4
+            ? Math.min(headerBottom + 8, selectedBox.top + Math.max(8, selectedBox.height - TOOLBAR_HEIGHT - 8))
+            : rawToolbarAt;
+    const flashBox = flash && !stale ? overlayBox(flash.id) : null;
+
+    /** The outline's drag: dim the section and draw where it would land. */
+    const outlineDrop = ui.outlineDrop;
+    const outlineLine = (() => {
+        if (!outlineDrop) return null;
+        const boxes = zoneBoxes(outlineDrop.zone, outlineDrop.id);
+        const y = seamAt(boxes, outlineDrop.index);
+        const span = spanOf(boxes);
+        return y === null || !span ? null : { y: (y - viewport.scrollY) * viewport.scale, span };
+    })();
+    const dimmedId = drag?.id ?? outlineDrop?.id ?? null;
+    const dimmedBox = dimmedId ? overlayBox(dimmedId) : null;
 
     const slotsFor = (id: string | null) => {
         if (!id || !writable) return [];
@@ -363,16 +470,18 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                 ref={containerRef}
                 className={cn(
                     "relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted",
-                    device === "mobile" ? "px-4 py-5" : "p-3",
+                    narrow ? "p-0" : device === "mobile" ? "px-4 py-5" : "p-3",
                 )}
                 data-tour="select"
             >
                 <div
                     className={cn(
                         "cmp-stage-enter relative mx-auto overflow-hidden bg-surface",
-                        device === "mobile"
-                            ? "rounded-[2.25rem] shadow-float ring-[10px] ring-foreground"
-                            : "rounded-card shadow-card-hover ring-1 ring-border",
+                        narrow && "rounded-none shadow-none ring-0",
+                        !narrow &&
+                            (device === "mobile"
+                                ? "rounded-[2.25rem] shadow-float ring-[10px] ring-foreground"
+                                : "rounded-card shadow-card-hover ring-1 ring-border"),
                     )}
                     style={{ width: stage.width, height: stage.height }}
                     data-device={device}
@@ -405,18 +514,20 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                     ) : null}
                     <div
                         ref={overlayRef}
+                        dir={rtl ? "rtl" : "ltr"}
                         className="pointer-events-none absolute inset-0 overflow-hidden"
                         data-testid="composer-overlay"
                     >
                         {view.locked.map((rect) => {
                             const box = toOverlay(rect, viewport);
-                            const top = rect.zone === "header" ? box.top + box.height - 26 : box.top + 6;
+                            const top = rect.zone === "header" ? box.top + box.height - 11 : box.top + 6;
                             if (top < -30 || top > stage.height) return null;
+                            /** At the zone's inline-END corner: the start holds the shop's logo. */
                             return (
                                 <span
                                     key={rect.zone}
                                     className="absolute flex items-center gap-1 rounded-pill bg-surface/90 px-2 py-0.5 text-caption text-muted-foreground shadow-xs ring-1 ring-border"
-                                    style={{ top, ...edge(box, "start", stage.width) }}
+                                    style={{ top, ...edge(box, "end", stage.width, rtl) }}
                                     data-testid={`composer-locked-${rect.zone}`}
                                 >
                                     <Lock aria-hidden="true" className="size-3" />
@@ -435,12 +546,34 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                                 </span>
                             </div>
                         ))}
+                        {dimmedBox ? (
+                            <div
+                                aria-hidden="true"
+                                className="absolute rounded-control bg-surface/60 outline-1 outline-accent/50 outline-dashed"
+                                style={{
+                                    top: dimmedBox.top,
+                                    left: dimmedBox.left,
+                                    width: dimmedBox.width,
+                                    height: dimmedBox.height,
+                                }}
+                                data-testid="composer-drag-source"
+                            />
+                        ) : null}
+                        {flashBox ? (
+                            <div
+                                key={flash?.seq}
+                                aria-hidden="true"
+                                className="cmp-flash-ring absolute rounded-control"
+                                style={{ top: flashBox.top, left: flashBox.left, width: flashBox.width, height: flashBox.height }}
+                            />
+                        ) : null}
                         {hoverBox && hoverId ? (
                             <Outline
                                 box={hoverBox}
                                 kind="hover"
                                 label={nameOf(sections.get(hoverId)?.section ?? hoverId)}
                                 width={stage.width}
+                                rtl={rtl}
                                 icon={iconOf(sections.get(hoverId)?.section.type)}
                             />
                         ) : null}
@@ -450,6 +583,7 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                                 kind="selected"
                                 label={nameOf(sections.get(selection)?.section ?? selection)}
                                 width={stage.width}
+                                rtl={rtl}
                                 icon={iconOf(sections.get(selection)?.section.type)}
                             />
                         ) : null}
@@ -475,7 +609,7 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                                 <SectionToolbar
                                     key={selection}
                                     id={selection}
-                                    style={{ top: toolbarAt, ...edge(selectedBox, "end", stage.width) }}
+                                    style={{ top: toolbarAt, ...edge(selectedBox, "end", stage.width, rtl) }}
                                 />
                             </div>
                         ) : null}
@@ -493,10 +627,22 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                                 data-testid="composer-drop-line"
                             />
                         ) : null}
+                        {outlineLine ? (
+                            <div
+                                className="absolute h-1 rounded-pill bg-accent transition-[top] duration-100 ease-out"
+                                style={{
+                                    top: outlineLine.y - 2,
+                                    left: (outlineLine.span.left - viewport.scrollX) * viewport.scale,
+                                    width: outlineLine.span.width * viewport.scale,
+                                }}
+                                data-testid="composer-outline-drop-line"
+                            />
+                        ) : null}
                         {drag ? (
                             <span
-                                className="absolute flex items-center gap-2 rounded-tile bg-surface px-3 py-2 text-body-sm font-bold text-foreground shadow-float ring-2 ring-accent"
-                                style={{ top: drag.overlayY - 18, insetInlineStart: 16 }}
+                                className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-tile bg-surface px-3 py-2 text-body-sm font-bold whitespace-nowrap text-foreground shadow-float ring-2 ring-accent"
+                                style={{ top: drag.overlayY, left: drag.overlayX }}
+                                data-testid="composer-drag-ghost"
                             >
                                 <SectionIcon
                                     name={iconOf(sections.get(drag.id)?.section.type)}
@@ -513,6 +659,9 @@ export function Canvas({ src, onFrameKeyDown }: { src: string; onFrameKeyDown: (
                         />
                     ) : null}
                 </div>
+                {narrow && selection && !drag && !stale ? (
+                    <SectionToolbar key={`docked-${selection}`} id={selection} docked style={{}} />
+                ) : null}
                 {placement.scale < 1 ? (
                     <p className="pointer-events-none absolute bottom-1 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-pill bg-surface/90 px-2 text-caption text-muted-foreground">
                         {t("canvas.frameNote", { width: MIN_DESKTOP })}
@@ -539,12 +688,14 @@ function Outline({
     kind,
     label,
     width,
+    rtl,
     icon,
 }: {
     box: Box;
     kind: "hover" | "selected";
     label: string;
     width: number;
+    rtl: boolean;
     icon: string | undefined;
 }) {
     const chipTop = box.top >= 26 ? box.top - 24 : box.top + 4;
@@ -563,7 +714,7 @@ function Outline({
                     "absolute flex h-5 items-center gap-1 rounded-control px-1.5 text-caption font-medium",
                     kind === "selected" ? "bg-accent text-accent-foreground" : "bg-accent-soft text-accent-ink",
                 )}
-                style={{ top: chipTop, ...edge(box, "start", width) }}
+                style={{ top: chipTop, ...edge(box, "start", width, rtl) }}
             >
                 <SectionIcon name={icon} className="size-3" />
                 {label}

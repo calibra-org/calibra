@@ -37,18 +37,25 @@ export function record(history: History, before: HistoryEntry, now: number, coal
     return { past: [...history.past, before].slice(-HISTORY_LIMIT), future: [], last };
 }
 
-/** Steps back: returns the entry to restore and the new history (with `current` pushed to the future). */
+/**
+ * Steps back: returns the entry to restore and the new history (with `current` pushed to the
+ * future). A step's label travels with it: the undone step becomes the redo step under the same
+ * label ("Redo: Move «Best sellers»"), whatever label `current` came with.
+ */
 export function undo(history: History, current: HistoryEntry): { entry: HistoryEntry; history: History } | null {
     const entry = history.past.at(-1);
     if (!entry) return null;
-    return { entry, history: { past: history.past.slice(0, -1), future: [current, ...history.future], last: null } };
+    const redoable = { ...current, label: entry.label };
+    return { entry, history: { past: history.past.slice(0, -1), future: [redoable, ...history.future], last: null } };
 }
 
+/** Steps forward; the redone step goes back on the undo stack under its own label. */
 export function redo(history: History, current: HistoryEntry): { entry: HistoryEntry; history: History } | null {
     const entry = history.future[0];
     if (!entry) return null;
+    const undoable = { ...current, label: entry.label };
     return {
         entry,
-        history: { past: [...history.past, current].slice(-HISTORY_LIMIT), future: history.future.slice(1), last: null },
+        history: { past: [...history.past, undoable].slice(-HISTORY_LIMIT), future: history.future.slice(1), last: null },
     };
 }

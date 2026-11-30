@@ -6,6 +6,9 @@ import {
     closestCenter,
     DndContext,
     type DragEndEvent,
+    DragOverlay,
+    type DragOverEvent,
+    type DragStartEvent,
     KeyboardSensor,
     PointerSensor,
     TouchSensor,
@@ -17,7 +20,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, useEffect, useMemo, useRef } from "react";
+import { createContext, type KeyboardEvent, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { useLabel, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
@@ -32,23 +35,41 @@ import { useFlip } from "./use-flip";
 
 /**
  * The page outline: every zone in render order (locked header / footer shown with a lock), each
- * dynamic zone a drag-and-drop list (dnd-kit: pointer, touch and keyboard, localized screen-reader
- * announcements). It is the complete keyboard surface: on a row, `Alt+↑/↓` moves the section,
- * `Enter` selects it and scrolls the canvas to it, `S` opens its settings, `H` hides or shows it on
- * the previewed device, `Delete` deletes it (undoable), `Ctrl/⌘+D` duplicates it. The grip picks a
- * row up with `Space` and moves it with the arrows.
+ * dynamic zone a drag-and-drop list (dnd-kit: pointer and touch, localized screen-reader
+ * announcements; the dragged row lifts and a dashed placeholder marks where it lands, and the
+ * canvas draws the same insertion line). It is the complete keyboard surface, as ONE tab stop
+ * (roving tabindex): `↑/↓` (`Home`/`End`) walk the rows, `Enter` selects and scrolls the canvas,
+ * `Alt+↑/↓` moves the section, `S` opens its settings, `H` hides or shows it on the previewed device,
+ * `Delete` deletes it (undoable), `Ctrl/⌘+D` duplicates it.
  */
+
+/** The one row of the outline that is in the tab order (the selected one, else the first). */
+const RovingContext = createContext<string | null>(null);
+
+const ROW_SELECTOR = '[data-testid="composer-outline-select"]';
+
+/** Moves focus to another row button of the same outline (`delta` rows away, or the first / last). */
+function focusRow(from: HTMLElement, to: "next" | "previous" | "first" | "last"): void {
+    const root = from.closest('[data-outline-root=""]');
+    const rows = [...(root?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
+    const index = rows.indexOf(from);
+    let target: HTMLElement | undefined;
+    if (to === "first") target = rows[0];
+    else if (to === "last") target = rows.at(-1);
+    else target = rows[index + (to === "next" ? 1 : -1)];
+    target?.focus();
+}
 export function OutlinePanel() {
     const t = useTranslations("composer.editor.outline");
     return (
-        <aside
+        <section
             aria-label={t("title")}
             data-tour="outline"
             data-testid="composer-outline"
-            className="hidden w-72 shrink-0 flex-col border-e border-border bg-surface md:flex"
+            className="flex min-h-0 flex-1 flex-col"
         >
             <OutlineBody />
-        </aside>
+        </section>
     );
 }
 
@@ -71,12 +92,17 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
     const doc = useEditor((s) => s.doc);
     const ui = useEditorUi();
     const hints = useHints();
+    const selection = useEditor((s) => s.selection);
     const definition = manifest.pages[page];
+    const zones = doc.pages[page]?.zones ?? {};
+    const firstId =
+        definition?.zones.flatMap((zone) => (zone.locked ? [] : (zones[zone.key] ?? []).map((section) => section.id)))[0] ?? null;
+    const roving = selection && Object.values(zones).some((list) => list.some((s) => s.id === selection)) ? selection : firstId;
     if (!definition) return null;
-    const total = Object.values(doc.pages[page]?.zones ?? {}).reduce((sum, list) => sum + list.length, 0);
+    const total = Object.values(zones).reduce((sum, list) => sum + list.length, 0);
 
     const content = (
-        <div className="flex flex-col gap-1 p-2 pb-6">
+        <div className="flex flex-col gap-1 p-2 pb-6" data-outline-root="">
             {hints.page.length > 0 ? (
                 <div className="px-1 pb-2">
                     <HintList sectionId={null} hints={hints.page} />
@@ -102,9 +128,9 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
         </div>
     );
 
-    if (inSheet) return content;
+    if (inSheet) return <RovingContext.Provider value={roving}>{content}</RovingContext.Provider>;
     return (
-        <>
+        <RovingContext.Provider value={roving}>
             <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-divider px-3">
                 <h2 className="text-body font-bold">{t("outline.title")}</h2>
                 <span className="text-caption text-muted-foreground tabular-nums">{t("outline.count", { count: total })}</span>
@@ -112,7 +138,7 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
             <ScrollArea className="flex-1" label={t("outline.title")}>
                 {content}
             </ScrollArea>
-        </>
+        </RovingContext.Provider>
     );
 }
 
@@ -165,7 +191,9 @@ function Zone({ zone, title, sections }: { zone: ZoneDefinition; title: string; 
 
 function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: SectionInstance[] }) {
     const t = useTranslations("composer.editor.dnd");
+    const ui = useEditorUi();
     const commands = useSectionCommands();
+    const [active, setActive] = useState<string | null>(null);
     const nameOf = useSectionName();
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const ids = useMemo(() => sections.map((section) => section.id), [sections]);
@@ -194,10 +222,24 @@ function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: Sect
         onDragCancel: ({ active }) => t("cancelled", { name: nameById(active.id) }),
     };
 
+    const onDragStart = ({ active: picked }: DragStartEvent) => {
+        const id = String(picked.id);
+        setActive(id);
+        ui.setOutlineDrop({ id, zone: zone.key, index: ids.indexOf(id) });
+    };
+    const onDragOver = ({ active: moving, over }: DragOverEvent) => {
+        if (!over) return;
+        ui.setOutlineDrop({ id: String(moving.id), zone: zone.key, index: ids.indexOf(String(over.id)) });
+    };
+    const settle = () => {
+        setActive(null);
+        ui.setOutlineDrop(null);
+    };
     const onDragEnd = ({ active, over }: DragEndEvent) => {
+        settle();
         if (!over || active.id === over.id) return;
         dropped.current = true;
-        if (!commands.moveTo(String(active.id), ids.indexOf(String(over.id)), zone.key)) dropped.current = false;
+        if (!commands.moveTo(String(active.id), ids.indexOf(String(over.id)), zone.key, { quiet: true })) dropped.current = false;
     };
 
     return (
@@ -206,7 +248,10 @@ function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: Sect
             sensors={sensors}
             collisionDetection={closestCenter}
             modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+            onDragStart={onDragStart}
+            onDragOver={onDragOver}
             onDragEnd={onDragEnd}
+            onDragCancel={settle}
             accessibility={{ announcements, screenReaderInstructions: { draggable: t("instructions") } }}
         >
             <SortableContext items={ids} strategy={verticalListSortingStrategy} disabled={!writable}>
@@ -216,7 +261,27 @@ function SortableZone({ zone, sections }: { zone: ZoneDefinition; sections: Sect
                     ))}
                 </ol>
             </SortableContext>
+            <DragOverlay
+                modifiers={[restrictToVerticalAxis]}
+                dropAnimation={{ duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)" }}
+            >
+                {active ? <LiftedRow section={sections.find((section) => section.id === active) ?? null} /> : null}
+            </DragOverlay>
         </DndContext>
+    );
+}
+
+/** The row as it follows the pointer while dragged: lifted (shadow, a touch larger), accent ring. */
+function LiftedRow({ section }: { section: SectionInstance | null }) {
+    const nameOf = useSectionName();
+    const manifest = useEditor((s) => s.manifest);
+    if (!section) return null;
+    return (
+        <div className="flex h-9 scale-[1.02] cursor-grabbing items-center gap-2 rounded-control bg-surface px-2 text-body-sm font-medium shadow-float ring-2 ring-accent">
+            <GripVertical aria-hidden="true" className="size-4 text-muted-foreground" />
+            <SectionIcon name={manifest.sections[section.type]?.icon} className="size-4 text-accent-ink" />
+            <span className="min-w-0 flex-1 truncate">{nameOf(section)}</span>
+        </div>
     );
 }
 
@@ -237,6 +302,8 @@ function Row({ section }: { section: SectionInstance }) {
         disabled: !writable,
     });
     const mainRef = useRef<HTMLButtonElement | null>(null);
+    const roving = useContext(RovingContext);
+    const label = useLabel();
     const name = nameOf(section);
     const definition = manifest.sections[section.type];
     const hints = forSection(section.id);
@@ -261,6 +328,12 @@ function Row({ section }: { section: SectionInstance }) {
             return;
         }
         if (mod || event.altKey) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            const to = { ArrowDown: "next", ArrowUp: "previous", Home: "first", End: "last" } as const;
+            focusRow(event.currentTarget, to[event.key]);
+            return;
+        }
         if (event.key === "Delete" || event.key === "Backspace") {
             event.preventDefault();
             commands.remove(section.id);
@@ -284,7 +357,8 @@ function Row({ section }: { section: SectionInstance }) {
             className={cn(
                 "group/row relative flex items-center gap-0.5 rounded-control pe-1 transition-colors",
                 selected ? "bg-accent-soft text-accent-ink" : hovered ? "bg-muted" : "hover:bg-muted/70",
-                isDragging && "z-10 bg-surface shadow-float ring-1 ring-accent",
+                isDragging &&
+                    "bg-accent-soft/40 outline-2 outline-offset-[-2px] outline-accent/60 outline-dashed [&>*]:opacity-0",
             )}
             onPointerEnter={() => store.hover(section.id)}
             onPointerLeave={() => store.hover(null)}
@@ -294,6 +368,7 @@ function Row({ section }: { section: SectionInstance }) {
                 type="button"
                 {...attributes}
                 {...listeners}
+                tabIndex={-1}
                 aria-label={t("outline.handle", { name })}
                 disabled={!writable}
                 className={cn(
@@ -307,7 +382,8 @@ function Row({ section }: { section: SectionInstance }) {
                 ref={mainRef}
                 type="button"
                 aria-current={selected || undefined}
-                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown S H Delete Control+D"
+                tabIndex={roving === section.id ? 0 : -1}
+                aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown S H Delete Control+D"
                 onClick={() => store.select(section.id)}
                 onKeyDown={onKeyDown}
                 data-testid="composer-outline-select"
@@ -338,7 +414,7 @@ function Row({ section }: { section: SectionInstance }) {
                                 ? "bg-warning-soft text-warning-ink"
                                 : "bg-accent-soft text-accent-ink",
                         )}
-                        title={t("outline.hints", { count: hints.length })}
+                        title={hints.map((hint) => label(hint.message, hint.params)).join("\n")}
                     >
                         {hints.length}
                         <span className="sr-only"> {t("outline.hints", { count: hints.length })}</span>
@@ -347,6 +423,7 @@ function Row({ section }: { section: SectionInstance }) {
             </button>
             <button
                 type="button"
+                tabIndex={-1}
                 aria-label={t("toolbar.settings")}
                 title={t("toolbar.settings")}
                 onClick={() => {

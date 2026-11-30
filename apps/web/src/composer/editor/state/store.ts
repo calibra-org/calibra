@@ -27,8 +27,11 @@ export type Device = "mobile" | "desktop";
 
 export interface LockState {
     held: boolean;
-    /** Who holds it when we don't (read-only). */
-    holder: { name: string; since: string } | null;
+    /**
+     * Who holds it when we don't (read-only). `mine` = the same person in another tab or device,
+     * which the lock screen words as "you have this shop open elsewhere", not as someone else.
+     */
+    holder: { name: string; since: string; mine: boolean } | null;
     /** We had it and someone took it over. */
     lost: boolean;
 }
@@ -51,6 +54,12 @@ export interface EditorState {
     publishing: boolean;
     hasUnpublished: boolean;
     publishedVersion: { id: number; number: number; published_at: string } | null;
+    /**
+     * A section to bring into view and flash once the frame has re-laid it out (after a move, an
+     * insert or a duplicate): the server render can put it somewhere the optimistic order did not.
+     * `seq` changes on every request.
+     */
+    reveal: { id: string; seq: number } | null;
     /** A one-off notice for the shell (stale reload, lock lost, publish done). */
     notice: { kind: "stale" | "lock_lost" | "published" | "error"; params?: Record<string, string | number> } | null;
 }
@@ -80,6 +89,8 @@ export interface EditorStore {
     /** Selects a section; `scroll: false` when the click came from the canvas itself (it is already in view). */
     select(id: string | null, options?: { scroll?: boolean }): void;
     hover(id: string | null): void;
+    /** Asks the canvas to scroll the section into view and flash it once its new position is known. */
+    reveal(id: string): void;
     setPage(page: string): void;
     setDevice(device: Device): void;
     clearNotice(): void;
@@ -106,6 +117,8 @@ export function createEditorStore(options: {
     page: string;
     api: EditorApi;
     frame: FrameBridge;
+    /** The signed-in editor's user id (to tell "you, elsewhere" from someone else on the lock). */
+    userId?: number | null;
 }): EditorStore {
     const { manifest, api, frame } = options;
     let state: EditorState = {
@@ -125,6 +138,7 @@ export function createEditorStore(options: {
         publishing: false,
         hasUnpublished: options.draft.has_unpublished_changes,
         publishedVersion: options.draft.published_version,
+        reveal: null,
         notice: null,
     };
     const listeners = new Set<() => void>();
@@ -175,7 +189,7 @@ export function createEditorStore(options: {
                 lock: {
                     held: false,
                     lost: true,
-                    holder: error.holder ? { name: error.holder.name, since: error.holder.since } : null,
+                    holder: error.holder ? holderOf(error.holder) : null,
                 },
                 saveState: "dirty",
                 notice: { kind: "lock_lost", params: { name: error.holder?.name ?? "" } },
@@ -254,6 +268,14 @@ export function createEditorStore(options: {
         }, HEARTBEAT_MS);
     }
 
+    function holderOf(holder: { user_id: number; name: string; since: string }): NonNullable<LockState["holder"]> {
+        return {
+            name: holder.name,
+            since: holder.since,
+            mine: options.userId !== undefined && options.userId !== null && holder.user_id === options.userId,
+        };
+    }
+
     async function acquireLock(): Promise<void> {
         const res = await api.request<{ held_by_me: boolean }>("POST", "lock", {});
         if (res.ok) {
@@ -266,7 +288,7 @@ export function createEditorStore(options: {
                 lock: {
                     held: false,
                     lost: false,
-                    holder: res.error.holder ? { name: res.error.holder.name, since: res.error.holder.since } : null,
+                    holder: res.error.holder ? holderOf(res.error.holder) : null,
                 },
             });
         }
@@ -324,6 +346,9 @@ export function createEditorStore(options: {
             if (!writable()) return;
             const step = redoStep(state.history, { doc: state.doc, label: "", selection: state.selection });
             if (step) restore(step.entry, step.history);
+        },
+        reveal(id) {
+            set({ reveal: { id, seq: (state.reveal?.seq ?? 0) + 1 } });
         },
         select(id, { scroll = true } = {}) {
             set({ selection: id });

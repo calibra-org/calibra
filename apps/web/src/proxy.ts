@@ -1,7 +1,13 @@
 import createMiddleware from "next-intl/middleware";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { COMPOSER_FRAME_HEADER, editorTokenFrom, FRAME_PARAM } from "#/composer/runtime/editor-cookie";
+import {
+    COMPOSER_FRAME_HEADER,
+    COMPOSER_VERSION_HEADER,
+    editorTokenFrom,
+    FRAME_PARAM,
+    FRAME_VERSION_PARAM,
+} from "#/composer/runtime/editor-cookie";
 import { routing } from "#/lib/i18n/routing";
 import {
     allowedTemplates,
@@ -141,6 +147,12 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
          * with the API before it shows a draft.
          */
         [COMPOSER_FRAME_HEADER]: editor && request.nextUrl.searchParams.get(FRAME_PARAM) === "frame" ? "frame" : "",
+        [COMPOSER_VERSION_HEADER]:
+            editor &&
+            request.nextUrl.searchParams.get(FRAME_PARAM) === "frame" &&
+            /^\d{1,18}$/.test(request.nextUrl.searchParams.get(FRAME_VERSION_PARAM) ?? "")
+                ? request.nextUrl.searchParams.get(FRAME_VERSION_PARAM)!
+                : "",
     };
 
     /** A prefixed template (or a reserved path) renders from another internal path than next-intl's. */

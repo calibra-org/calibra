@@ -1,12 +1,21 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { EditorShellMount } from "#/composer/editor/mounts/shell-mount";
 import { EDITOR_UI_LOCALE_COOKIE, editorUiLocale } from "#/composer/runtime/editor-cookie";
 import { getEditorSession } from "#/lib/data";
+import { composerMessages } from "#/lib/i18n/composer-messages";
 
 /** Never cached: the editor is per session. */
 export const dynamic = "force-dynamic";
+
+/** The tab title: the feature's one name ("Shop design"), in the editor's language. */
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);
+    const messages = await composerMessages(locale);
+    return { title: (messages.shell as { title?: string } | undefined)?.title ?? "" };
+}
 
 const PAGES = new Set(["home", "product", "listing"]);
 
@@ -20,5 +29,12 @@ export default async function EditorPage({ searchParams }: { searchParams: Promi
     if (!session) notFound();
     const { page } = await searchParams;
     const locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);
-    return <EditorShellMount page={page && PAGES.has(page) ? page : "home"} locale={locale} shopName={session.shop_name} />;
+    return (
+        <EditorShellMount
+            page={page && PAGES.has(page) ? page : "home"}
+            locale={locale}
+            shopName={session.shop_name}
+            userId={session.user.id}
+        />
+    );
 }

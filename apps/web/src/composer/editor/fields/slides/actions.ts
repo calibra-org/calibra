@@ -78,6 +78,42 @@ export function commitSlides(
 export type AdoptResult = { ok: true; slides: Slide[] } | { ok: false; reason: "network" | ConstraintReason };
 
 /**
+ * The banners a section still reading a legacy placement shows today, as slides, WITHOUT touching
+ * the draft: opening a banner section only looks. They are copied into the design by the first
+ * real change (`commitAdopting`), so merely selecting the hero never marks the shop "unpublished".
+ * `null` while the section reads its own slides or when the read fails.
+ */
+export async function previewLegacy(store: EditorStore, sectionId: string): Promise<Slide[] | null> {
+    const target = slidesTarget(store, sectionId);
+    const placement = target ? legacyPlacementOf(target.settings) : null;
+    if (!target || !placement) return null;
+    const legacy = await legacySlides(store.api);
+    if (!legacy) return null;
+    return adoptable(legacy.placements[placement] ?? [], target.field);
+}
+
+/**
+ * Writes a section's slides; when it still reads a legacy placement, also stops reading it, as ONE
+ * undoable step under the change's own label (the adoption is part of the merchant's first edit,
+ * not a step of its own).
+ */
+export function commitAdopting(
+    store: EditorStore,
+    target: Pick<SlidesTarget, "page" | "sectionId" | "field" | "settings">,
+    slides: Slide[],
+    label: string,
+    coalesceKey?: string,
+): ConstraintReason | null {
+    if (!legacyPlacementOf(target.settings)) return commitSlides(store, target, slides, label, coalesceKey);
+    const key = coalesceKey ?? `adopt:${target.sectionId}`;
+    const refused = commitSlides(store, target, slides, label, key);
+    if (refused) return refused;
+    return store.dispatch({ op: "setting", page: target.page, id: target.sectionId, key: "source", value: null }, label, {
+        coalesceKey: key,
+    });
+}
+
+/**
  * Copies the legacy placement a section still reads into its own slides and stops reading the
  * placement, as ONE undoable step (both commands share a coalesce key). A section that already
  * reads its own slides returns them unchanged.

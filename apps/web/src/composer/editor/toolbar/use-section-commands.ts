@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { useAnnounce } from "../a11y/announcer";
+import { restoreFocusTo } from "../a11y/focus";
 import { useReasonText, useSectionName } from "../a11y/labels";
 import { useEditorStore } from "../state/context";
 import type { Device } from "../state/store";
@@ -54,17 +55,22 @@ export function useSectionCommands() {
 
         const check = (command: Command): Availability => (writable() ? store.can(command) : READ_ONLY);
 
-        const moveTo = (id: string, index: number, zone?: string): boolean => {
+        /**
+         * `quiet`: a drag already told the screen reader where the section landed (dnd-kit's own
+         * "dropped" announcement), so the move is not read out twice.
+         */
+        const moveTo = (id: string, index: number, zone?: string, options: { quiet?: boolean } = {}): boolean => {
             const found = locate(id);
             if (!found) return false;
             const target = zone ?? found.zone;
             const name = nameOf(found.section);
             if (!run({ op: "move", page: state().page, id, zone: target, index }, t("history.move", { name }))) return false;
             const after = locate(id);
-            if (after) {
+            if (after && !options.quiet) {
                 announce(t("announce.moved", { name, position: after.index + 1, total: zoneSize(after.zone) }));
             }
             store.select(id);
+            store.reveal(id);
             return true;
         };
 
@@ -123,7 +129,10 @@ export function useSectionCommands() {
                 if (!run({ op: "duplicate", page: state().page, id }, t("history.duplicate", { name }))) return null;
                 const copy = (state().doc.pages[state().page]?.zones[found.zone] ?? []).find((s) => !before.has(s.id));
                 announce(t("announce.duplicated", { name }));
-                if (copy) store.select(copy.id);
+                if (copy) {
+                    store.select(copy.id);
+                    store.reveal(copy.id);
+                }
                 return copy?.id ?? null;
             },
             remove(id: string): boolean {
@@ -134,6 +143,7 @@ export function useSectionCommands() {
                 const list = state().doc.pages[state().page]?.zones[found.zone] ?? [];
                 const neighbour = list[Math.min(found.index, list.length - 1)];
                 store.select(neighbour?.id ?? null, { scroll: false });
+                restoreFocusTo(neighbour?.id ?? null);
                 announce(t("announce.removed", { name }));
                 toast({
                     tone: "info",
@@ -149,7 +159,10 @@ export function useSectionCommands() {
                 if (!run({ op: "insert", page: state().page, zone, index, type }, t("history.insert", { name }))) return null;
                 const added = (state().doc.pages[state().page]?.zones[zone] ?? []).find((s) => !before.has(s.id));
                 announce(t("announce.inserted", { name }));
-                if (added) store.select(added.id);
+                if (added) {
+                    store.select(added.id);
+                    store.reveal(added.id);
+                }
                 return added?.id ?? null;
             },
             setting(id: string, key: string, value: unknown, label: string): ConstraintReason | null {

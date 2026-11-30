@@ -170,7 +170,22 @@ function VisibilityMenu({ id, availability }: { id: string; availability: Availa
     );
 }
 
-export function SectionToolbar({ id, style, className }: { id: string; style: CSSProperties; className?: string }) {
+/**
+ * `docked`: a phone-sized editor shows the actions in a bar along the bottom of the screen (44px
+ * targets, safe-area aware) instead of floating over the page, where they would cover the "+" slot
+ * and the section itself.
+ */
+export function SectionToolbar({
+    id,
+    style,
+    className,
+    docked = false,
+}: {
+    id: string;
+    style: CSSProperties;
+    className?: string;
+    docked?: boolean;
+}) {
     const t = useTranslations("composer.editor.toolbar");
     const commands = useSectionCommands();
     const ui = useEditorUi();
@@ -198,9 +213,12 @@ export function SectionToolbar({ id, style, className }: { id: string; style: CS
             data-testid="composer-toolbar"
             style={style}
             className={cn(
-                "pointer-events-auto absolute z-20 flex items-center gap-0.5 rounded-tile border border-divider bg-surface p-1 shadow-popover motion-popover",
+                docked
+                    ? "pointer-events-auto fixed inset-x-0 bottom-0 z-sticky-bar flex items-center justify-between gap-0.5 border-t border-divider bg-surface px-safe pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-bar motion-popover [&_button]:size-11"
+                    : "pointer-events-auto absolute z-20 flex items-center gap-0.5 rounded-tile border border-divider bg-surface p-1 shadow-popover motion-popover",
                 className,
             )}
+            data-docked={docked || undefined}
         >
             <DragHandle id={id} enabled={writable && (availability.moveUp.ok || availability.moveDown.ok)} label={t("drag")} />
             <Toolbar.Separator className="mx-0.5 h-5 w-px bg-divider" />

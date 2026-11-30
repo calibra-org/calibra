@@ -3,11 +3,12 @@
 import type { SectionDefinition } from "@calibra/composer";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { restoreFocusTo } from "../a11y/focus";
 import { useLabel, useReasonText } from "../a11y/labels";
 import { type InsertionPoint, useEditorUi } from "../panels/editor-ui";
-import { useEditor } from "../state/context";
+import { useEditor, useEditorStore } from "../state/context";
 import { useSectionCommands } from "../toolbar/use-section-commands";
 import { cn, FOCUS_RING, Sheet } from "../ui";
 
@@ -22,15 +23,36 @@ import { SectionThumbnail } from "./thumbnail";
 export function Gallery() {
     const t = useTranslations("composer.editor.gallery");
     const { gallery } = useEditorUi();
+    const store = useEditorStore();
+    /** What to focus once the gallery has gone: the inserted section, else the one next to the slot. */
+    const returnTo = useRef<string | null>(null);
+    const open = gallery.payload !== null;
+    const point = gallery.payload;
+    useEffect(() => {
+        if (!point) return;
+        returnTo.current = null;
+        const list = store.getState().doc.pages[store.getState().page]?.zones[point.zone] ?? [];
+        returnTo.current = (list[point.index] ?? list[point.index - 1])?.id ?? null;
+    }, [point, store]);
+    useEffect(() => {
+        if (!open) restoreFocusTo(returnTo.current);
+    }, [open]);
     if (gallery.payload === null) return null;
     return (
         <Sheet {...gallery.props} title={t("title")} description={t("description")} size="lg" detent="full" scrollArea>
-            <GalleryBody key={gallery.session} point={gallery.payload} onDone={gallery.close} />
+            <GalleryBody
+                key={gallery.session}
+                point={gallery.payload}
+                onDone={(inserted) => {
+                    returnTo.current = inserted;
+                    gallery.close();
+                }}
+            />
         </Sheet>
     );
 }
 
-function GalleryBody({ point, onDone }: { point: InsertionPoint; onDone: () => void }) {
+function GalleryBody({ point, onDone }: { point: InsertionPoint; onDone: (inserted: string) => void }) {
     const t = useTranslations("composer.editor.gallery");
     const label = useLabel();
     const reasonText = useReasonText();
@@ -42,10 +64,15 @@ function GalleryBody({ point, onDone }: { point: InsertionPoint; onDone: () => v
 
     const groups = useMemo(() => galleryFor(doc, manifest, page, point.zone, point.index), [doc, manifest, page, point]);
     const text = (definition: SectionDefinition) => `${label(definition.label)} ${label(definition.description)}`;
-    const shown = filterGallery(groups, query, text);
+    /** Within each group, what can go here first; the greyed "not here" cards last. */
+    const shown = filterGallery(groups, query, text).map((group) => ({
+        ...group,
+        entries: [...group.entries].sort((a, b) => Number(a.reason !== null) - Number(b.reason !== null)),
+    }));
 
     const add = (definition: SectionDefinition) => {
-        if (commands.insert(point.zone, point.index, definition.type)) onDone();
+        const added = commands.insert(point.zone, point.index, definition.type);
+        if (added) onDone(added);
     };
 
     return (

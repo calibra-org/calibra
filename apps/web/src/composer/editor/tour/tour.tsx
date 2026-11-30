@@ -5,15 +5,17 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { useEditorUi } from "../panels/editor-ui";
-import { useEditor } from "../state/context";
+import { useEditor, useEditorStore } from "../state/context";
 import { Button, cn, FOCUS_RING } from "../ui";
 
 /**
  * The first-run tour: four short anchored popovers (select a section → "+" to add → drag in the
  * outline → publish), next / back / skip, Escape closes. Shown once per browser (remembered in
  * `localStorage`, guarded), re-openable from the top bar's menu. Each step anchors to the element
- * carrying its `data-tour` mark; a step whose anchor is not on screen (the outline on a phone-sized
- * editor) anchors to the canvas instead.
+ * carrying its `data-tour` mark that is actually on screen (the outline step points at the first
+ * outline row, or the top bar's outline button on a phone-sized editor); the "+" step shows a demo
+ * slot on the first section while it is open. The positioner re-mounts per step, so every step
+ * re-measures its anchor.
  */
 const STORAGE_KEY = "calibra.composer.tour.v1";
 const STEPS = ["select", "insert", "outline", "publish"] as const;
@@ -37,12 +39,34 @@ function remember() {
 
 type Anchor = Element | { getBoundingClientRect: () => DOMRect };
 
+/** Rendered and inside the window (not `display: none`, not scrolled out of a panel). */
+function onScreen(element: Element): boolean {
+    const rect = element.getBoundingClientRect();
+    return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.bottom > 0 &&
+        rect.top < window.innerHeight &&
+        rect.right > 0 &&
+        rect.left < window.innerWidth
+    );
+}
+
+/** The elements a step may point at, most specific first. */
+const TARGETS: Record<Step, string[]> = {
+    select: ['[data-tour="select"]'],
+    insert: ['[data-testid="composer-insert-slot"]', '[data-tour="insert"]'],
+    outline: ['[data-testid="composer-outline-row"]', '[data-tour="outline-button"]', '[data-tour="outline"]'],
+    publish: ['[data-tour="publish"]'],
+};
+
 /** A large anchor (the canvas) is pointed at near its top centre, so the popover stays on screen. */
 function anchorFor(step: Step): Anchor | null {
-    const visible = [...document.querySelectorAll(`[data-tour="${step}"]`)].find((element) => {
-        const rect = element.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0;
-    });
+    let visible: Element | undefined;
+    for (const selector of TARGETS[step]) {
+        visible = [...document.querySelectorAll(selector)].find(onScreen);
+        if (visible) break;
+    }
     const element = visible ?? document.querySelector('[data-tour="select"]');
     if (!element) return null;
     const rect = element.getBoundingClientRect();
@@ -65,9 +89,37 @@ export function useFirstRunTour() {
 export function Tour() {
     const t = useTranslations("composer.editor.tour");
     const ui = useEditorUi();
+    const store = useEditorStore();
     const [index, setIndex] = useState(0);
     const nextRef = useRef<HTMLButtonElement | null>(null);
     const step = STEPS[index]!;
+    const [measure, remeasure] = useState(0);
+
+    /** The "+" step: show the slots next to the first section (they otherwise appear only on hover). */
+    const demo = ui.tourOpen && step === "insert";
+    useEffect(() => {
+        if (!demo) return;
+        const { doc, page, manifest } = store.getState();
+        const zone = manifest.pages[page]?.zones.find((candidate) => !candidate.locked && candidate.accepts.length > 0);
+        const first = zone ? doc.pages[page]?.zones[zone.key]?.[0] : undefined;
+        if (!first) return;
+        store.hover(first.id);
+        /** Re-measure once the slot is drawn. */
+        const timer = setTimeout(() => remeasure((n) => n + 1), 120);
+        return () => {
+            clearTimeout(timer);
+            if (store.getState().hover === first.id) store.hover(null);
+        };
+    }, [demo, store]);
+
+    /** The outline sits at the inline start, so its step opens towards the page (physical side, set per direction). */
+    const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
+    const side =
+        step === "outline" && document.querySelector('[data-testid="composer-outline-row"]')
+            ? rtl
+                ? "left"
+                : "right"
+            : "bottom";
 
     const close = () => {
         remember();
@@ -80,8 +132,9 @@ export function Tour() {
         <Popover.Root open={ui.tourOpen} onOpenChange={(open) => !open && close()} modal="trap-focus">
             <Popover.Portal>
                 <Popover.Positioner
+                    key={`${step}:${measure}`}
                     anchor={() => anchorFor(step)}
-                    side={step === "outline" ? "inline-end" : "bottom"}
+                    side={side}
                     sideOffset={10}
                     collisionPadding={16}
                     className="z-toast"

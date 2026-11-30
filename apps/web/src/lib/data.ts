@@ -470,6 +470,7 @@ export async function getActiveAlertsFor(productId: number): Promise<ProductAler
 export type PublishedDesign = Schemas["PublishedDesign"];
 export type ComposerDraft = Schemas["ComposerDraft"];
 export type ComposerSession = Schemas["ComposerSession"];
+export type DesignVersionDetail = Schemas["DesignVersionDetail"];
 
 /**
  * The shop's PUBLISHED Composer design for a template (`GET /storefront/design`, cached by the API),
@@ -496,6 +497,19 @@ export const getEditorSession = cache(async (): Promise<ComposerSession | null> 
     try {
         const api = await apiEditor(token);
         const { data } = await api.storefront.GET("/api/v1/composer/session");
+        return data?.data ?? null;
+    } catch {
+        return null;
+    }
+});
+
+/** One published version with its resolved references (the editor's read-only preview; editor session only). */
+export const getDesignVersion = cache(async (id: number): Promise<DesignVersionDetail | null> => {
+    const token = await editorToken();
+    if (!token) return null;
+    try {
+        const api = await apiEditor(token);
+        const { data } = await api.storefront.GET("/api/v1/composer/versions/{id}", { params: { path: { id } } });
         return data?.data ?? null;
     } catch {
         return null;

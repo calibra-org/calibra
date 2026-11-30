@@ -33,3 +33,12 @@ test("caps the history and clears redo on a new step", () => {
     const back = undo(history, entry(999))!;
     assert.equal(record(back.history, entry(1000), 0).future.length, 0);
 });
+
+test('a step keeps its label across undo and redo (no blank "Redo:" tooltip)', () => {
+    const history = record(emptyHistory(), { doc: doc(0), label: "Move «Deals»", selection: null }, 0);
+    const back = undo(history, { doc: doc(1), label: "", selection: null })!;
+    assert.equal(back.history.future[0]!.label, "Move «Deals»");
+    const forward = redo(back.history, { doc: doc(0), label: "", selection: null })!;
+    assert.equal(forward.history.past.at(-1)!.label, "Move «Deals»");
+    assert.equal(undo(forward.history, { doc: doc(1), label: "", selection: null })!.history.future[0]!.label, "Move «Deals»");
+});

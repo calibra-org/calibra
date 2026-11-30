@@ -17,7 +17,10 @@
         "outline": "Page sections",
         "publish": "Publish",
         "publishing": "Publishing…",
-        "viewShop": "View shop"
+        "viewShop": "View shop",
+        "previewFa": "Persian preview",
+        "previewEn": "English preview",
+        "skipToCanvas": "Skip to the shop preview"
     },
     "save": {
         "saved": "Saved",
@@ -143,7 +146,8 @@
         "readOnly": "You are in view-only mode",
         "visibility": "Visibility",
         "autosave": "Changes save automatically",
-        "managed": "This section fills itself from your shop's data; manage what it shows in the admin."
+        "managed": "This section fills itself from your shop's data; manage what it shows in the admin.",
+        "back": "Back to the section list"
     },
     "fields": {
         "fa": "Persian",
@@ -178,7 +182,9 @@
         "iconItemIcon": "Icon",
         "iconItemMax": "Up to {max, number} items",
         "rangeValue": "{value}",
-        "unsupported": "This setting is edited in its own editor"
+        "unsupported": "This setting is edited in its own editor",
+        "defaultBadge": "Default",
+        "defaultHint": "Left empty, the shop shows this text."
     },
     "tones": {
         "default": "Plain",
@@ -253,7 +259,13 @@
         "restored": "Version {number, number} is live",
         "failed": "Not restored; try again",
         "loadMore": "Older versions",
-        "unknownPublisher": "Unknown"
+        "unknownPublisher": "Unknown",
+        "preview": "Preview this version",
+        "previewing": "Previewing version {number} (view only)",
+        "backToEditing": "Back to editing",
+        "changes": "What changed",
+        "changesFailed": "Couldn't load this version's changes",
+        "discardsDraft": "Your unpublished draft changes will be replaced."
     },
     "lock": {
         "readOnly": "{name} is editing. You can look around.",
@@ -268,7 +280,12 @@
         "lostBody": "Your unsaved step was kept in your history. You can take editing back and undo to bring it back.",
         "takeBack": "Take it back",
         "stay": "Just look",
-        "since": "since {time}"
+        "since": "since {time}",
+        "readOnlySelf": "You have this shop open in another tab or device. Here you can only look.",
+        "editHere": "Edit here instead",
+        "editHereTitle": "Edit here instead?",
+        "editHereBody": "The other tab or device switches to view-only; its unsaved changes stay in its history.",
+        "sinceJustNow": "just now"
     },
     "notice": {
         "stale": "This design was changed somewhere else. The latest version was loaded.",

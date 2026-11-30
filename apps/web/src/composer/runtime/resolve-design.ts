@@ -4,9 +4,9 @@ import { manifestFor } from "@calibra/composer/registry";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { getDraftDesign, getEditorSession, getPublishedDesign } from "#/lib/data";
+import { getDesignVersion, getDraftDesign, getEditorSession, getPublishedDesign } from "#/lib/data";
 
-import { COMPOSER_FRAME_HEADER } from "./editor-cookie";
+import { COMPOSER_FRAME_HEADER, COMPOSER_VERSION_HEADER } from "./editor-cookie";
 import type { EditState, ResolvedDesign, ResolvedRefs } from "./types";
 
 const NO_REFS: ResolvedRefs = { media: {}, collections: {}, categories: {} };
@@ -34,6 +34,20 @@ export const resolveDesign = cache(async (template: string): Promise<ResolvedDes
     const manifest = manifestFor(template);
     if (!manifest) throw new Error(`resolveDesign(): template "${template}" has no Composer manifest`);
     const edit = await editorContext(template);
+    /** The editor's read-only preview of a published version (`?_cmp=frame&_cmpv=<id>`). */
+    const versionId = edit ? Number((await headers()).get(COMPOSER_VERSION_HEADER) || 0) : 0;
+    if (edit && versionId > 0) {
+        const version = await getDesignVersion(versionId);
+        if (version) {
+            return {
+                template,
+                source: "draft",
+                document: normalizeDesign(version.document, manifest),
+                refs: version.refs,
+                edit: { ...edit, revision: -1 },
+            };
+        }
+    }
     if (edit) {
         const draft = await getDraftDesign();
         if (draft) {

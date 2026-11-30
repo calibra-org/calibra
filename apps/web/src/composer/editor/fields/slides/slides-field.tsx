@@ -26,7 +26,7 @@ import type { FieldControlProps } from "../../registries";
 import { useEditor, useEditorStore } from "../../state/context";
 import { cn, Notice, Spinner } from "../../ui";
 
-import { addImages, adoptLegacy, commitSlides, slidesOf, slidesTarget } from "./actions";
+import { addImages, commitAdopting, previewLegacy, slidesOf, slidesTarget } from "./actions";
 import { rememberMedia, useMediaInfo } from "./media";
 import { legacyPlacementOf, moveSlide, patchSlide, removeSlide } from "./model";
 import { SlideForm, STATUS_TONE } from "./slide-form";
@@ -57,13 +57,14 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
         // oxlint-disable-next-line react-hooks/exhaustive-deps -- `doc` is the trigger: the target is read from the store's current document
         [store, sectionId, doc],
     );
-    const slides = target ? slidesOf(target.settings) : [];
     const legacy = target ? legacyPlacementOf(target.settings) : null;
+    /** A legacy section shows today's banners (read-only preview) until the first real change copies them in. */
+    const [preview, setPreview] = useState<{ section: string; slides: Slide[] } | null>(null);
+    const slides = target ? (legacy ? (preview?.section === sectionId ? preview.slides : []) : slidesOf(target.settings)) : [];
     const locked = disabled || !writable;
     const [selected, setSelected] = useState<string | null>(null);
     const [message, setMessage] = useState<{ tone: "info" | "danger" | "success"; text: string } | null>(null);
     const [busy, setBusy] = useState(false);
-    const adopting = useRef(false);
     /** One clock per mount for the status chips (render stays pure). */
     const [now] = useState(() => Date.now());
 
@@ -80,24 +81,32 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
         [t],
     );
 
-    /** Adoption: the first time this section's slides are opened while it still reads a legacy placement. */
+    /** A section still reading the shop's legacy banners: load them to show (nothing is written). */
+    const previewFor = legacy && sectionId ? sectionId : null;
     useEffect(() => {
-        if (!legacy || locked || !sectionId || adopting.current) return;
-        adopting.current = true;
-        setBusy(true);
-        void adoptLegacy(store, sectionId, t("adopt_label")).then((result) => {
-            setBusy(false);
-            adopting.current = false;
-            if (!result.ok) setMessage({ tone: "danger", text: reasonText(result.reason) });
-            else if (result.slides.length > 0) setMessage({ tone: "success", text: t("adopted") });
+        if (!previewFor) return;
+        let active = true;
+        void previewLegacy(store, previewFor).then((loaded) => {
+            if (!active) return;
+            if (loaded) setPreview({ section: previewFor, slides: loaded });
+            else setMessage({ tone: "danger", text: reasonText("network") });
         });
-    }, [legacy, locked, sectionId, store, t, reasonText]);
+        return () => {
+            active = false;
+        };
+    }, [previewFor, store, reasonText]);
 
     const current = slides.find((slide) => slide.id === selected) ?? slides[0] ?? null;
+    const currentIndex = current ? slides.indexOf(current) : -1;
+
+    /** The canvas shows the slide being edited (the carousel holds still in the editor). */
+    useEffect(() => {
+        if (sectionId && currentIndex >= 0) store.frame.send({ kind: "slide", id: sectionId, index: currentIndex });
+    }, [sectionId, currentIndex, store]);
 
     const commit = (next: Slide[], label: string, coalesce?: string) => {
         if (!target) return;
-        const refused = commitSlides(store, target, next, label, coalesce);
+        const refused = commitAdopting(store, target, next, label, coalesce);
         setMessage(refused ? { tone: "danger", text: reasonText(refused) } : null);
     };
 
@@ -125,10 +134,10 @@ export function SlidesField({ field, sectionId, disabled }: FieldControlProps<Sl
 
     if (!target || !sectionId) return null;
 
-    if (legacy && (locked || busy)) {
+    if (legacy && (locked || preview?.section !== sectionId)) {
         return (
             <Notice tone="info" live={false}>
-                {busy ? t("legacy_loading") : t("legacy_read_only")}
+                {locked ? t("legacy_read_only") : t("legacy_loading")}
             </Notice>
         );
     }

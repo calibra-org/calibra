@@ -42,7 +42,7 @@ export function continueTo(target: string): Interstitial {
 /** The handoff failed (expired, reused, not allowed): say so, in both languages. */
 export function handoffFailed(): Interstitial {
     return page(
-        `<div><p>لینک ویرایش منقضی شده؛ از پنل مدیریت دوباره «سفارشی‌سازی فروشگاه» را بزنید.</p><p dir="ltr" lang="en">This editing link has expired. Open “Customize shop” from the admin panel again.</p></div>`,
+        `<div><p>لینک ویرایش منقضی شده؛ از پنل مدیریت دوباره «ویرایش ظاهر فروشگاه» را بزنید.</p><p dir="ltr" lang="en">This editing link has expired. Open “Edit shop design” from the admin panel again.</p></div>`,
         null,
     );
 }

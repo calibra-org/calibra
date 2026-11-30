@@ -4,7 +4,9 @@ import { checkPlainText, type LocalizedText, TEXT_LIMITS, type TextareaField, ty
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useLabel } from "../a11y/labels";
 import type { FieldControlProps } from "../registries";
+import { useEditor } from "../state/context";
 import { cn, fieldClasses, Toggle, ToggleGroup } from "../ui";
 
 import { FieldShell, fieldId } from "./kit";
@@ -24,7 +26,9 @@ export function toLocalized(draft: Record<Locale, string>): LocalizedText | null
  * behind a small fa / en switch; the field's own direction follows the language. Checked as the
  * merchant types with the package's plain-text rule (the server applies the same one): an invalid
  * draft is shown with the reason and never sent. Typing coalesces into one undo step and saves
- * after a short pause.
+ * after a short pause. An empty optional text shows what the shop shows instead (the field's
+ * placeholder, else the section's own name, which is the template's title) with a "default" badge,
+ * so the field never looks blank next to a titled section.
  */
 export function TextControl({ field, value, onChange, sectionId, disabled }: FieldControlProps<LocalizedText | null>) {
     const definition = field as TextField | TextareaField;
@@ -35,6 +39,19 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
     const [locale, setLocale] = useState<Locale>("fa");
     const [draft, setDraft] = useState<Record<Locale, string>>({ fa: value?.fa ?? "", en: value?.en ?? "" });
     const focused = useRef(false);
+    const label = useLabel();
+    const sectionLabel = useEditor((s) => {
+        if (!sectionId) return null;
+        for (const list of Object.values(s.doc.pages[s.page]?.zones ?? {})) {
+            const found = list.find((candidate) => candidate.id === sectionId);
+            if (found) return s.manifest.sections[found.type]?.label ?? null;
+        }
+        return null;
+    });
+    const fallbackKey =
+        (definition.kind === "text" ? definition.placeholder : undefined) ??
+        (definition.kind === "text" && definition.inline ? sectionLabel : null);
+    const fallback = fallbackKey && locale === "fa" ? label(fallbackKey) : null;
 
     /** Adopt outside changes (undo, typing on the canvas) unless the merchant is typing here. */
     useEffect(() => {
@@ -59,6 +76,7 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
     };
 
     const count = [...current].length;
+    const showsDefault = fallback !== null && current.trim() === "" && !definition.required;
     const props = {
         id,
         value: current,
@@ -67,6 +85,7 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
         lang: locale,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": `${id}-message`,
+        placeholder: fallback ?? undefined,
         onFocus: () => {
             focused.current = true;
         },
@@ -83,7 +102,15 @@ export function TextControl({ field, value, onChange, sectionId, disabled }: Fie
             error={error}
             hint={
                 <span className="flex justify-between gap-2">
-                    <span>{definition.kind === "text" && definition.inline ? t("fields.inlineTip") : null}</span>
+                    <span>
+                        {showsDefault ? (
+                            <span className="me-1.5 rounded-pill bg-muted px-1.5 py-0.5 text-caption font-medium text-muted-foreground">
+                                {t("fields.defaultBadge")}
+                            </span>
+                        ) : null}
+                        {showsDefault ? t("fields.defaultHint") : null}
+                        {!showsDefault && definition.kind === "text" && definition.inline ? t("fields.inlineTip") : null}
+                    </span>
                     <span className={cn("tabular-nums", count > max * 0.9 && "text-warning-ink")}>
                         {t("fields.chars", { count, max })}
                     </span>

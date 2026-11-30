@@ -39,6 +39,19 @@ export interface EditorUi {
     /** The section the canvas is dragging (its chrome hides meanwhile). */
     dragging: string | null;
     setDragging(id: string | null): void;
+    /** A drag in the outline: the canvas dims the section and draws where it would land. */
+    outlineDrop: OutlineDrop | null;
+    setOutlineDrop(drop: OutlineDrop | null): void;
+    /** A published version shown read-only in place of the canvas. */
+    previewVersion: { id: number; number: number; current: boolean } | null;
+    setPreviewVersion(version: { id: number; number: number; current: boolean } | null): void;
+}
+
+/** The outline's drag in progress: `index` is in the zone's order without the dragged section. */
+export interface OutlineDrop {
+    id: string;
+    zone: string;
+    index: number;
 }
 
 const UiContext = createContext<EditorUi | null>(null);
@@ -53,6 +66,8 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
     const [outlineOpen, setOutlineOpen] = useState(false);
     const [tourOpen, setTourOpen] = useState(false);
     const [dragging, setDragging] = useState<string | null>(null);
+    const [outlineDrop, setOutlineDrop] = useState<OutlineDrop | null>(null);
+    const [previewVersion, setPreviewVersion] = useState<EditorUi["previewVersion"]>(null);
     const value = useMemo<EditorUi>(
         () => ({
             settings,
@@ -80,8 +95,24 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
             setTourOpen,
             dragging,
             setDragging,
+            outlineDrop,
+            setOutlineDrop,
+            previewVersion,
+            setPreviewVersion,
         }),
-        [settings, panel, gallery, publishOpen, versionsOpen, shortcutsOpen, outlineOpen, tourOpen, dragging],
+        [
+            settings,
+            panel,
+            gallery,
+            publishOpen,
+            versionsOpen,
+            shortcutsOpen,
+            outlineOpen,
+            tourOpen,
+            dragging,
+            outlineDrop,
+            previewVersion,
+        ],
     );
     return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }

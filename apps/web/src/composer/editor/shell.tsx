@@ -19,7 +19,7 @@ import { HistoryButtons } from "./history-ui/history-buttons";
 import { LockBanner, LockLostDialog, Notices } from "./lock-ui/lock-ui";
 import { OutlinePanel, OutlineSheet } from "./outline/outline";
 import { EditorUiProvider, useEditorUi } from "./panels/editor-ui";
-import { SettingsPanel } from "./panels/settings-panel";
+import { SettingsDrill, SettingsSheet } from "./panels/settings-panel";
 import { ThemeLiveSync } from "./panels/theme";
 import { useMediaQuery } from "./panels/use-media-query";
 import { EDITOR_SENTINEL } from "./protocol";
@@ -33,6 +33,7 @@ import { FrameBridge } from "./state/frame-bridge";
 import { createEditorStore, type DraftPayload, type EditorStore } from "./state/store";
 import { Tour, useFirstRunTour } from "./tour/tour";
 import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Select, Spinner, ToastProvider, Tooltip } from "./ui";
+import { VersionPreview } from "./versions-ui/version-preview";
 import { VersionsSheet } from "./versions-ui/versions-sheet";
 
 export { EDITOR_SENTINEL };
@@ -48,8 +49,11 @@ registerGenericFields();
  */
 export interface ShellProps {
     page: string;
+    /** The editor interface language (the admin's); the preview's content language starts the same. */
     locale: string;
     shopName: string;
+    /** The signed-in editor (the lock tells "you, elsewhere" from someone else). */
+    userId?: number | null;
 }
 
 function newTabId(): string {
@@ -59,6 +63,8 @@ function newTabId(): string {
 export default function EditorShell(props: ShellProps) {
     const [store, setStore] = useState<EditorStore | null>(null);
     const [failed, setFailed] = useState(false);
+    /** Bumped by "try again" after a failed load. */
+    const [attempt, setAttempt] = useState(0);
     const t = useTranslations("composer.shell");
 
     useEffect(() => {
@@ -73,7 +79,15 @@ export default function EditorShell(props: ShellProps) {
                 setFailed(true);
                 return;
             }
-            created = createEditorStore({ manifest, draft: res.data, page: props.page, api, frame: new FrameBridge() });
+            setFailed(false);
+            created = createEditorStore({
+                manifest,
+                draft: res.data,
+                page: props.page,
+                api,
+                frame: new FrameBridge(),
+                userId: props.userId ?? null,
+            });
             setStore(created);
             await created.acquireLock();
         })();
@@ -84,14 +98,33 @@ export default function EditorShell(props: ShellProps) {
             window.removeEventListener("pagehide", onHide);
             created?.dispose();
         };
-    }, [props.locale, props.page]);
+    }, [props.locale, props.page, props.userId, attempt]);
 
     const direction = props.locale === "en" ? "ltr" : "rtl";
     let body: ReactNode;
     if (failed) {
         body = (
             <div data-editor={EDITOR_SENTINEL} className="grid min-h-dvh place-items-center p-4 text-body text-muted-foreground">
-                {t("stale")}
+                <div
+                    role="alert"
+                    className="flex max-w-sm flex-col items-center gap-4 text-center"
+                    data-testid="composer-load-failed"
+                >
+                    <p>{t("loadFailed")}</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                        <Button
+                            onClick={() => {
+                                setFailed(false);
+                                setAttempt((n) => n + 1);
+                            }}
+                        >
+                            {t("retry")}
+                        </Button>
+                        <Button variant="secondary" onClick={() => window.close()}>
+                            {t("backToAdmin")}
+                        </Button>
+                    </div>
+                </div>
             </div>
         );
     } else if (!store) {
@@ -128,13 +161,13 @@ interface Samples {
     category: { slug: string } | null;
 }
 
-function Layout({ shopName }: ShellProps) {
+function Layout({ shopName, locale }: ShellProps) {
     const store = useEditorStore();
     const ui = useEditorUi();
     const page = useEditor((s) => s.page);
     const selection = useEditor((s) => s.selection);
     const [samples, setSamples] = useState<Samples | null>(null);
-    const [contentLocale, setContentLocale] = useState<"fa" | "en">("fa");
+    const [contentLocale, setContentLocale] = useState<"fa" | "en">(locale === "en" ? "en" : "fa");
     const onFrameKeyDown = useShortcuts();
     useFirstRunTour();
 
@@ -169,18 +202,23 @@ function Layout({ shopName }: ShellProps) {
 
     return (
         <div data-editor={EDITOR_SENTINEL} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+            <SkipLink />
             <ThemeLiveSync />
             <TopBar shopName={shopName} contentLocale={contentLocale} onContentLocale={setContentLocale} />
             <LockBanner />
             <Notices />
             <div className="flex min-h-0 flex-1">
-                <OutlinePanel />
-                <main className="flex min-w-0 flex-1 flex-col">
-                    <Canvas src={src} onFrameKeyDown={onFrameKeyDown} />
+                <Sidebar />
+                <main id="composer-canvas-region" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
+                    {ui.previewVersion ? (
+                        <VersionPreview src={src} />
+                    ) : (
+                        <Canvas src={src} onFrameKeyDown={onFrameKeyDown} contentLocale={contentLocale} />
+                    )}
                 </main>
-                <SettingsPanel />
-                <RegisteredPanel />
             </div>
+            <SettingsSheet />
+            <NarrowPanel />
             <CanvasImageDrop />
             <OutlineSheet />
             <Gallery />
@@ -193,19 +231,72 @@ function Layout({ shopName }: ShellProps) {
     );
 }
 
-/**
- * The open top-bar panel (theme, …): a column docked at the inline end next to the canvas on a wide
- * editor, so its live preview stays visible; an overlay on narrower screens. The panel draws its own
- * header and close button.
- */
-function RegisteredPanel() {
-    const ui = useEditorUi();
-    const Component = registeredPanels().find((definition) => definition.key === ui.panel)?.Component ?? null;
-    if (!Component) return null;
+/** "Skip to the preview": the first tab stop, visible only when focused (past the top bar and the outline). */
+function SkipLink() {
+    const t = useTranslations("composer.editor.topbar");
     return (
-        <aside className="cmp-dock flex w-[22.5rem] shrink-0 flex-col border-s border-border bg-surface max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-overlay max-lg:w-full max-lg:max-w-sm max-lg:shadow-popover">
-            <Component onClose={ui.closePanel} />
+        <a
+            href="#composer-canvas-region"
+            onClick={(event) => {
+                event.preventDefault();
+                document.getElementById("composer-canvas-region")?.focus();
+            }}
+            className={cn(
+                "fixed start-2 top-2 z-toast -translate-y-16 rounded-control bg-foreground px-3 py-2 text-body-sm font-bold text-background shadow-popover transition-transform focus:translate-y-0",
+                FOCUS_RING,
+            )}
+            data-testid="composer-skip-link"
+        >
+            {t("skipToCanvas")}
+        </a>
+    );
+}
+
+/**
+ * The editor's single sidebar (wide editor), at the inline start: the outline, or, drilled in, a
+ * section's settings (back arrow → outline) or the open top-bar panel (theme, …; its close button →
+ * outline). One fixed width whatever it shows, so the canvas never jumps or rescales when settings
+ * open or close.
+ */
+function Sidebar() {
+    const t = useTranslations("composer.editor");
+    const ui = useEditorUi();
+    const wide = useMediaQuery("(min-width: 48rem)");
+    const Panel = registeredPanels().find((definition) => definition.key === ui.panel)?.Component ?? null;
+    if (!wide) return null;
+    let content: ReactNode;
+    if (ui.settings) content = <SettingsDrill key="settings" target={ui.settings} />;
+    else if (Panel)
+        content = (
+            <div key={`panel-${ui.panel}`} className="cmp-dock flex min-h-0 flex-1 flex-col">
+                <Panel onClose={ui.closePanel} />
+            </div>
+        );
+    else content = <OutlinePanel key="outline" />;
+    return (
+        <aside
+            aria-label={t("outline.title")}
+            className="flex w-72 shrink-0 flex-col overflow-hidden border-e border-border bg-surface lg:w-[22rem]"
+            data-testid="composer-sidebar"
+        >
+            {content}
         </aside>
+    );
+}
+
+/** A top-bar panel on a phone-sized editor: a full-height overlay over a scrim (tap outside to close). */
+function NarrowPanel() {
+    const ui = useEditorUi();
+    const wide = useMediaQuery("(min-width: 48rem)");
+    const Panel = registeredPanels().find((definition) => definition.key === ui.panel)?.Component ?? null;
+    if (wide || !Panel) return null;
+    return (
+        <>
+            <div aria-hidden="true" className="fixed inset-0 z-overlay bg-scrim motion-backdrop" onClick={ui.closePanel} />
+            <aside className="cmp-dock fixed inset-y-0 end-0 z-overlay flex w-full max-w-sm flex-col bg-surface shadow-popover">
+                <Panel onClose={ui.closePanel} />
+            </aside>
+        </>
     );
 }
 
@@ -241,18 +332,19 @@ function TopBar({
         "flex h-10 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted data-disabled:opacity-50";
 
     return (
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 sm:px-3">
+        <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border bg-surface px-2 sm:gap-2 sm:px-3">
             <button
                 type="button"
                 aria-label={t("outline")}
                 onClick={() => ui.setOutlineOpen(true)}
+                data-tour="outline-button"
                 className={iconButtonClasses({ size: "sm", className: "md:hidden" })}
             >
                 <ListTree aria-hidden="true" className="size-4" />
             </button>
             <span className="hidden max-w-40 truncate text-body font-bold lg:inline">{shopName}</span>
             <span aria-hidden="true" className="hidden h-6 w-px bg-divider lg:inline" />
-            <div className="w-36 sm:w-44">
+            <div className="w-28 shrink sm:w-44">
                 <Select
                     value={page}
                     onValueChange={(next) => {
@@ -270,7 +362,7 @@ function TopBar({
             <div className="hidden min-w-0 sm:block">
                 <SaveStatus />
             </div>
-            <div className="ms-auto flex items-center gap-1 sm:gap-1.5">
+            <div className="ms-auto flex min-w-0 items-center gap-0.5 sm:gap-1.5">
                 <DeviceToggle />
                 <fieldset className="hidden items-center rounded-control bg-muted p-0.5 lg:flex">
                     <legend className="sr-only">{t("contentLocale")}</legend>
@@ -335,6 +427,20 @@ function TopBar({
                                     <History aria-hidden="true" className="size-4" />
                                     {t("versions")}
                                 </BaseMenu.Item>
+                                {(["fa", "en"] as const).map((locale) => (
+                                    <BaseMenu.Item
+                                        key={locale}
+                                        className={cn(menuItem, "lg:hidden", contentLocale === locale && "font-bold")}
+                                        onClick={() => onContentLocale(locale)}
+                                        aria-checked={contentLocale === locale}
+                                    >
+                                        <span aria-hidden="true" className="w-4 text-center text-caption font-bold">
+                                            {locale === "fa" ? "فا" : "EN"}
+                                        </span>
+                                        {t(locale === "fa" ? "previewFa" : "previewEn")}
+                                    </BaseMenu.Item>
+                                ))}
+                                <BaseMenu.Separator className="my-1 h-px bg-divider lg:hidden" />
                                 <BaseMenu.Item className={menuItem} onClick={() => ui.setTourOpen(true)}>
                                     <CircleHelp aria-hidden="true" className="size-4" />
                                     {t("tour")}
@@ -372,9 +478,10 @@ function TopBar({
                     onClick={() => ui.setPublishOpen(true)}
                     data-testid="composer-publish"
                     data-tour="publish"
-                    className="px-3"
+                    aria-label={publishing ? t("publishing") : t("publish")}
+                    className="shrink-0 px-3 max-sm:px-2.5"
                 >
-                    {publishing ? t("publishing") : t("publish")}
+                    <span className="max-sm:sr-only">{publishing ? t("publishing") : t("publish")}</span>
                 </Button>
             </div>
             <DiscardDialog open={discardOpen} onOpenChange={setDiscardOpen} />

@@ -26,3 +26,14 @@ test("ignores anything else", () => {
     assert.equal(parseShellMessage(envelope({ kind: "hidden", id: "a", device: "tv", hidden: true })), null);
     assert.equal(parseShellMessage("refresh"), null);
 });
+
+test("the slide message carries a section id and a non-negative whole index", () => {
+    assert.deepEqual(parseShellMessage(envelope({ kind: "slide", id: "d_hero", index: 2 })), {
+        kind: "slide",
+        id: "d_hero",
+        index: 2,
+    });
+    assert.equal(parseShellMessage(envelope({ kind: "slide", id: "d_hero", index: -1 })), null);
+    assert.equal(parseShellMessage(envelope({ kind: "slide", id: "d_hero", index: 1.5 })), null);
+    assert.equal(parseShellMessage(envelope({ kind: "slide", id: 3, index: 0 })), null);
+});

@@ -85,7 +85,11 @@ const EXPANDED = "max-height:none!important;overflow:visible!important;opacity:1
  * but takes little room), the shell's optimistic visibility wins until the server render catches
  * up, and inline-editable texts get a quiet hover ring.
  */
-function agentCss(hidden: ReadonlyMap<string, { mobile?: boolean; desktop?: boolean }>, editable: Iterable<string>): string {
+function agentCss(
+    hidden: ReadonlyMap<string, { mobile?: boolean; desktop?: boolean }>,
+    editable: Iterable<string>,
+    selected: string | null = null,
+): string {
     const sel = (id: string) => `[${ATTR}="${CSS.escape(id)}"] > *`;
     const out = [
         `@media ${PHONE_MEDIA}{[data-cmp-hidden~="mobile"] > *{${COLLAPSED}}}`,
@@ -97,7 +101,19 @@ function agentCss(hidden: ReadonlyMap<string, { mobile?: boolean; desktop?: bool
             out.push(`@media ${DESKTOP_QUERY}{${sel(id)}{${devices.desktop ? COLLAPSED : EXPANDED}}}`);
         }
     }
-    const keys = [...editable].map((key) => `[${ATTR}] [${TEXT_ATTR}="${CSS.escape(key)}"]`);
+    const editableKeys = [...editable];
+    const keys = editableKeys.map((key) => `[${ATTR}] [${TEXT_ATTR}="${CSS.escape(key)}"]`);
+    /** The selected section's editable texts carry a quiet dashed underline: "you can type here". */
+    const selectedKeys = selected
+        ? editableKeys
+              .filter((key) => key.startsWith(`${selected}:`))
+              .map((key) => `[${ATTR}] [${TEXT_ATTR}="${CSS.escape(key)}"]`)
+        : [];
+    if (selectedKeys.length > 0) {
+        out.push(
+            `${selectedKeys.join(",")}{text-decoration:underline dashed color-mix(in oklab, var(--color-accent) 70%, transparent);text-decoration-thickness:1.5px;text-underline-offset:4px}`,
+        );
+    }
     if (keys.length > 0) {
         out.push(`${keys.join(",")}{cursor:text;border-radius:4px;transition:box-shadow .14s ease-out}`);
         out.push(
@@ -132,7 +148,7 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
         style.setAttribute("data-cmp-agent", "");
         document.head.appendChild(style);
         const restyle = () => {
-            style.textContent = agentCss(hiddenOverride, rules.keys());
+            style.textContent = agentCss(hiddenOverride, rules.keys(), selected);
             report();
         };
 
@@ -232,11 +248,14 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
             const message = parseShellMessage(event.data);
             if (!message) return;
             switch (message.kind) {
-                case "highlight":
+                case "highlight": {
                     hover = message.hover;
-                    if (selected !== message.selected && editing) finishEditing(true);
+                    const changed = selected !== message.selected;
+                    if (changed && editing) finishEditing(true);
                     selected = message.selected;
+                    if (changed) restyle();
                     break;
+                }
                 case "order":
                     message.ids.forEach((id, index) => {
                         const element = find(id);
@@ -267,6 +286,14 @@ export default function FrameAgent({ page, locale }: { page: string; locale: str
                         top: Math.max(0, top),
                         behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
                     });
+                    break;
+                }
+                case "slide": {
+                    /** Show the slide being edited in the section's carousel (the carousel listens for `cmp:slide`). */
+                    const element = find(message.id);
+                    for (const carousel of element?.querySelectorAll("[data-carousel]") ?? []) {
+                        carousel.dispatchEvent(new CustomEvent("cmp:slide", { detail: { index: message.index } }));
+                    }
                     break;
                 }
                 case "refresh":

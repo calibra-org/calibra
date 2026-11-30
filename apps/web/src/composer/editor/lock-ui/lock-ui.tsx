@@ -21,8 +21,15 @@ export function LockBanner() {
     const locale = useLocale();
     const lock = useEditor((s) => s.lock);
     const [confirming, setConfirming] = useState(false);
+    /** One clock per mount (render stays pure); the banner mounts when the lock is refused. */
+    const [now] = useState(() => Date.now());
     if ((lock.held && !lock.lost) || !lock.holder) return null;
     const name = lock.holder.name;
+    const mine = lock.holder.mine;
+    const recent = lock.holder.since ? now - Date.parse(lock.holder.since) < 60_000 : false;
+    let readOnlyText = t("readOnlyAnonymous");
+    if (mine) readOnlyText = t("readOnlySelf");
+    else if (name) readOnlyText = t("readOnly", { name });
     return (
         <>
             <output
@@ -31,9 +38,11 @@ export function LockBanner() {
             >
                 <Eye aria-hidden="true" className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1">
-                    {name ? t("readOnly", { name }) : t("readOnlyAnonymous")}
-                    {lock.holder.since ? (
-                        <span className="ms-1 opacity-75">({t("since", { time: relativeTime(lock.holder.since, locale) })})</span>
+                    {readOnlyText}
+                    {lock.holder.since && !mine ? (
+                        <span className="ms-1 opacity-75">
+                            ({recent ? t("sinceJustNow") : t("since", { time: relativeTime(lock.holder.since, locale) })})
+                        </span>
                     ) : null}
                 </span>
                 <Button
@@ -43,15 +52,25 @@ export function LockBanner() {
                     onClick={() => setConfirming(true)}
                     data-testid="composer-take-over"
                 >
-                    {t("takeOver")}
+                    {mine ? t("editHere") : t("takeOver")}
                 </Button>
             </output>
-            <TakeOverDialog open={confirming} onOpenChange={setConfirming} name={name} />
+            <TakeOverDialog open={confirming} onOpenChange={setConfirming} name={name} mine={mine} />
         </>
     );
 }
 
-function TakeOverDialog({ open, onOpenChange, name }: { open: boolean; onOpenChange: (open: boolean) => void; name: string }) {
+function TakeOverDialog({
+    open,
+    onOpenChange,
+    name,
+    mine,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    name: string;
+    mine: boolean;
+}) {
     const t = useTranslations("composer.editor");
     const store = useEditorStore();
     const announce = useAnnounce();
@@ -67,7 +86,7 @@ function TakeOverDialog({ open, onOpenChange, name }: { open: boolean; onOpenCha
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title={t("lock.takeOverTitle")}
+            title={mine ? t("lock.editHereTitle") : t("lock.takeOverTitle")}
             size="sm"
             footer={
                 <div className="flex justify-end gap-2">
@@ -80,7 +99,9 @@ function TakeOverDialog({ open, onOpenChange, name }: { open: boolean; onOpenCha
                 </div>
             }
         >
-            <p className="p-4 text-body leading-7">{t("lock.takeOverBody", { name: name || "—" })}</p>
+            <p className="p-4 text-body leading-7">
+                {mine ? t("lock.editHereBody") : t("lock.takeOverBody", { name: name || "—" })}
+            </p>
         </Dialog>
     );
 }
@@ -95,6 +116,7 @@ export function LockLostDialog() {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const seen = useRef(false);
+    const stayRef = useRef<HTMLButtonElement | null>(null);
 
     useEffect(() => {
         if (lost && !seen.current) {
@@ -119,9 +141,10 @@ export function LockLostDialog() {
             onOpenChange={setOpen}
             title={name ? t("lock.lostTitle", { name }) : t("lock.lostTitleAnonymous")}
             size="sm"
+            initialFocus={stayRef}
             footer={
                 <div className="flex justify-end gap-2">
-                    <Button variant="ghost" onClick={() => setOpen(false)}>
+                    <Button ref={stayRef} variant="ghost" onClick={() => setOpen(false)}>
                         {t("lock.stay")}
                     </Button>
                     <Button loading={busy} onClick={() => void takeBack()} data-testid="composer-take-back">

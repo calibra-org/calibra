@@ -25,6 +25,12 @@ export const COMPOSER_FRAME_HEADER = "x-calibra-composer";
 /** The query parameter the canvas iframe loads the real page with (`?_cmp=frame`). */
 export const FRAME_PARAM = "_cmp";
 
+/** With `?_cmp=frame`, `?_cmpv=<version id>` renders that published version (the editor's read-only preview). */
+export const FRAME_VERSION_PARAM = "_cmpv";
+
+/** The request header carrying the previewed version id (set by the proxy only, always overwritten). */
+export const COMPOSER_VERSION_HEADER = "x-calibra-composer-version";
+
 export function editorCookieName(secure: boolean): string {
     return secure ? EDITOR_COOKIE_SECURE : EDITOR_COOKIE_INSECURE;
 }

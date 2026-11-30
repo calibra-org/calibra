@@ -1,18 +1,23 @@
 "use client";
 
-import { History, RotateCcw } from "lucide-react";
+import type { DesignDocument } from "@calibra/composer";
+import { ChevronDown, Eye, History, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAnnounce } from "../a11y/announcer";
 import { useEditorUi } from "../panels/editor-ui";
+import { type ChangeSummary, summarizeChanges } from "../publish-ui/changes";
+import { SummaryList } from "../publish-ui/publish-dialog";
 import { useEditor, useEditorStore } from "../state/context";
 import { Button, cn, Sheet, Skeleton, useToast } from "../ui";
 
 /**
- * Versions: every publish, newest first (number, who, when, note, the live one marked). "Restore"
- * is one click plus a confirming second click on the same button; it publishes a copy of that
- * version as a NEW version and resets the draft to it, so restoring is itself reversible.
+ * Versions: every publish, newest first (number, who, when, its note, the live one marked), each
+ * with "what changed" (the same summary the publish dialog shows, against the version before it)
+ * and a read-only preview of the real page. "Restore" is one click plus a confirming second click on
+ * the same button, which warns when unpublished draft changes would be replaced; it publishes a copy
+ * of that version as a NEW version and resets the draft to it, so restoring is itself reversible.
  */
 interface Version {
     id: number;
@@ -57,6 +62,8 @@ function VersionList() {
     const announce = useAnnounce();
     const toast = useToast();
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const dirty = useEditor((s) => s.hasUnpublished || s.saveState !== "saved");
+    const ui = useEditorUi();
     const published = useEditor((s) => s.publishedVersion?.id ?? null);
     const [versions, setVersions] = useState<Version[] | null>(null);
     const [page, setPage] = useState(1);
@@ -153,6 +160,24 @@ function VersionList() {
                             </p>
                         ) : null}
                         {version.note ? <p className="mt-1 text-body-sm break-words">{version.note}</p> : null}
+                        <VersionChanges version={version} previous={versions[versions.indexOf(version) + 1] ?? null} />
+                        {confirming === version.id && dirty ? (
+                            <p role="alert" className="mt-1.5 text-caption text-warning-ink">
+                                {t("discardsDraft")}
+                            </p>
+                        ) : null}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                ui.setPreviewVersion({ id: version.id, number: version.number, current: version.is_current });
+                                ui.setVersionsOpen(false);
+                            }}
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-control text-caption font-medium text-accent-ink hover:underline"
+                            data-testid="composer-version-preview"
+                        >
+                            <Eye aria-hidden="true" className="size-3.5" />
+                            {t("preview")}
+                        </button>
                     </div>
                     {!version.is_current && writable ? (
                         <Button
@@ -181,5 +206,52 @@ function VersionList() {
                 </li>
             ) : null}
         </ol>
+    );
+}
+
+/** "What changed" in one version, against the one before it (loaded on first open). */
+function VersionChanges({ version, previous }: { version: Version; previous: Version | null }) {
+    const t = useTranslations("composer.editor.versions");
+    const store = useEditorStore();
+    const manifest = useEditor((s) => s.manifest);
+    const [open, setOpen] = useState(false);
+    const [summary, setSummary] = useState<ChangeSummary | null | "failed">(null);
+
+    useEffect(() => {
+        if (!open || summary !== null) return;
+        let active = true;
+        const read = (id: number) =>
+            store.api
+                .request<{ document: DesignDocument }>("GET", `versions/${id}`)
+                .then((res) => (res.ok ? res.data.document : null));
+        void Promise.all([read(version.id), previous ? read(previous.id) : Promise.resolve(null)]).then(([after, before]) => {
+            if (!active) return;
+            setSummary(after ? summarizeChanges(before, after, manifest) : "failed");
+        });
+        return () => {
+            active = false;
+        };
+    }, [open, summary, store, manifest, version.id, previous]);
+
+    return (
+        <div className="mt-1">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen((value) => !value)}
+                className="inline-flex items-center gap-1 rounded-control text-caption font-medium text-muted-foreground hover:text-foreground"
+                data-testid="composer-version-changes"
+            >
+                <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+                {t("changes")}
+            </button>
+            {open ? (
+                <div className="mt-1.5 rounded-control bg-muted/60 p-2 text-body-sm">
+                    {summary === null ? <Skeleton className="h-10 rounded-control" /> : null}
+                    {summary === "failed" ? <p className="text-muted-foreground">{t("changesFailed")}</p> : null}
+                    {summary && summary !== "failed" ? <SummaryList summary={summary} /> : null}
+                </div>
+            ) : null}
+        </div>
     );
 }

@@ -429,7 +429,7 @@ function BrandColor({
                 </div>
                 <p className="flex items-start gap-2 text-body-sm text-muted-foreground" data-contrast={note.key}>
                     <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                    <span>{t(note.key, { ratio: note.ratio })}</span>
+                    <span>{t(note.key, { ratio: Number(note.ratio) })}</span>
                 </p>
             </div>
         </div>

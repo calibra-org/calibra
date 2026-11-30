@@ -77,7 +77,7 @@
         "page_too_long": "A very long page tires shoppers"
     },
     "shell": {
-        "title": "Shop editor",
+        "title": "Shop design",
         "page": "Page",
         "outline": "Page sections",
         "locked": "Locked",
@@ -106,6 +106,9 @@
         "sectionFailed": "This section failed to render ({type})",
         "loading": "Loading the editor…",
         "canvas": "Page preview",
-        "versionLabel": "Version {number}"
+        "versionLabel": "Version {number}",
+        "loadFailed": "The editor didn't load. Check your connection and try again.",
+        "retry": "Try again",
+        "backToAdmin": "Back to the admin"
     }
 }

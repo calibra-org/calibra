@@ -2,7 +2,7 @@
 
 import { findSection } from "@calibra/composer";
 import type { FieldDefinition, SectionInstance } from "@calibra/composer";
-import { CloudCheck, Info, X } from "lucide-react";
+import { ArrowLeft, CloudCheck, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createElement, type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -20,59 +20,59 @@ import { useMediaQuery } from "./use-media-query";
 
 /**
  * Section (or page) settings, rendered from the schema: one column, "Content" then "Appearance",
- * every control from the field registry, live preview through autosave, no Save button. On a wide
- * editor it is a sheet docked at the inline end, next to the canvas (not modal: the page stays
- * clickable); on a phone-sized editor it is a half-height bottom sheet.
+ * every control from the field registry, live preview through autosave, no Save button. On a phone-
+ * sized editor they are a half-height bottom sheet (`SettingsSheet`); on a wider one they drill into
+ * the editor's single sidebar in place of the outline (`SettingsDrill`), with a back arrow and the
+ * section's name, so the canvas never changes width or zoom when settings open or close.
  */
-export function SettingsPanel() {
-    const t = useTranslations("composer.editor.settings");
+export function SettingsSheet() {
     const ui = useEditorUi();
     const wide = useMediaQuery("(min-width: 48rem)");
     const target = ui.settings;
     const titleText = useTitle(target);
-
-    if (!wide) {
-        return (
-            <Sheet
-                open={target !== null}
-                onOpenChange={(open) => !open && ui.closeSettings()}
-                title={titleText}
-                detent="half"
-                scrollArea
-            >
-                {target ? <SettingsBody key={targetKey(target)} target={target} /> : null}
-            </Sheet>
-        );
-    }
-    if (!target) return null;
+    if (wide) return null;
     return (
-        <aside
-            aria-label={titleText}
-            data-testid="composer-settings"
-            className="cmp-dock flex w-[22rem] shrink-0 flex-col border-s border-border bg-surface"
+        <Sheet
+            open={target !== null}
+            onOpenChange={(open) => !open && ui.closeSettings()}
+            title={titleText}
+            detent="half"
+            scrollArea
         >
-            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-divider ps-3 pe-1.5">
-                <TargetIcon target={target} />
-                <h2 className="min-w-0 flex-1 truncate text-body font-bold">{titleText}</h2>
+            {target ? <SettingsBody key={targetKey(target)} target={target} /> : null}
+        </Sheet>
+    );
+}
+
+/** The settings as the sidebar's drill-in view (wide editor). */
+export function SettingsDrill({ target }: { target: SettingsTarget }) {
+    const t = useTranslations("composer.editor.settings");
+    const ui = useEditorUi();
+    const titleText = useTitle(target);
+    return (
+        <section aria-label={titleText} data-testid="composer-settings" className="cmp-dock flex min-h-0 flex-1 flex-col">
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-divider ps-1.5 pe-3">
                 <button
                     type="button"
-                    aria-label={t("close")}
-                    title={t("close")}
+                    aria-label={t("back")}
+                    title={t("back")}
                     onClick={ui.closeSettings}
-                    className={cn("grid size-8 place-items-center rounded-full hover:bg-muted", FOCUS_RING)}
+                    className={cn("grid size-8 shrink-0 place-items-center rounded-full hover:bg-muted", FOCUS_RING)}
                     data-testid="composer-settings-close"
                 >
-                    <X aria-hidden="true" className="size-4" />
+                    <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                 </button>
+                <TargetIcon target={target} />
+                <h2 className="min-w-0 flex-1 truncate text-body font-bold">{titleText}</h2>
             </div>
-            <ScrollArea className="flex-1" label={titleText}>
+            <ScrollArea className="min-h-0 flex-1" label={titleText}>
                 <SettingsBody key={targetKey(target)} target={target} />
             </ScrollArea>
             <p className="flex shrink-0 items-center gap-1.5 border-t border-divider px-3 py-2 text-caption text-muted-foreground">
                 <CloudCheck aria-hidden="true" className="size-3.5" />
                 {t("autosave")}
             </p>
-        </aside>
+        </section>
     );
 }
 
