@@ -71,7 +71,7 @@ const DEMO_SHIPPING: Record<string, DemoMethod[]> = {
             mode: "scheduled",
             carrier: null,
             title: { fa: "پیک ولتا", en: "Volta courier" },
-            description: { fa: "تحویل در روز و بازه‌ی زمانی دلخواه شما", en: "Delivered on the day and time window you pick" },
+            description: { fa: "پیک‌های خود ولتا، فقط تهران و کرج", en: "Volta’s own couriers, Tehran & Karaj only" },
             handlingDays: 0,
             cutoff: null,
             tehran: { cost: 490_000, transit: [0, 0] },
