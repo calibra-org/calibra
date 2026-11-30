@@ -7,7 +7,7 @@
         "build": "next build",
         "dev": "next dev",
         "start": "next start",
-        "test": "node --import ./tests/register-ts.mjs --test \"src/**/*.test.ts\"",
+        "test": "node --import ./tests/register-ts.mjs --test \"src/**/*.test.ts\" \"cache/*.test.mjs\"",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {

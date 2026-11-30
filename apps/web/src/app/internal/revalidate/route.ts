@@ -2,7 +2,9 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { MAX_BODY_BYTES, readDelivery } from "#/lib/revalidate/guard";
+import { sharedLedger } from "#/lib/revalidate/shared-ledger";
 import { ReplayGuard, SIGNATURE_HEADER, verifySignature } from "#/lib/revalidate/verify";
+import { forgetTenantSlug } from "#/lib/tenant/tenant-lookup";
 
 /** Delivery ids seen by this process (replay protection inside the signature window). */
 const replays = new ReplayGuard();
@@ -65,6 +67,19 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (!read.ok) return answer(read.reason === "foreign-tag" ? 403 : 400, { error: read.reason });
     const { delivery } = read;
     if (!replays.claim(delivery.id, Date.now())) return answer(200, { status: "duplicate" });
+    /**
+     * The shared ledger first (every replica's handlers read it): when Redis is configured but did not
+     * take the write, answer 503 so the API retries. This replica has applied the expiry locally already.
+     */
+    const ledger = sharedLedger();
+    if (ledger && !(await ledger.write(delivery.tags, { expire: 0 }).catch(() => false))) {
+        replays.release(delivery.id);
+        return answer(503, { error: "cache-unavailable" });
+    }
+    /** A whole-shop or tenant-profile bust also drops the proxy's cached tenant lookup on this replica. */
+    if (delivery.tags.some((tag) => tag === `t:${delivery.tenantSlug}` || tag === `t:${delivery.tenantSlug}:tenant`)) {
+        forgetTenantSlug(delivery.tenantSlug);
+    }
     try {
         for (const tag of delivery.tags) revalidateTag(tag, { expire: 0 });
     } catch {
