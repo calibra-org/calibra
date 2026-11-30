@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { saveAddress } from "#/actions/account";
+import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
 import { loadDeliverySlots, reloadCart, selectDeliverySlot, selectShippingRate, setCartDestination } from "#/actions/cart";
 import { placeOrder } from "#/actions/checkout";
 import { chooseDeliverTo } from "#/actions/location";
@@ -56,13 +57,7 @@ function newKey(): string {
 /** A refusal from "place order", explained where the shopper is. */
 export type CheckoutProblem = { message: string; code: string | null; retryable: boolean };
 
-/** The parts of checkout that can be incomplete, in the order the page walks them. */
-export type CheckoutStep = "address" | "email" | "shipping" | "slot" | "payment";
-
-/** Which steps a validation pass covers: everything before payment, or the whole order. */
-export type CheckoutScope = "delivery" | "all";
-
-const STEP_ORDER: CheckoutStep[] = ["address", "email", "shipping", "slot", "payment"];
+export type { CheckoutScope, CheckoutStep } from "#/lib/checkout-flow";
 
 /** Problem codes whose fix is back in the cart (a line changed under the shopper). */
 export const CART_FIX_CODES = new Set([
@@ -336,30 +331,32 @@ export function useCheckoutController({
      * whether everything in scope is complete.
      */
     const validate = (scope: CheckoutScope): boolean => {
-        const errors: Partial<Record<CheckoutStep, string>> = {};
-        if (!usingSaved) {
-            const found = validateAddressDraft(draft);
-            setDraftErrors(found);
-            const first = ADDRESS_FIELD_ORDER.find((field) => found[field]);
-            if (first) {
-                errors.address = t("errors.addressIncomplete");
-                setStepError(errors);
-                onInvalid?.("address");
-                document.getElementById(`${addressIdPrefix}-${first}`)?.focus();
-                return false;
-            }
-            if (!signedIn && email.trim() !== "" && !isEmail(email)) errors.email = t("errors.email");
-        }
-        if (needsShipping && !selectedRate) errors.shipping = t("errors.shippingRequired");
-        else if (needsShipping && slotRequired && !slotSelected) errors.slot = td("required");
-        if (scope === "all" && !method) errors.payment = t("errors.paymentRequired");
-        setStepError(errors);
-        const firstStep = STEP_ORDER.find((key) => errors[key]);
-        if (firstStep) {
-            onInvalid?.(firstStep);
-            return false;
-        }
-        return true;
+        const found = usingSaved ? {} : validateAddressDraft(draft);
+        if (!usingSaved) setDraftErrors(found);
+        const firstField = ADDRESS_FIELD_ORDER.find((field) => found[field as keyof typeof found]);
+        const gaps = checkoutGaps({
+            scope,
+            addressIncomplete: firstField !== undefined,
+            emailInvalid: !usingSaved && !signedIn && email.trim() !== "" && !isEmail(email),
+            needsShipping,
+            hasRate: Boolean(selectedRate),
+            slotRequired,
+            slotSelected: Boolean(slotSelected),
+            hasMethod: Boolean(method),
+        });
+        const messages: Record<CheckoutStep, string> = {
+            address: t("errors.addressIncomplete"),
+            email: t("errors.email"),
+            shipping: t("errors.shippingRequired"),
+            slot: td("required"),
+            payment: t("errors.paymentRequired"),
+        };
+        setStepError(Object.fromEntries(gaps.map((step) => [step, messages[step]])));
+        const firstStep = gaps[0];
+        if (!firstStep) return true;
+        onInvalid?.(firstStep);
+        if (firstStep === "address" && firstField) document.getElementById(`${addressIdPrefix}-${firstField}`)?.focus();
+        return false;
     };
 
     const submit = (event?: FormEvent<HTMLFormElement>) => {
@@ -388,19 +385,14 @@ export function useCheckoutController({
                     return;
                 }
                 setProblem({ message: result.error, code: result.code, retryable: result.retryable });
-                if (result.code === "E_DELIVERY_SLOT_UNAVAILABLE" || result.code === "E_DELIVERY_SLOT_REQUIRED") {
+                const recovery = recoveryFor(result.code);
+                if (recovery !== null) {
                     const fresh = await run(() => reloadCart());
                     if (fresh.ok) setCart(fresh.data);
+                }
+                if (recovery === "reload-slots") {
                     loadSlots();
                     onInvalid?.("slot");
-                }
-                if (
-                    result.code === "E_PRICE_CHANGED" ||
-                    result.code === "E_INSUFFICIENT_STOCK" ||
-                    result.code === "E_OUT_OF_STOCK"
-                ) {
-                    const fresh = await run(() => reloadCart());
-                    if (fresh.ok) setCart(fresh.data);
                 }
                 return;
             }
