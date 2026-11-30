@@ -1,4 +1,3 @@
-import cache from "@adonisjs/cache/services/main";
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { BusinessRuleException } from "#exceptions/domain_exceptions";
@@ -6,7 +5,7 @@ import Currency from "#models/currency";
 import Region from "#models/region";
 import type { SettingValueType } from "#models/setting";
 import { recordAudit } from "#services/admin_audit_log_service";
-import { CacheTags } from "#services/cache_keys";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { SUPPORTED_COUNTRIES } from "#services/currency_config_service";
 import SettingsService from "#services/settings_service";
 import { currentTenantId } from "#services/tenant_context";
@@ -65,7 +64,7 @@ export default class AdminSettingsGeneralController {
         }
 
         if (currencyChanged) {
-            await cache.deleteByTag({ tags: [CacheTags.currency(currentTenantId())] });
+            await CacheInvalidation.currencyChanged(currentTenantId());
         }
         if (changed) {
             await recordAudit({

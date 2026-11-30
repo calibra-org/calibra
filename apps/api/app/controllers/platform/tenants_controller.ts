@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 
 import Plan from "#models/plan";
 import Tenant from "#models/tenant";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { adminUrlFor } from "#services/platform/admin_url";
 import { shopHostFor } from "#services/platform/domain_suffixes";
 import FleetMetricsService from "#services/platform/fleet_metrics_service";
@@ -289,6 +290,8 @@ export default class PlatformTenantsController {
             );
         });
         await invalidateTenantResolution();
+        /** Template, name and currency_code reach the shop's public payloads (profile, money format). */
+        await CacheInvalidation.tenantChanged(Number(tenant.id));
 
         const fresh = await loadTenant(ctx.params.id);
         const usage = await new FleetMetricsService().tenantUsageCounters(Number(tenant.id));

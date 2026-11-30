@@ -1,0 +1,85 @@
+operationId: catalogProductsFacets
+summary: Listing facets
+description: >
+    The facets of a product listing in one cached call: how many published products match and the
+    price span (lowest / highest current price) the price filter slides over. Takes the same filters
+    as `GET /products`; `min_price` / `max_price` are ignored so the span always covers the whole
+    filtered listing. The span uses the listing's price column (live deal → live sale → regular,
+    re-stamped at most a minute after a sale or deal window opens or closes).
+tags: [Catalog]
+security: []
+
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - name: search
+      in: query
+      description: Free-text search across product name, slug, and sku.
+      schema: { type: string }
+    - name: category
+      in: query
+      description: Filter by category id or slug (in the active locale).
+      schema: { type: string }
+    - name: tag
+      in: query
+      description: Filter by tag id or slug.
+      schema: { type: string }
+    - name: brand
+      in: query
+      description: Filter by brand id or slug.
+      schema: { type: string }
+    - name: attribute
+      in: query
+      description: Attribute `code` (e.g. `color`). Applies only together with `attribute_term`.
+      schema: { type: string }
+    - name: attribute_term
+      in: query
+      description: Attribute-term slug under `attribute` (e.g. `color-red`).
+      schema: { type: string }
+    - name: featured
+      in: query
+      description: Limit to products the shop marked as featured.
+      schema: { type: boolean }
+    - name: include
+      in: query
+      description: Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`.
+      schema: { type: string, example: "12,40,41" }
+    - name: on_sale
+      in: query
+      description: Limit to products currently on sale — a live deal, or a sale price inside its sale window (a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price.
+      schema: { type: boolean }
+    - name: deal
+      in: query
+      description: >
+          `live` limits to products a curated deal prices right now (product-wide or any variation).
+          With no `sort` they come in the shop's drag-and-drop deal order.
+      schema: { type: string, enum: [live] }
+    - name: collection
+      in: query
+      description: >
+          Slug of a public collection. Limits to its products; with no `sort` they keep the
+          collection's own order (hand-picked order, or its rule's sort). Unknown or private → empty.
+      schema: { type: string }
+    - name: min_discount
+      in: query
+      description: Minimum whole-percent discount of the current price (deal or sale) against the regular price.
+      schema: { type: integer, minimum: 1, maximum: 99 }
+    - name: stock_status
+      in: query
+      description: >
+          Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products
+          with any buyable row; `out_of_stock` matches managed products with no buyable row.
+      schema:
+          type: string
+          enum: [in_stock, out_of_stock, on_backorder]
+
+responses:
+    "200":
+        description: The listing's facets.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            $ref: "../../components/schemas/ProductFacets.yaml"

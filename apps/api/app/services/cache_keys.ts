@@ -39,6 +39,9 @@ export const CacheTags = {
     catalogProduct: (tenantId: TenantId, productId: number | string | bigint): string =>
         `${tenantSegment(tenantId)}:catalog:product:${String(productId)}`,
     catalogCategories: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:catalog:categories`,
+    /** A product's public review list (the storefront page cache keys on it; the API list is live). */
+    catalogReviews: (tenantId: TenantId, productId: number | string | bigint): string =>
+        `${tenantSegment(tenantId)}:catalog:reviews:${String(productId)}`,
     catalogTaxonomy: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:catalog:taxonomy`,
     shippingZones: (tenantId: TenantId): string => `${tenantSegment(tenantId)}:shipping:zones`,
     settingsGroup: (group: string, tenantId?: number | string | bigint | null): string =>
@@ -141,6 +144,12 @@ export const CacheKeys = {
             `${tenantSegment(tenantId)}:catalog:products:list:${hashFilters(filters)}:${locale}`,
         productDetail: (tenantId: TenantId, slugOrId: string | number | bigint, locale: string): string =>
             `${tenantSegment(tenantId)}:catalog:products:detail:${String(slugOrId)}:${locale}`,
+        /** Localized slug → product id (`null` = unknown slug), so a warm detail read needs no database. */
+        productSlug: (tenantId: TenantId, slug: string, locale: string): string =>
+            `${tenantSegment(tenantId)}:catalog:products:slug:${createHash("sha1").update(slug).digest("hex").slice(0, 16)}:${locale}`,
+        /** Price span (and later counts) of a filtered listing (`GET /products/facets`). */
+        productFacets: (tenantId: TenantId, filters: Record<string, unknown>, locale: string): string =>
+            `${tenantSegment(tenantId)}:catalog:products:facets:${hashFilters(filters)}:${locale}`,
         productVariations: (tenantId: TenantId, productId: number | string | bigint, locale: string): string =>
             `${tenantSegment(tenantId)}:catalog:products:variations:${String(productId)}:${locale}`,
         categoriesFlat: (tenantId: TenantId, parentId: string | null | undefined, locale: string): string =>
@@ -155,6 +164,9 @@ export const CacheKeys = {
             `${tenantSegment(tenantId)}:catalog:taxonomy:attributes:${locale}`,
         attributeTerms: (tenantId: TenantId, attributeId: number | string | bigint, locale: string): string =>
             `${tenantSegment(tenantId)}:catalog:taxonomy:attribute_terms:${String(attributeId)}:${locale}`,
+        /** Every attribute with its terms in one payload (`GET /attributes?include=terms`). */
+        attributesWithTerms: (tenantId: TenantId, locale: string): string =>
+            `${tenantSegment(tenantId)}:catalog:taxonomy:attributes-with-terms:${locale}`,
     },
     shipping: {
         rates: (
