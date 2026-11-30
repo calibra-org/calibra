@@ -110,8 +110,8 @@ src/app/bazaar/[locale]/
 src/templates/bazaar/
 ├── styles.css                # Tailwind entry + tokens (light only); scans only templates/bazaar + app/bazaar
 ├── providers.tsx             # client providers for the tree
-├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail
-├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla): Button, Sheet, Dialog, Tabs/LinkTabs, Select, QuantityStepper, Notice, Amount, Pager, Expandable, Toast, Countdown, Rail, …
+├── lib/                      # pure helpers (+ tests): cn, tokens, category-tree, product, rail, mega-menu, menu-aim
+├── ui/                       # primitives (Base UI underneath where interactive; Carousel on embla): Button, Sheet, Dialog, Tabs/LinkTabs, Select, QuantityStepper, Notice, Amount, Pager, Expandable, Toast, Countdown, Rail, ScrollArea (the template scrollbar for any panel that scrolls on its own), …
 ├── home/                     # home sections (hero, shortcuts, offer grids, banners, ranked list, brands, trust) + their loaders
 ├── product/                  # ProductCard (5 variants), PriceBlock, DiscountBadge, Rating, Stars/StarPicker, HeartButton, AddToCartButton, ProductRail, DealsRail, RecentlyViewedRail/RecordView, BrandTile
 ├── address/                  # AddressCard, AddressFields, AddressEditor (sheet on useAddressForm), AddressPicker — shared by checkout and the address book
