@@ -29,6 +29,9 @@ const NAV_PIN_DEPTH = 160;
  * height instead moves the page, scroll anchoring corrects `scrollY`, and that correction reads as
  * a new scroll that toggles the row back, endlessly. The row also only flips after `NAV_TRAVEL`
  * pixels of travel in one direction, measured from where it last flipped (or the scroll reversed).
+ *
+ * The bottom hairline is a pseudo-element so it never changes the header's height: always on below
+ * `lg`, and on desktop only while the nav row (which carries its own border) is slid away.
  */
 export function HeaderFrame({ children }: { children: ReactNode }) {
     const [scrolled, setScrolled] = useState(false);
@@ -76,7 +79,9 @@ export function HeaderFrame({ children }: { children: ReactNode }) {
                 data-scrolled={scrolled || undefined}
                 className={cn(
                     "group/header sticky top-0 z-header bg-surface transition-shadow duration-150",
-                    scrolled ? "shadow-header lg:shadow-none" : "border-b border-divider lg:border-b-0",
+                    "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-divider after:transition-opacity after:duration-150 after:content-['']",
+                    "lg:after:opacity-0 lg:data-nav-hidden:after:opacity-100",
+                    scrolled && "shadow-header lg:shadow-none lg:data-nav-hidden:shadow-header",
                 )}
             >
                 {children}
