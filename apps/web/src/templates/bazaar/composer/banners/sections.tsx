@@ -14,6 +14,7 @@ import { type Aspect, placementBanners } from "../../lib/banners";
 import { buildPromoBanners } from "../../lib/home";
 import { type HomeContext, type HomeRenderer, homeCategories, homeTop } from "../home/context";
 import { EmptySectionPlaceholder } from "../kit";
+import { sectionHref } from "../links";
 
 /**
  * The bazaar's banner sections as Composer renderers (owned by the banners builder). A section whose
@@ -44,7 +45,7 @@ export function slidesToBanners(slides: readonly Slide[], refs: ResolvedRefs, lo
         const mobile = slide.mobile_image ? refs.media[String(slide.mobile_image.media_id)] : undefined;
         out.push({
             id: index + 1,
-            link_url: slide.link,
+            link_url: sectionHref(slide.link, refs),
             alt: text(slide.alt, locale) ?? "",
             title: text(slide.title, locale),
             subtitle: text(slide.subtitle, locale),

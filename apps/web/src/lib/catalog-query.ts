@@ -5,6 +5,8 @@ export interface CatalogParams {
     q?: string;
     category?: string;
     brand?: string;
+    /** A product tag (slug or id): merchant links such as banners open a tag's products. */
+    tag?: string;
     min?: string;
     max?: string;
     in_stock?: string;
@@ -39,6 +41,7 @@ export function readCatalogParams(raw: Record<string, string | string[] | undefi
         "q",
         "category",
         "brand",
+        "tag",
         "min",
         "max",
         "in_stock",
@@ -74,6 +77,7 @@ export function toProductQuery(params: CatalogParams, money: MoneyFormatConfig) 
         ...(params.q ? { search: params.q.slice(0, 100) } : {}),
         ...(params.category ? { category: params.category } : {}),
         ...(params.brand ? { brand: params.brand } : {}),
+        ...(params.tag ? { tag: params.tag.slice(0, 120) } : {}),
         ...(min !== null ? { min_price: min } : {}),
         ...(max !== null ? { max_price: max } : {}),
         ...(params.in_stock ? { stock_status: "in_stock" as const } : {}),
