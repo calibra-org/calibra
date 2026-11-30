@@ -7,7 +7,9 @@ import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
 import noPanelKitInWeb from "./rules/no-panel-kit-in-web.js";
 import noRawSpinnerIcon from "./rules/no-raw-spinner-icon.js";
+import noRequestApiInCache from "./rules/no-request-api-in-cache.js";
 import overlayOpenState from "./rules/overlay-open-state.js";
+import publicLoaderShape from "./rules/public-loader-shape.js";
 import semanticTokens from "./rules/semantic-tokens.js";
 
 /**
@@ -35,6 +37,11 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   dynamic import, so shoppers download zero editor bytes.
  * - `composer-client-import` — no client module outside the lazy editor imports `@calibra/composer`.
  * - `bazaar-shop-link` — bazaar links go through `ShopLink` (prefetch on intent, through one shared gate).
+ * - `no-request-api-in-cache` — a shared `'use cache'` scope never reads the request (cookies,
+ *   headers, Draft Mode, session, ambient locale or tenant): one shopper's state would be cached
+ *   for everyone.
+ * - `public-loader-shape` — the public data layer imports nothing that reads the request, and every
+ *   cached loader takes the tenant first, so the shop is part of every cache key.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -50,6 +57,8 @@ const plugin = {
         "composer-lazy-boundary": composerLazyBoundary,
         "composer-client-import": composerClientImport,
         "bazaar-shop-link": bazaarShopLink,
+        "no-request-api-in-cache": noRequestApiInCache,
+        "public-loader-shape": publicLoaderShape,
     },
 };
 
