@@ -50,7 +50,8 @@ function check(name, ok, detail = "") {
 
 /** The API calls written to the log since `offset` (the proxy's own tenant lookup excluded). */
 function apiCallsSince(offset) {
-    const text = readFileSync(API_LOG, "utf8").slice(offset);
+    /** `offset` is a byte size (`statSync`): slice the bytes, not the decoded string (Persian URLs are multi-byte). */
+    const text = readFileSync(API_LOG).subarray(offset).toString("utf8");
     return [...text.matchAll(/"url":\s*"([^"]+)"/g)]
         .map((m) => m[1])
         .filter((url) => !url.startsWith("/api/v1/storefront/tenant"));
