@@ -1,8 +1,8 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 
+import { refreshServerRendered } from "#/actions/refresh-render";
 import { type ActionResult, fail, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
 import type { Wishlist } from "#/lib/data";
@@ -66,7 +66,7 @@ export async function createList(name: string): Promise<ActionResult<Wishlist>> 
     try {
         const api = await apiServer();
         const { data } = await api.storefront.POST("/api/v1/account/wishlists", { body: { name: name.trim() } });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -80,7 +80,7 @@ export async function renameList(id: number, name: string): Promise<ActionResult
             params: { path: { id } },
             body: { name: name.trim() },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -91,7 +91,7 @@ export async function deleteList(id: number): Promise<ActionResult<null>> {
     try {
         const api = await apiServer();
         await api.storefront.DELETE("/api/v1/account/wishlists/{id}", { params: { path: { id } } });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
@@ -104,7 +104,7 @@ export async function removeFromList(listId: number, productId: number): Promise
         await api.storefront.DELETE("/api/v1/account/wishlists/{id}/items/{product_id}", {
             params: { path: { id: listId, product_id: productId } },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
@@ -117,7 +117,7 @@ export async function addToList(listId: number, productId: number): Promise<Acti
         await api.storefront.PUT("/api/v1/account/wishlists/{id}/items/{product_id}", {
             params: { path: { id: listId, product_id: productId } },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
@@ -131,7 +131,7 @@ export async function moveToList(fromId: number, productId: number, toId: number
             params: { path: { id: fromId, product_id: productId } },
             body: { to_wishlist_id: toId },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");

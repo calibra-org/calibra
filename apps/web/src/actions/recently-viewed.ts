@@ -1,7 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
-
+import { refreshServerRendered } from "#/actions/refresh-render";
 import { type ActionResult, fail, ok } from "#/actions/result";
 import { apiServer } from "#/lib/api";
 import type { Product } from "#/lib/data";
@@ -41,7 +40,7 @@ export async function clearRecentlyViewed(): Promise<ActionResult<null>> {
     try {
         const api = await apiServer();
         await api.storefront.DELETE("/api/v1/account/recently-viewed");
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");

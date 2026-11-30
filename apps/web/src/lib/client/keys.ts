@@ -8,6 +8,8 @@ export const keys = {
     cart: () => ["cart"] as const,
     favorites: () => ["favorites"] as const,
     session: () => ["session"] as const,
+    /** The signed-in shopper's server-side history (`GET /api/recently-viewed`). */
+    accountRecentlyViewed: (locale: string) => ["recently-viewed", "account", locale] as const,
     suggest: (q: string, locale: string) => ["suggest", locale, q.trim().toLowerCase()] as const,
     recentlyViewed: (ids: readonly number[], locale: string) => ["recently-viewed", locale, ids.join(",")] as const,
     products: {

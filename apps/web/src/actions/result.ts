@@ -32,11 +32,13 @@ export function invalid(error: string, field: string | null = null, code: string
 /**
  * Convert any thrown value into an {@link ActionFailure}. The code is mapped to a message in the
  * shopper's language (`errors.*`); the API's own message is only used when the code is unknown and
- * the API localized it. Never leaks a stack or a developer message.
+ * the API localized it. Never leaks a stack or a developer message. Route handlers (outside the
+ * proxy, so there is no request locale) pass the shopper's `locale` explicitly.
  */
-export async function fail(error: unknown, context: ErrorContext = "generic"): Promise<ActionFailure> {
+export async function fail(error: unknown, context: ErrorContext = "generic", forLocale?: string): Promise<ActionFailure> {
     const info = apiError(error);
-    const [t, locale] = await Promise.all([getTranslations("errors"), getLocale()]);
+    const locale = forLocale ?? (await getLocale());
+    const t = await getTranslations({ locale, namespace: "errors" });
     let format: (minor: number) => string = String;
     if (context === "coupon") {
         const { getMoneyConfig } = await import("#/lib/data");

@@ -1,7 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
-
+import { refreshServerRendered } from "#/actions/refresh-render";
 import { type ActionResult, fail, ok } from "#/actions/result";
 import { type AddressDraft, addressPayload } from "#/lib/address";
 import { apiServer } from "#/lib/api";
@@ -14,7 +13,7 @@ export async function updateProfile(input: { firstName: string; lastName: string
         await api.storefront.PUT("/api/v1/account/me", {
             body: { first_name: input.firstName.trim(), last_name: input.lastName.trim() },
         });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error);
@@ -35,7 +34,7 @@ export async function saveAddress(input: { id?: string | null; draft: AddressDra
                   body: { ...body, city: body.city ?? undefined },
               })
             : await api.storefront.POST("/api/v1/account/addresses", { body: { ...body, kind: "shipping" } });
-        refresh();
+        await refreshServerRendered();
         return ok(data!.data);
     } catch (error) {
         return fail(error, "account");
@@ -47,7 +46,7 @@ export async function setDefaultAddress(id: string): Promise<ActionResult<null>>
     try {
         const api = await apiServer();
         await api.storefront.POST("/api/v1/account/addresses/{id}/default", { params: { path: { id: Number(id) } } });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
@@ -61,7 +60,7 @@ export async function deleteAddress(id: string): Promise<ActionResult<null>> {
         await api.storefront.DELETE("/api/v1/account/addresses/{id}", { params: { path: { id: Number(id) } } });
         const current = await deliverTo();
         if (current.addressId === String(id)) await setDeliverTo({ ...current, addressId: null });
-        refresh();
+        await refreshServerRendered();
         return ok(null);
     } catch (error) {
         return fail(error, "account");
