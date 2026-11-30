@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
             ].slice(0, MAX_IDS);
             if (ids.length === 0) return NextResponse.json({ data: [], meta: { page: 1, limit: 0, total: 0, lastPage: 0 } });
             const { data } = await api.storefront.GET("/api/v1/products", {
-                params: { query: { include: ids.join(","), limit: ids.length } },
+                params: { query: { fields: "card", include: ids.join(","), limit: ids.length } },
             });
             const byId = new Map((data?.data ?? []).map((product) => [product.id, product]));
             const ordered = ids.flatMap((id) => {
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
         const money = currency?.data ? toMoneyConfig(currency.data.data.display, locale) : fallbackMoneyConfig(locale);
         const query = toProductQuery(params, money);
         if (Number.isFinite(limitParam)) query.limit = Math.min(MAX_LIMIT, Math.max(1, limitParam));
-        const { data } = await api.storefront.GET("/api/v1/products", { params: { query } });
+        const { data } = await api.storefront.GET("/api/v1/products", { params: { query: { fields: "card", ...query } } });
         const body = {
             data: (data?.data ?? []).map(toCardProduct),
             meta: data?.meta ?? { page: query.page, limit: query.limit, total: 0, lastPage: 0 },

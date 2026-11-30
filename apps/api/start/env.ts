@@ -12,6 +12,14 @@ export default await Env.create(new URL("../", import.meta.url), {
     APP_NAME: Env.schema.string(),
     HOST: Env.schema.string({ format: "host" }),
     LOG_LEVEL: Env.schema.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]),
+    /**
+     * Per-request access log (`#middleware/access_log_middleware`). `ACCESS_LOG=false` silences the
+     * info line; `API_ACCESS_LOG_FILE` additionally appends one ndjson line per request to that file
+     * (`{ t, ms, url, method, route, status, tenant_id, cache, trx, request_id }`, the shape
+     * `apps/web/scripts/perf-measure.mjs --api-log` reads). Both off-path knobs for local measuring.
+     */
+    ACCESS_LOG: Env.schema.boolean.optional(),
+    API_ACCESS_LOG_FILE: Env.schema.string.optional(),
 
     /**
      * Postgres connection — matches the `docker-compose.yml` defaults out of the box.

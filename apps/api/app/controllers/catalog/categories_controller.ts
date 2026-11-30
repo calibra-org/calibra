@@ -80,21 +80,19 @@ export default class CategoriesController {
         const slug = ctx.params.slug;
         const locale = ctx.i18n.locale;
 
-        const translation = await currentTrx()
-            .from("product_category_translations")
-            .where("locale", locale)
-            .where("slug", slug)
-            .select("category_id")
-            .first();
-        if (!translation) {
-            return ctx.response.status(404).json({ error: "category_not_found" });
-        }
-
+        /** The slug lookup lives inside the cached factory too, so a warm read touches no database. */
         const cached = await cache.getOrSet({
             key: CacheKeys.catalog.categoryDetail(currentTenantId(), slug, locale),
             ttl: "15m",
             tags: [CacheTags.catalogCategories(currentTenantId()), CacheTags.catalogTaxonomy(currentTenantId())],
             factory: async () => {
+                const translation = await currentTrx()
+                    .from("product_category_translations")
+                    .where("locale", locale)
+                    .where("slug", slug)
+                    .select("category_id")
+                    .first();
+                if (!translation) return null;
                 const category = await ProductCategory.query()
                     .where("id", translation.category_id)
                     .preload("translations")

@@ -1,6 +1,7 @@
 title: ProductDetail
 description: >
-    Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly:
+    Storefront product detail-page payload — matches `ProductTransformer.forDetail()` exactly
+    (exact stock quantities are not part of it: only `stock_status` and `low_stock_remaining`):
     the base `Product` shape extended with `description`, `purchase_note`, the full `images`
     gallery, `variations`, `attribute_links`, and the categories/tags/brands the product belongs
     to. All translatable fields are resolved from `Accept-Language`.
@@ -70,6 +71,10 @@ allOf:
                           type: [string, "null"]
                           enum: [in_stock, out_of_stock, on_backorder, null]
                           description: This variation's purchasable state; no inventory row means unmanaged (`in_stock`).
+                      low_stock_remaining:
+                          type: [integer, "null"]
+                          minimum: 1
+                          description: The "only N left" count for this variation at or below the public threshold (5), else `null`.
                       attribute_pins:
                           type: array
                           items:
@@ -139,3 +144,10 @@ allOf:
                       id: { type: integer }
                       name: { type: [string, "null"] }
                       slug: { type: [string, "null"] }
+          low_stock_remaining:
+              type: [integer, "null"]
+              minimum: 1
+              description: >
+                  "Only N left": the units left of a simple product once its managed stock is at or below
+                  the public threshold (5); `null` when there is plenty, it is sold out or unmanaged, and
+                  always for a variable product (see each variation). Exact quantities are never public.

@@ -5,7 +5,14 @@ import { type CatalogParams, toProductQuery } from "#/lib/catalog-query";
 import { pickCategoryImage } from "#/lib/category-image";
 import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import type { ProductPage } from "#/lib/client/use-infinite-products";
-import { getAttributesWithTerms, getBrands, getMoneyConfig, listProducts, type ProductListQuery } from "#/lib/data";
+import {
+    getAttributesWithTerms,
+    getBrands,
+    getMoneyConfig,
+    getProductFacets,
+    listProducts,
+    type ProductListQuery,
+} from "#/lib/data";
 import type { MoneyFormatConfig } from "#/lib/format";
 
 /** A brand facet option (URL value + label). */
@@ -46,18 +53,11 @@ function toMajor(minor: number | null | undefined, money: MoneyFormatConfig): nu
     return minor / ratio;
 }
 
-/** The price of the cheapest / dearest product the query matches (one `limit=1` probe each). */
+/** The price of the cheapest / dearest product the query matches (the API's facets, one cached call). */
 export async function priceSpan(query: ProductListQuery, money: MoneyFormatConfig): Promise<{ min: number; max: number } | null> {
-    const rest: ProductListQuery = { ...query };
-    delete rest.min_price;
-    delete rest.max_price;
-    const probe = (sort: "price_asc" | "price_desc") =>
-        listProducts({ ...rest, sort, page: 1, limit: 1 })
-            .then((res) => res.data[0]?.effective_price ?? null)
-            .catch(() => null);
-    const [low, high] = await Promise.all([probe("price_asc"), probe("price_desc")]);
-    const min = toMajor(low, money);
-    const max = toMajor(high, money);
+    const facets = await getProductFacets(query).catch(() => null);
+    const min = toMajor(facets?.price?.min, money);
+    const max = toMajor(facets?.price?.max, money);
     if (min === null || max === null || !(max > min)) return null;
     return { min: Math.floor(min), max: Math.ceil(max) };
 }

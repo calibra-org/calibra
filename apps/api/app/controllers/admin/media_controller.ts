@@ -4,10 +4,11 @@ import { DateTime } from "luxon";
 
 import { TABLE_VIEW_MAX_LIMIT } from "#lib/table_view/index";
 import Media from "#models/media";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import SettingsService from "#services/settings_service";
 import { InvalidSvgError } from "#services/svg_sanitizer";
-import { currentTrx } from "#services/tenant_context";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { adminMediaView } from "#table_views/admin/media";
 import { collection, resource } from "#transformers/api_envelope";
 import { toMediaUploadConfig } from "#transformers/media_settings_transformer";
@@ -246,7 +247,9 @@ export default class AdminMediaController {
         if (payload.caption !== undefined) row.caption = payload.caption;
         if (payload.description !== undefined) row.description = payload.description;
         if (payload.filename !== undefined) row.filename = payload.filename;
+        const touchesStorefront = row.$isDirty;
         await row.save();
+        if (touchesStorefront) await CacheInvalidation.mediaChanged(currentTenantId(), await productsUsingMedia(row.id));
 
         return resource(MediaTransformer.transform(row));
     }
@@ -256,8 +259,20 @@ export default class AdminMediaController {
         const row = await Media.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ errors: [{ message: "Media not found", code: "E_NOT_FOUND" }] });
         const backing = { url: row.url, attributes: row.attributes };
+        const productIds = await productsUsingMedia(row.id);
         await row.delete();
+        await CacheInvalidation.mediaChanged(currentTenantId(), productIds);
         await deleteMediaObjects(backing);
         return ctx.response.status(204);
     }
+}
+
+/** Products whose gallery or a variation image is this media row (their cached payloads embed its URL and alt). */
+async function productsUsingMedia(mediaId: bigint | number): Promise<number[]> {
+    const trx = currentTrx();
+    const [images, variations] = await Promise.all([
+        trx.from("product_images").where("media_id", String(mediaId)).distinct("product_id"),
+        trx.from("product_variations").where("image_media_id", String(mediaId)).distinct("product_id"),
+    ]);
+    return [...new Set([...images, ...variations].map((row: { product_id: number | string }) => Number(row.product_id)))];
 }

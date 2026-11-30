@@ -8,6 +8,7 @@ import ProductImport from "#models/product_import";
 import ProductImportChange from "#models/product_import_change";
 import ProductImportError from "#models/product_import_error";
 import ProductImportMappingPreset from "#models/product_import_mapping_preset";
+import { CacheInvalidation } from "#services/cache_invalidation";
 import { parseFile } from "#services/product_import/csv_parser";
 import { publishImportEvent } from "#services/product_import/event_bus";
 import { hashHeaderSet, suggestMapping } from "#services/product_import/import_field_catalog";
@@ -15,7 +16,7 @@ import { runPreview } from "#services/product_import/preview_runner";
 import { importsLocalPath, readSnapshot, uploadKey } from "#services/product_import/storage";
 import { TEMPLATE_HEADERS, TEMPLATE_SAMPLE_ROWS } from "#services/product_import/template_columns";
 import { SpreadsheetRejectedError } from "#services/product_import/xlsx_guard";
-import { withTenantTransaction } from "#services/tenant_context";
+import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { paginated, resource } from "#transformers/api_envelope";
 import ProductImportChangeTransformer from "#transformers/product_import_change_transformer";
 import ProductImportErrorTransformer from "#transformers/product_import_error_transformer";
@@ -362,6 +363,7 @@ export default class AdminProductImportsController {
          * id wait on this lock; only one ever runs the transaction.
          */
         const [acquired, result] = await lock.createLock(`import:rollback:${row.id}`, "5 minutes").runImmediately(async () => {
+            const restored: number[] = [];
             await withTenantTransaction(async (trx) => {
                 for (const [sku, fields] of Object.entries(snapshot)) {
                     const updates: Record<string, unknown> = {};
@@ -369,9 +371,15 @@ export default class AdminProductImportsController {
                         updates[field] = value;
                     }
                     if (Object.keys(updates).length === 0) continue;
-                    await trx.from("products").where("sku", sku).whereNull("deleted_at").update(updates);
+                    const rows = (await trx
+                        .from("products")
+                        .where("sku", sku)
+                        .whereNull("deleted_at")
+                        .update(updates, ["id"])) as Array<{ id: number | string }>;
+                    for (const row of rows) restored.push(Number(row.id));
                 }
             });
+            if (restored.length > 0) await CacheInvalidation.productsChanged(currentTenantId(), restored);
 
             const actorId = Number(ctx.auth.user!.id);
             row.rolledBackAt = DateTime.utc();
