@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { getProfile } from "#/lib/account-data";
 import { getMe } from "#/lib/data";
+import { ClientMessages } from "#/lib/i18n/client-messages";
 import { redirect } from "#/lib/i18n/navigation";
 import { AccountShell } from "#/templates/bazaar/account/shell";
 
@@ -18,14 +19,16 @@ export default async function AccountLayout({ children, params }: { children: Re
     if (!me) redirect({ href: "/login?next=%2Faccount", locale });
     const profile = await getProfile().catch(() => null);
     return (
-        <AccountShell
-            identity={{
-                firstName: profile?.first_name ?? me?.customer?.first_name ?? "",
-                lastName: profile?.last_name ?? me?.customer?.last_name ?? "",
-                phone: profile?.phone ?? me?.customer?.phone ?? null,
-            }}
-        >
-            {children}
-        </AccountShell>
+        <ClientMessages segment="account">
+            <AccountShell
+                identity={{
+                    firstName: profile?.first_name ?? me?.customer?.first_name ?? "",
+                    lastName: profile?.last_name ?? me?.customer?.last_name ?? "",
+                    phone: profile?.phone ?? me?.customer?.phone ?? null,
+                }}
+            >
+                {children}
+            </AccountShell>
+        </ClientMessages>
     );
 }
