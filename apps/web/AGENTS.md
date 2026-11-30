@@ -152,7 +152,7 @@ Rules:
 
 ## Known API gaps (not faked in the UI)
 
-- No merchandising endpoints (banners, home sections, shop pages like about/contact) — the hero is built from branding + featured products; the footer has no contact block.
+- Merchandising is banners only: `getPlacements()` (`GET /storefront/placements`) feeds the bazaar hero (`home_hero`, `home/banner-carousel.tsx`) and promo tiles (`home_promo`, `home/promo-tiles.tsx`); a shop without live hero banners gets the generated product hero (`home/hero.tsx`). No home section order or shop pages (about/contact) yet; the footer has no contact block.
 - The product page's related rail uses the payload's `related_product_ids` (published cross-sells then upsells, fetched with `GET /products?include=…`) and falls back to same-category products when a product has none.
 - No guest order lookup by `order_key` — the success page shows order details only to signed-in shoppers; guests see the number.
 - Cart/order lines expose net `subtotal` / `total` (ex-VAT when prices include tax) but no gross line total, so lines show the unit price; the summary shows the API's totals.

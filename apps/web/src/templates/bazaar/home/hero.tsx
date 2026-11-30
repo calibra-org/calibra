@@ -141,7 +141,7 @@ function BrandSlide({
             {shots.length > 0 ? (
                 <div
                     aria-hidden="true"
-                    className="absolute inset-y-[10%] end-4 flex w-[44%] items-center justify-end gap-2 sm:end-8 lg:end-14 lg:w-[48%] lg:gap-4"
+                    className="absolute top-[8%] bottom-[20%] end-4 lg:bottom-[10%] flex w-[44%] items-center justify-end gap-2 sm:end-8 lg:end-14 lg:w-[48%] lg:gap-4"
                 >
                     {shots.map((product, index) => (
                         <Stage
@@ -151,10 +151,9 @@ function BrandSlide({
                             sizes="(min-width: 1024px) 240px, 120px"
                             priority={index === 0}
                             className={cn(
-                                "aspect-square",
-                                index === 0 ? "h-full" : "h-[78%]",
-                                index === 2 && "hidden sm:block",
-                                index === 1 && "max-sm:-ms-6 max-sm:h-[70%] max-sm:self-end",
+                                "aspect-square shrink-0",
+                                index === 0 ? "h-[92%]" : "h-[66%]",
+                                index > 0 && "hidden sm:block",
                             )}
                         />
                     ))}
@@ -198,7 +197,7 @@ function ProductSlide({ product, shop }: { product: HeroProduct; shop: string })
                     <ChevronForward className="size-3.5" />
                 </Link>
             </div>
-            <div className="absolute inset-y-[7%] end-4 flex w-[42%] items-center justify-center sm:end-8 lg:end-14 lg:w-[40%]">
+            <div className="absolute top-[7%] bottom-[18%] end-4 lg:bottom-[7%] flex w-[42%] items-center justify-center sm:end-8 lg:end-14 lg:w-[40%]">
                 <Stage
                     src={product.image_url}
                     alt={name}

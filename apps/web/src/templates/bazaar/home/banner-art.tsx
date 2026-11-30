@@ -123,8 +123,10 @@ export function BannerOverlay({
             <span className="absolute inset-y-0 start-0 w-3/4 bg-linear-to-r from-foreground/60 via-foreground/25 to-transparent rtl:bg-linear-to-l" />
             <div
                 className={cn(
-                    "relative flex max-w-[70%] flex-col items-start text-surface",
-                    large ? "gap-1.5 ps-5 sm:ps-8 lg:max-w-[46%] lg:gap-3 lg:ps-14" : "gap-1 ps-3 lg:ps-4",
+                    "relative flex flex-col items-start text-surface",
+                    large
+                        ? "max-w-[52%] gap-1.5 sm:max-w-[60%] ps-5 sm:ps-8 lg:max-w-[46%] lg:gap-3 lg:ps-14"
+                        : "max-w-[70%] gap-1 ps-3 lg:ps-4",
                 )}
             >
                 {banner.title ? (
