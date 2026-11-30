@@ -417,6 +417,7 @@ export function PersonalInfo({ profile }: { profile: ShopperProfile }) {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 autoComplete="email"
+                                enterKeyHint="done"
                                 className="text-start"
                                 required
                             />

@@ -47,7 +47,7 @@ export function LinkTabs({
                                 scroll={false}
                                 aria-current={isActive ? "page" : undefined}
                                 className={cn(
-                                    "relative flex h-12 items-center gap-2 rounded-t-control px-3 text-body font-bold transition-colors",
+                                    "pressable relative flex h-12 items-center gap-2 rounded-t-control px-3 text-body font-bold",
                                     FOCUS_RING,
                                     isActive ? "text-accent-ink" : "text-muted-foreground hover:text-foreground",
                                 )}

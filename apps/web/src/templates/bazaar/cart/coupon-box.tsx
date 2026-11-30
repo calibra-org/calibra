@@ -123,6 +123,7 @@ export function CouponBox({ cart, className }: { cart: Cart; className?: string 
                             dir="ltr"
                             autoComplete="off"
                             autoCapitalize="characters"
+                            enterKeyHint="go"
                             spellCheck={false}
                             invalid={error !== null}
                             aria-describedby={error ? "bazaar-coupon-code-message" : undefined}

@@ -190,7 +190,8 @@ function DrillRow({ label, value, onOpen }: { label: string; value: string | nul
 }
 
 /**
- * The mobile filter sheet: a full-screen layer whose root lists the toggles and one drill-in row
+ * The mobile filter sheet: a bottom sheet with detents (opens at full height, drags down to half to
+ * peek at the results, flicks away) whose root lists the toggles and one drill-in row
  * per facet (price, brand, attributes) with its chosen value; a row opens that facet's own screen.
  * Edits stay in a local draft until "show N products" applies them — N is a live, debounced count
  * of what the draft would return. `initialScreen` opens straight onto a facet (the chip bar's price
@@ -287,7 +288,8 @@ export function FilterSheet({
         <Sheet
             open={open}
             onOpenChange={onOpenChange}
-            side="full"
+            side="bottom"
+            detent="full"
             title={title}
             headerEnd={
                 screen ? (

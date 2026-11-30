@@ -78,7 +78,7 @@ export function HeaderFrame({ children }: { children: ReactNode }) {
                 data-nav-hidden={navHidden || undefined}
                 data-scrolled={scrolled || undefined}
                 className={cn(
-                    "group/header sticky top-0 z-header bg-surface transition-shadow duration-150",
+                    "group/header sticky top-0 z-header bg-surface pt-[env(safe-area-inset-top,0px)] transition-shadow duration-150",
                     "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-divider after:transition-opacity after:duration-150 after:content-['']",
                     "lg:after:opacity-0 lg:data-nav-hidden:after:opacity-100",
                     scrolled && "shadow-header lg:shadow-none lg:data-nav-hidden:shadow-header",

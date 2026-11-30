@@ -30,13 +30,29 @@ const BUTTON_SIZE: Record<ButtonSize, string> = {
 export const FOCUS_RING =
     "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface";
 
+/**
+ * Press feedback for anything a finger taps (styles.css): `control` scales a button-sized control
+ * and keeps a long press from selecting its label; `card` is a gentler scale for a whole card or
+ * tile (the link callout stays); `row` tints a full-width list row. Instant on press-in, quick on
+ * release. Every recipe below already includes the right one; hand-built pressables use this.
+ */
+export const PRESSABLE = { control: "pressable", card: "pressable-card", row: "pressable-row" } as const;
+
+export type PressableKind = keyof typeof PRESSABLE;
+
+/** The press-feedback class for a hand-built pressable (`pressable("row")`). */
+export function pressable(kind: PressableKind = "control"): string {
+    return PRESSABLE[kind];
+}
+
 /** Classes for a button-looking element (`<button>`, `<Link>`, Base UI triggers). */
 export function buttonClasses(
     options: { variant?: ButtonVariant; size?: ButtonSize; block?: boolean; className?: string } = {},
 ): string {
     const { variant = "primary", size = "md", block = false, className } = options;
     return cn(
-        "inline-flex shrink-0 items-center justify-center rounded-control font-bold whitespace-nowrap transition-colors select-none",
+        "inline-flex shrink-0 items-center justify-center rounded-control font-bold whitespace-nowrap",
+        PRESSABLE.control,
         "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
         FOCUS_RING,
         BUTTON_VARIANT[variant],
@@ -62,7 +78,8 @@ export function iconButtonClasses(
 ): string {
     const { size = "md", variant = "ghost", className } = options;
     return cn(
-        "relative inline-grid shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50",
+        "relative inline-grid shrink-0 place-items-center rounded-full disabled:opacity-50",
+        PRESSABLE.control,
         FOCUS_RING,
         ICON_BUTTON_SIZE[size],
         ICON_BUTTON_VARIANT[variant],
@@ -100,7 +117,8 @@ export function badgeClasses(
 /** Classes for a filter / sort / suggestion chip (32px tall). */
 export function chipClasses(options: { active?: boolean; className?: string } = {}): string {
     return cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border px-3 text-body-sm font-medium whitespace-nowrap transition-colors",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border px-3 text-body-sm font-medium whitespace-nowrap",
+        PRESSABLE.control,
         FOCUS_RING,
         options.active
             ? "border-accent-ink/40 bg-chip-active text-accent-ink"
@@ -109,10 +127,13 @@ export function chipClasses(options: { active?: boolean; className?: string } = 
     );
 }
 
-/** Classes for text inputs, textareas and select triggers (44px tall). */
+/**
+ * Classes for text inputs, textareas and select triggers (44px tall). Their text is `text-field`:
+ * 16px under a finger so iOS never zooms into the field, 14px under a mouse.
+ */
 export function fieldClasses(options: { invalid?: boolean; className?: string } = {}): string {
     return cn(
-        "w-full rounded-control border bg-field px-3 text-body text-foreground transition-colors placeholder:text-muted-foreground",
+        "w-full rounded-control border bg-field px-3 text-field text-foreground transition-colors placeholder:text-muted-foreground",
         "focus-visible:border-accent-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70",
         options.invalid ? "border-danger" : "border-border-strong",

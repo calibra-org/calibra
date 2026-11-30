@@ -161,7 +161,7 @@ export function StickyActionBar({ children, above, className }: { children: Reac
     return (
         <div
             className={cn(
-                "fixed inset-x-0 bottom-0 z-sticky-bar border-t border-divider bg-surface shadow-bar lg:hidden",
+                "fixed inset-x-0 bottom-0 z-sticky-bar border-t border-divider bg-surface px-safe shadow-bar lg:hidden",
                 className,
             )}
         >

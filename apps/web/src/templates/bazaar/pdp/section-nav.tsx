@@ -18,7 +18,8 @@ export interface SectionNavItem {
 /**
  * The sticky section bar under the header (Introduction · Specifications · Reviews): each item
  * scrolls to its section, and the item of the section in view is underlined (scroll-spy through one
- * IntersectionObserver). Sections need `id` + `scroll-mt-*` so they land below the bar.
+ * IntersectionObserver). Re-tapping the current item scrolls back to its section's start, like a
+ * re-tapped tab. Sections need `id` + `scroll-mt-*` so they land below the bar.
  */
 export function SectionNav({ items, className }: { items: SectionNavItem[]; className?: string }) {
     const t = useTranslations("bazaar.pdp");
@@ -73,7 +74,7 @@ export function SectionNav({ items, className }: { items: SectionNavItem[]; clas
                                     window.history.replaceState(null, "", `#${item.id}`);
                                 }}
                                 className={cn(
-                                    "relative inline-flex h-12 items-center gap-1.5 px-3 text-body font-medium transition-colors",
+                                    "pressable relative inline-flex h-12 items-center gap-1.5 px-3 text-body font-medium",
                                     FOCUS_RING,
                                     current ? "font-bold text-accent-ink" : "text-muted-foreground hover:text-foreground",
                                 )}

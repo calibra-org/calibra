@@ -183,6 +183,123 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     display: none;
 }
 
+/*
+ * Touch — what makes the shop feel native on a phone rather than "built like a website".
+ *
+ * - Controls take `touch-action: manipulation`: no double-tap-to-zoom delay on a button, while
+ *   pinch zoom stays available (the viewport never sets `maximum-scale` / `user-scalable=no`).
+ * - The grey tap flash is off everywhere; every pressable draws its own `:active` state instead
+ *   (`pressable*` below), the moment the finger lands.
+ * - iOS never inflates text on rotation. Nothing here touches `overscroll-behavior` on the page:
+ *   the browser's own edge-swipe back and pull-to-refresh stay intact.
+ * - `--keyboard-inset` (written by `useKeyboardInset`) is how far the on-screen keyboard overlaps
+ *   the layout viewport; full-screen layers pad by it so their footer and focused field stay
+ *   visible.
+ */
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+    body {
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+    }
+    :where(a[href], button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], label, summary, select) {
+        touch-action: manipulation;
+    }
+    :where(button, [role="button"], [role="tab"]) {
+        -webkit-touch-callout: none;
+    }
+    /*
+     * The fallback press state: a link or control without its own `pressable*` recipe (and not
+     * inside a pressable card or row, which already reacts as a whole) dims the instant it is
+     * pressed, the way a native text button highlights. Opacity, never `filter`: a filter makes the
+     * element a containing block, so a stretched link's `::after` would shrink to the link under
+     * the finger and the tap would miss it.
+     */
+    :where(a[href], button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], summary):where(
+            :active:not(:disabled, [aria-disabled="true"], [data-disabled], .pressable, .pressable-card, .pressable-row)
+        ):where(:not(:is(.pressable, .pressable-card, .pressable-row) *)) {
+        opacity: 0.7;
+    }
+}
+:root {
+    --keyboard-inset: 0px;
+}
+
+/* Variant for styles that only suit a precise pointer (a mouse): `pointer-fine:text-body`. */
+@custom-variant pointer-fine (@media (pointer: fine));
+
+/*
+ * Text in a form control: 16px wherever the primary pointer is a finger (iOS zooms the page into
+ * any field under 16px), the denser 14px body size under a mouse. Every input, select and textarea
+ * in the template uses this (lint: `calibra/field-font-size`).
+ */
+@utility text-field {
+    font-size: 1rem;
+    line-height: 1.5;
+    @media (pointer: fine) {
+        font-size: var(--text-body);
+    }
+}
+
+/*
+ * Press feedback. Press-in is instant (no transition while `:active`), release eases back quickly,
+ * so the control reacts the moment the finger lands. `pressable` scales a control (buttons, chips,
+ * icon buttons, nav items, swatches, steppers) and keeps a long press from selecting its label or
+ * opening the iOS callout; `pressable-card` is a gentler scale for whole cards and tiles (a link's
+ * callout stays, so "open in new tab" still works); `pressable-row` tints a full-width list row,
+ * where scaling would look like the page shaking. Each carries its own transition list, so a
+ * recipe using one drops `transition-colors`.
+ */
+@utility pressable {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: var(--motion-press-release);
+    transition-timing-function: var(--motion-ease-exit);
+    &:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        scale: var(--press-scale, 0.97);
+        transition-duration: 0ms;
+    }
+}
+@utility pressable-card {
+    touch-action: manipulation;
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: var(--motion-press-release);
+    transition-timing-function: var(--motion-ease-exit);
+    &:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        scale: 0.985;
+        transition-duration: 0ms;
+    }
+}
+@utility pressable-row {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--motion-press-release);
+    transition-timing-function: var(--motion-ease-exit);
+    &:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+        background-color: var(--color-muted);
+        transition-duration: 0ms;
+    }
+}
+
+/*
+ * Side safe-area insets (a notched phone in landscape) for fixed bars that span the screen; the
+ * page itself is padded on `body`. Physical on purpose: the notch has a side, the text direction doesn't.
+ */
+@utility px-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+
 /* Layering — one scale for the whole template. */
 @utility z-sticky-bar {
     z-index: 30;
@@ -289,6 +406,8 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     --motion-pop-enter: 180ms;
     --motion-pop-exit: 120ms;
     --motion-fade: 140ms;
+    /* A pressed control springs back this fast; pressing in is instant. */
+    --motion-press-release: 140ms;
     /* Decelerate (out-expo): fast start, long soft landing. */
     --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     /*
@@ -375,8 +494,8 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
  * two add up and the sheet runs at twice the finger's speed).
  */
 @utility motion-sheet-bottom {
-    transform: translateY(var(--drawer-swipe-movement-y, 0px));
-    transition-property: transform, opacity;
+    transform: translateY(calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)));
+    transition-property: transform, opacity, padding-bottom;
     transition-duration: var(--motion-sheet-enter);
     transition-timing-function: var(--motion-ease-sheet);
     &[data-starting-style],
@@ -417,8 +536,23 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
         &[data-ending-style],
         &[data-ending-style][data-swipe-dismiss] {
             opacity: 0;
-            transform: translateY(var(--drawer-swipe-movement-y, 0px));
+            transform: translateY(calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)));
         }
+    }
+}
+
+/*
+ * A bottom sheet with detents (half + full, Base UI Drawer `snapPoints`): the popup is always the
+ * full detent's height and Base UI translates it down by `--drawer-snap-point-offset` (included in
+ * `motion-sheet-bottom`). The same amount pads its bottom (animated with the transform), so the
+ * flex body shrinks and the sticky footer stays on screen at the half detent.
+ */
+@utility sheet-detents {
+    height: calc(100dvh - 2.5rem - env(safe-area-inset-top, 0px));
+    padding-bottom: var(--drawer-snap-point-offset, 0px);
+    &[data-starting-style],
+    &[data-ending-style] {
+        padding-bottom: 0;
     }
 }
 

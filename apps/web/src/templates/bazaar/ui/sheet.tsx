@@ -5,14 +5,25 @@ import { Drawer } from "@base-ui/react/drawer";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { ComponentType, ReactElement, ReactNode } from "react";
+import { type ComponentType, type ReactElement, type ReactNode, useState } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 import { useEnterAnimatedOpen, useFrozenWhileClosing } from "#/templates/bazaar/lib/overlay";
+import { useMediaQuery } from "#/templates/bazaar/lib/use-media-query";
 
 import { iconButtonClasses } from "./styles";
 
 export type SheetSide = "bottom" | "end" | "full";
+
+/** A bottom sheet's detent: half the screen or (nearly) all of it. */
+export type SheetDetent = "half" | "full";
+
+/** Base UI snap points for the detents: half the viewport, and 1 (the popup's full height). */
+const DETENT_POINTS: Record<SheetDetent, number> = { half: 0.5, full: 1 };
+const SNAP_POINTS = [DETENT_POINTS.half, DETENT_POINTS.full];
+
+/** Where a `bottom` sheet stops being a phone sheet and becomes a centred dialog (Tailwind `md`). */
+const DIALOG_QUERY = "(min-width: 48rem)";
 
 export interface SheetProps {
     open?: boolean;
@@ -33,6 +44,13 @@ export interface SheetProps {
      * `full`: a full-screen layer (search overlay, mobile filters) without swipe.
      */
     side?: SheetSide;
+    /**
+     * Detents for a `bottom` sheet on phones: it opens at this one (`half` or `full`) and the shopper
+     * drags it between half and full height (velocity skips, a flick down from half dismisses). For
+     * long content the shopper may want to see more or less of (filters, the address list). Ignored
+     * from `md`, where the sheet is a centred dialog.
+     */
+    detent?: SheetDetent;
     /** Sticky footer (actions), safe-area padded. */
     footer?: ReactNode;
     /** Extra content in the header row, before the close button. */
@@ -88,6 +106,15 @@ function Footer({ footer }: { footer?: ReactNode }) {
  * scroll lock, Esc, return focus) and a **Dialog** for `full`. Controlled (`open` + `onOpenChange`)
  * or uncontrolled with a `trigger`. RTL-aware: `end` slides from the left in Persian.
  *
+ * Native feel on phones: a `bottom` / `end` sheet follows the finger 1:1 (Base UI writes the live
+ * offset), and on release settles by position + velocity on the sheet spring: back open under the
+ * threshold, dismissed past it or on a flick; dragging up past the top resists (rubber band). An
+ * inner scroller hands off: scrolled to its top, a drag down moves the sheet; otherwise it scrolls
+ * (`overscroll-behavior: contain`, so the page behind never moves). `detent` adds half / full snap
+ * points; its scrim stays at full strength at the half detent instead of fading with the snap
+ * offset (the page behind is still inert, so it must still look covered). Bottom sheets sit inside `Drawer.VirtualKeyboardProvider`, which keeps a focused field
+ * above the on-screen keyboard; `full` layers end above it via `--keyboard-inset`.
+ *
  * Motion comes from styles.css (`motion-sheet-bottom` / `motion-sheet-end` / `motion-layer` plus the
  * matching backdrop): a spring slide on phones, a dialog-style scale + fade where `bottom` turns into a
  * centred dialog (`md`). A sheet that mounts already open still animates in, and its header, body and
@@ -110,6 +137,7 @@ export function Sheet({
     hideTitle,
     description,
     side = "bottom",
+    detent,
     footer,
     headerEnd,
     children,
@@ -132,6 +160,15 @@ export function Sheet({
     const body = (
         <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4", bodyClassName)}>{content.children}</div>
     );
+    const isDialog = useMediaQuery(DIALOG_QUERY);
+    const detents = side === "bottom" && detent !== undefined && !isDialog;
+    const [snapPoint, setSnapPoint] = useState<number | string | null>(detent ? DETENT_POINTS[detent] : null);
+    /** Every opening starts at the caller's detent (adjusted while rendering, not in an effect). */
+    const [wasOpen, setWasOpen] = useState(shownOpen);
+    if (shownOpen !== wasOpen) {
+        setWasOpen(shownOpen);
+        if (shownOpen && detent) setSnapPoint(DETENT_POINTS[detent]);
+    }
 
     if (side === "full") {
         return (
@@ -144,7 +181,10 @@ export function Sheet({
                 {trigger ? <Dialog.Trigger render={trigger} /> : null}
                 <Dialog.Portal>
                     <Dialog.Popup
-                        className={cn("fixed inset-0 z-overlay flex flex-col bg-surface outline-none motion-layer", className)}
+                        className={cn(
+                            "fixed inset-0 z-overlay flex flex-col bg-surface px-safe pb-(--keyboard-inset) outline-none motion-layer",
+                            className,
+                        )}
                     >
                         {header({ Title: Dialog.Title, Description: Dialog.Description, Close: Dialog.Close })}
                         {body}
@@ -165,39 +205,47 @@ export function Sheet({
             onOpenChange={handleChange}
             onOpenChangeComplete={onOpenChangeComplete}
             swipeDirection={isEnd ? (rtl ? "left" : "right") : "down"}
+            {...(detents ? { snapPoints: SNAP_POINTS, snapPoint, onSnapPointChange: setSnapPoint } : {})}
         >
             {trigger ? <Drawer.Trigger render={trigger} /> : null}
-            <Drawer.Portal>
-                <Drawer.Backdrop className="fixed inset-0 z-overlay bg-scrim motion-backdrop-sheet" />
-                <Drawer.Viewport
-                    className={cn(
-                        "fixed inset-0 z-overlay flex",
-                        isEnd ? "items-stretch justify-end" : "items-end justify-center md:items-center md:p-6",
-                    )}
-                >
-                    <Drawer.Popup
+            <Drawer.VirtualKeyboardProvider>
+                <Drawer.Portal>
+                    <Drawer.Backdrop
+                        className={cn("fixed inset-0 z-overlay bg-scrim", detents ? "motion-backdrop" : "motion-backdrop-sheet")}
+                    />
+                    <Drawer.Viewport
                         className={cn(
-                            "flex flex-col bg-surface text-foreground shadow-popover outline-none",
-                            isEnd
-                                ? "h-full w-[min(26rem,calc(100vw-2.5rem))] motion-sheet-end"
-                                : "max-h-[88dvh] w-full rounded-t-sheet motion-sheet-bottom md:max-h-[80dvh] md:max-w-lg md:rounded-sheet",
-                            className,
+                            "fixed inset-0 z-overlay flex",
+                            isEnd ? "items-stretch justify-end" : "items-end justify-center md:items-center md:p-6",
                         )}
                     >
-                        {!isEnd ? (
-                            <div
-                                aria-hidden="true"
-                                className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-pill bg-border-strong md:hidden"
-                            />
-                        ) : null}
-                        <Drawer.Content className="flex min-h-0 flex-1 flex-col">
-                            {header({ Title: Drawer.Title, Description: Drawer.Description, Close: Drawer.Close })}
-                            {body}
-                            <Footer footer={content.footer} />
-                        </Drawer.Content>
-                    </Drawer.Popup>
-                </Drawer.Viewport>
-            </Drawer.Portal>
+                        <Drawer.Popup
+                            className={cn(
+                                "flex flex-col bg-surface text-foreground shadow-popover outline-none",
+                                isEnd
+                                    ? "h-full w-[min(26rem,calc(100vw-2.5rem))] motion-sheet-end"
+                                    : cn(
+                                          "w-full rounded-t-sheet px-safe motion-sheet-bottom md:max-h-[80dvh] md:max-w-lg md:rounded-sheet md:px-0",
+                                          detents ? "sheet-detents" : "max-h-[88dvh]",
+                                      ),
+                                className,
+                            )}
+                        >
+                            {!isEnd ? (
+                                <div
+                                    aria-hidden="true"
+                                    className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-pill bg-border-strong md:hidden"
+                                />
+                            ) : null}
+                            <Drawer.Content className="flex min-h-0 flex-1 flex-col">
+                                {header({ Title: Drawer.Title, Description: Drawer.Description, Close: Drawer.Close })}
+                                {body}
+                                <Footer footer={content.footer} />
+                            </Drawer.Content>
+                        </Drawer.Popup>
+                    </Drawer.Viewport>
+                </Drawer.Portal>
+            </Drawer.VirtualKeyboardProvider>
         </Drawer.Root>
     );
 }

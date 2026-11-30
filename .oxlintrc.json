@@ -72,6 +72,12 @@
             }
         },
         {
+            "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
+            "rules": {
+                "calibra/field-font-size": "error"
+            }
+        },
+        {
             "files": ["apps/web/src/components/**", "apps/web/src/app/[[]locale]/**"],
             "rules": {
                 "eslint/no-restricted-imports": [
@@ -133,7 +139,8 @@
                 "calibra/no-direct-sdk-imports": "off",
                 "calibra/no-panel-kit-in-web": "off",
                 "calibra/no-raw-spinner-icon": "off",
-                "calibra/overlay-open-state": "off"
+                "calibra/overlay-open-state": "off",
+                "calibra/field-font-size": "off"
             }
         }
     ]

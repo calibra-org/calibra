@@ -66,6 +66,29 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
         if (sentTo) firstSlot.current?.focus();
     }, [sentTo]);
 
+    /**
+     * WebOTP (Chrome on Android): once a code is on its way, offer to read it from the incoming SMS
+     * and submit it, no typing. It only resolves for an SMS whose last line binds the code to this
+     * origin (`@shop.example #123456`); everywhere else the field's `autocomplete="one-time-code"`
+     * (iOS keyboard suggestion) does the job. Leaving the step aborts the request.
+     */
+    const verifyRef = useRef<(value: string) => void>(() => undefined);
+    useEffect(() => {
+        if (!sentTo || typeof window === "undefined" || !("OTPCredential" in window)) return;
+        const controller = new AbortController();
+        const request = { otp: { transport: ["sms"] }, signal: controller.signal } as CredentialRequestOptions;
+        navigator.credentials
+            .get(request)
+            .then((credential) => {
+                const value = asciiDigits((credential as { code?: string } | null)?.code ?? "");
+                if (value.length !== OTP_LENGTH) return;
+                setCode(value);
+                verifyRef.current(value);
+            })
+            .catch(() => undefined);
+        return () => controller.abort();
+    }, [sentTo]);
+
     const send = (value: string) => {
         setError(null);
         if (!normalizeIranMobile(value)) {
@@ -109,6 +132,10 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
         });
     };
 
+    useEffect(() => {
+        verifyRef.current = verify;
+    });
+
     const onPhone = (event: FormEvent) => {
         event.preventDefault();
         send(phone);
@@ -136,6 +163,7 @@ export function OtpLogin({ next, devInboxUrl }: { next: string; devInboxUrl?: st
                             type="tel"
                             inputMode="tel"
                             autoComplete="tel"
+                            enterKeyHint="go"
                             dir="ltr"
                             required
                             value={phone}

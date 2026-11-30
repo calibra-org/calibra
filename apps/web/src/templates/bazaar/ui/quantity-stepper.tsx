@@ -22,7 +22,9 @@ const SIZE = {
  * becomes a trash button when `onRemove` is given, so the control is never dead. At `max` the plus
  * stops (still focusable) and a "max" caption shows under the number. Presentational: pair it with
  * `useLineQuantity(line)` for the optimistic, debounced cart write. `busy` swaps the number for a
- * spinner while a change syncs. The value is announced politely.
+ * spinner while a change syncs. The value is announced politely. Hand-rolled rather than Base UI
+ * `NumberField`: that renders a text input, so a tap on the number would raise the keyboard on a
+ * phone, and it has no "minus becomes remove" step.
  */
 export function QuantityStepper({
     value,
@@ -54,7 +56,7 @@ export function QuantityStepper({
     const atMin = value <= min;
     const atMax = value >= max;
     const button = cn(
-        "grid place-items-center rounded-pill text-accent-ink transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:text-border-strong disabled:hover:bg-transparent",
+        "pressable grid place-items-center rounded-pill text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:text-border-strong disabled:hover:bg-transparent",
         FOCUS_RING,
         s.button,
     );

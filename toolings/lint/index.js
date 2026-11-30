@@ -1,3 +1,4 @@
+import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
 import noDirectSdkImports from "./rules/no-direct-sdk-imports.js";
@@ -25,6 +26,8 @@ import semanticTokens from "./rules/semantic-tokens.js";
  *   `Loader2` / `LoaderCircle` icon that ignores the size scale and does not spin.
  * - `overlay-open-state` — an overlay's `open` is a real open flag (never always-on, never derived
  *   from a nullable payload), so its exit animation plays with its content.
+ * - `field-font-size` — storefront form fields render at 16px or more on touch screens, so iOS
+ *   never zooms the page into a focused field.
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -36,6 +39,7 @@ const plugin = {
         "no-direct-sdk-imports": noDirectSdkImports,
         "no-raw-spinner-icon": noRawSpinnerIcon,
         "overlay-open-state": overlayOpenState,
+        "field-font-size": fieldFontSize,
     },
 };
 
