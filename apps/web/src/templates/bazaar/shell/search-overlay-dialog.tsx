@@ -17,14 +17,13 @@ import { useSearchController } from "./use-search-controller";
  */
 export function SearchOverlayDialog({
     tree,
-    brands,
     open,
     onOpenChange,
 }: SearchData & { open: boolean; onOpenChange: (open: boolean) => void }) {
     const t = useTranslations("bazaar.shell");
     const listId = useId();
     const current = useCurrentQuery();
-    const controller = useSearchController({ tree, brands, initialQuery: current, onDone: () => onOpenChange(false) });
+    const controller = useSearchController({ tree, initialQuery: current, onDone: () => onOpenChange(false) });
     const { setQuery } = controller;
     /** Mounted by the first tap already open: defer one frame so the enter animation plays. */
     const shownOpen = useEnterAnimatedOpen(open) ?? false;

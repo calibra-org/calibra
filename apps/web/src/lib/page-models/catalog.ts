@@ -32,8 +32,6 @@ export interface ListingModel {
     money: MoneyFormatConfig;
     /** Best sellers to suggest when the listing is empty (never a dead end); `[]` otherwise. */
     fallback: CardProduct[];
-    /** The server's clock reading for this render (countdowns render real time without a placeholder). */
-    now: number;
 }
 
 /** How many attribute facets a listing offers (the API filters one attribute at a time). */
@@ -100,7 +98,6 @@ export async function loadListing(params: CatalogParams, fixed: Partial<CatalogP
         price,
         money,
         fallback,
-        now: Date.now(),
     };
 }
 
@@ -127,7 +124,6 @@ export interface CategoryLandingModel {
     currency: string;
     /** A product photo per sub-category id (for tiles when the API sends no category image), or `null`. */
     tileImages: Record<number, string | null>;
-    now: number;
 }
 
 /** A category a photo is wanted for. */
@@ -191,6 +187,5 @@ export async function loadCategoryLanding(
         price,
         currency: money.symbol,
         tileImages,
-        now: Date.now(),
     };
 }

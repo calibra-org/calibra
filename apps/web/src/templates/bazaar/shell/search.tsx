@@ -20,15 +20,13 @@ import { ChevronForward } from "../ui/layout";
 import { Spinner } from "../ui/spinner";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 
-import { type SearchBrand, type SearchController, useSearchController } from "./use-search-controller";
+import { type SearchController, useSearchController } from "./use-search-controller";
 
 const BEST_SELLERS = { sort: "popularity" } as const;
 
 /** What the empty search shows and searches over: the shop's category tree (roots are the "popular" chips). */
 export interface SearchData {
     tree: CategoryNode[];
-    /** Brands matched by name while typing (optional; no brand rows without it). */
-    brands?: SearchBrand[];
 }
 
 /** The results list (shared by panel and overlay): idle suggestions, or live rows while typing. */
@@ -275,7 +273,7 @@ export function useCurrentQuery(): string {
  * recent + popular chips and best sellers while empty, category and product suggestions while
  * typing. `/` or Ctrl/⌘+K focuses it from anywhere; Esc clears, then closes.
  */
-export function SearchPanel({ tree, brands, className }: SearchData & { className?: string }) {
+export function SearchPanel({ tree, className }: SearchData & { className?: string }) {
     const listId = useId();
     const [open, setOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -283,7 +281,6 @@ export function SearchPanel({ tree, brands, className }: SearchData & { classNam
     const current = useCurrentQuery();
     const controller = useSearchController({
         tree,
-        brands,
         onDone: () => {
             setOpen(false);
             inputRef.current?.blur();
@@ -353,7 +350,6 @@ const SearchOverlayDialog = dynamic(loadOverlay, { ssr: false });
  */
 export function SearchOverlay({
     tree,
-    brands,
     variant = "home",
     brandSlot,
     className,
@@ -404,7 +400,7 @@ export function SearchOverlay({
                 )}
                 {variant === "icon" ? null : <span className="sr-only">{t("search")}</span>}
             </button>
-            {mounted ? <SearchOverlayDialog tree={tree} brands={brands} open={open} onOpenChange={setOpen} /> : null}
+            {mounted ? <SearchOverlayDialog tree={tree} open={open} onOpenChange={setOpen} /> : null}
         </>
     );
 }

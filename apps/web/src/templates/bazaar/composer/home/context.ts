@@ -5,7 +5,7 @@ import type { PageContext, SectionRenderer } from "#/composer/runtime/types";
 import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import { productRail } from "#/lib/data";
 
-import { loadHomeCategories, loadHomeRails, loadHomeTop } from "../../home/load-home";
+import { loadHomeCategories, loadHomeRails, loadHomeRecent, loadHomeTop } from "../../home/load-home";
 import type { CategoryNode } from "../../lib/category-tree";
 import { type CategoryRailSort, roundRobin } from "../../lib/home";
 import type { ShopBrand } from "../../shell/brand";
@@ -24,12 +24,14 @@ export type HomeRenderer<Data = unknown> = SectionRenderer<Record<string, unknow
 /**
  * The home's data, fetched once per request whatever the order or number of sections that read it
  * (React `cache`): above the fold (placements, hero products, deals, counts), the per-category lists
- * + best sellers, and the lower rails (featured / curated collections, newest, brands, recently
- * viewed). Every call goes through `lib/data.ts`; a failed rail is an empty rail, never a broken page.
+ * + best sellers, and the lower rails (featured / curated collections, newest, brands). Every product
+ * list of the page leaves in one batched API call (`listProducts`). The signed-in shopper's recently
+ * viewed list is the one PERSONAL loader (`homeRecent`), kept apart so the rest can be cached per shop.
  */
-export const homeTop = cache(() => loadHomeTop(0));
+export const homeTop = cache(() => loadHomeTop());
 export const homeCategories = cache((tree: CategoryNode[]) => loadHomeCategories(tree));
 export const homeRails = cache(() => loadHomeRails());
+export const homeRecent = cache(() => loadHomeRecent());
 
 /**
  * The gallery-only sections' lists, one request per distinct query per render (two rails on the same

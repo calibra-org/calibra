@@ -94,8 +94,6 @@ export interface ProductPageModel {
     related: Product[];
     /** More from the first brand (this product excluded). */
     moreFromBrand: Product[];
-    viewer: { signedIn: boolean; email: string | null; name: string | null; customerId: number | null };
-    activeAlerts: { type: AlertType; variation_id: number | null }[];
     /** Low-stock count to show as urgency ("only N left"), or `null`. */
     lowStockCount: number | null;
     jsonLd: Record<string, unknown>;
@@ -127,35 +125,64 @@ export function galleryImages(product: ProductDetail): GalleryImage[] {
         }));
 }
 
+/** The shopper looking at the page (PERSONAL: never part of the public product model). */
+export interface ProductViewer {
+    signedIn: boolean;
+    email: string | null;
+    name: string | null;
+    customerId: number | null;
+    /** Their live stock / price alerts on this product. */
+    activeAlerts: { type: AlertType; variation_id: number | null }[];
+}
+
+/**
+ * PERSONAL: who is looking at the product page and which alerts they already set on it. Kept out of
+ * {@link loadProductPage} so the public model can be cached per shop; a guest costs no API call.
+ */
+export async function loadProductViewer(productId: number): Promise<ProductViewer> {
+    const me = await getMe();
+    const activeAlerts = me ? await getActiveAlertsFor(productId) : [];
+    return {
+        signedIn: me !== null,
+        customerId: me?.customer?.id ? Number(me.customer.id) : null,
+        email: me?.user.email ?? null,
+        name: [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || null,
+        activeAlerts: activeAlerts.map((alert) => ({ type: alert.type, variation_id: alert.variation_id ?? null })),
+    };
+}
+
 /**
  * Load the product page around a resolved product: reviews, attribute names, variation images,
- * the category trail, related and same-brand rails, the viewer and their active alerts — in
- * parallel. Specification rows merge visible attributes, custom attributes (grouped) and the
- * physical facts, labelled from the shared `product` namespace.
+ * the category trail, related and same-brand rails — in parallel (the related rail waits only for
+ * the category list when the product names no related products of its own). PUBLIC data only: the
+ * viewer is {@link loadProductViewer}. Specification rows merge visible attributes, custom
+ * attributes (grouped) and the physical facts, labelled from the shared `product` namespace.
  */
 export async function loadProductPage(product: ProductDetail): Promise<ProductPageModel> {
-    const allCategories = await getCategories();
-    const linkedCategory = deepestCategory(product.categories ?? [], allCategories);
+    const categoriesPromise = getCategories();
     const relatedIds = product.related_product_ids ?? [];
     const brand = product.brands?.[0];
-    const [t, locale, tenant, reviews, attributes, variationImages, me, related, brandRail] = await Promise.all([
+    const relatedPromise: Promise<Product[]> =
+        relatedIds.length > 0
+            ? productRail({ include: relatedIds.join(","), limit: 13 })
+            : categoriesPromise.then((all) => {
+                  const linked = deepestCategory(product.categories ?? [], all);
+                  return linked ? productRail({ category: String(linked.id), limit: 13, sort: "popularity" }) : [];
+              });
+    const [t, locale, tenant, allCategories, reviews, attributes, variationImages, related, brandRail] = await Promise.all([
         getTranslations("product"),
         getLocale(),
         requireTenant(),
+        categoriesPromise,
         getReviews(product.id),
         getAttributesWithTerms(),
         product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
-        getMe(),
-        relatedIds.length > 0
-            ? productRail({ include: relatedIds.join(","), limit: 13 })
-            : linkedCategory
-              ? productRail({ category: String(linkedCategory.id), limit: 13, sort: "popularity" })
-              : Promise.resolve([] as Product[]),
+        relatedPromise,
         brand
             ? productRail({ brand: brand.slug ?? String(brand.id), limit: 13, sort: "popularity" })
             : Promise.resolve([] as Product[]),
     ]);
-    const activeAlerts = me ? await getActiveAlertsFor(product.id) : [];
+    const linkedCategory = deepestCategory(product.categories ?? [], allCategories);
 
     const attribute = (id: number) => attributes.find((a) => a.attribute.id === id);
     const term = (attributeId: number, termId: number) => attribute(attributeId)?.terms.find((x) => x.id === termId);
@@ -273,13 +300,6 @@ export async function loadProductPage(product: ProductDetail): Promise<ProductPa
         summary: htmlToText(product.short_description),
         related: related.filter((p) => p.id !== product.id).slice(0, 12),
         moreFromBrand: brandRail.filter((p) => p.id !== product.id && !relatedIds.includes(p.id)).slice(0, 12),
-        viewer: {
-            signedIn: me !== null,
-            customerId: me?.customer?.id ? Number(me.customer.id) : null,
-            email: me?.user.email ?? null,
-            name: [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || null,
-        },
-        activeAlerts: activeAlerts.map((alert) => ({ type: alert.type, variation_id: alert.variation_id ?? null })),
         lowStockCount,
         jsonLd,
     };
