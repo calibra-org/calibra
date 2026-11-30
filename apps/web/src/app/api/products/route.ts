@@ -1,10 +1,15 @@
 import { isLocale } from "@calibra/shared/i18n";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { apiServer } from "#/lib/api";
+import { hostTenantRef } from "#/lib/api";
 import { readCatalogParams, toProductQuery } from "#/lib/catalog-query";
 import { toCardProduct } from "#/lib/client/card-product";
+import { productListLive, productListPage, type ProductListQuery } from "#/lib/data/public/catalog";
+import { tenantKeyOf } from "#/lib/data/public/client";
+import { canonicalKey, isCacheableList } from "#/lib/data/public/keys";
+import { currencyDisplay } from "#/lib/data/public/shop";
 import { fallbackMoneyConfig, toMoneyConfig } from "#/lib/format";
+import { tenantSlugForRef } from "#/lib/tenant/tenant-by-ref";
 
 /** The largest page a client may ask for (a `limit=1` probe counts results for "show N results"). */
 const MAX_LIMIT = 48;
@@ -21,8 +26,10 @@ const MAX_IDS = 24;
  * `?ids=3,1,2` instead returns exactly those products as cards, in that order (up to
  * {@link MAX_IDS}; unknown or unpublished ids are skipped) — a guest's recently viewed list.
  *
- * The tenant comes from the Host (`/api` sits outside the proxy). Never throws: an API failure is a
- * 502 with an empty page, which the infinite list shows as a retryable error.
+ * The tenant comes from the Host (`/api` sits outside the proxy). Reads go through the same cached,
+ * cookie-free loaders as the server render (`lib/data/public/*`), so a scroll page another shopper
+ * already loaded costs no API call. Never throws: an API failure is a 502 with an empty page, which
+ * the infinite list shows as a retryable error.
  */
 export async function GET(request: NextRequest) {
     const search = request.nextUrl.searchParams;
@@ -34,7 +41,13 @@ export async function GET(request: NextRequest) {
     const limitParam = Number.parseInt(search.get("limit") ?? "", 10);
     const idsParam = search.get("ids");
     try {
-        const api = await apiServer({ locale, tenantFromHost: true });
+        const slug = await tenantSlugForRef(await hostTenantRef());
+        if (!slug) return NextResponse.json({ data: [], meta: { page: 1, limit: 0, total: 0, lastPage: 0 } }, { status: 404 });
+        const tenant = tenantKeyOf(slug);
+        const list = (query: ProductListQuery) =>
+            isCacheableList(query)
+                ? productListPage(tenant, locale, canonicalKey(query))
+                : productListLive(tenant, locale, query);
         if (idsParam !== null) {
             const ids = [
                 ...new Set(
@@ -45,10 +58,8 @@ export async function GET(request: NextRequest) {
                 ),
             ].slice(0, MAX_IDS);
             if (ids.length === 0) return NextResponse.json({ data: [], meta: { page: 1, limit: 0, total: 0, lastPage: 0 } });
-            const { data } = await api.storefront.GET("/api/v1/products", {
-                params: { query: { fields: "card", include: ids.join(","), limit: ids.length } },
-            });
-            const byId = new Map((data?.data ?? []).map((product) => [product.id, product]));
+            const data = await list({ include: ids.join(","), limit: ids.length });
+            const byId = new Map(data.data.map((product) => [product.id, product]));
             const ordered = ids.flatMap((id) => {
                 const product = byId.get(id);
                 return product ? [toCardProduct(product)] : [];
@@ -60,15 +71,12 @@ export async function GET(request: NextRequest) {
         }
         /** The currency only matters for price bounds (major → minor units): skip the round-trip otherwise. */
         const priced = params.min !== undefined || params.max !== undefined;
-        const currency = priced ? await api.storefront.GET("/api/v1/currency").catch(() => null) : null;
-        const money = currency?.data ? toMoneyConfig(currency.data.data.display, locale) : fallbackMoneyConfig(locale);
+        const display = priced ? await currencyDisplay(tenant, locale).catch(() => null) : null;
+        const money = display ? toMoneyConfig(display, locale) : fallbackMoneyConfig(locale);
         const query = toProductQuery(params, money);
         if (Number.isFinite(limitParam)) query.limit = Math.min(MAX_LIMIT, Math.max(1, limitParam));
-        const { data } = await api.storefront.GET("/api/v1/products", { params: { query: { fields: "card", ...query } } });
-        const body = {
-            data: (data?.data ?? []).map(toCardProduct),
-            meta: data?.meta ?? { page: query.page, limit: query.limit, total: 0, lastPage: 0 },
-        };
+        const data = await list(query);
+        const body = { data: data.data.map(toCardProduct), meta: data.meta };
         return NextResponse.json(body, { headers: { "cache-control": "private, max-age=30" } });
     } catch {
         return NextResponse.json({ data: [], meta: { page: 1, limit: 0, total: 0, lastPage: 0 } }, { status: 502 });

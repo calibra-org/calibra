@@ -1,7 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { apiServer } from "#/lib/api";
+import { hostTenantRef } from "#/lib/api";
 import { failure, requestLocale } from "#/lib/bff-route";
+import { tenantKeyOf } from "#/lib/data/public/client";
+import { cities } from "#/lib/data/public/shop";
+import { tenantSlugForRef } from "#/lib/tenant/tenant-by-ref";
 
 /**
  * `GET /api/regions/{id}/cities?locale=…` — a province's cities as `{ data: Region[] }`, for the
@@ -17,10 +20,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         return NextResponse.json({ data: [] }, { headers: { "cache-control": "public, max-age=86400" } });
     }
     try {
-        const api = await apiServer({ locale, tenantFromHost: true });
-        const { data } = await api.storefront.GET("/api/v1/storefront/regions/{id}/cities", { params: { path: { id } } });
+        const slug = await tenantSlugForRef(await hostTenantRef());
+        if (!slug) return NextResponse.json({ data: [] }, { status: 404 });
+        const data = await cities(tenantKeyOf(slug), locale, id);
         return NextResponse.json(
-            { data: data?.data ?? [] },
+            { data },
             { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } },
         );
     } catch (error) {
