@@ -85,7 +85,24 @@ export const CAT_PRICE_TILES = landing("cat_price_tiles", {
     icon: "Tags",
     settings: withTitle("cat_price_tiles"),
 });
-export const CAT_RANKED = landing("cat_ranked", { group: "products", icon: "Trophy", settings: withTitle("cat_ranked") });
+/**
+ * v2: the classic landing draws a full-width band before and after the ranked list. v1 (the
+ * Foundation skeleton) stored it without them, so a v1 instance still on the untouched `none` / `none`
+ * gets the bands back on read.
+ */
+export const CAT_RANKED = landing("cat_ranked", {
+    group: "products",
+    icon: "Trophy",
+    v: 2,
+    settings: withTitle("cat_ranked"),
+    migrate: (from, settings) => {
+        if (from >= 2) return settings;
+        const untouched = (value: unknown) => value === undefined || value === "none";
+        return untouched(settings.divider_before) && untouched(settings.divider_after)
+            ? { ...settings, divider_before: "band", divider_after: "band" }
+            : settings;
+    },
+});
 export const CAT_NEWEST = landing("cat_newest", { group: "products", icon: "Sparkles", settings: withTitle("cat_newest") });
 export const CAT_FEATURED = landing("cat_featured", {
     group: "products",

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { runHints } from "../../core/hints";
 import { applyCommand, canApply } from "../../core/ops";
 import type { DesignDocument, SectionInstance } from "../../core/types";
-import { defaultDesign, validateDocument } from "../../core/validate";
+import { defaultDesign, normalizeDesign, validateDocument } from "../../core/validate";
 
 import { BAZAAR_MANIFEST } from "./index";
 
@@ -230,5 +230,22 @@ describe("listing page", () => {
             ]),
         );
         expect(runHints(fresh(), manifest, "listing").sections).toEqual([]);
+    });
+
+    it("gives a v1 ranked list (stored without its bands) the classic bands back on read", () => {
+        const doc = fresh();
+        const ranked = zone(doc, "listing", "landing").find((s) => s.id === "l_ranked")!;
+        Object.assign(ranked, { v: 1, settings: { divider_before: "none", divider_after: "none" } });
+        const read = zone(normalizeDesign(doc, manifest), "listing", "landing").find((s) => s.id === "l_ranked")!;
+        expect(read).toMatchObject({ v: 2, settings: { divider_before: "band", divider_after: "band" } });
+
+        const chosen = fresh();
+        const own = zone(chosen, "listing", "landing").find((s) => s.id === "l_ranked")!;
+        Object.assign(own, { v: 2, settings: { divider_before: "none", divider_after: "none" } });
+        expect(
+            zone(normalizeDesign(chosen, manifest), "listing", "landing").find((s) => s.id === "l_ranked")!.settings,
+        ).toMatchObject({
+            divider_before: "none",
+        });
     });
 });
