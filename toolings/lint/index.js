@@ -1,3 +1,4 @@
+import bazaarShopLink from "./rules/bazaar-shop-link.js";
 import composerClientImport from "./rules/composer-client-import.js";
 import composerLazyBoundary from "./rules/composer-lazy-boundary.js";
 import fieldFontSize from "./rules/field-font-size.js";
@@ -33,6 +34,7 @@ import semanticTokens from "./rules/semantic-tokens.js";
  * - `composer-lazy-boundary` — the Composer editor and dnd-kit load only through the editor mounts'
  *   dynamic import, so shoppers download zero editor bytes.
  * - `composer-client-import` — no client module outside the lazy editor imports `@calibra/composer`.
+ * - `bazaar-shop-link` — bazaar links go through `ShopLink` (prefetch on intent, through one shared gate).
  */
 const plugin = {
     meta: { name: "calibra" },
@@ -47,6 +49,7 @@ const plugin = {
         "field-font-size": fieldFontSize,
         "composer-lazy-boundary": composerLazyBoundary,
         "composer-client-import": composerClientImport,
+        "bazaar-shop-link": bazaarShopLink,
     },
 };
 

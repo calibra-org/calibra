@@ -85,6 +85,18 @@
             }
         },
         {
+            "files": ["apps/web/src/templates/**", "apps/web/src/app/bazaar/**"],
+            "rules": {
+                "calibra/bazaar-shop-link": "error"
+            }
+        },
+        {
+            "files": ["apps/web/src/templates/bazaar/ui/link.tsx"],
+            "rules": {
+                "calibra/bazaar-shop-link": "off"
+            }
+        },
+        {
             "files": ["apps/web/src/composer/editor/**"],
             "rules": {
                 "calibra/composer-lazy-boundary": "off",

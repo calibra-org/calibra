@@ -18,6 +18,7 @@ The rules are plain ESLint-compatible modules. oxlint loads them through the `js
 | `calibra/no-raw-spinner-icon` | Loading states use the `<Spinner>` component, never a raw `Loader` / `Loader2` / `LoaderCircle` icon. | `error` in `apps/{admin,platform}/src` and `packages/panel-kit/src` |
 | `calibra/composer-lazy-boundary` | Composer editor code and `@dnd-kit/*` are imported only inside `src/composer/editor/**`; everything else renders the lazy mounts (`#/composer/editor/mounts/*`). Type-only and dynamic imports are fine. | `error` in `apps/web/src` (off in `src/composer/editor`) |
 | `calibra/composer-client-import` | A `"use client"` module outside the lazy editor never imports `@calibra/composer` (it would ship to shoppers). | `error` in `apps/web/src` (off in `src/composer/editor`) |
+| `calibra/bazaar-shop-link` | Bazaar links use `ShopLink` (`templates/bazaar/ui/link.tsx`), never the raw `Link` from `#/lib/i18n/navigation` or `next/link`, so routes prefetch on intent through one shared gate instead of on sight. | `error` in `apps/web/src/templates`, `apps/web/src/app/bazaar` (off in `ui/link.tsx`) |
 
 Severities and per-directory scoping live in `.oxlintrc.json` `overrides`, not in the rules — a rule never inspects its own file path, which keeps it portable and keeps every exemption visible in one file.
 
@@ -32,6 +33,7 @@ Each one fails silently and late:
 - A raw `Loader2` handed the Spinner's `size="sm"` falls back to lucide's 24px and never spins — a big static glyph that only shows while something loads.
 - A 14px input looks right on a laptop; on an iPhone, focusing it zooms the whole shop in and leaves it zoomed.
 - A dialog mounted as `{editing ? <Sheet open … /> : null}`, or opened with `open={x !== null}` while its body reads `x`, closes with no exit animation or animates out blank.
+- A raw `Link` in a product grid asks the server for one render per card the moment the grid scrolls into view.
 - A hand-built SDK client drops `Accept-Language`, so the API answers in the wrong language while the page around it looks right.
 
 None of those throw. They ship.
