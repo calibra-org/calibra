@@ -67,6 +67,9 @@ jobs:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: "pnpm"
             - run: pnpm install --frozen-lockfile
+            - name: Build the tested apps' workspace dependencies
+              # Some workspace packages (e.g. @calibra/links) are imported from their built dist/.
+              run: pnpm --filter "@calibra/admin^..." --filter "@calibra/spin^..." run build
             - run: pnpm --filter @calibra/sdk --filter @calibra/admin --filter @calibra/spin run test
 
     test-api:
