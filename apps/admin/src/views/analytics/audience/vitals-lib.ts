@@ -38,6 +38,16 @@ export function vitalDisplay(metric: VitalMetric, value: number): VitalDisplay {
     return { unit: "ms", value: Math.round(value) };
 }
 
+/**
+ * An axis tick: one unit for the whole axis (seconds once the axis reaches a second), so 0 and
+ * 4.6 s never read as "0 ms" and "4.60 s" on the same scale.
+ */
+export function axisDisplay(metric: VitalMetric, value: number, ceiling: number): VitalDisplay {
+    if (metric === "CLS") return { unit: "score", value: Math.round(value * 100) / 100 };
+    if (ceiling >= 1000) return { unit: "s", value: Math.round(value / 10) / 100 };
+    return { unit: "ms", value: Math.round(value) };
+}
+
 /** Fraction digits to print a display value with. */
 export function displayDigits(display: VitalDisplay): number {
     return display.unit === "ms" ? 0 : 2;

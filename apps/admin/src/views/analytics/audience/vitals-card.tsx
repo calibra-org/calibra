@@ -43,6 +43,7 @@ import { DEVICE_ICON, displayPath, isDeviceKey } from "./audience-lib";
 import { ShareBar, Swatch, ViewToggle, type ViewMode } from "./share-parts";
 import {
     ALL_VITALS,
+    axisDisplay,
     CORE_VITALS,
     displayDigits,
     RATING_COLOR,
@@ -64,10 +65,11 @@ function useVitalFormat() {
     const locale = useLocale() as Locale;
     const t = useTranslations("Analytics.audience.speed");
     return useCallback(
-        (metric: VitalMetric, value: number | null | undefined): string => {
+        (metric: VitalMetric, value: number | null | undefined, axisCeiling?: number): string => {
             if (value === null || value === undefined) return "—";
-            const display = vitalDisplay(metric, value);
-            const digits = displayDigits(display);
+            const display =
+                axisCeiling === undefined ? vitalDisplay(metric, value) : axisDisplay(metric, value, axisCeiling);
+            const digits = display.unit === "s" && axisCeiling !== undefined ? 1 : displayDigits(display);
             const text = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
                 minimumFractionDigits: digits,
                 maximumFractionDigits: digits,
@@ -304,7 +306,7 @@ function VitalTrend({ intervals, thresholds, t }: { intervals: VitalIntervalPoin
                         />
                         <YAxis
                             domain={[0, ceiling]}
-                            tickFormatter={(value: number) => format(metric, value)}
+                            tickFormatter={(value: number) => format(metric, value, ceiling)}
                             tickLine={false}
                             axisLine={false}
                             width={64}

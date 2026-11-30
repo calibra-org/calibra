@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rateAgainst, ratingShares, trendCeiling, vitalChange, vitalDisplay } from "./vitals-lib";
+import { axisDisplay, rateAgainst, ratingShares, trendCeiling, vitalChange, vitalDisplay } from "./vitals-lib";
 
 describe("vitalDisplay", () => {
     it("prints seconds from one second up and milliseconds below", () => {
@@ -54,5 +54,14 @@ describe("rateAgainst", () => {
         expect(rateAgainst(2501, lcp)).toBe("ni");
         expect(rateAgainst(4000, lcp)).toBe("ni");
         expect(rateAgainst(4001, lcp)).toBe("poor");
+    });
+});
+
+describe("axisDisplay", () => {
+    it("keeps one unit across the axis", () => {
+        expect(axisDisplay("LCP", 0, 4600)).toEqual({ unit: "s", value: 0 });
+        expect(axisDisplay("LCP", 1500, 4600)).toEqual({ unit: "s", value: 1.5 });
+        expect(axisDisplay("INP", 250, 575)).toEqual({ unit: "ms", value: 250 });
+        expect(axisDisplay("CLS", 0.1, 0.3)).toEqual({ unit: "score", value: 0.1 });
     });
 });
