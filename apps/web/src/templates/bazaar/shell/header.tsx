@@ -83,15 +83,17 @@ export function Header({
                 />
             </div>
 
-            <Container className="hidden h-16 items-center gap-6 lg:flex">
-                <BrandLink brand={brand} />
-                <SearchPanel tree={tree} brands={brands} className="flex-1" />
-                <div className="ms-auto flex items-center gap-2">
-                    <AccountMenu />
-                    <span aria-hidden="true" className="h-6 w-px bg-divider" />
-                    <CartLink />
-                </div>
-            </Container>
+            <div className="hidden bg-surface lg:block">
+                <Container className="flex h-16 items-center gap-6">
+                    <BrandLink brand={brand} />
+                    <SearchPanel tree={tree} brands={brands} className="flex-1" />
+                    <div className="ms-auto flex items-center gap-2">
+                        <AccountMenu />
+                        <span aria-hidden="true" className="h-6 w-px bg-divider" />
+                        <CartLink />
+                    </div>
+                </Container>
+            </div>
 
             <HeaderNavRow>
                 <Container as="nav" className="flex h-11 items-center gap-5">
