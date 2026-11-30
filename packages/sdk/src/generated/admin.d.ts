@@ -5755,7 +5755,7 @@ export interface paths {
         put?: never;
         /**
          * Start customizing the shop
-         * @description Mints a one-time, 60-second handoff token bound to this shop, this user and the page, and returns the shop URL that exchanges it server-side for an editor session. Needs `design_storefront` (the owner always has it). Called by the admin panel's server, never with the bearer in a URL. Audited (`composer.handoff.mint`); 10 a minute per admin.
+         * @description Mints a one-time, 60-second handoff token bound to this shop, this user and the page, and returns the shop URL that exchanges it server-side for an editor session. Any owner of the shop may call it. Called by the admin panel's server, never with the bearer in a URL. Audited (`composer.handoff.mint`); 10 a minute per admin.
          */
         post: operations["adminComposerHandoff"];
         delete?: never;
@@ -5799,64 +5799,6 @@ export interface paths {
                 };
             };
         };
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/staff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The shop's staff
-         * @description Every admin of the shop (owner first) with the owner flag and granted permissions.
-         */
-        get: operations["adminStaffIndex"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
-        head: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Same headers as the matching `GET`. Body is empty. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/staff/{id}/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set a staff member's permissions
-         * @description Owner only. Replaces the member's grants with `permissions`; the same set again is a no-op (no audit row). The owner's own permissions are fixed (422 `E_OWNER_IMMUTABLE`). Revoking `design_storefront` ends that person's editor sessions at once. Audited (`staff.permissions.update`).
-         */
-        put: operations["adminStaffPermissionsUpdate"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -6874,7 +6816,7 @@ export interface components {
         };
         /**
          * AdminBrandingSettings
-         * @description The admin Settings → Branding screen — the storefront-facing brand config a shop's staff self-serve. Shop name, tagline, font key, logo + favicon (resolved to `{ id, url }`), and the OKLCH palette the storefront renders (RULE B). `options.fonts` lists the font keys the storefront can load. The admin panel's own chrome is NOT themed by this — only the storefront is (RULE C).
+         * @description The admin Settings → Branding screen — the storefront-facing brand config a shop's owners self-serve. Shop name, tagline, font key, logo + favicon (resolved to `{ id, url }`), and the OKLCH palette the storefront renders (RULE B). `options.fonts` lists the font keys the storefront can load. The admin panel's own chrome is NOT themed by this — only the storefront is (RULE C).
          */
         AdminBrandingSettings: {
             /** @example Aurora */
@@ -9156,13 +9098,13 @@ export interface components {
         };
         /**
          * AdminReviewReply
-         * @description The shop's reply to a review, with the staff account that wrote it.
+         * @description The shop's reply to a review, with the owner account that wrote it.
          */
         AdminReviewReply: {
             body: string;
             /** Format: date-time */
             replied_at: string | null;
-            /** @description Null once the authoring staff account is removed. */
+            /** @description The authoring owner; the id stays after that account is deleted. */
             author_user_id: number | null;
         };
         /**
@@ -9355,8 +9297,6 @@ export interface components {
             template: string;
             /** @description Whether the shop's template can be customized with the Composer. */
             composable: boolean;
-            /** @description Whether the caller holds `design_storefront`. */
-            can_design: boolean;
             published: null | {
                 id: number;
                 number: number;
@@ -9368,20 +9308,6 @@ export interface components {
                 };
             };
             has_unpublished_changes: boolean;
-        };
-        /**
-         * StaffPermission
-         * @description A shop-staff permission. The shop owner holds every one; other admins hold the ones the owner granted. `design_storefront` opens the Composer (the on-site storefront customizer).
-         * @enum {string}
-         */
-        StaffPermission: "design_storefront";
-        /** StaffMember */
-        StaffMember: {
-            id: number;
-            name: string;
-            email: string | null;
-            is_shop_owner: boolean;
-            permissions: components["schemas"]["StaffPermission"][];
         };
     };
     responses: {
@@ -18733,71 +18659,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-        };
-    };
-    adminStaffIndex: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["StaffMember"][];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    adminStaffPermissionsUpdate: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
-                "Accept-Language"?: components["parameters"]["LocaleHeader"];
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    permissions: components["schemas"]["StaffPermission"][];
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["StaffMember"];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
-            429: components["responses"]["TooManyRequests"];
         };
     };
 }

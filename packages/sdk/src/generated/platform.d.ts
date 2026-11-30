@@ -458,6 +458,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shop's owners
+         * @description The shop's live owner accounts (its only admin accounts), oldest first.
+         */
+        get: operations["platformTenantsOwnersIndex"];
+        put?: never;
+        /**
+         * Add an owner to the shop
+         * @description Creates an owner account (sign-in by email) with a fresh random password, returned exactly once. The email must be free in this shop: 409 `E_OWNER_EXISTS` when it already owns the shop, `E_EMAIL_IS_SHOPPER` when it belongs to a shopper account (never promoted). Audited (`tenant.owner_add`, without the password).
+         */
+        post: operations["platformTenantsOwnersStore"];
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/owners/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an owner from the shop
+         * @description Deletes the owner account: its sessions, reset/invite tokens and editor sessions go with it, a linked shopper profile is kept (unlinked), and audit and history rows keep naming it. The last owner of a shop can't be removed (409 `E_LAST_OWNER`). Audited (`tenant.owner_remove`). Answers with the removed owner.
+         */
+        delete: operations["platformTenantsOwnersDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/domains": {
         parameters: {
             query?: never;
@@ -1947,8 +2009,8 @@ export interface components {
                 /** @description Orders since the start of the current Tehran calendar month. */
                 orders_this_month: number;
                 customers_total: number;
-                /** @description Non-deleted shop-admin accounts. */
-                staff: number;
+                /** @description Live owner accounts (the shop's only admin accounts). */
+                owners: number;
                 /** Format: int64 */
                 storage_bytes: number;
             };
@@ -2046,7 +2108,7 @@ export interface components {
         };
         /**
          * PlatformImpersonationEvent
-         * @description One "log in as" grant for a shop — operator, target staff account, audited reason and IP.
+         * @description One "log in as" grant for a shop — operator, target owner account, audited reason and IP.
          */
         PlatformImpersonationEvent: {
             id: number;
@@ -2073,6 +2135,20 @@ export interface components {
             sent: boolean;
             /** Format: date-time */
             expires_at: string;
+        };
+        /**
+         * PlatformShopOwner
+         * @description One owner account of a shop. Owners are the shop's only admin accounts; a shop has one or more, and they are added and removed only from the console.
+         */
+        PlatformShopOwner: {
+            id: number;
+            email: string | null;
+            phone: string | null;
+            display_name: string | null;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /** Format: date-time */
+            created_at: string;
         };
         /**
          * PlatformInfraUsageMethod
@@ -3265,7 +3341,7 @@ export interface components {
         };
         /**
          * PlatformPlan
-         * @description A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, `max_staff`, plus custom keys); an absent key means unlimited. Archived plans are hidden from pickers and can't be the default.
+         * @description A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`, `max_orders_per_month`, plus custom keys); an absent key means unlimited. Archived plans are hidden from pickers and can't be the default.
          */
         PlatformPlan: {
             id: number;
@@ -4023,6 +4099,99 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsOwnersIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owners. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformShopOwner"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformTenantsOwnersStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    display_name?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Owner added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            owner: components["schemas"]["PlatformShopOwner"];
+                            credentials: components["schemas"]["PlatformOwnerCredentials"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    platformTenantsOwnersDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Owner removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformShopOwner"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     platformTenantDomainsStore: {
