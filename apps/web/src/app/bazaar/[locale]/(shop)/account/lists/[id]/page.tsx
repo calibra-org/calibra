@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { parsePage } from "#/lib/account-orders";
+import { getWishlistItems, getWishlists } from "#/lib/data";
+import { AccountListView } from "#/templates/bazaar/views/account-lists";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("wishlist");
+    return { title: t("myLists"), robots: { index: false } };
+}
+
+/** `/account/lists/[id]` (bazaar): one list's products. */
+export default async function ListPage({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ locale: string; id: string }>;
+    searchParams: Promise<{ page?: string }>;
+}) {
+    const [{ locale, id }, query] = await Promise.all([params, searchParams]);
+    setRequestLocale(locale);
+    const listId = Number(id);
+    if (!Number.isInteger(listId) || listId <= 0) notFound();
+    const page = parsePage(query.page);
+    const [lists, items] = await Promise.all([getWishlists(), getWishlistItems(listId, page)]);
+    const list = lists.find((row) => row.id === listId);
+    if (!list || !items) notFound();
+    return <AccountListView list={list} lists={lists} items={items} page={page} />;
+}

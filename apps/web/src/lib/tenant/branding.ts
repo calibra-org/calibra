@@ -157,8 +157,8 @@ export function accentFamily(brand: Oklch): AccentFamily {
     return { accent, accentHover, accentForeground, accentInk };
 }
 
-/** Values are interpolated into a `<style>` tag, so anything that could close it is refused. */
-function readAccent(palette: BrandPalette | null | undefined): Oklch {
+/** The shop accent from its palette. Values are interpolated into a `<style>` tag, so anything that could close it is refused (default accent). */
+export function readAccent(palette: BrandPalette | null | undefined): Oklch {
     const raw = palette?.accent ?? "";
     if (!/^[\w\s%.,()#-]+$/.test(raw)) return DEFAULT_ACCENT;
     return parseOklch(raw) ?? DEFAULT_ACCENT;

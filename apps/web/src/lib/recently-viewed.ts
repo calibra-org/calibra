@@ -49,6 +49,12 @@ export function recentIds(list: RecentEntry[], exclude?: number | null, limit = 
         .map((entry) => entry.id);
 }
 
+/** Items in the order of `ids` (the API answers a batch in its own order); unknown ids dropped. */
+export function orderByIds<T extends { id: number }>(items: readonly T[], ids: readonly number[]): T[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    return ids.map((id) => byId.get(id)).filter((item): item is T => item !== undefined);
+}
+
 /** The batch the API merge endpoint takes (`POST /account/recently-viewed`, at most 50). */
 export function toMergeItems(list: RecentEntry[]): { product_id: number; viewed_at: string }[] {
     return list.slice(0, 50).map((entry) => ({ product_id: entry.id, viewed_at: entry.at }));

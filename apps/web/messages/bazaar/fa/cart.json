@@ -1,0 +1,16 @@
+{
+    "itemsPrice": "قیمت کالاها ({formatted})",
+    "savings": "سود شما از این خرید",
+    "payable": "جمع سبد خرید",
+    "youSave": "صرفه‌جویی شما:",
+    "couponToggle": "کد تخفیف دارید؟",
+    "shippingNote": "هزینه ارسال در مرحله بعد، بر اساس آدرس و زمان تحویل شما محاسبه می‌شود.",
+    "inStock": "موجود در انبار",
+    "onlyLeft": "تنها {formatted} عدد باقی مانده",
+    "each": "هر عدد {price}",
+    "itemCount": "{formatted} کالا",
+    "openNext": "خرید بعدی ({formatted})",
+    "completeCart": "سبدتان را کامل کنید",
+    "popular": "پرطرفدارهای این روزها",
+    "recent": "بازدیدهای اخیر شما"
+}

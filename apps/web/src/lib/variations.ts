@@ -71,3 +71,70 @@ export function initialSelection(axes: AttributeLinkLike[]): Selection {
     }
     return selection;
 }
+
+/** Stock as the API reports it on a product or a variation. */
+export type StockStatus = "in_stock" | "out_of_stock" | "on_backorder" | null | undefined;
+
+/** A variation with the price fields a buy box shows. */
+export interface PricedVariation extends VariationLike {
+    regular_price?: number | null;
+    effective_price?: number | null;
+    on_sale: boolean;
+}
+
+/** The product-level fields {@link resolvePurchase} falls back to (simple products, or no choice yet). */
+export interface PurchaseProductLike {
+    type: string;
+    regular_price?: number | null;
+    effective_price?: number | null;
+    on_sale: boolean;
+    stock_status?: StockStatus;
+}
+
+/** What a buy box shows for the current choice — every number the API's own, nothing computed. */
+export interface PurchaseState<V extends PricedVariation> {
+    /** The variation the full selection resolves to (`null` for simple products or until every axis is chosen). */
+    variation: V | null;
+    /** A variable product still waiting for one or more choices. */
+    needsChoice: boolean;
+    /** Attribute ids not chosen yet, in the shop's axis order. */
+    missing: number[];
+    /** Stock of the resolved variation, or of the product; `null` while a choice is pending. */
+    stock: StockStatus;
+    effective: number | null;
+    regular: number | null;
+    onSale: boolean;
+    /** Whether "add to cart" may run. */
+    canBuy: boolean;
+}
+
+/**
+ * Resolve the buy box for a (possibly partial) selection. Prices follow the variation once one is
+ * resolved and the product otherwise (the product's price is its "from" price); a full selection
+ * that matches no variation is not buyable, and neither is anything out of stock.
+ */
+export function resolvePurchase<V extends PricedVariation>(
+    product: PurchaseProductLike,
+    axes: AttributeLinkLike[],
+    variations: V[],
+    selection: Selection,
+): PurchaseState<V> {
+    const variable = product.type === "variable" && axes.length > 0;
+    const missing = variable ? axes.filter((axis) => selection[axis.attribute_id] === undefined).map((a) => a.attribute_id) : [];
+    const variation = variable && missing.length === 0 ? (findVariation(variations, axes, selection) as V | null) : null;
+    const needsChoice = variable && missing.length > 0;
+    let stock: StockStatus = product.stock_status;
+    if (variable && needsChoice) stock = null;
+    else if (variable) stock = variation ? (variation.stock_status as StockStatus) : "out_of_stock";
+    const canBuy = !needsChoice && stock !== "out_of_stock" && (!variable || (variation !== null && isPurchasable(variation)));
+    return {
+        variation,
+        needsChoice,
+        missing,
+        stock,
+        effective: variation?.effective_price ?? product.effective_price ?? null,
+        regular: variation?.regular_price ?? product.regular_price ?? null,
+        onSale: variation ? variation.on_sale : product.on_sale,
+        canBuy,
+    };
+}

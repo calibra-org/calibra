@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { availableTerms, findVariation, initialSelection, variationAxes, type VariationLike } from "#/lib/variations";
+import {
+    availableTerms,
+    findVariation,
+    initialSelection,
+    resolvePurchase,
+    variationAxes,
+    type VariationLike,
+} from "#/lib/variations";
 
 const COLOR = 1;
 const SIZE = 2;
@@ -83,5 +90,54 @@ describe("initialSelection", () => {
             ]),
             { 1: 5 },
         );
+    });
+});
+
+describe("resolvePurchase", () => {
+    const axes = variationAxes(links);
+    const priced = [
+        { ...variations[0]!, regular_price: 1000, effective_price: 800, on_sale: true },
+        { ...variations[1]!, regular_price: 1000, effective_price: 1000, on_sale: false },
+        { ...variations[2]!, regular_price: 1200, effective_price: 1200, on_sale: false },
+    ];
+    const product = {
+        type: "variable",
+        regular_price: 900,
+        effective_price: 900,
+        on_sale: false,
+        stock_status: "in_stock" as const,
+    };
+
+    it("waits for every choice and shows the product's price meanwhile", () => {
+        const state = resolvePurchase(product, axes, priced, { [COLOR]: RED });
+        assert.equal(state.needsChoice, true);
+        assert.deepEqual(state.missing, [SIZE]);
+        assert.equal(state.stock, null);
+        assert.equal(state.effective, 900);
+        assert.equal(state.canBuy, false);
+    });
+
+    it("follows the resolved variation's price, sale flag and stock", () => {
+        const state = resolvePurchase(product, axes, priced, { [COLOR]: RED, [SIZE]: S });
+        assert.equal(state.variation?.id, 100);
+        assert.deepEqual([state.effective, state.regular, state.onSale, state.canBuy], [800, 1000, true, true]);
+    });
+
+    it("refuses a sold-out variation", () => {
+        const state = resolvePurchase(product, axes, priced, { [COLOR]: RED, [SIZE]: M });
+        assert.equal(state.stock, "out_of_stock");
+        assert.equal(state.canBuy, false);
+    });
+
+    it("uses the product itself for simple products", () => {
+        const simple = {
+            type: "simple",
+            regular_price: 500,
+            effective_price: 500,
+            on_sale: false,
+            stock_status: "out_of_stock" as const,
+        };
+        const state = resolvePurchase(simple, [], [], {});
+        assert.deepEqual([state.variation, state.needsChoice, state.stock, state.canBuy], [null, false, "out_of_stock", false]);
     });
 });

@@ -95,6 +95,22 @@ export function localDigits(value: number | string, locale: string): string {
     return locale === "fa" ? toPersianDigits(String(value)) : String(value);
 }
 
+/** A decimal (ratings, averages) with `fractionDigits` places: Persian digits and the "٫" separator in fa. */
+export function formatDecimal(value: number, locale: string, fractionDigits = 1): string {
+    const text = value.toFixed(fractionDigits);
+    return locale === "fa" ? toPersianDigits(text).replace(".", "٫") : text;
+}
+
+/**
+ * Operator-typed text (spec values, warranty names) in the locale's digits: in fa, a value that
+ * contains Persian/Arabic letters ("20 گرم") gets Persian digits; a pure code ("GTS-1360",
+ * "90x140x70") keeps its Latin digits, since that is how it is printed on the box.
+ */
+export function localizeTextDigits(text: string, locale: string): string {
+    if (locale !== "fa" || !/[؀-ۿ]/.test(text)) return text;
+    return toPersianDigits(text.replace(/(\d)\.(\d)/g, "$1٫$2"));
+}
+
 /** A calendar date in the locale's calendar (Solar Hijri for Persian, Gregorian for English). */
 export function formatDate(iso: string | null | undefined, locale: string, withTime = false): string {
     if (!iso) return "";

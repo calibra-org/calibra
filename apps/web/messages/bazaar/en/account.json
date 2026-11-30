@@ -1,0 +1,17 @@
+{
+    "back": "Back",
+    "cart": "Cart",
+    "seeAll": "See all",
+    "allOrders": "All orders",
+    "startShopping": "Start shopping",
+    "browseProducts": "Browse products",
+    "orderDetails": "Order details",
+    "orderCode": "Order number",
+    "placedOn": "Placed on",
+    "itemCount": "Items",
+    "paymentSummary": "Payment summary",
+    "awaitingPaymentTitle": "This order hasn't been paid yet",
+    "photos": "Attached photos",
+    "listDeleteConfirm": "Yes, delete it",
+    "listDeleteBody": "The list and what's saved in it will be removed. The products themselves stay in the shop."
+}

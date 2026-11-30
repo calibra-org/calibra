@@ -58,6 +58,13 @@ const nextConfig: NextConfig = {
          * guard). Allowed in development only; production media comes from a public bucket/CDN.
          */
         dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+        /**
+         * The widths the shop actually renders (phone → 1920 hero; 48–384px thumbnails and cards).
+         * A fixed `sizes="64px"` lists EVERY configured width in `srcSet`, so the defaults (up to
+         * 3840) bloated a card-heavy home page's HTML by hundreds of KB.
+         */
+        deviceSizes: [640, 828, 1080, 1280, 1920],
+        imageSizes: [48, 64, 96, 128, 160, 256, 384],
         remotePatterns: [
             { protocol: "http", hostname: "localhost", pathname: "/**" },
             { protocol: "http", hostname: "127.0.0.1", pathname: "/**" },

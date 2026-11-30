@@ -114,3 +114,24 @@ export function lineIssues(line: LineStateLike): LineIssue[] {
 export function cartBlockers<T extends LineStateLike>(lines: T[]): { line: T; issues: LineIssue[] }[] {
     return lines.map((line) => ({ line, issues: lineIssues(line) })).filter((entry) => entry.issues.length > 0);
 }
+
+/**
+ * Merge several products' related-id lists into one suggestion list: ids related to more of the
+ * cart's products rank first, ties keep first-seen order; `exclude` (already in the cart) is dropped.
+ */
+export function rankRelated(lists: readonly (readonly number[])[], exclude: ReadonlySet<number>, limit: number): number[] {
+    const score = new Map<number, number>();
+    const order: number[] = [];
+    for (const list of lists) {
+        for (const id of list) {
+            if (exclude.has(id)) continue;
+            if (!score.has(id)) order.push(id);
+            score.set(id, (score.get(id) ?? 0) + 1);
+        }
+    }
+    return order
+        .map((id, index) => ({ id, index, score: score.get(id)! }))
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+        .slice(0, limit)
+        .map((entry) => entry.id);
+}

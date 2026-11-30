@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+
+import { getAccountOrder } from "#/lib/account-data";
+import { getOrderHistory, getOrderNotes, getPaymentMethods, getRegions } from "#/lib/data";
+import { AccountOrderView } from "#/templates/bazaar/views/account-order";
+
+type Params = Promise<{ locale: string; id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+    const [{ id }, t] = await Promise.all([params, getTranslations("order")]);
+    const order = Number.isFinite(Number(id)) ? await getAccountOrder(Number(id)).catch(() => null) : null;
+    return { title: order ? t("number", { number: order.order_number }) : undefined, robots: { index: false } };
+}
+
+/** `/account/orders/[id]` (bazaar): one order with its actions, timeline, totals and delivery. */
+export default async function OrderPage({ params }: { params: Params }) {
+    const { locale, id } = await params;
+    setRequestLocale(locale);
+    const orderId = Number(id);
+    if (!Number.isInteger(orderId) || orderId <= 0) notFound();
+    const order = await getAccountOrder(orderId);
+    if (!order) notFound();
+    const [history, notes, regions, methods] = await Promise.all([
+        getOrderHistory(orderId),
+        getOrderNotes(orderId),
+        getRegions(),
+        getPaymentMethods(),
+    ]);
+    return <AccountOrderView data={{ order, history, notes, regions, methods }} />;
+}

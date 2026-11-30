@@ -5,16 +5,16 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { AutoRefresh } from "#/components/checkout/auto-refresh";
 import { RetryPayment } from "#/components/checkout/retry-payment";
 import { buttonClass } from "#/components/ui/button";
-import { findOrderByNumber, getMe, getPaymentMethods } from "#/lib/data";
 import { localDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { type FailedQuery, loadCheckoutFailed } from "#/lib/page-models/checkout";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("result");
     return { title: t("failedTitle"), robots: { index: false } };
 }
 
-type Query = Promise<{ order_number?: string; order_key?: string; reason?: string }>;
+type Query = Promise<FailedQuery>;
 
 /**
  * Where the gateway lands the shopper when payment did not complete. The API appends the order
@@ -31,30 +31,15 @@ export default async function CheckoutFailedPage({
 }) {
     const [{ locale }, query] = await Promise.all([params, searchParams]);
     setRequestLocale(locale);
-    const [t, tr, ts, activeLocale, me, methods] = await Promise.all([
+    const [t, tr, ts, activeLocale, model] = await Promise.all([
         getTranslations("result"),
         getTranslations("reasons"),
         getTranslations("status"),
         getLocale(),
-        getMe(),
-        getPaymentMethods(),
+        loadCheckoutFailed(query),
     ]);
-    const reason = query.reason ?? "unknown";
-    const pending = reason === "verify_pending";
+    const { reason, pending, status, orderId, paidMeanwhile, methods } = model;
     const number = localDigits(query.order_number ?? "", activeLocale);
-
-    let status: string | null = null;
-    let orderId: number | null = null;
-    if (me && query.order_number) {
-        try {
-            const order = await findOrderByNumber(Number(query.order_number));
-            status = order?.status ?? null;
-            orderId = order?.id ?? null;
-        } catch {
-            status = null;
-        }
-    }
-    const paidMeanwhile = status === "processing" || status === "completed";
 
     return (
         <div className="mx-auto max-w-xl py-2 text-center sm:py-8">

@@ -66,6 +66,29 @@
             }
         },
         {
+            "files": ["apps/web/src/components/**", "apps/web/src/app/[[]locale]/**"],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "group": [
+                                    "@base-ui/**",
+                                    "@tanstack/**",
+                                    "embla-carousel*",
+                                    "motion",
+                                    "motion/**",
+                                    "#/templates/**"
+                                ],
+                                "message": "The default storefront template stays pure Tailwind with hand-written components; Base UI, TanStack Query, embla and motion belong to the bazaar template (apps/web/AGENTS.md)."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
             "files": ["apps/web/src/**", "apps/admin/src/**", "apps/platform/src/**"],
             "rules": {
                 "calibra/no-direct-sdk-imports": "warn"

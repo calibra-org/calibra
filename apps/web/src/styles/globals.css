@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Other templates ship their own stylesheet; keep their utilities out of this one. */
+@source not "../templates";
+@source not "../app/bazaar";
+
 /*
  * Storefront design tokens — the single source of every colour, radius, shadow, and type role a
  * component uses (`calibra/semantic-tokens` bans raw palette utilities).

@@ -69,3 +69,53 @@ export function groupSpecRows(rows: SpecRow[], fallbackTitle: string): Array<{ t
     if (ungrouped.length > 0) out.push({ title: out.length > 0 ? fallbackTitle : null, rows: ungrouped });
     return out;
 }
+
+/** The review fields the summary and sorting read (matches `Review`). */
+export interface ReviewLike {
+    rating: number;
+    created_at?: string | null;
+    pros?: string[] | null;
+    cons?: string[] | null;
+    likes_count?: number | null;
+}
+
+export interface ReviewStats {
+    count: number;
+    /** Mean rating rounded to one decimal, `null` without reviews. */
+    average: number | null;
+    /** Reviews per star: index 0 = 5 stars … index 4 = 1 star. */
+    distribution: [number, number, number, number, number];
+    /** How many reviews list pros or cons. */
+    withProsCons: number;
+}
+
+/** Rating summary for a list of approved reviews (ratings outside 1–5 are clamped). Pure. */
+export function reviewStats(reviews: readonly ReviewLike[]): ReviewStats {
+    const distribution: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+    let sum = 0;
+    let withProsCons = 0;
+    for (const review of reviews) {
+        const stars = Math.min(5, Math.max(1, Math.round(review.rating)));
+        distribution[5 - stars] += 1;
+        sum += stars;
+        if ((review.pros?.length ?? 0) > 0 || (review.cons?.length ?? 0) > 0) withProsCons += 1;
+    }
+    const count = reviews.length;
+    return { count, average: count > 0 ? Math.round((sum / count) * 10) / 10 : null, distribution, withProsCons };
+}
+
+export type ReviewSort = "newest" | "helpful" | "highest" | "lowest";
+
+/**
+ * Sort reviews client-side (the API has no sort yet): newest first, most liked, or by rating with
+ * the newest breaking ties. Returns a new array; the input keeps its order.
+ */
+export function sortReviews<T extends ReviewLike>(reviews: readonly T[], sort: ReviewSort): T[] {
+    const time = (review: T) => Date.parse(review.created_at ?? "") || 0;
+    const byNewest = (a: T, b: T) => time(b) - time(a);
+    const list = [...reviews];
+    if (sort === "newest") return list.sort(byNewest);
+    if (sort === "helpful") return list.sort((a, b) => (b.likes_count ?? 0) - (a.likes_count ?? 0) || byNewest(a, b));
+    if (sort === "highest") return list.sort((a, b) => b.rating - a.rating || byNewest(a, b));
+    return list.sort((a, b) => a.rating - b.rating || byNewest(a, b));
+}

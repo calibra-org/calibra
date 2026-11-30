@@ -1,0 +1,66 @@
+{
+    "categories": "Categories",
+    "deals": "Special offers",
+    "bestSellers": "Best sellers",
+    "newest": "New arrivals",
+    "hero": {
+        "label": "{shop} highlights",
+        "slide": "Slide {index} of {count}",
+        "pause": "Pause slideshow",
+        "play": "Play slideshow",
+        "brandCta": "Start shopping",
+        "brandSecondary": "All categories",
+        "catalog": "{formatted} products, fast delivery and secure payment",
+        "catalogEmpty": "Easy shopping, fast delivery and secure payment",
+        "headline": "Everything you need, in one place",
+        "productEyebrow": "Picked by {shop}",
+        "dealEyebrow": "Special price",
+        "productCta": "View product"
+    },
+    "promo": {
+        "deals": "{formatted} products on sale right now",
+        "dealsGeneric": "Don’t miss today’s deals",
+        "cta": "View"
+    },
+    "shortcuts": {
+        "title": "Quick access",
+        "deals": "Deals",
+        "bestSellers": "Best sellers",
+        "newest": "New in",
+        "featured": "Our picks",
+        "brands": "Brands",
+        "categories": "Categories",
+        "orders": "My orders",
+        "lists": "My lists"
+    },
+    "offers": {
+        "label": "Top offers by category",
+        "title": "Top in {category}",
+        "titleOnSale": "Deals in {category}",
+        "cta": "See products"
+    },
+    "banners": {
+        "label": "Special offers",
+        "upTo": "Up to {percent}% off",
+        "explore": "Just landed",
+        "cta": "Shop now"
+    },
+    "shopByCategory": "Shop by category",
+    "featured": "Picked by {shop}",
+    "topRated": "Top rated by shoppers",
+    "brands": "Brands at {shop}",
+    "brandProducts": "{brand} products",
+    "recent": "Recently viewed",
+    "recentSubtitle": "Products you looked at lately",
+    "trust": {
+        "label": "Why {shop}?",
+        "products": "{formatted} products",
+        "productsBody": "A wide range in one shop",
+        "categories": "{formatted} categories",
+        "categoriesBody": "Find anything fast",
+        "brands": "{formatted} brands",
+        "brandsBody": "From trusted makers",
+        "deals": "{formatted} live offers",
+        "dealsBody": "Discounts running right now"
+    }
+}

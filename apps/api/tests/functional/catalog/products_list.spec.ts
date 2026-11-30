@@ -127,6 +127,48 @@ test.group("GET /api/v1/products", (group) => {
         assert.equal(response.body().data[0].name, "Sale");
     });
 
+    test("on_sale filter and price filters ignore a sale whose window has ended or not started", async ({ client, assert }) => {
+        const ended = await createProduct({
+            fa: { name: "تمام‌شده", slug: "ended" },
+            en: { name: "Ended", slug: "ended-en" },
+            regularPrice: 1_000_000,
+            salePrice: 100_000,
+        });
+        ended.saleEndsAt = DateTime.utc().minus({ days: 1 });
+        await ended.save();
+        const upcoming = await createProduct({
+            fa: { name: "آینده", slug: "upcoming" },
+            en: { name: "Upcoming", slug: "upcoming-en" },
+            regularPrice: 1_000_000,
+            salePrice: 100_000,
+        });
+        upcoming.saleStartsAt = DateTime.utc().plus({ days: 1 });
+        await upcoming.save();
+        const live = await createProduct({
+            fa: { name: "فعال", slug: "live" },
+            en: { name: "Live", slug: "live-en" },
+            regularPrice: 1_000_000,
+            salePrice: 100_000,
+        });
+        live.saleStartsAt = DateTime.utc().minus({ days: 1 });
+        live.saleEndsAt = DateTime.utc().plus({ days: 1 });
+        await live.save();
+
+        const sale = await client.get("/api/v1/products?on_sale=1").header("Accept-Language", "en");
+        sale.assertStatus(200);
+        assert.deepEqual(
+            sale.body().data.map((p: { name: string }) => p.name),
+            ["Live"],
+        );
+        assert.isTrue(sale.body().data[0].on_sale);
+
+        const cheap = await client.get("/api/v1/products?max_price=500000").header("Accept-Language", "en");
+        assert.deepEqual(
+            cheap.body().data.map((p: { name: string }) => p.name),
+            ["Live"],
+        );
+    });
+
     test("min_price/max_price filter products by regular price", async ({ client, assert }) => {
         await createProduct({
             fa: { name: "ارزان", slug: "cheap" },

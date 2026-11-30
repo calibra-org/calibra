@@ -1,7 +1,7 @@
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -49,14 +49,17 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     if (!hasLocale(routing.locales, locale)) notFound();
     setRequestLocale(locale);
 
-    const [tenant, money, cart, me, favorites, t] = await Promise.all([
+    const [tenant, money, cart, me, favorites, t, messages] = await Promise.all([
         requireTenant(),
         getMoneyConfig(),
         getCart(),
         getMe(),
         getFavoriteIds(),
         getTranslations("common"),
+        getMessages(),
     ]);
+    /** The bazaar template's copy (`bazaar.*`) is never used here: keep it out of every page's payload. */
+    const { bazaar: _bazaar, ...clientMessages } = messages as Record<string, unknown>;
 
     return (
         <html
@@ -71,7 +74,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
                 <style id="shop-theme" dangerouslySetInnerHTML={{ __html: themeStylesheet(tenant.branding?.palette) }} />
             </head>
             <body className="min-h-dvh font-sans antialiased">
-                <NextIntlClientProvider>
+                <NextIntlClientProvider messages={clientMessages as typeof messages}>
                     <MoneyProvider config={money}>
                         <ToastProvider>
                             <FavoritesProvider initial={me ? (favorites ?? []) : null}>

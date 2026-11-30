@@ -1,0 +1,158 @@
+import { Sparkles, Star, ThumbsUp } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Suspense } from "react";
+
+import { HeroCarousel } from "../home/hero";
+import { CategoryBlocksSkeleton, RailsSkeleton } from "../home/home-skeleton";
+import type { HomeCategories, HomeRails, HomeTop } from "../home/load-home";
+import {
+    BestSellers,
+    BrandRow,
+    CategoryTiles,
+    OfferGrids,
+    PromoBanners,
+    PromoStrip,
+    Shortcuts,
+    TrustStrip,
+} from "../home/sections";
+import type { CategoryNode } from "../lib/category-tree";
+import { buildPromoBanners, planCategorySections, topRated } from "../lib/home";
+import { DealsRail, ProductRail } from "../product/product-rail";
+import { RecentlyViewedRail } from "../product/recently-viewed-rail";
+import type { ShopBrand } from "../shell/brand";
+import { Container, Separator } from "../ui/layout";
+
+/** What the home renders: the shell's brand + tree, the awaited top, and two streamed parts. */
+export interface HomeData {
+    brand: ShopBrand;
+    tree: CategoryNode[];
+    top: HomeTop;
+    /** Resolves inside a `<Suspense>`: per-category products + best sellers. */
+    categories: Promise<HomeCategories>;
+    /** Resolves inside a `<Suspense>`: featured, newest, brands, recently viewed. */
+    rails: Promise<HomeRails>;
+    /** The server's clock for this request (countdowns render real time). */
+    now: number;
+}
+
+/** Every category in the tree (trust strip count). */
+function countNodes(nodes: readonly CategoryNode[]): number {
+    return nodes.reduce((sum, node) => sum + 1 + countNodes(node.children), 0);
+}
+
+/**
+ * The bazaar home, mobile first: hero carousel → deals promo strip → quick-access shortcuts → the
+ * time-limited deals band → per-category offer grids → promo banners → shop by category → the
+ * best-seller ranked list → category rails → more banners → featured picks / top rated → brands →
+ * newest → recently viewed → the trust strip. The hero and deals are in the first HTML; the
+ * category blocks and lower rails stream in behind skeletons of their final geometry.
+ */
+export function HomeView({ data }: { data: HomeData }) {
+    const t = useTranslations("bazaar.home");
+    const { brand, tree, top, now } = data;
+    return (
+        <Container className="flex flex-col gap-5 py-3 lg:gap-8 lg:py-6">
+            <h1 className="sr-only">{brand.name}</h1>
+            <HeroCarousel brand={brand} products={top.hero} productCount={top.productCount} />
+            <PromoStrip dealCount={top.dealCount} />
+            <Shortcuts />
+            <DealsRail title={t("deals")} products={top.deals} endsAt={top.dealsEndAt} href="/deals" now={now} />
+            <Suspense fallback={<CategoryBlocksSkeleton />}>
+                <CategoryBlocks data={data.categories} tree={tree} now={now} />
+            </Suspense>
+            <Suspense fallback={<RailsSkeleton />}>
+                <LowerRails
+                    data={data.rails}
+                    brand={brand}
+                    now={now}
+                    productCount={top.productCount}
+                    dealCount={top.dealCount}
+                    categoryCount={countNodes(tree)}
+                />
+            </Suspense>
+        </Container>
+    );
+}
+
+async function CategoryBlocks({ data, tree, now }: { data: Promise<HomeCategories>; tree: CategoryNode[]; now: number }) {
+    const { lists, bestSellers } = await data;
+    const { grids, rails } = planCategorySections(lists);
+    const banners = buildPromoBanners(lists);
+    return (
+        <>
+            <OfferGrids grids={grids} />
+            <PromoBanners banners={banners.slice(0, 2)} />
+            <Separator variant="band" className="my-0" />
+            <CategoryTiles lists={lists} tree={tree} />
+            <Separator variant="band" className="my-0" />
+            <BestSellers products={bestSellers} />
+            {rails.map(({ node, products }) => (
+                <ProductRail key={node.id} title={node.name} href={node.href} products={products} now={now} variant="boxed" />
+            ))}
+            <PromoBanners banners={banners.slice(2, 4)} />
+        </>
+    );
+}
+
+function LowerRailsContent({
+    rails,
+    brand,
+    now,
+    productCount,
+    dealCount,
+    categoryCount,
+}: {
+    rails: HomeRails;
+    brand: ShopBrand;
+    now: number;
+    productCount: number | null;
+    dealCount: number | null;
+    categoryCount: number;
+}) {
+    const t = useTranslations("bazaar.home");
+    const rated = topRated([...rails.featured, ...rails.newest].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i));
+    return (
+        <>
+            <ProductRail
+                title={t("featured", { shop: brand.name })}
+                icon={ThumbsUp}
+                href="/products?featured=1"
+                products={rails.featured}
+                now={now}
+            />
+            <ProductRail title={t("topRated")} icon={Star} products={rated} now={now} />
+            <Separator variant="band" className="my-0" />
+            <BrandRow shop={brand.name} brands={rails.brands} />
+            <Separator variant="band" className="my-0" />
+            <ProductRail title={t("newest")} icon={Sparkles} href="/products?sort=newest" products={rails.newest} now={now} />
+            <RecentlyViewedRail
+                initial={rails.recent}
+                title={t("recent")}
+                subtitle={t("recentSubtitle")}
+                href="/account/recently-viewed"
+                now={now}
+            />
+            <TrustStrip
+                shop={brand.name}
+                productCount={productCount}
+                categoryCount={categoryCount}
+                brandCount={rails.brandCount}
+                dealCount={dealCount}
+            />
+        </>
+    );
+}
+
+async function LowerRails({
+    data,
+    ...rest
+}: {
+    data: Promise<HomeRails>;
+    brand: ShopBrand;
+    now: number;
+    productCount: number | null;
+    dealCount: number | null;
+    categoryCount: number;
+}) {
+    return <LowerRailsContent rails={await data} {...rest} />;
+}

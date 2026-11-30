@@ -1,0 +1,280 @@
+import "server-only";
+import { getLocale, getTranslations } from "next-intl/server";
+
+import {
+    getActiveAlertsFor,
+    getAttributesWithTerms,
+    getCategories,
+    getMe,
+    getProduct,
+    getReviews,
+    getVariationImages,
+    type Product,
+    type ProductDetail,
+    productRail,
+    type Review,
+} from "#/lib/data";
+import { formatNumber } from "#/lib/format";
+import type { AlertType } from "#/lib/product-alerts";
+import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
+import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
+import { requireTenant } from "#/lib/tenant/current-tenant";
+import { type AttributeLinkLike, type PricedVariation, variationAxes } from "#/lib/variations";
+
+/** One choosable value of a variant axis. */
+export interface VariantTerm {
+    id: number;
+    label: string;
+    /** `#rrggbb` for `color_swatch` axes, otherwise `null`. */
+    color: string | null;
+}
+
+/** A variant axis (colour, storage…) in the shop's order, with its terms resolved to labels. */
+export interface VariantAxis extends AttributeLinkLike {
+    name: string;
+    /** `color_swatch`, `button`, `dropdown`, … as the operator set it. */
+    displayType: string;
+    terms: VariantTerm[];
+}
+
+/** A variation with its own image (the detail payload omits it; `getVariationImages` adds it). */
+export interface PurchaseVariation extends PricedVariation {
+    imageMediaId: number | null;
+}
+
+/** A gallery image: `url` for the stage, `full` for the zoom, `thumb` for the strip. */
+export interface GalleryImage {
+    mediaId: number;
+    url: string;
+    full: string;
+    thumb: string;
+    alt: string;
+}
+
+/** A breadcrumb step through the category tree (root first). */
+export interface CategoryCrumb {
+    id: number;
+    name: string;
+    href: string;
+}
+
+export interface SpecGroup {
+    title: string | null;
+    rows: SpecRow[];
+}
+
+/** The undeclared stock summary on the product detail payload. */
+interface InventorySummary {
+    total: number;
+    low_stock: boolean;
+}
+
+/** Everything a product page renders, template-agnostic. */
+export interface ProductPageModel {
+    product: ProductDetail;
+    /** Root → deepest linked category. */
+    categoryTrail: CategoryCrumb[];
+    reviews: Review[];
+    stats: ReviewStats;
+    axes: VariantAxis[];
+    variations: PurchaseVariation[];
+    gallery: GalleryImage[];
+    specGroups: SpecGroup[];
+    specCount: number;
+    /** Operator HTML through the allowlist sanitizer (empty string when there is none). */
+    descriptionHtml: string;
+    /** Plain-text short description (used when there are no key features). */
+    summary: string;
+    /** Related products (the payload's cross-sells/upsells, else the category's best sellers). */
+    related: Product[];
+    /** More from the first brand (this product excluded). */
+    moreFromBrand: Product[];
+    viewer: { signedIn: boolean; email: string | null; name: string | null };
+    activeAlerts: { type: AlertType; variation_id: number | null }[];
+    /** Low-stock count to show as urgency ("only N left"), or `null`. */
+    lowStockCount: number | null;
+    jsonLd: Record<string, unknown>;
+}
+
+/**
+ * Resolve a product reference from the URL (a localized slug or a numeric id). `redirectTo` is set
+ * when the visitor should land on the canonical slug instead (an id, or another locale's slug).
+ */
+export async function resolveProduct(ref: string): Promise<{ product: ProductDetail; redirectTo: string | null } | null> {
+    const product = await getProduct(ref);
+    if (!product) return null;
+    const redirectTo = product.slug && ref !== product.slug ? `/product/${encodeURIComponent(product.slug)}` : null;
+    return { product, redirectTo };
+}
+
+/** Gallery entries from the detail payload, in the operator's order. */
+export function galleryImages(product: ProductDetail): GalleryImage[] {
+    return (product.images ?? [])
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .filter((img) => img.url)
+        .map((img) => ({
+            mediaId: img.media_id,
+            url: img.variants?.large?.url ?? img.url!,
+            full: img.url!,
+            thumb: img.variants?.thumbnail?.url ?? img.variants?.medium?.url ?? img.url!,
+            alt: img.alt ?? "",
+        }));
+}
+
+/**
+ * Load the product page around a resolved product: reviews, attribute names, variation images,
+ * the category trail, related and same-brand rails, the viewer and their active alerts — in
+ * parallel. Specification rows merge visible attributes, custom attributes (grouped) and the
+ * physical facts, labelled from the shared `product` namespace.
+ */
+export async function loadProductPage(product: ProductDetail): Promise<ProductPageModel> {
+    const allCategories = await getCategories();
+    const linkedCategory = deepestCategory(product.categories ?? [], allCategories);
+    const relatedIds = product.related_product_ids ?? [];
+    const brand = product.brands?.[0];
+    const [t, locale, tenant, reviews, attributes, variationImages, me, related, brandRail] = await Promise.all([
+        getTranslations("product"),
+        getLocale(),
+        requireTenant(),
+        getReviews(product.id),
+        getAttributesWithTerms(),
+        product.type === "variable" ? getVariationImages(product.id) : Promise.resolve({} as Record<number, number | null>),
+        getMe(),
+        relatedIds.length > 0
+            ? productRail({ include: relatedIds.join(","), limit: 13 })
+            : linkedCategory
+              ? productRail({ category: String(linkedCategory.id), limit: 13, sort: "popularity" })
+              : Promise.resolve([] as Product[]),
+        brand
+            ? productRail({ brand: brand.slug ?? String(brand.id), limit: 13, sort: "popularity" })
+            : Promise.resolve([] as Product[]),
+    ]);
+    const activeAlerts = me ? await getActiveAlertsFor(product.id) : [];
+
+    const attribute = (id: number) => attributes.find((a) => a.attribute.id === id);
+    const term = (attributeId: number, termId: number) => attribute(attributeId)?.terms.find((x) => x.id === termId);
+    const links = product.attribute_links ?? [];
+
+    const axes: VariantAxis[] =
+        product.type === "variable"
+            ? variationAxes(links).map((link) => {
+                  const full = links.find((l) => l.attribute_id === link.attribute_id)!;
+                  return {
+                      ...link,
+                      name: attribute(link.attribute_id)?.attribute.name ?? "",
+                      displayType: full.display_type ?? "button",
+                      terms: link.term_ids.map((id) => ({
+                          id,
+                          label: term(link.attribute_id, id)?.name ?? String(id),
+                          color: full.display_type === "color_swatch" ? (term(link.attribute_id, id)?.color_hex ?? null) : null,
+                      })),
+                  };
+              })
+            : [];
+
+    const variations: PurchaseVariation[] = (product.variations ?? []).map((v) => ({
+        ...v,
+        imageMediaId: variationImages[v.id] ?? null,
+    }));
+
+    const specRows: SpecRow[] = [
+        ...links
+            .filter((l) => l.visible)
+            .map((l) => ({
+                label: attribute(l.attribute_id)?.attribute.name ?? "",
+                value: l.term_ids.map((id) => term(l.attribute_id, id)?.name ?? "").join("، "),
+            })),
+        ...(product.custom_attributes ?? [])
+            .filter((c) => c.visible)
+            .map((c) => ({ label: c.name, value: c.values.join("، "), group: c.group_name ?? null })),
+        ...(product.brands?.length ? [{ label: t("brand"), value: product.brands.map((b) => b.name).join("، ") }] : []),
+        ...(product.sku ? [{ label: t("sku"), value: product.sku }] : []),
+        ...(product.weight_grams
+            ? [{ label: t("weight"), value: t("weightValue", { grams: formatNumber(product.weight_grams, locale) }) }]
+            : []),
+        ...(product.length_mm && product.width_mm && product.height_mm
+            ? [
+                  {
+                      label: t("dimensions"),
+                      value: t("dimensionsValue", {
+                          l: formatNumber(product.length_mm, locale),
+                          w: formatNumber(product.width_mm, locale),
+                          h: formatNumber(product.height_mm, locale),
+                      }),
+                  },
+              ]
+            : []),
+    ].filter((row) => row.label && row.value);
+
+    const categoryTrail: CategoryCrumb[] = [];
+    if (linkedCategory) {
+        const seen = new Set<number>();
+        let cursor = allCategories.find((c) => c.id === linkedCategory.id);
+        while (cursor && !seen.has(cursor.id)) {
+            seen.add(cursor.id);
+            categoryTrail.unshift({
+                id: cursor.id,
+                name: cursor.name ?? "",
+                href: `/category/${encodeURIComponent(cursor.slug ?? String(cursor.id))}`,
+            });
+            const parentId = cursor.parent_id;
+            cursor = parentId ? allCategories.find((c) => c.id === parentId) : undefined;
+        }
+    }
+
+    const stats = reviewStats(reviews);
+    /**
+     * `inventory` is served by the API but not declared in the OpenAPI `ProductDetail` yet, so it is
+     * read defensively; a missing block simply hides the urgency line.
+     */
+    const inventory = (product as ProductDetail & { inventory?: InventorySummary | null }).inventory;
+    const lowStockCount =
+        product.type !== "variable" && inventory && inventory.low_stock && inventory.total > 0 ? inventory.total : null;
+    const image = product.images?.[0]?.url ?? product.featured_image_url;
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        sku: product.sku ?? undefined,
+        image: image ? [image] : undefined,
+        description: htmlToText(product.short_description || product.description).slice(0, 500) || undefined,
+        brand: brand?.name ? { "@type": "Brand", name: brand.name } : undefined,
+        offers: {
+            "@type": "Offer",
+            price: product.effective_price ?? undefined,
+            priceCurrency: "IRR",
+            availability:
+                product.stock_status === "out_of_stock" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+            seller: { "@type": "Organization", name: tenant.branding.name },
+        },
+        aggregateRating:
+            stats.average !== null
+                ? { "@type": "AggregateRating", ratingValue: stats.average.toFixed(1), reviewCount: stats.count }
+                : undefined,
+    };
+
+    return {
+        product,
+        categoryTrail,
+        reviews,
+        stats,
+        axes,
+        variations,
+        gallery: galleryImages(product),
+        specGroups: groupSpecRows(specRows, t("otherSpecs")),
+        specCount: specRows.length,
+        descriptionHtml: sanitizeHtml(product.description),
+        summary: htmlToText(product.short_description),
+        related: related.filter((p) => p.id !== product.id).slice(0, 12),
+        moreFromBrand: brandRail.filter((p) => p.id !== product.id && !relatedIds.includes(p.id)).slice(0, 12),
+        viewer: {
+            signedIn: me !== null,
+            email: me?.user.email ?? null,
+            name: [me?.customer?.first_name, me?.customer?.last_name].filter(Boolean).join(" ") || null,
+        },
+        activeAlerts: activeAlerts.map((alert) => ({ type: alert.type, variation_id: alert.variation_id ?? null })),
+        lowStockCount,
+        jsonLd,
+    };
+}

@@ -1,0 +1,16 @@
+{
+    "itemsPrice": "Items ({formatted})",
+    "savings": "Your savings",
+    "payable": "Cart total",
+    "youSave": "You save",
+    "couponToggle": "Have a discount code?",
+    "shippingNote": "Delivery cost is added at checkout, based on your address and delivery time.",
+    "inStock": "In stock",
+    "onlyLeft": "Only {formatted} left",
+    "each": "{price} each",
+    "itemCount": "{count, plural, one {{formatted} item} other {{formatted} items}}",
+    "openNext": "Buy later ({formatted})",
+    "completeCart": "Complete your cart",
+    "popular": "Popular right now",
+    "recent": "Recently viewed"
+}

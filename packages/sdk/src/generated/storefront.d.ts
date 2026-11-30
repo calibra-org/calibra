@@ -4719,7 +4719,7 @@ export interface operations {
                 featured?: boolean;
                 /** @description Comma-separated product ids to limit the list to (at most 100), e.g. a product page's `related_product_ids`. */
                 include?: string;
-                /** @description Limit to products currently on sale. */
+                /** @description Limit to products currently on sale (a sale price inside its sale window; a sale whose window has ended or not yet started does not count). `min_price`, `max_price` and the price sorts use the same live price. */
                 on_sale?: boolean;
                 /** @description Purchasable state. `in_stock` also matches unmanaged products (no inventory row) and products with any buyable row; `out_of_stock` matches managed products with no buyable row. */
                 stock_status?: "in_stock" | "out_of_stock" | "on_backorder";

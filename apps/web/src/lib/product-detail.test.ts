@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { deepestCategory, groupSpecRows } from "#/lib/product-detail";
+import { deepestCategory, groupSpecRows, reviewStats, sortReviews } from "#/lib/product-detail";
 
 const tree = [
     { id: 1, parent_id: null },
@@ -48,5 +48,55 @@ describe("groupSpecRows", () => {
     it("stays one untitled flat table when nothing is grouped", () => {
         const groups = groupSpecRows([{ label: "Brand", value: "Acme", group: null }], "Other");
         assert.deepEqual(groups, [{ title: null, rows: [{ label: "Brand", value: "Acme", group: null }] }]);
+    });
+});
+
+describe("reviewStats", () => {
+    it("is empty without reviews", () => {
+        assert.deepEqual(reviewStats([]), { count: 0, average: null, distribution: [0, 0, 0, 0, 0], withProsCons: 0 });
+    });
+
+    it("averages to one decimal and buckets per star (5 first)", () => {
+        const stats = reviewStats([{ rating: 5, pros: ["fast"] }, { rating: 4 }, { rating: 4, cons: ["loud"] }, { rating: 9 }]);
+        assert.equal(stats.average, 4.5);
+        assert.deepEqual(stats.distribution, [2, 2, 0, 0, 0]);
+        assert.equal(stats.withProsCons, 2);
+    });
+});
+
+describe("sortReviews", () => {
+    const list = [
+        { id: 1, rating: 3, created_at: "2026-01-02T00:00:00Z", likes_count: 5 },
+        { id: 2, rating: 5, created_at: "2026-01-01T00:00:00Z", likes_count: 0 },
+        { id: 3, rating: 5, created_at: "2026-01-03T00:00:00Z", likes_count: 1 },
+    ];
+
+    it("sorts newest first without touching the input", () => {
+        assert.deepEqual(
+            sortReviews(list, "newest").map((r) => r.id),
+            [3, 1, 2],
+        );
+        assert.deepEqual(
+            list.map((r) => r.id),
+            [1, 2, 3],
+        );
+    });
+
+    it("sorts by rating with newest breaking ties", () => {
+        assert.deepEqual(
+            sortReviews(list, "highest").map((r) => r.id),
+            [3, 2, 1],
+        );
+        assert.deepEqual(
+            sortReviews(list, "lowest").map((r) => r.id),
+            [1, 3, 2],
+        );
+    });
+
+    it("sorts by likes", () => {
+        assert.deepEqual(
+            sortReviews(list, "helpful").map((r) => r.id),
+            [1, 3, 2],
+        );
     });
 });

@@ -30,10 +30,15 @@ export function cartTokenFromSetCookie(setCookies: string[]): string | null | un
 /** How long one API call may take before the storefront gives up and says so. */
 const API_TIMEOUT_MS = 15_000;
 
-/** The tenant ref for this request: the proxy's header, or (route handlers outside the proxy) the Host. */
-async function tenantRef(): Promise<string | null> {
+/**
+ * The tenant ref for this request: the proxy's header, or the Host. Route handlers under `/api` sit
+ * outside the proxy, so a tenant header there came from the browser, not the proxy: they pass
+ * `fromHost` and the Host alone decides the shop.
+ */
+async function tenantRef(fromHost: boolean): Promise<string | null> {
     const store = await headers();
-    return store.get(TENANT_HEADER) ?? tenantRefFor(resolveHost(store.get("host"), SHOPS_ROOT));
+    const host = tenantRefFor(resolveHost(store.get("host"), SHOPS_ROOT));
+    return fromHost ? host : (store.get(TENANT_HEADER) ?? host);
 }
 
 /**
@@ -42,10 +47,17 @@ async function tenantRef(): Promise<string | null> {
  * shopper's bearer token, and the anonymous `cart_token` cookie. Any `cart_token` the API sets or
  * clears is mirrored onto the shop's domain (effective in server actions and route handlers).
  *
+ * Route handlers (`app/api/*`) pass `tenantFromHost: true`.
+ *
  * This is the only place the storefront constructs an SDK client.
  */
-export async function apiServer(options: { locale?: string } = {}): Promise<ApiClient> {
-    const [activeLocale, tenant, token, cart] = await Promise.all([getLocale(), tenantRef(), sessionToken(), cartToken()]);
+export async function apiServer(options: { locale?: string; tenantFromHost?: boolean } = {}): Promise<ApiClient> {
+    const [activeLocale, tenant, token, cart] = await Promise.all([
+        getLocale(),
+        tenantRef(options.tenantFromHost ?? false),
+        sessionToken(),
+        cartToken(),
+    ]);
     const locale = options.locale ?? activeLocale;
     const forwarded: Record<string, string> = {};
     if (tenant) forwarded[TENANT_HEADER] = tenant;
