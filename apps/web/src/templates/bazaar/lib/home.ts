@@ -326,6 +326,27 @@ export function offerGridCount(
     return settingCount(grids.settings.max_grids, 4, 1, 4);
 }
 
+/**
+ * Up to `max` products taken in turns from each list (first of each, then second of each, …),
+ * de-duplicated by id. A category spotlight fills its four cards this way from the sub-categories
+ * when the category itself links few products directly (the catalog links products to leaves).
+ */
+export function roundRobin<T extends { id: number }>(lists: readonly (readonly T[])[], max: number): T[] {
+    const out: T[] = [];
+    const seen = new Set<number>();
+    const longest = Math.max(0, ...lists.map((list) => list.length));
+    for (let index = 0; index < longest && out.length < max; index += 1) {
+        for (const list of lists) {
+            const item = list[index];
+            if (!item || seen.has(item.id)) continue;
+            seen.add(item.id);
+            out.push(item);
+            if (out.length === max) break;
+        }
+    }
+    return out;
+}
+
 /** The listing a category rail's "see all" opens: that category, in the rail's own order. */
 export function categoryRailHref(id: number, sort: CategoryRailSort): string {
     return `/products?category=${id}&sort=${sort}`;

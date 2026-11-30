@@ -7,7 +7,7 @@ import { productRail } from "#/lib/data";
 
 import { loadHomeCategories, loadHomeRails, loadHomeTop } from "../../home/load-home";
 import type { CategoryNode } from "../../lib/category-tree";
-import type { CategoryRailSort } from "../../lib/home";
+import { type CategoryRailSort, roundRobin } from "../../lib/home";
 import type { ShopBrand } from "../../shell/brand";
 
 /** The bazaar home's shared page payload (from `getBazaarShell()`). */
@@ -41,6 +41,22 @@ export const collectionProducts = cache(async (slug: string, limit: number): Pro
 export const categoryProducts = cache(async (id: number, sort: CategoryRailSort, limit: number): Promise<CardProduct[]> =>
     (await productRail({ category: String(id), sort, limit })).map(toCardProduct),
 );
+
+/** How many products a category spotlight shows. */
+export const SPOTLIGHT_SIZE = 4;
+
+/**
+ * A category spotlight's products: the category's own popular ones, topped up in turns from its
+ * first sub-categories when it links fewer directly (products are usually linked to the leaves).
+ * `childIds` is a comma list so React `cache` can key on it.
+ */
+export const spotlightProducts = cache(async (id: number, childIds: string): Promise<CardProduct[]> => {
+    const own = await categoryProducts(id, "popularity", SPOTLIGHT_SIZE);
+    const children = childIds ? childIds.split(",").map(Number).slice(0, SPOTLIGHT_SIZE) : [];
+    if (own.length >= SPOTLIGHT_SIZE || children.length === 0) return own;
+    const lists = await Promise.all(children.map((child) => categoryProducts(child, "popularity", SPOTLIGHT_SIZE)));
+    return roundRobin([own, ...lists], SPOTLIGHT_SIZE);
+});
 
 /** Every category in the tree (the trust strip's count). */
 export function countNodes(nodes: readonly CategoryNode[]): number {

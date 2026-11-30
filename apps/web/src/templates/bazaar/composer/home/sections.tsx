@@ -42,6 +42,7 @@ import {
     homeCategories,
     homeRails,
     homeTop,
+    spotlightProducts,
 } from "./context";
 
 /**
@@ -456,8 +457,9 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
         Skeleton: CategoryBlocksSkeleton,
         load: async (ctx, settings) => {
             const id = settingRef(settings.category);
-            if (id === null || !pickedCategory(ctx, id)) return null;
-            return categoryProducts(id, "popularity", 4);
+            const category = id === null ? null : pickedCategory(ctx, id);
+            if (id === null || !category) return null;
+            return spotlightProducts(id, category.children.map((child) => child.id).join(","));
         },
         Component: render(CategorySpotlightSection),
     },

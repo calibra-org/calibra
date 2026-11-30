@@ -22,6 +22,7 @@ import {
     pickHeroProducts,
     planCategorySections,
     ratingFloor,
+    roundRobin,
     settingCount,
     settingRef,
     settingText,
@@ -326,6 +327,16 @@ describe("Composer settings readers", () => {
             4,
         );
         assert.deepEqual(badgeItems("nope", "fa", known), []);
+    });
+
+    it("roundRobin takes items in turns, skips repeats and stops at max", () => {
+        const ids = (...list: number[]) => list.map((id) => ({ id }));
+        assert.deepEqual(
+            roundRobin([ids(1), ids(10, 11, 12), ids(20, 1, 21)], 5).map((item) => item.id),
+            [1, 10, 20, 11, 12],
+        );
+        assert.deepEqual(roundRobin([], 4), []);
+        assert.equal(roundRobin([ids(1, 2, 3, 4, 5)], 4).length, 4);
     });
 
     it("category rails sort and link by the picked order", () => {
