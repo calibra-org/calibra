@@ -3,6 +3,7 @@ import db from "@adonisjs/lucid/services/db";
 import type { DesignDocument } from "@calibra/composer";
 import { test } from "@japa/runner";
 
+import { bootstrapRoles } from "#services/db_roles";
 import {
     auditCount,
     createCustomer,
@@ -490,6 +491,15 @@ test.group("Composer edit lock", (group) => {
 });
 
 test.group("Composer row-level security", (group) => {
+    /** The production NOBYPASSRLS role the checks below switch to: a fresh test server (CI) has none until it is created. */
+    group.setup(async () => {
+        await bootstrapRoles(db.connection(), {
+            appUser: "calibra_app",
+            appPassword: "calibra_app",
+            adminUser: "calibra_admin",
+            adminPassword: "calibra_admin",
+        });
+    });
     group.each.setup(async () => {
         const truncate = await testUtils.db().truncate();
         await truncate();
