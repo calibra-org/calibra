@@ -1,6 +1,6 @@
 # Storefront performance: baseline, audit and plan
 
-Status: **plan**. Nothing here is implemented yet. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged. Phase 0 (spikes) is done: the binding architecture is §8, which overrides earlier sections where they differ.
+Status: **implemented through the cached shell** (§9 records what was built and measured). Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged. Phase 0 (spikes) is done: the binding architecture is §8, which overrides earlier sections where they differ.
 
 The owner's goal is a fast bazaar storefront that caches smartly and never asks for the same thing twice. Four decisions are already made and this plan builds on them:
 
@@ -635,7 +635,7 @@ The alternative to `ioredis` plus our own handler is `@mrjasonroy/cache-componen
 
 ## 8. Implementation decisions (Phase 0: spikes done)
 
-Status: **decided**. Spikes ran on 2026-11-30 against Next 16.4.6 with a throwaway app shaped like the bazaar tree (proxy rewrite → `app/bazaar/[tenant]/[locale]`, next-intl, `'use cache'` loaders reading the real API from this branch on a spare port, `next build` + `next start`). Nothing from the spikes is committed; the app, the request/server scripts and every raw log are in the run's scratchpad under `perf/phase0/`. The owner decisions of §7 are settled and folded in below: instant tag invalidation after commit plus a 5-min safety TTL, the cached shell with live holes, our own ioredis cache handler on a dedicated Redis, the CDN for static files and media only, public stock counts hidden behind a small threshold, storefront search on Meilisearch, and RUM vitals with 100% / 25% sampling and 30-day raw rows.
+Status: **decided** (built: §9). Spikes ran on 2026-11-30 against Next 16.4.6 with a throwaway app shaped like the bazaar tree (proxy rewrite → `app/bazaar/[tenant]/[locale]`, next-intl, `'use cache'` loaders reading the real API from this branch on a spare port, `next build` + `next start`). Nothing from the spikes is committed; the app, the request/server scripts and every raw log are in the run's scratchpad under `perf/phase0/`. The owner decisions of §7 are settled and folded in below: instant tag invalidation after commit plus a 5-min safety TTL, the cached shell with live holes, our own ioredis cache handler on a dedicated Redis, the CDN for static files and media only, public stock counts hidden behind a small threshold, storefront search on Meilisearch, and RUM vitals with 100% / 25% sampling and 30-day raw rows.
 
 ### 8.1 Spike results
 
@@ -903,3 +903,51 @@ Within a phase the WPs own disjoint files and run in parallel. Phases run in ord
 | Resume CPU (non-cached components re-run per request) | Heavy subtrees become cached components (P5b/5c); measured by perf-measure's server timing |
 | `instant = false` hides a slow route | It is a P2 shim only, removed for bazaar in 5a; the default template keeps it (it is not the performance target) |
 | next-intl or Next behaviour drift in a patch release | The Next version is pinned in the catalog; the spike scripts in the scratchpad are re-runnable |
+
+## 9. Shell phase: built and measured (P3f, P3g, P5)
+
+Status: **implemented** on `perf/shell` (it also merges `perf/web-cache`, `perf/api-cache` and `perf/vitals`). Measured on 2026-11-30 with `next build` + `next start` against the spin database, electro (bazaar) and aurora (previewed as bazaar with `TEMPLATE_PREVIEW=1`), a private Redis 7.4 (`allkeys-lru`) as `cache-redis`, and this branch's API sending the webhook to one of two web instances.
+
+### 9.1 What was built
+
+- **Redis cache handlers** (`apps/web/cache/*.mjs`, §8.8): route shells (`cacheHandler`, gzip + v8, keyed by build id), `'use cache: remote'` (L1 → Redis) and `'use cache'` (L1 only), all checked against one tag ledger. Fail-open as specified; the first commands of a fresh process wait up to 2 s for the first connection so a new replica does not render what its peers already cached. **Addition:** a shell is stamped with the time of the read that started its render, not the time it was stored. Without it a bust that lands while a render is running (that render read the old design) left a "newer" stale shell; the two-instance probe caught exactly that on a Composer publish.
+- **Per-shop shells** (§8.10 P5a–c): `app/bazaar/[tenant]/[locale]`, the proxy rewrites to `/bazaar/{slug}/{locale}`, and the proxy's tenant lookup is an in-process cache (60 s; 10 s for misses; dropped by a `t:{slug}` / `t:{slug}:tenant` bust on that replica and by the shared ledger on the others).
+- **Holes:** `SessionSeedHole` (cart, favourites, session → the query cache), `DeliverToHole` (desktop chip and phone line), the PDP's `PdpViewerHole` (alerts, review votes, form prefill → `usePdpViewer`) and its shipping row. The recently viewed rails (home, PDP) and the header search box's query are client-only. Cart, checkout, login, account, verify-email and alert-unsubscribe keep `instant = false`. Countdowns already ran on the client clock (`draftClock` is editor-only).
+- **Edit mode:** every editor-only read (`editorContext`, the draft theme, the editing bar, the Composer copy shipped to the browser) sits behind `draftMode().isEnabled`; Caddy's `@composer_editor` matcher includes `__prerender_bypass`.
+- **Lint** `calibra/no-render-clock`; **deploy:** `cache-redis`, web on `data`, `API_BASE_URL=http://api:3333`, the `web_next_cache` volume, `CALIBRA_TAG` as `deploymentId`, a post-deploy warm-up in `deploy.sh`, RUNBOOK §Storefront cache and the CDN rule (static + `/_next/image` + media only).
+
+### 9.2 Where the implementation differs from §8
+
+1. **Shop and locale come from root params** (`next/root-params`), not from arguments threaded through every page: `lib/data.ts` and `i18n/request.ts` read `tenant()` / `locale()` and fall back to the proxy's headers only outside the bazaar tree. This is what keeps `loading.tsx` (rendered before `setRequestLocale` runs) and every shared loader in the shell.
+2. **No component-level `'use cache'` yet** (zones, header, footer). The route shell already serves the whole page from Redis at 5–15 ms; caching components only matters for the resume of the few dynamic pages, and it adds a key per component. Left for later.
+3. **`partialPrefetching: false`** (explicit, the build warns otherwise), as S1 found.
+4. **`normalizeDesign` reads no clock** (`@calibra/composer`): the read path called `Date.now()` for write-time warnings, a runtime 500 on every bazaar URL under the shell. Found by the first `next start`, which is why the lint rule exists.
+5. **Reviews on the cached PDP are the guest list**; a signed-in shopper's own votes come from the viewer hole and re-key the vote toggle when they land.
+
+### 9.3 Results
+
+Desktop, 3 runs, `perf-measure --compare` against Integrate 1 (`after-desktop.json`): API calls and TTFB per page load (fresh browser).
+
+| route | API calls | TTFB cold | LCP cold | LCP warm |
+|---|---|---|---|---|
+| `/` | 16 → 0 | 48 → 8.8 ms | 472 → 160 | 172 → 96 |
+| `/products` | 14 → 0 | 40.8 → 7.1 ms | 436 → 432 | 116 → 380 |
+| category | 14 → 1 | 45.1 → 12.9 ms | 436 → 432 | 120 → 372 |
+| PDP | 24 → 1 | 38.2 → 20 ms | 436 → 156 | 448 → 380 |
+| `/deals` | 15 → 0 | 33.8 → 5.8 ms | 420 → 412 | 108 → 372 |
+| `/cart` | 10 → 2 | 27.8 → 5.6 ms | 132 → 124 | 108 → 356 |
+
+FCP warm is 48–52 ms everywhere (was 80–164). Tour clicks: `/` → `/products` 413 → 209 ms, `/products` → category 346 → 74 ms, category → PDP 361 → 141 ms (no skeleton), `/deals` → `/cart` 366 → 78 ms; back/forward 18–77 ms with no requests.
+
+Mobile, Pixel 7, 150 ms RTT, 1.6 Mbps, 2 runs (against Integrate 1's `after-mobile-throttled.json`): LCP cold `/` 1726 → 1682, **PDP 1892 → 1076** (target < 1800 met), `/products` 1036 → 1236, category 1036 → 1240, `/deals` 1114 → 1180, `/cart` 1622 → 1630. INP~ during hydration is still 690–900 ms.
+
+Two web instances sharing Redis (`scripts/shell-probe.mjs`, 16/16): a page rendered on A is served by B with 0 API calls (home 84 ms on B's cold process, then 9 ms; listing, PDP and category 9–12 ms); an admin product edit (webhook sent to A only) shows on B 650–860 ms after the save returned (250 ms of that is the API's coalescing window), a Composer publish 740 ms; the other shop stays a cache hit (0 calls). Redis stopped: every page stays 200 (L1 for 60 s, then full renders at 60–400 ms); restarted: back to 5–7 ms without a restart.
+
+**Isolation:** 24 interleaved renders of two shops across both instances, 0 showing the other shop; every `next:uc:*` key sampled carries `{"slug":…}` in its arguments (18/18 electro, 11/11 aurora) and every bazaar shell key its `/bazaar/{slug}/…` path; the default template's route entries (keyed by path only, as before this phase) hold an empty shell and the postponed state, no shop data (no slug or shop name in them); `/bazaar/aurora/fa` on electro's host answers electro's not-found (document and RSC); webhook guard and Draft Mode checks of `cache-probe.mjs` 31/31, including "the frame renders in edit mode" and "the shopper render carries no edit markers and no Composer copy".
+
+### 9.4 Known costs and open items
+
+- **The listing pages' LCP got later (+250 ms desktop warm, +200 ms throttled mobile).** React 19.2 batches the reveal of streamed Suspense boundaries: once the shell is flushed with work still pending (any hole), each boundary completed after it is revealed no sooner than 300 ms after the shell paint. The listing grids sit inside `loading.tsx` boundaries because they read `searchParams`, so they reveal at about shell + 300 ms even though the HTML arrives in 30–50 ms. Options: render the no-query listing as the boundary's fallback from the cached data (the paint then happens with the shell; doubles the grid's HTML), or move the session seed to a client fetch so pages without other holes have none (costs one request per page view). Not done here: both change behaviour the plan fixed.
+- **Guest `/account` is answered 200 + an immediate client redirect** (the cached chrome has already streamed when the auth gate runs), not a 307. A proxy-level redirect for `/account*` without a session cookie would restore the 307.
+- **Hydration INP** is unchanged; it needs hydration work, not caching.
+- The first request for each new URL still blocks (60–800 ms locally), mitigated by the post-deploy warm-up.
