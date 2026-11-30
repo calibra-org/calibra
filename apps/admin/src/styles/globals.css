@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/** `fill-host` / `fill-page` / `in-fill-page` variants behind panel-kit's `FillPage` (fill-height list pages). */
+@import "../../../../packages/panel-kit/src/fill-page/fill-page.css";
 
 /**
  * Scan the shared `@calibra/panel-kit` source so Tailwind picks up classes used *only* inside its

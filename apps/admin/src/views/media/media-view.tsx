@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget, StableHeight } from "@calibra/panel-kit";
+import { FillPage, fillFrameClass, fillGrowClass, OverlayTarget, StableHeight } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -312,7 +312,7 @@ export function MediaView({ openId }: MediaViewProps) {
         );
 
     return (
-        <section className="flex flex-col gap-5">
+        <FillPage className="gap-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
@@ -330,7 +330,7 @@ export function MediaView({ openId }: MediaViewProps) {
                 </Button>
             </header>
 
-            <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+            <div className={cn("flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm", fillGrowClass)}>
                 <MediaToolbar
                     search={search}
                     onSearchChange={setSearch}
@@ -357,6 +357,9 @@ export function MediaView({ openId }: MediaViewProps) {
                     aria-busy={query.isPlaceholderData || undefined}
                     className={cn(
                         "transition-opacity duration-(--duration-regular) ease-out motion-reduce:transition-none",
+                        /** Fill mode: the tiles scroll inside the card; "Load more" sits at the end of that scroll. */
+                        fillFrameClass,
+                        "custom-scrollbar fill-page:-me-2 fill-page:overflow-y-auto fill-page:pe-2",
                         query.isPlaceholderData && "opacity-60 delay-150",
                     )}
                 >
@@ -424,7 +427,7 @@ export function MediaView({ openId }: MediaViewProps) {
                 onConfirm={confirmBulkDelete}
                 t={tBulk}
             />
-        </section>
+        </FillPage>
     );
 }
 

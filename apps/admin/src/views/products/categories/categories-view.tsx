@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
+import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@calibra/panel-kit";
 import { directionFor, type Locale } from "@calibra/shared/i18n";
 import {
     ChevronsDownUp,
@@ -39,7 +39,7 @@ import { cn } from "#/lib/utils";
 import { tabStripClass } from "../_shared/tab-strip";
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
 import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
-import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
+import { WorkbenchAside, workbenchGridClass, workbenchListClass } from "../_shared/workbench-layout";
 
 import { flattenCategoryTree } from "./build-tree";
 import { type AdminCategoryLike, CategoryInspector } from "./category-inspector";
@@ -382,7 +382,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
     const allVisibleChecked = visibleIds.length > 0 && visibleIds.every((id) => checkedIds.has(id));
 
     return (
-        <section className="flex flex-col gap-5">
+        <FillPage className="gap-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
@@ -417,7 +417,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     />
                 </WorkbenchAside>
 
-                <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+                <div className={workbenchListClass}>
                     <Toolbar
                         search={search}
                         onSearchChange={setSearch}
@@ -455,7 +455,13 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                      * Base UI {@link ScrollArea} swallows the wheel during dnd-kit's pointer
                      * capture, making mid-drag scrolling effectively impossible.
                      */}
-                    <div className="custom-scrollbar max-h-[calc(100dvh-280px)] min-h-[420px] overflow-y-auto">
+                    <div
+                        className={cn(
+                            "custom-scrollbar max-h-[calc(100dvh-280px)] min-h-[420px] overflow-y-auto",
+                            /** On the fill page the tree takes the card's remaining height (two columns) or the page scrolls (stacked). */
+                            "in-fill-page:max-h-none xl:fill-page:min-h-0 xl:fill-page:flex-1",
+                        )}
+                    >
                         {filteredFlatRows.length === 0 ? (
                             <EmptyTreeState onCreate={() => handleAddChild(null)} hasSearch={search.length > 0} />
                         ) : (
@@ -506,7 +512,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                 onCancel={() => setPendingBulkDelete(false)}
                 onConfirm={confirmBulkDelete}
             />
-        </section>
+        </FillPage>
     );
 }
 

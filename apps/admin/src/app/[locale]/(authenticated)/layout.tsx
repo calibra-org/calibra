@@ -1,3 +1,4 @@
+import { fillHostClass } from "@calibra/panel-kit/fill-page";
 import { setRequestLocale } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
@@ -59,6 +60,10 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                              * on `html, body`: a 1px stray (a hidden fixed input inside a blurred sticky bar)
                              * would otherwise grow a horizontal scrollbar at its bottom. Wide content scrolls
                              * inside its own container (the data grid does).
+                             *
+                             * On a list page (`<FillPage>` from panel-kit) `<main>` turns into a flex column
+                             * through `:has([data-fill-page])` (`fillHostClass`), so the page takes exactly the
+                             * height left under the banner and top bar and its table scrolls inside its card.
                              */}
                             <div className="flex h-dvh flex-col overflow-hidden">
                                 {/** RULE D — the impersonation banner spans full width above the chrome on every authenticated route. */}
@@ -67,7 +72,9 @@ export default async function AuthenticatedLayout({ children, params }: LayoutPr
                                     <Sidebar />
                                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                                         <Topbar user={{ email: session.email, displayName: session.displayName }} />
-                                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6 dark:bg-transparent">
+                                        <main
+                                            className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-muted/20 p-6 dark:bg-transparent ${fillHostClass}`}
+                                        >
                                             {children}
                                         </main>
                                     </div>

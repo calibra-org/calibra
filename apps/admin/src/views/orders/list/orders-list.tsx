@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { FillPage, OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -424,7 +424,7 @@ export function OrdersList() {
     const headerSubtitle = data === undefined ? t("loadingTotal") : t("totalOrders", { count: formatNumber(meta.total, locale) });
 
     return (
-        <section className="flex flex-col gap-6">
+        <FillPage className="gap-6">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
@@ -602,7 +602,7 @@ export function OrdersList() {
                     />
                 )}
             </OverlayTarget>
-        </section>
+        </FillPage>
     );
 }
 

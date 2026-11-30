@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { FillPage, OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsString, parseAsStringEnum } from "nuqs";
@@ -378,7 +378,7 @@ export function CustomersListClient() {
     const emptyToggleValues = useMemo<Record<string, boolean>>(() => ({}), []);
 
     return (
-        <section className="flex flex-col gap-4">
+        <FillPage className="gap-4">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
@@ -543,6 +543,6 @@ export function CustomersListClient() {
                     />
                 )}
             </OverlayTarget>
-        </section>
+        </FillPage>
     );
 }

@@ -15,6 +15,7 @@ import type { AdminBrand } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import { SortHeader } from "../_shared/sort-header";
+import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 
 import type { BrandFilterMode, BrandSortKey, BrandsStats } from "./brands-view";
@@ -82,7 +83,7 @@ export function BrandsList({
     ];
 
     return (
-        <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+        <div className={workbenchListClass}>
             <Toolbar
                 search={search}
                 onSearchChange={onSearchChange}
@@ -107,7 +108,7 @@ export function BrandsList({
             {visibleRows.length === 0 ? (
                 <EmptyList hasSearch={search.length > 0 || filter !== "all"} totalBrands={rows.length} />
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-border/60">
+                <div className={cn(workbenchScrollClass, "rounded-xl border border-border/60")}>
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="border-border/60 border-b bg-muted/40 text-muted-foreground text-xs">

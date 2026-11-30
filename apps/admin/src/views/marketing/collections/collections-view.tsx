@@ -1,6 +1,6 @@
 "use client";
 
-import { OverlayTarget } from "@calibra/panel-kit";
+import { FillPage, OverlayTarget } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -60,7 +60,7 @@ export function CollectionsView() {
     };
 
     return (
-        <div className="flex flex-col gap-5">
+        <FillPage className="gap-5">
             <PageHeader
                 title={t("title")}
                 subtitle={t("subtitle")}
@@ -172,7 +172,7 @@ export function CollectionsView() {
                     />
                 )}
             </OverlayTarget>
-        </div>
+        </FillPage>
     );
 }
 

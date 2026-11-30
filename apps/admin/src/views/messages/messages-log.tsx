@@ -1,5 +1,6 @@
 "use client";
 
+import { FillPage } from "@calibra/panel-kit";
 import type { Locale } from "@calibra/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -169,7 +170,7 @@ export function MessagesLog() {
     const meta = data?.meta;
     const fmt = (value: number) => formatNumber(value, locale);
     return (
-        <div className="flex flex-col gap-6">
+        <FillPage className="gap-6">
             <PageHeader title={t("title")} subtitle={t("subtitle")} />
             <DataTable
                 data={data?.data ?? []}
@@ -257,6 +258,6 @@ export function MessagesLog() {
                 }}
                 formatNumber={fmt}
             />
-        </div>
+        </FillPage>
     );
 }

@@ -1,6 +1,13 @@
 "use client";
 
-import { pageHeightEstimate, useFrozenWhileClosing, useStableHeight } from "@calibra/panel-kit";
+import {
+    fillFrameClass,
+    fillGrowClass,
+    fillScrollClass,
+    pageHeightEstimate,
+    useFrozenWhileClosing,
+    useStableHeight,
+} from "@calibra/panel-kit";
 import { DndContext, useDraggable } from "@dnd-kit/core";
 import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import {
@@ -62,6 +69,7 @@ import {
     type BulkActionsRenderer,
     type CardRenderer,
     type DataTableDensity,
+    CELL_CLAMP_CLASS,
     DENSITY_CLASSES,
     type PaginationMeta,
     type SortState,
@@ -841,8 +849,16 @@ export function DataTable<TData extends RowData>({
         }
     }, [visibleRows.length]);
 
+    const bulkBarDocked = bulkActions !== undefined && selectedIds.size > 0;
+
+    /**
+     * Inside a `<FillPage>` (fill mode, see panel-kit `fill-page`) the root, the card and the frame
+     * are a flex chain that takes the height left under the page header: the rows scroll inside the
+     * viewport below, the sticky header stays, and the pager sits pinned at the card's foot. Outside
+     * one, the viewport keeps its `max-height` cap and the page scrolls as before.
+     */
     return (
-        <div className="flex flex-col gap-3">
+        <div className={cn("flex flex-col gap-3", fillGrowClass)}>
             {toolbar}
             {/**
              * The wrapper traps `j` / `k` / `x` / `e` / `Enter` for row navigation. Individual
@@ -854,12 +870,17 @@ export function DataTable<TData extends RowData>({
              */}
             <div
                 role="presentation"
-                className="overflow-hidden rounded-lg border border-border bg-card"
+                className={cn("relative overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}
                 onKeyDown={onTableKeyDown}
             >
-                <div ref={frameRef} data-slot="data-grid-frame">
-                    {/** Desktop / tablet: real <table>. */}
-                    <div className={renderCard !== undefined ? "hidden md:block" : "block"}>
+                <div ref={frameRef} data-slot="data-grid-frame" className={fillFrameClass}>
+                    {/** Desktop / tablet: real <table>. Fill mode only runs from `md` up, where this is the table. */}
+                    <div
+                        className={cn(
+                            renderCard !== undefined ? "hidden md:block" : "block",
+                            "fill-page:min-h-0 fill-page:flex-1",
+                        )}
+                    >
                         {/**
                          * Table uses native overflow scrolling so the sticky `<th>` cells anchor to a
                          * real CSS scroll context (Base UI's `ScrollArea` `Viewport` clips children
@@ -874,7 +895,13 @@ export function DataTable<TData extends RowData>({
                             ref={scrollRef}
                             data-grid={gridId}
                             onPointerOver={revealOverflow}
-                            className="custom-scrollbar max-h-(--data-grid-viewport-max-h) overflow-auto [&_[data-slot=table-container]]:overflow-visible"
+                            className={cn(
+                                "custom-scrollbar max-h-(--data-grid-viewport-max-h) overflow-auto [&_[data-slot=table-container]]:overflow-visible",
+                                fillScrollClass,
+                                "fill-page:h-full",
+                                /** Room under the last row for the bulk bar docked over the card's foot. */
+                                bulkBarDocked && "fill-page:pb-16",
+                            )}
                             style={SCROLL_VIEWPORT_STYLE}
                         >
                             {showRefetch && (
@@ -1088,19 +1115,23 @@ export function DataTable<TData extends RowData>({
                         formatNumber={formatNumber}
                     />
                 )}
+                {/**
+                 * Inside the card so that, in fill mode, the bar docks over the card's foot (just above
+                 * the pager) instead of floating over the viewport; on document pages it stays fixed.
+                 */}
+                {bulkActions !== undefined ? (
+                    <BulkActionsHost
+                        selectedCount={selectedIds.size}
+                        render={bulkActions}
+                        table={table}
+                        selectedIds={selectedIds}
+                        onClear={() => onSelectedIdsChange(new Set())}
+                    />
+                ) : null}
             </div>
             <p aria-live="polite" className="sr-only">
                 {reorderAnnouncement}
             </p>
-            {bulkActions !== undefined ? (
-                <BulkActionsHost
-                    selectedCount={selectedIds.size}
-                    render={bulkActions}
-                    table={table}
-                    selectedIds={selectedIds}
-                    onClear={() => onSelectedIdsChange(new Set())}
-                />
-            ) : null}
         </div>
     );
 }
@@ -1174,7 +1205,7 @@ const SCROLL_VIEWPORT_STYLE = { "--data-grid-viewport-max-h": SCROLL_VIEWPORT_MA
 const VIRTUALIZE_MIN_ROWS = 60;
 
 /** px twins of `DENSITY_CLASSES[*].row` — the virtualizer's first guess before it measures. */
-const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 56, cozy: 48, compact: 40 };
+const DENSITY_ROW_HEIGHT: Record<DataTableDensity, number> = { comfortable: 64, cozy: 56, compact: 44 };
 const DEFAULT_MAX_WIDTH = 640;
 /** Width of a column that declares none (TanStack's own default). */
 const DEFAULT_WIDTH = 150;
@@ -1726,7 +1757,14 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                         )}
                         style={{ ...sticky?.style, ...widthStyle }}
                     >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {/**
+                         * Every row is exactly the density's height: the clamp caps a cell at two lines of
+                         * content, so no column can grow its row. Long text belongs on one line with an
+                         * ellipsis (`truncate` + `title`), and the full text in the row's detail sheet.
+                         */}
+                        <div data-slot="data-grid-cell" className={CELL_CLAMP_CLASS}>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </div>
                     </TableCell>
                 );
             })}

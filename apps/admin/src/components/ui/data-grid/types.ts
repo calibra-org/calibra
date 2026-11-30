@@ -19,12 +19,22 @@ import type { DataGridFeatures } from "./features";
  */
 export type DataTableDensity = "compact" | "cozy" | "comfortable";
 
-/** Padding tuple `[row height class, cell padding class]` for a given density. */
+/**
+ * Row height + cell padding per density. Every density leaves the same 40px content box
+ * ({@link CELL_CLAMP_CLASS}: one line, or a primary line over a muted second line), so each row is
+ * exactly its density's height whatever its cells hold.
+ */
 export const DENSITY_CLASSES: Record<DataTableDensity, { row: string; cell: string }> = {
-    comfortable: { row: "h-14", cell: "px-4 py-3" },
-    cozy: { row: "h-12", cell: "px-3.5 py-2.5" },
-    compact: { row: "h-10", cell: "px-3 py-2" },
+    comfortable: { row: "h-16", cell: "px-4 py-3" },
+    cozy: { row: "h-14", cell: "px-3.5 py-2" },
+    compact: { row: "h-11", cell: "px-3 py-0.5" },
 };
+
+/**
+ * The wrapper around every body cell's content: capped at the 40px content box and clipped, so no
+ * column can grow its row. The clip margin keeps focus rings and badges' shadows intact.
+ */
+export const CELL_CLAMP_CLASS = "max-h-10 overflow-clip [overflow-clip-margin:4px]";
 
 /**
  * Sort direction the table emits to the server. `desc` is encoded as a leading hyphen in the
