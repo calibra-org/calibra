@@ -17,7 +17,7 @@ import {
     writeDraft,
 } from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
-import { resolveRefs } from "#services/composer/ref_resolver";
+import { refIds, resolveRefs } from "#services/composer/ref_resolver";
 import { themeFromBranding } from "#services/composer/theme_projection";
 import { loadStorefrontPlacements } from "#services/merchandising/banner_service";
 import { toVersionSummary } from "#transformers/composer_transformer";
@@ -28,8 +28,6 @@ const baseValidator = vine.compile(vine.object({ base_revision: revisionField })
 const publishValidator = vine.compile(
     vine.object({ base_revision: revisionField, note: vine.string().trim().maxLength(200).optional().nullable() }),
 );
-
-const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
 
 /**
  * The private draft (only editors ever see it) and its publish. Reads are open to any valid editor
@@ -54,7 +52,7 @@ export default class ComposerDesignController {
             publishedVersion(design),
             hasUnpublishedChanges(design),
             resolveRefs(
-                { media: unique(refs.media), collections: unique(refs.collections), categories: unique(refs.categories) },
+                refIds(refs),
                 ctx.i18n.locale,
             ),
             loadStorefrontPlacements(ctx.i18n.locale, new Date()),

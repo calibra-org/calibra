@@ -98,8 +98,11 @@ export default class BannerTransformer extends BaseTransformer<Banner> {
         };
     }
 
-    /** `null` when the desktop artwork is gone — such a banner is never shown. */
-    forStorefront(locale: string): StorefrontBannerEntry | null {
+    /**
+     * `null` when the desktop artwork is gone — such a banner is never shown. `href` is the banner's
+     * link already resolved for the locale and template (`banner_links.ts`); `null` = no link.
+     */
+    forStorefront(locale: string, href: string | null = this.resource.linkUrl): StorefrontBannerEntry | null {
         const b = this.resource;
         const desktop = image(b.desktopMediaId === null ? null : b.desktopMedia);
         if (desktop === null) return null;
@@ -110,7 +113,7 @@ export default class BannerTransformer extends BaseTransformer<Banner> {
             ends_at: b.endsAt?.toUTC().toISO() ?? null,
             banner: {
                 id: Number(b.id),
-                link_url: b.linkUrl,
+                link_url: href,
                 alt: copy?.alt ?? "",
                 title: copy?.title ?? null,
                 subtitle: copy?.subtitle ?? null,

@@ -734,6 +734,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/composer/links/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search everything a link can open
+         * @description One ranked search across products, categories, brands, tags, collections, deals and the shop's pages for the link picker. Tenant-scoped; names in the request locale. With an empty `q` it suggests targets, or browses the category tree (`parent`, or `kinds=category`).
+         */
+        get: operations["composerLinksSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composer/links/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe links for chips
+         * @description Batch resolve: entity references (`refs=category:12,product:7`, at most 50) to display info, and pasted shop paths (`path`, repeatable, at most 10) to the structured link they stand for. A slug path is looked up in this shop. Unknown and foreign ids are left out.
+         */
+        get: operations["composerLinksResolve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/composer/samples": {
         parameters: {
             query?: never;
@@ -3744,6 +3820,14 @@ export interface components {
                     name: string;
                 };
             };
+            /** @description Link targets keyed `kind:id` (`category:12`): slug and name in the request locale, and whether shoppers can open them. The storefront builds each link's URL from these. */
+            links: {
+                [key: string]: {
+                    slug: string;
+                    label: string;
+                    published: boolean;
+                };
+            };
         };
         /**
          * PublishedDesign
@@ -3907,6 +3991,74 @@ export interface components {
             slug: string;
             name: string;
         };
+        /**
+         * LinkValue
+         * @description A structured merchant link (`@calibra/links`). It names a target, never a URL: the storefront builds the URL when it renders, from the target's current localized slug, so renaming a category never breaks a link. Entity kinds (`product`, `category`, `brand`, `tag`, `collection`) carry the row `id`; `page` a page key; `search` a query and optional filters; `url` an external `http(s)` address; `path` a shop path no other kind describes. `v` is the shape version (1). `label` optionally overrides the target's name per locale. Writes that reference a row of another shop, or an unsafe href (`javascript:`, `//host`, …), are refused.
+         */
+        LinkValue: {
+            /** @enum {integer} */
+            v?: 1;
+            /** @enum {string} */
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "deals" | "page" | "search" | "url" | "path";
+            id?: number;
+            /** @enum {string} */
+            key?: "home" | "products" | "categories" | "brands" | "search" | "cart" | "account" | "orders" | "wishlist" | "login";
+            query?: string;
+            filters?: {
+                category?: number;
+                brand?: number;
+                tag?: number;
+                on_sale?: boolean;
+                in_stock?: boolean;
+                /** @enum {string} */
+                sort?: "newest" | "popularity" | "price_asc" | "price_desc" | "discount";
+            };
+            href?: string;
+            label?: {
+                fa?: string;
+                en?: string;
+            } | null;
+        };
+        /**
+         * LinkTarget
+         * @description One thing a link can open, as the link picker lists it and a link chip shows it: the link to store, its name in the request locale, a second line (parent category, a product's category, a page's path), a locale-less preview path, a small thumbnail and whether shoppers can open it.
+         */
+        LinkTarget: {
+            /** @description Stable target key (`category:12`, `page:cart`, `deals`). */
+            key: string;
+            /** @enum {string} */
+            kind: "product" | "category" | "brand" | "tag" | "collection" | "deals" | "page" | "search" | "url" | "path";
+            link: components["schemas"]["LinkValue"];
+            label: string;
+            secondary: string | null;
+            path: string | null;
+            thumbnail: string | null;
+            published: boolean;
+            /** @description Categories only: it has sub-categories to browse. */
+            has_children?: boolean;
+        };
+        /**
+         * LinkSearchResult
+         * @description The link picker's results. `search`: targets of every requested kind matching every word of `q` (Persian-aware: Arabic ي/ك, ZWNJ, diacritics and Persian digits are folded), ranked across kinds. `suggest` (empty `q`): main pages, deals, top-level categories, collections and brands (or the requested kind's top rows). `browse` (empty `q` with `parent`, or only categories requested): the category tree level, with `trail` from the top down to `parent`.
+         */
+        LinkSearchResult: {
+            /** @enum {string} */
+            mode: "search" | "suggest" | "browse";
+            results: components["schemas"]["LinkTarget"][];
+            trail: components["schemas"]["LinkTarget"][];
+        };
+        /**
+         * LinkResolveResult
+         * @description Batch resolve for link chips. `targets`: the requested `refs` this shop has (unknown or foreign ids are left out). `paths`: each pasted path with the structured link it stands for (a slug path is looked up in this shop) and its target; `link` is `null` for an unusable input.
+         */
+        LinkResolveResult: {
+            targets: components["schemas"]["LinkTarget"][];
+            paths: {
+                input: string;
+                link: null | components["schemas"]["LinkValue"];
+                target: null | components["schemas"]["LinkTarget"];
+            }[];
+        };
         /** ComposerSamples */
         ComposerSamples: {
             product: null | {
@@ -3926,13 +4078,13 @@ export interface components {
         };
         /**
          * ComposerSlide
-         * @description One banner slide of a banner section (`slides` field): desktop artwork (required), optional phone artwork, link (a shop path or an absolute http(s) URL), alt text and optional overlay copy per locale, an optional window (`ends_at` exclusive) and an on/off switch (absent = on).
+         * @description One banner slide of a banner section (`slides` field): desktop artwork (required), optional phone artwork, a structured link (`LinkValue`; legacy string links are read into one), alt text and optional overlay copy per locale, an optional window (`ends_at` exclusive) and an on/off switch (absent = on).
          */
         ComposerSlide: {
             id: string;
             image: components["schemas"]["ComposerMediaRef"];
             mobile_image?: null | components["schemas"]["ComposerMediaRef"];
-            link: string | null;
+            link: null | components["schemas"]["LinkValue"];
             alt: components["schemas"]["ComposerLocalizedText"];
             title?: components["schemas"]["ComposerLocalizedText"];
             subtitle?: components["schemas"]["ComposerLocalizedText"];
@@ -6692,6 +6844,72 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["ComposerPickerCategory"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    composerLinksSearch: {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description Comma list of link kinds to search (`product,category`); unknown kinds are ignored, none = all. */
+                kinds?: string;
+                /** @description Category whose children to browse (empty `q` only). */
+                parent?: number;
+                limit?: number;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkSearchResult"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    composerLinksResolve: {
+        parameters: {
+            query?: {
+                refs?: string;
+                path?: string[];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkResolveResult"];
                     };
                 };
             };

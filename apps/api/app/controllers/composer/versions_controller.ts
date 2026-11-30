@@ -14,7 +14,7 @@ import {
     writeDraft,
 } from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
-import { resolveRefs } from "#services/composer/ref_resolver";
+import { refIds, resolveRefs } from "#services/composer/ref_resolver";
 import { deletedAdminsById } from "#services/deleted_admins";
 import { currentTenantId } from "#services/tenant_context";
 import { composerVersionsView } from "#table_views/composer/design_versions";
@@ -93,9 +93,8 @@ export default class ComposerVersionsController {
         const current = design.publishedVersionId === null ? null : Number(design.publishedVersionId);
         const document = normalizeDesign(version.document, manifest);
         const { refs } = validateDocument(document, manifest);
-        const unique = (list: { id: number }[]) => [...new Set(list.map((ref) => ref.id))];
         const resolved = await resolveRefs(
-            { media: unique(refs.media), collections: unique(refs.collections), categories: unique(refs.categories) },
+            refIds(refs),
             ctx.i18n.locale,
         );
         return {

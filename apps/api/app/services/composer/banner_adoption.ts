@@ -1,10 +1,13 @@
-import { checkPlainText, newSectionId, normalizeLink, TEXT_LIMITS } from "@calibra/composer";
+import { checkPlainText, newSectionId, TEXT_LIMITS } from "@calibra/composer";
+import { linkRef, refKey } from "@calibra/links";
 import type { LocalizedText, Slide } from "@calibra/composer";
 import { LEGACY_PLACEMENTS } from "@calibra/composer/bazaar";
 
 import Banner from "#models/banner";
 import type BannerTranslation from "#models/banner_translation";
 import { type ResolvedRefs, resolveRefs } from "#services/composer/ref_resolver";
+import { linkStates } from "#services/links/link_service";
+import { bannerLink } from "#services/merchandising/banner_links";
 import { currentTenantId } from "#services/tenant_context";
 
 /**
@@ -62,7 +65,7 @@ export function bannerToSlide(banner: Banner, fallbackAlt: string): Slide | null
         id: newSectionId("sl_"),
         image: { media_id: Number(banner.desktopMediaId) },
         mobile_image: banner.mobileMediaId === null ? null : { media_id: Number(banner.mobileMediaId) },
-        link: banner.linkUrl ? normalizeLink(banner.linkUrl) : null,
+        link: bannerLink(banner),
         alt: altText(rows, fallbackAlt),
     };
     const title = localized(rows, "title", TEXT_LIMITS.slideTitle);
@@ -100,6 +103,18 @@ export async function legacySlides(locale: string, fallbackAlt: string, now: Dat
         if (slide.mobile_image) media.add(slide.mobile_image.media_id);
     }
     const resolved = await resolveRefs({ media: [...media], collections: [], categories: [] }, locale);
+    /** A link to a row this shop no longer has would fail validation: the slide keeps no link. */
+    const refs = Object.values(placements)
+        .flat()
+        .map((slide) => (slide.link ? linkRef(slide.link) : null))
+        .filter((ref) => ref !== null);
+    const states = refs.length ? await linkStates(refs) : new Map<string, { published: boolean }>();
+    for (const slides of Object.values(placements)) {
+        for (const slide of slides) {
+            const ref = slide.link ? linkRef(slide.link) : null;
+            if (ref && !states.has(refKey(ref.kind, ref.id))) slide.link = null;
+        }
+    }
     /** A slide whose desktop artwork no longer exists would fail validation: leave it behind. */
     for (const key of Object.keys(placements)) {
         placements[key] = placements[key]!.filter((slide) => resolved.media[String(slide.image.media_id)]).map((slide) =>

@@ -1,0 +1,26 @@
+title: LinkResolveResult
+type: object
+description: >
+    Batch resolve for link chips. `targets`: the requested `refs` this shop has (unknown or foreign
+    ids are left out). `paths`: each pasted path with the structured link it stands for (a slug path
+    is looked up in this shop) and its target; `link` is `null` for an unusable input.
+required: [targets, paths]
+properties:
+    targets:
+        type: array
+        items: { $ref: "./LinkTarget.yaml" }
+    paths:
+        type: array
+        items:
+            type: object
+            required: [input, link, target]
+            properties:
+                input: { type: string }
+                link:
+                    anyOf:
+                        - type: "null"
+                        - $ref: "./LinkValue.yaml"
+                target:
+                    anyOf:
+                        - type: "null"
+                        - $ref: "./LinkTarget.yaml"

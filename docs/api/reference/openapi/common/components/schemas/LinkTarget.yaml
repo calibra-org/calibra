@@ -1,0 +1,19 @@
+title: LinkTarget
+type: object
+description: >
+    One thing a link can open, as the link picker lists it and a link chip shows it: the link to
+    store, its name in the request locale, a second line (parent category, a product's category, a
+    page's path), a locale-less preview path, a small thumbnail and whether shoppers can open it.
+required: [key, kind, link, label, secondary, path, thumbnail, published]
+properties:
+    key: { type: string, description: "Stable target key (`category:12`, `page:cart`, `deals`)." }
+    kind:
+        type: string
+        enum: [product, category, brand, tag, collection, deals, page, search, url, path]
+    link: { $ref: "./LinkValue.yaml" }
+    label: { type: string }
+    secondary: { type: [string, "null"] }
+    path: { type: [string, "null"] }
+    thumbnail: { type: [string, "null"] }
+    published: { type: boolean }
+    has_children: { type: boolean, description: "Categories only: it has sub-categories to browse." }

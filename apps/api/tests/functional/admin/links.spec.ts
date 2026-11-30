@@ -1,0 +1,304 @@
+import cache from "@adonisjs/cache/services/main";
+import db from "@adonisjs/lucid/services/db";
+import type { DesignDocument } from "@calibra/composer";
+import type { LinkTarget } from "@calibra/links";
+import { test } from "@japa/runner";
+import { DateTime } from "luxon";
+
+import Banner from "#models/banner";
+import BannerTranslation from "#models/banner_translation";
+import User from "#models/user";
+import {
+    createImage,
+    createOwner,
+    dropOtherTenant,
+    ensureOtherTenant,
+    homeMain,
+    loadDraft,
+    OTHER_TENANT_ID,
+    startSession,
+    tab,
+    useTemplate,
+} from "#tests/helpers/composer";
+import { truncateAndCleanup } from "#tests/helpers/truncate";
+
+import { createAdmin, createBrand, createCategory, createProduct, createTag } from "../catalog/helpers.js";
+
+interface SearchBody {
+    data: { mode: string; results: LinkTarget[]; trail: LinkTarget[] };
+}
+
+interface ResolveBody {
+    data: { targets: LinkTarget[]; paths: { input: string; link: unknown; target: LinkTarget | null }[] };
+}
+
+/** A product owned by the other shop, written past RLS. */
+async function foreignProduct(name: string): Promise<number> {
+    const admin = db.connection("postgres_admin");
+    const now = DateTime.utc().toSQL()!;
+    const [row] = (await admin
+        .table("products")
+        .insert({ tenant_id: OTHER_TENANT_ID, type: "simple", sku: `FOREIGN-${Date.now()}`, status: "publish", regular_price: 1000, created_at: now, updated_at: now })
+        .returning("id")) as Array<{ id: number }>;
+    const id = Number(row!.id);
+    await admin.table("product_translations").insert({
+        tenant_id: OTHER_TENANT_ID,
+        product_id: id,
+        locale: "fa",
+        name,
+        slug: `foreign-${id}`,
+        created_at: now,
+        updated_at: now,
+    });
+    return id;
+}
+
+async function dropForeign(): Promise<void> {
+    const admin = db.connection("postgres_admin");
+    await admin.from("product_translations").where("tenant_id", OTHER_TENANT_ID).delete();
+    await admin.from("products").where("tenant_id", OTHER_TENANT_ID).delete();
+}
+
+test.group("Link picker: search + resolve", (group) => {
+    let admin: User;
+    group.each.setup(async () => {
+        const cleanup = await truncateAndCleanup();
+        await cache.clear();
+        await ensureOtherTenant();
+        admin = await createAdmin();
+        return async () => {
+            await dropForeign();
+            await cleanup();
+        };
+    });
+    group.teardown(async () => {
+        await dropOtherTenant();
+    });
+
+    test("requires an authenticated admin", async ({ client }) => {
+        (await client.get("/api/v1/admin/links/search")).assertStatus(401);
+        (await client.get("/api/v1/admin/links/resolve")).assertStatus(401);
+        const shopper = await User.create({ email: "shopper@links.test", passwordHash: "Passw0rd1!", role: "customer", locale: "fa" });
+        (await client.get("/api/v1/admin/links/search").loginAs(shopper)).assertStatus(403);
+    });
+
+    test("ranks mixed kinds and matches however Persian is typed", async ({ client, assert }) => {
+        const phones = await createCategory({ fa: { name: "گوشی موبایل", slug: "گوشی-موبایل" }, en: { name: "Mobile phones", slug: "mobile-phones" } });
+        await createProduct({ fa: { name: "قاب گوشی سیلیکونی" }, en: { name: "Silicone phone case" } });
+        await createBrand({ fa: { name: "سامسونگ", slug: "samsung" }, en: { name: "Samsung", slug: "samsung" } });
+        await createTag({ fa: { name: "کیف‌ دستی", slug: "handbag" }, en: { name: "Handbag", slug: "handbag" } });
+
+        /** Arabic yeh typed for the Persian one; the category outranks the product that mentions it. */
+        const res = await client.get("/api/v1/admin/links/search").qs({ q: "گوشي" }).loginAs(admin).header("Accept-Language", "fa");
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const { mode, results } = (res.body() as SearchBody).data;
+        assert.equal(mode, "search");
+        assert.deepEqual(
+            results.map((target) => target.kind),
+            ["category", "product"],
+        );
+        assert.deepEqual(results[0]!.link, { v: 1, kind: "category", id: Number(phones.id) });
+        assert.equal(results[0]!.path, `/category/${encodeURIComponent("گوشی-موبایل")}`);
+
+        /** Arabic kaf, no ZWNJ. */
+        const tag = (await client.get("/api/v1/admin/links/search").qs({ q: "كيف دستي" }).loginAs(admin)).body() as SearchBody;
+        assert.deepEqual(
+            tag.data.results.map((target) => target.kind),
+            ["tag"],
+        );
+
+        const filtered = (await client.get("/api/v1/admin/links/search").qs({ q: "سامسونگ", kinds: "product,category" }).loginAs(admin)).body() as SearchBody;
+        assert.lengthOf(filtered.data.results, 0, "the brand is outside the requested kinds");
+    });
+
+    test("suggests pages and top categories, and browses the tree", async ({ client, assert }) => {
+        const root = await createCategory({ fa: { name: "کالای دیجیتال", slug: "digital" }, en: { name: "Digital", slug: "digital" } });
+        const child = await createCategory({ fa: { name: "لپ‌تاپ", slug: "laptop" }, en: { name: "Laptop", slug: "laptop" }, parentId: root.id });
+
+        const suggest = (await client.get("/api/v1/admin/links/search").loginAs(admin).header("Accept-Language", "en")).body() as SearchBody;
+        assert.equal(suggest.data.mode, "suggest");
+        const kinds = suggest.data.results.map((target) => target.kind);
+        assert.includeMembers(kinds, ["page", "deals", "category"]);
+        const top = suggest.data.results.find((target) => target.kind === "category")!;
+        assert.equal(top.label, "Digital");
+        assert.isTrue(top.has_children);
+
+        const browse = await client.get("/api/v1/admin/links/search").qs({ parent: Number(root.id) }).loginAs(admin);
+        browse.assertAgainstApiSpec();
+        const body = (browse.body() as SearchBody).data;
+        assert.equal(body.mode, "browse");
+        assert.deepEqual(
+            body.results.map((target) => target.link),
+            [{ v: 1, kind: "category", id: Number(child.id) }],
+        );
+        assert.deepEqual(
+            body.trail.map((target) => target.label),
+            ["کالای دیجیتال"],
+        );
+    });
+
+    test("never shows another shop's rows (search, resolve, tree)", async ({ client, assert }) => {
+        const foreign = await foreignProduct("محصول فروشگاه دیگر");
+        const search = (await client.get("/api/v1/admin/links/search").qs({ q: "فروشگاه دیگر" }).loginAs(admin)).body() as SearchBody;
+        assert.lengthOf(search.data.results, 0);
+        const resolved = await client.get("/api/v1/admin/links/resolve").qs({ refs: `product:${foreign}` }).loginAs(admin);
+        resolved.assertStatus(200);
+        assert.lengthOf((resolved.body() as ResolveBody).data.targets, 0);
+        const lookup = (await client.get("/api/v1/admin/links/resolve").qs({ path: `/product/foreign-${foreign}` }).loginAs(admin)).body() as ResolveBody;
+        assert.deepEqual(lookup.data.paths[0]!.link, { v: 1, kind: "path", href: `/product/foreign-${foreign}` });
+        assert.isNull(lookup.data.paths[0]!.target);
+    });
+
+    test("resolves ids for chips, looks up pasted slug paths, skips unknown ids and refuses unsafe input", async ({ client, assert }) => {
+        const category = await createCategory({ fa: { name: "کفش", slug: "کفش" }, en: { name: "Shoes", slug: "shoes" } });
+        const draft = await createProduct({ fa: { name: "پیش‌نویس" }, en: { name: "Draft" }, status: "draft" });
+        const res = await client
+            .get("/api/v1/admin/links/resolve")
+            .qs({ refs: `category:${category.id},product:${draft.id},product:99999999`, path: ["/en/category/shoes", "javascript:alert(1)", "/deals"] })
+            .loginAs(admin)
+            .header("Accept-Language", "en");
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        const { targets, paths } = (res.body() as ResolveBody).data;
+        assert.deepEqual(
+            targets.map((target) => [target.key, target.label, target.published]),
+            [
+                [`category:${category.id}`, "Shoes", true],
+                [`product:${draft.id}`, "Draft", false],
+            ],
+        );
+        assert.deepEqual(paths[0]!.link, { v: 1, kind: "category", id: Number(category.id) });
+        assert.equal(paths[0]!.target?.label, "Shoes");
+        assert.isNull(paths[1]!.link);
+        assert.deepEqual(paths[2]!.link, { v: 1, kind: "deals" });
+
+        (await client.get("/api/v1/admin/links/resolve").qs({ refs: "category:1;drop" }).loginAs(admin)).assertStatus(422);
+        (await client.get("/api/v1/admin/links/search").qs({ limit: 500 }).loginAs(admin)).assertStatus(422);
+    });
+});
+
+test.group("Link picker: Composer validation + rendering", (group) => {
+    group.each.setup(async () => {
+        const cleanup = await truncateAndCleanup();
+        await cache.clear();
+        await ensureOtherTenant();
+        await useTemplate("bazaar");
+        return async () => {
+            await dropForeign();
+            await cleanup();
+        };
+    });
+    group.teardown(async () => {
+        await useTemplate("default");
+        await dropOtherTenant();
+    });
+
+    /** One editor tab per test (the lock belongs to it); each call saves the hero with one slide link. */
+    async function linkWriter(client: Parameters<typeof startSession>[0]) {
+        const editor = tab(client, await startSession(client, await createOwner()));
+        const image = await createImage("art");
+        (await editor.post("/api/v1/composer/lock")).assertStatus(200);
+        return async (link: unknown) => {
+            const { document, revision } = await loadDraft(editor);
+            const hero = homeMain(document)[0]!;
+            hero.settings = {
+                ...hero.settings,
+                source: null,
+                slides: [{ id: "sl_link1", image: { media_id: Number(image.id) }, link, alt: { fa: "بنر" } }],
+            };
+            return { res: await editor.put("/api/v1/composer/design", { base_revision: revision, document }) };
+        };
+    }
+
+    const issueCodes = (body: unknown) =>
+        ((body as { errors?: { issues?: { code: string }[] }[] }).errors ?? []).flatMap((error) =>
+            (error.issues ?? []).map((issue) => issue.code),
+        );
+
+    test("the editor searches through its own session", async ({ client, assert }) => {
+        await createCategory({ fa: { name: "گوشی", slug: "phone" }, en: { name: "Phone", slug: "phone" } });
+        (await client.get("/api/v1/composer/links/search")).assertStatus(401);
+        const editor = tab(client, await startSession(client, await createOwner()));
+        const res = await editor.get("/api/v1/composer/links/search?q=%DA%AF%D9%88%D8%B4%DB%8C");
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.equal((res.body() as SearchBody).data.results[0]!.kind, "category");
+    });
+
+    test("accepts the shop's own targets, refuses another shop's and unknown ids", async ({ client, assert }) => {
+        const own = await createProduct({ fa: { name: "گوشی" }, en: { name: "Phone" } });
+        const withSlideLink = await linkWriter(client);
+        const saved = await withSlideLink({ kind: "product", id: Number(own.id) });
+        saved.res.assertStatus(200);
+        const stored = (saved.res.body() as { data: { document: DesignDocument } }).data.document;
+        assert.deepEqual((homeMain(stored)[0]!.settings.slides as { link: unknown }[])[0]!.link, { v: 1, kind: "product", id: Number(own.id) });
+
+        const foreign = await foreignProduct("دیگری");
+        const refused = await withSlideLink({ kind: "product", id: foreign });
+        refused.res.assertStatus(422);
+        assert.include(issueCodes(refused.res.body()), "link_not_found");
+
+        const unknown = await withSlideLink({ kind: "category", id: 99999999 });
+        unknown.res.assertStatus(422);
+        assert.include(issueCodes(unknown.res.body()), "link_not_found");
+    });
+
+    test("refuses script and protocol-relative links in every spelling", async ({ client, assert }) => {
+        const withSlideLink = await linkWriter(client);
+        for (const link of ["javascript:alert(1)", { kind: "url", href: "javascript:alert(1)" }, { kind: "path", href: "//evil.com" }, { kind: "url", href: "data:text/html,x" }]) {
+            const { res } = await withSlideLink(link);
+            res.assertStatus(422);
+            assert.include(issueCodes(res.body()), "link_invalid", JSON.stringify(link));
+        }
+    });
+
+    test("reads a legacy string link into a structured one and warns on unpublished targets", async ({ client, assert }) => {
+        const category = await createCategory({ fa: { name: "کتاب", slug: "book" }, en: { name: "Books", slug: "books" } });
+        const withSlideLink = await linkWriter(client);
+        const legacy = await withSlideLink(`/category/${category.id}`);
+        legacy.res.assertStatus(200);
+        const stored = (legacy.res.body() as { data: { document: DesignDocument } }).data.document;
+        assert.deepEqual((homeMain(stored)[0]!.settings.slides as { link: unknown }[])[0]!.link, { v: 1, kind: "category", id: Number(category.id) });
+
+        const draft = await createProduct({ fa: { name: "پیش‌نویس" }, en: { name: "Draft" }, status: "draft" });
+        const warned = await withSlideLink({ kind: "product", id: Number(draft.id) });
+        warned.res.assertStatus(200);
+        const warnings = (warned.res.body() as { data: { warnings: { code: string }[] } }).data.warnings.map((issue) => issue.code);
+        assert.include(warnings, "link_unpublished");
+    });
+
+    test("legacy banners serve their structured link as the localized URL, and drop a deleted target", async ({ client, assert }) => {
+        const category = await createCategory({ fa: { name: "کفش", slug: "کفش-زنانه" }, en: { name: "Shoes", slug: "womens-shoes" } });
+        const image = await createImage("banner");
+        const banner = await Banner.create({
+            placement: "home_hero",
+            position: 0,
+            isActive: true,
+            desktopMediaId: image.id,
+            mobileMediaId: null,
+            linkUrl: `/category/${category.id}`,
+            link: { v: 1, kind: "category", id: Number(category.id) },
+        });
+        await BannerTranslation.create({ bannerId: banner.id, locale: "fa", alt: "بنر" });
+        const gone = await Banner.create({
+            placement: "home_hero",
+            position: 1,
+            isActive: true,
+            desktopMediaId: image.id,
+            mobileMediaId: null,
+            linkUrl: "/category/99999999",
+        });
+        await BannerTranslation.create({ bannerId: gone.id, locale: "fa", alt: "بنر" });
+
+        const read = async (locale: string) => {
+            await cache.clear();
+            const res = await client.get("/api/v1/storefront/placements").header("Accept-Language", locale);
+            res.assertStatus(200);
+            const hero = (res.body() as { data: { key: string; banners: { link_url: string | null }[] }[] }).data.find((p) => p.key === "home_hero")!;
+            return hero.banners.map((entry) => entry.link_url);
+        };
+        assert.deepEqual(await read("fa"), [`/category/${encodeURIComponent("کفش-زنانه")}`, null]);
+        assert.deepEqual(await read("en"), ["/category/womens-shoes", null]);
+    });
+});

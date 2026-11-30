@@ -6,6 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 
+import { coerceLink, type LinkValue } from "@calibra/links";
+
 import Banner from "#models/banner";
 import BannerTranslation from "#models/banner_translation";
 import Media from "#models/media";
@@ -174,6 +176,12 @@ async function removeExisting(): Promise<void> {
     }
 }
 
+/** A demo banner's path as the structured link the storefront resolves (`/category/253` → category 253). */
+function coerceLinkOrNull(raw: string): LinkValue | null {
+    const result = coerceLink(raw);
+    return result.ok ? result.link : null;
+}
+
 interface BannerSpec {
     placement: "home_hero" | "home_promo";
     desktop: Media;
@@ -194,6 +202,7 @@ async function createBanner(spec: BannerSpec, position: number): Promise<void> {
         desktopMediaId: spec.desktop.id,
         mobileMediaId: spec.mobile?.id ?? null,
         linkUrl: spec.link,
+        link: coerceLinkOrNull(spec.link),
         startsAt: spec.startsAt ?? null,
         endsAt: spec.endsAt ?? null,
     });

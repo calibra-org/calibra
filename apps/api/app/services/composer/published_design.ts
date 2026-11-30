@@ -5,7 +5,7 @@ import type { DesignDocument, TemplateManifest } from "@calibra/composer";
 import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
-import { type ResolvedRefs, resolveRefs } from "#services/composer/ref_resolver";
+import { type ResolvedRefs, refIds, resolveRefs } from "#services/composer/ref_resolver";
 import { currentTenantId } from "#services/tenant_context";
 
 /**
@@ -19,10 +19,6 @@ export interface PublishedDesignPayload {
     version: { id: number; number: number; published_at: string };
     document: DesignDocument;
     refs: ResolvedRefs;
-}
-
-function uniqueIds(list: { id: number }[]): number[] {
-    return [...new Set(list.map((ref) => ref.id))];
 }
 
 async function loadUncached(
@@ -41,7 +37,7 @@ async function loadUncached(
     const document = normalizeDesign(version.document, manifest);
     const { refs } = validateDocument(document, manifest);
     const resolved = await resolveRefs(
-        { media: uniqueIds(refs.media), collections: uniqueIds(refs.collections), categories: uniqueIds(refs.categories) },
+        refIds(refs),
         locale,
     );
     return {

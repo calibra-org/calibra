@@ -186,6 +186,16 @@ paths:
             $ref: "./storefront/paths/composer/pickers-categories.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/composer/links/search:
+        get:
+            $ref: "./storefront/paths/composer/links-search.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/composer/links/resolve:
+        get:
+            $ref: "./storefront/paths/composer/links-resolve.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/composer/samples:
         get:
             $ref: "./storefront/paths/composer/samples.get.yaml"
