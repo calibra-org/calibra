@@ -16,6 +16,7 @@ import { AddressEditor } from "../address/address-editor";
 import { Button } from "../ui/button";
 import { EmptyState } from "../ui/feedback";
 import { Notice } from "../ui/notice";
+import { useOverlay } from "../ui/overlay";
 import { Sheet } from "../ui/sheet";
 import { useToast } from "../ui/toast";
 
@@ -39,18 +40,16 @@ export function AddressBook({
     const run = useActionRunner();
     const router = useRouter();
     const labelOf = useAddressLabel();
-    const [editing, setEditing] = useState<{ id: string | null; draft: AddressDraft; key: number } | null>(null);
-    const [deleting, setDeleting] = useState<CustomerAddress | null>(null);
+    const editor = useOverlay<{ id: string | null; draft: AddressDraft }>();
+    const remover = useOverlay<CustomerAddress>();
+    /** The address the delete sheet asks about: kept while the sheet animates out. */
+    const deleting = remover.payload;
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
     const provinceName = (id: number | null | undefined) => regions.find((r) => r.id === id)?.name ?? null;
 
     const openNew = () =>
-        setEditing({
-            id: null,
-            draft: { ...emptyAddressDraft(owner ?? undefined), isDefault: addresses.length === 0 },
-            key: Date.now(),
-        });
+        editor.open({ id: null, draft: { ...emptyAddressDraft(owner ?? undefined), isDefault: addresses.length === 0 } });
 
     const makeDefault = (address: CustomerAddress) =>
         startTransition(async () => {
@@ -66,7 +65,7 @@ export function AddressBook({
         const target = deleting;
         startTransition(async () => {
             const result = await run(() => deleteAddress(String(target.id)));
-            setDeleting(null);
+            remover.close();
             if (result.ok) {
                 toast({ tone: "success", title: t("deleted") });
                 router.refresh();
@@ -119,16 +118,15 @@ export function AddressBook({
                                         {
                                             label: tc("edit"),
                                             onSelect: () =>
-                                                setEditing({
+                                                editor.open({
                                                     id: String(address.id),
                                                     draft: draftFromAddress(address, owner),
-                                                    key: Date.now(),
                                                 }),
                                         },
                                         ...(address.is_default
                                             ? []
                                             : [{ label: t("makeDefaultAction"), onSelect: () => makeDefault(address) }]),
-                                        { label: tc("delete"), tone: "danger" as const, onSelect: () => setDeleting(address) },
+                                        { label: tc("delete"), tone: "danger" as const, onSelect: () => remover.open(address) },
                                     ]}
                                 />
                             </li>
@@ -137,13 +135,12 @@ export function AddressBook({
                 </>
             )}
 
-            {editing ? (
+            {editor.payload ? (
                 <AddressEditor
-                    key={editing.key}
-                    open
-                    onOpenChange={(open) => (open ? null : setEditing(null))}
-                    addressId={editing.id}
-                    initial={editing.draft}
+                    key={editor.session}
+                    {...editor.props}
+                    addressId={editor.payload.id}
+                    initial={editor.payload.draft}
                     regions={regions}
                     owner={owner}
                     onSaved={() => {
@@ -154,15 +151,14 @@ export function AddressBook({
             ) : null}
 
             <Sheet
-                open={deleting !== null}
-                onOpenChange={(open) => (open ? null : setDeleting(null))}
+                {...remover.props}
                 title={t("deleteTitle")}
                 footer={
                     <div className="flex gap-2">
                         <Button variant="danger" block loading={pending} onClick={confirmDelete}>
                             {tc("delete")}
                         </Button>
-                        <Button variant="ghost" onClick={() => setDeleting(null)} disabled={pending}>
+                        <Button variant="ghost" onClick={remover.close} disabled={pending}>
                             {tc("cancel")}
                         </Button>
                     </div>

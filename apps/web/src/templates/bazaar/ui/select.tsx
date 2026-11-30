@@ -64,7 +64,7 @@ export function Select({
             </BaseSelect.Trigger>
             <BaseSelect.Portal>
                 <BaseSelect.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-overlay">
-                    <BaseSelect.Popup className="max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-tile border border-divider bg-surface p-1 shadow-popover outline-none transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0">
+                    <BaseSelect.Popup className="max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-tile border border-divider bg-surface p-1 shadow-popover outline-none motion-popover">
                         <BaseSelect.List>
                             {options.map((option) => (
                                 <BaseSelect.Item

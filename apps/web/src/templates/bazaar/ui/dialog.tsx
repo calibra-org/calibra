@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
+import { useEnterAnimatedOpen, useFrozenWhileClosing } from "#/templates/bazaar/lib/overlay";
 
 import { iconButtonClasses } from "./styles";
 
@@ -13,11 +14,16 @@ import { iconButtonClasses } from "./styles";
  * A centred modal dialog on Base UI Dialog (focus trap, scroll lock, Esc, return focus). Use it for
  * desktop-first flows (write a review, zoomed gallery, confirmations); phones usually want
  * `Sheet side="bottom"`. Controlled or uncontrolled with a `trigger`.
+ *
+ * Motion is `motion-dialog` / `motion-backdrop` (styles.css). A root that mounts already open still
+ * animates in, and the title, body and footer stay frozen while it animates out, so a caller may clear
+ * the state it was opened for in the same render it closes.
  */
 export function Dialog({
     open,
     defaultOpen,
     onOpenChange,
+    onOpenChangeComplete,
     trigger,
     title,
     description,
@@ -29,6 +35,8 @@ export function Dialog({
     open?: boolean;
     defaultOpen?: boolean;
     onOpenChange?: (open: boolean) => void;
+    /** Fires after the enter / exit animation settles (`useOverlay` releases its payload on `false`). */
+    onOpenChangeComplete?: (open: boolean) => void;
     trigger?: ReactElement;
     title: ReactNode;
     description?: ReactNode;
@@ -40,25 +48,31 @@ export function Dialog({
 }) {
     const t = useTranslations("bazaar.common");
     const width = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl" }[size];
+    const shownOpen = useEnterAnimatedOpen(open);
+    const content = useFrozenWhileClosing({ title, description, footer, children }, shownOpen !== false);
     return (
-        <BaseDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
+        <BaseDialog.Root
+            open={shownOpen}
+            defaultOpen={defaultOpen}
+            onOpenChange={(next) => onOpenChange?.(next)}
+            onOpenChangeComplete={onOpenChangeComplete}
+        >
             {trigger ? <BaseDialog.Trigger render={trigger} /> : null}
             <BaseDialog.Portal>
-                <BaseDialog.Backdrop className="fixed inset-0 z-overlay bg-scrim transition-opacity duration-250 data-starting-style:opacity-0 data-ending-style:opacity-0" />
+                <BaseDialog.Backdrop className="fixed inset-0 z-overlay bg-scrim motion-backdrop" />
                 <BaseDialog.Popup
                     className={cn(
-                        "fixed start-1/2 top-1/2 z-overlay flex max-h-[min(90dvh,48rem)] w-[calc(100vw-2rem)] -translate-y-1/2 flex-col rounded-banner bg-surface text-foreground shadow-popover outline-none ltr:-translate-x-1/2 rtl:translate-x-1/2",
-                        "transition-[opacity,scale] duration-250 ease-(--ease-out-expo) data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
+                        "fixed inset-0 z-overlay m-auto flex h-fit max-h-[min(90dvh,48rem)] w-[calc(100vw-2rem)] flex-col rounded-banner bg-surface text-foreground shadow-popover outline-none motion-dialog",
                         width,
                         className,
                     )}
                 >
                     <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-divider px-4">
                         <div className="min-w-0 flex-1">
-                            <BaseDialog.Title className="truncate text-title-sm font-bold">{title}</BaseDialog.Title>
-                            {description ? (
+                            <BaseDialog.Title className="truncate text-title-sm font-bold">{content.title}</BaseDialog.Title>
+                            {content.description ? (
                                 <BaseDialog.Description className="text-body-sm text-muted-foreground">
-                                    {description}
+                                    {content.description}
                                 </BaseDialog.Description>
                             ) : null}
                         </div>
@@ -66,9 +80,9 @@ export function Dialog({
                             <X aria-hidden="true" className="size-5" />
                         </BaseDialog.Close>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
-                    {footer ? (
-                        <div className="flex shrink-0 justify-end gap-2 border-t border-divider px-4 py-3">{footer}</div>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{content.children}</div>
+                    {content.footer ? (
+                        <div className="flex shrink-0 justify-end gap-2 border-t border-divider px-4 py-3">{content.footer}</div>
                     ) : null}
                 </BaseDialog.Popup>
             </BaseDialog.Portal>
