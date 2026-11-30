@@ -1,6 +1,6 @@
 # Storefront performance: baseline, audit and plan
 
-Status: **implemented through the cached shell** (§9 records what was built and measured). Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged. Phase 0 (spikes) is done: the binding architecture is §8, which overrides earlier sections where they differ.
+Status: **implemented and integrated on `integration/perf`**: §9 records the shell phase, §10 the final before/after results against the targets. Measured on 2026-11-30 against the bazaar shop "Volta" (`electro`), with `integration/composer` at `91d6cd76`. File:line references were re-checked against `integration/dashboard` at `fcd503bd`, where Composer (with `fix/composer-review`) is now merged. Phase 0 (spikes) is done: the binding architecture is §8, which overrides earlier sections where they differ.
 
 The owner's goal is a fast bazaar storefront that caches smartly and never asks for the same thing twice. Four decisions are already made and this plan builds on them:
 
@@ -951,3 +951,85 @@ Two web instances sharing Redis (`scripts/shell-probe.mjs`, 16/16): a page rende
 - **Guest `/account` is answered 200 + an immediate client redirect** (the cached chrome has already streamed when the auth gate runs), not a 307. A proxy-level redirect for `/account*` without a session cookie would restore the 307.
 - **Hydration INP** is unchanged; it needs hydration work, not caching.
 - The first request for each new URL still blocks (60–800 ms locally), mitigated by the post-deploy warm-up.
+
+## 10. Results (final, `integration/perf`)
+
+Measured on 2026-12-01 on `integration/perf` (the shell phase plus the two integration fixes below) with the same script, routes and machine as §1: `next build` + two `next start` instances sharing a private Redis 7.4 (`allkeys-lru`), this branch's API (with `API_ACCESS_LOG_FILE` for the call counts) on the spin database, Meilisearch and Redis, and the webhook pointed at instance A. Desktop is 3 runs, throttled mobile (Pixel 7, 150 ms RTT, 1.6 Mbps) 3 runs; medians. The server caches were warm (the post-deploy warm-up state); "cold" and "warm" are the browser's. The baseline is §1.2 / §1.4.
+
+**How to reproduce.** `next start` re-reads `next.config.ts`, so start it with the same `CALIBRA_TAG` the build used. Without it the HTML carries the build id while dynamic RSC responses carry the deployment id, and every client navigation turns into a full page load (the standalone server of the production image bakes the config, so production is not affected). The optimizer's local-IP guard was lifted locally, uncommitted, as in §1.1.
+
+### 10.1 Page loads, desktop (baseline → now)
+
+| route | TTFB | LCP cold | LCP warm | CLS | INP~ | JS (wire) | HTML (wire, gzip) | API calls per load (cold / warm browser) |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 65 → **10** | 544 → **160** | → 84 | 0 → 0 | 24 → 24 | 309 → 380 KB | 162 → 158 KB | 37 → **0 / 0** |
+| `/products` | 59 → **5** | 460 → 444 | → 364 | 0 → 0 | 32 → 88 | 350 → 380 KB | 65 → 54 KB | 27 → **0 / 0** |
+| category | 60 → **5** | 448 → 432 | → 376 | 0 → 0 | 16 → 80 | 364 → 396 KB | 65 → 54 KB | 26 → **0 / 0** |
+| PDP | 61 → **6** | 488 → **144** | → 392 | 0 → 0 | 24 → 16 | 379 → 434 KB | 105 → 100 KB | 21 → **0 / 0** |
+| `/deals` | 90 → **6** | 528 → 424 | → 372 | 0 → 0.0001 | 40 → 88 | 350 → 380 KB | 66 → 53 KB | 24 → **0 / 0** |
+| `/cart` (guest) | 46 → **5** | 192 → 416 | → 360 | 0 → 0 | 16 → 16 | 309 → 339 KB | 59 → 55 KB | 18 → **0 / 0** |
+
+- API calls count everything the API logged while the page loaded, prefetch renders included; the proxy's tenant lookup (in-process cached, at most one per minute per shop) is left out, as in §9.3. A shopper with a cart costs **one** call per page view (`GET /cart`, the session seed hole), plus one product lookup when the browser has recently viewed items.
+- `JS` is every script fetched until the network went idle, which now includes the chunks of routes prefetched after load. The scripts the HTML itself references are 300 KB on `/`, 338 KB on `/products`, 380 KB on a PDP and 298 KB on `/cart`, about the baseline.
+- INP~ is one synthetic click (§1.2); at desktop speed it is noise.
+- The listing pages' warm LCP (≈ 370 ms) and `/cart`'s cold LCP are the React reveal throttle of §9.4: content that streams in after the shell is shown no sooner than 300 ms after the shell's paint.
+
+### 10.2 Throttled mobile (baseline → now)
+
+| route | FCP | LCP cold | LCP warm | INP~ (tap during hydration) |
+|---|---|---|---|---|
+| `/` | 1012 → 856 | 2576 → **1680** | 596 → 572 | 848 → 696 |
+| `/products` | 1028 → 872 | 1864 → **1216** | 552 → 560 | 864 → 696 |
+| category | 1028 → 856 | 1884 → **1204** | 564 → 544 | 856 → 688 |
+| PDP | 1024 → 876 | 2932 → **1204** | 748 → 580 | 856 → 696 |
+| `/deals` | 1020 → 988 | 1552 → **988** | 564 → 544 | 856 → 816 |
+| `/cart` | 1016 → 1008 | 2212 → **1620** | 564 → 568 | 848 → 840 |
+
+### 10.3 Navigation tour (baseline → now)
+
+| step | desktop | throttled mobile |
+|---|---|---|
+| click `/` → `/products` | 509 ms, skeleton → **303 ms, none** | 750 → 597 ms, listing skeleton |
+| click → category | 395 → **172 ms** (listing skeleton) | 2129 → 1878 ms |
+| click → PDP | 437 ms, skeleton → **176 ms, none** | 889 → 924 ms |
+| click → `/deals` | 418 → **101 ms, none** | 417 → 573 ms |
+| click → `/cart` | 392 → **81 ms** (cart is live: its skeleton) | 541 → 592 ms |
+| back ×5, forward ×5 | 40–209 → **21–89 ms**, 0 RSC | 33–125 → **22–98 ms**, 0 RSC |
+| click revisit `/` | 489 ms, skeleton → **134 ms** | 712 → 847 ms |
+| click revisit `/products` | 488 ms, skeleton → **151 ms, none** | 349 → 509 ms |
+
+The tour's detector (`[aria-busy=true]` anywhere, at any moment of the step) flagged a busy box on the `/` revisit in one of two desktop runs and on both mobile revisits. A targeted check of the same revisits (from `/products`, a PDP and `/cart`; after 0, 40 and 65 s) saw no busy box at all, so the flag is not the route skeleton the owner reported; it is most likely a listing grid or hole fallback during the step's quiet refresh. Not pinned down.
+
+### 10.4 Writes and the shared cache
+
+- **Add to cart: 1 API call** (`POST /cart/items`) and no page re-render, down from 1 + about 20. The very first add, which creates the cart, costs one more `GET /cart`: the action sets the cart cookie, Next drops the client router cache when an action sets a cookie, and the eager home prefetch re-renders its session hole.
+- **Two instances** (`scripts/shell-probe.mjs`, 16/16): a page rendered on A is served by B with 0 API calls (7–14 ms), including pages B had rendered before a bust; an admin product edit shows on B 734 ms after the save returned, a Composer publish 1018 ms; the other shop stays a cache hit; 24 interleaved two-shop renders, 0 crossed; another shop's internal path is a 404.
+- **`scripts/cache-probe.mjs`: 31/31** (webhook refusals, catalog-only busts, replay, stray Draft Mode cookie, the editor bypass and the frame's edit markers).
+- **Smoke:** 102 requests over both instances, electro, aurora (default template) and aurora previewed as bazaar, fa and en, shop and personal pages: no 5xx.
+
+### 10.5 Integration fixes (this branch)
+
+1. **The cart was read twice per page view.** The header badge's cart query mounted in the cached shell before the session seed hole streamed in, found no data and fetched `GET /api/cart` while the hole was already reading the cart. The query now stays idle until a value has landed (`cartQueryEnabled`); `refetch()` and the return-after-5-minutes re-read still work.
+2. **After a bust, every replica re-rendered on its own.** A replica that held the busted entry in its L1 treated it as a miss without asking Redis, so it rendered again (and called the API again) even when another replica had already stored the fresh shell or data entry. Both handlers now drop the busted L1 entry and fall through to Redis; only an entry that passes the ledger is kept in L1. The shell phase's probe missed this because its second instance had never rendered those pages before the bust.
+
+### 10.6 Targets (§3.13)
+
+| target | result | |
+|---|---|---|
+| warm home ≤ 3 API calls | 0 for a guest, 1 with a cart | **met** |
+| add-to-cart = 1 API call | 1 (2 on the add that creates the cart) | **met** |
+| click revisit never shows a skeleton | no route skeleton on revisit within the router-cache window; the tour still flags a busy box on some revisits (§10.3) | **partly met** |
+| throttled mobile LCP < 1.8 s (cold) | 988–1680 ms on every route (home 1680, PDP 1204) | **met** |
+| home HTML < 90 KB gzipped | 158 KB on the wire from `next start`; the same document is 81 KB at gzip -9 and 61 KB at zstd -3 | **not met** |
+| TTFB on a cache hit < 30 ms | 5–10 ms | **met** |
+| click to a new route < 300 ms to shell (throttled) | 211–889 ms until the URL changes | **not met** |
+| INP~ during hydration < 300 ms (throttled) | 688–840 ms | **not met** |
+
+### 10.7 Gaps
+
+- **Home HTML on the wire.** Next compresses the streamed document chunk by chunk, which doubles the gzip size (158 KB vs 81 KB for the same bytes). Caddy already has `encode zstd gzip`, but it passes Next's gzip through. Measure behind the production Caddy with `compress: false` in `next.config.ts` before switching; the flight payload (391 KB raw of the 838 KB document) is the next thing to cut.
+- **Listing pages reveal 300 ms after the shell** (§9.4, decision pending), which also shows the listing skeleton on first clicks into a category.
+- **Hydration INP** (≈ 700–840 ms on throttled mobile) and **mobile click-throughs** are network and hydration bound, not cache bound.
+- **The first add-to-cart** costs a second call (above).
+- **The default template answers 200 for unknown paths and products** (its not-found renders after the streamed shell). Pre-existing on `integration/dashboard`, not a bazaar issue.
+- Carried over from §9.4: guest `/account` is a 200 with a client redirect; the first request for each new URL blocks; the cart's `max_quantity` still exposes exact stock; `/products/facets` and `/products/batch` shadow product slugs.
