@@ -1,0 +1,79 @@
+import { useTranslations } from "next-intl";
+
+import type { CardProduct } from "#/lib/client/card-product";
+import { Link } from "#/lib/i18n/navigation";
+import { cn } from "#/templates/bazaar/lib/cn";
+
+import type { CategoryNode } from "../lib/category-tree";
+import { ProductCard } from "../product/product-card";
+import type { TitleAttrs } from "../product/product-rail";
+import { CategoryIcon } from "../ui/category-icon";
+import { ChevronForward } from "../ui/layout";
+import { buttonClasses, chipClasses } from "../ui/styles";
+
+/**
+ * A category stage: the category's name (or the merchant's own heading) with its icon, its
+ * sub-categories as chips (optional), and four of its popular products, on a theme tone. Two cards
+ * per row on phones, four on desktop. Renders nothing without products.
+ */
+export function CategorySpotlight({
+    category,
+    title,
+    titleAttrs,
+    products,
+    subcategories,
+    surface,
+    now,
+}: {
+    /** The category (from the menu tree when it is there; else `icon: null` draws the generic glyph). */
+    category: Pick<CategoryNode, "name" | "href" | "icon" | "iconNode">;
+    title: string | null;
+    titleAttrs?: TitleAttrs;
+    products: readonly CardProduct[];
+    /** Sub-category chips (already limited by the caller); empty hides the row. */
+    subcategories: readonly Pick<CategoryNode, "id" | "name" | "href">[];
+    /** Tone classes (`toneClasses()`). */
+    surface: string;
+    now?: number;
+}) {
+    const t = useTranslations("bazaar.common");
+    if (products.length === 0) return null;
+    const heading = title || category.name;
+    return (
+        <section aria-label={heading} className={cn("flex flex-col gap-4 rounded-banner p-4 lg:p-6", surface)}>
+            <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-accent-ink shadow-xs">
+                    <CategoryIcon node={category} strokeWidth={1.6} className="size-5.5" />
+                </span>
+                <h2 className="min-w-0 flex-1 truncate text-title-sm font-black lg:text-headline" {...titleAttrs}>
+                    {heading}
+                </h2>
+                <Link
+                    href={category.href as never}
+                    className={buttonClasses({ variant: "outline", size: "sm", className: "shrink-0" })}
+                >
+                    {t("seeAll")}
+                    <ChevronForward className="size-3.5" />
+                </Link>
+            </div>
+            {subcategories.length > 0 ? (
+                <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0">
+                    {subcategories.map((child) => (
+                        <li key={child.id}>
+                            <Link href={child.href as never} className={chipClasses({ className: "bg-surface" })}>
+                                {child.name}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+                {products.slice(0, 4).map((product) => (
+                    <li key={product.id} className="overflow-hidden rounded-tile bg-surface">
+                        <ProductCard product={product} variant="compact" now={now} />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}

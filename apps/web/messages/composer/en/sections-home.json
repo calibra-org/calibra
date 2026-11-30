@@ -1,7 +1,11 @@
 {
     "promo_strip": {
         "label": "Offers strip",
-        "description": "A quick way into today's offers"
+        "description": "A quick way into today's offers",
+        "presets": {
+            "deal": "Deal colours",
+            "soft": "Soft"
+        }
     },
     "shortcuts": {
         "label": "Shortcuts",
@@ -17,7 +21,11 @@
     },
     "category_tiles": {
         "label": "Shop by category",
-        "description": "Category tiles"
+        "description": "Category tiles",
+        "presets": {
+            "one_row": "One row",
+            "two_rows": "Two rows"
+        }
     },
     "best_sellers": {
         "label": "Best sellers",
@@ -33,22 +41,156 @@
     },
     "top_rated": {
         "label": "Top rated",
-        "description": "The best-rated products"
+        "description": "The best rated products"
     },
     "brands": {
         "label": "Brands",
-        "description": "The shop's brands"
+        "description": "The shop's brand row"
     },
     "newest_rail": {
         "label": "Newest",
-        "description": "The newest products"
+        "description": "The latest products"
     },
     "recently_viewed": {
         "label": "Recently viewed",
-        "description": "What the shopper looked at recently"
+        "description": "Products the shopper looked at recently"
     },
     "trust_strip": {
         "label": "Trust strip",
         "description": "What the shop really has"
+    },
+    "collection_rail": {
+        "label": "Collection rail",
+        "description": "Products of a collection you pick",
+        "presets": {
+            "plain": "Plain",
+            "boxed": "Boxed"
+        }
+    },
+    "category_rail": {
+        "label": "Category rail",
+        "description": "Products of a category you pick",
+        "presets": {
+            "popular": "Most popular",
+            "newest": "Newest",
+            "discount": "Biggest discounts"
+        }
+    },
+    "category_spotlight": {
+        "label": "Category spotlight",
+        "description": "One category with its sub-categories and four products",
+        "presets": {
+            "soft": "Soft",
+            "muted": "Grey"
+        }
+    },
+    "story": {
+        "label": "Text and image",
+        "description": "Tell your story or present an offer next to an image",
+        "presets": {
+            "image_start": "Image first",
+            "image_end": "Image last"
+        }
+    },
+    "service_badges": {
+        "label": "Promises",
+        "description": "Three or four promises to shoppers, with icons",
+        "presets": {
+            "shipping": "Delivery and guarantee",
+            "payment": "Payment and gifts"
+        }
+    },
+    "kit": {
+        "fields": {
+            "title": "Title",
+            "title_help": "Leave empty to show the default title",
+            "count": "Number of products",
+            "card": "Rail look",
+            "tone": "Background",
+            "style": "Look",
+            "account_links": "Account shortcuts",
+            "account_links_help": "\"My orders\" and \"My lists\"",
+            "countdown": "Countdown",
+            "max_grids": "Number of categories",
+            "max_rails": "Number of rails",
+            "featured_title": "Shop picks title",
+            "min_rating": "Minimum rating",
+            "logos_only": "Only brands with a logo",
+            "subtitle": "Subtitle",
+            "collection": "Collection",
+            "category": "Category",
+            "sort": "Order",
+            "subcategories": "Show sub-categories",
+            "image": "Image",
+            "body": "Text",
+            "cta": "Button text",
+            "link": "Button link",
+            "layout": "Layout",
+            "items": "Promises"
+        },
+        "options": {
+            "card": {
+                "plain": "Plain",
+                "boxed": "Boxed"
+            },
+            "strip_style": {
+                "deal": "Deal colours",
+                "accent_soft": "Soft",
+                "muted": "Grey"
+            },
+            "min_rating": {
+                "any": "Any",
+                "four": "4 and up",
+                "four_half": "4.5 and up"
+            },
+            "sort": {
+                "popularity": "Most popular",
+                "newest": "Newest",
+                "discount": "Biggest discount"
+            },
+            "layout": {
+                "image_start": "Image first",
+                "image_end": "Image last"
+            },
+            "tone": {
+                "default": "White",
+                "muted": "Grey",
+                "accent_soft": "Soft brand",
+                "accent": "Brand"
+            }
+        },
+        "hints": {
+            "strip_top": "The offers strip works best near the top",
+            "shortcuts_top": "Shortcuts are most useful near the top",
+            "deals_top": "Deals catch more eyes near the top of the page",
+            "trust_last": "The trust strip reads best at the end of the page",
+            "pick_collection": "This section is empty: pick a collection",
+            "collection_empty": "This collection has no products, so shoppers won't see the rail",
+            "same_collection": "This collection already appears higher on the page",
+            "pick_category": "This section is empty: pick a category",
+            "same_category": "This category already appears higher on the page",
+            "spotlight_back_to_back": "Two spotlights in a row read as one; put something between them",
+            "badges_empty": "You haven't added any promises yet",
+            "badges_few": "At least {min} promises look complete",
+            "pick_image": "Pick an image for this section",
+            "story_title": "Write a short title",
+            "story_cta_link": "The button has no link, so it isn't shown",
+            "story_back_to_back": "Two text-and-image blocks in a row: flip the layout of one"
+        },
+        "empty": {
+            "no_deals": "No live deals right now; this shows with the first discount",
+            "few_products": "Not enough products for this section yet",
+            "no_categories": "No categories yet",
+            "few_brands": "At least three brands are needed",
+            "few_rated": "Not enough rated products yet",
+            "recently_viewed": "Each shopper sees the products they viewed recently here",
+            "pick_collection": "Pick a collection",
+            "collection_missing": "This collection was not found or is not public",
+            "collection_empty": "This collection has no products",
+            "pick_category": "Pick a category",
+            "category_empty": "This category has no products",
+            "story_empty": "Add an image and some text",
+            "badges_empty": "Add your promises"
+        }
     }
 }
