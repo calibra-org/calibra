@@ -5,15 +5,30 @@ import type { CardProduct } from "#/lib/client/card-product";
 import { orderByIds } from "#/lib/recently-viewed";
 import type { CategoryNode } from "#/templates/bazaar/lib/category-tree";
 import {
+    STRIP_STYLES,
+    TONE_CLASSES,
+    badgeItems,
     bestDiscount,
+    brandRow,
     buildPromoBanners,
+    categoryRailHref,
+    categoryRailSort,
     categoryTileImage,
+    findCategoryNode,
     heroTagline,
+    offerGridCount,
     onSaleFirst,
     orderDeals,
     pickHeroProducts,
     planCategorySections,
+    ratingFloor,
+    settingCount,
+    settingRef,
+    settingText,
+    stripStyle,
+    toneClasses,
     topRated,
+    visibleShortcuts,
 } from "#/templates/bazaar/lib/home";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
@@ -171,6 +186,21 @@ describe("topRated", () => {
         assert.deepEqual(topRated(rated, 4), []);
         assert.deepEqual(topRated([product(1)], 1), []);
     });
+
+    it("applies the rating floor before the minimum count", () => {
+        const rated = [
+            product(1, { rating_average: 4.2, review_count: 3 }),
+            product(2, { rating_average: 4.8, review_count: 1 }),
+            product(3, { rating_average: 4.5, review_count: 2 }),
+            product(4, { rating_average: 3.9, review_count: 9 }),
+        ];
+        assert.deepEqual(
+            topRated(rated, 1, 4.5).map((p) => p.id),
+            [2, 3],
+        );
+        assert.deepEqual(topRated(rated, 3, 4.5), []);
+        assert.equal(topRated(rated, 1, 0).length, 4);
+    });
 });
 
 describe("buildPromoBanners", () => {
@@ -206,5 +236,126 @@ describe("orderByIds", () => {
             orderByIds([{ id: 1 }, { id: 2 }, { id: 3 }], [3, 9, 1]).map((p) => p.id),
             [3, 1],
         );
+    });
+});
+
+describe("Composer settings readers", () => {
+    it("settingText picks the locale, falls back to Persian, trims and treats blanks as empty", () => {
+        assert.equal(settingText({ fa: " سلام ", en: "Hello" }, "fa"), "سلام");
+        assert.equal(settingText({ fa: "سلام", en: "Hello" }, "en"), "Hello");
+        assert.equal(settingText({ fa: "سلام", en: "  " }, "en"), "سلام");
+        assert.equal(settingText({ fa: "" }, "fa"), null);
+        for (const raw of [null, undefined, "text", 3, { fa: 1 }]) assert.equal(settingText(raw, "fa"), null);
+    });
+
+    it("settingCount clamps whole numbers and falls back for anything else", () => {
+        assert.equal(settingCount(8, 12, 4, 16), 8);
+        assert.equal(settingCount(40, 12, 4, 16), 16);
+        assert.equal(settingCount(1, 12, 4, 16), 4);
+        assert.equal(settingCount(7.9, 12, 4, 16), 7);
+        for (const raw of ["8", null, Number.NaN, Number.POSITIVE_INFINITY]) assert.equal(settingCount(raw, 12, 4, 16), 12);
+    });
+
+    it("settingRef accepts positive integer ids only", () => {
+        assert.equal(settingRef({ id: 7 }), 7);
+        for (const raw of [null, {}, { id: "7" }, { id: 0 }, { id: -2 }, { id: 1.5 }]) assert.equal(settingRef(raw), null);
+    });
+
+    it("ratingFloor reads the select values, anything else is no floor", () => {
+        assert.equal(ratingFloor("4"), 4);
+        assert.equal(ratingFloor("4.5"), 4.5);
+        for (const raw of ["any", "6", "-1", 4, null]) assert.equal(ratingFloor(raw), 0);
+    });
+
+    it("tones map to theme surfaces only, unknown falls back", () => {
+        assert.equal(toneClasses("accent_soft"), TONE_CLASSES.accent_soft);
+        assert.equal(toneClasses("neon"), TONE_CLASSES.muted);
+        assert.equal(toneClasses(undefined, "default"), TONE_CLASSES.default);
+        assert.equal(toneClasses("constructor"), TONE_CLASSES.muted);
+        for (const classes of Object.values(TONE_CLASSES)) assert.doesNotMatch(classes, /#|rgb|\[/);
+    });
+
+    it("the promo strip keeps today's deal gradient by default", () => {
+        assert.equal(stripStyle(undefined), STRIP_STYLES.deal);
+        assert.equal(stripStyle("muted"), STRIP_STYLES.muted);
+        assert.equal(stripStyle("toString"), STRIP_STYLES.deal);
+    });
+
+    it("visibleShortcuts drops only the account shortcuts", () => {
+        const all = ["deals", "orders", "brands", "lists"].map((key) => ({ key }));
+        assert.equal(visibleShortcuts(all, true).length, 4);
+        assert.deepEqual(
+            visibleShortcuts(all, false).map((item) => item.key),
+            ["deals", "brands"],
+        );
+    });
+
+    it("findCategoryNode searches the whole tree", () => {
+        const child = node(21);
+        const tree = [node(1), { ...node(2), children: [{ ...node(20), children: [child] }] }];
+        assert.equal(findCategoryNode(tree, 21), child);
+        assert.equal(findCategoryNode(tree, 99), null);
+    });
+
+    it("brandRow keeps only logo brands when asked", () => {
+        const brands = [
+            { id: 1, image: "a.png" },
+            { id: 2, image: null },
+        ];
+        assert.equal(brandRow(brands, false).length, 2);
+        assert.deepEqual(
+            brandRow(brands, true).map((b) => b.id),
+            [1],
+        );
+    });
+
+    it("badgeItems keeps drawable icons with a title in the locale, at most four", () => {
+        const known = new Set(["Truck", "Gift"]);
+        const item = (icon: string, fa: string, en?: string) => ({ icon, title: { fa, en }, body: { fa: "متن" } });
+        const items = [item("Truck", "ارسال", "Delivery"), item("Skull", "بد"), item("Gift", ""), item("Gift", "هدیه")];
+        assert.deepEqual(badgeItems(items, "en", known), [
+            { icon: "Truck", title: "Delivery", body: "متن" },
+            { icon: "Gift", title: "هدیه", body: "متن" },
+        ]);
+        assert.equal(
+            badgeItems(
+                Array.from({ length: 6 }, () => item("Truck", "x")),
+                "fa",
+                known,
+            ).length,
+            4,
+        );
+        assert.deepEqual(badgeItems("nope", "fa", known), []);
+    });
+
+    it("category rails sort and link by the picked order", () => {
+        assert.equal(categoryRailSort("newest"), "newest");
+        assert.equal(categoryRailSort("price_desc"), "popularity");
+        assert.equal(categoryRailHref(5, "discount"), "/products?category=5&sort=discount");
+    });
+
+    it("offerGridCount follows the offer-grids section wherever it is", () => {
+        const grids = (max: unknown, hidden?: { mobile?: boolean; desktop?: boolean }) => ({
+            type: "bazaar.offer_grids",
+            settings: { max_grids: max },
+            hidden,
+        });
+        assert.equal(offerGridCount([{ type: "bazaar.brands", settings: {} }]), 0);
+        assert.equal(offerGridCount([grids(2)]), 2);
+        assert.equal(offerGridCount([grids(undefined)]), 4);
+        assert.equal(offerGridCount([grids(3, { mobile: true, desktop: true })]), 0);
+    });
+
+    it("the default settings keep the category split of the hand-written home", () => {
+        const lists = Array.from({ length: 8 }, (_, i) => ({
+            node: node(i + 1),
+            products: Array.from({ length: 6 }, (_, p) => product((i + 1) * 100 + p)),
+        }));
+        const before = planCategorySections(lists);
+        const after = planCategorySections(lists, {
+            grids: offerGridCount([{ type: "bazaar.offer_grids", settings: { max_grids: 4 } }]),
+            rails: 3,
+        });
+        assert.deepEqual(after, before);
     });
 });

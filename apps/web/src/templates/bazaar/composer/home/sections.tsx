@@ -1,34 +1,177 @@
+import type { SectionInstance } from "@calibra/composer";
 import { Sparkles, Star, ThumbsUp } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
+import { editable } from "#/composer/runtime/render-zone";
+import type { CardProduct } from "#/lib/client/card-product";
+
+import { CategorySpotlight } from "../../home/category-spotlight";
 import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../../home/load-home";
 import { BestSellers, BrandRow, CategoryTiles, OfferGrids, PromoStrip, Shortcuts, TrustStrip } from "../../home/sections";
-import { planCategorySections, topRated } from "../../lib/home";
+import { BADGE_ICON_NAMES, ServiceBadges } from "../../home/service-badges";
+import { Story } from "../../home/story";
+import {
+    badgeItems,
+    brandRow,
+    categoryRailHref,
+    categoryRailSort,
+    findCategoryNode,
+    offerGridCount,
+    planCategorySections,
+    ratingFloor,
+    settingCount,
+    settingRef,
+    settingText,
+    stripStyle,
+    toneClasses,
+    topRated,
+} from "../../lib/home";
+import { onlyLiveDeals } from "../../lib/product";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
+import { EmptySectionPlaceholder } from "../kit";
 
-import { countNodes, type HomeRenderer, homeCategories, homeRails, homeTop } from "./context";
+import {
+    categoryProducts,
+    collectionProducts,
+    countNodes,
+    type HomeContext,
+    type HomeRenderer,
+    homeCategories,
+    homeRails,
+    homeTop,
+} from "./context";
 
 /**
- * The bazaar home's non-banner sections as Composer renderers. Foundation ships them as thin
- * adapters over the hand-written home's components and loaders, so the default composition renders
- * exactly the old home; the home builder grows their settings from here.
+ * The bazaar home's non-banner sections as Composer renderers. Each reads its settings (validated by
+ * `@calibra/composer`, defaults = the hand-written home) and renders today's components; the data
+ * still comes from the admin-managed sources through the shared per-request loaders. A section with
+ * nothing to show renders nothing for shoppers and, in the editor's frame, a placeholder that says
+ * why ("pick a collection"), so the merchant can still see and select it. Merchant text is marked
+ * editable in place with `editable()`.
  */
 
-function DealsSection({ data, context }: { data: HomeTop; context: { now: number } }) {
-    const t = useTranslations("bazaar.home");
-    return <DealsRail title={t("deals")} products={data.deals} endsAt={data.dealsEndAt} href="/deals" now={context.now} />;
+type Settings = Record<string, unknown>;
+
+/** Why a section is empty (`composer.sections.kit.empty.<reason>`). */
+type EmptyReason =
+    | "no_deals"
+    | "few_products"
+    | "no_categories"
+    | "few_brands"
+    | "few_rated"
+    | "recently_viewed"
+    | "pick_collection"
+    | "collection_missing"
+    | "collection_empty"
+    | "pick_category"
+    | "category_empty"
+    | "story_empty"
+    | "badges_empty";
+
+/** Editor frame only: the outline of an empty section with its reason; nothing for shoppers. */
+function Empty({ context, section, reason }: { context: HomeContext; section: SectionInstance; reason: EmptyReason }) {
+    if (!context.edit) return null;
+    return <EmptyNote type={section.type} reason={reason} />;
 }
 
-function CollectionsSection({
-    data,
-    context,
-}: {
-    data: HomeRails;
-    context: { now: number; shell: { brand: { name: string } } };
-}) {
+/** Rendered only in edit mode, where the `composer.*` messages are loaded. */
+function EmptyNote({ type, reason }: { type: string; reason: EmptyReason }) {
+    const t = useTranslations("composer.sections");
+    return <EmptySectionPlaceholder label={t(`${type.replace("bazaar.", "")}.label`)} hint={t(`kit.empty.${reason}`)} />;
+}
+
+/** The merchant's text of `key` in this locale, or `null` (the template's own copy then). */
+const own = (settings: Settings, key: string, context: HomeContext) => settingText(settings[key], context.locale);
+
+/** In-place text marker of a field (edit mode only). */
+const mark = (context: HomeContext, section: SectionInstance, field: string) => editable(context, section.id, field);
+
+/** De-duplicated by product id, first occurrence wins. */
+const unique = (products: readonly CardProduct[]) =>
+    products.filter((product, index, all) => all.findIndex((other) => other.id === product.id) === index);
+
+function PromoStripSection({ data, settings, section, context }: SectionArgs<HomeTop>) {
+    if (data.dealCount === 0) return <Empty context={context} section={section} reason="no_deals" />;
+    return <PromoStrip dealCount={data.dealCount} look={stripStyle(settings.style)} />;
+}
+
+function DealsSection({ data, settings, section, context }: SectionArgs<HomeTop>) {
     const t = useTranslations("bazaar.home");
+    const products = data.deals.slice(0, settingCount(settings.count, 16, 4, 16));
+    if (onlyLiveDeals(products).length === 0) return <Empty context={context} section={section} reason="no_deals" />;
+    return (
+        <DealsRail
+            title={own(settings, "title", context) ?? t("deals")}
+            titleAttrs={mark(context, section, "title")}
+            products={products}
+            endsAt={settings.countdown === false ? null : data.dealsEndAt}
+            href="/deals"
+            now={context.now}
+        />
+    );
+}
+
+function OfferGridsSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
+    const { grids } = planCategorySections(data.lists, { grids: settingCount(settings.max_grids, 4, 1, 4) });
+    if (grids.length === 0) return <Empty context={context} section={section} reason="few_products" />;
+    return <OfferGrids grids={grids} />;
+}
+
+function CategoryTilesSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
+    if (context.shell.tree.length === 0) return <Empty context={context} section={section} reason="no_categories" />;
+    return (
+        <CategoryTiles
+            lists={data.lists}
+            tree={context.shell.tree}
+            title={own(settings, "title", context)}
+            titleAttrs={mark(context, section, "title")}
+            count={settingCount(settings.count, 8, 4, 16)}
+        />
+    );
+}
+
+function BestSellersSection({ data, settings, section, context }: SectionArgs<HomeCategories>) {
+    if (data.bestSellers.length < 3) return <Empty context={context} section={section} reason="few_products" />;
+    return (
+        <BestSellers
+            products={data.bestSellers}
+            title={own(settings, "title", context)}
+            titleAttrs={mark(context, section, "title")}
+            count={settingCount(settings.count, 9, 3, 9)}
+        />
+    );
+}
+
+function CategoryRailsSection({ data, settings, section, context, zone }: SectionArgs<HomeCategories>) {
+    const { rails } = planCategorySections(data.lists, {
+        grids: offerGridCount(zone),
+        rails: settingCount(settings.max_rails, 3, 1, 6),
+    });
+    if (rails.length === 0) return <Empty context={context} section={section} reason="few_products" />;
+    return (
+        <>
+            {rails.map(({ node, products }) => (
+                <ProductRail
+                    key={node.id}
+                    title={node.name}
+                    href={node.href}
+                    products={products}
+                    now={context.now}
+                    variant={settings.card === "plain" ? "plain" : "boxed"}
+                />
+            ))}
+        </>
+    );
+}
+
+function CollectionsSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
+    const t = useTranslations("bazaar.home");
+    if (data.collections.length === 0 && data.featured.length === 0) {
+        return <Empty context={context} section={section} reason="few_products" />;
+    }
     return (
         <>
             {data.collections.map((rail) => (
@@ -42,7 +185,8 @@ function CollectionsSection({
                 />
             ))}
             <ProductRail
-                title={t("featured", { shop: context.shell.brand.name })}
+                title={own(settings, "featured_title", context) ?? t("featured", { shop: context.shell.brand.name })}
+                titleAttrs={mark(context, section, "featured_title")}
                 icon={ThumbsUp}
                 href="/products?featured=1"
                 products={data.featured}
@@ -52,101 +196,216 @@ function CollectionsSection({
     );
 }
 
-function TopRatedSection({ data, context }: { data: HomeRails; context: { now: number } }) {
+function TopRatedSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
     const t = useTranslations("bazaar.home");
-    const rated = topRated([...data.featured, ...data.newest].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i));
-    return <ProductRail title={t("topRated")} icon={Star} products={rated} now={context.now} />;
-}
-
-function NewestSection({ data, context }: { data: HomeRails; context: { now: number } }) {
-    const t = useTranslations("bazaar.home");
+    const rated = topRated(unique([...data.featured, ...data.newest]), 4, ratingFloor(settings.min_rating));
+    if (rated.length === 0) return <Empty context={context} section={section} reason="few_rated" />;
     return (
-        <ProductRail title={t("newest")} icon={Sparkles} href="/products?sort=newest" products={data.newest} now={context.now} />
+        <ProductRail
+            title={own(settings, "title", context) ?? t("topRated")}
+            titleAttrs={mark(context, section, "title")}
+            icon={Star}
+            products={rated}
+            now={context.now}
+        />
     );
 }
 
-function RecentSection({ data, context }: { data: HomeRails; context: { now: number } }) {
+function BrandsSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
+    const brands = brandRow(data.brands, settings.logos_only === true);
+    if (brands.length < 3) return <Empty context={context} section={section} reason="few_brands" />;
+    return (
+        <BrandRow
+            shop={context.shell.brand.name}
+            brands={brands}
+            title={own(settings, "title", context)}
+            titleAttrs={mark(context, section, "title")}
+        />
+    );
+}
+
+function NewestSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
     const t = useTranslations("bazaar.home");
+    const products = data.newest.slice(0, settingCount(settings.count, 12, 4, 12));
+    if (products.length === 0) return <Empty context={context} section={section} reason="few_products" />;
+    return (
+        <ProductRail
+            title={own(settings, "title", context) ?? t("newest")}
+            titleAttrs={mark(context, section, "title")}
+            icon={Sparkles}
+            href="/products?sort=newest"
+            products={products}
+            now={context.now}
+        />
+    );
+}
+
+function RecentSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
+    const t = useTranslations("bazaar.home");
+    /** The editor is not a shopper: it has no browsing history to show, so it sees what the block is. */
+    if (context.edit && !data.recent?.length) return <Empty context={context} section={section} reason="recently_viewed" />;
     return (
         <RecentlyViewedRail
             initial={data.recent}
-            title={t("recent")}
-            subtitle={t("recentSubtitle")}
+            title={own(settings, "title", context) ?? t("recent")}
+            subtitle={own(settings, "subtitle", context) ?? t("recentSubtitle")}
+            titleAttrs={mark(context, section, "title")}
+            subtitleAttrs={mark(context, section, "subtitle")}
             href="/account/recently-viewed"
             now={context.now}
         />
     );
 }
 
+/** A collection rail's data: the collection as the API resolved it (public, this shop) and its products. */
+interface CollectionRailData {
+    title: string;
+    href: string;
+    products: CardProduct[];
+}
+
+function CollectionRailSection({ data, settings, section, context }: SectionArgs<CollectionRailData | null>) {
+    if (settingRef(settings.collection) === null) return <Empty context={context} section={section} reason="pick_collection" />;
+    if (!data) return <Empty context={context} section={section} reason="collection_missing" />;
+    if (data.products.length === 0) return <Empty context={context} section={section} reason="collection_empty" />;
+    return (
+        <ProductRail
+            title={own(settings, "title", context) ?? data.title}
+            titleAttrs={mark(context, section, "title")}
+            icon={ThumbsUp}
+            href={data.href}
+            products={data.products}
+            now={context.now}
+            variant={settings.card === "boxed" ? "boxed" : "plain"}
+        />
+    );
+}
+
+/** A category picked by id: the menu tree's node (icon, children), else the API's resolved name + slug. */
+function pickedCategory(context: HomeContext, id: number) {
+    const node = findCategoryNode(context.shell.tree, id);
+    if (node) return node;
+    const ref = context.refs.categories[String(id)];
+    return ref ? { id, name: ref.name, href: `/category/${encodeURIComponent(ref.slug)}`, icon: null, children: [] } : null;
+}
+
+interface CategoryRailData {
+    name: string;
+    href: string;
+    products: CardProduct[];
+}
+
+function CategoryRailSection({ data, settings, section, context }: SectionArgs<CategoryRailData | null>) {
+    if (settingRef(settings.category) === null) return <Empty context={context} section={section} reason="pick_category" />;
+    if (!data || data.products.length === 0) return <Empty context={context} section={section} reason="category_empty" />;
+    return (
+        <ProductRail
+            title={own(settings, "title", context) ?? data.name}
+            titleAttrs={mark(context, section, "title")}
+            href={data.href}
+            products={data.products}
+            now={context.now}
+            variant={settings.card === "plain" ? "plain" : "boxed"}
+        />
+    );
+}
+
+function CategorySpotlightSection({ data, settings, section, context }: SectionArgs<CardProduct[] | null>) {
+    const id = settingRef(settings.category);
+    if (id === null) return <Empty context={context} section={section} reason="pick_category" />;
+    const category = pickedCategory(context, id);
+    if (!category || !data || data.length === 0) {
+        return <Empty context={context} section={section} reason="category_empty" />;
+    }
+    return (
+        <CategorySpotlight
+            category={category}
+            title={own(settings, "title", context)}
+            titleAttrs={mark(context, section, "title")}
+            products={data}
+            subcategories={settings.subcategories === false ? [] : category.children.slice(0, 10)}
+            surface={toneClasses(settings.tone, "accent_soft")}
+            now={context.now}
+        />
+    );
+}
+
+function StorySection({ settings, section, context }: SectionArgs<undefined>) {
+    const mediaId = (settings.image as { media_id?: number } | null | undefined)?.media_id;
+    const image = mediaId ? (context.refs.media[String(mediaId)] ?? null) : null;
+    const title = own(settings, "title", context);
+    const body = own(settings, "body", context);
+    if (!image && !title && !body) return <Empty context={context} section={section} reason="story_empty" />;
+    return (
+        <Story
+            image={image}
+            alt={title ?? context.shell.brand.name}
+            title={title}
+            body={body}
+            cta={own(settings, "cta", context)}
+            link={typeof settings.link === "string" ? settings.link : null}
+            imageEnd={settings.layout === "image_end"}
+            surface={toneClasses(settings.tone, "muted")}
+            attrs={{
+                title: mark(context, section, "title"),
+                body: mark(context, section, "body"),
+                cta: mark(context, section, "cta"),
+            }}
+        />
+    );
+}
+
+function ServiceBadgesSection({ settings, section, context }: SectionArgs<undefined>) {
+    const t = useTranslations("bazaar.home");
+    const items = badgeItems(settings.items, context.locale, BADGE_ICON_NAMES);
+    if (items.length === 0) return <Empty context={context} section={section} reason="badges_empty" />;
+    return (
+        <ServiceBadges
+            label={t("badges", { shop: context.shell.brand.name })}
+            items={items}
+            surface={toneClasses(settings.tone, "muted")}
+        />
+    );
+}
+
+interface SectionArgs<Data> {
+    data: Data;
+    settings: Settings;
+    section: SectionInstance;
+    context: HomeContext;
+    zone: SectionInstance[];
+}
+
+/** Adapts a section component to the runtime's renderer props (the loader's data typed per section). */
+function render<Data>(Section: (props: SectionArgs<Data>) => ReactNode): HomeRenderer["Component"] {
+    return ({ data, settings, section, context, zone }) => (
+        <Section data={data as Data} settings={settings} section={section} context={context} zone={zone} />
+    );
+}
+
 /** Today's per-request group loaders (each fetched once, whichever sections read it). */
 const top = { load: () => homeTop() };
-const categories = { load: (ctx: Parameters<NonNullable<HomeRenderer["load"]>>[0]) => homeCategories(ctx.shell.tree) };
+const categories = { load: (ctx: HomeContext) => homeCategories(ctx.shell.tree) };
 const rails = { load: () => homeRails() };
 
 export const HOME_RENDERERS: Record<string, HomeRenderer> = {
-    "bazaar.promo_strip": {
-        ...top,
-        Component: ({ data }) => <PromoStrip dealCount={(data as HomeTop).dealCount} />,
+    "bazaar.promo_strip": { ...top, Component: render(PromoStripSection) },
+    "bazaar.shortcuts": {
+        Component: ({ settings }) => <Shortcuts accountLinks={settings.account_links !== false} />,
     },
-    "bazaar.shortcuts": { Component: () => <Shortcuts /> },
-    "bazaar.deals_rail": {
-        ...top,
-        Component: ({ data, context }) => <DealsSection data={data as HomeTop} context={context} />,
-    },
-    "bazaar.offer_grids": {
-        ...categories,
-        Skeleton: CategoryBlocksSkeleton,
-        Component: ({ data }) => <OfferGrids grids={planCategorySections((data as HomeCategories).lists).grids} />,
-    },
-    "bazaar.category_tiles": {
-        ...categories,
-        Component: ({ data, context }) => <CategoryTiles lists={(data as HomeCategories).lists} tree={context.shell.tree} />,
-    },
-    "bazaar.best_sellers": {
-        ...categories,
-        Component: ({ data }) => <BestSellers products={(data as HomeCategories).bestSellers} />,
-    },
-    "bazaar.category_rails": {
-        ...categories,
-        Component: ({ data, context }) => (
-            <>
-                {planCategorySections((data as HomeCategories).lists).rails.map(({ node, products }) => (
-                    <ProductRail
-                        key={node.id}
-                        title={node.name}
-                        href={node.href}
-                        products={products}
-                        now={context.now}
-                        variant="boxed"
-                    />
-                ))}
-            </>
-        ),
-    },
-    "bazaar.home_collections": {
-        ...rails,
-        Skeleton: RailsSkeleton,
-        Component: ({ data, context }) => <CollectionsSection data={data as HomeRails} context={context} />,
-    },
-    "bazaar.top_rated": {
-        ...rails,
-        Component: ({ data, context }) => <TopRatedSection data={data as HomeRails} context={context} />,
-    },
-    "bazaar.brands": {
-        ...rails,
-        Component: ({ data, context }) => <BrandRow shop={context.shell.brand.name} brands={(data as HomeRails).brands} />,
-    },
-    "bazaar.newest_rail": {
-        ...rails,
-        Component: ({ data, context }) => <NewestSection data={data as HomeRails} context={context} />,
-    },
-    "bazaar.recently_viewed": {
-        ...rails,
-        Component: ({ data, context }) => <RecentSection data={data as HomeRails} context={context} />,
-    },
+    "bazaar.deals_rail": { ...top, Component: render(DealsSection) },
+    "bazaar.offer_grids": { ...categories, Skeleton: CategoryBlocksSkeleton, Component: render(OfferGridsSection) },
+    "bazaar.category_tiles": { ...categories, Component: render(CategoryTilesSection) },
+    "bazaar.best_sellers": { ...categories, Component: render(BestSellersSection) },
+    "bazaar.category_rails": { ...categories, Component: render(CategoryRailsSection) },
+    "bazaar.home_collections": { ...rails, Skeleton: RailsSkeleton, Component: render(CollectionsSection) },
+    "bazaar.top_rated": { ...rails, Component: render(TopRatedSection) },
+    "bazaar.brands": { ...rails, Component: render(BrandsSection) },
+    "bazaar.newest_rail": { ...rails, Component: render(NewestSection) },
+    "bazaar.recently_viewed": { ...rails, Component: render(RecentSection) },
     "bazaar.trust_strip": {
         load: async (ctx) => ({ top: await homeTop(), rails: await homeRails(), categories: countNodes(ctx.shell.tree) }),
-        Component: ({ data, context }) => {
+        Component: ({ data, settings, context }) => {
             const {
                 top: above,
                 rails: lower,
@@ -159,8 +418,49 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
                     categoryCount={categoryCount}
                     brandCount={lower.brandCount}
                     dealCount={above.dealCount}
+                    surface={toneClasses(settings.tone, "muted")}
                 />
             );
         },
     },
+    "bazaar.collection_rail": {
+        Skeleton: RailsSkeleton,
+        load: async (ctx, settings): Promise<CollectionRailData | null> => {
+            const id = settingRef(settings.collection);
+            const ref = id === null ? undefined : ctx.refs.collections[String(id)];
+            if (!ref) return null;
+            return {
+                title: ref.title,
+                href: `/collections/${encodeURIComponent(ref.slug)}`,
+                products: await collectionProducts(ref.slug, settingCount(settings.count, 12, 4, 16)),
+            };
+        },
+        Component: render(CollectionRailSection),
+    },
+    "bazaar.category_rail": {
+        Skeleton: RailsSkeleton,
+        load: async (ctx, settings): Promise<CategoryRailData | null> => {
+            const id = settingRef(settings.category);
+            const category = id === null ? null : pickedCategory(ctx, id);
+            if (id === null || !category) return null;
+            const sort = categoryRailSort(settings.sort);
+            return {
+                name: category.name,
+                href: categoryRailHref(id, sort),
+                products: await categoryProducts(id, sort, settingCount(settings.count, 12, 4, 16)),
+            };
+        },
+        Component: render(CategoryRailSection),
+    },
+    "bazaar.category_spotlight": {
+        Skeleton: CategoryBlocksSkeleton,
+        load: async (ctx, settings) => {
+            const id = settingRef(settings.category);
+            if (id === null || !pickedCategory(ctx, id)) return null;
+            return categoryProducts(id, "popularity", 4);
+        },
+        Component: render(CategorySpotlightSection),
+    },
+    "bazaar.story": { Component: render(StorySection) },
+    "bazaar.service_badges": { Component: render(ServiceBadgesSection) },
 };

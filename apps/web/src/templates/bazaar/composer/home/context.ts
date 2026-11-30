@@ -2,9 +2,12 @@ import "server-only";
 import { cache } from "react";
 
 import type { PageContext, SectionRenderer } from "#/composer/runtime/types";
+import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
+import { productRail } from "#/lib/data";
 
 import { loadHomeCategories, loadHomeRails, loadHomeTop } from "../../home/load-home";
 import type { CategoryNode } from "../../lib/category-tree";
+import type { CategoryRailSort } from "../../lib/home";
 import type { ShopBrand } from "../../shell/brand";
 
 /** The bazaar home's shared page payload (from `getBazaarShell()`). */
@@ -27,6 +30,17 @@ export type HomeRenderer<Data = unknown> = SectionRenderer<Record<string, unknow
 export const homeTop = cache(() => loadHomeTop(0));
 export const homeCategories = cache((tree: CategoryNode[]) => loadHomeCategories(tree));
 export const homeRails = cache(() => loadHomeRails());
+
+/**
+ * The gallery-only sections' lists, one request per distinct query per render (two rails on the same
+ * collection share it). Failures are empty lists (`productRail`), so a section hides, never breaks.
+ */
+export const collectionProducts = cache(async (slug: string, limit: number): Promise<CardProduct[]> =>
+    (await productRail({ collection: slug, limit })).map(toCardProduct),
+);
+export const categoryProducts = cache(async (id: number, sort: CategoryRailSort, limit: number): Promise<CardProduct[]> =>
+    (await productRail({ category: String(id), sort, limit })).map(toCardProduct),
+);
 
 /** Every category in the tree (the trust strip's count). */
 export function countNodes(nodes: readonly CategoryNode[]): number {

@@ -130,11 +130,19 @@ export function planCategorySections(
     return { grids, rails };
 }
 
-/** Products that have reviews, best rated first (ties: more reviews), or `[]` below `min` rated products. */
-export function topRated<T extends Pick<CardProduct, "rating_average" | "review_count">>(products: readonly T[], min = 4): T[] {
+/**
+ * Products that have reviews, best rated first (ties: more reviews), or `[]` below `min` rated products.
+ * `minRating` (the Composer's "rating floor") keeps only products rated at least that much.
+ */
+export function topRated<T extends Pick<CardProduct, "rating_average" | "review_count">>(
+    products: readonly T[],
+    min = 4,
+    minRating = 0,
+): T[] {
     const rated = products
         .map((product) => ({ product, rating: cardRating(product) }))
         .filter((row): row is { product: T; rating: { average: number; count: number } } => row.rating !== null)
+        .filter((row) => row.rating.average >= minRating)
         .sort((a, b) => b.rating.average - a.rating.average || b.rating.count - a.rating.count)
         .map((row) => row.product);
     return rated.length >= min ? rated : [];
@@ -176,4 +184,149 @@ export function buildPromoBanners(lists: readonly CategoryProducts[], max = 4): 
     const discount = banners.filter((b) => b.kind === "discount").sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0));
     const explore = banners.filter((b) => b.kind === "explore");
     return [...discount, ...explore].slice(0, max);
+}
+
+/**
+ * Composer settings → what the home sections render. The package validates and normalizes every
+ * stored value; these helpers still read defensively (a value from an older or newer manifest falls
+ * back to today's behaviour instead of breaking the page).
+ */
+
+/** A localized setting text for `locale` (English falls back to Persian), or `null` when empty. */
+export function settingText(value: unknown, locale: string): string | null {
+    if (!value || typeof value !== "object") return null;
+    const text = value as { fa?: unknown; en?: unknown };
+    const pick = (raw: unknown) => (typeof raw === "string" && raw.trim() !== "" ? raw.trim() : null);
+    return locale === "en" ? (pick(text.en) ?? pick(text.fa)) : pick(text.fa);
+}
+
+/** A whole-number setting clamped to `[min, max]`, else `fallback`. */
+export function settingCount(value: unknown, fallback: number, min = 1, max = 100): number {
+    if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+    return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+/** A picked collection / category (`{ id }`), or `null`. */
+export function settingRef(value: unknown): number | null {
+    const id = (value as { id?: unknown } | null | undefined)?.id;
+    return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/** The "rating floor" select (`any` / `4` / `4.5`) as a number (0 = any). */
+export function ratingFloor(value: unknown): number {
+    const floor = typeof value === "string" ? Number.parseFloat(value) : Number.NaN;
+    return Number.isFinite(floor) && floor > 0 && floor <= 5 ? floor : 0;
+}
+
+/** A theme tone a section may pick. */
+export type SectionTone = "default" | "muted" | "accent_soft" | "accent";
+
+/**
+ * Tone → the block's surface. Only theme tokens (the branding engine keeps each AA): `default` is a
+ * bordered surface, `muted` the neutral fill, `accent_soft` the brand tint, `accent` the brand fill.
+ */
+export const TONE_CLASSES: Record<SectionTone, string> = {
+    default: "border border-divider bg-surface text-foreground",
+    muted: "bg-muted text-foreground",
+    accent_soft: "bg-accent-soft text-foreground",
+    accent: "bg-accent text-accent-foreground",
+};
+
+/** The surface classes of a tone setting, `fallback`'s for anything unknown. */
+export function toneClasses(value: unknown, fallback: SectionTone = "muted"): string {
+    return typeof value === "string" && Object.hasOwn(TONE_CLASSES, value)
+        ? TONE_CLASSES[value as SectionTone]
+        : TONE_CLASSES[fallback];
+}
+
+/** The promo strip's looks: today's deal gradient, the soft brand tint, or the neutral fill. */
+export const STRIP_STYLES = {
+    deal: {
+        bar: "bg-linear-to-l from-deal to-deal-strong text-deal-foreground rtl:bg-linear-to-r",
+        pill: "bg-deal-foreground/15 group-hover:bg-deal-foreground/25",
+    },
+    accent_soft: { bar: "bg-accent-soft text-accent-ink", pill: "bg-surface group-hover:bg-background" },
+    muted: { bar: "bg-muted text-foreground", pill: "bg-surface group-hover:bg-background" },
+} as const;
+
+export type StripStyle = (typeof STRIP_STYLES)[keyof typeof STRIP_STYLES];
+
+/** The promo strip look of a `style` setting (today's deal gradient for anything unknown). */
+export function stripStyle(value: unknown): StripStyle {
+    return typeof value === "string" && Object.hasOwn(STRIP_STYLES, value)
+        ? STRIP_STYLES[value as keyof typeof STRIP_STYLES]
+        : STRIP_STYLES.deal;
+}
+
+/** Shortcut keys that lead into the shopper's account (hidden when the merchant turns them off). */
+export const ACCOUNT_SHORTCUTS: readonly string[] = ["orders", "lists"];
+
+/** The shortcuts to show: all of them, or all but the account ones. */
+export function visibleShortcuts<T extends { key: string }>(all: readonly T[], accountLinks: boolean): T[] {
+    return accountLinks ? [...all] : all.filter((item) => !ACCOUNT_SHORTCUTS.includes(item.key));
+}
+
+/** A category anywhere in the menu tree (depth-first), or `null`. */
+export function findCategoryNode(tree: readonly CategoryNode[], id: number): CategoryNode | null {
+    for (const node of tree) {
+        if (node.id === id) return node;
+        const found = findCategoryNode(node.children, id);
+        if (found) return found;
+    }
+    return null;
+}
+
+/** Brand tiles for the brand row: only those with a logo when `logosOnly`. */
+export function brandRow<T extends { image: string | null }>(brands: readonly T[], logosOnly: boolean): T[] {
+    return logosOnly ? brands.filter((brand) => brand.image) : [...brands];
+}
+
+/** One promise of a service-badges section, resolved for a locale. */
+export interface BadgeItem {
+    icon: string;
+    title: string;
+    body: string | null;
+}
+
+/**
+ * The badges to render: only icons the storefront can draw (`known`), only items with a title in this
+ * locale, at most four.
+ */
+export function badgeItems(items: unknown, locale: string, known: ReadonlySet<string>): BadgeItem[] {
+    if (!Array.isArray(items)) return [];
+    const out: BadgeItem[] = [];
+    for (const item of items) {
+        const icon = (item as { icon?: unknown } | null)?.icon;
+        if (typeof icon !== "string" || !known.has(icon)) continue;
+        const title = settingText((item as { title?: unknown }).title, locale);
+        if (!title) continue;
+        out.push({ icon, title, body: settingText((item as { body?: unknown }).body, locale) });
+        if (out.length === 4) break;
+    }
+    return out;
+}
+
+/** The category rail sorts a merchant can pick (anything else reads as popularity). */
+export const CATEGORY_RAIL_SORTS = ["popularity", "newest", "discount"] as const;
+export type CategoryRailSort = (typeof CATEGORY_RAIL_SORTS)[number];
+
+export function categoryRailSort(value: unknown): CategoryRailSort {
+    return (CATEGORY_RAIL_SORTS as readonly unknown[]).includes(value) ? (value as CategoryRailSort) : "popularity";
+}
+
+/**
+ * How many offer grids the page shows (the offer-grids section's `max_grids`, 0 without one), so the
+ * category rails skip exactly the categories the grids took, wherever the two sit on the page.
+ */
+export function offerGridCount(
+    zone: readonly { type: string; settings: Record<string, unknown>; hidden?: { mobile?: boolean; desktop?: boolean } }[],
+): number {
+    const grids = zone.find((section) => section.type === "bazaar.offer_grids");
+    if (!grids || (grids.hidden?.mobile && grids.hidden?.desktop)) return 0;
+    return settingCount(grids.settings.max_grids, 4, 1, 4);
+}
+
+/** The listing a category rail's "see all" opens: that category, in the rail's own order. */
+export function categoryRailHref(id: number, sort: CategoryRailSort): string {
+    return `/products?category=${id}&sort=${sort}`;
 }
