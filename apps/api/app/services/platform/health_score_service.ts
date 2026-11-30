@@ -57,7 +57,7 @@ export interface HealthSnapshotPayload {
  * Inputs: custom `tenant_domains` (probe columns), `tenants.last_admin_activity_at`,
  * `tenant_usage_daily` (`orders`, `admin_logins`, `requests_total`, `requests_5xx`),
  * `product_imports` / `product_exports` statuses (failed queue jobs carry no tenant id, so these
- * stand in for "jobs"), and live plan-limit usage (products, orders this Tehran month, admin staff,
+ * stand in for "jobs"), and live plan-limit usage (products, orders this Tehran month,
  * media bytes).
  */
 export class HealthScoreService {
@@ -124,7 +124,6 @@ export class HealthScoreService {
                 `SELECT ids.id AS tenant_id,
                         (SELECT COUNT(*) FROM products p WHERE p.tenant_id = ids.id AND p.deleted_at IS NULL) AS products,
                         (SELECT COUNT(*) FROM orders o WHERE o.tenant_id = ids.id AND o.deleted_at IS NULL AND o.created_at >= :monthStart) AS orders_month,
-                        (SELECT COUNT(*) FROM users u WHERE u.tenant_id = ids.id AND u.role = 'admin' AND u.deleted_at IS NULL) AS staff,
                         (SELECT COALESCE(SUM(m.size_bytes), 0) FROM media m WHERE m.tenant_id = ids.id) AS storage
                  FROM unnest(CAST(:ids AS bigint[])) AS ids(id)`,
                 { ids, monthStart },
@@ -146,7 +145,6 @@ export class HealthScoreService {
             const limitsUsed: Record<LimitKey, number> = {
                 max_products: num(lim?.products),
                 max_orders_per_month: num(lim?.orders_month),
-                max_staff: num(lim?.staff),
                 max_storage_bytes: num(lim?.storage),
             };
             const signals = [

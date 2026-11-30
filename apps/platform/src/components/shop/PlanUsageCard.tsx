@@ -10,7 +10,7 @@ import { cn } from "#/lib/utils";
 
 /**
  * Plan usage vs caps (C5). Orders compare **this Tehran month** against `max_orders_per_month`
- * (not lifetime orders), staff against `max_staff`. A missing cap reads "unlimited" with no bar;
+ * (not lifetime orders). A missing cap reads "unlimited" with no bar;
  * ≥ 80% is warning-toned and ≥ 100% danger with an "over the cap" label.
  */
 export function PlanUsageCard({ shop }: { shop: TenantDetail }) {
@@ -28,7 +28,6 @@ export function PlanUsageCard({ shop }: { shop: TenantDetail }) {
             cap: limits.max_orders_per_month,
             fmt: count,
         },
-        { key: "staff", label: t("staff"), used: shop.usage.staff, cap: limits.max_staff, fmt: count },
         {
             key: "storage",
             label: t("storage"),

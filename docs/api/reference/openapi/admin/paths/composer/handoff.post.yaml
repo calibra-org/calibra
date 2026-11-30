@@ -2,8 +2,8 @@ operationId: adminComposerHandoff
 summary: Start customizing the shop
 description: >
     Mints a one-time, 60-second handoff token bound to this shop, this user and the page, and
-    returns the shop URL that exchanges it server-side for an editor session. Needs
-    `design_storefront` (the owner always has it). Called by the admin panel's server, never with
+    returns the shop URL that exchanges it server-side for an editor session. Any owner of
+    the shop may call it. Called by the admin panel's server, never with
     the bearer in a URL. Audited (`composer.handoff.mint`); 10 a minute per admin.
 tags: [Admin / Composer]
 security:

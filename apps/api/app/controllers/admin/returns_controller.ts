@@ -6,6 +6,7 @@ import { AccountRuleException } from "#exceptions/domain_exceptions";
 import ReturnRequest from "#models/return_request";
 import { numericParam } from "#services/account/shopper";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { withDeletedActors } from "#services/deleted_admins";
 import { returnService } from "#services/return_service";
 import { adminReturnsView, type AdminReturnsViewQuery } from "#table_views/admin/returns";
 import ReturnRequestTransformer from "#transformers/return_request_transformer";
@@ -59,6 +60,7 @@ export default class AdminReturnsController {
             });
         }
         const { data, meta } = await adminReturnsView.run<ReturnRequest>(builder, parsed);
+        await withDeletedActors(data, "decidedByUserId", "decidedBy");
         return { data: data.map((row) => new ReturnRequestTransformer(row).forAdmin()), meta };
     }
 
@@ -78,7 +80,8 @@ export default class AdminReturnsController {
     }
 
     async show(ctx: HttpContext) {
-        return { data: new ReturnRequestTransformer(await this.load(ctx)).forAdmin() };
+        const [row] = await withDeletedActors([await this.load(ctx)], "decidedByUserId", "decidedBy");
+        return { data: new ReturnRequestTransformer(row).forAdmin() };
     }
 
     async approve(ctx: HttpContext) {

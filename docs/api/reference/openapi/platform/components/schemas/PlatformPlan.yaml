@@ -2,7 +2,7 @@ title: PlatformPlan
 description: A subscription plan tier. Prices are Rial minor units; `yearly_price` is stored
     explicitly and `yearly_discount_pct` is the implied discount vs 12 × monthly (null when either
     price is 0). `limits` is a numeric bag (`max_products`, `max_storage_bytes`,
-    `max_orders_per_month`, `max_staff`, plus custom keys); an absent key means unlimited. Archived
+    `max_orders_per_month`, plus custom keys); an absent key means unlimited. Archived
     plans are hidden from pickers and can't be the default.
 type: object
 properties:

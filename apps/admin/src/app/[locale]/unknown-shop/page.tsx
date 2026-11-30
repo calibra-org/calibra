@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 /**
  * Platform "unknown shop" state. The admin is per-tenant (RULE A): a `Host` that names no shop — the
- * apex, bare `localhost`, the per-spin Caddy host — lands here instead of any shop's login. Staff
+ * apex, bare `localhost`, the per-spin Caddy host — lands here instead of any shop's login. Owners
  * reach their admin at their shop's address (`<slug>.admin.<root>` or `admin.<domain>`).
  */
 export default async function UnknownShopPage({ params }: PageProps) {

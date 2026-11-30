@@ -13,7 +13,7 @@ const NO_REFS: ResolvedRefs = { media: {}, collections: {}, categories: {} };
 
 /**
  * Whether this render is the editor's canvas frame: the proxy marked it (`?_cmp=frame` with an editor
- * cookie present) AND the API accepts the editor session (session, tenant, permission). A forged
+ * cookie present) AND the API accepts the editor session (session, tenant, owner). A forged
  * header without a valid session gets the shopper render.
  */
 export const editorContext = cache(async (template: string): Promise<EditState | null> => {

@@ -6,6 +6,7 @@ import Customer from "#models/customer";
 import CustomerMarketingConsentHistory from "#models/customer_marketing_consent_history";
 import CustomerMarketingPref from "#models/customer_marketing_pref";
 import { recordAudit } from "#services/admin_audit_log_service";
+import { withDeletedActors } from "#services/deleted_admins";
 import { withTenantTransaction } from "#services/tenant_context";
 import CustomerMarketingConsentHistoryTransformer from "#transformers/customer_marketing_consent_history_transformer";
 import CustomerMarketingPrefTransformer from "#transformers/customer_marketing_pref_transformer";
@@ -113,6 +114,7 @@ export default class AdminCustomerMarketingController {
             .orderBy("occurred_at", "desc")
             .paginate(page, limit);
         const meta = paginator.getMeta();
+        await withDeletedActors(paginator.all(), "actorUserId", "actor");
         return {
             data: paginator.all().map((r) => new CustomerMarketingConsentHistoryTransformer(r).toObject()),
             meta: {

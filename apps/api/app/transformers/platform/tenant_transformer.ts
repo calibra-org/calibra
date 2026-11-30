@@ -135,7 +135,7 @@ export function toTenantDetail(tenant: Tenant, domains: TenantDomain[], usage: T
             orders_total: usage.ordersTotal,
             orders_this_month: usage.ordersThisMonth,
             customers_total: usage.customersTotal,
-            staff: usage.staff,
+            owners: usage.owners,
             storage_bytes: usage.storageBytes,
         },
     };

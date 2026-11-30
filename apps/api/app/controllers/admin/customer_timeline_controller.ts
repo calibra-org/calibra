@@ -1,5 +1,6 @@
 import { Exception } from "@adonisjs/core/exceptions";
 import type { HttpContext } from "@adonisjs/core/http";
+import db from "@adonisjs/lucid/services/db";
 import vine, { errors as vineErrors } from "@vinejs/vine";
 
 import Customer from "#models/customer";
@@ -89,7 +90,14 @@ export default class AdminCustomerTimelineController {
             const notes = await currentTrx()
                 .from("customer_notes as n")
                 .leftJoin("users as u", "u.id", "n.author_user_id")
-                .select("n.id", "n.body", "n.created_at", "u.id as author_id", "u.email as author_email")
+                .leftJoin("deleted_admins as d", "d.user_id", "n.author_user_id")
+                .select(
+                    "n.id",
+                    "n.body",
+                    "n.created_at",
+                    db.raw("coalesce(u.id, d.user_id) as author_id"),
+                    db.raw("coalesce(u.email, d.email) as author_email"),
+                )
                 .where("n.customer_id", customerId)
                 .orderBy("n.created_at", "desc")
                 .limit(limit);
@@ -107,14 +115,15 @@ export default class AdminCustomerTimelineController {
             const status = await currentTrx()
                 .from("customer_status_history as h")
                 .leftJoin("users as u", "u.id", "h.actor_user_id")
+                .leftJoin("deleted_admins as d", "d.user_id", "h.actor_user_id")
                 .select(
                     "h.id",
                     "h.from_status",
                     "h.to_status",
                     "h.reason",
                     "h.occurred_at",
-                    "u.id as actor_id",
-                    "u.email as actor_email",
+                    db.raw("coalesce(u.id, d.user_id) as actor_id"),
+                    db.raw("coalesce(u.email, d.email) as actor_email"),
                 )
                 .where("h.customer_id", customerId)
                 .orderBy("h.occurred_at", "desc")
@@ -133,14 +142,15 @@ export default class AdminCustomerTimelineController {
             const mkt = await currentTrx()
                 .from("customer_marketing_consent_history as h")
                 .leftJoin("users as u", "u.id", "h.actor_user_id")
+                .leftJoin("deleted_admins as d", "d.user_id", "h.actor_user_id")
                 .select(
                     "h.id",
                     "h.channel",
                     "h.opted_in",
                     "h.source",
                     "h.occurred_at",
-                    "u.id as actor_id",
-                    "u.email as actor_email",
+                    db.raw("coalesce(u.id, d.user_id) as actor_id"),
+                    db.raw("coalesce(u.email, d.email) as actor_email"),
                 )
                 .where("h.customer_id", customerId)
                 .orderBy("h.occurred_at", "desc")
@@ -159,7 +169,14 @@ export default class AdminCustomerTimelineController {
             const imp = await currentTrx()
                 .from("customer_impersonation_events as e")
                 .leftJoin("users as u", "u.id", "e.impersonator_user_id")
-                .select("e.id", "e.started_at", "e.ended_at", "u.id as actor_id", "u.email as actor_email")
+                .leftJoin("deleted_admins as d", "d.user_id", "e.impersonator_user_id")
+                .select(
+                    "e.id",
+                    "e.started_at",
+                    "e.ended_at",
+                    db.raw("coalesce(u.id, d.user_id) as actor_id"),
+                    db.raw("coalesce(u.email, d.email) as actor_email"),
+                )
                 .where("e.customer_id", customerId)
                 .orderBy("e.started_at", "desc")
                 .limit(limit);

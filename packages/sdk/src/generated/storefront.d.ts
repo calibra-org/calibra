@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * Identity of the signed-in user
-         * @description Returns the user identity bound to the current bearer token. Used by the storefront and admin to hydrate the auth context on page load. `customer` is `null` for shop-staff (admin) users, who have no commerce profile. `impersonated_by` is the platform-operator id when the session is an impersonation, else `null` — the admin panel renders the "you are impersonating" banner from it. `is_shop_owner` and `permissions` describe shop-staff access (the owner holds every permission; customers hold none): the admin shows "Customize shop" only with `design_storefront`.
+         * @description Returns the user identity bound to the current bearer token. Used by the storefront and admin to hydrate the auth context on page load. `customer` is `null` for shop owners (admin users), who have no commerce profile. `impersonated_by` is the platform-operator id when the session is an impersonation, else `null` — the admin panel renders the "you are impersonating" banner from it. `is_shop_owner` is true for the shop's owners (every admin account is one; a shop may have several) and false for customers. An owner can do everything in the admin.
          */
         get: operations["authMe"];
         put?: never;
@@ -365,7 +365,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange a handoff token for an editor session
-         * @description Called SERVER-SIDE by the shop's `/__editor/start` route handler (tenant from its own Host). Consumes the one-time admin handoff token atomically (60 seconds, single use, bound to this shop: another shop's token is unknown here), re-checks the user is an admin of this shop holding `design_storefront`, and starts an editor session (60-minute idle, 8-hour absolute expiry). Unknown token → 404, spent or expired → 410. The shop forwards the browser's `Origin`: the exchange happens only when it is this shop's admin origin (the admin's launch page posts the token), so a start link sent to someone else cannot sign their browser in as the sender (403, the token is not spent). Never cached.
+         * @description Called SERVER-SIDE by the shop's `/__editor/start` route handler (tenant from its own Host). Consumes the one-time admin handoff token atomically (60 seconds, single use, bound to this shop: another shop's token is unknown here), re-checks the user is an owner of this shop, and starts an editor session (60-minute idle, 8-hour absolute expiry). Unknown token → 404, spent or expired → 410. The shop forwards the browser's `Origin`: the exchange happens only when it is this shop's admin origin (the admin's launch page posts the token), so a start link sent to someone else cannot sign their browser in as the sender (403, the token is not spent). Never cached.
          */
         post: operations["composerSessionsStore"];
         delete?: never;
@@ -1961,7 +1961,7 @@ export interface paths {
         put?: never;
         /**
          * Verify a guest buyer's mobile and sign them up or in
-         * @description The guest's one verification step inside checkout, just before submit. Request the code with `POST /auth/otp/request` (`channel: sms`; same limits and SMS as sign-in), then send it here with the same `phone`. Only a valid code does anything. When no account owns the phone, a shopper account is created with the name from the draft's billing address, the typed shipping address saved as its default address, and a welcome SMS / email queued through the messaging engine (the shop's toggles and quiet hours apply); a billing email starts the email verification and becomes the account email only once its link is opened. When an account owns the phone, the buyer is signed in to it: their name and saved addresses are not overwritten (blank name fields are filled; the typed address is added only when it is not already in the book). Either way the guest cart and its checkout draft move to the customer, earlier guest orders placed with the same phone in this shop are linked to the account, and the response carries a bearer token: store it as the session, then `PUT /checkout` + `POST /checkout/submit` as the signed-in shopper (the same `Idempotency-Key` keeps working), so a payment-gateway return lands signed in. 403 `E_GUEST_ACCOUNT_DISABLED` when the shop turned the feature off (`GET /storefront/checkout-settings`); 409 `E_ALREADY_SIGNED_IN` for a signed-in request and `E_STAFF_ACCOUNT` when the number belongs to shop staff; 422 `E_PHONE_INVALID` / `E_INVALID_OTP`; 429 `E_OTP_LOCKED` after too many wrong codes. A refused request changes nothing.
+         * @description The guest's one verification step inside checkout, just before submit. Request the code with `POST /auth/otp/request` (`channel: sms`; same limits and SMS as sign-in), then send it here with the same `phone`. Only a valid code does anything. When no account owns the phone, a shopper account is created with the name from the draft's billing address, the typed shipping address saved as its default address, and a welcome SMS / email queued through the messaging engine (the shop's toggles and quiet hours apply); a billing email starts the email verification and becomes the account email only once its link is opened. When an account owns the phone, the buyer is signed in to it: their name and saved addresses are not overwritten (blank name fields are filled; the typed address is added only when it is not already in the book). Either way the guest cart and its checkout draft move to the customer, earlier guest orders placed with the same phone in this shop are linked to the account, and the response carries a bearer token: store it as the session, then `PUT /checkout` + `POST /checkout/submit` as the signed-in shopper (the same `Idempotency-Key` keeps working), so a payment-gateway return lands signed in. 403 `E_GUEST_ACCOUNT_DISABLED` when the shop turned the feature off (`GET /storefront/checkout-settings`); 409 `E_ALREADY_SIGNED_IN` for a signed-in request and `E_STAFF_ACCOUNT` when the number belongs to a shop owner account; 422 `E_PHONE_INVALID` / `E_INVALID_OTP`; 429 `E_OTP_LOCKED` after too many wrong codes. A refused request changes nothing.
          */
         post: operations["checkoutVerifyPhone"];
         delete?: never;
@@ -3465,12 +3465,6 @@ export interface components {
             };
         };
         /**
-         * StaffPermission
-         * @description A shop-staff permission. The shop owner holds every one; other admins hold the ones the owner granted. `design_storefront` opens the Composer (the on-site storefront customizer).
-         * @enum {string}
-         */
-        StaffPermission: "design_storefront";
-        /**
          * LocalizedName
          * @description A display name carried in both supported locales (Persian + English).
          */
@@ -3760,12 +3754,13 @@ export interface components {
             document: components["schemas"]["DesignDocument"];
             refs: components["schemas"]["ComposerResolvedRefs"];
         };
-        /** ComposerUser */
+        /**
+         * ComposerUser
+         * @description The editor's identity — always an owner of the shop (the name other editors see on the lock).
+         */
         ComposerUser: {
             id: number;
             name: string;
-            is_shop_owner: boolean;
-            permissions: components["schemas"]["StaffPermission"][];
         };
         /**
          * ComposerSessionStart
@@ -5954,9 +5949,8 @@ export interface operations {
                         customer: null | components["schemas"]["CustomerProfile"];
                         /** @description Platform-operator id when impersonating, else null. */
                         impersonated_by: number | null;
-                        /** @description The shop's owner (holds every staff permission). */
+                        /** @description An owner of the shop (every admin account is one). */
                         is_shop_owner: boolean;
-                        permissions: components["schemas"]["StaffPermission"][];
                     };
                 };
             };

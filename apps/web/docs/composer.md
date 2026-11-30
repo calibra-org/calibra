@@ -3,7 +3,7 @@
 Status: **spec, approved decisions baked in** (owner decisions 1–12 are binding; anything marked *open* is not).
 Audience: the Foundation builder (F) and the five parallel builders (A–E) who implement it.
 
-A shop admin opens their **live shop in edit mode** and arranges it in place: select a section, drag it, hide it on phones, change its title, drop new banner artwork, pick a collection, change the brand colour, then **Publish**. It is deliberately **not** Elementor: no free-form layout, no CSS, no pixel controls, no nested containers, no moving the header. The system enforces good practice through locked zones, a curated section catalogue, constraints, and gentle hints.
+A shop owner opens their **live shop in edit mode** and arranges it in place: select a section, drag it, hide it on phones, change its title, drop new banner artwork, pick a collection, change the brand colour, then **Publish**. It is deliberately **not** Elementor: no free-form layout, no CSS, no pixel controls, no nested containers, no moving the header. The system enforces good practice through locked zones, a curated section catalogue, constraints, and gentle hints.
 
 ---
 
@@ -19,7 +19,7 @@ A shop admin opens their **live shop in edit mode** and arranges it in place: se
 8. Security model + test list
 9. Theme panel + branding migration
 10. In-site banners + admin removals + "Customize shop" entry
-11. Permissions ("Design storefront")
+11. Who may edit (owners only)
 12. API surface (every endpoint v1 needs, defined up front by F)
 13. Dependencies
 14. Work split + strict file ownership
@@ -98,7 +98,7 @@ shop domain  GET /__editor/start?t=…  (route handler, server-side exchange)
    ├── <iframe src="/?_cmp=frame">  (real server-rendered page from the DRAFT, section wrappers + frame agent)
    ├── outline · toolbar overlay · gallery · settings popovers · theme panel · versions
    └── fetch /api/editor/* (BFF: allowlist, origin + CSRF checks, no-store)
-            └──► API /api/v1/composer/* (session + tenant + permission + lock re-checked per request)
+            └──► API /api/v1/composer/* (session + tenant + owner + lock re-checked per request)
 
 shopper:  page → getPublishedDesign() (Bentocache, tag storefrontDesign) → renderZone() → sections
           no design published → manifest default composition (identical to today's layout)
@@ -159,9 +159,9 @@ Rollback = **restore**: insert a new version whose document copies the chosen on
 
 `tenant_id`, `template_key` (PK pair), `session_id` (→ composer_sessions CASCADE), `user_id`, `tab_id uuid` (a session can have several tabs; only one holds the lock), `acquired_at`, `heartbeat_at`, `taken_over_from_user_id` null, `taken_over_at` null. A lock is **live** while `heartbeat_at > now() - 60s`. Every write locks this row `FOR UPDATE` inside the request transaction and verifies `(session_id, tab_id)`.
 
-### 3.6 `user_permissions` + owner flag (see §11)
+### 3.6 Owner flag (see §11)
 
-`users.is_shop_owner boolean not null default false` and `user_permissions (id, tenant_id, user_id, permission varchar(48), granted_by, created_at, unique(user_id, permission))`.
+`users.is_shop_owner boolean not null`, pinned to `role = 'admin'` by a trigger + CHECK (migration `1750020000000_owners_only`). The `user_permissions` table that v1 shipped was dropped by that migration.
 
 ### 3.7 What does **not** change
 
@@ -639,9 +639,9 @@ Renderers mark editable text with `editable(sectionId, field)` (a server helper 
 ### 8.1 Entry (handoff)
 
 1. Admin "Customize shop" is a **form POST** (`target="_blank"`, admin CSRF token) to the admin route handler `apps/admin/src/app/api/composer/launch/route.ts`. It reads `admin_session` server-side and calls `POST /api/v1/admin/composer/handoff { page }` with the bearer. The admin bearer never leaves the admin server.
-2. API (auth + admin middleware + `design_storefront` permission + `composerHandoffLimiter` 10/min per user): inserts a handoff token row (sha256 only), 60 s expiry, bound to tenant + user + page; audits `composer.handoff.mint`; returns `{ start_url: "<shop origin>/__editor/start?t=cht_…", expires_at }` built from the tenant's primary storefront host (`shopUrlFor(slug)`, mirroring `adminUrlFor` with a `SHOP_URL_TEMPLATE` env for dev/spin).
+2. API (auth + admin middleware, i.e. an owner of this shop, + `composerHandoffLimiter` 10/min per user): inserts a handoff token row (sha256 only), 60 s expiry, bound to tenant + user + page; audits `composer.handoff.mint`; returns `{ start_url: "<shop origin>/__editor/start?t=cht_…", expires_at }` built from the tenant's primary storefront host (`shopUrlFor(slug)`, mirroring `adminUrlFor` with a `SHOP_URL_TEMPLATE` env for dev/spin).
 3. The admin route answers `303` to `start_url`.
-4. Shop `GET /__editor/start?t=…` (route handler, outside the proxy): tenant from **Host** only; calls `POST /api/v1/composer/sessions { token }` with `X-Calibra-Tenant`. API consumes atomically: `UPDATE composer_handoff_tokens SET consumed_at = now() WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > now() RETURNING …` under RLS — a token minted for another tenant is invisible (404), a reused/expired one fails (410/404 with the same generic message). It re-checks the user (admin, active, tenant, permission), creates the session, audits `composer.session.start`.
+4. Shop `GET /__editor/start?t=…` (route handler, outside the proxy): tenant from **Host** only; calls `POST /api/v1/composer/sessions { token }` with `X-Calibra-Tenant`. API consumes atomically: `UPDATE composer_handoff_tokens SET consumed_at = now() WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > now() RETURNING …` under RLS — a token minted for another tenant is invisible (404), a reused/expired one fails (410/404 with the same generic message). It re-checks the user (a live owner of this tenant), creates the session, audits `composer.session.start`.
 5. The route sets `__Host-calibra_editor=<ces_…>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=<min(idle, absolute)>` and returns **200 with a tiny interstitial** (no-store, `Referrer-Policy: no-referrer`, strict CSP, no third-party anything) that `location.replace("/__editor?page=…")`. Why not a 302: a SameSite=Strict cookie is not sent on a navigation chain that started cross-site (Firefox drops it after any cross-site redirect; behaviour varies by browser), so the follow-up navigation must originate from a same-site document. The interstitial also removes the token from the address bar/history.
 6. Failure → interstitial with "لینک ویرایش منقضی شده؛ از پنل مدیریت دوباره «سفارشی‌سازی فروشگاه» را بزنید" and a link to the admin.
 
@@ -667,7 +667,7 @@ Separate from the shopper `calibra_session` (an editor can also be signed in as 
 
 1. `X-Calibra-Editor` → sha256 → session row under RLS (tenant from `X-Calibra-Tenant`); missing/revoked/expired → 401 `E_COMPOSER_SESSION`.
 2. Session tenant must equal the request tenant (defense in depth on top of RLS).
-3. User still exists, `role = admin`, not deleted, same tenant, and `hasPermission(user, "design_storefront")` → else revoke session (`reason: permission`) + 403.
+3. User still exists and is a live owner of this tenant (`isShopOwner(user)` + same tenant) → else revoke every session of that user (`reason: user_disabled`) + 403.
 4. Rolls `idle_expires_at` (throttled write).
 5. Write routes additionally: lock held by `(session, X-Composer-Tab)` (`FOR UPDATE`), optimistic `base_revision` check (409 `E_COMPOSER_STALE`), full `validateDesign` (422), size cap (413).
 6. Limiters (new, `start/limiter.ts`): `composer_handoff` 10/min/user, `composer_exchange` 10/min/IP, `composer_writes` 120/min/session, `composer_publish` 10/min/session, `composer_media` 30/min/session, heartbeat exempt from writes budget but capped 6/min/tab.
@@ -686,15 +686,15 @@ Every write runs `validateDesign` with the API `RefResolver` (§4.5): known type
 
 ### 8.6 Tests (Japa, `tests/functional/composer/*.spec.ts`, each with `assertAgainstApiSpec()` on 2xx)
 
-Handoff: unauthenticated 401 · customer 403 · admin without permission 403 · owner 200 · staff with grant 200 · rate limit 429 · audit row written.
-Exchange: valid → session + audit · reuse → fail · expired (61 s, time-travel) → fail · token from tenant A at tenant B's host → 404 · user deleted / permission revoked between mint and exchange → 403 · exchange limiter.
-Session: missing/garbage header 401 · revoked 401 · idle expiry 401 · absolute 8 h cap 401 · session of tenant A with `X-Calibra-Tenant` B → 401 · permission revoked mid-session → 403 and session revoked · user demoted to customer → 403.
+Handoff: unauthenticated 401 · customer 403 · another shop's owner 403 · owner 200 · a second owner 200 · rate limit 429 · audit row written.
+Exchange: valid → session + audit · reuse → fail · expired (61 s, time-travel) → fail · token from tenant A at tenant B's host → 404 · owner demoted between mint and exchange → 403 · exchange limiter.
+Session: missing/garbage header 401 · revoked 401 · idle expiry 401 · absolute 8 h cap 401 · session of tenant A with `X-Calibra-Tenant` B → 401 · owner demoted to customer mid-session → 403 and session revoked · owner account deleted → 401 (sessions go with it).
 Design read/write: GET materializes default once · PUT without lock 423 · PUT with another tab's lock 423 · stale `base_revision` 409 · same-value PUT → no revision bump, **no audit** · unknown type 422 · section in locked zone 422 · section not allowed in zone 422 · second unique 422 · 26 sections 422 · doc > 256 KB 413 · text too long 422 · `<script>` / `<b>` in text 422 · RLO character 422 · links `javascript:alert(1)`, `//evil.com`, `data:…`, `/\evil` 422 and `/category/x`, `https://x.ir` OK · media id of another tenant 422 · non-public collection 422 · normalization drops unknown setting keys.
 Publish/versions: publish creates version 1, sets pointer, writes branding projection, busts `storefrontDesign` + `storefrontTenant`, audit · identical republish no-op · restore creates version n+1 with `restored_from_id` and resets draft · versions list paginated (TableView) · preview of another tenant's version id 404.
 Lock: acquire free · acquire held 423 with holder name · heartbeat · expiry after 60 s lets another acquire · takeover moves lock + audit · old holder heartbeat 409 `E_COMPOSER_LOCK_LOST` · release.
 Storefront design: no version → `data: null` · returns published not draft (draft edited after publish stays invisible) · schedule filter per request · cache cold-miss / warm-hit / invalidation after publish / spec assertion (the 4 mandatory cache tests) · locale segment.
 RLS: with the `calibra_app` role, a query without the GUC sees zero composer rows; cross-tenant reads by id return nothing.
-Staff permissions: owner grants/revokes 200 · non-owner admin 403 · same-value no-op no audit · cannot revoke owner.
+Owners: `/auth/me` `is_shop_owner` true for an owner, false for a customer, no permission list · the old staff endpoints 404 · the database keeps `is_shop_owner = (role = 'admin')`.
 Prune job: keeps ≥ 30 latest + current, deletes old.
 
 Web (`node --test`): BFF allowlist + origin/`Sec-Fetch-Site`/header checks (pure function `checkEditorRequest`), cookie attribute builder (`__Host-` prefix, Strict, Secure, httpOnly, path), proxy matcher excludes `__editor`, `_cmp=frame` ignored without cookie, render plan (first 3 awaited, rest streamed; hidden classes; unknown type skipped), renderer ↔ manifest parity.
@@ -788,17 +788,14 @@ After the Banners tab is removed, the admin banner **write** endpoints (`POST/PA
 
 ---
 
-## 11. Permissions: "Design storefront"
+## 11. Who may edit: owners only
 
-The repo has **no role/permission system** today (`users.role ∈ {customer, admin}` and owner-only-by-convention). v1 adds the smallest shape that slots into a future role system:
+**Superseded (owner decision, 2026-11-30): there are no staff, roles or permissions.** v1 shipped a `design_storefront` grant, a `user_permissions` table and a Staff page; all of it was removed by `1750020000000_owners_only`.
 
-- `users.is_shop_owner` (provisioning sets it for the owner it creates; migration backfills the lowest-id non-deleted admin per tenant — *open question* below).
-- `user_permissions` table (tenant-scoped, RLS) + code registry `app/services/permissions.ts`: `PERMISSIONS = ["design_storefront"] as const`, `hasPermission(user, p) = user.role === "admin" && (user.isShopOwner || row exists)`.
-- Bouncer ability `designStorefront` and a route middleware `requirePermission("design_storefront")`.
-- `/auth/me` (and the admin profile) expose `is_shop_owner` and `permissions[]`, so the admin shows/hides the Customize button and the editor shows the right name.
-- Admin endpoints: `GET /admin/staff` (shop admins with owner flag + permissions), `PUT /admin/staff/{id}/permissions { permissions }` (**owner only**, same-value no-op, cannot change the owner, audited `staff.permissions.update`).
-- Admin UI (E): a "Staff" (کارکنان) store-config tab: the shop's admins, owner badge, a "طراحی فروشگاه" switch per staff member (settle-then-persist), visible to everyone, editable by the owner.
-- Revoking the permission kills live editor sessions on their next request (checked per request) and releases their lock.
+- A shop's admin accounts are its **owners** (one or more). An owner can do everything in their shop, including designing it. `users.is_shop_owner` is pinned to `role = 'admin'` in the database.
+- The single check is `isShopOwner(user)` (`#services/shop_owner`) plus "the user belongs to this tenant": the admin middleware applies it to `POST /admin/composer/handoff`, the session exchange re-checks it, and the editor session middleware re-checks it on every request.
+- `/auth/me` exposes `is_shop_owner` (no permission list); `ComposerUser` is `{ id, name }`; `ComposerStatus` has no `can_design`. The admin shows "Customize shop" to everyone signed in, because everyone signed in is an owner.
+- Owners are added and removed only from the platform console (the shop page's Owners & access tab). Removing an owner deletes the account, which deletes their editor sessions and releases their lock; their published versions and audit rows keep naming them through `deleted_admins`.
 
 ---
 
@@ -821,9 +818,9 @@ Storefront spec (`storefront.v1.yaml`):
 - `GET /api/v1/composer/samples` → `{ product: { slug }, category: { slug } }` (canvas sample URLs)
 - security scheme `composerSession` (header `X-Calibra-Editor`).
 
-Admin spec (`admin.v1.yaml`): `POST /api/v1/admin/composer/handoff`, `GET /api/v1/admin/composer/status` (published version summary for the `/design` page), `GET /api/v1/admin/staff`, `PUT /api/v1/admin/staff/{id}/permissions`; `/auth/me` gains `is_shop_owner` + `permissions`; `StorefrontTenant.branding` gains `corners`, `neutral`, wider `font`. Retired endpoints keep their spec entries with a `410` response documented.
+Admin spec (`admin.v1.yaml`): `POST /api/v1/admin/composer/handoff`, `GET /api/v1/admin/composer/status` (published version summary for the `/design` page); `/auth/me` gains `is_shop_owner` (v1 also had staff endpoints and a `permissions` list, since removed, §11); `StorefrontTenant.branding` gains `corners`, `neutral`, wider `font`. Retired endpoints keep their spec entries with a `410` response documented.
 
-Named component schemas (never inline): `DesignDocument`, `ThemeSettings`, `PageComposition`, `SectionInstance`, `Slide`, `PublishedDesign`, `DesignVersion`, `ComposerSession`, `ComposerLock`, `ComposerIssue`, `StaffMember`. The section `settings` object is `additionalProperties: true` in OpenAPI; the package is the precise schema.
+Named component schemas (never inline): `DesignDocument`, `ThemeSettings`, `PageComposition`, `SectionInstance`, `Slide`, `PublishedDesign`, `DesignVersion`, `ComposerSession`, `ComposerLock`, `ComposerIssue`. The section `settings` object is `additionalProperties: true` in OpenAPI; the package is the precise schema.
 
 ---
 
@@ -861,6 +858,8 @@ Named component schemas (never inline): `DesignDocument`, `ThemeSettings`, `Page
 ---
 
 ## 14. Work split and strict file ownership
+
+*Historical build plan.* The staff / permission pieces it assigns (`permissions.ts`, `user_permissions`, the staff endpoints and the Staff tab) were removed when Calibra went owners only (§11).
 
 ### 14.1 Order
 
@@ -920,8 +919,8 @@ Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/tem
 
 ### Risks
 
-1. **No existing role system.** The owner's decision assumed one; §11 adds the minimum (owner flag + per-user permission rows). If a full role system lands later, `design_storefront` becomes a role permission and the table migrates. *Owner should confirm the minimal shape.*
-2. **Owner backfill heuristic** (lowest-id admin per tenant) may be wrong for shops whose first admin was a seed/staff account. Alternative: platform console sets the owner explicitly; dev seeders set it.
+1. **Resolved: no role system.** Owners only (§11); the v1 permission rows are gone.
+2. **Resolved: owner backfill.** Every admin account is an owner; the owners-only migration deleted the non-owner admin accounts (promoting the lowest-id live admin first in a shop that had no owner), and owners are now managed from the platform console.
 3. **API importing a workspace package** is new: the API Docker build (`pnpm deploy --prod --legacy`) must include `@calibra/composer`'s `dist`; turbo `^build` must build it before the API typecheck/build. F verifies the Docker image boots.
 4. **Iframe canvas cost**: every structural change is a server round trip before the frame shows the server truth (optimistic CSS `order`/dimming cover the common cases; settings changes show after ~0.3–0.8 s). Acceptable for v1; a client-side preview path would duplicate rendering and is rejected.
 5. **SameSite=Strict + cross-site entry** relies on the interstitial same-site navigation; must be tested in Chrome, Firefox and Safari (Playwright's three engines).
@@ -935,7 +934,7 @@ Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/tem
 
 1. Per-category listing overrides (`listing:category:<id>`): v2?
 2. Shop name/tagline/favicon moved into the Theme panel's identity group (because the Branding page is removed entirely) — confirm, or keep them in admin General settings.
-3. Should staff without the permission see a read-only "preview the draft" mode? (v1: no access.)
+3. ~~Read-only preview for staff without the permission~~ — moot: there are no staff (§11).
 4. Version retention numbers (90 days / latest 30) — confirm.
 5. Real-time lock notification via the existing Transmit SSE instead of 20 s heartbeats — worth it later if takeover latency matters.
 6. Header/footer content editing (menus, footer contact block) — explicitly v2 per decision 4; the zone model already reserves `header`/`footer`.

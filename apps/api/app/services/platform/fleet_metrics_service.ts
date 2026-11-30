@@ -64,8 +64,8 @@ export interface TenantUsage {
     /** Orders placed since the start of the current Tehran calendar month (matches `max_orders_per_month`). */
     ordersThisMonth: number;
     customersTotal: number;
-    /** Non-deleted shop-admin accounts (matches `max_staff`). */
-    staff: number;
+    /** Live owner accounts of the shop (every shop admin is an owner). */
+    owners: number;
     storageBytes: number;
 }
 
@@ -264,10 +264,10 @@ export class FleetMetricsService {
                 )
             ).rows[0].n,
         );
-        const staff = await count(
+        const owners = await count(
             `SELECT COUNT(*)::bigint AS n FROM users WHERE tenant_id = :id AND role = 'admin' AND deleted_at IS NULL`,
         );
-        return { products, ordersTotal, ordersThisMonth, customersTotal, staff, storageBytes };
+        return { products, ordersTotal, ordersThisMonth, customersTotal, owners, storageBytes };
     }
 
     /**

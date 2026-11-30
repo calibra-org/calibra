@@ -15,6 +15,7 @@ export async function truncatePhase03Tables(): Promise<void> {
         "password_reset_tokens",
         "auth_access_tokens",
         "users",
+        "admin_audit_log",
     ];
     await db.rawQuery(`TRUNCATE TABLE ${tables.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`);
 }

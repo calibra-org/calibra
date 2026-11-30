@@ -1,0 +1,35 @@
+operationId: platformTenantsOwnersDestroy
+summary: Remove an owner from the shop
+description: >
+    Deletes the owner account: its sessions, reset/invite tokens and editor sessions go with it, a
+    linked shopper profile is kept (unlinked), and audit and history rows keep naming it. The last
+    owner of a shop can't be removed (409 `E_LAST_OWNER`). Audited (`tenant.owner_remove`). Answers
+    with the removed owner.
+tags: [Platform Tenants]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    - name: userId
+      in: path
+      required: true
+      schema: { type: integer }
+responses:
+    "200":
+        description: Owner removed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformShopOwner.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "404":
+        $ref: "../../../common/components/responses/NotFound.yaml"
+    "409":
+        $ref: "../../../common/components/responses/Conflict.yaml"

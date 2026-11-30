@@ -5,7 +5,7 @@ import PlatformOperatorSeeder from "#database/seed_modules/dev/platform_operator
 /**
  * The LOCAL-DEV seed set, in run order: everything a spin needs to be usable out of the box but that
  * must never reach production — the known-password platform operator, the aurora / mehr / kasra demo
- * tenants with owners, admin rosters, bulk catalogs/customers/orders, and demo billing state.
+ * tenants with one owner each, bulk catalogs/customers/orders, and demo billing state.
  * Assumes the SYSTEM seed already ran.
  */
 export const DEV_SEEDERS = [PlatformOperatorSeeder, DemoTenantsSeeder] as const;

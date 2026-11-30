@@ -40,6 +40,14 @@ export const resetOwnerCredentialsValidator = vine.compile(
     }),
 );
 
+/** Add an owner to a shop from the console (sign-in is by email; a one-time password is returned). */
+export const addShopOwnerValidator = vine.compile(
+    vine.object({
+        email: vine.string().trim().email().maxLength(254),
+        display_name: vine.string().trim().maxLength(120).nullable().optional(),
+    }),
+);
+
 /** Update a shop's profile. All optional — the controller writes only surfaced keys; `status` is rejected upstream. */
 export const updateTenantValidator = vine.compile(
     vine.object({

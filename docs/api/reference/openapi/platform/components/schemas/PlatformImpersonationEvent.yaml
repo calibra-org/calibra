@@ -1,5 +1,5 @@
 title: PlatformImpersonationEvent
-description: One "log in as" grant for a shop — operator, target staff account, audited reason and IP.
+description: One "log in as" grant for a shop — operator, target owner account, audited reason and IP.
 type: object
 properties:
     id: { type: integer }

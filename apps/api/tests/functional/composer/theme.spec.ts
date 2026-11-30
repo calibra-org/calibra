@@ -8,7 +8,7 @@ import SettingsService from "#services/settings_service";
 import { BRANDING_GROUP } from "#services/storefront_branding_service";
 import {
     auditCount,
-    createAdmin,
+    createOwner,
     createForeignImage,
     createImage,
     dropOtherTenant,
@@ -61,7 +61,7 @@ async function brandingRow(key: string): Promise<unknown> {
 }
 
 async function editorFor(client: Parameters<typeof startSession>[0]) {
-    const owner = await createAdmin({ owner: true, name: "Mina" });
+    const owner = await createOwner({ name: "Mina" });
     return tab(client, await startSession(client, owner));
 }
 
@@ -195,12 +195,12 @@ test.group("Composer theme ↔ branding", (group) => {
         });
     }
 
-    test("an editor without the permission cannot change the theme", async ({ client }) => {
-        await createAdmin({ owner: true });
-        const staff = await createAdmin({ grant: true });
-        const editor = tab(client, await startSession(client, staff));
+    test("an editor who is no longer an owner cannot change the theme", async ({ client }) => {
+        await createOwner();
+        const former = await createOwner();
+        const editor = tab(client, await startSession(client, former));
         const { document } = await readyToWrite(editor);
-        await db.from("user_permissions").where("user_id", Number(staff.id)).delete();
+        await db.from("users").where("id", Number(former.id)).update({ role: "customer" });
         document.theme.corners = "round";
         const res = await editor.put("/api/v1/composer/design", { base_revision: 0, document });
         res.assertStatus(403);
@@ -215,7 +215,7 @@ test.group("Admin branding PATCH (retired)", (group) => {
     });
 
     test("answers 410 E_MOVED_TO_COMPOSER and writes nothing", async ({ client, assert }) => {
-        const admin = await createAdmin({ owner: true });
+        const admin = await createOwner();
         const res = await client
             .patch("/api/v1/admin/settings/branding")
             .withGuard("api")

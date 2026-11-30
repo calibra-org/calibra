@@ -6,6 +6,7 @@ import Customer from "#models/customer";
 import CustomerStatusHistory from "#models/customer_status_history";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
+import { withDeletedActors } from "#services/deleted_admins";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 import CustomerStatusHistoryTransformer from "#transformers/customer_status_history_transformer";
 import { adminCustomerStatusPatchValidator } from "#validators/admin/customer_validator";
@@ -84,6 +85,7 @@ export default class AdminCustomerStatusController {
             .where("customer_id", Number(customer.id))
             .preload("actor")
             .orderBy("occurred_at", "desc");
+        await withDeletedActors(rows, "actorUserId", "actor");
         return { data: rows.map((r) => new CustomerStatusHistoryTransformer(r).toObject()) };
     }
 

@@ -5,7 +5,7 @@ info:
     version: "1.0.0"
     description: >
         Control-plane REST API for the Calibra multi-tenant SaaS. These endpoints are operated by
-        **platform** staff (not shop staff or shoppers) and live under `/api/v1/platform/*`. They are
+        **platform** staff (not shop owners or shoppers) and live under `/api/v1/platform/*`. They are
         global — `tenant_context_middleware` skips them, so no tenant RLS context is established.
 
         ## Conventions
@@ -36,7 +36,7 @@ tags:
     - name: Platform Overview
       description: Fleet-wide rollups for the console home.
     - name: Platform Tenants
-      description: Provision, inspect, and manage shops (and impersonate their staff).
+      description: Provision, inspect, and manage shops, their owners, and impersonate an owner.
     - name: Platform Domains
       description: Attach, detach, and re-probe a tenant's custom domains + TLS status.
     - name: Platform Metrics
@@ -128,6 +128,16 @@ paths:
     /api/v1/platform/tenants/{id}/owner/reset-credentials:
         post:
             $ref: "./platform/paths/tenants/tenants-id-owner-reset-credentials.post.yaml"
+    /api/v1/platform/tenants/{id}/owners:
+        get:
+            $ref: "./platform/paths/tenants/tenants-id-owners.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+        post:
+            $ref: "./platform/paths/tenants/tenants-id-owners.post.yaml"
+    /api/v1/platform/tenants/{id}/owners/{userId}:
+        delete:
+            $ref: "./platform/paths/tenants/tenants-id-owners-userId.delete.yaml"
     /api/v1/platform/tenants/{id}/domains:
         post:
             $ref: "./platform/paths/tenants/tenants-id-domains.post.yaml"

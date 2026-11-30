@@ -35,7 +35,7 @@ export interface AdminSession {
     /**
      * The tenant ref (slug or custom domain) the login happened under, captured from the `Host`.
      * `requireSession` rejects the session if the current `Host` resolves to a different tenant —
-     * a staff member can't carry an Aurora session onto Mehr's admin (RULE A).
+     * an owner of one shop can't carry an Aurora session onto Mehr's admin (RULE A).
      */
     tenantSlug: string;
 }
@@ -61,10 +61,6 @@ export interface AuthenticatedSession {
      * "logged in as" this shop), else `null`. Drives the persistent impersonation banner.
      */
     impersonatedBy: number | null;
-    /** The shop owner holds every permission and alone grants them to staff (`/auth/me`). */
-    isShopOwner: boolean;
-    /** Shop-staff permissions (`design_storefront` opens the storefront Composer). */
-    permissions: string[];
 }
 
 /**
@@ -104,13 +100,13 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
             headers: { [TENANT_HEADER]: hostRef },
         });
         const { data } = await api.storefront.GET("/api/v1/auth/me", {});
-        const impersonatedBy = typeof data?.impersonated_by === "number" ? data.impersonated_by : null;
-        return {
-            session,
-            impersonatedBy,
-            isShopOwner: data?.is_shop_owner === true,
-            permissions: Array.isArray(data?.permissions) ? [...data.permissions] : [],
-        };
+        /** Only the shop's owners use the admin (the API refuses everyone else on every admin route too). */
+        if (data?.is_shop_owner !== true) {
+            redirect({ href: "/login", locale });
+            return null as unknown as AuthenticatedSession;
+        }
+        const impersonatedBy = typeof data.impersonated_by === "number" ? data.impersonated_by : null;
+        return { session, impersonatedBy };
     } catch (err) {
         if (err instanceof BackendError && (err.status === 401 || err.status === 403)) {
             /**

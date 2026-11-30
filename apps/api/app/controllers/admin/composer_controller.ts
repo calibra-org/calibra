@@ -2,7 +2,6 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { manifestFor } from "@calibra/composer/registry";
 import vine from "@vinejs/vine";
 
-import { designStorefront } from "#abilities/main";
 import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";
 import User from "#models/user";
@@ -10,6 +9,7 @@ import { recordAudit } from "#services/admin_audit_log_service";
 import { composableTemplate } from "#services/composer/design_service";
 import { HANDOFF_PAGES, mintHandoff } from "#services/composer/handoff_service";
 import { personName } from "#services/composer/lock_service";
+import { deletedAdminsById } from "#services/deleted_admins";
 import { shopUrlFor } from "#services/platform/shop_url";
 import { currentTenantId } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
@@ -24,10 +24,9 @@ const handoffValidator = vine.compile(vine.object({ page: vine.enum(HANDOFF_PAGE
 export default class AdminComposerController {
     /**
      * `POST /api/v1/admin/composer/handoff` — mint a one-time, 60-second, tenant-bound handoff token
-     * (needs `design_storefront`) and return the shop URL that exchanges it.
+     * (any owner of the shop) and return the shop URL that exchanges it.
      */
     async handoff(ctx: HttpContext) {
-        await ctx.bouncer.authorize(designStorefront);
         const { page = "home" } = await ctx.request.validateUsing(handoffValidator);
         await composableTemplate(ctx);
         const tenant = await resolveTenantByRef(String(currentTenantId()));
@@ -52,13 +51,12 @@ export default class AdminComposerController {
     }
 
     /** `GET /api/v1/admin/composer/status` — what is live: version, when, by whom; unpublished changes. */
-    async status(ctx: HttpContext) {
+    async status() {
         const tenant = await resolveTenantByRef(String(currentTenantId()));
-        const canDesign = await ctx.bouncer.allows(designStorefront);
         const template = tenant?.templateKey ?? "default";
         if (!manifestFor(template)) {
             return {
-                data: { template, composable: false, can_design: canDesign, published: null, has_unpublished_changes: false },
+                data: { template, composable: false, published: null, has_unpublished_changes: false },
             };
         }
         const tenantId = String(currentTenantId());
@@ -70,12 +68,16 @@ export default class AdminComposerController {
                       .where("tenant_id", tenantId)
                       .first()
                 : null;
-        const publisher = version?.publishedBy != null ? await User.find(version.publishedBy) : null;
+        const publisher =
+            version?.publishedBy != null
+                ? ((await User.find(version.publishedBy)) ??
+                  (await deletedAdminsById([version.publishedBy])).get(Number(version.publishedBy)) ??
+                  null)
+                : null;
         return {
             data: {
                 template,
                 composable: true,
-                can_design: canDesign,
                 published: version
                     ? {
                           id: Number(version.id),

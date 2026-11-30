@@ -1082,6 +1082,23 @@ export class DealSchema extends BaseModel {
   declare variationId: bigint | number | null
 }
 
+export class DeletedAdminSchema extends BaseModel {
+  static $columns = ['deletedAt', 'displayName', 'email', 'phone', 'tenantId', 'userId'] as const
+  $columns = DeletedAdminSchema.$columns
+  @column.dateTime()
+  declare deletedAt: DateTime
+  @column()
+  declare displayName: string | null
+  @column()
+  declare email: any | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare tenantId: bigint | number
+  @column({ isPrimary: true })
+  declare userId: bigint | number
+}
+
 export class DeliverySlotConfigSchema extends BaseModel {
   static $columns = ['closedDates', 'createdAt', 'daySurcharges', 'daysAhead', 'deliveryDays', 'enabled', 'id', 'leadTimeMinutes', 'sameDayCutoff', 'shippingMethodId', 'tenantId', 'updatedAt'] as const
   $columns = DeliverySlotConfigSchema.$columns
@@ -4015,23 +4032,6 @@ export class TenantSchema extends BaseModel {
   declare templateKey: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
-}
-
-export class UserPermissionSchema extends BaseModel {
-  static $columns = ['createdAt', 'grantedBy', 'id', 'permission', 'tenantId', 'userId'] as const
-  $columns = UserPermissionSchema.$columns
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column()
-  declare grantedBy: bigint | number | null
-  @column({ isPrimary: true })
-  declare id: bigint | number
-  @column()
-  declare permission: string
-  @column()
-  declare tenantId: bigint | number
-  @column()
-  declare userId: bigint | number
 }
 
 export class UserSchema extends BaseModel {

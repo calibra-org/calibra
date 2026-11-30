@@ -3,7 +3,7 @@ import vine from "@vinejs/vine";
 const DB_TIERS = ["shared", "dedicated"] as const;
 
 /** Known plan-limit keys the console renders with labels (absent key = unlimited). */
-export const KNOWN_LIMIT_KEYS = ["max_products", "max_storage_bytes", "max_orders_per_month", "max_staff"] as const;
+export const KNOWN_LIMIT_KEYS = ["max_products", "max_storage_bytes", "max_orders_per_month"] as const;
 /** Extra custom limit keys are preserved if they match this shape. */
 export const CUSTOM_LIMIT_KEY_RE = /^[a-z0-9_]{2,48}$/;
 

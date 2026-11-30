@@ -42,7 +42,7 @@ import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import type { Plan } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
-const KNOWN = ["max_products", "max_orders_per_month", "max_staff", "max_storage_bytes"];
+const KNOWN = ["max_products", "max_orders_per_month", "max_storage_bytes"];
 
 /** Stable empty list so the order hook's committed ids don't change identity while loading. */
 const NO_PLANS: Plan[] = [];

@@ -34,7 +34,7 @@ test.group("Platform owner credentials", (group) => {
         assert.oneOf(legacy.status(), [401, 422, 400]);
     });
 
-    test("the provisioned owner is the shop owner: holds design_storefront and may grant it", async ({ client, assert }) => {
+    test("the provisioned admin is the shop's owner", async ({ client, assert }) => {
         const pat = await operatorToken(client);
         const slug = uid();
         const shop = await provisionShop(client, pat, slug, { send_invite: false });
@@ -49,9 +49,9 @@ test.group("Platform owner credentials", (group) => {
             .header("X-Calibra-Tenant", slug)
             .header("Authorization", `Bearer ${bearer}`);
         me.assertStatus(200);
-        const access = me.body() as { is_shop_owner: boolean; permissions: string[] };
+        const access = me.body() as Record<string, unknown>;
         assert.isTrue(access.is_shop_owner);
-        assert.include(access.permissions, "design_storefront");
+        assert.notProperty(access, "permissions");
     });
 
     test("two provisions get different passwords", async ({ client, assert }) => {

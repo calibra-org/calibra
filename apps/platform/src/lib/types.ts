@@ -13,6 +13,7 @@ export type TenantMetrics = S["PlatformTenantMetrics"];
 export type OwnerCredentials = S["PlatformOwnerCredentials"];
 export type ProvisionedOwner = S["PlatformProvisionedOwner"];
 export type OwnerInvite = S["PlatformOwnerInvite"];
+export type ShopOwner = S["PlatformShopOwner"];
 export type LifecycleEvent = S["PlatformLifecycleEvent"];
 export type ImpersonationEvent = S["PlatformImpersonationEvent"];
 export type TenantListMeta = S["PlatformTenantListMeta"];

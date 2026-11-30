@@ -7,9 +7,8 @@ import { DateTime } from "luxon";
 import Banner from "#models/banner";
 import BannerTranslation from "#models/banner_translation";
 import type Media from "#models/media";
-import UserPermission from "#models/user_permission";
 import {
-    createAdmin,
+    createOwner,
     createForeignImage,
     createImage,
     dropOtherTenant,
@@ -20,7 +19,6 @@ import {
     tab,
     useTemplate,
 } from "#tests/helpers/composer";
-import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 interface LegacyBody {
     data: { placements: Record<string, Slide[]>; refs: { media: Record<string, { url: string }> } };
@@ -65,7 +63,7 @@ async function makeBanner(
 }
 
 async function editorFor(client: Parameters<typeof startSession>[0]) {
-    const owner = await createAdmin({ owner: true, name: "Mina" });
+    const owner = await createOwner({ name: "Mina" });
     return { owner, editor: tab(client, await startSession(client, owner)) };
 }
 
@@ -201,11 +199,11 @@ test.group("Composer banners: legacy adoption + slides in the design", (group) =
         assert.includeMembers(codes, ["text_html", "link_invalid", "schedule_invalid"]);
     });
 
-    test("an editor whose permission was revoked cannot read the legacy banners", async ({ client }) => {
-        const staff = await createAdmin({ grant: true });
-        const editor = tab(client, await startSession(client, staff));
+    test("an editor who is no longer an owner cannot read the legacy banners", async ({ client }) => {
+        const former = await createOwner();
+        const editor = tab(client, await startSession(client, former));
         (await editor.get("/api/v1/composer/legacy-slides")).assertStatus(200);
-        await UserPermission.query().where("user_id", String(staff.id)).where("tenant_id", TEST_TENANT_ID).delete();
+        await db.from("users").where("id", Number(former.id)).update({ role: "customer" });
         (await editor.get("/api/v1/composer/legacy-slides")).assertStatus(403);
     });
 

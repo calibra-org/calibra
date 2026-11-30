@@ -7,14 +7,14 @@ import { hashToken, looksLikeToken, mintToken, sha256 } from "#services/composer
 /**
  * Editor sessions (the shop-side `__Host-calibra_editor` cookie holds the raw `ces_` token). A
  * session dies 60 minutes after its last request (rolling) and 8 hours after it started, whichever
- * comes first, or when revoked (exit, permission lost, user removed). `last_seen_at` is written at
+ * comes first, or when revoked (exit, logout, password change, owner removed). `last_seen_at` is written at
  * most once a minute.
  */
 export const SESSION_IDLE_MINUTES = 60;
 export const SESSION_ABSOLUTE_HOURS = 8;
 const TOUCH_THROTTLE_SECONDS = 60;
 
-export type RevokeReason = "exit" | "logout" | "password" | "permission" | "user_disabled";
+export type RevokeReason = "exit" | "logout" | "password" | "user_disabled";
 
 /** Starts a session for `userId` in the request's tenant; returns the raw token (shown once). */
 export async function createSession(
@@ -74,7 +74,7 @@ export async function revokeSession(session: ComposerSession, reason: RevokeReas
 /**
  * Revokes every live session of a user, committed immediately on the admin connection (scoped to
  * the tenant explicitly). Used on refusal paths whose request transaction rolls back (a 403 must
- * still kill the session) and when a permission is revoked.
+ * still kill the session).
  */
 export async function revokeUserSessions(
     tenantId: bigint | number,

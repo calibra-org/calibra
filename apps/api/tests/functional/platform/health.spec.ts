@@ -73,7 +73,7 @@ test.group("Platform health", (group) => {
 
     test("recompute persists today's snapshot + the shop columns and is rate-limited", async ({ client, assert }) => {
         const pat = await operatorToken(client);
-        const shop = await agedShop(client, pat, { max_products: 0, max_staff: 1 });
+        const shop = await agedShop(client, pat, { max_products: 0 });
         await addDomain(shop.id, `${uid()}.example.com`, { cert_expires_at: DateTime.utc().minus({ days: 1 }).toSQL() });
 
         const res = await api(client, pat, "post", `tenants/${shop.id}/health/recompute`);
@@ -82,7 +82,6 @@ test.group("Platform health", (group) => {
         const data = res.body().data;
         assert.isString(data.computed_at);
         assert.include(data.flags, "cert_expired");
-        assert.include(data.flags, "over_limit:staff");
         assert.isAtMost(data.score, 49);
         assert.equal(data.band, "critical");
         assert.lengthOf(data.history, 1);

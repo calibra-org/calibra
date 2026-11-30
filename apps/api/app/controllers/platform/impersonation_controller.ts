@@ -8,7 +8,7 @@ import { PlatformAudit } from "#services/platform/platform_audit";
 import { impersonateValidator } from "#validators/platform/tenant_validator";
 
 /**
- * Platform → shop-staff impersonation ("log in as"). Guarded by the `platform` guard. Mints a
+ * Platform → shop-owner impersonation ("log in as"). Guarded by the `platform` guard. Mints a
  * short-lived token for the tenant's shop admin carrying an `impersonated_by:<platformUserId>`
  * ability so `/auth/me` can render a persistent banner, and records an audit row. Platform routes
  * are global, so the target user is looked up on the admin connection (no tenant RLS context here).

@@ -4,7 +4,7 @@ import { DateTime } from "luxon";
 
 /**
  * Populate `tenant_usage_daily` history: `orders` + `gmv` for each of the last N Tehran days, and
- * the point-in-time gauges (products, staff, storage) for today only. Idempotent (overwrites), so
+ * the point-in-time gauges (products, owners, storage) for today only. Idempotent (overwrites), so
  * it is safe to re-run after a deploy or a data fix.
  *
  *   node ace usage:backfill            # 90 days

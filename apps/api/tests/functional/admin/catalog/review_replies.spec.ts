@@ -14,7 +14,7 @@ async function createUser(role: "admin" | "customer", email = `${role}@replies.t
 async function resetState() {
     await db.rawQuery(`TRUNCATE TABLE "product_reviews" RESTART IDENTITY CASCADE`);
     await db.rawQuery(`TRUNCATE TABLE "products" RESTART IDENTITY CASCADE`);
-    await db.rawQuery(`TRUNCATE TABLE "users" RESTART IDENTITY CASCADE`);
+    await db.rawQuery(`TRUNCATE TABLE "users", "admin_audit_log" RESTART IDENTITY CASCADE`);
     await cache.clear();
 }
 

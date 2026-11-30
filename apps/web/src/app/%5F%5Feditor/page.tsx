@@ -21,7 +21,7 @@ const PAGES = new Set(["home", "product", "listing"]);
 
 /**
  * `/__editor` — the Composer editor. Without a valid editor session (validated by the API: session,
- * shop, permission) this is the plain 404, so a shopper learns nothing about the route. With one, it
+ * shop, owner) this is the plain 404, so a shopper learns nothing about the route. With one, it
  * renders the lazy shell mount; the shell loads the draft through the editor BFF.
  */
 export default async function EditorPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {

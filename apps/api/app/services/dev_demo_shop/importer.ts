@@ -222,7 +222,7 @@ export async function ensureTenant(preset: DemoShopPreset): Promise<number> {
     const result = await new TenantProvisioningService().provision({
         slug: preset.slug,
         name: preset.name.en,
-        /** Demo shops carry big catalogs and staff lists: on Starter they read as over-limit (unhealthy). */
+        /** Demo shops carry big catalogs: on Starter they read as over-limit (unhealthy). */
         planKey: "scale",
         currencyCode: "IRR",
         ownerEmail: preset.ownerEmail,
