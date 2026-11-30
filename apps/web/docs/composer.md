@@ -939,3 +939,17 @@ Owns `apps/web/src/composer/editor/fields/slides/**`, `packages/composer/src/tem
 4. Version retention numbers (90 days / latest 30) — confirm.
 5. Real-time lock notification via the existing Transmit SSE instead of 20 s heartbeats — worth it later if takeover latency matters.
 6. Header/footer content editing (menus, footer contact block) — explicitly v2 per decision 4; the zone model already reserves `header`/`footer`.
+
+---
+
+## 16. Foundation as built (read before extending)
+
+Where the shipped Foundation differs from, or makes precise, the plan above:
+
+- **Package API.** Commands are one `Command` union applied by `applyCommand(doc, manifest, command)` / `canApply(...)` (the named wrappers of §4.7 exist too). Validation is `validateDocument()` (sync) + `validateDesign(…, resolver)` (async refs); `normalizeDesign()` is the read path. The shell ↔ frame protocol lives in the web (`composer/editor/protocol.ts`) with hand-written guards, not zod, so the frame agent stays tiny.
+- **Home streaming.** The home awaits its first **5** sections (hero, promo strip, shortcuts, deals, promo tiles: the old above-the-fold group), not 3; `<Zone eager>` sets it per page. Renderers share the old loaders through React `cache` (`templates/bazaar/composer/home/context.ts`), so each API list is fetched once per render whatever the order.
+- **Banner pairs.** No `fallback_slice` setting: the n-th `banner_pair` on the page takes automatic banners `2n…2n+1` (`SectionProps.ordinal`). Banner sections carry `source` (`legacy_source` field kind, hidden) and `slides`; the renderer reads the legacy placement while `source` is set, else the slides (`slidesToBanners`).
+- **Lock + writes.** The tab id travels as `X-Composer-Tab` on every lock and write request. A write from a tab that does not hold a live lock gets 409 `E_COMPOSER_LOCK_LOST` (with the holder) when someone else holds it and 423 `E_COMPOSER_NO_LOCK` when nobody does. A heartbeat on an expired lock nobody took re-acquires it.
+- **Edit mode** requires `?_cmp=frame` AND a valid editor session; an editor browsing the shop normally sees the published shop.
+- **Published design payload** is `{ version, document, refs }` with `refs` resolved per locale (media url/size, collection / category slug + title); the draft GET carries the same `refs` plus `legacy.placements`.
+- **Not in Foundation (open):** the prune job (§3.2 retention), log redaction of the `t` parameter, the Docker image check for `@calibra/composer` (`pnpm deploy`), the retired-endpoint 410s (D and E own those controllers), and the product / listing pages rendering from their compositions (C).
