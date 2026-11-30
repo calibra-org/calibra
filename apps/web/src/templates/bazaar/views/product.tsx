@@ -6,6 +6,7 @@ import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
 import type { ProductPageModel } from "#/lib/page-models/product";
 import type { ShippingEstimateModel } from "#/lib/page-models/shipping-estimate";
+import { productImageSrc } from "#/lib/product-image";
 
 import type { CategoryNode } from "../lib/category-tree";
 import { PDP_SECTIONS } from "../lib/pdp";
@@ -72,7 +73,7 @@ export function ProductView({ data }: { data: ProductViewData }) {
           }
         : null;
     const category = model.categoryTrail.at(-1) ?? null;
-    const image = model.gallery[0]?.thumb ?? product.featured_image_url ?? null;
+    const image = model.gallery[0]?.url ?? productImageSrc(product);
     const digital = Boolean(product.downloadable || product.virtual);
     const services = (
         <ServiceRows warranty={product.warranty} digital={digital} estimate={data.estimate} deliverTo={data.deliverTo} />

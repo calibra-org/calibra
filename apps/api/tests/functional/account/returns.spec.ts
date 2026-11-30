@@ -363,7 +363,12 @@ test.group("Admin / returns — lifecycle", (group) => {
         const { DateTime } = await import("luxon");
         const { setQuietHoursClock, pinQuietHoursClockToNoon } = await import("#tests/helpers/messaging");
         const { admin, row } = await requested(1);
-        setQuietHoursClock(DateTime.fromISO("2026-11-29T23:30:00", { zone: "Asia/Tehran" }).toUTC());
+        /** Tomorrow 23:30 Tehran: quiet, and its morning release is still in the real future, so the dispatcher holds it. */
+        const quietNight = DateTime.now()
+            .setZone("Asia/Tehran")
+            .plus({ days: 1 })
+            .set({ hour: 23, minute: 30, second: 0, millisecond: 0 });
+        setQuietHoursClock(quietNight.toUTC());
         await client.post(`/api/v1/admin/returns/${row.id}/approve`).loginAs(admin).json({});
         const rows = await deliveries({ type: "return_approved" });
         const sms = rows.find((r) => r.channel === "sms")!;

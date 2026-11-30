@@ -3023,6 +3023,15 @@ export interface components {
             per_order_limit: number | null;
         };
         /**
+         * SourceImage
+         * @description Full-size stored original of an image with its pixel size, for clients that resize on their own (the storefront renders through an image optimizer). `width` / `height` are `null` for vector or legacy assets whose size was never measured.
+         */
+        SourceImage: {
+            url: string;
+            width: number | null;
+            height: number | null;
+        };
+        /**
          * Product
          * @description Storefront product card payload — matches `ProductTransformer.toObject()` exactly. Money fields are flat integer minor units (`regular_price`, `sale_price`, `effective_price`); `on_sale` reflects the resolved sale window. Locale-dependent fields (`name`, `short_description`) come from the active locale.
          */
@@ -3069,6 +3078,8 @@ export interface components {
             short_description?: string | null;
             locale: string;
             featured_image_url?: string | null;
+            /** @description The featured image's full-size original, for clients that resize it themselves. */
+            featured_image?: components["schemas"]["SourceImage"] | null;
             /** @description Medium-size URLs of every gallery image in position order (the first is the featured image). */
             gallery_image_urls?: string[];
             /**
@@ -3315,6 +3326,10 @@ export interface components {
             parent_id?: number | null;
             display?: string | null;
             image_media_id?: number | null;
+            /** @description Small (thumbnail) rendition of the linked image, for fixed-size cells. */
+            image_url?: string | null;
+            /** @description The linked image's full-size original, for clients that resize it themselves. */
+            image?: components["schemas"]["SourceImage"] | null;
             menu_order: number;
             name?: string | null;
             slug?: string | null;
@@ -3355,6 +3370,10 @@ export interface components {
         Brand: {
             id: number;
             image_media_id?: number | null;
+            /** @description Small (thumbnail) rendition of the linked image, for fixed-size cells. */
+            image_url?: string | null;
+            /** @description The linked image's full-size original, for clients that resize it themselves. */
+            image?: components["schemas"]["SourceImage"] | null;
             menu_order: number;
             name?: string | null;
             slug?: string | null;

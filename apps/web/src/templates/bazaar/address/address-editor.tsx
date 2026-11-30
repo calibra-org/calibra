@@ -15,11 +15,13 @@ import { AddressFields } from "./address-fields";
 /**
  * Add / edit an address in a bazaar sheet (a bottom sheet on phones, a centred dialog from `md`),
  * on the shared `useAddressForm` (validation, save, API field errors). Hands the saved address to
- * `onSaved` and closes. Mount it with a fresh `key` per open so the draft starts from `initial`.
+ * `onSaved` and closes. Drive it with `useOverlay` and key it with the overlay's `session`, so each
+ * opening starts from `initial`.
  */
 export function AddressEditor({
     open,
     onOpenChange,
+    onOpenChangeComplete,
     addressId,
     initial,
     regions,
@@ -29,6 +31,7 @@ export function AddressEditor({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onOpenChangeComplete?: (open: boolean) => void;
     addressId: string | null;
     initial: AddressDraft;
     regions: Region[];
@@ -54,6 +57,7 @@ export function AddressEditor({
             onOpenChange={(next) => {
                 if (!form.pending) onOpenChange(next);
             }}
+            onOpenChangeComplete={onOpenChangeComplete}
             title={addressId ? t("editTitle") : t("addTitle")}
             footer={
                 <Button block size="lg" loading={form.pending} onClick={() => void submit()}>

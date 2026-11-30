@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType, ReactElement, ReactNode } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
+import { useEnterAnimatedOpen, useFrozenWhileClosing } from "#/templates/bazaar/lib/overlay";
 
 import { iconButtonClasses } from "./styles";
 
@@ -17,6 +18,8 @@ export interface SheetProps {
     open?: boolean;
     defaultOpen?: boolean;
     onOpenChange?: (open: boolean) => void;
+    /** Fires after the enter / exit animation settles (`useOverlay` releases its payload on `false`). */
+    onOpenChangeComplete?: (open: boolean) => void;
     /** An element that opens the sheet (rendered through Base UI's `render`, so it keeps its own markup). */
     trigger?: ReactElement;
     /** Visible heading and accessible name. */
@@ -38,9 +41,6 @@ export interface SheetProps {
     className?: string;
     bodyClassName?: string;
 }
-
-const BACKDROP =
-    "fixed inset-0 z-overlay bg-scrim transition-opacity duration-250 ease-(--ease-sheet) data-starting-style:opacity-0 data-ending-style:opacity-0";
 
 function Header({
     title,
@@ -88,6 +88,12 @@ function Footer({ footer }: { footer?: ReactNode }) {
  * scroll lock, Esc, return focus) and a **Dialog** for `full`. Controlled (`open` + `onOpenChange`)
  * or uncontrolled with a `trigger`. RTL-aware: `end` slides from the left in Persian.
  *
+ * Motion comes from styles.css (`motion-sheet-bottom` / `motion-sheet-end` / `motion-layer` plus the
+ * matching backdrop): a spring slide on phones, a dialog-style scale + fade where `bottom` turns into a
+ * centred dialog (`md`). A sheet that mounts already open still animates in, and its header, body and
+ * footer stay frozen while it animates out, so callers may clear the state it was opened for in the
+ * same render they close it.
+ *
  * ```tsx
  * <Sheet open={open} onOpenChange={setOpen} title={t("sort")} footer={<Button block>…</Button>}>
  *     …
@@ -98,6 +104,7 @@ export function Sheet({
     open,
     defaultOpen,
     onOpenChange,
+    onOpenChangeComplete,
     trigger,
     title,
     hideTitle,
@@ -111,33 +118,37 @@ export function Sheet({
 }: SheetProps) {
     const locale = useLocale();
     const handleChange = (next: boolean) => onOpenChange?.(next);
+    const shownOpen = useEnterAnimatedOpen(open);
+    const content = useFrozenWhileClosing({ title, description, footer, headerEnd, children }, shownOpen !== false);
+    const header = (Parts: Pick<Parameters<typeof Header>[0], "Title" | "Description" | "Close">) => (
+        <Header
+            title={content.title}
+            hideTitle={hideTitle}
+            description={content.description}
+            headerEnd={content.headerEnd}
+            {...Parts}
+        />
+    );
     const body = (
-        <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4", bodyClassName)}>{children}</div>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4", bodyClassName)}>{content.children}</div>
     );
 
     if (side === "full") {
         return (
-            <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={handleChange}>
+            <Dialog.Root
+                open={shownOpen}
+                defaultOpen={defaultOpen}
+                onOpenChange={handleChange}
+                onOpenChangeComplete={onOpenChangeComplete}
+            >
                 {trigger ? <Dialog.Trigger render={trigger} /> : null}
                 <Dialog.Portal>
                     <Dialog.Popup
-                        className={cn(
-                            "fixed inset-0 z-overlay flex flex-col bg-surface outline-none",
-                            "transition-[opacity,translate] duration-250 ease-(--ease-out-expo) data-starting-style:translate-y-4 data-starting-style:opacity-0 data-ending-style:opacity-0",
-                            className,
-                        )}
+                        className={cn("fixed inset-0 z-overlay flex flex-col bg-surface outline-none motion-layer", className)}
                     >
-                        <Header
-                            title={title}
-                            hideTitle={hideTitle}
-                            description={description}
-                            headerEnd={headerEnd}
-                            Title={Dialog.Title}
-                            Description={Dialog.Description}
-                            Close={Dialog.Close}
-                        />
+                        {header({ Title: Dialog.Title, Description: Dialog.Description, Close: Dialog.Close })}
                         {body}
-                        <Footer footer={footer} />
+                        <Footer footer={content.footer} />
                     </Dialog.Popup>
                 </Dialog.Portal>
             </Dialog.Root>
@@ -149,16 +160,15 @@ export function Sheet({
     const rtl = directionFor(locale as Locale) === "rtl";
     return (
         <Drawer.Root
-            open={open}
+            open={shownOpen}
             defaultOpen={defaultOpen}
             onOpenChange={handleChange}
+            onOpenChangeComplete={onOpenChangeComplete}
             swipeDirection={isEnd ? (rtl ? "left" : "right") : "down"}
         >
             {trigger ? <Drawer.Trigger render={trigger} /> : null}
             <Drawer.Portal>
-                <Drawer.Backdrop
-                    className={cn(BACKDROP, "opacity-[calc(1-var(--drawer-swipe-progress,0))] data-swiping:duration-0")}
-                />
+                <Drawer.Backdrop className="fixed inset-0 z-overlay bg-scrim motion-backdrop-sheet" />
                 <Drawer.Viewport
                     className={cn(
                         "fixed inset-0 z-overlay flex",
@@ -168,10 +178,9 @@ export function Sheet({
                     <Drawer.Popup
                         className={cn(
                             "flex flex-col bg-surface text-foreground shadow-popover outline-none",
-                            "transition-transform duration-[400ms] ease-(--ease-sheet) data-swiping:select-none data-swiping:duration-0",
                             isEnd
-                                ? "h-full w-[min(26rem,calc(100vw-2.5rem))] translate-x-(--drawer-swipe-movement-x) data-starting-style:translate-x-full data-ending-style:translate-x-full rtl:data-starting-style:-translate-x-full rtl:data-ending-style:-translate-x-full"
-                                : "max-h-[88dvh] w-full translate-y-(--drawer-swipe-movement-y) rounded-t-sheet data-starting-style:translate-y-full data-ending-style:translate-y-full md:max-h-[80dvh] md:max-w-lg md:rounded-sheet",
+                                ? "h-full w-[min(26rem,calc(100vw-2.5rem))] motion-sheet-end"
+                                : "max-h-[88dvh] w-full rounded-t-sheet motion-sheet-bottom md:max-h-[80dvh] md:max-w-lg md:rounded-sheet",
                             className,
                         )}
                     >
@@ -182,17 +191,9 @@ export function Sheet({
                             />
                         ) : null}
                         <Drawer.Content className="flex min-h-0 flex-1 flex-col">
-                            <Header
-                                title={title}
-                                hideTitle={hideTitle}
-                                description={description}
-                                headerEnd={headerEnd}
-                                Title={Drawer.Title}
-                                Description={Drawer.Description}
-                                Close={Drawer.Close}
-                            />
+                            {header({ Title: Drawer.Title, Description: Drawer.Description, Close: Drawer.Close })}
                             {body}
-                            <Footer footer={footer} />
+                            <Footer footer={content.footer} />
                         </Drawer.Content>
                     </Drawer.Popup>
                 </Drawer.Viewport>

@@ -1,5 +1,6 @@
 import { pickCategoryImage } from "#/lib/category-image";
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
+import { productImageSrc } from "#/lib/product-image";
 
 import type { CategoryNode } from "./category-tree";
 import { hasLiveDeal, isSoldOut, saleDiscount } from "./product";
@@ -26,7 +27,7 @@ export function pickHeroProducts(featured: readonly CardProduct[], fallback: rea
     const out: CardProduct[] = [];
     for (const product of [...featured, ...fallback]) {
         if (out.length >= max) break;
-        if (seen.has(product.id) || !product.featured_image_url || isSoldOut(product)) continue;
+        if (seen.has(product.id) || !productImageSrc(product) || isSoldOut(product)) continue;
         if (product.effective_price === null || product.effective_price === undefined) continue;
         seen.add(product.id);
         out.push(product);
@@ -162,7 +163,7 @@ export function buildPromoBanners(lists: readonly CategoryProducts[], max = 4): 
             const percent = bestDiscount(list.products);
             const imageSource = percent !== null ? onSaleFirst(list.products) : list.products;
             const images = imageSource
-                .map((p) => p.featured_image_url)
+                .map((p) => productImageSrc(p))
                 .filter((src): src is string => typeof src === "string" && src !== "")
                 .slice(0, 2);
             if (images.length === 0) return null;

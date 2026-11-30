@@ -8,6 +8,7 @@ import { buttonClass } from "#/components/ui/button";
 import { getCategories, listProducts, productRail } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { requireTenant } from "#/lib/tenant/current-tenant";
 
 /**
@@ -32,7 +33,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     ]);
     const roots = categories.filter((c) => !c.parent_id).slice(0, 8);
     const heroProducts = (featured.length >= 4 ? featured : [...featured, ...newest])
-        .filter((p, i, all) => (p.gallery_image_urls?.[0] ?? p.featured_image_url) && all.findIndex((x) => x.id === p.id) === i)
+        .filter((p, i, all) => productImageSrc(p) && all.findIndex((x) => x.id === p.id) === i)
         .slice(0, 4);
     const brand = tenant.branding;
     const total = catalog?.meta.total ?? 0;
@@ -75,7 +76,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                                     >
                                         <span className="relative block aspect-square overflow-hidden rounded-lg bg-muted">
                                             <ProductImage
-                                                src={product.gallery_image_urls?.[0] ?? product.featured_image_url}
+                                                src={productImageSrc(product)}
                                                 alt={product.name ?? ""}
                                                 sizes="(min-width: 1024px) 20vw, 45vw"
                                                 priority

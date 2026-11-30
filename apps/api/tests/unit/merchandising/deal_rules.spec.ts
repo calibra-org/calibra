@@ -113,7 +113,7 @@ test.group("deal rules / payload + limits + pricing", () => {
         assert.equal(payload.remaining, 14);
         assert.equal(payload.per_order_limit, 2);
         assert.isNull(dealPayload(null));
-        assert.isNull(dealPayload(deal()).sold_percent);
+        assert.isNull(dealPayload(deal())!.sold_percent);
     });
 
     test("the quantity limit is the lower of the per-order limit and what is left", ({ assert }) => {

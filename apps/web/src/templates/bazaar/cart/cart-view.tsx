@@ -236,7 +236,7 @@ function FilledCart({
                         {tb("shippingNote")}
                     </p>
                 </div>
-                <div className="border-y border-divider py-1 lg:rounded-tile lg:border lg:px-5">
+                <div className="border-y border-divider px-4 py-1 lg:rounded-tile lg:border lg:px-5">
                     <CouponBox cart={cart} />
                 </div>
                 <p className="flex items-center justify-center gap-2 py-1 text-caption text-muted-foreground">
