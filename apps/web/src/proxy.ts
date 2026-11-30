@@ -119,7 +119,8 @@ function withPreviewCookie(response: NextResponse, change: string | null): NextR
  * API, and every non-OK outcome rewrites to a `/platform/*` page — so no shop route ever renders
  * without an active tenant whose template this app serves. The shop's `template_key` picks a route
  * tree from the template registry (`lib/templates/registry.ts`): `default` renders `app/[locale]`,
- * `bazaar` renders `app/bazaar/[locale]`, through an internal rewrite after next-intl's locale
+ * `bazaar` renders `app/bazaar/[tenant]/[locale]` (the shop slug is a route param, so its pages are
+ * cached per shop), through an internal rewrite after next-intl's locale
  * routing (the visitor's URL never changes). On success the tenant rides to the render path as
  * request headers (`x-calibra-tenant` for API scoping, `x-calibra-tenant-data` for branding,
  * `x-calibra-template`). Tenant, template and locale are independent axes.

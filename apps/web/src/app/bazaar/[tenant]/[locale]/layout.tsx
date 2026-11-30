@@ -122,7 +122,8 @@ export default async function BazaarLayout({
         editorState(),
     ]);
     const direction = directionFor(locale as Locale);
-    const clientNamespaces = editor.edit ? [...BAZAAR_CLIENT_MESSAGES.root, "composer"] : BAZAAR_CLIENT_MESSAGES.root;
+    const shipped: readonly string[] = BAZAAR_CLIENT_MESSAGES.root;
+    const clientNamespaces = editor.edit ? [...shipped, "composer"] : shipped;
 
     return (
         <html

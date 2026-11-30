@@ -8,7 +8,7 @@ import { createClientGraph, isCovered } from "#/lib/i18n/client-graph";
 import { BAZAAR_CLIENT_MESSAGES, type BazaarClientSegment } from "#/lib/i18n/client-namespaces";
 
 const SRC = fileURLToPath(new URL("../../", import.meta.url));
-const TREE = path.join(SRC, "app/bazaar/[locale]");
+const TREE = path.join(SRC, "app/bazaar/[tenant]/[locale]");
 
 function files(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {
