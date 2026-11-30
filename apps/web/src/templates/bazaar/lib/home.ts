@@ -1,3 +1,4 @@
+import { pickCategoryImage } from "#/lib/category-image";
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
 
 import type { CategoryNode } from "./category-tree";
@@ -64,12 +65,17 @@ export function bestDiscount(
 }
 
 /**
- * The image a category tile shows: the category's own image when the API sends one, else the
- * first product image from that category's list, else `null` (an icon tile).
+ * The image a category tile shows: the category's own image when the API sends one, else a photo
+ * from that category's products (`pickCategoryImage()`: one named like the category first, avoiding
+ * photos in `used`), else `null` (an icon tile).
  */
-export function categoryTileImage(node: Pick<CategoryNode, "image">, products: readonly CardProduct[]): string | null {
+export function categoryTileImage(
+    node: Pick<CategoryNode, "image" | "name">,
+    products: readonly CardProduct[],
+    used?: Set<string>,
+): string | null {
     if (node.image) return node.image;
-    return products.find((product) => product.featured_image_url)?.featured_image_url ?? null;
+    return pickCategoryImage(node.name, products, used);
 }
 
 /**

@@ -1,9 +1,11 @@
 import "server-only";
+import { cache } from "react";
 import { type CatalogParams, toProductQuery } from "#/lib/catalog-query";
 import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
 import type { ProductPage } from "#/lib/client/use-infinite-products";
 import { getAttributesWithTerms, getBrands, getMoneyConfig, listProducts, type ProductListQuery } from "#/lib/data";
 import type { MoneyFormatConfig } from "#/lib/format";
+import { pickCategoryImage } from "#/lib/category-image";
 
 /** A brand facet option (URL value + label). */
 export interface CatalogBrandOption {
@@ -127,29 +129,47 @@ export interface CategoryLandingModel {
     now: number;
 }
 
-/**
- * The first product photo of each category (one-product reads in parallel; failures are `null`):
- * category tiles while the API serves no category images.
- */
-export async function firstProductImages(categoryIds: readonly number[]): Promise<Record<number, string | null>> {
-    const entries = await Promise.all(
-        categoryIds.map(async (id) => {
-            const [product] = await cardRail({ category: String(id), limit: 1 });
-            return [id, product?.featured_image_url ?? null] as const;
-        }),
+/** A category a photo is wanted for. */
+export interface ImageCategory {
+    id: number;
+    name: string;
+}
+
+/** How many best sellers per category the photo is chosen from. */
+const IMAGE_CANDIDATES = 4;
+
+/** Request-memoized: the hub and a landing can ask for the same set without a second round. */
+const loadCategoryImages = cache(async (serialized: string): Promise<Record<number, string | null>> => {
+    const categories = JSON.parse(serialized) as ImageCategory[];
+    const lists = await Promise.all(
+        categories.map((category) =>
+            cardRail({ category: String(category.id), sort: "popularity", limit: IMAGE_CANDIDATES }),
+        ),
     );
-    return Object.fromEntries(entries);
+    const used = new Set<string>();
+    return Object.fromEntries(categories.map((category, i) => [category.id, pickCategoryImage(category.name, lists[i] ?? [], used)]));
+});
+
+/**
+ * A product photo per category, for tiles while the API serves no category images (G2): chosen
+ * from each category's best sellers by `pickCategoryImage()` — a product named like the category
+ * first, and no photo twice on the page while another is available. One small read per category,
+ * in parallel and memoized per request; failures are `null`. Drop it once categories carry images.
+ */
+export function categoryImages(categories: readonly ImageCategory[]): Promise<Record<number, string | null>> {
+    if (categories.length === 0) return Promise.resolve({});
+    return loadCategoryImages(JSON.stringify(categories.map(({ id, name }) => ({ id, name }))));
 }
 
 /**
  * Load a category landing's rails in one parallel round: live deals, best sellers, newest and
  * featured products of the category, its product count and price span, plus one product photo per
- * `tileCategoryIds` entry for the sub-category tiles. Rails that fail or come back
+ * `tileCategories` entry for the sub-category tiles. Rails that fail or come back
  * empty are simply empty (the view hides them).
  */
 export async function loadCategoryLanding(
     categoryId: number,
-    tileCategoryIds: readonly number[] = [],
+    tileCategories: readonly ImageCategory[] = [],
 ): Promise<CategoryLandingModel> {
     const category = String(categoryId);
     const money = await getMoneyConfig();
@@ -159,7 +179,7 @@ export async function loadCategoryLanding(
         cardRail({ category, sort: "newest", limit: 12 }),
         cardRail({ category, featured: true, limit: 12 }),
         priceSpan({ category }, money),
-        firstProductImages(tileCategoryIds),
+        categoryImages(tileCategories),
     ]);
     return {
         total: popular?.meta.total ?? 0,

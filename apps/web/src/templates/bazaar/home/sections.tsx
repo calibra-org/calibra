@@ -252,12 +252,13 @@ export function CategoryTiles({ lists, tree }: { lists: readonly CategoryProduct
     const t = useTranslations("bazaar.home");
     if (tree.length === 0) return null;
     const byId = new Map(lists.map((list) => [list.node.id, list.products]));
+    const used = new Set<string>();
     return (
         <section aria-labelledby="home-shop-by-category" className="flex flex-col gap-3">
             <SectionHeader title={<span id="home-shop-by-category">{t("shopByCategory")}</span>} href="/categories" />
             <ul className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6 lg:grid-cols-8">
                 {tree.slice(0, 8).map((node) => {
-                    const image = categoryTileImage(node, byId.get(node.id) ?? []);
+                    const image = categoryTileImage(node, byId.get(node.id) ?? [], used);
                     return (
                         <li key={node.id}>
                             <Link

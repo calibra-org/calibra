@@ -73,7 +73,7 @@ export default async function CategoryPage({
                     data={data}
                     landing={await loadCategoryLanding(
                         category.id,
-                        data.tiles.filter((tile) => !tile.image).map((tile) => tile.id),
+                        data.tiles.filter((tile) => !tile.image),
                     )}
                 />
             ) : (
