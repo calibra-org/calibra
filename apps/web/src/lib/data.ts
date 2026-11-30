@@ -99,23 +99,45 @@ export const getBrands = cache(async (): Promise<Brand[]> => {
     }
 });
 
-/** Attributes with their terms — the attribute facets of the catalog filter and the PDP picker labels. */
+/**
+ * Attributes with their terms — the attribute facets of the catalog filter and the PDP picker labels.
+ * One call (`include=terms`), not one per attribute.
+ */
 export const getAttributesWithTerms = cache(async (): Promise<{ attribute: Attribute; terms: AttributeTerm[] }[]> => {
     try {
         const api = await apiServer();
-        const { data } = await api.storefront.GET("/api/v1/attributes");
-        const attributes = data?.data ?? [];
-        return await Promise.all(
-            attributes.map(async (attribute) => {
-                const res = await api.storefront.GET("/api/v1/attributes/{id}/terms", { params: { path: { id: attribute.id } } });
-                const terms = (res.data?.data ?? []).slice().sort((a, b) => a.menu_order - b.menu_order);
-                return { attribute, terms };
-            }),
-        );
+        const { data } = await api.storefront.GET("/api/v1/attributes", { params: { query: { include: "terms" } } });
+        return (data?.data ?? []).map(({ terms, ...attribute }) => ({
+            attribute,
+            terms: (terms ?? []).slice().sort((a, b) => a.menu_order - b.menu_order),
+        }));
     } catch {
         return [];
     }
 });
+
+export type ProductFacets = Schemas["ProductFacets"];
+
+/** Request-memoized by the query's VALUE, like {@link listProducts}. */
+const productFacetsByKey = cache(async (key: string): Promise<ProductFacets | null> => {
+    const query = JSON.parse(key) as ProductListQuery;
+    const api = await apiServer();
+    const { data } = await api.storefront.GET("/api/v1/products/facets", { params: { query } });
+    return data?.data ?? null;
+});
+
+/**
+ * A listing's facets in one cached call: the match count and the price span (minor units) over the
+ * query's filters (its `min_price` / `max_price`, page, limit and sort are ignored).
+ */
+export function getProductFacets(query: ProductListQuery): Promise<ProductFacets | null> {
+    const rest: Record<string, unknown> = { ...query };
+    for (const key of ["min_price", "max_price", "page", "limit", "sort", "fields"]) delete rest[key];
+    const entries = Object.entries(rest)
+        .filter(([, value]) => value !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return productFacetsByKey(JSON.stringify(Object.fromEntries(entries)));
+}
 
 /**
  * The shop's merchandising placements (home hero carousel, promo tiles, …) with the banners live
@@ -136,7 +158,8 @@ export const getPlacements = cache(async (): Promise<StorefrontPlacement[]> => {
 const listProductsByKey = cache(async (key: string): Promise<{ data: Product[]; meta: PaginationMeta }> => {
     const query = JSON.parse(key) as ProductListQuery;
     const api = await apiServer();
-    const { data } = await api.storefront.GET("/api/v1/products", { params: { query } });
+    /** Every listing renders cards: the slim projection skips sku, dimensions, descriptions and the gallery. */
+    const { data } = await api.storefront.GET("/api/v1/products", { params: { query: { fields: "card", ...query } } });
     return data ?? { data: [], meta: { page: 1, limit: query.limit ?? 20, total: 0, lastPage: 0 } };
 });
 

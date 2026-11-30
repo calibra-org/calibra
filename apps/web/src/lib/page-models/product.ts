@@ -68,12 +68,6 @@ export interface SpecGroup {
     rows: SpecRow[];
 }
 
-/** The undeclared stock summary on the product detail payload. */
-interface InventorySummary {
-    total: number;
-    low_stock: boolean;
-}
-
 /** Everything a product page renders, template-agnostic. */
 export interface ProductPageModel {
     product: ProductDetail;
@@ -229,13 +223,8 @@ export async function loadProductPage(product: ProductDetail): Promise<ProductPa
     }
 
     const stats = reviewStats(reviews);
-    /**
-     * `inventory` is served by the API but not declared in the OpenAPI `ProductDetail` yet, so it is
-     * read defensively; a missing block simply hides the urgency line.
-     */
-    const inventory = (product as ProductDetail & { inventory?: InventorySummary | null }).inventory;
-    const lowStockCount =
-        product.type !== "variable" && inventory && inventory.low_stock && inventory.total > 0 ? inventory.total : null;
+    /** The API's public "only N left" count (exact stock is never public); `null` hides the urgency line. */
+    const lowStockCount = product.low_stock_remaining ?? null;
     const image = product.images?.[0]?.url ?? productImageSrc(product);
     const jsonLd = {
         "@context": "https://schema.org",
