@@ -209,6 +209,8 @@ function agentCss(
      * before hydration is a hydration mismatch React refuses to patch.
      */
     for (const ids of orders) ids.forEach((id, index) => out.push(`${sel(id)}{order:${index}}`));
+    /** The canvas is a full shop page with its own Next.js dev indicator; hide it so only the editor's shows (dev only; absent in production). */
+    out.push("nextjs-portal{display:none!important}");
     out.push(
         `@media ${PHONE_MEDIA}{[data-cmp-hidden~="mobile"] > *{${COLLAPSED}}}`,
         `@media ${DESKTOP_QUERY}{[data-cmp-hidden~="desktop"] > *{${COLLAPSED}}}`,
