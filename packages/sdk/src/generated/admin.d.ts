@@ -7528,6 +7528,8 @@ export interface components {
             image_media_id?: number | null;
             /** @description Convenience read-only URL resolved from the linked media row; `null` when no asset is attached. */
             image_url?: string | null;
+            /** @description Categories only: the lucide icon name (kebab-case, e.g. `gamepad-2`) the storefront shows for the category, or `null` for none. Absent on tags, brands and attribute terms. */
+            icon?: string | null;
             menu_order?: number;
             /** @description Number of products linked to this taxonomy row. Always populated on the admin index endpoints (a `withCount` subquery runs alongside the row fetch). `null` on reads that don't carry the count (e.g. `show` or storefront list endpoints). */
             used_count?: number | null;
@@ -13939,6 +13941,8 @@ export interface operations {
                 "application/json": {
                     parent_id?: number | null;
                     image_media_id?: number | null;
+                    /** @description A canonical lucide icon name of the installed lucide version (kebab-case, e.g. `smartphone`); `null` clears it. Unknown names are a 422. */
+                    icon?: string | null;
                     /** @default 0 */
                     menu_order?: number;
                     translations: components["schemas"]["AdminTranslationInput"][];
@@ -14036,6 +14040,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description A canonical lucide icon name of the installed lucide version (kebab-case, e.g. `smartphone`); `null` clears it. Unknown names are a 422. */
+                    icon?: string | null;
+                } & {
                     [key: string]: unknown;
                 };
             };
@@ -14093,6 +14100,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description A canonical lucide icon name of the installed lucide version (kebab-case, e.g. `smartphone`); `null` clears it. Unknown names are a 422. */
+                    icon?: string | null;
+                } & {
                     [key: string]: unknown;
                 };
             };

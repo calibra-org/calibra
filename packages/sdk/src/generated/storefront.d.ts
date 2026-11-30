@@ -3113,6 +3113,8 @@ export interface components {
             parent_id?: number | null;
             display?: string | null;
             image_media_id?: number | null;
+            /** @description Merchant-picked lucide icon name in kebab-case (e.g. `smartphone`, `gamepad-2`), shown by the storefront menus and category tiles. `null` when none was picked — the storefront then falls back to a name-based default. */
+            icon?: string | null;
             menu_order: number;
             name?: string | null;
             slug?: string | null;
