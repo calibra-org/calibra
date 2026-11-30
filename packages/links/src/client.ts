@@ -1,7 +1,7 @@
 import { type LinkValue, linkKey, linkRef, refKey } from "./model";
+import type { LinkTarget } from "./rank";
 import { readLink } from "./read";
 import { kindsOfGroup } from "./registry";
-import type { LinkTarget } from "./rank";
 import type { LinkSearchParams } from "./search";
 
 /**
@@ -72,7 +72,10 @@ export function readRecents(storage: StorageLike | null | undefined, key: string
                 label: candidate.label.slice(0, 200),
                 secondary: typeof candidate.secondary === "string" ? candidate.secondary.slice(0, 200) : null,
                 path: typeof candidate.path === "string" ? candidate.path.slice(0, 500) : null,
-                thumbnail: typeof candidate.thumbnail === "string" && /^https?:\/\//.test(candidate.thumbnail) ? candidate.thumbnail : null,
+                thumbnail:
+                    typeof candidate.thumbnail === "string" && /^https?:\/\//.test(candidate.thumbnail)
+                        ? candidate.thumbnail
+                        : null,
                 published: candidate.published !== false,
             });
         }

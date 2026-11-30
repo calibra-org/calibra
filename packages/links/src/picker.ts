@@ -32,7 +32,15 @@ export type PickerOption =
     /** A thing to link to. `drill`: a category whose children the tree can open. */
     | { type: "target"; id: string; target: LinkTarget; drill: boolean }
     /** Use what was pasted (a shop link matched to its target, or an external address). */
-    | { type: "paste"; id: string; link: LinkValue; target: LinkTarget | null; external: boolean; insecure: boolean; pending: boolean }
+    | {
+          type: "paste";
+          id: string;
+          link: LinkValue;
+          target: LinkTarget | null;
+          external: boolean;
+          insecure: boolean;
+          pending: boolean;
+      }
     /** Link to the shop's search results for the query. */
     | { type: "search"; id: string; link: LinkValue; query: string }
     /** Switch to typing an external address. */
@@ -122,7 +130,9 @@ export function pickerSections(input: PickerModelInput): PickerSection[] {
         for (const kind of SUGGEST_ORDER) {
             push(
                 kind,
-                data.results.filter((target) => LINK_KINDS[target.kind].group === kind).map((target) => targetOption(target, true)),
+                data.results
+                    .filter((target) => LINK_KINDS[target.kind].group === kind)
+                    .map((target) => targetOption(target, true)),
             );
         }
         return sections;

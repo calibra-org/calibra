@@ -1,5 +1,5 @@
-import type { LinkGroup } from "./registry";
 import type { LinkTarget } from "./rank";
+import type { LinkGroup } from "./registry";
 
 /**
  * The picker's search client, framework-agnostic so the storefront editor and the admin share it
@@ -42,6 +42,8 @@ export interface LinkSearchController {
     /** Changes the params; typing is debounced, filter / tree changes go out at once. */
     set(params: LinkSearchParams): void;
     retry(): void;
+    /** Drops the pending debounce and request; the controller stays usable (an effect cleanup). */
+    cancel(): void;
     dispose(): void;
 }
 
@@ -131,6 +133,11 @@ export function createLinkSearch(fetcher: LinkSearchFetcher, options: LinkSearch
         retry() {
             cache.delete(searchKey(state.params));
             run(state.params);
+        },
+        cancel() {
+            if (timer !== null) clearTimer(timer);
+            timer = null;
+            controller?.abort();
         },
         dispose() {
             disposed = true;

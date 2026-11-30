@@ -76,10 +76,7 @@ export function rankTargets<T extends LinkTarget>(query: string, targets: readon
             return { target, index, score };
         })
         .filter((entry) => entry.score > 0);
-    scored.sort(
-        (a, b) =>
-            b.score - a.score || a.target.label.length - b.target.label.length || a.index - b.index,
-    );
+    scored.sort((a, b) => b.score - a.score || a.target.label.length - b.target.label.length || a.index - b.index);
     return scored.map((entry) => entry.target);
 }
 

@@ -167,7 +167,11 @@ function entityDefinition<K extends EntityKind>(
             return entity ? options.url(encodeSlug(entity.slug)) : null;
         },
         stableHref: (link, entity) =>
-            options.stable ? options.stable((link as { id: number }).id, entity) : entity ? options.url(encodeSlug(entity.slug)) : null,
+            options.stable
+                ? options.stable((link as { id: number }).id, entity)
+                : entity
+                  ? options.url(encodeSlug(entity.slug))
+                  : null,
         fromPath: options.fromPath,
     };
 }

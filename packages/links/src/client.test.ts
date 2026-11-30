@@ -8,7 +8,16 @@ import { createLinkSearch, type LinkSearchResult } from "./search";
 
 function target(id: number): LinkTarget {
     const link: LinkValue = { v: 1, kind: "category", id };
-    return { key: linkKey(link), kind: "category", link, label: `c${id}`, secondary: null, path: null, thumbnail: null, published: true };
+    return {
+        key: linkKey(link),
+        kind: "category",
+        link,
+        label: `c${id}`,
+        secondary: null,
+        path: null,
+        thumbnail: null,
+        published: true,
+    };
 }
 
 describe("query strings", () => {
@@ -35,23 +44,57 @@ describe("recents", () => {
         let list: LinkTarget[] = [];
         for (let id = 1; id <= 10; id += 1) list = pushRecent(list, target(id));
         list = pushRecent(list, target(5));
-        expect(list.map((entry) => entry.key)).toEqual(["category:5", "category:10", "category:9", "category:8", "category:7", "category:6", "category:4", "category:3"]);
+        expect(list.map((entry) => entry.key)).toEqual([
+            "category:5",
+            "category:10",
+            "category:9",
+            "category:8",
+            "category:7",
+            "category:6",
+            "category:4",
+            "category:3",
+        ]);
         const store = new Map<string, string>();
-        const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) };
+        const storage = {
+            getItem: (key: string) => store.get(key) ?? null,
+            setItem: (key: string, value: string) => void store.set(key, value),
+        };
         writeRecents(storage, "k", list);
         expect(readRecents(storage, "k")).toHaveLength(8);
         store.set("k", "{nope");
         expect(readRecents(storage, "k")).toEqual([]);
-        store.set("k", JSON.stringify([{ link: { kind: "url", href: "javascript:x" }, label: "x" }, { link: { kind: "deals" }, label: "d", thumbnail: "javascript:1" }]));
+        store.set(
+            "k",
+            JSON.stringify([
+                { link: { kind: "url", href: "javascript:x" }, label: "x" },
+                { link: { kind: "deals" }, label: "d", thumbnail: "javascript:1" },
+            ]),
+        );
         expect(readRecents(storage, "k")).toMatchObject([{ kind: "deals", thumbnail: null }]);
-        const throwing = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } };
+        const throwing = {
+            getItem: () => {
+                throw new Error("denied");
+            },
+            setItem: () => {
+                throw new Error("denied");
+            },
+        };
         expect(readRecents(throwing, "k")).toEqual([]);
         expect(() => writeRecents(throwing, "k", list)).not.toThrow();
     });
 });
 
 describe("pickerKeyAction", () => {
-    const base: PickerKeyContext = { count: 4, active: -1, filters: 7, filter: 0, dir: "rtl", queryEmpty: true, activeHasChildren: false, canGoUp: false };
+    const base: PickerKeyContext = {
+        count: 4,
+        active: -1,
+        filters: 7,
+        filter: 0,
+        dir: "rtl",
+        queryEmpty: true,
+        activeHasChildren: false,
+        canGoUp: false,
+    };
 
     it("moves with wrapping and picks", () => {
         expect(pickerKeyAction({ key: "ArrowDown" }, base)).toEqual({ type: "move", active: 0 });
@@ -82,7 +125,12 @@ describe("pickerKeyAction", () => {
 describe("createLinkSearch", () => {
     function setup() {
         const timers: { callback: () => void; ms: number }[] = [];
-        const calls: { q: string; signal: AbortSignal; resolve: (value: LinkSearchResult) => void; reject: (error: unknown) => void }[] = [];
+        const calls: {
+            q: string;
+            signal: AbortSignal;
+            resolve: (value: LinkSearchResult) => void;
+            reject: (error: unknown) => void;
+        }[] = [];
         const search = createLinkSearch(
             (params, signal) =>
                 new Promise<LinkSearchResult>((resolve, reject) => {

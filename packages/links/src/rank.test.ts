@@ -62,7 +62,10 @@ describe("rankTargets", () => {
     });
 
     it("prefers an exact product name over a loose category match", () => {
-        const ranked = rankTargets("galaxy s25", [target("category", 1, "Galaxy accessories s25 cases"), target("product", 2, "Galaxy S25")]);
+        const ranked = rankTargets("galaxy s25", [
+            target("category", 1, "Galaxy accessories s25 cases"),
+            target("product", 2, "Galaxy S25"),
+        ]);
         expect(ranked[0]!.key).toBe("product:2");
     });
 

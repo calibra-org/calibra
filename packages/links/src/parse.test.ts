@@ -38,7 +38,10 @@ describe("parseLinkInput", () => {
     });
 
     it("turns this shop's own URLs into shop links", () => {
-        expect(linkOf("https://aurora.example.ir/en/category/5?utm=x", ["Aurora.example.ir"])).toMatchObject({ kind: "category", id: 5 });
+        expect(linkOf("https://aurora.example.ir/en/category/5?utm=x", ["Aurora.example.ir"])).toMatchObject({
+            kind: "category",
+            id: 5,
+        });
         expect(linkOf("https://aurora.example.ir/category/5", ["aurora.example.ir"])).toMatchObject({ kind: "category", id: 5 });
         expect(linkOf("https://aurora.example.ir:443/deals", ["aurora.example.ir"])).toMatchObject({ kind: "deals" });
     });
