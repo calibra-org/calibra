@@ -1,0 +1,11 @@
+title: VitalSummary
+description: A metric over the whole window, with the p75 of the equally long window just before it.
+allOf:
+    - $ref: "./VitalCell.yaml"
+    - type: object
+      required: [previous_p75]
+      properties:
+          previous_p75:
+              oneOf:
+                  - type: "null"
+                  - type: number

@@ -233,6 +233,9 @@ paths:
     /api/v1/storefront/visits:
         post:
             $ref: "./storefront/paths/tenant/visits.post.yaml"
+    /api/v1/storefront/vitals:
+        post:
+            $ref: "./storefront/paths/tenant/vitals.post.yaml"
 
     /api/v1/storefront/deals:
         get:

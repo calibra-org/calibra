@@ -50,7 +50,9 @@ export default class AudienceRollup extends BaseCommand {
 
         if (this.prune) {
             const pruned = await pruneAudience();
-            this.logger.info(`Pruned ${pruned.events} pageview(s) and ${pruned.sessions} session(s).`);
+            this.logger.info(
+                `Pruned ${pruned.events} pageview(s), ${pruned.sessions} session(s), ${pruned.vitals} vitals sample(s) and ${pruned.vitalsDaily} vitals rollup row(s).`,
+            );
         }
 
         const today = DateTime.now().setZone(AUDIENCE_TZ).startOf("day");

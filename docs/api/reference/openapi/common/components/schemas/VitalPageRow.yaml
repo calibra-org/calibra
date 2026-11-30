@@ -1,0 +1,13 @@
+title: VitalPageRow
+description: >
+    One storefront path (normalized like the Audience pages: no query, `/en` folded, numeric
+    segments as `:id`) with its page type and `poor_share`, the share (`0..1`) of its Core Web Vitals
+    samples (LCP, INP, CLS) rated poor. Worst pages rank by `poor_share`, then views.
+allOf:
+    - $ref: "./VitalGroupRow.yaml"
+    - type: object
+      required: [path, page_type, poor_share]
+      properties:
+          path: { type: string }
+          page_type: { type: string, enum: [home, product, listing, search, cart, checkout, account, other] }
+          poor_share: { type: number, minimum: 0, maximum: 1 }

@@ -1,0 +1,12 @@
+title: PlatformFleetVitals
+description: >
+    Every shop with real-user samples in the last `days` Tehran days and its Core Web Vitals p75
+    (LCP, INP, CLS) against the `days` before — week over week by default. From the daily rollup
+    (sample-weighted mean of daily p75s); shops without samples are absent.
+type: object
+required: [days, items]
+properties:
+    days: { type: integer, minimum: 1, maximum: 30 }
+    items:
+        type: array
+        items: { $ref: "./PlatformFleetVitalsRow.yaml" }

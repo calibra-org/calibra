@@ -69,9 +69,44 @@ export async function seedVisits(visits: SeedVisit[]): Promise<number[]> {
     return ids;
 }
 
+/** One synthetic Web Vitals sample for the Speed specs (defaults: a good mobile LCP on the home page, now). */
+export interface SeedVital {
+    tenantId?: number;
+    metric?: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+    value?: number;
+    rating?: "good" | "ni" | "poor";
+    path?: string;
+    pageType?: string;
+    device?: "mobile" | "tablet" | "desktop";
+    occurredAt?: Date;
+}
+
+/** Insert raw vitals samples straight into `analytics_vitals` (admin connection, explicit tenant). */
+export async function seedVitals(samples: SeedVital[]): Promise<void> {
+    if (samples.length === 0) return;
+    await db
+        .connection("postgres_admin")
+        .table("analytics_vitals")
+        .insert(
+            samples.map((s) => ({
+                tenant_id: s.tenantId ?? TEST_TENANT_ID,
+                metric_id: `v6-${randomUUID()}`,
+                occurred_at: s.occurredAt ?? new Date(),
+                path: s.path ?? "/",
+                page_type: s.pageType ?? "home",
+                metric: s.metric ?? "LCP",
+                value: s.value ?? 1200,
+                rating: s.rating ?? "good",
+                device: s.device ?? "mobile",
+            })),
+        );
+}
+
 /** Wipe every Audience table (raw + rollup), all tenants. */
 export async function clearAudience(): Promise<void> {
     const admin = db.connection("postgres_admin");
+    await admin.from("analytics_vitals").delete();
+    await admin.from("analytics_vitals_daily").delete();
     await admin.from("analytics_events").delete();
     await admin.from("analytics_sessions").delete();
     await admin.from("analytics_daily").delete();

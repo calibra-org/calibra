@@ -1,0 +1,9 @@
+title: PlatformFleetVitalCell
+description: A Core Web Vital's p75 this window (with its rating) and the window before (`null` without samples).
+type: object
+required: [metric, p75, rating, previous_p75]
+properties:
+    metric: { type: string, enum: [LCP, INP, CLS] }
+    p75: { oneOf: [{ type: "null" }, { type: number }] }
+    rating: { type: [string, "null"], enum: [good, ni, poor, null] }
+    previous_p75: { oneOf: [{ type: "null" }, { type: number }] }

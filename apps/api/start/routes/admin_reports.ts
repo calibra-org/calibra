@@ -21,6 +21,7 @@ router
         router.get("/audience", [AudienceReportController, "overview"]).as("admin.reports.audience");
         router.get("/audience/sources", [AudienceReportController, "sources"]).as("admin.reports.audience.sources");
         router.get("/audience/pages", [AudienceReportController, "pages"]).as("admin.reports.audience.pages");
+        router.get("/audience/vitals", [AudienceReportController, "vitals"]).as("admin.reports.audience.vitals");
     })
     .prefix("/api/v1/admin/reports")
     .use(middleware.auth({ guards: ["api"] }))

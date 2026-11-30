@@ -1,0 +1,32 @@
+operationId: adminReportsAudienceVitals
+summary: Audience speed (real-user Web Vitals) report (admin)
+description: >
+    How fast the storefront is for real shoppers over the window: LCP, INP, CLS, FCP and TTFB at the
+    75th percentile with their ratings and good / needs-improvement / poor counts, the previous
+    window's p75, per device and page type, the worst pages and a daily p75 trend.
+    `sample_rate` is the share of visitors currently measured (1, or 0.25 above 10,000 pageviews a
+    day). Cached per window; refreshed by the 15-minute Audience rollup.
+tags: [Admin / Reports]
+
+parameters:
+    - name: date_from
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+    - name: date_to
+      in: query
+      required: true
+      schema: { type: string, maxLength: 40 }
+
+responses:
+    "200":
+        description: The speed report.
+        content:
+            application/json:
+                schema: { $ref: "../../../common/components/schemas/AudienceVitalsReport.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "403":
+        $ref: "../../../common/components/responses/Forbidden.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

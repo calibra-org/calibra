@@ -1,0 +1,27 @@
+operationId: platformInfrastructureVitals
+summary: Fleet real-user speed (Core Web Vitals per shop)
+description: >
+    Every shop's LCP / INP / CLS p75 over the last `days` Tehran days (default 7) against the `days`
+    before, for the Shops table's speed column and week-over-week regressions.
+tags: [Platform Infrastructure]
+security:
+    - PlatformAuth: []
+parameters:
+    - name: days
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 30, default: 7 }
+responses:
+    "200":
+        description: Fleet speed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/PlatformFleetVitals.yaml" }
+    "401":
+        $ref: "../../../common/components/responses/Unauthorized.yaml"
+    "422":
+        $ref: "../../../common/components/responses/ValidationError.yaml"

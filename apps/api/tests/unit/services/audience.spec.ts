@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import { computeAudienceWindow, toDayRange } from "#services/audience/report";
 import { AUDIENCE_TZ, audienceToday, pruneAudience, rollupAudience } from "#services/audience/rollup";
 import { isBotUserAgent, normalizePath, primaryLanguage, screenBucket, visitorHash } from "#services/audience/visit_ingest";
-import { planBackfill, seededRandom } from "#services/dev_demo_audience/backfill";
+import { planBackfill, planVitals, seededRandom } from "#services/dev_demo_audience/backfill";
 import { clearAudience, seedVisits } from "#tests/helpers/audience";
 import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
 
@@ -83,6 +83,15 @@ test.group("Audience — pure helpers", () => {
         assert.equal(converted[0]!.paths.at(-1)!.path, "/checkout/success");
         assert.isTrue(plan.every((s) => s.startedAt.getTime() <= input.now.getTime()));
         assert.notEqual(seededRandom(1)(), seededRandom(2)());
+
+        const vitals = planVitals(input.tenantId, plan, input.now);
+        assert.deepEqual(planVitals(input.tenantId, plan, input.now), vitals);
+        assert.equal(new Set(vitals.map((v) => v.metricId)).size, vitals.length, "metric ids are unique");
+        assert.isTrue(vitals.every((v) => v.metricId.startsWith("demo-")));
+        const lcp = vitals.filter((v) => v.metric === "LCP");
+        const goodShare = lcp.filter((v) => v.rating === "good").length / lcp.length;
+        assert.isAbove(goodShare, 0.4);
+        assert.isBelow(goodShare, 0.9);
     });
 });
 
