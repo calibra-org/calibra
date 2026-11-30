@@ -122,23 +122,44 @@ export interface CategoryLandingModel {
     price: { min: number; max: number } | null;
     /** The display currency label (price shortcut tiles). */
     currency: string;
+    /** A product photo per sub-category id (for tiles when the API sends no category image), or `null`. */
+    tileImages: Record<number, string | null>;
     now: number;
 }
 
 /**
+ * The first product photo of each category (one-product reads in parallel; failures are `null`):
+ * category tiles while the API serves no category images.
+ */
+export async function firstProductImages(categoryIds: readonly number[]): Promise<Record<number, string | null>> {
+    const entries = await Promise.all(
+        categoryIds.map(async (id) => {
+            const [product] = await cardRail({ category: String(id), limit: 1 });
+            return [id, product?.featured_image_url ?? null] as const;
+        }),
+    );
+    return Object.fromEntries(entries);
+}
+
+/**
  * Load a category landing's rails in one parallel round: live deals, best sellers, newest and
- * featured products of the category, its product count and price span. Rails that fail or come back
+ * featured products of the category, its product count and price span, plus one product photo per
+ * `tileCategoryIds` entry for the sub-category tiles. Rails that fail or come back
  * empty are simply empty (the view hides them).
  */
-export async function loadCategoryLanding(categoryId: number): Promise<CategoryLandingModel> {
+export async function loadCategoryLanding(
+    categoryId: number,
+    tileCategoryIds: readonly number[] = [],
+): Promise<CategoryLandingModel> {
     const category = String(categoryId);
     const money = await getMoneyConfig();
-    const [deals, popular, newest, featured, price] = await Promise.all([
+    const [deals, popular, newest, featured, price, tileImages] = await Promise.all([
         cardRail({ category, on_sale: true, limit: 16 }),
         listProducts({ category, sort: "popularity", limit: 12 }).catch(() => null),
         cardRail({ category, sort: "newest", limit: 12 }),
         cardRail({ category, featured: true, limit: 12 }),
         priceSpan({ category }, money),
+        firstProductImages(tileCategoryIds),
     ]);
     return {
         total: popular?.meta.total ?? 0,
@@ -148,6 +169,7 @@ export async function loadCategoryLanding(categoryId: number): Promise<CategoryL
         featured,
         price,
         currency: money.symbol,
+        tileImages,
         now: Date.now(),
     };
 }

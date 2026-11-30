@@ -69,7 +69,13 @@ export default async function CategoryPage({
         <>
             <LocaleAlternate path={`/category/${category.id}`} />
             {landing ? (
-                <CategoryLandingView data={data} landing={await loadCategoryLanding(category.id)} />
+                <CategoryLandingView
+                    data={data}
+                    landing={await loadCategoryLanding(
+                        category.id,
+                        data.tiles.filter((tile) => !tile.image).map((tile) => tile.id),
+                    )}
+                />
             ) : (
                 <CategoryListingView
                     data={data}

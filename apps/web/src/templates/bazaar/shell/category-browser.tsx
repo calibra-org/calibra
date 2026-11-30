@@ -34,8 +34,8 @@ function Tile({ node, onNavigate }: { node: CategoryNode; onNavigate?: () => voi
 
 /**
  * The two-pane category browser (the mobile "categories" screen): root categories in a narrow rail
- * at the start (active one marked with an accent bar), the selected root's level-2 groups with
- * level-3 tiles at the end. Used by the `/categories` page and by {@link CategorySheet}.
+ * at the start (active one marked with an accent bar), the selected root's level-2 groups at the end:
+ * childless groups as one tile grid, the others as titled sections of level-3 tiles. Used by the `/categories` page and by {@link CategorySheet}.
  */
 export function CategoryBrowser({
     tree,
@@ -50,6 +50,9 @@ export function CategoryBrowser({
     const [activeId, setActiveId] = useState<number | null>(tree[0]?.id ?? null);
     const active = tree.find((node) => node.id === activeId) ?? tree[0];
     if (!active) return null;
+    /** Level-2 groups without children read best as one tile grid; a root without groups tiles itself. */
+    const leaves = active.children.length === 0 ? [active] : active.children.filter((group) => group.children.length === 0);
+    const branches = active.children.filter((group) => group.children.length > 0);
     return (
         <div className={cn("flex min-h-0", className)}>
             <ul
@@ -100,32 +103,35 @@ export function CategoryBrowser({
                     {t("allOf", { name: active.name })}
                     <ChevronForward className="size-3.5" />
                 </Link>
-                {active.children.length === 0 ? null : (
-                    <div className="flex flex-col gap-5">
-                        {active.children.map((group) => (
-                            <section key={group.id} aria-label={group.name}>
-                                <Link
-                                    href={group.href}
-                                    onClick={onNavigate}
-                                    className={cn(
-                                        "mb-2 flex items-center justify-between rounded-control text-body font-bold",
-                                        FOCUS_RING,
-                                    )}
-                                >
-                                    {group.name}
-                                    <ChevronForward className="size-3.5 text-muted-foreground" />
-                                </Link>
-                                {group.children.length > 0 ? (
-                                    <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-                                        {group.children.map((leaf) => (
-                                            <Tile key={leaf.id} node={leaf} onNavigate={onNavigate} />
-                                        ))}
-                                    </div>
-                                ) : null}
-                            </section>
-                        ))}
-                    </div>
-                )}
+                <div className="flex flex-col gap-5">
+                    {leaves.length > 0 ? (
+                        <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+                            {leaves.map((leaf) => (
+                                <Tile key={leaf.id} node={leaf} onNavigate={onNavigate} />
+                            ))}
+                        </div>
+                    ) : null}
+                    {branches.map((group) => (
+                        <section key={group.id} aria-label={group.name}>
+                            <Link
+                                href={group.href}
+                                onClick={onNavigate}
+                                className={cn(
+                                    "mb-2 flex items-center justify-between rounded-control text-body font-bold",
+                                    FOCUS_RING,
+                                )}
+                            >
+                                {group.name}
+                                <ChevronForward className="size-3.5 text-muted-foreground" />
+                            </Link>
+                            <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+                                {group.children.map((leaf) => (
+                                    <Tile key={leaf.id} node={leaf} onNavigate={onNavigate} />
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                </div>
             </div>
         </div>
     );

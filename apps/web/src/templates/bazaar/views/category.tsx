@@ -86,7 +86,10 @@ export function CategoryLandingView({ data, landing }: { data: CategoryViewData;
                     </ButtonLink>
                 ) : null}
             </header>
-            <SubcategoryTiles title={t("shopByCategory")} nodes={data.tiles} />
+            <SubcategoryTiles
+                title={t("shopByCategory")}
+                nodes={data.tiles.map((tile) => ({ ...tile, image: tile.image ?? landing.tileImages[tile.id] ?? null }))}
+            />
             <DealsRail
                 title={t("dealsIn", { name })}
                 products={landing.deals}
