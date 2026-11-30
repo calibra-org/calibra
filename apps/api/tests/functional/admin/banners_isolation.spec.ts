@@ -44,16 +44,14 @@ async function seedBanner(tenantId: number, now: string): Promise<number> {
         .table("banners")
         .insert({ tenant_id: tenantId, placement: "home_hero", position: 0, is_active: true, created_at: now, updated_at: now })
         .returning("id")) as Array<{ id: number }>;
-    await su
-        .table("banner_translations")
-        .insert({
-            tenant_id: tenantId,
-            banner_id: banner!.id,
-            locale: "fa",
-            alt: `t${tenantId}`,
-            created_at: now,
-            updated_at: now,
-        });
+    await su.table("banner_translations").insert({
+        tenant_id: tenantId,
+        banner_id: banner!.id,
+        locale: "fa",
+        alt: `t${tenantId}`,
+        created_at: now,
+        updated_at: now,
+    });
     return Number(banner!.id);
 }
 

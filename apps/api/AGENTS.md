@@ -232,6 +232,14 @@ just ace 'dev:demo-shop --slug=kasra --fetch-only --rps=2' # archive only, gentl
 just ace 'dev:demo-shop --slug=electro --reimport --skip-orders'
 ```
 
+### Demo banners (local only)
+
+`node ace dev:demo-banners --slug=<shop>` (or `--all`, `--replace`) gives a demo shop a curated home: five `home_hero` banners (desktop 1800×500 + mobile 1200×600 artwork; one uses overlay copy instead of baked text, one is scheduled for next month) and four `home_promo` tiles (900×450). The artwork is composed locally with sharp (`app/services/dev_demo_shop/banner_art.ts`) from the shop's own product photos, its brand accent and Persian headlines — never copied from the source marketplace — and ingested through the media pipeline (rows carry `attributes.dev_demo_banner`). `dev:demo-shop` runs it after an import and the dev seeder after seeding the demo tenants (skipped under Japa), so a fresh spin or a rebuilt shop opens on banners; a shop that already has banners keeps them unless `--replace`.
+
+## Merchandising banners
+
+Named placements (`home_hero` carousel, `home_promo` grid) are a code registry (`app/services/merchandising/placements.ts`: layout, capacity, recommended desktop/mobile artwork size) — adding one is an entry there plus the storefront section that renders it, no migration. `banners` + `banner_translations` (tenant-scoped, FORCE RLS) hold the merchant's ordered banners: desktop artwork (required), optional mobile artwork, link (shop path or absolute http(s) URL), active flag, optional `starts_at` / `ends_at` window (end exclusive), per-locale alt text and optional title / subtitle / CTA. Admin: `GET /admin/banner-placements`, `GET|POST /admin/banners`, `GET|PATCH|DELETE /admin/banners/:id`, `POST /admin/banners/reorder` (audited; a no-op PATCH or reorder writes nothing). Storefront: `GET /storefront/placements` returns every placement with its live banners and ORIGINAL artwork URLs + sizes (never the `thumbnail` variant); enabled banners are cached per tenant + locale (`CacheTags.storefrontBanners`, busted by every admin write) and the schedule is applied per request.
+
 ## Payments: provider contract, engine, mock PSP
 
 Redirect PSPs (the Iranian norm: create → hosted page → browser callback → verify) are split in two:
