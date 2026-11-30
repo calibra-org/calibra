@@ -40,7 +40,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store \
     && pnpm install --frozen-lockfile
 COPY --from=pruner /repo/out/full/ ./
-RUN pnpm --filter @calibra/api run build
+# Workspace packages the api imports at runtime from their built `dist/` (e.g. @calibra/composer)
+# must be built first: neither the install nor the api's own build compiles them.
+RUN pnpm --filter "@calibra/api^..." run build \
+    && pnpm --filter @calibra/api run build
 # `pnpm deploy` resolves a flat, production-only node_modules for the api; only that tree is kept —
 # the runtime is the compiled `build/` output plus the non-TS assets `node ace build` does not copy
 # (no adonisrc metaFiles): the i18n catalogs and the Iran region datasets read at runtime by

@@ -122,6 +122,9 @@ jobs:
                   files=$(echo "$paths" | tr ' ' '\n' | sed 's/^/--files=/' | xargs)
                   echo "files=$files" >> "$GITHUB_OUTPUT"
                   echo "shard ${{ matrix.shard }}/6 has $count specs"
+            - name: Build the api's workspace dependencies
+              # The api imports some workspace packages (e.g. @calibra/composer) from their built dist/.
+              run: pnpm --filter "@calibra/api^..." run build
             - name: Run Japa on this shard's slice
               working-directory: apps/api
               run: pnpm test ${{ steps.slice.outputs.files }}
