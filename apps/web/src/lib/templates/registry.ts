@@ -56,16 +56,19 @@ export const RESERVED_SEGMENTS: ReadonlySet<string> = new Set(
 
 /**
  * The templates this deployment serves. `raw` is the optional comma-separated allow-list
- * (`NEXT_PUBLIC_TEMPLATE_KEYS`); empty or absent means every registered template. Unknown names in
- * the list are ignored, so a typo can only narrow the set, never invent a template.
+ * (`TEMPLATE_KEYS`, read at runtime); empty or absent means every registered template. Unknown
+ * names are ignored, and a list naming no registered template fails CLOSED to `default` only — a
+ * typo can narrow what is served, never widen it to everything.
  */
 export function allowedTemplates(raw: string | null | undefined): ReadonlySet<TemplateKey> {
     const all = Object.keys(TEMPLATES) as TemplateKey[];
-    const listed = (raw ?? "")
+    const names = (raw ?? "")
         .split(",")
         .map((s) => s.trim())
-        .filter(isTemplateKey);
-    return new Set(listed.length > 0 ? listed : all);
+        .filter(Boolean);
+    if (names.length === 0) return new Set(all);
+    const listed = names.filter(isTemplateKey);
+    return new Set<TemplateKey>(listed.length > 0 ? listed : ["default"]);
 }
 
 /**

@@ -21,8 +21,12 @@ type Outcome = { status: "ok"; tenant: StorefrontTenant } | { status: "not-found
 /** Whether `?template=` previews are honoured (never in production unless explicitly enabled). */
 const PREVIEW_ENABLED = process.env.NODE_ENV !== "production" || process.env.TEMPLATE_PREVIEW === "1";
 
-/** The templates this deployment serves (`NEXT_PUBLIC_TEMPLATE_KEYS`, default: every registered one). */
-const ALLOWED_TEMPLATES = allowedTemplates(process.env.NEXT_PUBLIC_TEMPLATE_KEYS);
+/**
+ * The templates this deployment serves (`TEMPLATE_KEYS`, default: every registered one). A
+ * server-only variable read at runtime, so a deploy can change it without a rebuild (`NEXT_PUBLIC_*`
+ * values are frozen into the build).
+ */
+const ALLOWED_TEMPLATES = allowedTemplates(process.env.TEMPLATE_KEYS);
 
 /**
  * Validate a tenant ref against the API's public tenant endpoint. The API answers 404 for an

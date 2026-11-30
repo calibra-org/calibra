@@ -43,7 +43,7 @@ export const RESERVED_SEGMENTS: ReadonlySet<string>;
 
 How the proxy works after the change (replaces the `TEMPLATE_KEY !==` check):
 
-1. Resolve host → tenant (unchanged). Unknown `template_key` → `/platform/misrouted`. An optional `NEXT_PUBLIC_TEMPLATE_KEYS` allow-list (comma-separated, default: every registered key) keeps the old "one deployment per template" option.
+1. Resolve host → tenant (unchanged). Unknown `template_key` → `/platform/misrouted`. An optional `TEMPLATE_KEYS` allow-list (server-only, read at runtime; no valid key → `default` only) (comma-separated, default: every registered key) keeps the old "one deployment per template" option.
 2. If the request path's first segment is a reserved segment (`/bazaar/...`), return a 404 rewrite to the active tree's catch-all. This is defence in depth. Without it the path would still 404, but nobody should be able to address the internal tree directly.
 3. Run next-intl (`handleI18n`) as today. A redirect (`location`) passes through unchanged.
 4. Build the target. Take `x-middleware-rewrite` (absolute URL) if next-intl set one, else `request.url`, and prefix the pathname with `routePrefix`. For `default` (prefix `""`) keep today's exact code path, so nothing regresses.

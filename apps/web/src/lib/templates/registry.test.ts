@@ -34,7 +34,8 @@ describe("template registry", () => {
         assert.deepEqual([...ALL].sort(), ["bazaar", "default"]);
         assert.deepEqual([...allowedTemplates("default")], ["default"]);
         assert.deepEqual([...allowedTemplates(" bazaar , nope ")], ["bazaar"]);
-        assert.deepEqual([...allowedTemplates("nope")].sort(), ["bazaar", "default"]);
+        assert.deepEqual([...allowedTemplates("nope")], ["default"]);
+        assert.deepEqual([...allowedTemplates(" , ")].sort(), ["bazaar", "default"]);
     });
 
     it("selects the shop's template, a valid preview first, null when not served", () => {
