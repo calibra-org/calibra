@@ -41,6 +41,20 @@ export const PLACEMENTS = [
         desktop: { width: 900, height: 450 },
         mobile: { width: 900, height: 450 },
     },
+    {
+        key: "home_duo_1",
+        layout: "grid",
+        maxBanners: 2,
+        desktop: { width: 1200, height: 400 },
+        mobile: { width: 1200, height: 600 },
+    },
+    {
+        key: "home_duo_2",
+        layout: "grid",
+        maxBanners: 2,
+        desktop: { width: 1200, height: 400 },
+        mobile: { width: 1200, height: 600 },
+    },
 ] as const satisfies readonly PlacementDefinition[];
 
 export type PlacementKey = (typeof PLACEMENTS)[number]["key"];

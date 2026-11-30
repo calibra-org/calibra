@@ -10,25 +10,27 @@ import { BANNER_BOX_CLASS, BannerLink, BannerOverlay, BannerPicture, bannerAspec
 /**
  * The merchant's promo tiles (`home_promo` placement): 2–4 rounded banners, two per row on phones
  * and one row on desktop, each its own link. Lazy-loaded (below the hero), art-directed like the
- * hero.
+ * hero. `gridClass` overrides the column layout (the wide banner pairs stack on phones).
  */
 export function PromoTiles({
     shop,
     banners,
     desktop,
     mobile,
+    gridClass,
 }: {
     shop: string;
     banners: readonly StorefrontBanner[];
     desktop: Aspect;
     mobile: Aspect;
+    gridClass?: string;
 }) {
     const t = useTranslations("bazaar.home.hero");
     if (banners.length === 0) return null;
     const columns = banners.length >= 4 ? 4 : banners.length;
     return (
         <section aria-label={t("promoLabel", { shop })} style={bannerAspectStyle(desktop, mobile)}>
-            <ul className={cn("grid gap-2 lg:gap-4", promoGridClass(banners.length))}>
+            <ul className={cn("grid gap-2 lg:gap-4", gridClass ?? promoGridClass(banners.length))}>
                 {banners.map((banner) => (
                     <li key={banner.id} className="min-w-0">
                         <BannerLink
@@ -45,7 +47,7 @@ export function PromoTiles({
                                 mobile={mobile}
                                 alt={banner.alt}
                                 sizes={`(min-width: 1344px) ${Math.round(1296 / columns)}px, ${Math.round(100 / columns)}vw`}
-                                mobileSizes={columns === 1 ? "100vw" : "50vw"}
+                                mobileSizes={columns === 1 || gridClass ? "100vw" : "50vw"}
                             />
                             <BannerOverlay banner={banner} size="sm" />
                         </BannerLink>

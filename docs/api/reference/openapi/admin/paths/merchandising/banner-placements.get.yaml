@@ -2,7 +2,7 @@ operationId: adminBannerPlacementsIndex
 summary: List merchandising placements
 description: >
     The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo`
-    tile grid, …) with their layout, capacity, recommended artwork sizes and banner counts.
+    tile grid, `home_duo_1` / `home_duo_2` banner pairs) with their layout, capacity, recommended artwork sizes and banner counts.
 tags: [Admin / Merchandising]
 
 parameters:

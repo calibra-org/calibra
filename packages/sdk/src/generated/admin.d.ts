@@ -2467,7 +2467,7 @@ export interface paths {
         };
         /**
          * List merchandising placements
-         * @description The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo` tile grid, …) with their layout, capacity, recommended artwork sizes and banner counts.
+         * @description The shop's merchandising placements (the registry is code: `home_hero` carousel, `home_promo` tile grid, `home_duo_1` / `home_duo_2` banner pairs) with their layout, capacity, recommended artwork sizes and banner counts.
          */
         get: operations["adminBannerPlacementsIndex"];
         put?: never;
@@ -6926,7 +6926,7 @@ export interface components {
          */
         AdminBannerPlacement: {
             /** @enum {string} */
-            key: "home_hero" | "home_promo";
+            key: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
             /** @enum {string} */
             layout: "carousel" | "grid";
             max_banners: number;
@@ -6965,7 +6965,7 @@ export interface components {
         AdminBanner: {
             id: number;
             /** @enum {string} */
-            placement: "home_hero" | "home_promo";
+            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
             /** @description Display rank inside the placement (set by drag and drop). */
             position: number;
             is_active: boolean;
@@ -7003,7 +7003,7 @@ export interface components {
         /** AdminBannerCreate */
         AdminBannerCreate: {
             /** @enum {string} */
-            placement: "home_hero" | "home_promo";
+            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
             desktop_media_id: number;
             mobile_media_id?: number | null;
             /** @default true */
@@ -7021,7 +7021,7 @@ export interface components {
          */
         AdminBannerReorderRequest: {
             /** @enum {string} */
-            placement: "home_hero" | "home_promo";
+            placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
             ids: number[];
         };
         /**
@@ -12580,7 +12580,7 @@ export interface operations {
     adminBannersIndex: {
         parameters: {
             query: {
-                placement: "home_hero" | "home_promo";
+                placement: "home_hero" | "home_promo" | "home_duo_1" | "home_duo_2";
             };
             header?: {
                 /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */

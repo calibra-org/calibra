@@ -5359,7 +5359,7 @@
     },
     "Banners": {
         "title": "Banners",
-        "subtitle": "Curate your storefront home: the hero slider at the top and the promo tiles below it.",
+        "subtitle": "Curate your storefront home: the hero slider at the top, the promo tiles below it and two banner pairs further down.",
         "placementsLabel": "Banner placements",
         "placements": {
             "home_hero": {
@@ -5369,6 +5369,14 @@
             "home_promo": {
                 "name": "Promo tiles",
                 "description": "2 to 4 banners side by side, right below the home slider."
+            },
+            "home_duo_1": {
+                "name": "Banner pair — upper",
+                "description": "Two wide banners side by side, below the category offers."
+            },
+            "home_duo_2": {
+                "name": "Banner pair — lower",
+                "description": "Two wide banners side by side, further down the home page."
             }
         },
         "layouts": {
@@ -5406,7 +5414,9 @@
         "empty": {
             "title": "No banners yet",
             "home_hero": "Until you add one, the home page shows an automatic slider built from your products.",
-            "home_promo": "Add 2 to 4 banners to show promo tiles below the slider."
+            "home_promo": "Add 2 to 4 banners to show promo tiles below the slider.",
+            "home_duo_1": "Until you add two, this spot shows automatic discount banners for your categories.",
+            "home_duo_2": "Until you add two, this spot shows automatic discount banners for your categories."
         },
         "delete": {
             "title": "Delete this banner?",
