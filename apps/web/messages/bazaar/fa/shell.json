@@ -53,5 +53,10 @@
         "allCategories": "همه دسته‌بندی‌ها",
         "backToTop": "بازگشت به بالا",
         "rights": "تمامی حقوق برای {name} محفوظ است."
-    }
+    },
+    "hubCount": "{formatted} دسته اصلی",
+    "subcategoryCount": "{formatted} زیردسته",
+    "noSubcategories": "بدون زیردسته",
+    "moreCount": "{formatted} زیردسته دیگر",
+    "showLess": "نمایش کمتر"
 }

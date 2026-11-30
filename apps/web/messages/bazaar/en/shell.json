@@ -53,5 +53,10 @@
         "allCategories": "All categories",
         "backToTop": "Back to top",
         "rights": "All rights reserved for {name}."
-    }
+    },
+    "hubCount": "{count, plural, one {# main category} other {{formatted} main categories}}",
+    "subcategoryCount": "{count, plural, one {# subcategory} other {{formatted} subcategories}}",
+    "noSubcategories": "No subcategories",
+    "moreCount": "{formatted} more",
+    "showLess": "Show less"
 }
