@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
 
 import { Button } from "#/components/ui/button";
@@ -17,8 +17,9 @@ export type DesignPage = (typeof DESIGN_PAGES)[number];
 /**
  * "Customize shop": a plain form POST to the admin's launch route (`/api/composer/launch`) in a new
  * tab. The route reads the admin session server-side, mints the one-time 60-second handoff token
- * with the API and answers 303 to the shop's `/__editor/start?t=…`; the admin bearer token never
- * leaves the admin server. The double-submit CSRF value is read from the `admin_csrf` cookie at
+ * with the API and answers a self-submitting form that POSTs it to the shop's `/__editor/start`
+ * (with the admin's `locale`, so the editor opens in the admin's language); the admin bearer token
+ * never leaves the admin server. The double-submit CSRF value is read from the `admin_csrf` cookie at
  * submit time (the route compares it with the cookie, and checks the `Origin`).
  */
 export function CustomizeShopForm({
@@ -31,6 +32,7 @@ export function CustomizeShopForm({
     children: ReactNode;
 }) {
     const csrf = useRef<HTMLInputElement>(null);
+    const locale = useLocale();
     return (
         <form
             method="post"
@@ -44,6 +46,7 @@ export function CustomizeShopForm({
         >
             <input ref={csrf} type="hidden" name="csrf" defaultValue="" />
             <input type="hidden" name="page" value={page} />
+            <input type="hidden" name="locale" value={locale} />
             {children}
         </form>
     );

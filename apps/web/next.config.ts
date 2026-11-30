@@ -74,6 +74,29 @@ const nextConfig: NextConfig = {
             ...mediaPattern(),
         ],
     },
+    /**
+     * Composer response headers Next would otherwise not send. The editor page (`/__editor`, outside
+     * the proxy) may never be framed: SameSite=Strict only stops cross-SITE framing, and a sibling
+     * shop or the admin is the same site, so Publish or Restore could be clickjacked. A browser
+     * holding an editor cookie gets `Vary: Cookie` on every page (Next replaces the proxy's `Vary`
+     * on rendered pages), on top of the proxy's `private, no-store`.
+     */
+    async headers() {
+        const noFraming = [
+            { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+            { key: "X-Frame-Options", value: "DENY" },
+        ];
+        const varyCookie = [{ key: "Vary", value: "Cookie" }];
+        return [
+            { source: "/__editor", headers: noFraming },
+            { source: "/__editor/:path*", headers: noFraming },
+            ...["__Host-calibra_editor", "calibra_editor"].map((key) => ({
+                source: "/:path*",
+                has: [{ type: "cookie" as const, key }],
+                headers: varyCookie,
+            })),
+        ];
+    },
     /** Pin Turbopack's root to this monorepo so a worktree nested under the main checkout never resolves the outer workspace. */
     turbopack: {
         root: path.resolve(import.meta.dirname, "../.."),

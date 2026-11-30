@@ -107,7 +107,11 @@
 	request_body {
 		max_size 10MB
 	}
-	reverse_proxy web:3000
+	# The shop's route handlers hand the API one client IP (Composer limits + audit): always the
+	# address Caddy resolved (trusted_proxies aware), never a client-sent header.
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 # ---------------------------------------------------------------------------- sites

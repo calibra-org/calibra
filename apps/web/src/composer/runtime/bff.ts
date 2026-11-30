@@ -91,7 +91,7 @@ export interface EditorRequestFacts {
     secFetchSite: string | null;
     origin: string | null;
     /** The shop's public origin as the browser sees it (`https://<host>`). */
-    publicOrigin: string;
+    publicOrigin: string | null;
     /** The `x-composer` marker header (forces a CORS preflight from any other site). */
     marker: string | null;
     contentType: string | null;
@@ -109,7 +109,8 @@ export function checkEditorRequest(route: EditorRoute, facts: EditorRequestFacts
     if (facts.marker !== "1") return { ok: false, status: 403, reason: "marker" };
     if (facts.method === "GET") return { ok: true };
     if (facts.secFetchSite !== "same-origin") return { ok: false, status: 403, reason: "fetch-site" };
-    if (!facts.origin || facts.origin !== facts.publicOrigin) return { ok: false, status: 403, reason: "origin" };
+    if (!facts.origin || !facts.publicOrigin || facts.origin !== facts.publicOrigin)
+        return { ok: false, status: 403, reason: "origin" };
     const type = (facts.contentType ?? "").split(";")[0]!.trim().toLowerCase();
     if (route.body === "json" && type !== "application/json") return { ok: false, status: 415, reason: "content-type" };
     if (route.body === "multipart" && type !== "multipart/form-data") return { ok: false, status: 415, reason: "content-type" };
@@ -119,12 +120,54 @@ export function checkEditorRequest(route: EditorRoute, facts: EditorRequestFacts
     return { ok: true };
 }
 
-/** The public origin from the edge's forwarded headers (Caddy / the dev server). */
-export function publicOriginOf(headers: { get(name: string): string | null }, fallback: string): string {
-    const host = headers.get("x-forwarded-host") ?? headers.get("host");
-    if (!host) return fallback;
-    const proto = (headers.get("x-forwarded-proto") ?? new URL(fallback).protocol.replace(":", "")).split(",")[0]!.trim();
-    return `${proto}://${host.split(",")[0]!.trim()}`;
+/**
+ * The origin a same-origin browser request carries: the `Host` (the edge keeps it; tenant resolution
+ * reads it too) with the scheme the shop is served on (`isSecureRequest`). `X-Forwarded-Host` is a
+ * client-settable header, so it never shapes the origin a write is checked against. `null` when there
+ * is no usable `Host`.
+ */
+export function publicOriginOf(headers: { get(name: string): string | null }, secure: boolean): string | null {
+    const host = headers.get("host")?.trim().toLowerCase();
+    if (!host || !/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return null;
+    return `${secure ? "https" : "http"}://${host}`;
+}
+
+/**
+ * The one client IP to hand the API: `X-Real-IP`, which the edge (Caddy, `header_up X-Real-IP
+ * {client_ip}`) overwrites on every request. The raw `X-Forwarded-For` is never passed on: without the
+ * edge a client could rotate it past the API's per-IP limits. `null` when there is none (local dev).
+ */
+export function clientIpOf(headers: { get(name: string): string | null }): string | null {
+    const ip = headers.get("x-real-ip")?.trim();
+    return ip && /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : null;
+}
+
+/**
+ * Reads a request body up to `limit` bytes, giving up (and cancelling the stream) the moment it
+ * goes past: a chunked upload with no `content-length` is never buffered whole. `null` = too large.
+ */
+export async function readLimited(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array | null> {
+    if (!body) return new Uint8Array(0);
+    const reader = body.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) {
+            await reader.cancel().catch(() => undefined);
+            return null;
+        }
+        chunks.push(value);
+    }
+    const out = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return out;
 }
 
 /** Only the allowlisted query parameters survive the hop. */

@@ -1,6 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { checkEditorRequest, forwardedQuery, matchEditorRoute, publicOriginOf } from "#/composer/runtime/bff";
+import {
+    checkEditorRequest,
+    clientIpOf,
+    forwardedQuery,
+    matchEditorRoute,
+    publicOriginOf,
+    readLimited,
+} from "#/composer/runtime/bff";
 import { editorCookie, editorTokenFrom, isSecureRequest } from "#/composer/runtime/editor-cookie";
 import { apiOrigin } from "#/lib/api";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
@@ -16,7 +23,9 @@ function fail(status: number, code: string): NextResponse {
  * The editor's BFF: `/api/editor/<path>` on the shop's own origin → `/api/v1/composer/<path>`. Only
  * the allowlisted routes pass (`composer/runtime/bff.ts`); the editor cookie becomes
  * `X-Calibra-Editor`, the shop comes from the Host only, and shopper cookies are never forwarded.
- * Writes must be same-origin fetches carrying `x-composer: 1` with the right content type and size.
+ * Writes must be same-origin fetches carrying `x-composer: 1` with the right content type and size
+ * (the body is read as a stream and abandoned past the route's limit, chunked or not). The client IP
+ * travels only as the edge's `X-Real-IP`.
  * Every response is private + no-store; an upstream 401 (or an exit) clears the cookie, a success
  * rolls its lifetime.
  */
@@ -32,7 +41,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ path
         method: request.method,
         secFetchSite: request.headers.get("sec-fetch-site"),
         origin: request.headers.get("origin"),
-        publicOrigin: publicOriginOf(request.headers, request.nextUrl.origin),
+        publicOrigin: publicOriginOf(request.headers, secure),
         marker: request.headers.get("x-composer"),
         contentType: request.headers.get("content-type"),
         contentLength: lengthHeader === null ? null : Number(lengthHeader),
@@ -47,13 +56,15 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ path
         [TENANT_HEADER]: tenant,
         "accept-language": request.headers.get("x-composer-locale") === "en" ? "en" : "fa",
     };
+    const ip = clientIpOf(request.headers);
+    if (ip) headers["x-forwarded-for"] = ip;
     const tab = request.headers.get("x-composer-tab");
     if (tab) headers["x-composer-tab"] = tab.slice(0, 36);
     let body: BodyInit | undefined;
     if (matched.route.body !== "none") {
-        const buffer = await request.arrayBuffer();
-        if (buffer.byteLength > matched.route.limit) return fail(413, "E_EDITOR_SIZE");
-        body = buffer;
+        const buffer = await readLimited(request.body, matched.route.limit);
+        if (buffer === null) return fail(413, "E_EDITOR_SIZE");
+        body = buffer as Uint8Array<ArrayBuffer>;
         headers["content-type"] = request.headers.get("content-type") ?? "application/json";
     }
 

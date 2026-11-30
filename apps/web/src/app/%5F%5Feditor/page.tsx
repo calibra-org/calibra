@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { EditorShellMount } from "#/composer/editor/mounts/shell-mount";
+import { EDITOR_UI_LOCALE_COOKIE, editorUiLocale } from "#/composer/runtime/editor-cookie";
 import { getEditorSession } from "#/lib/data";
 
 /** Never cached: the editor is per session. */
@@ -17,5 +19,6 @@ export default async function EditorPage({ searchParams }: { searchParams: Promi
     const session = await getEditorSession();
     if (!session) notFound();
     const { page } = await searchParams;
-    return <EditorShellMount page={page && PAGES.has(page) ? page : "home"} locale="fa" shopName={session.shop_name} />;
+    const locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);
+    return <EditorShellMount page={page && PAGES.has(page) ? page : "home"} locale={locale} shopName={session.shop_name} />;
 }

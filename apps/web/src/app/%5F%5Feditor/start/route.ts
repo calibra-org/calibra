@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { editorCookie, isSecureRequest } from "#/composer/runtime/editor-cookie";
+import { clientIpOf } from "#/composer/runtime/bff";
+import { EDITOR_UI_LOCALE_COOKIE, editorCookie, isSecureRequest } from "#/composer/runtime/editor-cookie";
 import { continueTo, handoffFailed, type Interstitial } from "#/composer/runtime/interstitial";
 import { apiOrigin } from "#/lib/api";
 import { SHOPS_ROOT, TENANT_HEADER } from "#/lib/tenant/constants";
@@ -9,33 +10,46 @@ import { resolveHost, tenantRefFor } from "#/lib/tenant/resolve-host";
 /** Which editor page each handoff page opens on. */
 const PAGES = new Set(["home", "product", "listing"]);
 
+/** The `?locale=` / form field the admin passes: the editor's own interface language. */
+const LOCALES = new Set(["fa", "en"]);
+
 function respond(view: Interstitial, status = 200): NextResponse {
     return new NextResponse(view.html, { status, headers: view.headers });
 }
 
 /**
- * `GET /__editor/start?t=cht_…` — the admin's "Customize shop" lands here. The one-time handoff token
- * is exchanged SERVER-SIDE with the API (the shop comes from this request's Host only), and the
- * editor session goes into the httpOnly, Secure, SameSite=Strict, host-only editor cookie. The
- * answer is a small same-origin page that navigates on to `/__editor` (see `interstitial.ts` for why
- * not a redirect). Every failure looks the same: "this link has expired".
+ * `POST /__editor/start` (form fields `t` = the one-time `cht_…` handoff token, `locale`) — the
+ * admin's "Customize shop" launch page posts here. The token is exchanged SERVER-SIDE with the API
+ * (the shop comes from this request's Host only) together with the browser's `Origin`: the API
+ * accepts it only from this shop's admin origin, so a start link or form that someone forwards from
+ * elsewhere cannot sign the recipient's browser in as the sender. The editor session goes into the
+ * httpOnly, Secure, SameSite=Strict, host-only editor cookie, and the answer is a small same-origin
+ * page that navigates on to `/__editor` (see `interstitial.ts` for why not a redirect). The token
+ * travels in the body, never in a URL, so it never reaches access logs or history. Every failure
+ * looks the same: "this link has expired".
  */
-export async function GET(request: NextRequest): Promise<NextResponse> {
-    const token = request.nextUrl.searchParams.get("t") ?? "";
+export async function POST(request: NextRequest): Promise<NextResponse> {
+    const form = await request.formData().catch(() => null);
+    const rawToken = form?.get("t");
+    const token = typeof rawToken === "string" ? rawToken : "";
+    const rawLocale = form?.get("locale");
+    const locale = typeof rawLocale === "string" && LOCALES.has(rawLocale) ? rawLocale : "fa";
+    const origin = request.headers.get("origin");
     const tenant = tenantRefFor(resolveHost(request.headers.get("host"), SHOPS_ROOT));
-    if (!tenant || !/^cht_[A-Za-z0-9_-]{43}$/.test(token)) return respond(handoffFailed(), 400);
+    if (!tenant || !origin || !/^cht_[A-Za-z0-9_-]{43}$/.test(token)) return respond(handoffFailed(), 400);
 
     let exchanged: { session_token: string; page: string } | null = null;
     try {
+        const ip = clientIpOf(request.headers);
         const res = await fetch(`${apiOrigin()}/api/v1/composer/sessions`, {
             method: "POST",
             headers: {
                 "content-type": "application/json",
                 accept: "application/json",
                 [TENANT_HEADER]: tenant,
-                "x-forwarded-for": request.headers.get("x-forwarded-for") ?? "",
+                ...(ip ? { "x-forwarded-for": ip } : {}),
             },
-            body: JSON.stringify({ token }),
+            body: JSON.stringify({ token, origin }),
             cache: "no-store",
             signal: AbortSignal.timeout(10_000),
         });
@@ -47,7 +61,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     const page = PAGES.has(exchanged.page) ? exchanged.page : "home";
     const response = respond(continueTo(`/__editor?page=${page}`));
-    const { name, ...attributes } = editorCookie(isSecureRequest(request.headers.get("x-forwarded-proto")));
+    const secure = isSecureRequest(request.headers.get("x-forwarded-proto"));
+    const { name, ...attributes } = editorCookie(secure);
     response.cookies.set(name, exchanged.session_token, attributes);
+    /** The editor's interface language (the admin's), read by the `/__editor` layout. Not a secret. */
+    response.cookies.set(EDITOR_UI_LOCALE_COOKIE, locale, {
+        path: "/__editor",
+        sameSite: "lax",
+        secure,
+        httpOnly: true,
+        maxAge: 8 * 60 * 60,
+    });
     return response;
+}
+
+/** A start link opened directly (GET) never signs anyone in: only the admin's launch page may. */
+export function GET(): NextResponse {
+    return respond(handoffFailed(), 410);
 }

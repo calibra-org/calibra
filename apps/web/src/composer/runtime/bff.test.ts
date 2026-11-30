@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { checkEditorRequest, type EditorRequestFacts, forwardedQuery, matchEditorRoute, publicOriginOf } from "./bff";
+import {
+    checkEditorRequest,
+    clientIpOf,
+    type EditorRequestFacts,
+    forwardedQuery,
+    matchEditorRoute,
+    publicOriginOf,
+    readLimited,
+} from "./bff";
 import { editorCookie, editorTokenFrom, isSecureRequest } from "./editor-cookie";
 
 const write = (overrides: Partial<EditorRequestFacts> = {}): EditorRequestFacts => ({
@@ -57,15 +65,49 @@ describe("editor BFF allowlist", () => {
         assert.equal(forwardedQuery(matchEditorRoute("GET", "design")!.route, new URLSearchParams("q=1")), "");
     });
 
-    test("derives the public origin from the edge's forwarded headers", () => {
+    test("derives the public origin from the Host only, never from X-Forwarded-Host", () => {
         const headers = new Map([
-            ["x-forwarded-host", "volta.web.local.calibra.localhost:13143"],
-            ["x-forwarded-proto", "https"],
+            ["host", "volta.web.local.calibra.localhost:13143"],
+            ["x-forwarded-host", "evil.com"],
         ]);
+        const get = (n: string) => headers.get(n) ?? null;
+        assert.equal(publicOriginOf({ get }, true), "https://volta.web.local.calibra.localhost:13143");
+        assert.equal(publicOriginOf({ get }, false), "http://volta.web.local.calibra.localhost:13143");
+        assert.equal(publicOriginOf({ get: () => null }, true), null);
+        assert.equal(publicOriginOf({ get: (n) => (n === "host" ? "evil.com/x" : null) }, true), null);
+        const route = matchEditorRoute("POST", "lock")!.route;
         assert.equal(
-            publicOriginOf({ get: (n) => headers.get(n) ?? null }, "http://localhost:3000"),
-            "https://volta.web.local.calibra.localhost:13143",
+            checkEditorRequest(route, write({ origin: "https://evil.com", publicOrigin: publicOriginOf({ get }, true) })).ok,
+            false,
         );
+        assert.equal(checkEditorRequest(route, write({ publicOrigin: null })).ok, false);
+    });
+
+    test("hands the API the edge's X-Real-IP only, never a client X-Forwarded-For", () => {
+        const headers = new Map([
+            ["x-forwarded-for", "1.2.3.4"],
+            ["x-real-ip", "5.6.7.8"],
+        ]);
+        assert.equal(clientIpOf({ get: (n) => headers.get(n) ?? null }), "5.6.7.8");
+        assert.equal(clientIpOf({ get: (n) => (n === "x-forwarded-for" ? "1.2.3.4" : null) }), null);
+        assert.equal(clientIpOf({ get: () => "not an ip; drop table" }), null);
+    });
+
+    test("reads a streamed body only up to its limit (chunked bodies are never buffered whole)", async () => {
+        let pulled = 0;
+        const stream = (chunks: number) =>
+            new ReadableStream<Uint8Array>({
+                pull(controller) {
+                    if (pulled >= chunks) return controller.close();
+                    pulled += 1;
+                    controller.enqueue(new Uint8Array(1024));
+                },
+            });
+        assert.equal((await readLimited(stream(4), 8 * 1024))?.byteLength, 4096);
+        pulled = 0;
+        assert.equal(await readLimited(stream(100_000), 8 * 1024), null);
+        assert.ok(pulled < 20, `read ${pulled} chunks past the limit`);
+        assert.equal((await readLimited(null, 10))?.byteLength, 0);
     });
 });
 
@@ -81,9 +123,17 @@ describe("editor cookie", () => {
         });
         assert.equal(editorCookie(false).name, "calibra_editor");
         assert.equal(editorCookie(false).secure, false);
-        assert.equal(isSecureRequest("https", false), true);
-        assert.equal(isSecureRequest(null, true), true);
-        assert.equal(isSecureRequest("http", true), false);
+        assert.equal(isSecureRequest("https", false, false), true);
+        assert.equal(isSecureRequest(null, false, false), false);
+        assert.equal(isSecureRequest("http", false, false), false);
+    });
+
+    test("a production build is always Secure + __Host-, whatever x-forwarded-proto says", () => {
+        assert.equal(isSecureRequest(null, true, false), true);
+        assert.equal(isSecureRequest("http", true, false), true);
+        assert.equal(editorCookie(isSecureRequest("http", true, false)).name, "__Host-calibra_editor");
+        assert.equal(isSecureRequest("http", true, true), false);
+        assert.equal(isSecureRequest("https", true, true), true);
     });
 
     test("reads only a session-shaped token", () => {
