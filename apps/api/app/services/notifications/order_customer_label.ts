@@ -74,9 +74,7 @@ export async function orderCustomerLabels(orderIds: readonly number[]): Promise<
     const customers =
         customerIds.length === 0
             ? []
-            : await Customer.query()
-                  .whereIn("id", customerIds.map(Number))
-                  .select("id", "first_name", "last_name", "phone");
+            : await Customer.query().whereIn("id", customerIds.map(Number)).select("id", "first_name", "last_name", "phone");
     const customerById = new Map(customers.map((customer) => [Number(customer.id), customer]));
 
     for (const order of orders) {

@@ -75,7 +75,7 @@ test.group("/api/v1/admin/notifications", (group) => {
         assert.equal(body.meta.unread, 1);
         assert.equal(body.meta.channel, `notifications/${TEST_TENANT_ID}/${admin.id}`);
         assert.equal(body.data[0].title, "New order #1043");
-        assert.equal(body.data[1].body, "Placed by sa**@example.com.");
+        assert.equal(body.data[1].body, "Placed by \u2068sa**@example.com\u2069.");
     });
 
     test("an order notification with no customer label reads Guest in both locales", async ({ client, assert }) => {
@@ -94,7 +94,12 @@ test.group("/api/v1/admin/notifications", (group) => {
         const product = await createTaxableProduct({ regularPrice: 1_000_000 });
         const named = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
         await addBillingAddress(named.id, { firstName: "Shohreh", lastName: "Mohaddesi", phone: "+989137305871" });
-        const phoneOnly = await makeDraftOrder({ customerId: null, productId: Number(product.id), quantity: 1, price: 1_000_000 });
+        const phoneOnly = await makeDraftOrder({
+            customerId: null,
+            productId: Number(product.id),
+            quantity: 1,
+            price: 1_000_000,
+        });
         await addBillingAddress(phoneOnly.id, { firstName: "", lastName: "", phone: "+989137305871" });
         await seedNotification(admin.id, {
             params: { number: "1", customer: "" },
@@ -106,8 +111,8 @@ test.group("/api/v1/admin/notifications", (group) => {
         const res = await client.get(URL).header("accept-language", "en").loginAs(admin);
         res.assertStatus(200);
         res.assertAgainstApiSpec();
-        assert.equal(res.body().data[0].body, "Placed by 0913****871.");
-        assert.equal(res.body().data[1].body, "Placed by Shohreh Mohaddesi.");
+        assert.equal(res.body().data[0].body, "Placed by \u20680913****871\u2069.");
+        assert.equal(res.body().data[1].body, "Placed by \u2068Shohreh Mohaddesi\u2069.");
         const stored = await AdminNotification.query().where("user_id", Number(admin.id)).orderBy("id", "asc");
         assert.equal(stored[0]?.params.customer, "", "the read-time fill is never persisted");
     });

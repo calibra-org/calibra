@@ -296,9 +296,7 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
     );
     const content = (
         <>
-            {unread && (
-                <span aria-hidden="true" className="absolute start-2.5 top-4 size-2 rounded-full bg-primary" />
-            )}
+            {unread && <span aria-hidden="true" className="absolute start-2.5 top-4 size-2 rounded-full bg-primary" />}
             <span
                 aria-hidden="true"
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"

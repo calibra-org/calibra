@@ -44,11 +44,13 @@ export default class AdminNotificationTransformer extends BaseTransformer<AdminN
     /**
      * Display-time fixes to the stored params. An order's "placed by" label is masked when an older
      * row stored a raw email or phone, and reads "Guest" when it is blank, so rows written before
-     * labels were resolved still render as a sentence.
+     * labels were resolved still render as a sentence. A real label is wrapped in Unicode
+     * first-strong isolates (FSI … PDI) so a Latin email or a phone keeps its own direction inside
+     * Persian copy instead of dragging the sentence's period to the wrong end.
      */
     private renderParams(type: string, params: NotificationParams): NotificationParams {
         if (type !== "order.placed") return params;
         const customer = displayCustomerLabel(params.customer);
-        return { ...params, customer: customer === "" ? this.translate(GUEST_KEY, {}) : customer };
+        return { ...params, customer: customer === "" ? this.translate(GUEST_KEY, {}) : `⁨${customer}⁩` };
     }
 }
