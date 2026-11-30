@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalJson, isValidId, newSectionId } from "./ids";
 import { normalizeLink } from "./links";
 import { checkPlainText } from "./text";
+import { isBrandColor } from "./theme";
 
 describe("checkPlainText", () => {
     it.each([
@@ -80,4 +81,17 @@ describe("ids + canonical JSON", () => {
     it("sorts keys at every level", () => {
         expect(canonicalJson({ b: 1, a: { d: [{ z: 1, y: 2 }], c: undefined } })).toBe('{"a":{"d":[{"y":2,"z":1}]},"b":1}');
     });
+});
+
+describe("isBrandColor", () => {
+    it.each(["oklch(62% 0.15 190)", "oklch(0.5 0.2 360)", "#12ab9f"])("accepts %j", (value) => {
+        expect(isBrandColor(value)).toBe(true);
+    });
+
+    it.each(["oklch(100% 9.9 999)", "oklch(101% 0.1 10)", "oklch(50% 0.5 10)", "oklch(50% 0.1 361)", "red"])(
+        "refuses the out-of-range or unknown %j",
+        (value) => {
+            expect(isBrandColor(value)).toBe(false);
+        },
+    );
 });

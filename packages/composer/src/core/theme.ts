@@ -9,7 +9,14 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Whether a string is a brand colour the theme engine accepts. */
 export function isBrandColor(value: unknown): value is string {
-    return typeof value === "string" && value.length <= 48 && (OKLCH.test(value.trim()) || HEX.test(value.trim()));
+    if (typeof value !== "string" || value.length > 48) return false;
+    const text = value.trim();
+    if (HEX.test(text)) return true;
+    const match = OKLCH.exec(text);
+    if (!match) return false;
+    const lightness = match[1]!.endsWith("%") ? Number(match[1]!.slice(0, -1)) / 100 : Number(match[1]);
+    /** In range: lightness 0–100%, chroma 0–0.4 (past any display gamut), hue 0–360°. */
+    return lightness >= 0 && lightness <= 1 && Number(match[2]) <= 0.4 && Number(match[3]) <= 360;
 }
 
 /** Theme identity text limits (same as the old Branding settings). */
