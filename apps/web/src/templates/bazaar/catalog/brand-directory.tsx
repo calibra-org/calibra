@@ -91,7 +91,6 @@ export function BrandDirectory({ groups }: { groups: BrandGroup[] }) {
                                 <li key={brand.id}>
                                     <BrandTile
                                         brand={brand}
-                                        cta={th("brandCta")}
                                         label={th("brandProducts", { brand: brand.name })}
                                     />
                                 </li>

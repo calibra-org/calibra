@@ -153,10 +153,10 @@ export function PriceFilter({
             >
                 {(
                     [
-                        ["low", t("priceFrom"), t("priceMin"), lowText, setLowText],
-                        ["high", t("priceTo"), t("priceMax"), highText, setHighText],
+                        ["low", t("priceFrom"), t("priceMin"), lowText, setLowText, span ? displayAmount(span.min, locale) : ""],
+                        ["high", t("priceTo"), t("priceMax"), highText, setHighText, span ? displayAmount(span.max, locale) : ""],
                     ] as const
-                ).map(([key, label, aria, text, setText]) => (
+                ).map(([key, label, aria, text, setText, placeholder]) => (
                     <label key={key} htmlFor={`${id}-${key}`} className="flex flex-col gap-1">
                         <span className="text-body-sm text-muted-foreground">{label}</span>
                         <span className="relative flex items-center">
@@ -166,6 +166,7 @@ export function PriceFilter({
                                 autoComplete="off"
                                 aria-label={aria}
                                 value={text}
+                                placeholder={placeholder}
                                 onChange={(event) => setText(event.target.value)}
                                 onBlur={commitFields}
                                 className="pe-14 tabular-nums"

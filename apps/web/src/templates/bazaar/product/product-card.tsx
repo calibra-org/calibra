@@ -7,6 +7,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { canQuickAdd, isSoldOut, productHref } from "../lib/product";
 import { Countdown } from "../ui/countdown";
+import { ChevronForward } from "../ui/layout";
 import { FOCUS_RING } from "../ui/styles";
 
 import { AddToCartButton } from "./add-to-cart-button";
@@ -30,8 +31,8 @@ interface ProductCardProps {
     product: CardProduct;
     /**
      * - `compact`: rail card (152px mobile / 168px desktop): image, 2-line name, price, optional countdown.
-     * - `grid`: listing cell (hairline borders come from the parent grid): deal label, image, name,
-     *   rating, price, countdown; heart on hover/focus.
+     * - `grid`: listing cell (hairline borders come from the parent grid): image with the deal label
+     *   in its corner, name, rating (when the product has one), countdown, price; heart on hover/focus.
      * - `row`: mobile listing row: 112px image at the start, details at the end.
      * - `mini`: 64px image, name, price and a quick-add `+` (cart suggestions, added-to-cart).
      * - `ranked`: a big rank number + the mini layout (best-seller lists).
@@ -82,13 +83,14 @@ export function ProductCard({
             </Link>
         </h3>
     );
-    const price = (size: "sm" | "md") => (
+    const price = (size: "sm" | "md", reserveWas = false) => (
         <PriceBlock
             effective={product.effective_price}
             regular={product.regular_price}
             onSale={product.on_sale}
             soldOut={soldOut}
             size={size}
+            reserveWas={reserveWas}
         />
     );
     const image = (box: string) => (
@@ -113,7 +115,15 @@ export function ProductCard({
                     {title("line-clamp-2")}
                     {variant === "mini" ? price("sm") : null}
                 </div>
-                {variant === "mini" && canQuickAdd(product) ? <AddToCartButton productId={product.id} name={name} /> : null}
+                {variant === "mini" ? (
+                    canQuickAdd(product) ? (
+                        <AddToCartButton productId={product.id} name={name} />
+                    ) : (
+                        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center text-muted-foreground">
+                            <ChevronForward />
+                        </span>
+                    )
+                ) : null}
             </article>
         );
     }
@@ -144,11 +154,13 @@ export function ProductCard({
                 className,
             )}
         >
-            {!compact ? (
-                <span className={cn("h-5 text-caption font-bold text-deal-ink", !deal && "invisible")}>{t("specialOffer")}</span>
-            ) : null}
             <div className="relative">
                 {image("aspect-square w-full")}
+                {!compact && deal ? (
+                    <span className="absolute start-1 top-1 rounded-pill bg-surface/90 px-2 py-0.5 text-caption font-bold text-deal-ink shadow-xs">
+                        {t("specialOffer")}
+                    </span>
+                ) : null}
                 {heart ? (
                     <HeartButton
                         productId={product.id}
@@ -158,14 +170,12 @@ export function ProductCard({
                 ) : null}
             </div>
             {title(compact ? "line-clamp-2 h-12" : "line-clamp-2 h-12 lg:line-clamp-3 lg:h-18")}
-            {!compact ? (
-                <div className="h-4">{rating ? <Rating average={rating.average} count={rating.count} /> : null}</div>
-            ) : null}
+            {!compact && rating ? <Rating average={rating.average} count={rating.count} /> : null}
             <div className="mt-auto flex flex-col items-stretch gap-1.5">
-                {price(compact ? "sm" : "md")}
                 {countdown ? (
                     <Countdown endsAt={product.sale_ends_at} serverNow={now ?? null} size="sm" className="self-end" />
                 ) : null}
+                {price(compact ? "sm" : "md", true)}
             </div>
         </article>
     );

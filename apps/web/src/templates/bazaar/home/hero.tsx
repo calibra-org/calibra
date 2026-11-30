@@ -7,6 +7,7 @@ import { formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { heroTagline } from "../lib/home";
 import { productHref, saleDiscount } from "../lib/product";
 import { DiscountBadge, PriceBlock } from "../product/price-block";
 import { ProductImage } from "../product/product-image";
@@ -74,8 +75,8 @@ function BrandSlide({
             />
             <span aria-hidden="true" className="absolute -bottom-28 end-1/3 size-56 rounded-full bg-deal-foreground/5" />
             <div className="relative z-[1] flex max-w-[62%] flex-col items-start gap-2 sm:max-w-[55%] lg:gap-4">
-                <p className="text-title-sm leading-7 font-black sm:text-headline lg:text-display">
-                    <bdi>{brand.tagline || brand.name}</bdi>
+                <p className="text-title-sm leading-7 font-black text-balance sm:text-headline lg:text-display">
+                    <bdi>{heroTagline(brand.tagline, locale) ?? (locale === "fa" ? brand.name : t("headline"))}</bdi>
                 </p>
                 <p className="line-clamp-2 text-body-sm text-deal-foreground/85 lg:text-body">
                     {productCount && productCount > 0
@@ -150,7 +151,7 @@ function ProductSlide({ product, shop, priority }: { product: CardProduct; shop:
                 <span className="text-caption font-bold text-accent-ink lg:text-body-sm">
                     {discount ? t("dealEyebrow") : t("productEyebrow", { shop })}
                 </span>
-                <p className="line-clamp-2 text-body leading-6 font-black text-foreground sm:text-title-sm lg:line-clamp-3 lg:text-headline lg:leading-9">
+                <p className="line-clamp-2 text-body leading-6 font-black text-balance text-foreground sm:text-title-sm lg:line-clamp-3 lg:text-headline lg:leading-9">
                     <bdi>{name}</bdi>
                 </p>
                 <div className="flex items-center gap-2">

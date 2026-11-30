@@ -12,6 +12,7 @@
         "brandSecondary": "All categories",
         "catalog": "{formatted} products, fast delivery and secure payment",
         "catalogEmpty": "Easy shopping, fast delivery and secure payment",
+        "headline": "Everything you need, in one place",
         "productEyebrow": "Picked by {shop}",
         "dealEyebrow": "Special price",
         "productCta": "View product"
@@ -48,7 +49,6 @@
     "featured": "Picked by {shop}",
     "topRated": "Top rated by shoppers",
     "brands": "Brands at {shop}",
-    "brandCta": "See products",
     "brandProducts": "{brand} products",
     "recent": "Recently viewed",
     "recentSubtitle": "Products you looked at lately",

@@ -77,6 +77,7 @@ export function AddressFields({
 }) {
     const t = useTranslations("addresses");
     const tc = useTranslations("common");
+    const ta = useTranslations("auth");
     const locale = useLocale();
     const { cities, loading } = useCities(value.regionId);
     const self = owner ? value.recipientIsSelf : false;
@@ -337,7 +338,7 @@ export function AddressFields({
                                     inputMode="tel"
                                     dir="ltr"
                                     autoComplete="tel"
-                                    placeholder="09xxxxxxxxx"
+                                    placeholder={ta("phonePlaceholder")}
                                     className="text-start"
                                     value={value.phone}
                                     onChange={(event) => set("phone", event.target.value)}

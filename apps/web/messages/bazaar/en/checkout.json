@@ -6,6 +6,7 @@
     "guestPrompt": "Sign in to track this order and keep your address for next time.",
     "newAddress": "Add a new address",
     "shipment": "Shipment",
+    "shippingPending": "Calculated once you choose a delivery method",
     "itemCount": "{count, plural, one {{formatted} item} other {{formatted} items}}",
     "orderItems": "Items in this shipment",
     "continueToPayment": "Continue to payment",

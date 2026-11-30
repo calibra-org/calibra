@@ -66,7 +66,7 @@ export function Textarea({ invalid, className, ...rest }: { invalid?: boolean } 
     return (
         <textarea
             aria-invalid={invalid || undefined}
-            className={fieldClasses({ invalid, className: cn("min-h-24 py-2.5 leading-7", className) })}
+            className={fieldClasses({ invalid, className: cn("min-h-24 resize-none py-2.5 leading-7", className) })}
             {...rest}
         />
     );

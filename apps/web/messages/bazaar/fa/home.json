@@ -12,6 +12,7 @@
         "brandSecondary": "همه دسته‌بندی‌ها",
         "catalog": "{formatted} کالای متنوع، با ارسال سریع و پرداخت امن",
         "catalogEmpty": "خرید آسان، ارسال سریع و پرداخت امن",
+        "headline": "هر چه نیاز دارید، یک‌جا",
         "productEyebrow": "منتخب {shop}",
         "dealEyebrow": "تخفیف ویژه",
         "productCta": "مشاهده و خرید"
@@ -48,7 +49,6 @@
     "featured": "منتخب {shop}",
     "topRated": "محبوب‌ترین از نگاه خریداران",
     "brands": "برندهای {shop}",
-    "brandCta": "مشاهده کالاها",
     "brandProducts": "کالاهای {brand}",
     "recent": "بازدیدهای اخیر شما",
     "recentSubtitle": "کالاهایی که اخیراً دیده‌اید",

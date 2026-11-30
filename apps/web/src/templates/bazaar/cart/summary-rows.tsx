@@ -15,7 +15,18 @@ import { Amount } from "../ui/amount";
  * checkout" until a rate is chosen, "free" at zero), VAT, then the payable total. `shippingKnown`
  * turns the shipping row from a hint into an amount.
  */
-export function SummaryRows({ cart, shippingKnown, className }: { cart: Cart; shippingKnown: boolean; className?: string }) {
+export function SummaryRows({
+    cart,
+    shippingKnown,
+    shippingNote,
+    className,
+}: {
+    cart: Cart;
+    shippingKnown: boolean;
+    /** What the shipping row says while no rate is chosen (default: "calculated at checkout"). */
+    shippingNote?: string;
+    className?: string;
+}) {
     const t = useTranslations("cart");
     const tb = useTranslations("bazaar.cart");
     const locale = useLocale();
@@ -42,7 +53,7 @@ export function SummaryRows({ cart, shippingKnown, className }: { cart: Cart; sh
                     value = <Amount value={-row.amount} negative size="sm" className="text-success-ink" />;
                 }
                 if (row.key === "shipping" && !shippingKnown) {
-                    value = <span className="text-body-sm text-muted-foreground">{t("shippingAtCheckout")}</span>;
+                    value = <span className="text-body-sm text-muted-foreground">{shippingNote ?? t("shippingAtCheckout")}</span>;
                 } else if (row.key === "shipping" && row.amount === 0) {
                     value = <span className="text-body-sm font-bold text-success-ink">{t("free")}</span>;
                 }

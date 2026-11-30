@@ -64,6 +64,21 @@ export function bestDiscount(
     return best;
 }
 
+/** Persian/Arabic letters: text written in the shop's Persian voice. */
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
+
+/**
+ * The hero's headline text: the shop tagline when it reads in the page's language, else `null` (the
+ * hero then shows its own localized headline). Taglines have no translations yet, so a Persian
+ * tagline never heads the English page above English copy.
+ */
+export function heroTagline(tagline: string | null | undefined, locale: string): string | null {
+    const text = tagline?.trim();
+    if (!text) return null;
+    if (locale !== "fa" && ARABIC_SCRIPT.test(text)) return null;
+    return text;
+}
+
 /**
  * The image a category tile shows: the category's own image when the API sends one, else a photo
  * from that category's products (`pickCategoryImage()`: one named like the category first, avoiding

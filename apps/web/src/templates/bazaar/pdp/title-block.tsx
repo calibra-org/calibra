@@ -2,7 +2,7 @@ import { MessageSquareText, Star, BadgePercent } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { formatDecimal, formatNumber } from "#/lib/format";
+import { formatDecimal, formatNumber, localizeTextDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { CategoryCrumb } from "#/lib/page-models/product";
 import type { ReviewStats } from "#/lib/product-detail";
@@ -117,6 +117,7 @@ export function DealStrip({ endsAt, now, className }: { endsAt: string; now: num
 export function KeyFeatures({ features, summary, hasSpecs }: { features: string[]; summary: string; hasSpecs: boolean }) {
     const t = useTranslations("bazaar.pdp");
     const tp = useTranslations("product");
+    const locale = useLocale();
     if (features.length === 0) {
         if (!summary) return null;
         return <p className="line-clamp-4 text-body leading-7 text-muted-foreground">{summary}</p>;
@@ -136,7 +137,7 @@ export function KeyFeatures({ features, summary, hasSpecs }: { features: string[
                         >
                             {label ? <span className="truncate text-caption text-muted-foreground">{label}</span> : null}
                             <span className="line-clamp-2 text-body-sm font-bold text-foreground">
-                                <bdi>{value}</bdi>
+                                <bdi>{localizeTextDigits(value, locale)}</bdi>
                             </span>
                         </li>
                     );

@@ -12,7 +12,7 @@ import {
     TrendingDown,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { useLineQuantity } from "#/lib/client/use-cart";
 import { formatNumber } from "#/lib/format";
@@ -293,13 +293,37 @@ export function StickyBuyBar() {
 }
 
 /**
+ * Whether the main buy box has left the viewport (`false` until measured): the mini buy box beside
+ * the tabs only appears then, so the first screen never shows two "add to cart" buttons.
+ */
+function useBuyBoxGone(): boolean {
+    const [gone, setGone] = useState(false);
+    useEffect(() => {
+        const box = document.querySelector('[data-testid="buy-box"]');
+        if (!box) return;
+        const observer = new IntersectionObserver(([entry]) => setGone(!entry?.isIntersecting), { threshold: 0 });
+        observer.observe(box);
+        return () => observer.disconnect();
+    }, []);
+    return gone;
+}
+
+/**
  * The desktop side column's mini buy box next to the long sections (description, specs, reviews):
  * thumbnail, name, price and the same CTA, sticky under the header.
  */
 export function MiniBuyBox({ image, className }: { image: string | null; className?: string }) {
     const { product } = usePurchase();
+    const shown = useBuyBoxGone();
     return (
-        <div className={cn("flex flex-col gap-3 rounded-tile border border-divider bg-surface p-4", className)}>
+        <div
+            inert={!shown}
+            className={cn(
+                "flex flex-col gap-3 rounded-tile border border-divider bg-surface p-4 transition-[opacity,translate] duration-250 ease-(--ease-out-expo)",
+                !shown && "invisible translate-y-2 opacity-0",
+                className,
+            )}
+        >
             <div className="flex items-center gap-3">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-card bg-surface">
                     <ProductImage src={image} alt={product.name} sizes="64px" />

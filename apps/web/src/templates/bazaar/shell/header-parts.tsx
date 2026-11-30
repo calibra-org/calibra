@@ -99,12 +99,17 @@ export function HeaderNavRow({ children }: { children: ReactNode }) {
     );
 }
 
-/** The header cart button with the live item count (from the shared cart cache). */
-export function CartLink({ className }: { className?: string }) {
+/**
+ * The header cart button with the live item count (from the shared cart cache). `hideOnCart` drops
+ * it on the cart page itself (the phone header, where it would only point at the current page).
+ */
+export function CartLink({ className, hideOnCart = false }: { className?: string; hideOnCart?: boolean }) {
     const t = useTranslations("bazaar.shell");
     const locale = useLocale();
+    const pathname = usePathname();
     const { count } = useCart();
     const badge = localizedCountLabel(count, locale);
+    if (hideOnCart && pathname === "/cart") return null;
     return (
         <Link
             href="/cart"

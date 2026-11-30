@@ -77,7 +77,7 @@ export function Header({
                         <div className="flex items-center gap-1 px-2 py-2">
                             <BackButton />
                             <SearchOverlay tree={tree} brands={brands} variant="compact" />
-                            <CartLink />
+                            <CartLink hideOnCart />
                         </div>
                     }
                 />

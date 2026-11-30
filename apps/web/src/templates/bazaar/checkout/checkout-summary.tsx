@@ -144,7 +144,11 @@ export function CheckoutSummary({
                         <span className="sr-only"> ({tb("itemCount", { count, formatted: formatNumber(count, locale) })})</span>
                     </Link>
                 </div>
-                <SummaryRows cart={checkout.cart} shippingKnown={checkout.selectedRate !== null} />
+                <SummaryRows
+                    cart={checkout.cart}
+                    shippingKnown={checkout.selectedRate !== null}
+                    shippingNote={tb("shippingPending")}
+                />
                 <div className="hidden space-y-3 lg:block">
                     <PlacingState checkout={checkout} />
                     {checkout.redirectingTo ? null : (

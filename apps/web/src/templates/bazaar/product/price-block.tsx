@@ -43,6 +43,7 @@ export function PriceBlock({
     size = "md",
     layout = "stacked",
     align = "end",
+    reserveWas = false,
     className,
 }: {
     effective: number | null | undefined;
@@ -53,6 +54,11 @@ export function PriceBlock({
     layout?: "stacked" | "inline";
     /** Where the block hugs: `end` (cards, the reference layout) or `start`. */
     align?: "start" | "end";
+    /**
+     * Keep the struck-price row's height even when there is no sale (stacked layout), so prices in
+     * a row of cards sit on one line whether or not their neighbours are discounted.
+     */
+    reserveWas?: boolean;
     className?: string;
 }) {
     const t = useTranslations("bazaar.common");
@@ -96,6 +102,7 @@ export function PriceBlock({
         <div className={cn("flex flex-col gap-0.5", align === "end" ? "items-end" : "items-start", className)}>
             {current}
             {was ? <span className="flex min-h-5 items-center">{was}</span> : null}
+            {!was && reserveWas ? <span aria-hidden="true" className="min-h-5" /> : null}
         </div>
     );
 }

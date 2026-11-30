@@ -8,6 +8,7 @@ import {
     bestDiscount,
     buildPromoBanners,
     categoryTileImage,
+    heroTagline,
     onSaleFirst,
     orderDeals,
     pickHeroProducts,
@@ -97,6 +98,15 @@ describe("onSaleFirst / bestDiscount", () => {
     it("finds the biggest real discount and ignores sale prices outside the window", () => {
         assert.equal(bestDiscount([sale(1, 900), sale(2, 600), product(3, { effective_price: 100 })]), 40);
         assert.equal(bestDiscount([product(1)]), null);
+    });
+});
+
+describe("heroTagline", () => {
+    it("keeps a tagline in the page language and drops a Persian one on the English page", () => {
+        assert.equal(heroTagline("تکنولوژی که هر روز همراه توست", "fa"), "تکنولوژی که هر روز همراه توست");
+        assert.equal(heroTagline("تکنولوژی که هر روز همراه توست", "en"), null);
+        assert.equal(heroTagline("Tech for every day", "en"), "Tech for every day");
+        assert.equal(heroTagline("  ", "fa"), null);
     });
 });
 

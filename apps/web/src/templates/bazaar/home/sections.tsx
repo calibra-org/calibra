@@ -339,7 +339,6 @@ export function BrandRow({ shop, brands }: { shop: string; brands: readonly Bran
                     <BrandTile
                         key={brand.id}
                         brand={brand}
-                        cta={t("brandCta")}
                         label={t("brandProducts", { brand: brand.name })}
                     />
                 ))}

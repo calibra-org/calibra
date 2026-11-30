@@ -117,11 +117,13 @@ export function Footer({ brand, tree }: { brand: ShopBrand; tree: CategoryNode[]
                     </section>
                 ) : null}
             </Container>
-            <Container className="flex flex-wrap items-center justify-between gap-2 border-t border-divider py-3">
-                <p className="text-caption text-muted-foreground">{t("rights", { name: brand.name })}</p>
-                <Suspense fallback={null}>
-                    <LocaleSwitch />
-                </Suspense>
+            <Container>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider py-3">
+                    <p className="text-caption text-muted-foreground">{t("rights", { name: brand.name })}</p>
+                    <Suspense fallback={null}>
+                        <LocaleSwitch />
+                    </Suspense>
+                </div>
             </Container>
         </footer>
     );

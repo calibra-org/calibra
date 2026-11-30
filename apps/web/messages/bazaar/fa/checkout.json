@@ -5,6 +5,7 @@
     "stepPayment": "پرداخت",
     "guestPrompt": "برای پیگیری این سفارش و ذخیره آدرس برای دفعه بعد، وارد شوید.",
     "newAddress": "افزودن آدرس جدید",
+    "shippingPending": "پس از انتخاب روش ارسال محاسبه می‌شود",
     "shipment": "مرسوله",
     "itemCount": "{formatted} کالا",
     "orderItems": "کالاهای این مرسوله",
