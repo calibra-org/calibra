@@ -61,6 +61,10 @@ export interface AuthenticatedSession {
      * "logged in as" this shop), else `null`. Drives the persistent impersonation banner.
      */
     impersonatedBy: number | null;
+    /** The shop owner holds every permission and alone grants them to staff (`/auth/me`). */
+    isShopOwner: boolean;
+    /** Shop-staff permissions (`design_storefront` opens the storefront Composer). */
+    permissions: string[];
 }
 
 /**
@@ -101,7 +105,12 @@ export async function requireSession(locale: string): Promise<AuthenticatedSessi
         });
         const { data } = await api.storefront.GET("/api/v1/auth/me", {});
         const impersonatedBy = typeof data?.impersonated_by === "number" ? data.impersonated_by : null;
-        return { session, impersonatedBy };
+        return {
+            session,
+            impersonatedBy,
+            isShopOwner: data?.is_shop_owner === true,
+            permissions: Array.isArray(data?.permissions) ? [...data.permissions] : [],
+        };
     } catch (err) {
         if (err instanceof BackendError && (err.status === 401 || err.status === 403)) {
             /**

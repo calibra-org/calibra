@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { type ComponentType, type ReactNode, type SVGProps, useEffect } from "react";
 
+import { DesignCard } from "#/components/composer/design-card";
 import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
@@ -89,6 +90,8 @@ export function DashboardClient() {
                     <NewCustomersCard label={t("newCustomers")} locale={locale} />
                 </div>
             </div>
+
+            <DesignCard />
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                 <Card className="xl:col-span-2">

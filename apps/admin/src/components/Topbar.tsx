@@ -1,4 +1,5 @@
 import { CommandMenuTrigger } from "./command/command-menu-provider";
+import { CustomizeShopButton } from "./composer/customize-shop";
 import { LocaleSwitch } from "./LocaleSwitch";
 import { MobileNav } from "./MobileNav";
 import { NotificationBell } from "./NotificationBell";
@@ -16,6 +17,7 @@ export function Topbar({ user }: TopbarProps) {
             <CommandMenuTrigger className="max-w-md flex-1 max-sm:flex-none max-sm:px-2.5" />
 
             <div className="flex shrink-0 items-center gap-2">
+                <CustomizeShopButton />
                 <LocaleSwitch />
                 <ThemeToggle />
                 <NotificationBell />
