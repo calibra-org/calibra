@@ -26,7 +26,14 @@ export function SoldMeter({
     const label = t("soldPercent", { percent: formatNumber(value, locale) });
     const hot = value >= 80;
     return (
-        <Meter.Root value={value} min={0} max={100} aria-label={label} className={cn("flex flex-col gap-1", className)}>
+        <Meter.Root
+            value={value}
+            min={0}
+            max={100}
+            aria-label={label}
+            getAriaValueText={() => label}
+            className={cn("flex flex-col gap-1", className)}
+        >
             <Meter.Label
                 className={cn(
                     "text-caption leading-4 font-medium",
