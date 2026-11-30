@@ -93,7 +93,7 @@ export function PlansView() {
     }
 
     return (
-        <Page>
+        <Page fill>
             <PageHeader
                 title={t("title")}
                 description={t("subtitle")}
@@ -130,11 +130,11 @@ export function PlansView() {
                         action={<Button onClick={() => openSheet("plan:new")}>{t("newPlan")}</Button>}
                     />
                 ) : (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-2 fill-page:min-h-0">
                         <p className="text-muted-foreground text-xs">
                             {canReorder ? t("reorderHint") : t("reorderHideArchived")}
                         </p>
-                        <div className="mission-panel overflow-hidden">
+                        <div className="mission-panel overflow-hidden fill-page:flex fill-page:min-h-0 fill-page:flex-col">
                             <Table className="console-table">
                                 <TableHeader>
                                     <TableRow>

@@ -1,5 +1,6 @@
 "use client";
 
+import { fillGrowClass } from "@calibra/panel-kit";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";
@@ -31,7 +32,7 @@ export function PaymentsTab() {
     const meta = list.data?.meta;
     const onSearch = useCallback((q: string) => void setUrl({ pq: q || null, ppage: null }), [setUrl]);
     return (
-        <div className="flex flex-col gap-4">
+        <div className={`flex flex-col gap-4 ${fillGrowClass}`}>
             <div className="flex flex-wrap items-center gap-2">
                 <DebouncedSearch value={pq} onCommit={onSearch} placeholder={t("search")} />
                 <div className="w-full sm:w-44">

@@ -1,6 +1,6 @@
 "use client";
 
-import { SettledTableBody } from "@calibra/panel-kit";
+import { fillGrowClass, SettledTableBody } from "@calibra/panel-kit";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useCallback, useState } from "react";
@@ -66,7 +66,7 @@ export function SubscriptionsTab() {
     }
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className={`flex flex-col gap-4 ${fillGrowClass}`}>
             {meta && meta.auto_invoice_off > 0 && !dismissed && !review ? (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-info/30 bg-info/8 px-4 py-2.5 text-sm">
                     <Info className="size-4 text-info" aria-hidden="true" />

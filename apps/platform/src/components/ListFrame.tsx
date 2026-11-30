@@ -1,6 +1,6 @@
 "use client";
 
-import { pageHeightEstimate, StableHeight } from "@calibra/panel-kit";
+import { fillFrameClass, pageHeightEstimate, StableHeight } from "@calibra/panel-kit";
 import type { ReactNode } from "react";
 
 import { cn } from "#/lib/utils";
@@ -50,6 +50,14 @@ export function ListFrame({
             aria-busy={busy || undefined}
             className={cn(
                 "transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
+                /**
+                 * On a `<FillPage>` the frame takes the height left under the filters, the panel fills
+                 * it and the table container scrolls both ways under the sticky header (`.console-table`),
+                 * so the pager below stays in view.
+                 */
+                fillFrameClass,
+                "fill-page:[&>.mission-panel]:flex fill-page:[&>.mission-panel]:min-h-0 fill-page:[&>.mission-panel]:flex-col",
+                "fill-page:[&_[data-slot=table-container]]:min-h-0 fill-page:[&_[data-slot=table-container]]:overflow-auto",
                 busy && "opacity-60 delay-150",
                 className,
             )}
