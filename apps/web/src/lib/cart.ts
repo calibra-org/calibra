@@ -72,17 +72,22 @@ export interface LineStateLike {
     current_price?: number | null;
     purchasable?: boolean;
     stock_status?: string | null;
+    /** While a deal prices the line: the most units at the deal price (per-order limit or what is left). */
+    deal_limit?: { quantity: number; reason: "per_order_limit" | "remaining" } | null;
 }
 
-/** The highest quantity the stepper allows for a line: the API's live cap, else {@link UNCAPPED_LIMIT}. */
-export function lineLimit(line: Pick<LineStateLike, "max_quantity">): number {
-    const cap = line.max_quantity;
-    if (cap === null || cap === undefined) return UNCAPPED_LIMIT;
-    return Math.max(0, Math.min(cap, UNCAPPED_LIMIT));
+/**
+ * The highest quantity the stepper allows for a line: the API's live stock cap and the live deal's
+ * limit, whichever is lower, else {@link UNCAPPED_LIMIT}.
+ */
+export function lineLimit(line: Pick<LineStateLike, "max_quantity" | "deal_limit">): number {
+    const caps = [line.max_quantity, line.deal_limit?.quantity].filter((cap): cap is number => typeof cap === "number");
+    if (caps.length === 0) return UNCAPPED_LIMIT;
+    return Math.max(0, Math.min(...caps, UNCAPPED_LIMIT));
 }
 
 /** Clamp a stepper value into 1 … the line's limit (never below 1; removing is a separate action). */
-export function clampToLimit(requested: number, line: Pick<LineStateLike, "max_quantity">): number {
+export function clampToLimit(requested: number, line: Pick<LineStateLike, "max_quantity" | "deal_limit">): number {
     if (!Number.isFinite(requested)) return 1;
     return Math.max(1, Math.min(Math.trunc(requested), Math.max(1, lineLimit(line))));
 }
@@ -91,6 +96,7 @@ export type LineIssue =
     | { kind: "outOfStock" }
     | { kind: "unavailable" }
     | { kind: "overStock"; available: number }
+    | { kind: "dealLimit"; limit: number; reason: "per_order_limit" | "remaining" }
     | { kind: "priceChanged"; from: number; to: number };
 
 /**
@@ -103,6 +109,9 @@ export function lineIssues(line: LineStateLike): LineIssue[] {
     const issues: LineIssue[] = [];
     if (line.max_quantity !== null && line.max_quantity !== undefined && line.quantity > line.max_quantity) {
         issues.push({ kind: "overStock", available: line.max_quantity });
+    }
+    if (line.deal_limit && line.quantity > line.deal_limit.quantity && line.current_price === line.price) {
+        issues.push({ kind: "dealLimit", limit: line.deal_limit.quantity, reason: line.deal_limit.reason });
     }
     if (line.current_price !== null && line.current_price !== undefined && line.current_price !== line.price) {
         issues.push({ kind: "priceChanged", from: line.price, to: line.current_price });

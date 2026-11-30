@@ -2,6 +2,7 @@ import { MessageSquareText, Star, BadgePercent } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import type { CardDeal } from "#/lib/client/card-product";
 import { formatDecimal, formatNumber, localizeTextDigits } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import type { CategoryCrumb } from "#/lib/page-models/product";
@@ -11,6 +12,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { PDP_SECTIONS, splitFeature } from "../lib/pdp";
 import { Countdown } from "../ui/countdown";
 import { ChevronForward } from "../ui/layout";
+import { SoldMeter } from "../ui/meter";
 import { chipClasses, FOCUS_RING } from "../ui/styles";
 
 /**
@@ -92,20 +94,49 @@ export function TitleBlock({
  * The time-limited deal strip (on sale with an end date): "special offer" and the countdown on the
  * accent deal band. Full-bleed on phones; renders nothing once the sale has ended.
  */
-export function DealStrip({ endsAt, now, className }: { endsAt: string; now: number; className?: string }) {
+export function DealStrip({
+    endsAt,
+    now,
+    deal = null,
+    className,
+}: {
+    endsAt: string;
+    now: number;
+    /** The live curated deal: its sold bar, the units left and the per-order limit ride on the strip. */
+    deal?: Pick<CardDeal, "sold_percent" | "remaining" | "per_order_limit"> | null;
+    className?: string;
+}) {
     const t = useTranslations("bazaar.pdp");
+    const tc = useTranslations("bazaar.common");
+    const locale = useLocale();
     if (!(Date.parse(endsAt) > now)) return null;
+    const notes = [
+        deal?.remaining !== null && deal?.remaining !== undefined
+            ? tc("dealRemaining", { count: formatNumber(deal.remaining, locale) })
+            : null,
+        deal?.per_order_limit ? tc("perOrderLimit", { count: formatNumber(deal.per_order_limit, locale) }) : null,
+    ].filter((note): note is string => note !== null);
     return (
         <div
             className={cn(
-                "-mx-4 flex h-11 items-center gap-2 bg-linear-to-l from-deal to-deal-strong px-4 text-deal-foreground lg:mx-0 lg:rounded-tile rtl:bg-linear-to-r",
+                "-mx-4 flex flex-col gap-2 bg-linear-to-l from-deal to-deal-strong px-4 py-2.5 text-deal-foreground lg:mx-0 lg:rounded-tile rtl:bg-linear-to-r",
                 className,
             )}
             data-testid="deal-strip"
         >
-            <BadgePercent aria-hidden="true" className="size-5 fill-deal-foreground/25" />
-            <span className="flex-1 text-body font-black">{t("specialOffer")}</span>
-            <Countdown endsAt={endsAt} serverNow={now} tone="onDeal" size="md" />
+            <div className="flex items-center gap-2">
+                <BadgePercent aria-hidden="true" className="size-5 fill-deal-foreground/25" />
+                <span className="flex-1 text-body font-black">{t("specialOffer")}</span>
+                <Countdown endsAt={endsAt} serverNow={now} tone="onDeal" size="md" />
+            </div>
+            {deal?.sold_percent !== null && deal?.sold_percent !== undefined ? (
+                <SoldMeter percent={deal.sold_percent} tone="onDeal" />
+            ) : null}
+            {notes.length > 0 ? (
+                <p className="text-caption leading-5 font-medium opacity-95" data-testid="deal-notes">
+                    {notes.join(" · ")}
+                </p>
+            ) : null}
         </div>
     );
 }

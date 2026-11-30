@@ -391,6 +391,51 @@ export async function getProductAlerts(page: number): Promise<{ data: ProductAle
     return data ?? { data: [], meta: { page, limit: 20, total: 0, lastPage: 0 } };
 }
 
+export type StorefrontDeals = Schemas["StorefrontDeals"];
+export type StorefrontCollection = Schemas["StorefrontCollection"];
+export type HomeCollections = Schemas["HomeCollections"];
+
+/**
+ * The deals block (home rail, `/deals` header + category tabs): curated live deals, else the
+ * automatic on-sale fallback, else `source: "none"`. A failure reads as "nothing to show".
+ */
+export const getDeals = cache(async (category: number | null = null, limit = 20): Promise<StorefrontDeals> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/deals", {
+            params: { query: { limit, ...(category ? { category } : {}) } },
+        });
+        if (data) return data.data;
+    } catch {
+        /** An outage hides the deals block instead of breaking the page. */
+    }
+    return { source: "none", ends_at: null, total: 0, fallback_enabled: true, categories: [], products: [] };
+});
+
+/** A public collection's header by slug, or `null` when it is missing or private. */
+export const getCollection = cache(async (slug: string): Promise<StorefrontCollection | null> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/collections/{slug}", { params: { path: { slug } } });
+        return data?.data ?? null;
+    } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+    }
+});
+
+/** The collections shown as home rails; an outage keeps the home's automatic rails. */
+export const getHomeCollections = cache(async (): Promise<HomeCollections> => {
+    try {
+        const api = await apiServer();
+        const { data } = await api.storefront.GET("/api/v1/storefront/home-collections", { params: { query: { limit: 12 } } });
+        if (data) return data.data;
+    } catch {
+        /** Fall through to "no curated rails, keep the automatic picks". */
+    }
+    return { fallback_enabled: true, rails: [] };
+});
+
 /** The signed-in shopper's active alerts on one product (to show "we'll let you know"). */
 export async function getActiveAlertsFor(productId: number): Promise<ProductAlert[]> {
     if (!(await sessionToken())) return [];

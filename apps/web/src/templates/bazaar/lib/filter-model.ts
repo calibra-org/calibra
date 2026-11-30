@@ -1,4 +1,4 @@
-import { type CatalogParams, FILTER_KEYS, type FilterKey, SORTS } from "#/lib/catalog-query";
+import { CATALOG_SORTS, type CatalogParams, type CatalogSort, FILTER_KEYS, type FilterKey } from "#/lib/catalog-query";
 import { formatNumber } from "#/lib/format";
 
 import { foldText } from "./category-tree";
@@ -41,7 +41,7 @@ export interface Facets {
 }
 
 /** Params a page pins (a category page's category, the deals page's `on_sale`): never shown as removable. */
-export type FixedParams = Partial<Pick<CatalogParams, "category" | "on_sale" | "featured" | "brand">>;
+export type FixedParams = Partial<Pick<CatalogParams, "category" | "on_sale" | "featured" | "brand" | "deal" | "collection">>;
 
 /** The narrowing filters the shopper edits (the mobile sheet's draft). */
 export type FilterDraft = Partial<Record<FilterKey, string>>;
@@ -54,11 +54,18 @@ export type ToggleKey = (typeof TOGGLE_KEYS)[number];
 export const TOGGLE_ON = "1";
 
 /** The sort options in display order; `null` is the shop's own order (no `sort` param). */
-export const SORT_OPTIONS: readonly (null | (typeof SORTS)[number])[] = [null, "popularity", "newest", "price_asc", "price_desc"];
+export const SORT_OPTIONS: readonly (null | CatalogSort)[] = [
+    null,
+    "popularity",
+    "newest",
+    "price_asc",
+    "price_desc",
+    "discount",
+];
 
 /** The sort the URL asks for, or `null` (shop order) when absent or unknown. */
-export function currentSort(params: CatalogParams): (typeof SORTS)[number] | null {
-    return SORTS.includes(params.sort as (typeof SORTS)[number]) ? (params.sort as (typeof SORTS)[number]) : null;
+export function currentSort(params: CatalogParams): CatalogSort | null {
+    return CATALOG_SORTS.includes(params.sort as CatalogSort) ? (params.sort as CatalogSort) : null;
 }
 
 /** The draft the filter sheet starts from: the URL's narrowing filters, minus the page's fixed ones. */

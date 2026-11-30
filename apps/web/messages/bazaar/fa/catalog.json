@@ -21,7 +21,9 @@
         "newest": "جدیدترین",
         "price_asc": "ارزان‌ترین",
         "price_desc": "گران‌ترین",
-        "featured": "منتخب"
+        "featured": "منتخب",
+        "discount": "بیشترین تخفیف",
+        "deal_ending": "زودترین پایان پیشنهاد"
     },
     "filters": "فیلترها",
     "filter": "فیلتر",
@@ -92,5 +94,12 @@
     "brandsCount": "{formatted} برند",
     "brandsIndex": "فهرست حروف",
     "brandsNoMatch": "برندی با این نام پیدا نشد",
-    "brandsEmpty": "هنوز برندی ثبت نشده است"
+    "brandsEmpty": "هنوز برندی ثبت نشده است",
+    "dealsCurated": "پیشنهادهای شگفت‌انگیز امروز؛ با قیمت ویژه تا زمان یا موجودی تمام نشده",
+    "dealsAll": "همه",
+    "dealsTabs": "دسته‌بندی پیشنهادها",
+    "dealsUpTo": "تا {percent}٪",
+    "collectionEmptyTitle": "این مجموعه فعلاً کالایی ندارد",
+    "collectionEmptyBody": "به‌زودی کالاهای تازه به این مجموعه اضافه می‌شود.",
+    "collectionCount": "{count} کالا"
 }

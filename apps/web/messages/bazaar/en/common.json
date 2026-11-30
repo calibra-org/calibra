@@ -38,5 +38,8 @@
         "3": "Okay",
         "4": "Good",
         "5": "Excellent"
-    }
+    },
+    "soldPercent": "{percent}% sold",
+    "dealRemaining": "Only {count} left at this price",
+    "perOrderLimit": "At most {count} per order at the deal price"
 }

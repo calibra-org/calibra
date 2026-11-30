@@ -16,6 +16,7 @@ export interface ErrorMessage {
 /** Domain codes → message keys. Coupon reasons are handled by {@link COUPON_REASONS}. */
 const CODE_KEYS: Record<string, string> = {
     E_OUT_OF_STOCK: "outOfStock",
+    E_DEAL_SOLD_OUT: "dealSoldOut",
     E_PRODUCT_UNAVAILABLE: "productUnavailable",
     E_PRODUCT_MISSING: "productUnavailable",
     E_PRODUCT_PRICELESS: "productUnavailable",
@@ -109,6 +110,17 @@ export function errorMessageFor(
         return Number.isFinite(available) && available > 0
             ? { key: "insufficientStock", values: { available }, retryable: false }
             : { key: "outOfStock", retryable: false };
+    }
+    if (code === "E_DEAL_ORDER_LIMIT" || code === "E_DEAL_REMAINING") {
+        const limit = Number(info.meta.limit);
+        if (Number.isFinite(limit) && limit > 0) {
+            return {
+                key: code === "E_DEAL_ORDER_LIMIT" ? "dealOrderLimit" : "dealRemaining",
+                values: { limit },
+                retryable: false,
+            };
+        }
+        return { key: "dealSoldOut", retryable: false };
     }
     if (code && (COUPON_REASONS as readonly string[]).includes(code)) {
         const amount = Number(info.meta.hint);

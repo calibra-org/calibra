@@ -1,11 +1,10 @@
 import "server-only";
 import { type CardProduct, toCardProduct } from "#/lib/client/card-product";
-import { soonestSaleEnd } from "#/lib/client/countdown";
-import { getBrands, getMe, getRecentlyViewed, listProducts, productRail } from "#/lib/data";
+import { getBrands, getDeals, getHomeCollections, getMe, getRecentlyViewed, listProducts, productRail } from "#/lib/data";
 
 import { type BrandTileData, toBrandTiles } from "../lib/brands";
 import type { CategoryNode } from "../lib/category-tree";
-import { type CategoryProducts, orderDeals, pickHeroProducts } from "../lib/home";
+import { type CategoryProducts, pickHeroProducts } from "../lib/home";
 
 /**
  * The bazaar home's loaders, split by where they render so the page streams: the above-the-fold
@@ -33,28 +32,22 @@ export interface HomeTop {
 }
 
 /**
- * The on-sale count: the API's total when every product on the first page really is on sale now,
- * else the live ones counted on that page (the API's `on_sale` filter can include expired windows).
+ * The deals band reads the API's deals block: the shop's curated live deals in its own order, else
+ * (fallback on) today's on-sale products soonest-ending first, else nothing — the band hides.
  */
-function dealCount(page: { data: unknown[]; meta: { total: number } } | null, live: number): number | null {
-    if (!page) return null;
-    return page.data.length === live ? page.meta.total : live;
-}
-
-export async function loadHomeTop(now: number): Promise<HomeTop> {
+export async function loadHomeTop(_now: number): Promise<HomeTop> {
     const [featured, newest, deals, catalog] = await Promise.all([
         /** The same queries as the lower rails (`loadHomeRails`), so each is fetched once per render. */
         productRail(FEATURED_RAIL),
         productRail(NEWEST_RAIL),
-        listProducts({ on_sale: true, limit: 36 }).catch(() => null),
+        getDeals(null, 16),
         listProducts({ limit: 1 }).catch(() => null),
     ]);
-    const live = orderDeals(deals?.data ?? [], now);
     return {
         hero: pickHeroProducts(featured.map(toCardProduct), newest.map(toCardProduct)),
-        deals: live.slice(0, 16).map(toCardProduct),
-        dealsEndAt: soonestSaleEnd(live, now),
-        dealCount: dealCount(deals, live.length),
+        deals: deals.products.map(toCardProduct),
+        dealsEndAt: deals.ends_at,
+        dealCount: deals.source === "none" ? 0 : deals.total,
         productCount: catalog?.meta.total ?? null,
     };
 }
@@ -79,7 +72,10 @@ export async function loadHomeCategories(tree: readonly CategoryNode[]): Promise
 
 /** The lower rails: featured picks, newest, brands and (signed in) the recently viewed list. */
 export interface HomeRails {
+    /** The automatic picks rail; empty when curated collection rails replace it or the fallback is off. */
     featured: CardProduct[];
+    /** Collections the shop shows on the home, in its order (each links to its collection page). */
+    collections: { title: string; href: string; products: CardProduct[] }[];
     newest: CardProduct[];
     /** Up to 18 brands, the ones with a logo first. */
     brands: BrandTileData[];
@@ -90,16 +86,25 @@ export interface HomeRails {
 }
 
 export async function loadHomeRails(): Promise<HomeRails> {
-    const [featured, newest, brands, me] = await Promise.all([
+    const [featured, newest, brands, me, curated] = await Promise.all([
         productRail(FEATURED_RAIL),
         productRail(NEWEST_RAIL),
         getBrands().catch(() => []),
         getMe().catch(() => null),
+        getHomeCollections(),
     ]);
+    const collections = curated.rails.map((rail) => ({
+        title: rail.collection.title,
+        href: `/collections/${encodeURIComponent(rail.collection.slug)}`,
+        products: rail.products.map(toCardProduct),
+    }));
+    /** Curated home collections replace the automatic picks; with none live they come back unless switched off. */
+    const showPicks = collections.length === 0 && curated.fallback_enabled;
     const recent = me ? (await getRecentlyViewed(12).catch(() => [])).map((row) => toCardProduct(row.product)) : null;
     const named = toBrandTiles(brands);
     return {
-        featured: featured.map(toCardProduct),
+        featured: showPicks ? featured.map(toCardProduct) : [],
+        collections,
         newest: newest.map(toCardProduct),
         brands: [...named.filter((b) => b.image), ...named.filter((b) => !b.image)].slice(0, 18),
         brandCount: named.length,
