@@ -22,7 +22,7 @@ export const BAZAAR_MANIFEST: TemplateManifest = {
 
 export { BANNER_PAIR, BANNER_SECTIONS, HERO, LEGACY_PLACEMENTS, PROMO_TILES } from "./banners";
 export { HOME_PAGE, HOME_SECTIONS } from "./home";
-export { LISTING_PAGE, LISTING_SECTIONS, LISTING_SORTS } from "./listing";
-export { PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
+export { LISTING_CARD_STYLES, LISTING_PAGE, LISTING_SECTIONS, LISTING_SORTS } from "./listing";
+export { PDP_BADGE_ICONS, PDP_NAV_TYPES, PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
 export { bazaarType, defineSection, dividerFields, instance } from "./shared";
 export { BAZAAR_THEME } from "./theme";
