@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Clock, LayoutGrid, Search, Tags, TrendingUp, X } from "lucide-react";
+import { ArrowRight, Clock, Search, Tags, TrendingUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -14,6 +14,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import type { CategoryNode } from "../lib/category-tree";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
+import { CategoryIcon } from "../ui/category-icon";
 import { Chip, ChipLink } from "../ui/chip";
 import { ChevronForward } from "../ui/layout";
 import { Spinner } from "../ui/spinner";
@@ -137,7 +138,7 @@ export function SearchResults({
                         undefined,
                         row.href,
                         <>
-                            <LayoutGrid aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                            <CategoryIcon node={row.node} className="size-5 text-muted-foreground" />
                             <span className="min-w-0 flex-1 truncate">
                                 {t.rich("inCategory", {
                                     q: controller.trimmed,

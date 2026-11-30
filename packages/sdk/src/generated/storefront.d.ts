@@ -3269,6 +3269,8 @@ export interface components {
             image_url?: string | null;
             /** @description The linked image's full-size original, for clients that resize it themselves. */
             image?: components["schemas"]["SourceImage"] | null;
+            /** @description Merchant-picked lucide icon name in kebab-case (e.g. `smartphone`, `gamepad-2`), shown by the storefront menus and category tiles. `null` when none was picked — the storefront then falls back to a name-based default. */
+            icon?: string | null;
             menu_order: number;
             name?: string | null;
             slug?: string | null;

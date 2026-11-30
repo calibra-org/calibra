@@ -18,6 +18,12 @@ properties:
     image:
         description: The linked image's full-size original, for clients that resize it themselves.
         oneOf: [{ $ref: "./SourceImage.yaml" }, { type: "null" }]
+    icon:
+        type: [string, "null"]
+        description: >
+            Merchant-picked lucide icon name in kebab-case (e.g. `smartphone`, `gamepad-2`), shown by
+            the storefront menus and category tiles. `null` when none was picked — the storefront then
+            falls back to a name-based default.
     menu_order: { type: integer }
     name: { type: [string, "null"] }
     slug: { type: [string, "null"] }

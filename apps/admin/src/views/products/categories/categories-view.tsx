@@ -215,6 +215,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
             productCount: 0,
             imageMediaId: null,
             imageUrl: null,
+            icon: null,
             description: { fa: "", en: "" },
         });
     }, []);
@@ -233,6 +234,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         description,
                         parentId: next.parentId,
                         imageMediaId: next.imageMediaId,
+                        icon: next.icon ?? null,
                     },
                     {
                         onError: (error) => notifyMutationError(error, tCommon("saveFailed")),
@@ -245,6 +247,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                                 slug: { fa: envelope.data.slug, en: envelope.data.slug },
                                 imageMediaId: envelope.data.image_media_id ?? null,
                                 imageUrl: envelope.data.image_url ?? null,
+                                icon: envelope.data.icon ?? null,
                             };
                             tree.upsert(created);
                             setSelectedId(created.id);
@@ -267,6 +270,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                     description,
                     parentId: next.parentId,
                     imageMediaId: next.imageMediaId,
+                    icon: next.icon,
                 },
                 {
                     onError: (error) => {

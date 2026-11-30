@@ -34,6 +34,10 @@
             "types": "./src/fuzzy.ts",
             "import": "./src/fuzzy.ts"
         },
+        "./category-icons": {
+            "types": "./src/category-icons.ts",
+            "import": "./src/category-icons.ts"
+        },
         "./palette-memory": {
             "types": "./src/palette-memory.ts",
             "import": "./src/palette-memory.ts"

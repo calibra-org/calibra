@@ -79,6 +79,11 @@ export interface AdminCategory {
     productCount: number;
     imageMediaId: number | null;
     imageUrl: string | null;
+    /**
+     * The lucide icon (kebab-case) the storefront shows for the category, `null` for none (a
+     * name-based default). Absent on reads that don't carry it (e.g. picker rows).
+     */
+    icon?: string | null;
     /** Stored sibling rank (`menu_order`). Absent on reads that don't carry it. */
     menuOrder?: number;
     /** Per-locale description. Absent on reads that don't carry translations (e.g. picker rows). */

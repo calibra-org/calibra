@@ -561,7 +561,14 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
     /** Categories: roots in preset order, then each product's breadcrumb below its root. */
     const categoryIds = new Map<string, number>();
     const childOrder = new Map<string, number>();
-    const ensureCategory = async (code: string, titleFa: string, titleEn: string, parentId: number | null, order: number) => {
+    const ensureCategory = async (
+        code: string,
+        titleFa: string,
+        titleEn: string,
+        parentId: number | null,
+        order: number,
+        icon: string | null = null,
+    ) => {
         if (categoryIds.has(code)) return categoryIds.get(code)!;
         const enSlug = `dk-${code}`;
         const existing = await trx
@@ -575,7 +582,13 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
             await trx
                 .from("product_categories")
                 .where("id", id)
-                .update({ parent_id: parentId, menu_order: order, updated_at: now });
+                .update({
+                    parent_id: parentId,
+                    menu_order: order,
+                    /** A preset icon only fills an empty slot — never overwrites a pick made in the admin. */
+                    ...(icon ? { icon: trx.raw("COALESCE(icon, ?)", [icon]) } : {}),
+                    updated_at: now,
+                });
         } else {
             const [row] = await trx
                 .table("product_categories")
@@ -583,6 +596,7 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
                 .insert({
                     parent_id: parentId,
                     menu_order: order,
+                    icon,
                     attributes: { dev_demo_shop: { code } },
                     created_at: now,
                     updated_at: now,
@@ -608,9 +622,10 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
                   root.group.titleEn,
                   null,
                   groupOrder.indexOf(root.group.code) + 1,
+                  root.group.icon ?? null,
               )
             : null;
-        await ensureCategory(root.code, titleFa, root.titleEn, parentId, index + 1);
+        await ensureCategory(root.code, titleFa, root.titleEn, parentId, index + 1, root.icon ?? null);
     }
     /** Children ordered by how many imported products sit under them (busiest first). */
     const counts = new Map<string, number>();

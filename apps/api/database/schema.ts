@@ -2257,7 +2257,7 @@ export class ProductBrandSchema extends BaseModel {
 }
 
 export class ProductCategorySchema extends BaseModel {
-  static $columns = ['attributes', 'createdAt', 'display', 'id', 'imageMediaId', 'menuOrder', 'parentId', 'tenantId', 'updatedAt'] as const
+  static $columns = ['attributes', 'createdAt', 'display', 'icon', 'id', 'imageMediaId', 'menuOrder', 'parentId', 'tenantId', 'updatedAt'] as const
   $columns = ProductCategorySchema.$columns
   @column()
   declare attributes: any
@@ -2265,6 +2265,8 @@ export class ProductCategorySchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare display: string
+  @column()
+  declare icon: string | null
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()

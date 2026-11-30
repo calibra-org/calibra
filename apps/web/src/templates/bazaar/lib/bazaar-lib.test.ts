@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildCategoryTree, categoryPath, foldText, matchCategories } from "#/templates/bazaar/lib/category-tree";
+import { buildCategoryTree, categoryIcon, categoryPath, foldText, matchCategories } from "#/templates/bazaar/lib/category-tree";
 import { canQuickAdd, hasLiveDeal, isSoldOut, onlyLiveDeals, productHref, saleDiscount } from "#/templates/bazaar/lib/product";
 import { chunk, dragFlingTarget, railEdges, railScrollDelta, railStep } from "#/templates/bazaar/lib/rail";
 import { badgeClasses, buttonClasses, chipClasses, countLabel, iconButtonClasses } from "#/templates/bazaar/ui/styles";
@@ -35,6 +35,20 @@ describe("category tree", () => {
         assert.deepEqual(phones.children[0]!.children[0]!.children, []);
         assert.equal(tree[0]!.image, "https://cdn/l.png");
         assert.equal(phones.image, null);
+    });
+
+    it("gives each node the merchant's icon, else a name-based default, else none", () => {
+        const icons = buildCategoryTree([
+            { id: 1, parent_id: null, name: "گوشی موبایل", menu_order: 0, icon: "rocket" },
+            { id: 2, parent_id: null, name: "کنسول بازی", menu_order: 1, icon: null },
+            { id: 3, parent_id: null, name: "ناشناخته", menu_order: 2 },
+            { id: 4, parent_id: null, name: "لپ تاپ", menu_order: 3, icon: "  " },
+        ]);
+        assert.deepEqual(
+            icons.map((n) => n.icon),
+            ["rocket", "gamepad-2", null, "laptop"],
+        );
+        assert.equal(categoryIcon({ name: "Headphones", icon: undefined }), "headphones");
     });
 
     it("finds a category's path and matches names", () => {

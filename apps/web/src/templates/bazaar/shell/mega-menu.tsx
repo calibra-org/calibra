@@ -1,7 +1,7 @@
 "use client";
 
 import { NavigationMenu } from "@base-ui/react/navigation-menu";
-import { LayoutGrid, Menu as MenuIcon, PackageSearch } from "lucide-react";
+import { Menu as MenuIcon, PackageSearch } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
     createContext,
@@ -18,6 +18,7 @@ import {
 import type { CardProduct } from "#/lib/client/card-product";
 import { useProductList } from "#/lib/client/use-infinite-products";
 import { Link, usePathname, useRouter } from "#/lib/i18n/navigation";
+import { productImageSrc } from "#/lib/product-image";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
@@ -26,6 +27,7 @@ import { railKeyTarget, towardPanelKey } from "../lib/menu-aim";
 import { isSoldOut, productHref } from "../lib/product";
 import { PriceBlock } from "../product/price-block";
 import { ProductImage } from "../product/product-image";
+import { CategoryIcon } from "../ui/category-icon";
 import { Skeleton } from "../ui/feedback";
 import { ChevronForward } from "../ui/layout";
 import { ScrollArea } from "../ui/scroll-area";
@@ -57,8 +59,8 @@ const ITEM = "categories";
 
 /**
  * A category's icon in a fixed box (so a different glyph can never shift the row): the rail's
- * 24px slot, or a 36px muted well on a tile. The inner icon is the one element to swap for a
- * per-category icon component; it is ~20px either way.
+ * 24px slot, or a 36px muted well on a tile. The icon is the category's {@link CategoryIcon} (the
+ * merchant's pick, else a name-based default), ~20px either way.
  */
 function CategoryGlyph({ node, size = "sm" }: { node: CategoryNode; size?: "sm" | "md" }) {
     return (
@@ -69,7 +71,7 @@ function CategoryGlyph({ node, size = "sm" }: { node: CategoryNode; size?: "sm" 
                 size === "sm" ? "size-6" : "size-9 rounded-control bg-muted",
             )}
         >
-            <LayoutGrid aria-hidden="true" className="size-5" />
+            <CategoryIcon node={node} className="size-5" />
         </span>
     );
 }
@@ -215,7 +217,7 @@ function ProductRow({ product, prefetch }: { product: CardProduct; prefetch: Pre
                     soldOut && "opacity-55 grayscale",
                 )}
             >
-                <ProductImage src={product.featured_image_url} alt="" sizes="56px" />
+                <ProductImage src={productImageSrc(product)} alt="" sizes="56px" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="line-clamp-2 text-body-sm leading-5 text-foreground group-hover:text-accent-ink">
@@ -250,7 +252,7 @@ function ProductTile({ product, prefetch }: { product: CardProduct; prefetch: Pr
                     soldOut && "opacity-55 grayscale",
                 )}
             >
-                <ProductImage src={product.featured_image_url} alt="" sizes="128px" />
+                <ProductImage src={productImageSrc(product)} alt="" sizes="128px" />
             </span>
             <span className="line-clamp-2 min-h-10 text-body-sm leading-5 text-foreground group-hover:text-accent-ink">
                 <bdi>{product.name}</bdi>

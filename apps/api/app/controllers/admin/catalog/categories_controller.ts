@@ -15,6 +15,18 @@ import { createCategoryValidator, updateCategoryValidator } from "#validators/ca
 
 const TAXONOMY_FIELDS = ["name", "slug", "description"] as const;
 
+/** Localized validation messages (`messages.validator.messages.<field>.<rule>`), e.g. an unknown `icon`. */
+const validationMessages = (ctx: HttpContext) => ({
+    messagesProvider: ctx.i18n.createMessagesProvider("messages.validator"),
+});
+
+/** The audit payload of a category write: the scalar columns it set, never the full translation rows. */
+function auditFields(payload: Record<string, unknown>): Record<string, unknown> {
+    const { translations, ...fields } = payload;
+    const locales = Array.isArray(translations) ? translations.map((row: { locale?: unknown }) => row.locale) : undefined;
+    return locales === undefined ? fields : { ...fields, locales };
+}
+
 /**
  * `maxLimit` is raised to 500 (above the TableView default cap of 100) so the category tree
  * picker (`useCategoriesTree` defaults to `limit=500`) and the categories list page
@@ -61,13 +73,14 @@ export default class AdminCategoriesController {
     }
 
     async store(ctx: HttpContext) {
-        const payload = await ctx.request.validateUsing(createCategoryValidator);
+        const payload = await ctx.request.validateUsing(createCategoryValidator, validationMessages(ctx));
         const row = await withTransaction(async (trx) => {
             const created = new ProductCategory();
             created.useTransaction(trx);
             created.parentId = (payload.parent_id ?? null) as bigint | number | null;
             if (payload.display !== undefined) created.display = payload.display;
             created.imageMediaId = (payload.image_media_id ?? null) as bigint | number | null;
+            created.icon = payload.icon ?? null;
             if (payload.menu_order !== undefined) created.menuOrder = payload.menu_order;
             await created.save();
             await upsertTranslations(
@@ -82,6 +95,13 @@ export default class AdminCategoriesController {
         });
         await row.load("translations");
         await row.load("image");
+        await recordAudit({
+            ctx,
+            action: "categories.create",
+            entityKind: "product_category",
+            entityId: row.id,
+            payload: auditFields(payload),
+        });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         ctx.response.status(201);
         return resource(ProductCategoryTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
@@ -90,12 +110,13 @@ export default class AdminCategoriesController {
     async update(ctx: HttpContext) {
         const row = await ProductCategory.query().where("id", ctx.params.id).first();
         if (!row) return ctx.response.status(404).json({ error: "category_not_found" });
-        const payload = await ctx.request.validateUsing(updateCategoryValidator);
+        const payload = await ctx.request.validateUsing(updateCategoryValidator, validationMessages(ctx));
         await withTransaction(async (trx) => {
             row.useTransaction(trx);
             if (payload.parent_id !== undefined) row.parentId = payload.parent_id as bigint | number | null;
             if (payload.display !== undefined) row.display = payload.display;
             if (payload.image_media_id !== undefined) row.imageMediaId = payload.image_media_id as bigint | number | null;
+            if (payload.icon !== undefined) row.icon = payload.icon;
             if (payload.menu_order !== undefined) row.menuOrder = payload.menu_order;
             await row.save();
             if (payload.translations) {
@@ -111,6 +132,13 @@ export default class AdminCategoriesController {
         });
         await row.load("translations");
         await row.load("image");
+        await recordAudit({
+            ctx,
+            action: "categories.update",
+            entityKind: "product_category",
+            entityId: row.id,
+            payload: auditFields(payload),
+        });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return resource(ProductCategoryTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
@@ -150,6 +178,7 @@ export default class AdminCategoriesController {
         const row = await ProductCategory.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "category_not_found" });
         await row.delete();
+        await recordAudit({ ctx, action: "categories.delete", entityKind: "product_category", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);
     }

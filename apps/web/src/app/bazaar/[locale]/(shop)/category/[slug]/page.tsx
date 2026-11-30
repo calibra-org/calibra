@@ -8,7 +8,13 @@ import { redirect } from "#/lib/i18n/navigation";
 import { loadCategoryLanding, loadListing } from "#/lib/page-models/catalog";
 import { categoryPath, loadCategory } from "#/lib/page-models/category";
 import { htmlToText } from "#/lib/sanitize-html";
-import { type CategoryNode, categoryHref, categoryImage } from "#/templates/bazaar/lib/category-tree";
+import { withCategoryIconNodes } from "#/templates/bazaar/lib/category-icon-nodes";
+import {
+    type CategoryNode,
+    categoryHref,
+    categoryIcon,
+    categoryImage,
+} from "#/templates/bazaar/lib/category-tree";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { CategoryLandingView, CategoryListingView, type CategoryViewData } from "#/templates/bazaar/views/category";
 
@@ -49,11 +55,16 @@ export default async function CategoryPage({
         name: (c.name ?? "").trim(),
         href: categoryHref(c),
         image: categoryImage(c),
+        icon: categoryIcon(c),
         children: [],
     });
+    const [tiles, [node]] = await Promise.all([
+        withCategoryIconNodes(descendants.map(toNode)),
+        withCategoryIconNodes([{ ...toNode(category), children: children.map(toNode) }]),
+    ]);
     const data: CategoryViewData = {
-        node: { ...toNode(category), children: children.map(toNode) },
-        tiles: descendants.map(toNode),
+        node: node!,
+        tiles,
         crumbs: trail.map((c, index) =>
             index === trail.length - 1 ? { label: c.name ?? "" } : { label: c.name ?? "", href: categoryHref(c) },
         ),

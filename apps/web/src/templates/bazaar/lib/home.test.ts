@@ -36,7 +36,7 @@ function product(id: number, over: Partial<CardProduct> = {}): CardProduct {
 }
 
 function node(id: number, image: string | null = null): CategoryNode {
-    return { id, name: `C${id}`, href: `/category/c${id}`, image, children: [] };
+    return { id, name: `C${id}`, href: `/category/c${id}`, image, icon: null, children: [] };
 }
 
 const sale = (id: number, effective: number, over: Partial<CardProduct> = {}) =>

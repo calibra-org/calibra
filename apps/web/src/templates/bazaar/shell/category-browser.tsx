@@ -1,6 +1,5 @@
 "use client";
 
-import { LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { type ReactElement, useState } from "react";
@@ -9,6 +8,7 @@ import { Link } from "#/lib/i18n/navigation";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
+import { CategoryIcon } from "../ui/category-icon";
 import { ChevronForward } from "../ui/layout";
 import { Sheet } from "../ui/sheet";
 import { FOCUS_RING } from "../ui/styles";
@@ -20,11 +20,11 @@ function Tile({ node, onNavigate }: { node: CategoryNode; onNavigate?: () => voi
             onClick={onNavigate}
             className={cn("flex flex-col items-center gap-1.5 rounded-tile p-1 text-center", FOCUS_RING)}
         >
-            <span className="relative grid size-16 place-items-center overflow-hidden rounded-tile bg-muted">
+            <span className="relative grid size-16 place-items-center overflow-hidden rounded-tile bg-accent-soft text-accent-ink">
                 {node.image ? (
                     <Image src={node.image} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />
                 ) : (
-                    <LayoutGrid aria-hidden="true" strokeWidth={1.5} className="size-6 text-muted-foreground" />
+                    <CategoryIcon node={node} strokeWidth={1.75} className="size-7" />
                 )}
             </span>
             <span className="line-clamp-2 text-caption leading-5 font-medium text-foreground">{node.name}</span>
@@ -83,7 +83,7 @@ export function CategoryBrowser({
                                         <Image src={node.image} alt="" fill sizes="28px" className="object-contain" />
                                     </span>
                                 ) : (
-                                    <LayoutGrid aria-hidden="true" className="size-5" />
+                                    <CategoryIcon node={node} className="size-5" />
                                 )}
                                 <span className="line-clamp-2">{node.name}</span>
                             </button>
